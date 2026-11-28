@@ -20,7 +20,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/harvest-depth.en.vtt"
+        "en": "updates-media/harvest-depth.en.vtt",
+        "es": "updates-media/harvest-depth.es.vtt",
+        "fr": "updates-media/harvest-depth.fr.vtt",
+        "de": "updates-media/harvest-depth.de.vtt",
+        "pt": "updates-media/harvest-depth.pt.vtt",
+        "ja": "updates-media/harvest-depth.ja.vtt"
       }
     },
     "i18n": {
