@@ -1,7 +1,14 @@
 [
   {
     "date": "2026-11-28",
-    "text": "Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075)."
+    "text": "Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).",
+    "i18n": {
+      "es": "Corrección del precio de un modelo anunciado aquí el martes: MiniMax H3 Image Highspeed ahora cuesta $0.042 por imagen generada a 1K o $0.044 a 2K (antes $0.035 / $0.036). Las ediciones cuestan $0.055 a 1K o $0.062 a 2K con la primera referencia incluida (antes $0.045 / $0.046), y cada referencia adicional cuesta $0.012 (antes $0.0075).",
+      "fr": "Correction du tarif d’un modèle annoncé ici mardi : MiniMax H3 Image Highspeed coûte désormais $0.042 par image générée en 1K ou $0.044 en 2K (contre $0.035 / $0.036 auparavant). Les retouches coûtent $0.055 en 1K ou $0.062 en 2K, première référence incluse (contre $0.045 / $0.046 auparavant), et chaque référence supplémentaire coûte $0.012 (contre $0.0075 auparavant).",
+      "de": "Preiskorrektur zu einem Modell, das hier am Dienstag angekündigt wurde: MiniMax H3 Image Highspeed kostet jetzt $0.042 pro generiertem Bild in 1K oder $0.044 in 2K (bisher $0.035 / $0.036). Bearbeitungen kosten inklusive der ersten Referenz $0.055 in 1K oder $0.062 in 2K (bisher $0.045 / $0.046), jede weitere Referenz kostet $0.012 (bisher $0.0075).",
+      "pt": "Correção no preço de um modelo anunciado aqui na terça-feira: MiniMax H3 Image Highspeed agora custa $0.042 por imagem gerada em 1K ou $0.044 em 2K (antes, $0.035 / $0.036). As edições custam $0.055 em 1K ou $0.062 em 2K, incluindo a primeira referência (antes, $0.045 / $0.046), e cada referência adicional custa $0.012 (antes, $0.0075).",
+      "ja": "火曜日にここでお知らせしたモデルの料金を訂正：MiniMax H3 Image Highspeedの画像生成料金は、1枚あたり1Kで$0.042、2Kで$0.044になりました（旧料金：$0.035 / $0.036）。編集は最初の参照画像込みで1Kが$0.055、2Kが$0.062（旧料金：$0.045 / $0.046）、参照画像の追加は1枚あたり$0.012です（旧料金：$0.0075）。"
+    }
   },
   {
     "date": "2026-11-27",
@@ -15,6 +22,13 @@
       "captions": {
         "en": "updates-media/harvest-depth.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🌱 Día de cosecha, en profundidad: cuatro fotos de un mismo robot de juguete sirven de entrada a MAGI-2, que graba una toma de 6 segundos en un invernadero con sonido propio; después, Depth Pro 2 Video convierte ese clip en un mapa de profundidad, con lo cercano en blanco y lo lejano en oscuro, por $0.55 en Nanoodle. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "fr": "🌱 Jour de récolte, tout en profondeur — quatre photos d’un même robot jouet alimentent MAGI-2, qui filme un plan de 6 secondes dans une serre avec son propre son ; Depth Pro 2 Video transforme ensuite ce clip en carte de profondeur, avec les éléments proches en blanc et les éléments lointains en sombre, pour $0.55 sur Nanoodle. La publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "de": "🌱 Erntetag mit Tiefgang — vier Bilder eines Spielzeugroboters dienen MAGI-2 als Vorlage für eine 6-sekündige Gewächshausaufnahme mit eigenem Ton; Depth Pro 2 Video verwandelt den Clip anschließend für $0.55 auf Nanoodle in eine Tiefenkarte: nah ist weiß, fern ist dunkel. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "pt": "🌱 Dia de colheita, em profundidade — quatro fotos de um robô de brinquedo servem de entrada para o MAGI-2, que filma uma cena de 6 segundos em uma estufa com som próprio; o Depth Pro 2 Video então transforma esse clipe em um mapa de profundidade, com o que está perto em branco e o que está longe em tons escuros, por $0.55 no Nanoodle. Publicação de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "ja": "🌱 収穫の日を、奥行きまで — おもちゃのロボットを写した4枚の画像をMAGI-2に入力し、独自の音声付きで6秒間の温室シーンを生成。そのクリップをDepth Pro 2 Videoで、近くは白く、遠くは暗い深度マップに変換。Nanoodleで$0.55。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0"
     }
   },
   {
