@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-11-27T00:00:00Z</updated>
+  <updated>2026-11-28T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-2231ace84a38</id>
+    <title type="text">Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-28-2231ace84a38"/>
+    <updated>2026-11-28T00:00:00Z</updated>
+    <content type="text">Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-1c94d01a8240</id>
     <title type="text">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</title>
