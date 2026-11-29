@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-ada702c68a6a</id>
+    <title type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-ada702c68a6a"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <content type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-18699300b392</id>
     <title type="text">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-18699300b392"/>
