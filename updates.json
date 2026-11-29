@@ -41,7 +41,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/pencil-penguin.en.vtt"
+        "en": "updates-media/pencil-penguin.en.vtt",
+        "es": "updates-media/pencil-penguin.es.vtt",
+        "fr": "updates-media/pencil-penguin.fr.vtt",
+        "de": "updates-media/pencil-penguin.de.vtt",
+        "pt": "updates-media/pencil-penguin.pt.vtt",
+        "ja": "updates-media/pencil-penguin.ja.vtt"
       }
     },
     "i18n": {
