@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-11-28T00:00:00Z</updated>
+  <updated>2026-11-29T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-18699300b392</id>
+    <title type="text">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-18699300b392"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <content type="text">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-5ee2aeb25690</id>
     <title type="text">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</title>
