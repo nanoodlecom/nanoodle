@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-11-29",
+    "text": "🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+    "media": {
+      "src": "updates-media/fox-beach.mp4",
+      "poster": "updates-media/fox-beach.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/fox-beach.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-11-29",
     "text": "Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin."
   },
   {
