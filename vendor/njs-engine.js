@@ -1,5 +1,5 @@
-/* data-hash=d59fab0efee6b0de */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-bd5746195e44 (35 modules) */
+/* data-hash=869cc4be9ae5997d */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-23c458a5e7d0 (35 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -3177,16 +3177,22 @@ const RUNNERS = {
   async remix(n, inp, ctx) {
     if (!inp.audio) throw new NanoodleError("no audio — wire a source track into the audio port");
     const text = promptOf(n, inp, "no prompt — describe the cover / extension first");
+    const model = mdl(n);
     const params = audioParams(n, ctx);
-    // https source rides as-is (providers take hosted URLs); local data: is inlined
-    if (/^https?:/i.test(inp.audio)) params.audio = inp.audio;
-    else {
-      if (inp.audio.length > MEDIA_INLINE_MAX) {
+    const hosted = /^https?:/i.test(inp.audio);
+    if (/^minimax\/music-cover$/i.test(model) && (hosted || nonEmpty(params.audio_url))) {
+      // MiniMax Cover takes a hosted source in audio_url. Keep the manual
+      // override used by saved graphs and avoid sending competing sources.
+      if (!nonEmpty(params.audio_url)) params.audio_url = inp.audio;
+      delete params.audio;
+    } else {
+      // Leave the generic Remix/inline-audio transport unchanged.
+      if (!hosted && inp.audio.length > MEDIA_INLINE_MAX) {
         throw new NanoodleError("source audio is too large to inline (~4 MB send limit) — use a shorter clip");
       }
       params.audio = inp.audio;
     }
-    return { audio: await ctx.audio(mdl(n), text, params) };
+    return { audio: await ctx.audio(model, text, params) };
   },
 
   async transcribe(n, inp, ctx) {
@@ -9285,5 +9291,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-bd5746195e44";
+  window.NanoodleEngine.version = "src-23c458a5e7d0";
 })();
