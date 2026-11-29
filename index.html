@@ -7889,7 +7889,7 @@ async function audioRun(n, inp, ctx){
   return { audio: await ctx.genAudio(mdl(n), text, collectAudioParams(n),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
-// Source track for the Remix node's `audio` param. A chained https output (Music, an earlier Remix)
+// Resolve the source track for Remix. A chained https output (Music, an earlier Remix)
 // rides as-is — every provider takes a hosted URL. Anything local (upload data:, Trim/Speech blob:)
 // is inlined as a data URL and hits the same ~4.4MB edge body cap as lipsync. (Mureka verified to
 // take data: mp3; models that insist on a hosted URL 400 for free and genAudio maps that error.)
@@ -7906,9 +7906,16 @@ async function remixRun(n, inp, ctx){
   if(!inp.audio) throw new Error("no audio — wire a source track into the audio port (🎤 upload a clip or chain a 🎵 Music node)");
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no prompt — describe the cover / extension (style, mood, direction) first");
+  const model = mdl(n);
   const extra = collectAudioParams(n);
-  extra.audio = await remixSourceAudio(inp.audio);
-  return { audio: await ctx.genAudio(mdl(n), text, extra,
+  const cover = String(model).trim().toLowerCase() === "minimax/music-cover";
+  const manual = cover && extra.audio_url != null && String(extra.audio_url).trim() !== "";
+  const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio);
+  if(cover && (manual || /^https?:/i.test(source))){
+    extra.audio_url = source;
+    delete extra.audio;
+  }else extra.audio = source;
+  return { audio: await ctx.genAudio(model, text, extra,
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
 /* =====================================================================

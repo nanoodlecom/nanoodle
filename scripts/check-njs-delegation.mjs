@@ -20,6 +20,7 @@ import { loadEngine, calls, catalog, recordingFetch } from "./play-engine.mjs";
 // placeholder already in GRAPHS — once audio is non-empty it must be listed too.
 catalog.audio.push(
   { id: "x", supported_parameters: {} },
+  { id: "minimax/music-cover", supported_parameters: {} },
   { id: "mureka-ai/mureka-v9.5/prompt-to-song", supported_parameters: {} },
   { id: "mureka-ai/mureka-v9.5/generate-song", supported_parameters: {} },
   { id: "mureka-ai/mureka-v9.5/generate-bgm", supported_parameters: {} },
@@ -117,6 +118,14 @@ const GRAPHS = [
   }, ["vedit"]],
   // blob: media delegates too: the shim materializes page-local object URLs into data: URLs with
   // the same urlToDataUrl the built-in senders use, so bodies stay identical
+  ...[
+    ["MiniMax Cover wired MP3", "https://cdn.example/source.mp3", ""],
+    ["MiniMax Cover preserves manual audio_url", "https://cdn.example/manual.mp3", '{"audio_url":"https://cdn.example/manual.mp3"}'],
+  ].map(([name, expected, extraJson]) => [name, {
+    nodes: [node("a1", "aupload", { audio: "https://cdn.example/source.mp3" }),
+      node("r1", "remix", { model: "minimax/music-cover", prompt: "lo-fi cover", extraJson })],
+    links: [link("a1", "audio", "r1", "audio")],
+  }, ["remix"], { must: { audio_url: expected }, forbid: ["audio"] }]),
   ["remix from a blob: source (Trim output)", {
     nodes: [node("a1", "aupload", { audio: "blob:null/trimmed" }), node("r1", "remix", { model: "x", prompt: "lo-fi cover" })],
     links: [link("a1", "audio", "r1", "audio")],
@@ -333,11 +342,11 @@ const canonical = (v) => Array.isArray(v) ? v.map(canonical)
   : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
 const norm = (c) => JSON.stringify({ url: String(c.url).replace(/^https?:\/\/[^/]+/i, ""), body: canonical(c.body) });
 
-function pinLoraBody(name, reqs, pin) {
+function pinRequestBody(name, reqs, pin) {
   if (!pin) return true;
   if (!reqs.length) {
     failed++;
-    console.log(`✗ ${name}: no paid request to pin LoRA body`);
+    console.log(`✗ ${name}: no paid request to inspect`);
     return false;
   }
   const body = JSON.parse(reqs[0]).body || {};
@@ -382,7 +391,7 @@ for (const [name, data, expectTypes, pin] of GRAPHS) {
     console.log(`✗ ${name}: flag-on requests differ from flag-off\n  off: ${offReqs.join("\n       ")}\n  on:  ${onReqs.join("\n       ")}`);
     continue;
   }
-  if (!pinLoraBody(name, onReqs, pin)) continue;
+  if (!pinRequestBody(name, onReqs, pin)) continue;
   console.log(`✓ ${name} (${onReqs.length} req, delegated: ${[...new Set(spy)].join(", ")})`);
 }
 
@@ -618,7 +627,7 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
         await app.runGraph(app.materialize(data), {});
         const body = calls.filter(paid).map(norm).sort();
         assert.equal(body.length, 1, model + ': one image request');
-        assert.ok(pinLoraBody(model + ' GIF', body, { must: { model, size: '960x960', n: 1,
+        assert.ok(pinRequestBody(model + ' GIF', body, { must: { model, size: '960x960', n: 1,
           output_format: 'gif', frame_count: 7, frame_duration_ms: 100, background: 'opaque' } }));
         if (flag) assert.ok(spy.includes('image'), 'default library runner engaged');
         requests.push(body);
