@@ -11,11 +11,25 @@
       "captions": {
         "en": "updates-media/fox-beach.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🦊 Croma sin pantalla verde — una sola llamada recorta un zorro de punto que habla de su clip y lo sitúa en una playa pintada, conservando la voz, por $0.14 en Nanoodle; una máscara alfa del mismo clip generada con AlphaGen por $0.66 permite colocar un título detrás del zorro. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "fr": "🦊 Un fond vert sans fond vert — un seul appel détoure un renard en tricot qui parle dans son clip et le place sur une plage peinte, en conservant sa voix, pour $0.14 sur Nanoodle ; un cache AlphaGen à $0.66 du même clip permet de placer un titre derrière le renard. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "de": "🦊 Greenscreen ohne Greenscreen — ein einziger Aufruf stellt einen sprechenden gestrickten Fuchs aus seinem Clip frei und setzt ihn auf einen gemalten Strand, die Stimme bleibt erhalten, für $0.14 auf Nanoodle; eine AlphaGen-Maske desselben Clips für $0.66 ermöglicht es, einen Titel hinter dem Fuchs zu platzieren. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "pt": "🦊 Chroma key sem fundo verde — uma única chamada recorta uma raposa falante de tricô do seu clipe e a coloca em uma praia pintada, mantendo a voz, por $0.14 no Nanoodle; uma máscara AlphaGen de $0.66 do mesmo clipe permite colocar um título atrás da raposa. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "ja": "🦊 グリーンスクリーンなしで背景合成 — 1回の呼び出しで、しゃべる編みぐるみのキツネをクリップから切り抜き、声はそのままに絵で描かれたビーチへ。Nanoodleで$0.14。同じクリップからAlphaGenで$0.66のマットを作れば、キツネの後ろにタイトルを配置できます。SubnanoのNano Maxiの投稿: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06"
     }
   },
   {
     "date": "2026-11-29",
-    "text": "Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin."
+    "text": "Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.",
+    "i18n": {
+      "es": "Se retira el 1 de diciembre: SuperGemma4 26B Uncensored dejará la lista de modelos a las 00:00 UTC del 1 de diciembre y las solicitudes devolverán un error 410. Nada cambiará automáticamente: la alternativa sin censura recomendada es GLM 5.3 Flash Uncensored, o Gemma 4 26B A4B IT para el modelo estándar. Si tus flujos de trabajo lo tienen fijado, tienes alrededor de un día para fijar otro modelo.",
+      "fr": "Retrait le 1er décembre : SuperGemma4 26B Uncensored quitte la liste des modèles le 1er décembre à 00:00 UTC, et les requêtes renverront un code 410. Aucun remplacement automatique — l’alternative non censurée suggérée est GLM 5.3 Flash Uncensored, ou Gemma 4 26B A4B IT pour le modèle standard. Les workflows où il est épinglé ont environ un jour pour en épingler un autre.",
+      "de": "Wird am 1. Dezember eingestellt: SuperGemma4 26B Uncensored verschwindet am 1. Dezember um 00:00 UTC aus der Modellliste, Anfragen liefern dann den Statuscode 410 zurück. Es wird nichts automatisch umgestellt — die empfohlene unzensierte Alternative ist GLM 5.3 Flash Uncensored, für das Standardmodell Gemma 4 26B A4B IT. Für Workflows, die fest auf dieses Modell eingestellt sind, bleibt etwa ein Tag, um ein anderes Modell festzulegen.",
+      "pt": "Desativação em 1º de dezembro: SuperGemma4 26B Uncensored sai da lista de modelos à 00:00 UTC de 1º de dezembro, e as requisições retornarão 410. Nada muda automaticamente — a alternativa sem censura sugerida é GLM 5.3 Flash Uncensored, ou Gemma 4 26B A4B IT para o modelo padrão. Fluxos de trabalho com esse modelo fixado têm cerca de um dia para fixar outro.",
+      "ja": "12月1日に提供終了: SuperGemma4 26B Uncensoredは12月1日00:00 UTCにモデル一覧から削除され、リクエストには410が返されます。自動では切り替わりません — 検閲なしモデルの代替にはGLM 5.3 Flash Uncensored、標準モデルにはGemma 4 26B A4B ITをおすすめします。このモデルを固定指定しているワークフローは、あと約1日で指定し直す必要があります。"
+    }
   },
   {
     "date": "2026-11-28",
@@ -29,6 +43,13 @@
       "captions": {
         "en": "updates-media/pencil-penguin.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🐧 De prueba a lápiz a plano terminado — Seedream 5.5 dibuja un pingüino a lápiz, Mischief-1 lo convierte en una prueba de animación de trazos de 5 segundos y MAGI-2 sigue ese boceto movimiento a movimiento hasta crear un plano terminado de patinaje a color y con sonido, por $0.47 para todo el grafo en Nanoodle. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "fr": "🐧 Du test au crayon au plan final — Seedream 5.5 dessine un manchot au crayon, Mischief-1 en fait un test d’animation au trait de 5 secondes, puis MAGI-2 suit cette ébauche mouvement par mouvement pour produire un plan final de patinage en couleur avec du son, pour $0.47 pour l’ensemble du graphe sur Nanoodle. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "de": "🐧 Vom Bleistifttest zur fertigen Einstellung — Seedream 5.5 zeichnet einen Pinguin mit Bleistift, Mischief-1 macht daraus einen groben 5-sekündigen Animationstest mit Strichzeichnungen, und MAGI-2 folgt dieser Skizzenanimation Bewegung für Bewegung bis zur fertigen farbigen Eislaufszene mit Ton, für $0.47 für den gesamten Graphen auf Nanoodle. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "pt": "🐧 Do teste a lápis à cena finalizada — Seedream 5.5 desenha um pinguim a lápis, Mischief-1 o transforma em um teste de animação de traços de 5 segundos, ainda em rascunho, e MAGI-2 segue esse esboço movimento por movimento até chegar a uma cena finalizada de patinação em cores e com som, por $0.47 pelo grafo inteiro no Nanoodle. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "ja": "🐧 ペンシルテストから完成映像へ — Seedream 5.5でペンギンを1羽鉛筆で描き、Mischief-1で5秒のラフな線画アニメに。MAGI-2がそのラフの動きを一つひとつ忠実になぞり、音付きのカラーのスケート映像に仕上げます。Nanoodleでグラフ全体の料金は$0.47。SubnanoのNano Maxiの投稿: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047"
     }
   },
   {
