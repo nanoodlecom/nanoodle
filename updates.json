@@ -42,7 +42,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/fox-beach.en.vtt"
+        "en": "updates-media/fox-beach.en.vtt",
+        "es": "updates-media/fox-beach.es.vtt",
+        "fr": "updates-media/fox-beach.fr.vtt",
+        "de": "updates-media/fox-beach.de.vtt",
+        "pt": "updates-media/fox-beach.pt.vtt",
+        "ja": "updates-media/fox-beach.ja.vtt"
       }
     },
     "i18n": {
