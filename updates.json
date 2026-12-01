@@ -1,11 +1,25 @@
 [
   {
     "date": "2026-12-01",
-    "text": "New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview."
+    "text": "New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.",
+    "i18n": {
+      "es": "Nuevo modelo 3D: Hunyuan3D v3.6 genera mallas a partir de texto, una imagen o hasta siete vistas adicionales con nombre: solo geometría o con texturas, materiales PBR opcionales y texturas de 2K–8K. Se entregan en GLB, además de OBJ y texturas cuando están disponibles. $0.60 por geometría a partir de una sola imagen o $1.40 con texturas; $0.80 / $2.00 para texto y múltiples vistas.",
+      "fr": "Nouveau modèle 3D : Hunyuan3D v3.6 crée des maillages à partir de texte, d’une image ou de jusqu’à sept vues nommées supplémentaires — géométrie seule ou avec textures, matériaux PBR en option et textures 2K–8K, le tout livré en GLB ainsi qu’en OBJ avec textures lorsque disponibles. $0.60 pour la géométrie à partir d’une seule image ou $1.40 avec textures ; $0.80 / $2.00 pour le texte et les vues multiples.",
+      "de": "Neues 3D-Modell: Hunyuan3D v3.6 erstellt Meshes aus Text, einem Bild oder bis zu sieben zusätzlichen benannten Ansichten — nur Geometrie oder texturiert mit optionalen PBR-Materialien und 2K–8K-Texturen, ausgegeben als GLB sowie, wenn verfügbar, OBJ und Texturen. $0.60 für Geometrie aus einem einzelnen Bild oder $1.40 mit Texturen; $0.80 / $2.00 für Text und mehrere Ansichten.",
+      "pt": "Novo modelo 3D: Hunyuan3D v3.6 gera malhas a partir de texto, uma imagem ou até sete vistas adicionais nomeadas — só geometria ou com texturas, materiais PBR opcionais e texturas de 2K–8K, entregues em GLB, além de OBJ e texturas quando disponíveis. $0.60 para geometria a partir de uma única imagem ou $1.40 com texturas; $0.80 / $2.00 para texto e múltiplas vistas.",
+      "ja": "新しい3Dモデル：Hunyuan3D v3.6は、テキスト、1枚の画像、または最大7つの名前付き追加ビューからメッシュを生成します。ジオメトリのみ、またはテクスチャ付きで生成でき、PBRマテリアルと2K〜8Kテクスチャもオプションで選べます。GLB形式で出力され、利用可能な場合はOBJとテクスチャも付属します。単一画像からの生成はジオメトリのみで$0.60、テクスチャ付きで$1.40。テキストとマルチビューからの生成は$0.80 / $2.00です。"
+    }
   },
   {
     "date": "2026-12-01",
-    "text": "Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins."
+    "text": "Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.",
+    "i18n": {
+      "es": "También retirado: Gemini 2.5 Pro ya no está disponible; ningún proveedor lo ofrece ya como tal y las solicitudes no se redirigen a otros modelos. El sustituto recomendado es Gemini 3.1 Pro Preview. Tras la retirada de 2.5 Flash ayer, la familia 2.5 va desapareciendo poco a poco; revisa los modelos 2.5 que aún tengas fijados.",
+      "fr": "Autre retrait : Gemini 2.5 Pro n’est plus disponible — aucun fournisseur ne le propose encore sous sa propre identité, et les requêtes ne sont pas redirigées vers un autre modèle. Le remplacement suggéré est Gemini 3.1 Pro Preview. Après le retrait de 2.5 Flash hier, la gamme 2.5 disparaît peu à peu ; vérifiez les modèles 2.5 encore épinglés.",
+      "de": "Ebenfalls eingestellt: Gemini 2.5 Pro ist nicht mehr verfügbar — kein Anbieter stellt es mehr unter seiner eigenen Modellkennung bereit, und Anfragen werden nicht auf andere Modelle umgeleitet. Als Ersatz wird Gemini 3.1 Pro Preview empfohlen. Nachdem gestern schon 2.5 Flash weggefallen ist, verschwindet die 2.5-Reihe Stück für Stück; prüfe, wo du noch 2.5 fest eingestellt hast.",
+      "pt": "Também aposentado: Gemini 2.5 Pro saiu de cena — nenhum provedor o oferece mais como tal, e as solicitações não são remapeadas. A substituição sugerida é Gemini 3.1 Pro Preview. Com a saída do 2.5 Flash ontem, a linha 2.5 está saindo aos poucos; confira os modelos 2.5 que você ainda tenha fixado.",
+      "ja": "こちらも提供終了：Gemini 2.5 Proは利用できなくなりました。このモデルをそのまま提供するプロバイダーはもうなく、リクエストが別モデルに振り替えられることもありません。推奨の移行先はGemini 3.1 Pro Previewです。昨日の2.5 Flashに続き、2.5シリーズは少しずつ姿を消しています。2.5に固定した設定が残っていないか確認してね。"
+    }
   },
   {
     "date": "2026-11-30",
