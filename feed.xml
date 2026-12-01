@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-4c219e8d47f3</id>
+    <title type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-4c219e8d47f3"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-9c9d5f850abb</id>
     <title type="text">New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-9c9d5f850abb"/>

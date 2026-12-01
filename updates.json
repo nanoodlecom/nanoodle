@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-01",
+    "text": "⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+    "media": {
+      "src": "updates-media/red-boat-moves.mp4",
+      "poster": "updates-media/red-boat-moves.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/red-boat-moves.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-01",
     "text": "New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.",
     "i18n": {
       "es": "Nuevo modelo 3D: Hunyuan3D v3.6 genera mallas a partir de texto, una imagen o hasta siete vistas adicionales con nombre: solo geometría o con texturas, materiales PBR opcionales y texturas de 2K–8K. Se entregan en GLB, además de OBJ y texturas cuando están disponibles. $0.60 por geometría a partir de una sola imagen o $1.40 con texturas; $0.80 / $2.00 para texto y múltiples vistas.",
