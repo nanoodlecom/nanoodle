@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-01",
+    "text": "New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview."
+  },
+  {
+    "date": "2026-12-01",
+    "text": "Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins."
+  },
+  {
     "date": "2026-11-30",
     "text": "🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
     "media": {
