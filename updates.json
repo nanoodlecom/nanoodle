@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/remix-song.en.vtt"
+        "en": "updates-media/remix-song.en.vtt",
+        "es": "updates-media/remix-song.es.vtt",
+        "fr": "updates-media/remix-song.fr.vtt",
+        "de": "updates-media/remix-song.de.vtt",
+        "pt": "updates-media/remix-song.pt.vtt",
+        "ja": "updates-media/remix-song.ja.vtt"
       }
     },
     "i18n": {
