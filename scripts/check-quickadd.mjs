@@ -250,5 +250,32 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
   ctx.quickSpawn=k=>{picked=k;};
   pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
   passed(picked===first && !classes.has("open"),"Enter picks the first match");
+
+  const listeners={};
+  const listen=(name,cb)=>{listeners[name]=cb;};
+  ctx.editor.addEventListener=listen;
+  ctx.editor.getBoundingClientRect=()=>({left:0,top:80,bottom:820,width:1280,height:740});
+  ctx.window.addEventListener=listen;
+  ctx.document.activeElement={tagName:"BODY"};
+  ctx.document.elementFromPoint=()=>null;
+  ctx.onBg=target=>target===ctx.editor;
+  let fits=0; ctx.fitView=()=>fits++;
+  const get=ctx.$; ctx.$=id=>id==="appmodal"?{contains:()=>false}:get(id);
+  const handlers=[
+    SRC.slice(SRC.indexOf('editor.addEventListener("dblclick"'),SRC.indexOf('// Real pointer input on a node')),
+    SRC.slice(SRC.indexOf('window.addEventListener("keydown"',SRC.indexOf('// delete selected node with keyboard')),SRC.indexOf('window.addEventListener("resize"',SRC.indexOf('// delete selected node with keyboard'))),
+  ];
+  vm.runInContext(handlers.join("\n"),ctx);
+  for(const [event,x,y] of [["dblclick",150,185],["keydown",640,450]]){
+    listeners[event]({target:ctx.editor,key:"/",clientX:x,clientY:y,preventDefault(){}});
+    const box=pop.getBoundingClientRect();
+    // Tall menus may shift up at the lower edge. The chosen graph position
+    // must still use the original pointer / center even when the menu shifts.
+    let args;
+    ctx.quickSpawn=(...a)=>{args=a;};
+    rows[0].click();
+    passed(box.left===x && args[1]===x && args[2]===y-80 && !args[5] && !fits,
+      event==="dblclick"?"Double-click opens at the pointer":"Slash opens at canvas centre");
+  }
 }
 
