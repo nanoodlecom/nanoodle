@@ -14523,7 +14523,6 @@ function paintRunLive(){
     if(runLiveTimer){ clearInterval(runLiveTimer); runLiveTimer = null; }
     return;
   }
-  const opening = box.hidden;
   box.hidden = false;
   if(!runLiveTimer) runLiveTimer = setInterval(tickRunLiveClocks, 1000);
   // signature: which nodes are live + their progress text + group tally (done/err/skip)
@@ -14575,7 +14574,7 @@ function paintRunLive(){
     body = '<div class="rl-empty">'+esc(t("waiting on next step…"))+'</div>';
   }
   box.innerHTML = head + body;
-  if(opening) clearNodePanel(box);
+  clearNodePanel(box);  // the first active row can arrive after the waiting panel opens
   if(!box._bound){
     box._bound = true;
     box.addEventListener("click", (e)=>{
