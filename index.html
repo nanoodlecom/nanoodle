@@ -6437,7 +6437,12 @@ function passesFilter(m, filter){
   if(!filter) return true;
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
-// a node's default model = newest catalog entry of the right kind that passes the node's filter (or none yet)
+// Fresh media nodes prefer the starter image model and low-cost five-second video models with a working aspect control.
+const RECOMMENDED_DEFAULTS = {
+  image:"meta/muse-image/text-to-image",
+  tvideo:"ltx-2-19b",
+  ivideo:"kandinsky6-lite",
+};
 function defModelFor(type){
   const t = NODE_TYPES[type]; if(!t.modelKind) return "";
   if(t.modelKind==="model3d"){
@@ -6464,7 +6469,8 @@ function defModelFor(type){
   // Image/Edit: newest model that can actually serve a fresh node — priced per image, takes an instruction,
   // and isn't an upscaler. Without this the 2026-11-01 Topaz drop (newest, unpriced, upscale-only) became
   // every new ✂️ Edit node's model with a $0 estimate. Falls back to plain newest if nothing qualifies.
-  const m = (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
+  const pinned = list.find(x=>x.id===RECOMMENDED_DEFAULTS[type]);
+  const m = pinned || (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
   return m ? m.id : "";
 }
 function imageDefaultOk(x){
