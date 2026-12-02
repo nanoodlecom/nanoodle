@@ -132,6 +132,9 @@
     #addpop{ position:fixed; left:8px; right:8px; top:56px; min-width:0 }
     #addpop button{ white-space:normal }
   }
+  #addpop.card-anchor{ position:fixed; top:var(--card-top); left:var(--card-left); right:auto;
+    width:min(21rem, calc(100vw - 16px)); min-width:0; max-height:var(--card-room); }
+  #addpop.card-anchor #addsearch{ flex:none }
   #addsearch{ width:100%; box-sizing:border-box; min-height:46px; margin:0 0 .25rem; background:var(--panel2); border:1px solid var(--line);
               border-radius:.5rem; padding:.5rem .6rem; color:inherit; font:inherit }
   #addlist{ display:flex; flex-direction:column; gap:.05rem; overflow-y:auto; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 6rem)) }   /* never spill under the fixed describe bar (the extra ~3rem covers the search box that sits above this scroll area) */
@@ -2309,6 +2312,7 @@ const I18N = {
     "generating audio…":"generando audio…",
     "rendering video…":"renderizando vídeo…",
     "animating…":"animando…",
+    "nothing to run — notes don't run; add a node":"nada que ejecutar — las notas no se ejecutan; añade un nodo",
     "nothing to run — add a node":"nada que ejecutar — añade un nodo",
     "add a node first":"añade un nodo primero",
     "cycle detected":"ciclo detectado",
@@ -3129,6 +3133,7 @@ const I18N = {
     "generating audio…":"génération de l’audio…",
     "rendering video…":"rendu de la vidéo…",
     "animating…":"animation…",
+    "nothing to run — notes don't run; add a node":"rien à exécuter — les notes ne s’exécutent pas ; ajoutez un nœud",
     "nothing to run — add a node":"rien à exécuter — ajoutez un nœud",
     "add a node first":"ajoutez d’abord un nœud",
     "cycle detected":"cycle détecté",
@@ -3949,6 +3954,7 @@ const I18N = {
     "generating audio…":"Audio wird erzeugt…",
     "rendering video…":"Video wird gerendert…",
     "animating…":"wird animiert…",
+    "nothing to run — notes don't run; add a node":"nichts auszuführen — Notizen laufen nicht mit; füge einen Node hinzu",
     "nothing to run — add a node":"nichts auszuführen — Node hinzufügen",
     "add a node first":"zuerst Node hinzufügen",
     "cycle detected":"Zyklus erkannt",
@@ -4769,6 +4775,7 @@ const I18N = {
     "generating audio…":"gerando áudio…",
     "rendering video…":"renderizando vídeo…",
     "animating…":"animando…",
+    "nothing to run — notes don't run; add a node":"nada para executar — as notas não são executadas; adicione um nó",
     "nothing to run — add a node":"nada para executar — adicione um nó",
     "add a node first":"adicione um nó primeiro",
     "cycle detected":"ciclo detectado",
@@ -5589,6 +5596,7 @@ const I18N = {
     "generating audio…":"音声を生成中…",
     "rendering video…":"動画を生成中…",
     "animating…":"生成中…",
+    "nothing to run — notes don't run; add a node":"実行するものがありません。メモは実行されません。ノードを追加してください",
     "nothing to run — add a node":"実行対象なし — ノードを追加",
     "add a node first":"先にノードを追加",
     "cycle detected":"循環を検出",
@@ -8655,7 +8663,7 @@ function refreshDims(n){
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
-  box.innerHTML = (shown.length>1
+  box.innerHTML = (n.type==="ivideo" && shown.some(d=>d.f==="aspect") ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
   translateTree(box);   // localize size/resolution/aspect/duration labels + option text (mirror refreshAudioParams)
@@ -15509,6 +15517,7 @@ function runAll(){
   if(!graph.nodes.length){ flash("nothing to run — add a node"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
   if(unsupported){ toast(unsupportedNodeMessage(unsupported), "err"); return; }
+  if(graph.nodes.every(n=>n.type==="comment")){ flash(t("nothing to run — notes don't run; add a node")); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
   for(const n of graph.nodes){
@@ -18868,6 +18877,7 @@ function spawnCenter(type){
 $("addbtn").onclick = (e)=>{
   e.stopPropagation();
   const pop = $("addpop"), opening = !pop.classList.contains("open");
+  pop.classList.remove("card-anchor");
   pop.classList.toggle("open");
   if(opening){ buildAddMenu(); if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus(); }
 };
@@ -22494,6 +22504,7 @@ function finishAppRequest(result){
   }
   $("appmodalstatus").hidden = true;
   $("appmodalframe").hidden = false;
+  $("appmodalframe").contentWindow.postMessage({type:"__workspaceapp__", appId:pendingAppId}, "*");
   updateTitle();
   if(result.error==="missing"){
     closeAppModal();
@@ -23883,7 +23894,19 @@ $("demostarter").onclick = ()=>{ $("demopop").hidden = true; chooseWorkspace("st
 $("demopaste").onclick = ()=>{ $("demopop").hidden = true; $("pastebtn").onclick(); };   // reuse the paste flow (opens #keyrow + clipboard fill)
 $("demox").onclick = ()=> $("demopop").hidden = true;
 // empty-canvas state — each button reuses the toolbar/chooser path it stands in for
-$("ecadd").onclick = (e)=>{ e.stopPropagation(); $("addbtn").click(); };
+function openCardAddMenu(e){
+  e.stopPropagation();
+  const pop = $("addpop"), card = $("ecadd").closest(".ec-card").getBoundingClientRect();
+  pop.classList.add("card-anchor","open");
+  buildAddMenu();
+  const top = card.bottom+6;
+  const left = Math.min(innerWidth-pop.offsetWidth-8, Math.max(8, card.left+(card.width-pop.offsetWidth)/2));
+  pop.style.setProperty("--card-top", top+"px");
+  pop.style.setProperty("--card-left", left+"px");
+  pop.style.setProperty("--card-room", Math.max(0,editor.getBoundingClientRect().bottom-top-6)+"px");
+  if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus();
+}
+$("ecadd").onclick = openCardAddMenu;
 $("ecexamples").onclick = ()=> $("examples").click();
 $("ecstarter").onclick = ()=> chooseWorkspace("starter");
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("demopop").hidden) $("demopop").hidden = true; });

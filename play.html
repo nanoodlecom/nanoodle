@@ -52,7 +52,7 @@
   .dim{ color:var(--dim); } .grow{ flex:1; }
 
   /* ---------- top bar ---------- */
-  #bar{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap;
+  #bar{ display:flex; align-items:center; gap:.5rem; flex-wrap:nowrap;
         padding:.55rem .8rem; border-bottom:1px solid var(--line);
         background:var(--panel);
         position:relative; z-index:70; }   /* stays above the first-run overlay (sign-in / Share remain usable) */
@@ -88,7 +88,7 @@
   .brand{ font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif);
           font-weight:400; font-size:1.2rem; letter-spacing:.01em; }
   .brand .nano{ background:linear-gradient(90deg,var(--nano-color-wordmark-start,#67e8f9),var(--accent) 70%); background-clip:text; color:transparent; }
-  .title-wrap{ max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  .title-wrap{ min-width:0; flex:0 1 auto; max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
                color:var(--ink); font-weight:600; opacity:.9; }
   /* the app title doubles as a rename field — click it to edit in place */
   #bar-title{ cursor:text; border-radius:.35rem; padding:.06rem .3rem; margin:0 -.3rem; outline:none; }
@@ -10350,6 +10350,7 @@ window.NoodleApp = (function () {
   "Mask (white = repaint)":{es:"Máscara (blanco = repintar)",fr:"Masque (blanc = repeindre)",de:"Maske (weiß = neu zeichnen)",pt:"Máscara (branco = repintar)",ja:"マスク（白 = 塗り直し）"},
   "URL":{es:"URL",fr:"URL",de:"URL",pt:"URL",ja:"URL"},
   "Mode":{es:"Modo",fr:"Mode",de:"Modus",pt:"Modo",ja:"モード"},
+  "e.g. a red boat at dawn":{es:"p. ej. un barco rojo al amanecer",fr:"p. ex. un bateau rouge à l’aube",de:"z. B. ein rotes Boot im Morgenlicht",pt:"p. ex. um barco vermelho ao amanhecer",ja:"例：夜明けの赤いボート"},
   "Prompt":{es:"Prompt",fr:"Invite",de:"Prompt",pt:"Prompt",ja:"プロンプト"},
   "musical style — not lyrics":{es:"estilo musical — no la letra",fr:"style musical — pas les paroles",de:"Musikstil — kein Songtext",pt:"estilo musical — não a letra",ja:"音楽スタイル — 歌詞ではない"},
   "Lyrics (sung words)":{es:"Letra (palabras cantadas)",fr:"Paroles (mots chantés)",de:"Songtext (gesungene Worte)",pt:"Letra (palavras cantadas)",ja:"歌詞（歌う言葉）"},
@@ -15208,7 +15209,7 @@ const PROMPT_CAPS = {
      fields are the graph's knobs.)
      ===================================================================== */
   const INPUT_SPECS = {
-    text:   [{ f:"text",   label:"Text",         kind:"textarea" }],
+    text:   [{ f:"text",   label:"Prompt",       kind:"textarea", example:"e.g. a red boat at dawn" }],
     upload: [{ f:"image",  label:"Image",        kind:"image" }],
     aupload:[{ f:"audio",  label:"Audio",        kind:"audio" }],
     vupload:[{ f:"video",  label:"Video",        kind:"video" }],
@@ -15280,7 +15281,7 @@ const PROMPT_CAPS = {
         const fed = graph.links.some(l=> l.to.node===n.id && l.to.port===s.f);
         if(fed) continue;
         const role = (s.f==="image") ? uploadRoleLabel(graph, n) : null;
-        out.push({ nodeId:n.id, field:s.f, label:role || s.label, kind:s.kind, optional:!!s.optional || optNode(n), def:s.def,
+        out.push({ nodeId:n.id, field:s.f, label:role || s.label, kind:s.kind, optional:!!s.optional || optNode(n), def:s.def, example:s.example,
                    node:n, title:displayName(n), em:NODE_TYPES[n.type].em });
       }
     }
@@ -16290,7 +16291,7 @@ const PROMPT_CAPS = {
     if((it.optional || ns==="set") && (cur==null || cur==="") && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
     let ctrl, ownLabel = false;
     if(it.kind==="textarea"){
-      const ph = (it.node && it.node.name && String(it.node.name).trim()) || it.label;
+      const ph = (it.node && it.node.name && String(it.node.name).trim()) || it.example || it.label;
       ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">'+esc(cur||"")+'</textarea>';
     }
     else if(it.kind==="model3d")
@@ -16358,7 +16359,7 @@ const PROMPT_CAPS = {
     else
       ctrl = '<input id="'+id+'" '+di+' value="'+esc(cur||"")+'" placeholder="'+esc(t(it.label))+'">';
     if(ownLabel) return '<div class="field">'+ctrl+'</div>';
-    const tag = (!grouped && it.em) ? esc(it.em)+' ' : "";
+    const tag = (!grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim())) ? esc(it.em)+' ' : "";
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
     // so localize at the call site — renderInputs runs after the boot translateTree pass.
     const labText = (labelHtml != null) ? labelHtml : esc(t(it.label));
@@ -20357,6 +20358,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // The same #openeditor element lives in the mobile ⋯ menu, so this covers it too. Honest: the
   // editor DOES let them edit — their changes round-trip to THEIR imported copy, not the sender's.
   { const oe = $("openeditor"); if(oe){
+    oe.hidden = !!(EMBEDDED_EDITOR && workspaceAppId && workspaceAppId===id);
     oe.textContent = tB(curImported ? "🪄 See how it’s made" : "✎ Edit workflow");
     oe.title = tB(curImported
       ? "See the visual node workflow behind this app — open it in the nanoodle editor to remix your own copy. The original stays untouched."
@@ -21533,6 +21535,7 @@ async function loadFromHash(){
    WIRING + BOOT
    ====================================================================== */
 const IN_EDITOR = window.parent && window.parent !== window;   // opened as a popup inside the editor
+let workspaceAppId = null;
 const EMBEDDED_EDITOR = IN_EDITOR && new URLSearchParams(location.search).get("editor")==="1";
 const appBootId = newId();
 $("share").onclick = doShare;
@@ -21685,6 +21688,11 @@ if(IN_EDITOR){
   // playing out of sight. (The app preview runs in a no-same-origin sandbox we can't reach into.)
   addEventListener("message", (e)=>{
     if(e.source!==parent || !e.data) return;
+    if(e.data.type==="__workspaceapp__"){
+      workspaceAppId = e.data.appId;
+      $("openeditor").hidden = !!(workspaceAppId && workspaceAppId===CUR_ID);
+      return;
+    }
     if(e.data.type==="__appmodalhidden__"){
       document.querySelectorAll("audio,video").forEach(m=>{ try{ m.pause(); }catch(_){} });
     }

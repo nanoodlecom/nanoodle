@@ -120,7 +120,8 @@ async function verifyAppLifecycle(page) {
   assert.equal((await saved()).length,1);
   const originalWorkflow=await page.evaluate(()=>readWorkspaces().active);
   const sharedOriginal=await sharedGraph();
-  await editorAction();
+  await frame.locator("#openeditor").waitFor({state:"hidden"});
+  await dismiss.click();
   assert.equal(await action.locator('#wsapplabel').textContent(),'Open app');
   await action.locator('#wsappname').getByText(originalTitle,{exact:true}).waitFor();
 
