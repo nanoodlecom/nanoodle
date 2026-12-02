@@ -359,6 +359,18 @@ async function run() {
       `btn=${share} pending=${txt(ctx,"wsapplabel")} newHidden=${el(ctx, "newapp").hidden} kind=${out.kind} editorApp=${store.noodle_editor_app}`);
   }
 
+  {
+    const store = {}, ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_A), store, {});
+    const first = await emittedHandoff(ctx);
+    acknowledgeSave(ctx, first.spec, store, "app_A", "Saved A", ctx.serializeGraph());
+    ctx.openWorkspaceWithGraph(APP_B, "Workspace B");
+    const label = txt(ctx, "wsapplabel");
+    const out = await emittedHandoff(ctx, () => el(ctx, "wsmakeapp").onclick());
+    record("Workspace B creates its own app with A already saved",
+      label==="Create app" && out.spec?.kind==="create" && !out.spec.appId && graphMarker(out.graph)==="BBB",
+      JSON.stringify({label, action:out.spec}));
+  }
+
   /* E4: a copy uses a new app ID while the current binding waits for a successful save. */
   {
     const store = { noodle_apps:JSON.stringify([fixtureApp()]) }, session = {};

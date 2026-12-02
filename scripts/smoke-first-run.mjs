@@ -214,12 +214,14 @@ async function verifyAppLifecycle(page) {
 
   // An unlinked workspace gives direct access to saved apps and its own create action.
   await page.evaluate(()=>openWorkspaceWithGraph(textToImageGraph(),'Another workflow',{fit:true}));
-  await action.getByText('My apps',{exact:true}).waitFor();
-  await action.click();
+  await action.getByText('Create app',{exact:true}).waitFor();
+  await page.locator('#morebtn').click();
+  await page.locator('#moreapps').click();
   await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).waitFor();
   assert.equal(await id(),null);
   assert.equal((await saved()).length,2);
-  await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).click();
+  await dismiss.click();
+  await action.click();
   await status.getByText(/App created and saved/).waitFor();
   await page.waitForFunction(()=>!!pendingAppId);
   assert.equal((await saved()).length,3);
