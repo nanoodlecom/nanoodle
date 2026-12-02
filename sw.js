@@ -15,7 +15,7 @@ const SHELL = [
   "/brand/nanoodle-v1.0.0/fonts/righteous-latin-ext.woff2",
   "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
   "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
-  "/", "/index.html", "/play", "/legal", "/site.webmanifest", "/noodle-graph.json", "/demo-sample.jpg",
+  "/", "/index.html", "/play", "/app-title.js", "/legal", "/site.webmanifest", "/noodle-graph.json", "/demo-sample.jpg",
   "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png",
 ];
 

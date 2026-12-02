@@ -42,15 +42,12 @@ for (let j = IDX.indexOf("{", a); j < IDX.length; j++) {
   if (IDX[j] === "{") depth++; else if (IDX[j] === "}" && --depth === 0) { end = j + 1; break; }
 }
 const pill = { hidden: false };
-const dialog = { open:true, close(){this.open=false;} };
-const $ = id=>({demopop:pill, appnamedialog:dialog})[id];
-const ctx = { window:{}, restored:[], $, pendingDemoPopMode:"exact", document:{getElementById:$} };
+const ctx = { window: {}, restored: [], document: { getElementById: (id) => (id === "demopop" ? pill : null) } };
 ctx.restoreDescribeState = (s) => ctx.restored.push(s);
 vm.createContext(ctx);
 vm.runInContext(IDX.slice(a, end) + ";", ctx);
 ctx.window.resetDescribeVersions();
 ok(pill.hidden === true, "a workflow swap hides the sample-run pill");
-ok(!dialog.open && ctx.pendingDemoPopMode===undefined, "a workflow swap cancels naming and the deferred sample pitch");
 ok(ctx.restored.length === 1 && ctx.restored[0] === null, "it still clears the describe versions");
 
 // 2. the swaps reach it

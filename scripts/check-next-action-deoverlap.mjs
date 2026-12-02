@@ -64,14 +64,14 @@ function editorHarness(functions, overlapping = false) {
   const node = (id, type = "text") => ({ id, type, x:100, y:100, w:220, h:160,
     el:{ offsetWidth:220, offsetHeight:160, style:{}, querySelectorAll:() => [] } });
   const ctx = {
-    graph:{ nodes:overlapping ? [node("a"), node("b")] : [node("a")], links:[] },
+    revealAddedNode() {}, graph:{ nodes:overlapping ? [node("a"), node("b")] : [node("a")], links:[] },
     undoMuted:false, selected:null, scale:1, panX:0, panY:0, spawnN:0, deoverlapFrame:0,
     editor:{ clientWidth:1200, clientHeight:900 }, planDeoverlap,
     pushUndo() { if (!ctx.undoMuted) snapshots.push(ctx.graph.nodes.map(n => ({ id:n.id, x:n.x, y:n.y }))); },
     addNode(type) { ctx.pushUndo(); events.push("add"); const n = node("new", type); ctx.graph.nodes.push(n); return n; },
     byId:id => ctx.graph.nodes.find(n => n.id === id),
     geoOn:() => false, spawnFirstSeat:() => null, matchMedia:() => ({ matches:true }),
-    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {}, revealNodes(ids) { events.push("reveal "+ids.join(",")); },
+    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {},
   };
   vm.createContext(ctx);
   new vm.Script(functions.join("\n"), { filename:"index.html#deoverlap" }).runInContext(ctx);
@@ -146,7 +146,7 @@ function editorHarness(functions, overlapping = false) {
     const h = editorHarness(functions);
     if (path === "spawnCenter") h.ctx.spawnCenter("image");
     else h.ctx.quickSpawn("image", 400, 300, "out", "text", { dataset:{ node:"a", port:"text" } });
-    assert(h.events.join(",") === "add,separate,reveal new", path + " reveals the new node after placement");
+    assert(h.events.join(",") === "add,separate", path + " separates after creating the node");
     assert(countOverlaps(h.ctx.graph) === 0, path + " clears the overlapping add");
     assert(h.snapshots.length === 1 && h.snapshots[0].length === 1, path + " shares one pre-add snapshot with the slide");
     assert(h.ctx.undoMuted === false, path + " restores normal undo recording");

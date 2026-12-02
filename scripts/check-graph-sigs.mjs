@@ -6,9 +6,10 @@
 //   • serializeGraph()  — everything persisted to localStorage / share files
 //     (node id,type,x,y,fields,w,sizes,name + view/pan/zoom).
 //   • appHandoffSig()   — "what a bound app actually consumes": id,type,name,
-//     fields + links. Gates Open/Update, the demo and the share divergence warning.
-//   • appSyncSig()      — also includes node x/y/w for the stricter unbound
-//     builder round-trip check before reusing results. Excludes view and n.sizes.
+//     fields + links. NO layout. Anchors the demo-starter baseline + the
+//     share-link divergence warning.
+//   • appSyncSig()      — "does the bound app's SAVED copy match the canvas":
+//     App content, excluding a wired prompt draft and all editor layout.
 //   • contentSig (inside selectVersion) — "did the canvas change in an
 //     app-meaningful way since this copilot version": id,type,name,fields +
 //     links. NO layout.
@@ -223,14 +224,14 @@ function runChecks(src, label = "index.html") {
     fail(`mutation matrix threw while running the sigs: ${e.message}`);
   }
 
-  // An unbound builder round-trip may carry results only when content and card layout match.
+  // App sync tracks shipped content and ignores editor layout.
   try {
     const base = baseGraph();
     const baseS = appSyncSig(clone(base));
     const SYNC_MUTATIONS = [
       ["edit a field",       g => { g.nodes[0].fields.prompt = "bye"; },            true],
-      ["move a node (x,y)",  g => { g.nodes[0].x = 999; g.nodes[0].y = 888; },      true],
-      ["resize a card (w)",  g => { g.nodes[0].w = 512; },                          true],
+      ["move a node (x,y)",  g => { g.nodes[0].x = 999; g.nodes[0].y = 888; }, false],
+      ["resize a card (w)",  g => { g.nodes[0].w = 512; }, false],
       ["stretch a textarea (sizes)", g => { g.nodes[0].sizes = { h: 999 }; },       false],
       ["pan/zoom (view)",    g => { g.view.panX = 77; g.view.scale = 2.5; },        false],
     ];
@@ -239,8 +240,8 @@ function runChecks(src, label = "index.html") {
       const changed = appSyncSig(g) !== baseS;
       if (changed !== expect)
         fail(expect
-          ? `mutation "${name}" must move appSyncSig but didn't`
-          : `mutation "${name}" moved appSyncSig but must not`);
+          ? `mutation "${name}" must move appSyncSig but didn't — the ✨ button would claim "Open" while the app's saved workflow is missing this change, and the fast path would swallow the update`
+          : `mutation "${name}" moved appSyncSig but must not — the ✨ button would flap to "Update" (and the builder resume would break) without a real edit`);
     }
     // untouched-canvas identity through a store round-trip: a live node that was never
     // resized has w:undefined, and JSON.stringify DROPS undefined keys on the way into
@@ -322,17 +323,9 @@ function selfTest(src) {
       expect: /new persisted node prop flag must be added to appHandoffSig \+ contentSig or the layout allowlist/,
     },
     {
-      name: "appSyncSig stops signing node position (x/y/w)",
-      mutate: s => s.replace(
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));",
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.w??null]));"),
-      expect: /must move appSyncSig but didn't/,
-    },
-    {
-      name: "appSyncSig starts signing the view (pan/zoom)",
-      mutate: s => s.replace(
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));",
-        "return appHandoffSig(g) + JSON.stringify([(g.view||{}).panX, (g.view||{}).scale, (g.nodes||[]).map(n=>[n.x, n.y, n.w??null])]);"),
+      name: "appSyncSig starts signing node position",
+      mutate: s => s.replace("if(!wired.size) return appHandoffSig(g);",
+        "if(!wired.size) return appHandoffSig(g) + JSON.stringify(g.nodes.map(n=>n.x));"),
       expect: /moved appSyncSig but must not/,
     },
     {

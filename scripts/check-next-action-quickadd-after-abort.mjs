@@ -527,7 +527,7 @@ const producerCands = [
         ctx.graph.nodes.push(n);
         return n;
       },
-      separateOnAdd() {}, rememberAdd() {}, select() {}, revealNodes() {}, geoOn: () => geometry,
+      revealAddedNode() {}, separateOnAdd() {}, rememberAdd() {}, select() {}, geoOn: () => geometry,
       byId: id => ctx.graph.nodes.find(n => n.id === id),
       geoAnim: 0, window: {}, save() {}, costChipReduceMotion: () => true,
       connect(fromNode, fromPort, toNode, toPort) {

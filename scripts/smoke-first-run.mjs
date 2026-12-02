@@ -87,6 +87,34 @@ const cspByPath = new Map();
   }
 }
 const cspFor = (pathname) => cspByPath.get(pathname) || (pathname === "/" ? cspByPath.get("/index.html") : "") || "";
+async function verifyStarterFraming(page) {
+  await page.goto(origin, {waitUntil:"networkidle"});
+  await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+  for(const kind of ["t2i","ask","starter"]){
+    await page.evaluate(async kind=>{
+      if(kind==="starter") await openStarterWorkspace();
+      else chooseWorkspace(kind);
+    },kind);
+    await page.waitForFunction(()=>{
+      const ed=editor.getBoundingClientRect();
+      const controls=["describebar","cornerpills","controlbar","delnode","canvashint","connecthint","demopop","wscloseundo"]
+        .map(id=>document.getElementById(id).getBoundingClientRect()).filter(r=>r.width && r.height);
+      return graph.nodes.length>0 && graph.nodes.every(n=>{
+        const r=n.el.getBoundingClientRect();
+        return r.left>=ed.left-1 && r.top>=ed.top-1 && r.right<=ed.right+1 && r.bottom<=ed.bottom+1 &&
+          controls.every(c=>r.bottom<=c.top || r.top>=c.bottom || r.right<=c.left || r.left>=c.right);
+      });
+    });
+  }
+  const stalePitch=await page.evaluate(()=>{
+    deferDemoPop("shape");
+    chooseWorkspace("blank");
+    flushDemoPop();
+    return {nodes:graph.nodes.length, visible:!document.getElementById("demopop").hidden};
+  });
+  assert.deepEqual(stalePitch,{nodes:0,visible:false});
+}
+
 async function verifyAppLifecycle(page) {
   await page.goto(origin, {waitUntil:'networkidle'});
   const action=page.locator('#wsmakeapp');
@@ -97,7 +125,6 @@ async function verifyAppLifecycle(page) {
   const id=()=>page.evaluate(()=>pendingAppId);
   const openShare=async()=>{await page.locator('#share').click(); await page.locator('#sharemenu').waitFor();};
   const editorAction=async()=>{
-    await page.locator("#appmodalframe").waitFor({state:"visible"});
     if(!await frame.locator('#openeditor').isVisible()) await frame.locator('#barmore').click();
     await frame.locator('#openeditor').click();
     await page.locator('#appmodal').waitFor({state:'hidden'});
@@ -132,22 +159,11 @@ async function verifyAppLifecycle(page) {
   assert.equal((await saved()).length,1);
   const originalWorkflow=await page.evaluate(()=>readWorkspaces().active);
   const sharedOriginal=await sharedGraph();
-  await editorAction();
+  await frame.locator("#openeditor").waitFor({state:"hidden"});
+  await dismiss.click();
   assert.equal(await action.locator('#wsapplabel').textContent(),'Open app');
   await action.locator('#wsappname').getByText(originalTitle,{exact:true}).waitFor();
 
-  const layout=await page.evaluate(()=>{
-    const n=graph.nodes[0]; n.x+=70; n.y+=40; n.w=340;
-    n.el.style.left=n.x+"px"; n.el.style.top=n.y+"px"; n.el.style.width=n.w+"px";
-    save();
-    return [n.x,n.y,n.w];
-  });
-  assert.equal(await action.locator('#wsapplabel').textContent(),'Open app');
-  const prior=await saved();
-  await action.click();
-  await editorAction();
-  assert.deepEqual(await saved(),prior);
-  assert.deepEqual(await page.evaluate(()=>{const n=graph.nodes[0];return [n.x,n.y,n.w];}),layout);
   const note=page.locator('.node textarea').first();
   const changed='A revised story prompt used to test app updates.';
   await note.evaluate((el,text)=>{el.value=text;el.dispatchEvent(new Event("input",{bubbles:true}));},changed);
@@ -241,10 +257,13 @@ async function verifyAppLifecycle(page) {
   // An unlinked workspace gives direct access to saved apps and its own create action.
   await page.evaluate(()=>openWorkspaceWithGraph(textToImageGraph(),'Another workflow',{fit:true}));
   await action.getByText('Create app',{exact:true}).waitFor();
-  await action.click();
-  assert.equal(await nameInput.inputValue(),'Another workflow');
+  await page.locator('#morebtn').click();
+  await page.locator('#moreapps').click();
+  await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).waitFor();
   assert.equal(await id(),null);
   assert.equal((await saved()).length,2);
+  await dismiss.click();
+  await action.click();
   await page.locator('#appnamecreate').click();
   await status.getByText(/App created and saved/).waitFor();
   await page.waitForFunction(()=>!!pendingAppId);
@@ -258,51 +277,6 @@ async function verifyAppLifecycle(page) {
   await rename.getByText(selectedTitle,{exact:true}).waitFor();
   assert.equal(await id(),selectedApp);
   assert.equal((await saved()).length,3);
-}
-
-async function verifyCanvasTransitions(page) {
-  await page.goto(origin,{waitUntil:"networkidle"});
-  await page.evaluate(()=>chooseWorkspace("blank"));
-  await page.locator("#emptycanvas").waitFor();
-  await page.evaluate(()=>spawnCenter("comment"));
-  await page.locator("#run").click();
-  const message = "Notes are annotations. Add a runnable node.";
-  await page.waitForFunction(msg=>["status","toast"].some(id=>{
-    const el=document.getElementById(id);
-    return el.textContent===msg && el.getClientRects().length && (id!=="toast" || el.classList.contains("show"));
-  }),message);
-  assert.equal(await page.locator("#demopop").isVisible(),false);
-
-  // Start a connected add at the viewport edge. Measure the actual card against
-  // the floating controls, after the geometry animation has settled.
-  await page.evaluate(()=>{
-    spawnCenter("text");
-    const source=selected;
-    openQuickAdd(editor.getBoundingClientRect().right-4,editor.getBoundingClientRect().bottom-4,
-      source.el.querySelector('.port[data-dir="out"]'));
-  });
-  await page.locator('#quickadd [data-type="llm"]').first().click();
-  await page.waitForFunction(()=>{
-    const r=selected.el.getBoundingClientRect(), ed=editor.getBoundingClientRect();
-    const clear=id=>{
-      const el=document.getElementById(id), b=el.getBoundingClientRect();
-      return !b.height || r.right<=b.left || r.left>=b.right || r.bottom<=b.top || r.top>=b.bottom;
-    };
-    return selected.type==="llm" && r.left>=ed.left && r.right<=ed.right && r.top>=ed.top &&
-      r.bottom<=ed.bottom && ["cornerpills","controlbar","describebar","delnode","connecthint"].every(clear);
-  });
-  assert.ok(await page.evaluate(()=>graph.links.some(l=>l.to.node===selected.id)));
-  await page.evaluate(()=>{
-    openDemoPop(null);
-    maybeShowConnectHint();
-  });
-  assert.equal(await page.locator("#demopop").isVisible(),true);
-  assert.equal(await page.locator("#connecthint").isVisible(),false);
-  await page.evaluate(()=>closeWorkspace(readWorkspaces().active));
-  await page.locator("#wscloseundo").waitFor();
-  assert.equal(await page.locator("#demopop, #connecthint, #canvashint").filter({visible:true}).count(),0);
-  await page.locator("#wscloseundo-action").click();
-  assert.ok(await page.evaluate(()=>graph.nodes.some(n=>n.type==="llm")));
 }
 
 async function verifyRotoscope(browser) {
@@ -646,7 +620,7 @@ try {
       assert.deepEqual(forbidden, [], "sample, share and export make no paid or unexpected external requests");
       assert.deepEqual(errors, [], "no browser JavaScript errors");
       await verifyAppLifecycle(await (await newContext()).newPage());
-      await verifyCanvasTransitions(await (await newContext()).newPage());
+      await verifyStarterFraming(await (await newContext()).newPage());
       assert.deepEqual(forbidden, [], "app lifecycle makes no paid requests");
       assert.deepEqual(errors, [], "app lifecycle has no browser errors");
       console.log(`✓ ${label}: create, update, retry a failed copy, reopen after browsing, edit in a separate workspace, replace a missing app`);

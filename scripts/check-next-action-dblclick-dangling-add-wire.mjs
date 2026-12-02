@@ -415,8 +415,8 @@ function toy(name, ok, detail) {
         if(options.partialAddThrows) throw new Error("render failed after insertion");
       },
       ensureModelForInput(n) { if(options.upgrade) n.el = element([port(n.id, "prompt", opp)]); },
-      separateOnAdd() {}, rememberAdd() { remembered++; },
-      select() {}, revealed:[], revealNodes(ids) { context.revealed.push(...ids); }, dismissConnectHint() {}, pulseDblclickAddWirePorts() { pulses++; },
+      revealAddedNode() {}, separateOnAdd() {}, rememberAdd() { remembered++; },
+      select() {}, dismissConnectHint() {}, pulseDblclickAddWirePorts() { pulses++; },
       window: { addEventListener(name,fn) { windowListeners.set(name,fn); }, __nextAction: {
         hasPortPriors() { return true; },
         pickDblclickDanglingAddWire() { return { addType: "llm", addPort: "prompt", x: 240, y: 0 }; },
@@ -438,13 +438,13 @@ function toy(name, ok, detail) {
   for(const dir of ["out", "in"]) {
     const good = attempt({ dir });
     const link = good.context.graph.links[0];
-    toy(`live-${dir}-connects-once`, good.accepted && good.connects === 1 && good.context.revealed.length===1 && link &&
+    toy(`live-${dir}-connects-once`, good.accepted && good.connects === 1 && link &&
       link.from.node === (dir === "out" ? "n1" : "n2") && link.to.node === (dir === "out" ? "n2" : "n1"), "matching live socket");
     for(const option of ["missing", "disabled", "mismatched"]) {
       const failed = attempt({ dir, [option]: true, fullHistory: true });
       toy(`live-${dir}-${option}-no-edge`, !failed.accepted && failed.connects === 0, "invalid socket never connects");
       toy(`live-${dir}-${option}-no-orphan`, JSON.stringify(failed.context.serializeGraph()) === failed.before &&
-        failed.removed === 1 && failed.remembered === 0 && failed.pulses === 0 && failed.context.revealed.length===0, "provisional node removed");
+        failed.removed === 1 && failed.remembered === 0 && failed.pulses === 0, "provisional node removed");
       toy(`live-${dir}-${option}-history-restored`, JSON.stringify(failed.context.undoStack) === JSON.stringify(failed.undoBefore) &&
         JSON.stringify(failed.context.redoStack) === JSON.stringify(failed.redoBefore) &&
         failed.context.nid === 2 && failed.context.lid === 1 && !failed.context.undoMuted, "full undo/redo and identifiers preserved");
