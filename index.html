@@ -132,6 +132,9 @@
     #addpop{ position:fixed; left:8px; right:8px; top:56px; min-width:0 }
     #addpop button{ white-space:normal }
   }
+  #addpop.card-anchor{ position:fixed; top:var(--card-top); left:var(--card-left); right:auto;
+    width:min(21rem, calc(100vw - 16px)); min-width:0; max-height:var(--card-room); }
+  #addpop.card-anchor #addsearch{ flex:none }
   #addsearch{ width:100%; box-sizing:border-box; min-height:46px; margin:0 0 .25rem; background:var(--panel2); border:1px solid var(--line);
               border-radius:.5rem; padding:.5rem .6rem; color:inherit; font:inherit }
   #addlist{ display:flex; flex-direction:column; gap:.05rem; overflow-y:auto; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 6rem)) }   /* never spill under the fixed describe bar (the extra ~3rem covers the search box that sits above this scroll area) */
@@ -2056,6 +2059,7 @@ const I18N = {
     "save frame":"guardar fotograma",
     "seed":"semilla",
     "show thinking":"mostrar razonamiento",
+    "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"una app o agente que ejecute este flujo puede dejar esta entrada vacía",
     "source comes from the wire — run once to load it here, then brush":"la imagen fuente llega por la conexión — ejecuta una vez para cargarla aquí, luego pincela",
@@ -2877,6 +2881,7 @@ const I18N = {
     "resolution":"résolution",
     "save frame":"enregistrer l’image",
     "show thinking":"afficher le raisonnement",
+    "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",
     "optional input":"entrée facultative",
     "an app or agent running this workflow may leave this input empty":"une app ou un agent exécutant ce flux peut laisser cette entrée vide",
     "source comes from the wire — run once to load it here, then brush":"l’image source arrive par la connexion — lancer une fois pour la charger ici, puis peindre",
@@ -3689,6 +3694,7 @@ const I18N = {
     "save frame":"Frame speichern",
     "seed":"Seed",
     "show thinking":"Denken anzeigen",
+    "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",
     "optional input":"optionale Eingabe",
     "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",
     "source comes from the wire — run once to load it here, then brush":"die Quelle kommt über die Verbindung — einmal ausführen, um sie hier zu laden, dann übermalen",
@@ -4505,6 +4511,7 @@ const I18N = {
     "resolution":"resolução",
     "save frame":"salvar quadro",
     "show thinking":"mostrar raciocínio",
+    "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",
     "source comes from the wire — run once to load it here, then brush":"a imagem de origem vem da conexão — execute uma vez para carregá-la aqui, depois pincele",
@@ -5320,6 +5327,7 @@ const I18N = {
     "save frame":"フレームを保存",
     "seed":"シード",
     "show thinking":"思考を表示",
+    "e.g. a red boat at dawn":"例：夜明けの赤いボート",
     "optional input":"任意の入力",
     "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",
     "source comes from the wire — run once to load it here, then brush":"ソース画像は接続から届きます — 一度実行してここに読み込み、その後ブラシで塗る",
@@ -8620,7 +8628,7 @@ function refreshDims(n){
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
-  box.innerHTML = (shown.length>1
+  box.innerHTML = (n.type==="ivideo" && shown.some(d=>d.f==="aspect") ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
   translateTree(box);   // localize size/resolution/aspect/duration labels + option text (mirror refreshAudioParams)
@@ -10259,7 +10267,7 @@ const NODE_TYPES = {
     em:"📝", title:"Text", desc:"Text you type — usually a prompt", group:"Inputs",
     kw:"prompt string write paste words caption phrase input",
     inputs:[], outputs:[{name:"text", type:"text"}], preview:"none",
-    body:(n)=>`<div><textarea data-f="text" placeholder="a fox-masked courier on rain-slick shrine stairs, neon in the puddles, 2am Tokyo…">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
+    body:(n)=>`<div><textarea data-f="text" placeholder="e.g. a red boat at dawn">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
     async run(n){ return { text: n.fields.text||"" }; }
   },
 
@@ -15363,6 +15371,7 @@ function runAll(){
   if(!graph.nodes.length){ flash("nothing to run — add a node"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
   if(unsupported){ toast(unsupportedNodeMessage(unsupported), "err"); return; }
+  if(graph.nodes.every(n=>n.type==="comment")){ flash(t("nothing to run — notes don't run; add a node")); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
@@ -18682,6 +18691,7 @@ function spawnCenter(type){
 $("addbtn").onclick = (e)=>{
   e.stopPropagation();
   const pop = $("addpop"), opening = !pop.classList.contains("open");
+  pop.classList.remove("card-anchor");
   pop.classList.toggle("open");
   if(opening){ buildAddMenu(); if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus(); }
 };
@@ -22300,6 +22310,7 @@ function finishAppRequest(result){
   }
   $("appmodalstatus").hidden = true;
   $("appmodalframe").hidden = false;
+  $("appmodalframe").contentWindow.postMessage({type:"__workspaceapp__", appId:pendingAppId}, "*");
   updateTitle();
   if(result.error==="missing"){
     closeAppModal();
@@ -23688,7 +23699,19 @@ $("demostarter").onclick = ()=>{ $("demopop").hidden = true; chooseWorkspace("st
 $("demopaste").onclick = ()=>{ $("demopop").hidden = true; $("pastebtn").onclick(); };   // reuse the paste flow (opens #keyrow + clipboard fill)
 $("demox").onclick = ()=> $("demopop").hidden = true;
 // empty-canvas state — each button reuses the toolbar/chooser path it stands in for
-$("ecadd").onclick = (e)=>{ e.stopPropagation(); $("addbtn").click(); };
+function openCardAddMenu(e){
+  e.stopPropagation();
+  const pop = $("addpop"), card = $("ecadd").closest(".ec-card").getBoundingClientRect();
+  pop.classList.add("card-anchor","open");
+  buildAddMenu();
+  const top = card.bottom+6;
+  const left = Math.min(innerWidth-pop.offsetWidth-8, Math.max(8, card.left+(card.width-pop.offsetWidth)/2));
+  pop.style.setProperty("--card-top", top+"px");
+  pop.style.setProperty("--card-left", left+"px");
+  pop.style.setProperty("--card-room", Math.max(0,editor.getBoundingClientRect().bottom-top-6)+"px");
+  if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus();
+}
+$("ecadd").onclick = openCardAddMenu;
 $("ecexamples").onclick = ()=> $("examples").click();
 $("ecstarter").onclick = ()=> chooseWorkspace("starter");
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("demopop").hidden) $("demopop").hidden = true; });
