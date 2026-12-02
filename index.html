@@ -14489,6 +14489,31 @@ function tickRunLiveClocks(){
     if(el) el.textContent = fmtRunClock(Date.now()-n._runT0);
   });
 }
+// Candidate translations put a protected edge just outside the panel. Prefer
+// a clear translation that keeps the most node area on canvas, then the shortest.
+function clearNodePanel(panel){
+  const pill = panel.getBoundingClientRect(), view = editor.getBoundingClientRect();
+  const rects = graph.nodes.filter(n=>n===selected || n.el?.dataset.status==="run")
+    .map(n=>n.el?.getBoundingClientRect()).filter(r=>r && r.width && r.height);
+  const overlaps = (r,dx,dy) => r.left+dx<pill.right && r.right+dx>pill.left &&
+    r.top+dy<pill.bottom && r.bottom+dy>pill.top;
+  if(!pill.width || !pill.height || !rects.some(r=>overlaps(r,0,0))) return;
+  const xs = [0], ys = [0];
+  for(const r of rects){
+    xs.push(pill.left-r.right-8, pill.right-r.left+8);
+    ys.push(pill.top-r.bottom-8, pill.bottom-r.top+8);
+  }
+  let best;
+  for(const dx of xs) for(const dy of ys){
+    if(rects.some(r=>overlaps(r,dx,dy))) continue;
+    const area = rects.reduce((sum,r)=>sum+
+      Math.max(0,Math.min(r.right+dx,view.right)-Math.max(r.left+dx,view.left)) *
+      Math.max(0,Math.min(r.bottom+dy,view.bottom)-Math.max(r.top+dy,view.top)),0);
+    const distance = dx*dx+dy*dy;
+    if(!best || area>best.area || (area===best.area && distance<best.distance)) best = {dx,dy,area,distance};
+  }
+  if(best){ panX += best.dx; panY += best.dy; applyWorld(); redraw(); }
+}
 function paintRunLive(){
   const box = $("runlive"); if(!box) return;
   const busy = runningNodes.size > 0;
@@ -14498,6 +14523,7 @@ function paintRunLive(){
     if(runLiveTimer){ clearInterval(runLiveTimer); runLiveTimer = null; }
     return;
   }
+  const opening = box.hidden;
   box.hidden = false;
   if(!runLiveTimer) runLiveTimer = setInterval(tickRunLiveClocks, 1000);
   // signature: which nodes are live + their progress text + group tally (done/err/skip)
@@ -14549,6 +14575,7 @@ function paintRunLive(){
     body = '<div class="rl-empty">'+esc(t("waiting on next step…"))+'</div>';
   }
   box.innerHTML = head + body;
+  if(opening) clearNodePanel(box);
   if(!box._bound){
     box._bound = true;
     box.addEventListener("click", (e)=>{
@@ -16162,6 +16189,7 @@ function openDemoPop(mode){
     }
   }
   p.hidden = false;
+  clearNodePanel(p);
 }
 // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
 // Output ports for the frame extractor: one image port per requested frame (clamped).
