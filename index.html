@@ -19194,6 +19194,19 @@ function applyGraphData(d, opts){
   try{ if(typeof restoreModel3dOuts==="function") restoreModel3dOuts(); }catch(_){}
   // repaint carried-over results into their (freshly built) node bodies — buildNodeEl starts blank
   graph.nodes.forEach(n=>{ if(n.out && Object.keys(n.out).length){ showResult(n); setStatus(n, "done"); } });
+  // A repaint rebuilds the result DOM, so a carried-over SAMPLE result comes
+  // back stripped of its demo treatment: the honesty badge is DOM-only and
+  // the film's only play() call lives in markDemoResult — a tab round trip
+  // left the starter's results unbadged and the film parked at 0:00
+  // (initial-moment Cycle 11, live + harness). On the starter, signed out,
+  // restore both. markDemoResult's pop flush is a no-op here (a pop is only
+  // ever pending mid-run), so returning to the tab never re-pitches.
+  // typeof/try guards: check harnesses extract applyGraphData alone.
+  try{
+    if(typeof markDemoResult==="function" && typeof demoMode==="function" && typeof getKey==="function" && !getKey() && demoMode()){
+      graph.nodes.forEach(n=>{ if(n.out && Object.keys(n.out).length) markDemoResult(n); });
+    }
+  }catch(_){}
 }
 
 const RESUME_KEY = "noodle_resume";  // sessionStorage: the graph, stashed across an OAuth full-page redirect
