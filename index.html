@@ -209,6 +209,13 @@
   #status{font-size:.78rem; color:var(--dim)}
   #share.ok{ border-color:var(--good); color:var(--good) }
   /* create-app popup (play.html in a modal iframe over the editor) */
+  #appnamedialog{ color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
+    width:min(22rem,calc(100vw - 2rem)); padding:1.2rem; }
+  #appnamedialog::backdrop{ background:#0009 }
+  #appnameform{ display:grid; gap:.75rem }
+  #appnameform label{ font-weight:600 }
+  #appnameform input{ width:100%; min-width:0; font-size:1rem }
+  #appnameform .actions{ display:flex; justify-content:flex-end; gap:.5rem }
   #appmodal[hidden]{ display:none }
   #appmodal{ position:fixed; inset:0; z-index:200; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
              background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
@@ -1366,6 +1373,7 @@
     .wstab input.wsrename{ font-size:16px; }
   }
 </style>
+<script src="app-title.js"></script>
 </head>
 <body>
 
@@ -1553,6 +1561,13 @@
 </div>
 
 <!-- Create-app popup: play.html embedded over the editor -->
+<dialog id="appnamedialog" aria-labelledby="appnamelabel">
+  <form id="appnameform">
+    <label id="appnamelabel" for="appname">App name</label>
+    <input id="appname" type="text" required maxlength="120" autocomplete="off" autofocus>
+    <div class="actions"><button id="appnamecancel" type="button">Cancel</button><button id="appnamecreate" type="submit" class="primary">Create app</button></div>
+  </form>
+</dialog>
 <div id="appmodal" role="dialog" aria-label="App builder" hidden>
   <button id="appmodalclose" title="Close — your app stays here (Esc)" aria-label="Close">✕</button>
   <p id="appmodalstatus" role="status" hidden></p>
@@ -1856,6 +1871,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este flujo tiene cambios pendientes para “{app}”.",
     "Review unsaved app":"Revisar app sin guardar",
     "The preview is open for review. You can retry saving it.":"Puedes revisar la vista previa y volver a guardar.",
+    "App name":"Nombre de la app",
     "Add a node before creating an app.":"Añade un nodo antes de crear una app.",
     "Wait for the app action to finish.":"Espera a que termine la operación.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"¿Salir de la vista previa sin guardar? Puedes volver a guardar o exportar primero.",
@@ -2680,6 +2696,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Ce workflow contient des changements à appliquer à « {app} ».",
     "Review unsaved app":"Voir l’app non enregistrée",
     "The preview is open for review. You can retry saving it.":"Vous pouvez revoir l’aperçu et réessayer de l’enregistrer.",
+    "App name":"Nom de l’application",
     "Add a node before creating an app.":"Ajoutez un nœud avant de créer une app.",
     "Wait for the app action to finish.":"Attendez la fin de l’opération.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Quitter l’aperçu non enregistré ? Vous pouvez réessayer de l’enregistrer ou l’exporter d’abord.",
@@ -3496,6 +3513,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Dieser Workflow enthält Änderungen für „{app}“.",
     "Review unsaved app":"Ungespeicherte App ansehen",
     "The preview is open for review. You can retry saving it.":"Du kannst die Vorschau ansehen und erneut speichern.",
+    "App name":"App-Name",
     "Add a node before creating an app.":"Füge zuerst einen Knoten hinzu.",
     "Wait for the app action to finish.":"Warte, bis die App-Aktion abgeschlossen ist.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Ungespeicherte Vorschau verlassen? Du kannst zuerst erneut speichern oder exportieren.",
@@ -4305,6 +4323,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este fluxo tem alterações para aplicar a “{app}”.",
     "Review unsaved app":"Ver app não salvo",
     "The preview is open for review. You can retry saving it.":"Você pode revisar a prévia e tentar salvar de novo.",
+    "App name":"Nome do app",
     "Add a node before creating an app.":"Adicione um nó antes de criar um app.",
     "Wait for the app action to finish.":"Aguarde a ação do app terminar.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Sair da prévia não salva? Você pode tentar salvar novamente ou exportar primeiro.",
@@ -5117,6 +5136,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"このワークフローには「{app}」への未反映の変更があります。",
     "Review unsaved app":"未保存のアプリを確認",
     "The preview is open for review. You can retry saving it.":"プレビューを確認し、保存を再試行できます。",
+    "App name":"アプリ名",
     "Add a node before creating an app.":"アプリを作成する前にノードを追加してください。",
     "Wait for the app action to finish.":"アプリの処理が終わるまでお待ちください。",
     "Leave the unsaved app preview? You can retry saving or export it first.":"未保存のプレビューを閉じますか？先に保存を再試行するか、エクスポートできます。",
@@ -22228,10 +22248,33 @@ function showAppModal(message){
 }
 function sendAppRequest(){
   if(!appRequest || !appFrameLoaded) return;
-  const {serial, kind, appId, graph, canCreate} = appRequest;
-  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate}, "*");
+  const {serial, kind, appId, graph, canCreate, name} = appRequest;
+  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate, name}, "*");
 }
-function startAppRequest(kind){
+function askAppName(kind){
+  const dialog = $("appnamedialog"), input = $("appname");
+  if(dialog.open) return;
+  const ws = readWorkspaces(), tab = ws?.tabs.find(tab=>tab.id===ws.active);
+  const binding = pendingAppId;
+  const starterNames = ["Untitled","Blank canvas","Text to image","Ask a model","Sketch → story"];
+  const tabName = (tab?.name || "").trim();
+  const generic = starterNames.some(label=>[label, t(label)].some(value=>tabName.replace(/ \d+$/, "")===value));
+  input.value = (kind==="copy" && pendingAppTitle) || (tabName && !generic ? tabName : deriveTitle(graph));
+  $("appnamecreate").disabled = !input.value.trim();
+  $("appnameform").onsubmit = e=>{
+    e.preventDefault();
+    const name = input.value.trim();
+    if(!name) return;
+    dialog.close();
+    if(readWorkspaces()?.active===ws?.active && pendingAppId===binding) startAppRequest(kind, name);
+  };
+  dialog.showModal();
+  input.select();
+}
+$("appname").oninput = ()=>{ $("appnamecreate").disabled = !$("appname").value.trim(); };
+$("appnamecancel").onclick = ()=>$("appnamedialog").close();
+$("appnamedialog").addEventListener("keydown", e=>e.stopPropagation());
+function startAppRequest(kind, name){
   if(appRequest){
     const active = readWorkspaces()?.active ?? null;
     if(appRequest.workspace===active) showAppModal(appRequest.message);
@@ -22240,6 +22283,13 @@ function startAppRequest(kind){
   }
   if(kind==="unsaved"){ showAppModal(""); return; }
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
+  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
+  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
+    showCreateAppBlock();
+    return;
+  }
+  if((kind==="create" || kind==="copy") && name===undefined){ askAppName(kind); return; }
   if(unsavedAppRequest){
     if(!confirm(t("Leave the unsaved app preview? You can retry saving or export it first."))){
       showAppModal("");
@@ -22248,18 +22298,12 @@ function startAppRequest(kind){
     unsavedAppRequest = null;
     $("appmodalframe").contentWindow.postMessage({type:"__discardappsave__"}, "*");
   }
-  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
-  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
-  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
-    showCreateAppBlock();
-    return;
-  }
   if(typeof invalidateWorkspaceCloseHistory==="function") invalidateWorkspaceCloseHistory();
   $("appblock").hidden = true;
   appReturnFocus = document.activeElement;
   const message = t(kind==="update" ? "Updating app…" : usesCanvas ? "Creating app…" : "Opening app…");
   appRequest = {
-    serial:++appRequestSerial, kind, message, workspace:readWorkspaces()?.active ?? null,
+    serial:++appRequestSerial, kind, name, message, workspace:readWorkspaces()?.active ?? null,
     binding:pendingAppId, appId:kind==="open" || kind==="update" ? pendingAppId : null,
     graph:usesCanvas ? serializeGraph() : null,
     canCreate:kind==="library" && !pendingAppId && !!graph.nodes.length,
@@ -25222,6 +25266,8 @@ RULES for the diff:
   // empty canvas and under the undo-close notice. Undo/redo inside one workflow doesn't call this.
   window.resetDescribeVersions = ()=>{
     try{ const dp = document.getElementById("demopop"); if(dp) dp.hidden = true; }catch(_){}
+    const dialog = document.getElementById("appnamedialog");
+    if(dialog?.open) dialog.close();
     restoreDescribeState(null);
   };
   function selectVersion(i){

@@ -136,6 +136,7 @@ try {
 
   await page.locator("#share").click();
   await page.locator("#makeapp").click();
+  await page.locator("#appnamecreate").click();
   await page.waitForFunction(() => typeof appFrameLoaded !== "undefined" && appFrameLoaded);
   const builder = page.frameLocator("#appmodalframe");
   const runner = builder.frameLocator("#appframe");

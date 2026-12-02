@@ -113,10 +113,21 @@ async function verifyAppLifecycle(page) {
   };
   await action.getByText("Create app", {exact:true}).waitFor();
   await action.click();
+  const nameInput=page.getByRole('textbox',{name:'App name'});
+  await nameInput.fill('   ');
+  assert.equal(await page.locator('#appnamecreate').isDisabled(),true);
+  await nameInput.press('Escape');
+  assert.equal((await saved()).length,0);
+  assert.equal(await action.evaluate(el=>el===document.activeElement),true);
+  await action.click();
+  const chosenName='Stories $1 & <Friends>';
+  await nameInput.fill(chosenName);
+  await nameInput.press('Enter');
   await status.getByText('App created and saved in My apps on this browser.').waitFor();
   const original=await id();
   assert.ok(original);
   const originalTitle=await frame.locator("#bar-title").textContent();
+  assert.equal(originalTitle,chosenName);
   assert.equal((await saved()).length,1);
   const originalWorkflow=await page.evaluate(()=>readWorkspaces().active);
   const sharedOriginal=await sharedGraph();
@@ -153,6 +164,7 @@ async function verifyAppLifecycle(page) {
   await openShare();
   await page.locator('#appcopycontext').getByText(/starts with the default layout/).waitFor();
   await page.locator('#newapp').click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App not saved/).waitFor();
   assert.equal(await id(),original);
   assert.equal((await saved()).length,1);
@@ -207,6 +219,7 @@ async function verifyAppLifecycle(page) {
   await page.locator('#makeapp').getByText('Create replacement app').waitFor();
   assert.equal((await saved()).length,1);
   await page.locator('#makeapp').click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App created and saved/).waitFor();
   assert.notEqual(await id(),original);
   assert.equal((await saved()).length,2);
@@ -220,6 +233,7 @@ async function verifyAppLifecycle(page) {
   assert.equal(await id(),null);
   assert.equal((await saved()).length,2);
   await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App created and saved/).waitFor();
   await page.waitForFunction(()=>!!pendingAppId);
   assert.equal((await saved()).length,3);
@@ -521,6 +535,7 @@ try {
       }
       await sharePanel.getByRole("button", {name:"Close", exact:true}).click();
       await workspaceApp.click();
+      await page.locator("#appnamecreate").click();
       // The iframe element exists before play.html wires its controls and loads
       // the handoff. Use the editor's validated __appready__ handshake instead.
       await page.waitForFunction(() => typeof appFrameLoaded !== "undefined" && appFrameLoaded);

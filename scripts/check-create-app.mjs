@@ -73,7 +73,8 @@ function inert() {
 
 function makeEl(id) {
   const store = {
-    id, style: {}, dataset: {},
+    id, style: {}, dataset: {}, open:false,
+    showModal(){ this.open=true; }, close(){ this.open=false; },
     classList: {
       _s: new Set(),
       add(...c) { c.forEach((x) => this._s.add(x)); },
@@ -231,6 +232,7 @@ function loadPage(code, kind, { href, store, session, parentIsSelf = true }) {
   ctx.frames = ctx;
   ctx.URL.createObjectURL = () => "blob:mock"; ctx.URL.revokeObjectURL = () => {};
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(ROOT, "app-title.js"), "utf8"), ctx);
   new vm.Script(code, { filename: kind + ".html#main" }).runInContext(ctx);
   return ctx;
 }
@@ -293,11 +295,15 @@ function frameMessage(ctx, data){
   const source = el(ctx, "appmodalframe").contentWindow;
   for(const listener of ctx._listeners.message || []) listener({source, data});
 }
+function submitAppName(ctx){
+  if(el(ctx,"appnamedialog").open) el(ctx,"appnameform").onsubmit({preventDefault(){}});
+}
 async function emittedHandoff(ctx, buttonFn) {
   const frame = el(ctx, "appmodalframe");
   const posted = [];
   frame.contentWindow.postMessage = msg=>posted.push(msg);
   await (buttonFn ? buttonFn() : el(ctx, "makeapp").onclick());
+  submitAppName(ctx);
   await drainAsync();
   if(String(frame.src)==="play.html?editor=1") frameMessage(ctx, {type:"__appready__"});
   const action = posted.find(msg=>msg.type==="__appaction__");
@@ -357,6 +363,16 @@ async function run() {
       share === "Create app" && txt(ctx,"wsapplabel")==="Creating app…" && el(ctx, "openapps").hidden === true && el(ctx, "newapp").hidden === true &&
       (out.kind === "g" || out.kind === "j") && !store.noodle_editor_app,
       `btn=${share} pending=${txt(ctx,"wsapplabel")} newHidden=${el(ctx, "newapp").hidden} kind=${out.kind} editorApp=${store.noodle_editor_app}`);
+  }
+
+  for(const [tabName, prompt, expected] of [
+    ["Portrait maker","Any prompt","Portrait maker"],
+    ["Untitled","A fox-masked courier on rain-slick streets","A fox-masked courier on rain-slick streets"],
+  ]){
+    const ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_A), {}, {});
+    ctx.openWorkspaceWithGraph(mkGraph(prompt), tabName);
+    const out = await emittedHandoff(ctx, ()=>el(ctx,"wsmakeapp").onclick());
+    record(tabName+" suggests "+expected, out.spec?.name===expected && out.spec.kind==="create", JSON.stringify(out));
   }
 
   /* E4: a copy uses a new app ID while the current binding waits for a successful save. */
@@ -558,7 +574,7 @@ async function run() {
   {
     const store = {}, session = {};
     const ctx = await bootEditor(ORIGIN + "/editor" + (await graphHash(APP_B)), store, session);
-    await el(ctx, "makeapp").onclick(); await drainAsync();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx); await drainAsync();
     const opened = String(el(ctx, "appmodalframe").src);
     await el(ctx, "appmodalclose").onclick(); await drainAsync();
     const closed = String(el(ctx, "appmodalframe").src);
@@ -675,7 +691,7 @@ async function run() {
     const frame = el(ctx, "appmodalframe");
     const posted = [];
     frame.contentWindow.postMessage = m=>posted.push(m);
-    await el(ctx, "makeapp").onclick();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx);
     await el(ctx, "wsmakeapp").onclick();
     const firstLoad = frame.src==="play.html?editor=1";
     const postedEarly = posted.filter(m=>m.type==="__appaction__").length;

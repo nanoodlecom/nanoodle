@@ -436,6 +436,7 @@
     #cust-status:empty{ display:none; margin:0; }
   }
 </style>
+<script src="app-title.js"></script>
 </head>
 <body>
 <div id="bar">
@@ -18499,34 +18500,6 @@ const PROMPT_CAPS = {
    editable virtual files (index.html shell + app.css) with the FIXED
    mount-point ids the runtime binds to. Works the instant play.html opens.
    ====================================================================== */
-function deriveTitle(graph){
-  // Sticky-note captions are author scaffolding, not the app's purpose — exclude them
-  // so a note-only graph never titles the app with a stray caption.
-  const nodes = shareableGraph(graph).nodes.filter(n=> n && n.type!=="comment");
-  // 1) Prompt gist — a text node first, else the first prompt-ish field on any node.
-  const PF = ["text","prompt","instruction","system","description","caption"];
-  let promptStr = "";
-  const txt = nodes.find(n=>n.type==="text" && ((n.fields&&n.fields.text)||"").trim());
-  if(txt){ promptStr = txt.fields.text; }
-  else { for(const n of nodes){ if(!n.fields) continue;
-    for(const f of PF){ const v=n.fields[f]; if(typeof v==="string" && v.trim()){ promptStr=v; break; } }
-    if(promptStr) break; } }
-  if(promptStr){
-    let w = promptStr.trim().replace(/\s+/g," ").split(" ").slice(0,5).join(" ");
-    // Cap at 48 chars, but prefer the last word boundary so we don't chop a word in half.
-    if(w.length>48){ w=w.slice(0,48); const sp=w.lastIndexOf(" "); if(sp>0) w=w.slice(0,sp); }
-    // Strip trailing punctuation/whitespace the 5-word slice dragged along (Latin + CJK 、。，).
-    w = w.replace(/[\s,;:.!…–—、。，\-]+$/,"");
-    if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
-  }
-  // 2) Output kinds -> "<Kind> Generator", or "<A> & <B> Generator" for a mixed pipeline.
-  const kinds=[...new Set(nodes.map(n=>({image:"Image",tvideo:"Video",ivideo:"Video",music:"Music",remix:"Music",
-    tts:"Speech",llm:"Text",vision:"Vision"}[n.type])).filter(Boolean))];
-  if(kinds.length===1) return kinds[0]+" Generator";
-  if(kinds.length>1)  return kinds.slice(0,2).join(" & ")+" Generator";
-  // 3) Never bake the frozen default into shareable files — distinct but graph-agnostic.
-  return "AI Workflow";
-}
 function deriveTagline(graph){
   const out=new Set((graph.nodes||[]).map(n=>({image:"images",tvideo:"video",ivideo:"video",
     music:"music",remix:"music",tts:"speech",llm:"text",vision:"descriptions"}[n.type])).filter(Boolean));
@@ -18701,9 +18674,9 @@ const RUNTIME_WIDGET_CSS =
 #app-output .card.nd-earlier.nd-open .nd-dl{ display:none; }   /* the full ⭳ Download row is back — no twin needed */
 @media(prefers-reduced-motion:reduce){ #app-output .card.nd-earlier{ transition:none; } }`;
 
-function defaultFiles(graph){
+function defaultFiles(graph, name){
   assertGraphNodes(graph, true);
-  const title = deriveTitle(graph);
+  const title = (typeof name==="string" && name.trim().slice(0,120)) || deriveTitle(shareableGraph(graph));
   const tagline = deriveTagline(graph);
 
   // index.html holds ONLY mount points + include markers. The runtime binds to
@@ -20530,7 +20503,7 @@ function applyEditorAppAction(request){
       return;
     }
     const saved = kind==="update" ? updateAppWorkflow(appId, graph, false)
-      : installApp({ graph, files:defaultFiles(graph), fresh:true });
+      : installApp({ graph, files:defaultFiles(graph, request.name), fresh:true });
     finishEditorAppSave(request, saved);
   }catch(error){
     const message = isGraphNodeError(error) ? error.message : tB("Couldn’t open this app. Return to the workflow and try again.");
@@ -21482,13 +21455,12 @@ async function loadFromHash(){
       // someone else's app → keep it in "My apps", flagged as imported. Customized apps carry
       // their own files; compact (never-Customized) shares ship files-less and rebuild the
       // default shell from the graph here — only the creator's name isn't graph-derivable, so
-      // re-apply it when the spec carries one. withName escapes it (title tag + heading), so a
+      // use it when the spec carries one. defaultFiles escapes the name everywhere it appears, so a
       // hostile `name` can't inject markup. No name / no files → installApp's defaultFiles
       // fallback covers it with the derived title.
       let files = spec.files;
       if(!(files && files["index.html"]) && typeof spec.name === "string" && spec.name.trim()){
-        files = defaultFiles(spec.graph || { nodes:[], links:[] });
-        files = { ...files, "index.html": withName(files["index.html"], spec.name.replace(/\s+/g," ").trim().slice(0, 120)) };
+        files = defaultFiles(spec.graph || { nodes:[], links:[] }, spec.name.replace(/\s+/g," "));
       }
       const saved = installApp({ graph:spec.graph, files, id:newId(), imported:true, lang:spec.lang, samples:spec.samples });
       if(saved){
