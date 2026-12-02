@@ -56,6 +56,7 @@ const ctx = {
   remixRun: () => {},
   mountUpload: () => {},
   mountMupload: () => {},
+  seedOptionsHtml: () => "",
   optFlagHtml: () => "",
   mountInpaint: () => {},
   mountFileUpload: () => {},

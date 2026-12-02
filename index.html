@@ -765,6 +765,7 @@
   .node header .hbtn{ border:none; background:none; padding:2px 4px; color:var(--dim); font-size:.85rem; border-radius:.35rem }
   .node header .hbtn:hover{ background:#ffffff14; color:var(--ink) }
   .node header .dot{ width:8px;height:8px;border-radius:50%; background:var(--dim); flex:0 0 auto }
+  .node[data-status=idle] .dot{ display:none }
   .node[data-status=run] .dot{ background:var(--warn); animation:pulse 1s infinite }
   .node[data-status=done] .dot{ background:var(--good) }
   .node[data-status=error] .dot{ background:var(--bad) }
@@ -2056,6 +2057,7 @@ const I18N = {
     "save frame":"guardar fotograma",
     "seed":"semilla",
     "show thinking":"mostrar razonamiento",
+    "name…":"nombre…",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"una app o agente que ejecute este flujo puede dejar esta entrada vacía",
     "source comes from the wire — run once to load it here, then brush":"la imagen fuente llega por la conexión — ejecuta una vez para cargarla aquí, luego pincela",
@@ -2877,6 +2879,7 @@ const I18N = {
     "resolution":"résolution",
     "save frame":"enregistrer l’image",
     "show thinking":"afficher le raisonnement",
+    "name…":"nom…",
     "optional input":"entrée facultative",
     "an app or agent running this workflow may leave this input empty":"une app ou un agent exécutant ce flux peut laisser cette entrée vide",
     "source comes from the wire — run once to load it here, then brush":"l’image source arrive par la connexion — lancer une fois pour la charger ici, puis peindre",
@@ -3689,6 +3692,7 @@ const I18N = {
     "save frame":"Frame speichern",
     "seed":"Seed",
     "show thinking":"Denken anzeigen",
+    "name…":"Name…",
     "optional input":"optionale Eingabe",
     "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",
     "source comes from the wire — run once to load it here, then brush":"die Quelle kommt über die Verbindung — einmal ausführen, um sie hier zu laden, dann übermalen",
@@ -4505,6 +4509,7 @@ const I18N = {
     "resolution":"resolução",
     "save frame":"salvar quadro",
     "show thinking":"mostrar raciocínio",
+    "name…":"nome…",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",
     "source comes from the wire — run once to load it here, then brush":"a imagem de origem vem da conexão — execute uma vez para carregá-la aqui, depois pincele",
@@ -5320,6 +5325,7 @@ const I18N = {
     "save frame":"フレームを保存",
     "seed":"シード",
     "show thinking":"思考を表示",
+    "name…":"名前…",
     "optional input":"任意の入力",
     "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",
     "source comes from the wire — run once to load it here, then brush":"ソース画像は接続から届きます — 一度実行してここに読み込み、その後ブラシで塗る",
@@ -10115,7 +10121,8 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    optional input may be left empty: the run proceeds and the node yields an empty value
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
-const optFlagHtml = (n)=>`<label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label>`;
+const optFlagHtml = (n)=>`<details><summary>Model options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
+const seedOptionsHtml = n=>`<details><summary>Model options</summary><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};
 }
@@ -10515,7 +10522,7 @@ const NODE_TYPES = {
       <div data-civitparams></div>
       <div><label>prompt</label><textarea data-f="prompt" placeholder="a fox-masked thief mid-flip over a flooded Tokyo underpass…">${esc(n.fields.prompt||"")}</textarea></div>
       <div data-dims></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
@@ -10543,7 +10550,7 @@ const NODE_TYPES = {
       ${modelFieldHTML(n)}
       <div data-dims></div>
       <div><label>edit instruction</label><textarea data-f="prompt" placeholder="make it night-time, add neon…">${esc(n.fields.prompt||"")}</textarea></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       let imgs = collectImageInputs(inp, n);   // wired source images, in port order (image, image2, …)
@@ -10633,7 +10640,7 @@ const NODE_TYPES = {
       ${maskCtrls}
       <div data-dims></div>
       <div><label>what to paint in</label><textarea data-f="prompt" placeholder="a red coffee mug, a small bird…">${esc(n.fields.prompt||"")}</textarea></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`;   // 🎨 LoRA box (model-gated: only p-image/edit-lora carries lora_weights; strong style LoRAs restyle broadly, not just the brushed area)
     },
     mount: mountInpaint,
@@ -11299,7 +11306,7 @@ function buildNodeEl(n){
       ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch">▶</button>`}`}
       <button class="hbtn" data-act="del" title="delete (Del)">✕</button>
     </header>
-    ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="${esc(t.title)}" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
+    ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="name…" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
     ${isNote ? "" : `<div class="ports">
 
       <div class="col in">${inRows}</div>
