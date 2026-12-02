@@ -23818,7 +23818,7 @@ function openExamples(){
       if(hit) any=true;
     }
     exNone.hidden=any;
-    if(!any) exNone.textContent=t("no examples match “{q}”").replace("{q}", exSearch.value.trim());
+    if(!any) exNone.textContent=t("no examples match “{q}”").replace("{q}", ()=>exSearch.value.trim());
   };
   $("examplesmodal").hidden=false;
   try{ window.__nextAction?.record?.("open:examples"); }catch(_){}
