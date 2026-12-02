@@ -14,8 +14,10 @@
 //     play() promise rejection is swallowed — a refusing browser degrades
 //     to the old poster + play button, never an unhandled rejection.
 //  3. The narration <audio> is NOT autoplayed (no audio play in the fn).
-//  4. Autoplay lives ONLY inside markDemoResult, whose single call site is
-//     gated on ctx.demo — real runs never autoplay a visitor's clips.
+//  4. Autoplay lives ONLY inside markDemoResult, whose call sites are
+//     both demo-gated — runGroup's on ctx.demo, applyGraphData's repaint
+//     restoration on demoMode()+signed-out (Cycle 11) — so real runs and
+//     real results never autoplay a visitor's clips.
 //  5. The honesty badge still lands (autoplay doesn't replace badging),
 //     and the badge early-return still prevents double-marking.
 
@@ -52,10 +54,11 @@ ok(/\.catch\(/.test(fn), "play() rejection is caught (graceful degradation)");
 // 3. No audio autoplay anywhere in the marking path.
 ok(!/querySelector\("audio"\)/.test(fn) && !/<audio[^>]*autoplay/.test(fn), "narration <audio> is not autoplayed");
 
-// 4. Demo-only scoping: exactly one call site, gated on ctx.demo.
+// 4. Demo-only scoping: exactly two call sites, each demo-gated.
 const calls = [...IDX.matchAll(/markDemoResult\(n\)/g)].length - 1;   // minus the definition itself
-ok(calls === 1, "markDemoResult has exactly one call site");
-ok(/if\(ctx\.demo\) markDemoResult\(n\)/.test(IDX), "the call site is gated on ctx.demo (real runs unaffected)");
+ok(calls === 2, "markDemoResult has exactly two call sites");
+ok(/if\(ctx\.demo\) markDemoResult\(n\)/.test(IDX), "the runGroup call site is gated on ctx.demo (real runs unaffected)");
+ok(/!getKey\(\) && demoMode\(\)/.test(IDX), "the applyGraphData call site is gated on demoMode() + signed-out (Cycle 11 restoration)");
 
 // 5. Badge intact + early return intact.
 ok(fn.includes("demobadge"), "sample badge still inserted by markDemoResult");
