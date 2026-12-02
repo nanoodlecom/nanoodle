@@ -13826,6 +13826,7 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
     }else if(!wire()){
       redraw();
     }
+    revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
 }
 
@@ -18650,6 +18651,28 @@ function separateOnAdd(added, dropPt){
   };
   requestAnimationFrame(step);
 }
+// Use the settled world position. During an entrance animation the DOM rect
+// can still describe the old position even though the next paint is elsewhere.
+function revealAddedNode(n){
+  const ed = editor.getBoundingClientRect();
+  const margin = 12, left = ed.left + margin, top = ed.top + margin;
+  const right = ed.right - margin;
+  let bottom = ed.bottom - margin;
+  for(const id of ["describebar","cornerpills","controlbar"]){
+    const el = $(id);
+    if(el && !el.hidden && el.offsetHeight) bottom = Math.min(bottom, el.getBoundingClientRect().top - margin);
+  }
+  const w = n.el.offsetWidth, h = n.el.offsetHeight;
+  if(!w || !h || right<=left || bottom<=top) return;
+  // An oversized card cannot be revealed by panning alone.
+  scale = Math.min(scale, (right-left)/w, (bottom-top)/h);
+  const x = ed.left + panX + n.x*scale, y = ed.top + panY + n.y*scale;
+  panX += Math.max(left, Math.min(x, right-w*scale)) - x;
+  panY += Math.max(top, Math.min(y, bottom-h*scale)) - y;
+  applyWorld();
+  redraw();
+  save();
+}
 function spawnFirstSeat(){
   // Product · 20 — viewport-center seat when the canvas is empty.
   if((graph.nodes||[]).some(n => n && n.type !== "comment")) return null;
@@ -18664,11 +18687,11 @@ function spawnCenter(type){
   const wasMuted = undoMuted;
   pushUndo(); undoMuted = true;
   try{
-    const placeAnchor = (typeof geoOn==="function" && geoOn()) ? selected : null;
+    const placeAnchor = selected;
     const step = Math.ceil(56/scale);   // screen-constant cascade that clears the ~46px header at any zoom (else the covered card's ✕/▶ stay untappable — worst at phone zoom)
     const seat = spawnFirstSeat();
-    const cx = seat ? seat.x : (editor.clientWidth/2 - panX)/scale - 105 + (spawnN%5)*step;
-    const cy = seat ? seat.y : (editor.clientHeight/2 - panY)/scale - 60  + (spawnN%5)*step;
+    const cx = placeAnchor ? placeAnchor.x + (placeAnchor.el?.offsetWidth || 210) + 36 : seat ? seat.x : (editor.clientWidth/2 - panX)/scale - 105 + (spawnN%5)*step;
+    const cy = placeAnchor ? placeAnchor.y : seat ? seat.y : (editor.clientHeight/2 - panY)/scale - 60  + (spawnN%5)*step;
     spawnN++;
     dismissHint();
     const n = addNode(type, Math.round(cx), Math.round(cy));
@@ -18677,6 +18700,7 @@ function spawnCenter(type){
     select(n);
     if(typeof geoOn==="function" && geoOn()) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
     else redraw();
+    revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
 }
 $("addbtn").onclick = (e)=>{
@@ -25754,6 +25778,7 @@ function tryDblclickDanglingAddWire(portEl){
     try{ if(typeof rememberAdd==="function") rememberAdd(pick.addType); }catch(_){}
     try{ if(typeof dismissConnectHint==="function") dismissConnectHint(); }catch(_){}
     try{ select(n); }catch(_){}
+    revealAddedNode(n);
     try{ pulseDblclickAddWirePorts(fromNode, fromPort, toNode, toPort); }catch(_){}
     try{ redraw(); }catch(_){}
   }
