@@ -140,7 +140,7 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
     undoMuted: false,
     pushUndo: () => { if (!sctx.undoMuted) calls.snapshots++; },
     addNode: (tk, x, y, fields) => { sctx.pushUndo(); calls.added = { tk, x, y, fields }; return fakeNew; },
-    select: () => {}, redraw: () => {},
+    select: () => {}, redraw: () => {}, revealNodes: () => {},
     connect: (fn, fp, tn, tp) => { sctx.pushUndo(); calls.connected = { fn, fp, tn, tp }; },
     ensureModelForInput: () => { calls.ensured++; if (onEnsure) onEnsure(); },
     rememberAdd: () => {},   // wire-drop adds also feed the Add-menu "Recent" tier (localStorage, on-device)

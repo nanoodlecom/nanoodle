@@ -73,7 +73,8 @@ function inert() {
 
 function makeEl(id) {
   const store = {
-    id, style: {}, dataset: {},
+    id, style: {}, dataset: {}, open:false,
+    showModal(){ this.open=true; }, close(){ this.open=false; },
     classList: {
       _s: new Set(),
       add(...c) { c.forEach((x) => this._s.add(x)); },
@@ -293,11 +294,15 @@ function frameMessage(ctx, data){
   const source = el(ctx, "appmodalframe").contentWindow;
   for(const listener of ctx._listeners.message || []) listener({source, data});
 }
+function submitAppName(ctx){
+  if(el(ctx,"appnamedialog").open) el(ctx,"appnameform").onsubmit({preventDefault(){}});
+}
 async function emittedHandoff(ctx, buttonFn) {
   const frame = el(ctx, "appmodalframe");
   const posted = [];
   frame.contentWindow.postMessage = msg=>posted.push(msg);
   await (buttonFn ? buttonFn() : el(ctx, "makeapp").onclick());
+  submitAppName(ctx);
   await drainAsync();
   if(String(frame.src)==="play.html?editor=1") frameMessage(ctx, {type:"__appready__"});
   const action = posted.find(msg=>msg.type==="__appaction__");
@@ -522,11 +527,7 @@ async function run() {
     record("R0 appHandoffSig ignores a whitespace-only name", sig(wsName) === b0, "blank name trims to '' — not an edit");
     record("R0 appHandoffSig flips on the bound app id", sig(base(), "app_X") !== b0, "pendingAppId must be folded in");
 
-    /* R0b (unit): appSyncSig() gates the ✨ Open↔Update label + the re-handoff fast path.
-       It MUST flip on node x/y/w — a rearranged canvas is an update the app hasn't received,
-       and the fast path swallowing it loses the layout on the next Customize-workflow round
-       trip (the "always says Open" bug) — and MUST ignore pan/zoom (camera) and n.sizes
-       (stamped by a ResizeObserver on any reflow, so signing them flaps the label). */
+    // Legacy unbound round-trips require a content and layout match to carry results.
     new vm.Script(extractFn(INDEX_SRC, "appSyncSig"), { filename: "appSyncSig" }).runInContext(sctx);
     const ssig = (graph, app = "") => { sctx.graph = graph; sctx.pendingAppId = app; return sctx.appSyncSig(); };
     const s0 = ssig(base());
@@ -534,7 +535,7 @@ async function run() {
     const cardResized = base(); cardResized.nodes[0].w = 480;
     const cameraOnly = base(); cameraOnly.view = { panX: 800, panY: -300, scale: 2.5 };
     const taStretch = base(); taStretch.nodes[1].sizes = { 9: 9 };
-    record("R0b appSyncSig flips on a node move (x/y)", ssig(nodeMoved) !== s0, "a dragged node is pending work — Open would lie and the fast path would drop the move");
+    record("R0b appSyncSig flips on a node move (x/y)", ssig(nodeMoved) !== s0, "an unbound round-trip needs matching node positions");
     record("R0b appSyncSig flips on a card resize (w)", ssig(cardResized) !== s0, "a resized card is pending work");
     record("R0b appSyncSig ignores pan/zoom", ssig(cameraOnly) === s0, "the camera isn't the workflow — looking around must not flip the button");
     record("R0b appSyncSig ignores textarea sizes", ssig(taStretch) === s0, "n.sizes is ResizeObserver-stamped on any reflow — signing it flaps the label");
@@ -558,7 +559,7 @@ async function run() {
   {
     const store = {}, session = {};
     const ctx = await bootEditor(ORIGIN + "/editor" + (await graphHash(APP_B)), store, session);
-    await el(ctx, "makeapp").onclick(); await drainAsync();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx); await drainAsync();
     const opened = String(el(ctx, "appmodalframe").src);
     await el(ctx, "appmodalclose").onclick(); await drainAsync();
     const closed = String(el(ctx, "appmodalframe").src);
@@ -675,7 +676,7 @@ async function run() {
     const frame = el(ctx, "appmodalframe");
     const posted = [];
     frame.contentWindow.postMessage = m=>posted.push(m);
-    await el(ctx, "makeapp").onclick();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx);
     await el(ctx, "wsmakeapp").onclick();
     const firstLoad = frame.src==="play.html?editor=1";
     const postedEarly = posted.filter(m=>m.type==="__appaction__").length;

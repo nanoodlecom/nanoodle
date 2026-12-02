@@ -10,6 +10,20 @@ anchor names the actual implementation, rather than a proposed replacement
 architecture. A row can contain several coupled machines. Existing checks
 exercise many of these; an inventory is not a proof over every interleaving.
 
+## Editor follow-up, 2 December 2026
+
+The November 25 audit identified four fixes that have since merged. [#932](https://github.com/nanoodlecom/nanoodle/pull/932) makes run refusals visible on narrow screens and resets the flash timer. [#934](https://github.com/nanoodlecom/nanoodle/pull/934) dismisses the signed-out pitch on workflow replacement. [#935](https://github.com/nanoodlecom/nanoodle/pull/935) provides entry points on an empty canvas. [#936](https://github.com/nanoodlecom/nanoodle/pull/936) localizes the wire-removal hint for each pointer type.
+
+| Transition | Expected result |
+| --- | --- |
+| Run on a notes-only canvas | Explain how to add work before entering the signed-in or sample run lifecycle. |
+| Show a canvas notice | Teaching hints yield to the sample/sign-in pitch and close-tab Undo. A new explicit action takes the slot. |
+| Create from an unbound workflow | Offer Create app even with existing library entries. The user can edit the suggested name or cancel before saving. My apps remains accessible from Share. |
+| Reopen a bound app after arranging nodes | Open preserves the workspace layout. A content change offers Update and carries the latest graph into the saved app. |
+| Place a node or open a starter | Add-menu, wire-drop and successful port shortcuts reveal the settled card. A starter frames the group together. Both account for controls over the canvas. |
+
+The desktop and mobile journeys in `scripts/smoke-first-run.mjs` exercise these transitions. The placement and handoff checks also cover rollback and workspace ownership.
+
 ## Confirmed defects and regression evidence
 
 | Defect | Reproduction on unchanged main | Correction and regression |

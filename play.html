@@ -18701,9 +18701,9 @@ const RUNTIME_WIDGET_CSS =
 #app-output .card.nd-earlier.nd-open .nd-dl{ display:none; }   /* the full ⭳ Download row is back — no twin needed */
 @media(prefers-reduced-motion:reduce){ #app-output .card.nd-earlier{ transition:none; } }`;
 
-function defaultFiles(graph){
+function defaultFiles(graph, name){
   assertGraphNodes(graph, true);
-  const title = deriveTitle(graph);
+  const title = (typeof name==="string" && name.trim().slice(0,120)) || deriveTitle(graph);
   const tagline = deriveTagline(graph);
 
   // index.html holds ONLY mount points + include markers. The runtime binds to
@@ -20530,7 +20530,7 @@ function applyEditorAppAction(request){
       return;
     }
     const saved = kind==="update" ? updateAppWorkflow(appId, graph, false)
-      : installApp({ graph, files:defaultFiles(graph), fresh:true });
+      : installApp({ graph, files:defaultFiles(graph, request.name), fresh:true });
     finishEditorAppSave(request, saved);
   }catch(error){
     const message = isGraphNodeError(error) ? error.message : tB("Couldn’t open this app. Return to the workflow and try again.");
@@ -21482,13 +21482,12 @@ async function loadFromHash(){
       // someone else's app → keep it in "My apps", flagged as imported. Customized apps carry
       // their own files; compact (never-Customized) shares ship files-less and rebuild the
       // default shell from the graph here — only the creator's name isn't graph-derivable, so
-      // re-apply it when the spec carries one. withName escapes it (title tag + heading), so a
+      // use it when the spec carries one. defaultFiles escapes the name everywhere it appears, so a
       // hostile `name` can't inject markup. No name / no files → installApp's defaultFiles
       // fallback covers it with the derived title.
       let files = spec.files;
       if(!(files && files["index.html"]) && typeof spec.name === "string" && spec.name.trim()){
-        files = defaultFiles(spec.graph || { nodes:[], links:[] });
-        files = { ...files, "index.html": withName(files["index.html"], spec.name.replace(/\s+/g," ").trim().slice(0, 120)) };
+        files = defaultFiles(spec.graph || { nodes:[], links:[] }, spec.name.replace(/\s+/g," "));
       }
       const saved = installApp({ graph:spec.graph, files, id:newId(), imported:true, lang:spec.lang, samples:spec.samples });
       if(saved){

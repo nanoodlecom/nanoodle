@@ -6,11 +6,9 @@
 //   • serializeGraph()  — everything persisted to localStorage / share files
 //     (node id,type,x,y,fields,w,sizes,name + view/pan/zoom).
 //   • appHandoffSig()   — "what a bound app actually consumes": id,type,name,
-//     fields + links. NO layout. Anchors the demo-starter baseline + the
-//     share-link divergence warning.
-//   • appSyncSig()      — "does the bound app's SAVED copy match the canvas":
-//     appHandoffSig + node x/y/w. Gates the ✨ Open↔Update label and the
-//     editor↔app-builder re-handoff fast path. NO view/pan/zoom, NO n.sizes.
+//     fields + links. Gates Open/Update, the demo and the share divergence warning.
+//   • appSyncSig()      — also includes node x/y/w for the stricter unbound
+//     builder round-trip check before reusing results. Excludes view and n.sizes.
 //   • contentSig (inside selectVersion) — "did the canvas change in an
 //     app-meaningful way since this copilot version": id,type,name,fields +
 //     links. NO layout.
@@ -225,11 +223,7 @@ function runChecks(src, label = "index.html") {
     fail(`mutation matrix threw while running the sigs: ${e.message}`);
   }
 
-  // --- Invariant 1c: appSyncSig = content + NODE layout (x/y/w). It gates "does the bound
-  // app already have this canvas?" (✨ Open↔Update label + the re-handoff fast path), so a
-  // node drag/card-resize MUST move it (or the move is silently never saved into the app —
-  // the "always says Open" bug), while pan/zoom (camera) and n.sizes (textarea heights,
-  // stamped by a ResizeObserver on any reflow, not only user drags) must NOT.
+  // An unbound builder round-trip may carry results only when content and card layout match.
   try {
     const base = baseGraph();
     const baseS = appSyncSig(clone(base));
@@ -245,8 +239,8 @@ function runChecks(src, label = "index.html") {
       const changed = appSyncSig(g) !== baseS;
       if (changed !== expect)
         fail(expect
-          ? `mutation "${name}" must move appSyncSig but didn't — the ✨ button would claim "Open" while the app's saved workflow is missing this change, and the fast path would swallow the update`
-          : `mutation "${name}" moved appSyncSig but must not — the ✨ button would flap to "Update" (and the builder resume would break) without a real edit`);
+          ? `mutation "${name}" must move appSyncSig but didn't`
+          : `mutation "${name}" moved appSyncSig but must not`);
     }
     // untouched-canvas identity through a store round-trip: a live node that was never
     // resized has w:undefined, and JSON.stringify DROPS undefined keys on the way into

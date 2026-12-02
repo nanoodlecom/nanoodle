@@ -71,7 +71,7 @@ function editorHarness(functions, overlapping = false) {
     addNode(type) { ctx.pushUndo(); events.push("add"); const n = node("new", type); ctx.graph.nodes.push(n); return n; },
     byId:id => ctx.graph.nodes.find(n => n.id === id),
     geoOn:() => false, spawnFirstSeat:() => null, matchMedia:() => ({ matches:true }),
-    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {},
+    save() {}, redraw() {}, select() {}, dismissHint() {}, rememberAdd() {}, revealNodes(ids) { events.push("reveal "+ids.join(",")); },
   };
   vm.createContext(ctx);
   new vm.Script(functions.join("\n"), { filename:"index.html#deoverlap" }).runInContext(ctx);
@@ -146,7 +146,7 @@ function editorHarness(functions, overlapping = false) {
     const h = editorHarness(functions);
     if (path === "spawnCenter") h.ctx.spawnCenter("image");
     else h.ctx.quickSpawn("image", 400, 300, "out", "text", { dataset:{ node:"a", port:"text" } });
-    assert(h.events.join(",") === "add,separate", path + " separates after creating the node");
+    assert(h.events.join(",") === "add,separate,reveal new", path + " reveals the new node after placement");
     assert(countOverlaps(h.ctx.graph) === 0, path + " clears the overlapping add");
     assert(h.snapshots.length === 1 && h.snapshots[0].length === 1, path + " shares one pre-add snapshot with the slide");
     assert(h.ctx.undoMuted === false, path + " restores normal undo recording");

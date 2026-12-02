@@ -209,6 +209,13 @@
   #status{font-size:.78rem; color:var(--dim)}
   #share.ok{ border-color:var(--good); color:var(--good) }
   /* create-app popup (play.html in a modal iframe over the editor) */
+  #appnamedialog{ color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
+    width:min(22rem,calc(100vw - 2rem)); padding:1.2rem; }
+  #appnamedialog::backdrop{ background:#0009 }
+  #appnameform{ display:grid; gap:.75rem }
+  #appnameform label{ font-weight:600 }
+  #appnameform input{ width:100%; min-width:0; font-size:1rem }
+  #appnameform .actions{ display:flex; justify-content:flex-end; gap:.5rem }
   #appmodal[hidden]{ display:none }
   #appmodal{ position:fixed; inset:0; z-index:200; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
              background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
@@ -1553,6 +1560,13 @@
 </div>
 
 <!-- Create-app popup: play.html embedded over the editor -->
+<dialog id="appnamedialog" aria-labelledby="appnamelabel">
+  <form id="appnameform">
+    <label id="appnamelabel" for="appname">App name</label>
+    <input id="appname" type="text" required maxlength="120" autocomplete="off" autofocus>
+    <div class="actions"><button id="appnamecancel" type="button">Cancel</button><button id="appnamecreate" type="submit" class="primary">Create app</button></div>
+  </form>
+</dialog>
 <div id="appmodal" role="dialog" aria-label="App builder" hidden>
   <button id="appmodalclose" title="Close — your app stays here (Esc)" aria-label="Close">✕</button>
   <p id="appmodalstatus" role="status" hidden></p>
@@ -1856,6 +1870,8 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este flujo tiene cambios pendientes para “{app}”.",
     "Review unsaved app":"Revisar app sin guardar",
     "The preview is open for review. You can retry saving it.":"Puedes revisar la vista previa y volver a guardar.",
+    "App name":"Nombre de la app",
+    "Notes are annotations. Add a runnable node.":"Las notas son anotaciones. Añade un nodo que se pueda ejecutar.",
     "Add a node before creating an app.":"Añade un nodo antes de crear una app.",
     "Wait for the app action to finish.":"Espera a que termine la operación.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"¿Salir de la vista previa sin guardar? Puedes volver a guardar o exportar primero.",
@@ -2680,6 +2696,8 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Ce workflow contient des changements à appliquer à « {app} ».",
     "Review unsaved app":"Voir l’app non enregistrée",
     "The preview is open for review. You can retry saving it.":"Vous pouvez revoir l’aperçu et réessayer de l’enregistrer.",
+    "App name":"Nom de l’application",
+    "Notes are annotations. Add a runnable node.":"Les notes sont des annotations. Ajoutez un nœud exécutable.",
     "Add a node before creating an app.":"Ajoutez un nœud avant de créer une app.",
     "Wait for the app action to finish.":"Attendez la fin de l’opération.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Quitter l’aperçu non enregistré ? Vous pouvez réessayer de l’enregistrer ou l’exporter d’abord.",
@@ -3496,6 +3514,8 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Dieser Workflow enthält Änderungen für „{app}“.",
     "Review unsaved app":"Ungespeicherte App ansehen",
     "The preview is open for review. You can retry saving it.":"Du kannst die Vorschau ansehen und erneut speichern.",
+    "App name":"App-Name",
+    "Notes are annotations. Add a runnable node.":"Notizen sind Anmerkungen. Füge einen ausführbaren Node hinzu.",
     "Add a node before creating an app.":"Füge zuerst einen Knoten hinzu.",
     "Wait for the app action to finish.":"Warte, bis die App-Aktion abgeschlossen ist.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Ungespeicherte Vorschau verlassen? Du kannst zuerst erneut speichern oder exportieren.",
@@ -4305,6 +4325,8 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este fluxo tem alterações para aplicar a “{app}”.",
     "Review unsaved app":"Ver app não salvo",
     "The preview is open for review. You can retry saving it.":"Você pode revisar a prévia e tentar salvar de novo.",
+    "App name":"Nome do app",
+    "Notes are annotations. Add a runnable node.":"Notas são anotações. Adicione um nó executável.",
     "Add a node before creating an app.":"Adicione um nó antes de criar um app.",
     "Wait for the app action to finish.":"Aguarde a ação do app terminar.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Sair da prévia não salva? Você pode tentar salvar novamente ou exportar primeiro.",
@@ -5117,6 +5139,8 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"このワークフローには「{app}」への未反映の変更があります。",
     "Review unsaved app":"未保存のアプリを確認",
     "The preview is open for review. You can retry saving it.":"プレビューを確認し、保存を再試行できます。",
+    "App name":"アプリ名",
+    "Notes are annotations. Add a runnable node.":"メモは注釈です。実行できるノードを追加してください。",
     "Add a node before creating an app.":"アプリを作成する前にノードを追加してください。",
     "Wait for the app action to finish.":"アプリの処理が終わるまでお待ちください。",
     "Leave the unsaved app preview? You can retry saving or export it first.":"未保存のプレビューを閉じますか？先に保存を再試行するか、エクスポートできます。",
@@ -13826,6 +13850,7 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
     }else if(!wire()){
       redraw();
     }
+    revealNodes([n.id]);
   }finally{ undoMuted = wasMuted; }
 }
 
@@ -14061,10 +14086,27 @@ function hintPad(){
   if(editor.clientWidth >= 520 || !h || h.hidden || !h.offsetHeight) return FIT_HINT_PAD;
   return Math.min(h.offsetHeight + 22, editor.clientHeight*0.45);
 }
+// Coordinates are relative to the editor. Reserve a corner control only when it
+// overlaps the horizontal span where the card (or whole starter) will land.
+function canvasRevealArea(left, right){
+  const ed = editor.getBoundingClientRect();
+  let top = 0, bottom = editor.clientHeight;
+  for(const id of ["describebar", "cornerpills", "controlbar", "delnode", "canvashint", "connecthint", "demopop", "wscloseundo"]){
+    const el = $(id);
+    if(!el || !el.offsetHeight) continue;
+    const r = el.getBoundingClientRect();
+    if(r.right <= ed.left+left || r.left >= ed.left+right) continue;
+    if(r.top+r.height/2 < ed.top+editor.clientHeight/2) top = Math.max(top, r.bottom-ed.top);
+    else bottom = Math.min(bottom, r.top-ed.top);
+  }
+  return {top, bottom};
+}
 function fitView(topPad=0){
   const b=graphBBox(); if(!b) return;
+  const area = canvasRevealArea(0, editor.clientWidth);
+  topPad = Math.max(topPad, area.top);
   const M = editor.clientWidth < 520 ? 20 : 48,   // tighter gutters on a phone → the graph fills more of the narrow width
-        vw=editor.clientWidth, vh=editor.clientHeight, avh=vh-topPad, bw=b.x1-b.x0, bh=b.y1-b.y0;
+        vw=editor.clientWidth, vh=editor.clientHeight, avh=Math.max(1,area.bottom-topPad), bw=b.x1-b.x0, bh=b.y1-b.y0;
   const f=Math.min(vw/(bw+M*2), avh/(bh+M*2));
   scale = clamp(f, Math.min(ZMIN, f), 1);   // undershoot ZMIN only when the graph can't fit at the floor
   panX = (vw - bw*scale)/2 - b.x0*scale;
@@ -14115,21 +14157,26 @@ function syncEmptyCanvas(){
 // growth is the LAST thing to happen, so nothing else re-judges ⊡). One shared observer over
 // every node card catches those; buildNodeEl enrolls each new card.
 const fitRO = typeof ResizeObserver!=="undefined" ? new ResizeObserver(()=>syncFitBtn()) : null;
-// Bring a specific set of nodes into view (used after a described change adds nodes that flow
-// off the right edge on a busy canvas). Centers on just those nodes, only zooming OUT if they
-// don't fit; no-ops when they're already fully visible so we never yank a settled camera.
+// Frame settled world coordinates, even while the new card animates into place.
+// Move only enough to expose the card. If it still cannot fit at the current
+// zoom floor, keep its header and leading edge reachable.
 function revealNodes(ids){
-  const ns = ids.map(id=>graph.nodes.find(n=>n.id===id)).filter(n=>n&&n.el);
+  const ns = ids.map(byId).filter(n=>n?.el);
   if(!ns.length) return;
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const n of ns){ x0=Math.min(x0,n.x); y0=Math.min(y0,n.y);
     x1=Math.max(x1,n.x+n.el.offsetWidth); y1=Math.max(y1,n.y+n.el.offsetHeight); }
-  const vw=editor.clientWidth, vh=editor.clientHeight;
-  if(x0*scale+panX>=0 && y0*scale+panY>=0 && x1*scale+panX<=vw && y1*scale+panY<=vh) return;  // already in view
-  const M=64, bw=x1-x0, bh=y1-y0;
-  scale = clamp(Math.min(scale, vw/(bw+M*2), vh/(bh+M*2)), ZMIN, 1);   // keep zoom unless they overflow
-  panX = (vw - bw*scale)/2 - x0*scale;
-  panY = (vh - bh*scale)/2 - y0*scale;
+  const margin = 12, vw = editor.clientWidth, bw = x1-x0, bh = y1-y0;
+  if(!bw || !bh || vw<=2*margin) return;
+  const floor = Math.min(scale, ZMIN);
+  const widthScale = clamp((vw-2*margin)/bw, floor, scale);
+  const left = clamp(x0*scale+panX, margin, vw-margin-bw*widthScale);
+  const area = canvasRevealArea(left, left+bw*widthScale);
+  const nextScale = clamp((area.bottom-area.top-2*margin)/bh, floor, widthScale);
+  const top = clamp(y0*scale+panY, area.top+margin, area.bottom-margin-bh*nextScale);
+  const nextX = left-x0*nextScale, nextY = top-y0*nextScale;
+  if(nextScale===scale && Math.abs(nextX-panX)<0.01 && Math.abs(nextY-panY)<0.01) return;
+  scale = nextScale; panX = nextX; panY = nextY;
   applyWorld(); redraw();
 }
 // Keep ONE node fully on screen after it grows under the user's hand: a section they opened, a LoRA
@@ -15360,15 +15407,19 @@ function warnGifUnknownCost(){
 function runAll(){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
-  if(!graph.nodes.length){ flash("nothing to run — add a node"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
   if(unsupported){ toast(unsupportedNodeMessage(unsupported), "err"); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
+  const groups = components();
+  if(!groups.length){
+    flash(graph.nodes.length ? "Notes are annotations. Add a runnable node." : "nothing to run — add a node");
+    return;
+  }
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();
-  for(const c of components()){
+  for(const c of groups){
     if(groupBusy(c)) continue;
     const arr = [...c];
     // Run the whole flow, but only its OUTPUT (sink) nodes count as explicitly targeted, so a Run-again
@@ -16146,7 +16197,6 @@ function openDemoPop(mode){
   const p = $("demopop"); if(!p) return;
   $("demosignin").style.display = /^https?:$/.test(location.protocol) ? "" : "none";   // OAuth needs http(s); file:// keeps paste-key only
   const sb = $("demostarter"); if(sb) sb.hidden = !!mode;   // the way back to the sample matters only at the wall (mode null); on the starter itself it would point at the canvas already showing
-  const ch = $("connecthint"); if(ch && !ch.hidden) ch.hidden = true;   // don't stack teaching pills behind the sample pitch (no flag — it can return next load)
   const txt = p.querySelector(".dp-txt");
   if(txt){
     if(!mode){
@@ -16161,7 +16211,7 @@ function openDemoPop(mode){
       txt.innerHTML = `<b>${esc(t("Sample run"))}</b> — ${esc(t("results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key."))}`;
     }
   }
-  p.hidden = false;
+  showCanvasPill("demopop");
 }
 // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
 // Output ports for the frame extractor: one image port per requested frame (clamped).
@@ -18677,6 +18727,7 @@ function spawnCenter(type){
     select(n);
     if(typeof geoOn==="function" && geoOn()) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
     else redraw();
+    revealNodes([n.id]);
   }finally{ undoMuted = wasMuted; }
 }
 $("addbtn").onclick = (e)=>{
@@ -19590,8 +19641,8 @@ function editorAppState(apps){
       && unsavedAppRequest.binding===pendingAppId) return { kind:"unsaved", title };
   if(!pendingAppId) return { kind:"create", title };
   if(!app || !graphPayloadOk(app.graph)) return { kind:"missing", title };
-  // Node layout is part of the saved workflow. The canvas view is not.
-  const kind = appSyncSig(app.graph)===appSyncSig() ? "open" : "update";
+  // Layout belongs to the workspace. Only edits to app content need an update.
+  const kind = appHandoffSig(app.graph)===appHandoffSig() ? "open" : "update";
   return { kind, title };
 }
 // Keep both app actions in sync. Use a short label on the workspace strip.
@@ -19628,11 +19679,9 @@ function refreshAppButton(){
     title = t("“{app}” is unavailable in this browser.").replace("{app}", ()=>name);
     hint = title;
   }else{
-    shareLabel = t("Create app");
-    workspaceLabel = apps.length ? t("My apps") : shareLabel;
+    workspaceLabel = shareLabel = t("Create app");
     title = t("Turn this workflow into a shareable app");
     if(!graph.nodes.length) hint = t("Add a node before creating an app.");
-    else if(apps.length) hint = t("Create an app for this workflow or open a saved app.");
   }
   const workspaceVerb = $("wsapplabel"), workspaceName = $("wsappname");
   const showName = !!appTitle && (kind==="open" || kind==="update");
@@ -19641,8 +19690,8 @@ function refreshAppButton(){
   if(workspaceVerb.textContent!==workspaceLabel) workspaceVerb.textContent = workspaceLabel;
   workspaceName.hidden = !showName;
   if(showName && workspaceName.textContent!==appTitle) workspaceName.textContent = appTitle;
-  workspaceAction.disabled = kind==="loading" || (kind==="create" && !apps.length && !graph.nodes.length);
-  workspaceAction.title = kind==="create" && apps.length ? t("My apps") : hint || title;
+  workspaceAction.disabled = kind==="loading" || (kind==="create" && !graph.nodes.length);
+  workspaceAction.title = hint || title;
   const shareAction = $("makeapp");
   shareAction.disabled = kind==="loading" || (!graph.nodes.length && (kind==="create" || kind==="missing" || kind==="update"));
   shareAction.title = title;
@@ -19714,6 +19763,15 @@ function resumeWorkspaceCloseNotice(){
   pauseWorkspaceCloseNotice();wsCloseStarted=Date.now();
   wsCloseNoticeTimer=setTimeout(()=>invalidateWorkspaceCloseHistory(),wsCloseRemaining);
 }
+function showCanvasPill(id){
+  const teaching = id==="canvashint" || id==="connecthint";
+  if(teaching && (!$("demopop").hidden || !$("wscloseundo").hidden)) return;
+  if(id==="connecthint" && !$("canvashint").hidden) return;
+  if(id==="demopop" && !$("wscloseundo").hidden) invalidateWorkspaceCloseHistory();
+  for(const other of ["canvashint", "connecthint", "demopop", "wscloseundo"]){
+    $(other).hidden = other!==id;
+  }
+}
 function showWorkspaceCloseNotice(){
   const entry=wsClosedUndo[wsClosedUndo.length-1];
   if(!entry){hideWorkspaceCloseNotice();return;}
@@ -19726,7 +19784,7 @@ function showWorkspaceCloseNotice(){
     button.setAttribute("aria-keyshortcuts",mac?"Meta+Z":"Control+Z");
     button.setAttribute("aria-label",wsT("Undo closing “{name}”").replace("{name}",()=>entry.tab.name));
     button.onclick=()=>{if(wsClosedUndo[wsClosedUndo.length-1]===entry) restoreClosedWorkspace();};
-    el.hidden=false;placeWorkspaceCloseNotice();resumeWorkspaceCloseNotice();
+    showCanvasPill("wscloseundo");placeWorkspaceCloseNotice();resumeWorkspaceCloseNotice();
   }catch(_){}
   try{syncUndoBtn();}catch(_){}
 }
@@ -22187,10 +22245,7 @@ let appReturnFocus = null;
 // What the built app actually consumes: node identity/type/name/fields + links + which app we're
 // editing. INCLUDES the custom name — it's a step's label in the built app, so renaming a node
 // is an app-meaningful change and must re-hand-off. Deliberately EXCLUDES the canvas view
-// (panX/panY/scale) and node positions/sizes — this content-only sig anchors the demo-starter
-// baseline (a signed-out visitor who nudges a node must keep the canned demo Run) and the
-// share-link divergence warning, where layout genuinely doesn't matter. Anything that decides
-// "does the BOUND APP already have this canvas?" uses appSyncSig below instead.
+// (panX/panY/scale) and node positions/sizes for the demo, share warning and Open/Update button.
 // Trim to match serializeGraph/displayName.
 function appHandoffSig(g, appOverride){
   g = g || graph;   // no arg → the live canvas; pass a stored app's graph to sign that instead
@@ -22201,14 +22256,7 @@ function appHandoffSig(g, appOverride){
     links: (g.links||[]).map(l=>({ f:l.from, t:l.to }))
   });
 }
-// "Does the app's SAVED copy match the canvas?" — appHandoffSig's content PLUS node layout
-// (x/y and card width). The stored workflow keeps positions and "Customize workflow" hands
-// them back, so a rearranged canvas IS an update the app hasn't received: both the ✨ label
-// and the re-handoff fast path must see it, or a drag is silently lost on the next round-trip
-// (the "always says Open" bug). Still EXCLUDES the view (pan/zoom is the camera, not the
-// workflow — it must never flip the button while you just look around) and n.sizes (textarea
-// heights are stamped by a ResizeObserver on ANY reflow, not only user drags — signing them
-// would make the label flap without an edit).
+// A legacy unbound builder round-trip needs a stricter match before reusing paid results.
 function appSyncSig(g){
   g = g || graph;   // no arg → the live canvas; pass a stored app's graph to sign that instead
   return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));
@@ -22228,10 +22276,30 @@ function showAppModal(message){
 }
 function sendAppRequest(){
   if(!appRequest || !appFrameLoaded) return;
-  const {serial, kind, appId, graph, canCreate} = appRequest;
-  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate}, "*");
+  const {serial, kind, appId, graph, canCreate, name} = appRequest;
+  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate, name}, "*");
 }
-function startAppRequest(kind){
+function askAppName(kind){
+  const dialog = $("appnamedialog"), input = $("appname");
+  if(dialog.open) return;
+  const ws = readWorkspaces(), tab = ws?.tabs.find(tab=>tab.id===ws.active);
+  const binding = pendingAppId;
+  input.value = pendingAppTitle || tab?.name || t("Untitled");
+  $("appnamecreate").disabled = !input.value.trim();
+  $("appnameform").onsubmit = e=>{
+    e.preventDefault();
+    const name = input.value.trim();
+    if(!name) return;
+    dialog.close();
+    if(readWorkspaces()?.active===ws?.active && pendingAppId===binding) startAppRequest(kind, name);
+  };
+  dialog.showModal();
+  input.select();
+}
+$("appname").oninput = ()=>{ $("appnamecreate").disabled = !$("appname").value.trim(); };
+$("appnamecancel").onclick = ()=>$("appnamedialog").close();
+$("appnamedialog").addEventListener("keydown", e=>e.stopPropagation());
+function startAppRequest(kind, name){
   if(appRequest){
     const active = readWorkspaces()?.active ?? null;
     if(appRequest.workspace===active) showAppModal(appRequest.message);
@@ -22240,6 +22308,13 @@ function startAppRequest(kind){
   }
   if(kind==="unsaved"){ showAppModal(""); return; }
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
+  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
+  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
+    showCreateAppBlock();
+    return;
+  }
+  if((kind==="create" || kind==="copy") && name===undefined){ askAppName(kind); return; }
   if(unsavedAppRequest){
     if(!confirm(t("Leave the unsaved app preview? You can retry saving or export it first."))){
       showAppModal("");
@@ -22248,18 +22323,12 @@ function startAppRequest(kind){
     unsavedAppRequest = null;
     $("appmodalframe").contentWindow.postMessage({type:"__discardappsave__"}, "*");
   }
-  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
-  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
-  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
-    showCreateAppBlock();
-    return;
-  }
   if(typeof invalidateWorkspaceCloseHistory==="function") invalidateWorkspaceCloseHistory();
   $("appblock").hidden = true;
   appReturnFocus = document.activeElement;
   const message = t(kind==="update" ? "Updating app…" : usesCanvas ? "Creating app…" : "Opening app…");
   appRequest = {
-    serial:++appRequestSerial, kind, message, workspace:readWorkspaces()?.active ?? null,
+    serial:++appRequestSerial, kind, name, message, workspace:readWorkspaces()?.active ?? null,
     binding:pendingAppId, appId:kind==="open" || kind==="update" ? pendingAppId : null,
     graph:usesCanvas ? serializeGraph() : null,
     canCreate:kind==="library" && !pendingAppId && !!graph.nodes.length,
@@ -22307,10 +22376,9 @@ function finishAppRequest(result){
   }
 }
 function openCreateApp(){
-  const apps = savedEditorApps();
-  const {kind} = editorAppState(apps);
+  const {kind} = editorAppState(savedEditorApps());
   if(kind==="missing"){ $("share").click(); return; }
-  startAppRequest(kind==="create" && apps.length ? "library" : kind);
+  startAppRequest(kind);
 }
 $("wsmakeapp").onclick = openCreateApp;
 $("makeapp").onclick = ()=>{
@@ -22460,8 +22528,7 @@ const CONNECT_HINT_KEY = "noodle_connect_hint_dismissed";
 function dismissConnectHint(){ const h = $("connecthint"); if(h) h.hidden = true; try{ localStorage.setItem(CONNECT_HINT_KEY,"1"); }catch{} }
 function maybeShowConnectHint(){
   try{ if(localStorage.getItem(CONNECT_HINT_KEY)) return; }catch{ return; }
-  if(!$("canvashint").hidden) return;
-  if((graph.nodes||[]).length >= 2) $("connecthint").hidden = false;
+  if((graph.nodes||[]).length >= 2) showCanvasPill("connecthint");
 }
 $("connecthintx").onclick = dismissConnectHint;
 
@@ -23791,7 +23858,7 @@ $("signout").onclick = ()=> setKey(null);
   // Show the first-run orientation banner BEFORE we frame the graph, so the fit calls below can
   // measure its real height (hintPad) and land the workflow cleanly beneath it — a phone wraps this
   // banner to several lines, and framing under a 56px guess left the graph floating in the lower half.
-  try{ if(!localStorage.getItem(HINT_KEY)) $("canvashint").hidden = false; }catch{}   // first-run orientation line
+  try{ if(!localStorage.getItem(HINT_KEY)) showCanvasPill("canvashint"); }catch{}   // first-run orientation line
   // came back from an OAuth redirect: restore the graph we stashed just before it (consumed once)
   try{ const rs = sessionStorage.getItem(RESUME_KEY); if(rs){ sessionStorage.removeItem(RESUME_KEY); applyGraphData(JSON.parse(rs)); save(); restored = true;
         const ra = sessionStorage.getItem(RESUME_APPID_KEY); if(ra) setPendingApp(ra, sessionStorage.getItem(RESUME_APPTITLE_KEY) || null);   // keep the edit-workflow link across login
@@ -23811,7 +23878,9 @@ $("signout").onclick = ()=> setKey(null);
   const bootGenAtStarter = typeof bootGeneration==="function" ? bootGeneration() : 0;
   if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))) restored = await loadDefault(); // else noodle-graph.json
   // A Blank click during that await moves bootGen. Do not seed six nodes onto it.
-  if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))) seed(); // else built-in starter
+  if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))){
+    seed(); fitView(hintPad());
+  }
   // The default tab already exists (created before this await). Name it from the
   // graph now on the canvas, still without rewriting noodle_graph, then run a
   // new-tab choice the user made while the page was blank.
@@ -25221,7 +25290,10 @@ RULES for the diff:
   // below" from the workflow that was just replaced, so it goes too — left up, it sat over an
   // empty canvas and under the undo-close notice. Undo/redo inside one workflow doesn't call this.
   window.resetDescribeVersions = ()=>{
-    try{ const dp = document.getElementById("demopop"); if(dp) dp.hidden = true; }catch(_){}
+    $("demopop").hidden = true;
+    pendingDemoPopMode = undefined;
+    const dialog = $("appnamedialog");
+    if(dialog.open) dialog.close();
     restoreDescribeState(null);
   };
   function selectVersion(i){
@@ -25754,6 +25826,7 @@ function tryDblclickDanglingAddWire(portEl){
     try{ if(typeof rememberAdd==="function") rememberAdd(pick.addType); }catch(_){}
     try{ if(typeof dismissConnectHint==="function") dismissConnectHint(); }catch(_){}
     try{ select(n); }catch(_){}
+    revealNodes([n.id]);
     try{ pulseDblclickAddWirePorts(fromNode, fromPort, toNode, toPort); }catch(_){}
     try{ redraw(); }catch(_){}
   }
