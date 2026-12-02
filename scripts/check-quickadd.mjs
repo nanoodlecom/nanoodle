@@ -202,3 +202,53 @@ if (failures.length) {
   process.exit(1);
 }
 process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, and wires new nodes with the right orientation.\n");
+// Exercise the port menu and its visible wire using the actual editor handlers.
+{
+  const classes=new Set();
+  const rows=[], headers=[];
+  let focus=null;
+  const filter={value:"",focus(){focus=this;}};
+  const svg={innerHTML:"",querySelectorAll:()=>[]};
+  const owner={left:950,top:120,right:1190,bottom:370};
+  const pop={
+    style:{}, classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},
+    set innerHTML(html){
+      rows.length=0;
+      for(const m of html.matchAll(/data-type="([^"]+)"/g)) rows.push({dataset:{type:m[1]},hidden:false,click(){this.onclick();}});
+    },
+    querySelector:s=>s==="input"?filter:rows.find(r=>!r.hidden),
+    querySelectorAll:s=>s===".grp"?headers:rows,
+    getBoundingClientRect(){const left=parseFloat(this.style.left)||0, top=parseFloat(this.style.top)||0;
+      const width=parseFloat(this.style.width)||260, height=parseFloat(this.style.maxHeight)||400;
+      return {left,top,width,height,right:left+width,bottom:top+height};},
+  };
+  Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
+    $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
+    nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
+    panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,graph:{links:[]},
+    portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
+    _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
+  });
+  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath"];
+  vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
+  const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
+  ctx.openQuickAdd(1198,230,origin);
+  function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }
+  passed(focus===filter,"filter has focus on open");
+  filter.value="vid";filter.oninput();
+  const hits=rows.filter(r=>!r.hidden);
+  passed(hits.length>0 && hits.every(r=>/video/i.test(ctx.__qa.NODE_TYPES[r.dataset.type].title+" "+ctx.__qa.NODE_TYPES[r.dataset.type].group)),"vid filters to video matches");
+  passed(svg.innerHTML.includes('class="temp"'),"ghost wire exists while open");
+  const r=pop.getBoundingClientRect();
+  passed(r.right<=owner.left || r.left>=owner.right || r.top>=owner.bottom || r.bottom<=owner.top,"menu clears origin node");
+  pop.onkeydown({key:"Escape",preventDefault(){},stopPropagation(){}});
+  passed(!classes.has("open") && !svg.innerHTML.includes('class="temp"'),"Escape removes ghost wire");
+  ctx.openQuickAdd(1198,230,origin);
+  filter.value="vid";filter.oninput();
+  const first=rows.find(r=>!r.hidden).dataset.type;
+  let picked;
+  ctx.quickSpawn=k=>{picked=k;};
+  pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
+  passed(picked===first && !classes.has("open"),"Enter picks the first match");
+}
+
