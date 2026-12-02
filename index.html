@@ -13787,8 +13787,8 @@ function wireDropHintMap(originPort, cands){
 
 function openQuickAdd(clientX, clientY, originPort){
   closeQuickAdd();
-  const dir = originPort.dataset.dir, type = originPort.dataset.ptype;
-  const cands = quickAddCandidates(dir, type);
+  const dir = originPort?.dataset.dir, type = originPort?.dataset.ptype;
+  const cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
   if(!cands.length){
     if(dir==="out" && type==="model3d"){
       const pop = $("quickadd");
@@ -13804,8 +13804,8 @@ function openQuickAdd(clientX, clientY, originPort){
   // group the candidates the same way the main Add menu does
   const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
   for(const [k,t] of cands){ const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]); }
-  let html = `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
-  const map = wireDropHintMap(originPort, cands) || addHintMap();
+  let html = originPort ? `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>` : "";
+  const map = (originPort && wireDropHintMap(originPort, cands)) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
   const sugSet = new Set(sugIds);
   if(sugIds.length) html += `<div class="grp">Suggested</div>` + sugIds.map(k => nodeRow(k, NODE_TYPES[k], map.byType[k])).join("");
@@ -13843,10 +13843,12 @@ function openQuickAdd(clientX, clientY, originPort){
   });
   // show, then clamp to the viewport
   pop.classList.add("open");
-  positionQuickAdd(pop, clientX, clientY, originPort.closest(".node").getBoundingClientRect());
-  const start = portCenter(originPort);
-  tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
-  redraw();
+  positionQuickAdd(pop, clientX, clientY, originPort?.closest(".node")?.getBoundingClientRect());
+  if(originPort){
+    const start = portCenter(originPort);
+    tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
+    redraw();
+  }
   filter.focus({preventScroll:true});
   // close on the next outside interaction (deferred so this drag's own pointerup doesn't immediately close it)
   document.addEventListener("pointerdown", quickAddOutside);
@@ -13855,6 +13857,11 @@ function positionQuickAdd(pop, x, y, origin){
   const ed = editor.getBoundingClientRect(), pad = 8;
   const bounds = {left:pad, right:innerWidth-pad, top:ed.top+pad, bottom:ed.bottom-pad};
   const size = pop.getBoundingClientRect();
+  if(!origin){
+    pop.style.left = Math.max(bounds.left, Math.min(x, bounds.right-size.width))+"px";
+    pop.style.top = Math.max(bounds.top, Math.min(y, bounds.bottom-size.height))+"px";
+    return;
+  }
   // Try the far side of the drop first. Also consider space above and below
   // the card on phones, where a full-width menu cannot sit beside the source.
   const right = {...bounds,left:Math.max(bounds.left,origin.right+pad)};
@@ -13929,13 +13936,15 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
   pushUndo(); undoMuted = true;
   try{
     // place the card so its relevant edge sits near the drop point (downstream to the right, source to the left)
-    const x = dir==="out" ? wx + 8 : wx - 232;
+    const x = originPort ? (dir==="out" ? wx + 8 : wx - 232) : wx;
+    const y = originPort ? wy - 24 : wy;
     const fields = typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined;
-    const n = addNode(typeKey, Math.round(x), Math.round(wy - 24), fields);
-    separateOnAdd(n, { x: Math.round(x), y: Math.round(wy - 24) });
+    const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
+    separateOnAdd(n, { x: Math.round(x), y: Math.round(y) });
     rememberAdd(typeKey);
     select(n);
     const wire = ()=>{
+      if(!originPort) return false;
       const opp = dir==="out" ? "in" : "out", sel = `.port[data-dir="${opp}"][data-ptype="${type}"]`;
       let ports = [...n.el.querySelectorAll(sel)];
       // A disabled socket may need a compatible model before the wire can land.
@@ -13955,7 +13964,7 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
       return true;
     };
     if(typeof geoOn==="function" && geoOn()){
-      geoSettleNew(n, { dir, anchor:byId(originPort.dataset.node), drop:{ x: Math.round(x), y: Math.round(wy - 24) }, wire });
+      geoSettleNew(n, { dir, anchor:originPort && byId(originPort.dataset.node), drop:{ x: Math.round(x), y: Math.round(y) }, wire });
     }else if(!wire()){
       redraw();
     }
@@ -14065,8 +14074,8 @@ editor.addEventListener("dblclick", e=>{
     if(openNodePickerDbl(nodeEl)){ e.preventDefault(); e.stopPropagation(); }
     return;
   }
-  if(onBg(e.target)) fitView();
-});   // port dblclick → add+wire (·40); node dblclick → model picker; empty canvas → reframe
+  if(onBg(e.target)){ e.preventDefault(); openQuickAdd(e.clientX,e.clientY); }
+});   // port dblclick → add+wire (·40); node dblclick → model picker; empty canvas → add a node
 // Real pointer input on a node never produces that dblclick event: the drag
 // gesture preventDefaults pointerdown on nodes, which suppresses the
 // compatibility click/dblclick entirely (verified: two taps on a node header
@@ -14160,7 +14169,7 @@ editor.addEventListener("wheel", e=>{
   applyWorld(); redraw();
 }, {passive:false});
 
-// ---- Fit-to-view: frame the whole graph in the viewport (⊡ button / F / dbl-click) ----
+// ---- Fit-to-view: frame the whole graph in the viewport (⊡ button / F) ----
 function graphBBox(){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const n of graph.nodes){ if(!n.el) continue;
@@ -14179,7 +14188,7 @@ function fitFloor(){
 }
 // Center the graph with breathing room; clamp to 1x so we never zoom IN past native.
 // topPad reserves headroom at the top of the viewport (the first-run hint pill sits there);
-// the graph is then centered within the region below it. 0 (default = user-invoked Fit/F/dbl-click)
+// the graph is then centered within the region below it. 0 (default = user-invoked Fit/F)
 // keeps the classic full-viewport centering.
 const FIT_HINT_PAD = 78;   // clears the top:14px first-run hint pill (now 2–3 lines with the pay-per-use pitch) so a framed graph never lands under it
 // The headroom to reserve for the first-run orientation banner. When it's actually on screen, measure
@@ -14223,7 +14232,7 @@ function graphFitsViewport(slop=0){
 // fit would give (a small graph adrift on a big canvas). An empty canvas or an
 // already-framed graph disables it — [disabled] drops it from the row like undo/redo,
 // so when ⊡ does appear it reliably means "some of your workflow is out of view".
-// F / double-click still fit unconditionally.
+// F still fits unconditionally.
 function fitUseful(){
   const b=graphBBox(); if(!b) return false;
   if(!graphFitsViewport(16)) return true;
@@ -14309,6 +14318,10 @@ window.addEventListener("keydown", e=>{
   const typing = [document.activeElement,e.target].some(el=>el && (/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) || el.isContentEditable));
   if(e.defaultPrevented || e.isComposing || e.keyCode===229) return;
   if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing && !e.repeat){ e.preventDefault(); runAll(); return; }   // canvas shortcut only; composers own their Enter
+  if(e.key==="/" && !typing && !(e.ctrlKey||e.metaKey||e.altKey) && !$("appmodal").contains(e.target)){
+    const ed = editor.getBoundingClientRect();
+    e.preventDefault(); openQuickAdd(ed.left+ed.width/2, ed.top+ed.height/2); return;
+  }
   if((e.key==="f"||e.key==="F") && !(e.ctrlKey||e.metaKey||e.altKey) &&
      !/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); fitView(); return; }   // F = fit to view
   if(e.code==="KeyT" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
