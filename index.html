@@ -154,6 +154,9 @@
   #quickadd{ position:fixed; z-index:50; display:none; flex-direction:column; gap:.05rem; min-width:215px; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 3rem));
              overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:.6rem; padding:.35rem; box-shadow:0 12px 40px #000a }
   #quickadd.open{ display:flex }
+  #quickadd input{ position:sticky; top:0; flex:none; min-width:0; width:100%; border:1px solid var(--line);
+    border-radius:.4rem; padding:.45rem; color:var(--ink); background:var(--panel2); z-index:1 }
+  #quickadd [hidden]{ display:none }
   #quickadd button{ text-align:left; border:none; background:none; display:flex; gap:.55rem; align-items:center; padding:.45rem .55rem; border-radius:.45rem }
   #quickadd button:hover{ background:var(--panel2) }
   #quickadd .k{ font-size:1.1rem; width:1.4rem; text-align:center }
@@ -13707,7 +13710,7 @@ function openQuickAdd(clientX, clientY, originPort){
       pop.classList.add("open");
       pop.style.left = Math.max(8, clientX+6)+"px";
       pop.style.top = Math.max(8, clientY+6)+"px";
-      setTimeout(()=> document.addEventListener("pointerdown", quickAddOutside), 0);
+      document.addEventListener("pointerdown", quickAddOutside);
     }
     return;
   }
@@ -13726,8 +13729,25 @@ function openQuickAdd(clientX, clientY, originPort){
     html += `<div class="grp">${esc(g)}</div>`;
     html += rest.map(([k,t])=> nodeRow(k,t)).join("");
   }
-  pop.innerHTML = html;
+  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="${esc(t("Search nodes… (image, voice, video)"))}" placeholder="${esc(t("Search nodes… (image, voice, video)"))}">` + html;
   translateTree(pop);
+  const filter = pop.querySelector("input");
+  filter.oninput = ()=>{
+    const query = filter.value.trim().toLowerCase();
+    for(const row of pop.querySelectorAll("button[data-type]")){
+      const type = NODE_TYPES[row.dataset.type];
+      row.hidden = ![type.title,type.group,t(type.title),t(type.group||"")].some(label=>String(label||"").toLowerCase().includes(query));
+    }
+    for(const heading of pop.querySelectorAll(".grp")){
+      let row = heading.nextElementSibling;
+      while(row?.matches("button[hidden]")) row = row.nextElementSibling;
+      heading.hidden = !row?.matches("button");
+    }
+  };
+  pop.onkeydown = e=>{
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeQuickAdd(); }
+    if(e.key==="Enter" && e.target===filter){ e.preventDefault(); pop.querySelector("button:not([hidden])")?.click(); }
+  };
   // world coords for the new node, derived from the drop point (#world is translated by pan and scaled)
   const ed = editor.getBoundingClientRect();
   const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
@@ -13737,19 +13757,44 @@ function openQuickAdd(clientX, clientY, originPort){
   });
   // show, then clamp to the viewport
   pop.classList.add("open");
-  const pr = pop.getBoundingClientRect();
-  const dbH = $("describebar")?.offsetHeight || 0;   // keep the menu clear of the fixed describe bar
-  let px = clientX + 6, py = clientY + 6;
-  if(px + pr.width  > innerWidth  - 8) px = Math.max(8, clientX - pr.width - 6);
-  if(py + pr.height > innerHeight - dbH - 8) py = Math.max(8, innerHeight - dbH - pr.height - 8);
-  pop.style.left = px+"px"; pop.style.top = py+"px";
+  positionQuickAdd(pop, clientX, clientY, originPort.closest(".node").getBoundingClientRect());
+  const start = portCenter(originPort);
+  tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
+  redraw();
+  filter.focus({preventScroll:true});
   // close on the next outside interaction (deferred so this drag's own pointerup doesn't immediately close it)
-  setTimeout(()=> document.addEventListener("pointerdown", quickAddOutside), 0);
+  document.addEventListener("pointerdown", quickAddOutside);
+}
+function positionQuickAdd(pop, x, y, origin){
+  const ed = editor.getBoundingClientRect(), pad = 8;
+  const bounds = {left:pad, right:innerWidth-pad, top:ed.top+pad, bottom:ed.bottom-pad};
+  const size = pop.getBoundingClientRect();
+  // Try the far side of the drop first. Also consider space above and below
+  // the card on phones, where a full-width menu cannot sit beside the source.
+  const right = {...bounds,left:Math.max(bounds.left,origin.right+pad)};
+  const left = {...bounds,right:Math.min(bounds.right,origin.left-pad)};
+  const above = {...bounds,bottom:Math.min(bounds.bottom,origin.top-pad)};
+  const below = {...bounds,top:Math.max(bounds.top,origin.bottom+pad)};
+  const sides = x>=(origin.left+origin.right)/2 ? [right,left] : [left,right];
+  const vertical = y>=(origin.top+origin.bottom)/2 ? [below,above] : [above,below];
+  const spaces = [...sides,...vertical].filter(b=>b.right>b.left && b.bottom>b.top);
+  const area = b=>Math.min(size.width,b.right-b.left)*Math.min(size.height,b.bottom-b.top);
+  spaces.sort((a,b)=>area(b)-area(a));
+  const room = spaces[0] || bounds;
+  const w = Math.min(size.width,room.right-room.left), h = Math.min(size.height,room.bottom-room.top);
+  pop.style.minWidth = "0";
+  pop.style.width = w+"px";
+  pop.style.maxHeight = h+"px";
+  const px = x<(origin.left+origin.right)/2 ? x-w-pad : x+pad;
+  pop.style.left = Math.max(room.left,Math.min(px,room.right-w))+"px";
+  pop.style.top = Math.max(room.top,Math.min(y+pad,room.bottom-h))+"px";
 }
 function quickAddOutside(e){ if(!$("quickadd").contains(e.target)) closeQuickAdd(); }
 function closeQuickAdd(){
   const pop = $("quickadd"); if(!pop || !pop.classList.contains("open")) return;
-  pop.classList.remove("open"); pop.innerHTML = "";
+  pop.classList.remove("open"); pop.innerHTML = ""; pop.onkeydown = null;
+  pop.style.minWidth = pop.style.width = pop.style.maxHeight = "";
+  tempWire = null; redraw();
   document.removeEventListener("pointerdown", quickAddOutside);
 }
 // A chat node's image socket is gated on a vision-capable model. When the quick-add lands an
