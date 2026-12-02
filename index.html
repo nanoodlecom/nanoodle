@@ -767,6 +767,9 @@
   .node-name::placeholder{ color:#8f97a6 }
   .node header .hbtn{ border:none; background:none; padding:2px 4px; color:var(--dim); font-size:.85rem; border-radius:.35rem }
   .node header .hbtn:hover{ background:#ffffff14; color:var(--ink) }
+  .node textarea.prompt-example:placeholder-shown{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .node textarea.prompt-example::placeholder{ color:var(--dim); opacity:.75 }
+  .node [aria-invalid="true"]{ outline:2px solid var(--bad) }
   .node header .dot{ width:8px;height:8px;border-radius:50%; background:var(--dim); flex:0 0 auto }
   .node[data-status=run] .dot{ background:var(--warn); animation:pulse 1s infinite }
   .node[data-status=done] .dot{ background:var(--good) }
@@ -2061,6 +2064,7 @@ const I18N = {
     "save frame":"guardar fotograma",
     "seed":"semilla",
     "show thinking":"mostrar razonamiento",
+    "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"una app o agente que ejecute este flujo puede dejar esta entrada vacía",
     "source comes from the wire — run once to load it here, then brush":"la imagen fuente llega por la conexión — ejecuta una vez para cargarla aquí, luego pincela",
@@ -2365,6 +2369,8 @@ const I18N = {
     "model unavailable — pick another":"modelo no disponible — elige otro",
     "use default":"usar predeterminado",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"este modelo ya no está disponible en NanoGPT — haz clic en el nombre del modelo del nodo para elegir otro",
+    "e.g. {example}":"p. ej. {example}",
+    "add a prompt to {name}":"añade un prompt a {name}",
     "no prompt":"sin prompt",
     "no text":"sin texto",
     "no edit instruction":"sin instrucción de edición",
@@ -2882,6 +2888,7 @@ const I18N = {
     "resolution":"résolution",
     "save frame":"enregistrer l’image",
     "show thinking":"afficher le raisonnement",
+    "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",
     "optional input":"entrée facultative",
     "an app or agent running this workflow may leave this input empty":"une app ou un agent exécutant ce flux peut laisser cette entrée vide",
     "source comes from the wire — run once to load it here, then brush":"l’image source arrive par la connexion — lancer une fois pour la charger ici, puis peindre",
@@ -3181,6 +3188,8 @@ const I18N = {
     "model unavailable — pick another":"modèle indisponible — choisissez-en un autre",
     "use default":"modèle par défaut",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"ce modèle n’est plus disponible sur NanoGPT — cliquez sur le nom du modèle du nœud pour en choisir un autre",
+    "e.g. {example}":"p. ex. {example}",
+    "add a prompt to {name}":"ajoutez une consigne à {name}",
     "no prompt":"aucun prompt",
     "no text":"aucun texte",
     "no edit instruction":"aucune instruction de modification",
@@ -3694,6 +3703,7 @@ const I18N = {
     "save frame":"Frame speichern",
     "seed":"Seed",
     "show thinking":"Denken anzeigen",
+    "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",
     "optional input":"optionale Eingabe",
     "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",
     "source comes from the wire — run once to load it here, then brush":"die Quelle kommt über die Verbindung — einmal ausführen, um sie hier zu laden, dann übermalen",
@@ -3997,6 +4007,8 @@ const I18N = {
     "model unavailable — pick another":"Modell nicht verfügbar — wähle ein anderes",
     "use default":"Standard verwenden",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"dieses Modell ist auf NanoGPT nicht mehr verfügbar — klicke auf den Modellnamen des Knotens, um ein anderes zu wählen",
+    "e.g. {example}":"z. B. {example}",
+    "add a prompt to {name}":"Prompt für {name} eingeben",
     "no prompt":"kein Prompt",
     "no text":"kein Text",
     "no edit instruction":"keine Bearbeitungsanweisung",
@@ -4510,6 +4522,7 @@ const I18N = {
     "resolution":"resolução",
     "save frame":"salvar quadro",
     "show thinking":"mostrar raciocínio",
+    "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",
     "source comes from the wire — run once to load it here, then brush":"a imagem de origem vem da conexão — execute uma vez para carregá-la aqui, depois pincele",
@@ -4813,6 +4826,8 @@ const I18N = {
     "model unavailable — pick another":"modelo indisponível — escolha outro",
     "use default":"usar padrão",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"este modelo não está mais disponível no NanoGPT — clique no nome do modelo do nó para escolher outro",
+    "e.g. {example}":"p. ex. {example}",
+    "add a prompt to {name}":"adicione um prompt a {name}",
     "no prompt":"sem prompt",
     "no text":"sem texto",
     "no edit instruction":"sem instrução de edição",
@@ -5325,6 +5340,7 @@ const I18N = {
     "save frame":"フレームを保存",
     "seed":"シード",
     "show thinking":"思考を表示",
+    "e.g. a red boat at dawn":"例：夜明けの赤いボート",
     "optional input":"任意の入力",
     "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",
     "source comes from the wire — run once to load it here, then brush":"ソース画像は接続から届きます — 一度実行してここに読み込み、その後ブラシで塗る",
@@ -5629,6 +5645,8 @@ const I18N = {
     "model unavailable — pick another":"モデルは利用できません — 別のモデルを選択",
     "use default":"デフォルトを使用",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"このモデルはNanoGPTで利用できなくなりました — ノードのモデル名をクリックして別のモデルを選択してください",
+    "e.g. {example}":"例：{example}",
+    "add a prompt to {name}":"{name} にプロンプトを追加してください",
     "no prompt":"プロンプトなし",
     "no text":"テキストなし",
     "no edit instruction":"編集指示なし",
@@ -7060,7 +7078,7 @@ function syncAudioPromptLabel(n, it){
   const [label, ph] = musicPromptCopy(it);
   const lbl = n.el.querySelector("[data-plabel]"), ta = n.el.querySelector('textarea[data-f="prompt"]');
   if(lbl) lbl.textContent = t(label);
-  if(ta) ta.setAttribute("placeholder", ph);
+  if(ta) ta.setAttribute("placeholder", promptExample(ph));
 }
 // rebuild the parameter block for an audio node from its current model
 function refreshAudioParams(n){
@@ -10270,7 +10288,7 @@ const NODE_TYPES = {
     em:"📝", title:"Text", desc:"Text you type — usually a prompt", group:"Inputs",
     kw:"prompt string write paste words caption phrase input",
     inputs:[], outputs:[{name:"text", type:"text"}], preview:"none",
-    body:(n)=>`<div><textarea data-f="text" placeholder="a fox-masked courier on rain-slick shrine stairs, neon in the puddles, 2am Tokyo…">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
+    body:(n)=>`<div><textarea data-f="text" placeholder="e.g. a red boat at dawn">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
     async run(n){ return { text: n.fields.text||"" }; }
   },
 
@@ -11291,6 +11309,9 @@ function refreshFramePorts(n, preserveWires=false){
 function unsupportedNodeMessage(n){
   return 'Unsupported node type "' + n._unsupportedNode.type + '" (node ' + n.id + '). Open the workflow in a version of nanoodle that supports it.';
 }
+function promptExample(text){
+  return t("e.g. {example}").replace("{example}",()=>t(text));
+}
 function buildNodeEl(n){
   const t = n._unsupportedNode ? {
     ...NODE_TYPES.comment, em:"⚠️", title:"Unsupported node", mount:null,
@@ -11323,11 +11344,18 @@ function buildNodeEl(n){
   fitRO?.observe(el);   // content growth (image result, ghost teaser) re-judges ⊡ — see syncFitBtn
   translateTree(el);   // localize header title, labels, placeholders (skips model id, user fields, results)
 
+  for(const input of el.querySelectorAll('textarea[data-f="text"], textarea[data-f="prompt"]')){
+    if(!input.placeholder || n.type==="comment") continue;
+    if(n.type!=="text") input.placeholder = promptExample(input.placeholder);
+    input.classList.add("prompt-example");
+  }
+
   // field bindings
   el.querySelectorAll("[data-f]").forEach(inp=>{
     const f = inp.dataset.f;
     const ev = (inp.tagName==="SELECT" || inp.type==="checkbox") ? "change" : "input";
     inp.addEventListener(ev, ()=>{
+      if(String(inp.value || "").trim()) inp.removeAttribute("aria-invalid");
       if(n.type==="decide" && f==="mode") return; // mode changes may remove branch wires and own their undo
       if(n.type==="slice-3d" && f==="preset"){
         pushUndo();
@@ -12274,7 +12302,7 @@ function refreshModel3dPorts(n){
     if(ta) ta.placeholder = t("optional — describe the object");
     if(lab) lab.textContent = t("prompt (optional)");
   } else {
-    if(ta) ta.placeholder = t("a ceramic cup on a white sweep, soft studio light…");
+    if(ta) ta.placeholder = promptExample("a ceramic cup on a white sweep, soft studio light…");
     if(lab) lab.textContent = t("prompt");
   }
   let msg = "";
@@ -15414,6 +15442,21 @@ function warnGifUnknownCost(){
 }
 // Run every idle group at once (busy ones keep going untouched).
 // No key needed: runGroup falls back to the sample run (DEMO_CTX) when signed out.
+function missingRequiredPrompt(n){
+  const feeds = port=>graph.links.some(l=>l.to.node===n.id && l.to.port===port);
+  if(n.type==="text") return !optNode(n) && !String(n.fields.text || "").trim() ? "text" : "";
+  if(String(n.fields.prompt || "").trim() || feeds("prompt")) return "";
+  if(n.type==="model3d"){
+    const mods = model3dInputMods(effectiveModelFields(n).model);
+    return mods.text && !(mods.image && feeds("image")) ? "prompt" : "";
+  }
+  if(n.type==="edit"){
+    const model = effectiveModelFields(n).model || "";
+    return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";
+  }
+  if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
+  return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
+}
 function runAll(){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
@@ -15422,6 +15465,15 @@ function runAll(){
   if(unsupported){ toast(unsupportedNodeMessage(unsupported), "err"); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
+  for(const n of graph.nodes){
+    const field = missingRequiredPrompt(n);
+    if(!field) continue;
+    const input = n.el?.querySelector('[data-f="'+field+'"]');
+    input?.setAttribute("aria-invalid","true");
+    input?.focus({preventScroll:true});
+    flash(t("add a prompt to {name}").replace("{name}",()=>liveNodeLabel(n).name));
+    return;
+  }
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();

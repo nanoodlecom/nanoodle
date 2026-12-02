@@ -738,7 +738,9 @@ async function run() {
 
 }
 
-run().then(() => {
+// Other editor checks share this signed-out page VM.
+export { bootEditor, bootPlay, graphHash, el, ORIGIN };
+if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run().then(() => {
   let bad = 0;
   console.log("\nCreate-app handoff state machine:\n");
   for (const r of results) {
