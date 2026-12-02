@@ -87,8 +87,16 @@ try {
     applyRunGating: extractFn(html, "applyRunGating"),
     stashRunInputs: extractFn(html, "stashRunInputs"),
     run: extractFn(html, "run"),
+    malformedNodeRecordError: extractFn(html, "malformedNodeRecordError"),
     isPaidNanoType: extractFn(html, "isPaidNanoType"),
     graphNeedsNanoKey: extractFn(html, "graphNeedsNanoKey"),
+    unsupportedGraphMessage: extractFn(html, "unsupportedGraphMessage"),
+    declaresWireOutput: extractFn(html, "declaresWireOutput"),
+    declaresWireInput: extractFn(html, "declaresWireInput"),
+    invalidWireMessage: extractFn(html, "invalidWireMessage"),
+    inputConflict: ["competingInputMessage", "guaranteedWireOutput", "unconditionalInputConflict"]
+      .map(name => extractFn(html, name)).join("\n"),
+    wireInputFields: extractConst(html, /^  const WIRE_INPUT_FIELDS = \{[\s\S]*?^  };/m, "const WIRE_INPUT_FIELDS"),
     RUN_CHOICES: extractConst(html, /const\s+RUN_CHOICES\s*=\s*\[[^\]]*\]\s*;/, "const RUN_CHOICES"),
     RUN_RESUME_KEY: extractConst(html, /const\s+RUN_RESUME_KEY\s*=\s*"[^"]*"\s*;/, "const RUN_RESUME_KEY"),
     hasAuth: extractConst(html, /const\s+hasAuth\s*=\s*\(\)\s*=>[^;]*;/, "const hasAuth"),
@@ -104,6 +112,8 @@ const preamble = `
   let RUNS_N = 1, KEEP = false, _runCost = null, running = false;
   let parentAuthed = false, EMBEDDED = false, __getKeyRet = null;
   let STATE = null, location = { protocol: "https:", origin: "https://x", pathname: "/" };
+  const NODE_TYPES = { llm:{}, endpoint:{}, text:{outputs:[{name:"text"}]} };
+  const AUDIO_PARAMS = {};
 
   function getKey(){ return __getKeyRet; }                 // stand-in for play.html's localStorage getter
   function t(s){ return s; }                               // identity — we assert markers/money, not translations
@@ -112,7 +122,7 @@ const preamble = `
   let __spies = { fetch: 0, preflight: 0, statusLine: 0, flashAuth: 0, renderAuth: 0 };
   function fetch(){ __spies.fetch++; return Promise.resolve({ ok: true, json: () => ({}), text: () => "" }); }
   function showRunPreflight(){ __spies.preflight++; }      // real one is DOM-only + never fetches; spy pins the routing
-  function statusLine(){ __spies.statusLine++; }
+  function statusLine(_id, _kind, message){ __spies.statusLine++; __spies.statusMessage = message; }
   function flashAuth(){ __spies.flashAuth++; }
   function renderAuth(){ __spies.renderAuth++; }
 
@@ -160,7 +170,9 @@ const program =
   lift.RUN_CHOICES + "\n" + lift.RUN_RESUME_KEY + "\n" + lift.hasAuth + "\n" +
   lift.fmtUsd + "\n" + lift.paintRunCost + "\n" + lift.renderCount + "\n" +
   lift.renderLoop + "\n" + lift.applyRunGating + "\n" + lift.stashRunInputs + "\n" +
-  lift.isPaidNanoType + "\n" + lift.graphNeedsNanoKey + "\n" +
+  lift.isPaidNanoType + "\n" + lift.graphNeedsNanoKey + "\n" + lift.unsupportedGraphMessage + "\n" +
+  lift.wireInputFields + "\n" + lift.declaresWireOutput + "\n" + lift.declaresWireInput + "\n" + lift.invalidWireMessage + "\n" +
+  lift.inputConflict + "\n" + lift.malformedNodeRecordError + "\n" +
   lift.run + "\n" + epilogue;
 
 const ctx = { globalThis: null };
@@ -245,7 +257,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
 {
   T.setEmbedded(false); T.setKey(null); T.setParentAuthed(false);
   T.setLocation({ protocol: "https:", origin: "https://x", pathname: "/" });
-  T.setSTATE({ graph: { nodes: [{ type: "llm" }] }, outputs: [] });
+  T.setSTATE({ graph: { nodes: [{ id: "paid", type: "llm" }] }, outputs: [] });
   T.resetSpies();
   await T.run();
   const s = T.spies();
@@ -256,13 +268,33 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
 {
   T.setEmbedded(false); T.setKey(null); T.setParentAuthed(false);
   T.setLocation({ protocol: "file:", origin: "null", pathname: "/app.html" });
-  T.setSTATE({ graph: { nodes: [{ type: "llm" }] }, outputs: [] });
+  T.setSTATE({ graph: { nodes: [{ id: "paid", type: "llm" }] }, outputs: [] });
   T.resetSpies();
   await T.run();
   const s = T.spies();
   ok(s.fetch === 0, `signed-out run (file://): must fire ZERO fetch, fired ${s.fetch}`);
   ok(s.renderAuth === 1, "signed-out run (file://): must reveal the paste-key row (renderAuth)");
   ok(s.preflight === 0, "signed-out run (file://): the OAuth preflight must NOT show where OAuth is impossible");
+}
+{
+  T.setEmbedded(false); T.setKey(null);
+  T.setSTATE({ graph: { nodes: [{ id:"future", type:"future-node" }, { id:"paid", type:"llm" }] } });
+  T.resetSpies();
+  await T.run();
+  const s = T.spies();
+  ok(s.fetch === 0 && s.preflight === 0 && s.statusLine === 1 && /Unsupported node type "future-node"/.test(s.statusMessage),
+    "a blocked workflow reports its unsupported node before asking the user to sign in");
+}
+{
+  T.setEmbedded(false); T.setKey(null);
+  const nodes = [{ id:"source", type:"text" }, { id:"paid", type:"llm" }];
+  const links = [{ from:{node:"source",port:"obsoletePort"}, to:{node:"paid",port:"prompt"} }];
+  T.setSTATE({ graph: { nodes, links, byId:id=>nodes.find(n=>n.id===id) } });
+  T.resetSpies();
+  await T.run();
+  const s = T.spies();
+  ok(s.fetch === 0 && s.preflight === 0 && s.statusLine === 1 && /no output port "obsoletePort"/.test(s.statusMessage),
+    "a bad source wire is diagnosed before asking the user to sign in");
 }
 // sanity: an AUTHED run does NOT route into the preflight (it would proceed past the gate)
 {
@@ -286,6 +318,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   ok(T.spies().preflight === 0, "signed-out Custom-endpoint-only graph must NOT hit the NanoGPT key wall");
   ok(T.spies().fetch === 0, "signed-out Custom-endpoint-only graph still fires ZERO fetch in this harness");
 }
+
 
 // ---- 4. RESUME STASH: typed inputs are written to the single-use resume key ---------------------
 {
@@ -328,9 +361,11 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   try {
     lift2 = {
       outputKinds: extractFn(html, "outputKinds"),
+      primaryOutputPort: extractFn(html, "primaryOutputPort"),
       renderOutputPlaceholder: extractFn(html, "renderOutputPlaceholder"),
       clearOutputPlaceholder: extractFn(html, "clearOutputPlaceholder"),
       refreshOutputPlaceholder: extractFn(html, "refreshOutputPlaceholder"),
+      refreshStandaloneInputs: extractFn(html, "refreshStandaloneInputs"),
       wireParentBridge: extractFn(html, "wireParentBridge"),
       setKey: extractRuntimeSetKey(html),
     };
@@ -342,10 +377,11 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   // mini-DOM with a REAL id registry: $ returns null for absent elements (like getElementById),
   // appendChild registers by id, remove() unregisters — so "is the placeholder present" is real.
   const preamble2 = `
-    let EMBEDDED = false, parentAuthed = false, STATE = null;
+    let EMBEDDED = false, parentAuthed = false, parentCredential = null, STATE = null;
     let __msgHandler = null;
     const localStorage = { _s: {}, setItem(k, v){ this._s[k] = String(v); }, removeItem(k){ delete this._s[k]; }, getItem(k){ return k in this._s ? this._s[k] : null; } };
     const getKey = () => localStorage.getItem("ngpt_key");
+    const NODE_TYPES = {render3d:{outputs:[{name:"image",type:"image"},{name:"video",type:"video"}]}};
     function t(s){ return s; }
     const esc = (s) => String(s == null ? "" : s);
     function renderAuth(){}
@@ -363,13 +399,13 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
     __byId["app-output"] = mkNode(); __byId["app-output"].id = "app-output";
     function $(id){ return __byId[id] || null; }
     const document = { createElement: () => mkNode(), getElementById: (id) => __byId[id] || null, addEventListener(){}, head: null, documentElement: mkNode() };
-    const window = { addEventListener(type, fn){ if(type === "message") __msgHandler = fn; } };
+    const window = { parent:{}, addEventListener(type, fn){ if(type === "message") __msgHandler = fn; } };
   `;
   const epilogue2 = `
     globalThis.__T2 = {
       setEmbedded(v){ EMBEDDED = v; }, setParentAuthed(v){ parentAuthed = v; }, setSTATE(v){ STATE = v; },
       renderOutputPlaceholder, wireParentBridge, setKey,
-      msg(data){ __msgHandler({ data }); },
+      msg(data){ __msgHandler({ data, source:window.parent }); },
       out(){ return __byId["app-output"]; },
       empty(){ return __byId["app-output-empty"] || null; },
       addChild(id){ const n = mkNode(); n.id = id; __byId["app-output"].appendChild(n); return n; },
@@ -377,8 +413,9 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
     };
   `;
   const program2 =
-    preamble2 + "\n" + lift2.outputKinds + "\n" + lift2.renderOutputPlaceholder + "\n" +
-    lift2.clearOutputPlaceholder + "\n" + lift2.refreshOutputPlaceholder + "\n" +
+    preamble2 + "\n" + lift.isPaidNanoType + "\n" + lift.graphNeedsNanoKey + "\n" +
+    lift2.primaryOutputPort + "\n" + lift2.outputKinds + "\n" + lift2.renderOutputPlaceholder + "\n" +
+    lift2.clearOutputPlaceholder + "\n" + lift2.refreshOutputPlaceholder + "\n" + lift2.refreshStandaloneInputs + "\n" +
     lift2.wireParentBridge + "\n" + lift2.setKey + "\n" + epilogue2;
   const ctx2 = { globalThis: null };
   ctx2.globalThis = ctx2;
@@ -399,7 +436,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   T2.renderOutputPlaceholder();
   ok(T2.empty() && T2.empty().innerHTML.includes("oe-sub"),
     "embedded pre-__auth__ mount: placeholder must carry the needs-a-key line");
-  T2.msg({ type: "__auth__", signedIn: true });
+  T2.msg({ type: "__auth__", signedIn: true, credential: "opaque-credential" });
   ok(!!T2.empty(), "embedded __auth__ signedIn: the empty-state card must survive the refresh (still pre-results)");
   ok(T2.empty() && !T2.empty().innerHTML.includes("oe-sub"),
     "embedded __auth__ signedIn: the needs-a-key nag must be refreshed away — a signed-in creator was told to sign in");
@@ -410,7 +447,7 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   // 5b. baked samples / real results showing → no placeholder exists → __auth__ must NOT invent one.
   T2.reset();
   T2.addChild("some-sample-card");
-  T2.msg({ type: "__auth__", signedIn: true });
+  T2.msg({ type: "__auth__", signedIn: true, credential: "opaque-credential" });
   ok(!T2.empty(), "baked-samples path: __auth__ must not conjure a placeholder over sample/result cards");
   ok(T2.out().children.length === 1, "baked-samples path: the existing card must be untouched by the auth refresh");
 
@@ -425,6 +462,13 @@ const ok = (cond, msg) => { if (!cond) { failed++; console.log("  ✗ " + msg); 
   T2.setKey(null);
   ok(T2.empty() && T2.empty().innerHTML.includes("oe-sub"),
     "standalone setKey(null): signing out must restore the needs-a-key line");
+
+  T2.reset();
+  const localVideo = { type:"render3d", fields:{mode:"video"} };
+  T2.setSTATE({ graph:{nodes:[localVideo]}, outputs:[localVideo] });
+  T2.renderOutputPlaceholder();
+  ok(T2.empty() && T2.empty().innerHTML.includes("Your video will appear here") && !T2.empty().innerHTML.includes("oe-sub"),
+    "a local Render 3D video shows the video placeholder without an API-key requirement");
 }
 
 // ---- 6. INPUT KINDS HAVE NO PLAY — source nodes are not generate nodes ----------

@@ -56,6 +56,7 @@ const ctx = {
   remixRun: () => {},
   mountUpload: () => {},
   mountMupload: () => {},
+  seedOptionsHtml: () => "",
   optFlagHtml: () => "",
   mountInpaint: () => {},
   mountFileUpload: () => {},
@@ -76,7 +77,7 @@ const bundle =
   extractFn(SRC, "spriteNumber") + "\n" +
   extractObj(SRC, "const NODE_TYPES = {") + "\n" +
   "const ADD_GROUPS = ['Inputs','Text','Image','Video','Audio','3D','Notes'];\n" +
-  "const MAX_FRAMES = 12;\n" +
+  SRC.match(/^const MAX_FRAMES = \d+;$/m)[0] + "\n" +
   extractFn(SRC, "framePorts") + "\n" +              // dynamic image ports (vframes)
   extractFn(SRC, "nodeOutputs") + "\n" +             // resolves static-array OR function-valued outputs
   extractFn(SRC, "nodeAcceptsType") + "\n" +
@@ -100,6 +101,7 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 
 // dragging FROM an output → consumers of that type
 ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
+ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 eq(keys("out", "image"), ["decide", "edit", "endpoint", "inpaint", "ivideo", "llm", "lipsync", "model3d", "resize", "slice-3d", "sprite-stack-render", "vision"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
 eq(keys("out", "audio"), ["cleanvoice", "endpoint", "llm", "lipsync", "remix", "soundtrack", "transcribe", "trim"],
@@ -111,11 +113,11 @@ eq(keys("out", "text"), ["cleanvoice", "decide", "edit", "endpoint", "image", "i
   "text output → nodes with a text input OR a wirable text field");
 
 // dragging FROM an input → producers of that type
-eq(keys("in", "image"), ["decide", "edit", "image", "inpaint", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
+eq(keys("in", "image"), ["decide", "edit", "image", "inpaint", "render3d", "resize", "slice-3d", "sprite-stack-render", "upload", "vframes"],
   "image input → nodes that produce an image (inpaint repaints; vframes emits frame stills; Decide passes the winner / input through)");
 eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "music", "remix", "trim", "tts"],
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
-eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "soundtrack", "sprite-stack-render", "tvideo", "vedit", "vupload"],
+eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "tvideo", "vedit", "vupload"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
 eq(keys("in", "text"), ["choice", "decide", "endpoint", "join", "llm", "slice-3d", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
@@ -136,9 +138,9 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
   const calls = { added: null, connected: null, ensured: 0, snapshots: 0 };
   const fakeNew = { id: "new1", el: { querySelectorAll: () => getPorts() } };
   const sctx = {
-    undoMuted: false,
+    revealAddedNode() {}, undoMuted: false,
     pushUndo: () => { if (!sctx.undoMuted) calls.snapshots++; },
-    addNode: (tk, x, y) => { sctx.pushUndo(); calls.added = { tk, x, y }; return fakeNew; },
+    addNode: (tk, x, y, fields) => { sctx.pushUndo(); calls.added = { tk, x, y, fields }; return fakeNew; },
     select: () => {}, redraw: () => {},
     connect: (fn, fp, tn, tp) => { sctx.pushUndo(); calls.connected = { fn, fp, tn, tp }; },
     ensureModelForInput: () => { calls.ensured++; if (onEnsure) onEnsure(); },
@@ -176,6 +178,11 @@ ok(inCase.connected && inCase.connected.fn === "new1" && inCase.connected.fp ===
 ok(inCase.connected && inCase.connected.tn === "dst" && inCase.connected.tp === "image",
   "spawn(in): origin input must be the link SINK, got " + JSON.stringify(inCase.connected));
 
+const renderVideo = spawnReal("render3d", 500, 300, "in", "video",
+  { node: "dst", port: "video", dir: "in", ptype: "video" }, fixed([freePort("new1", "video")]));
+ok(renderVideo.added?.fields?.mode === "video" && renderVideo.connected?.fp === "video",
+  "spawn(in,video): Render 3D starts in video mode when wired as a video source");
+
 // out-drag image → an LLM whose default model can't see images: the image socket starts disabled,
 // so quickSpawn must upgrade the model (ensureModelForInput) and then wire the now-enabled socket —
 // never leave the promised auto-wire dangling. (Regression: Codex P2 review on PR #17.)
@@ -196,3 +203,80 @@ if (failures.length) {
   process.exit(1);
 }
 process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, and wires new nodes with the right orientation.\n");
+// Exercise the port menu and its visible wire using the actual editor handlers.
+{
+  const classes=new Set();
+  const rows=[], headers=[];
+  let focus=null;
+  const filter={value:"",focus(){focus=this;}};
+  const svg={innerHTML:"",querySelectorAll:()=>[]};
+  const owner={left:950,top:120,right:1190,bottom:370};
+  const pop={
+    style:{}, classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},
+    set innerHTML(html){
+      rows.length=0;
+      for(const m of html.matchAll(/data-type="([^"]+)"/g)) rows.push({dataset:{type:m[1]},hidden:false,click(){this.onclick();}});
+    },
+    querySelector:s=>s==="input"?filter:rows.find(r=>!r.hidden),
+    querySelectorAll:s=>s===".grp"?headers:rows,
+    getBoundingClientRect(){const left=parseFloat(this.style.left)||0, top=parseFloat(this.style.top)||0;
+      const width=parseFloat(this.style.width)||260, height=parseFloat(this.style.maxHeight)||400;
+      return {left,top,width,height,right:left+width,bottom:top+height};},
+  };
+  Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
+    $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
+    nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
+    panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,graph:{links:[]},
+    portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
+    _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
+  });
+  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath"];
+  vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
+  const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
+  ctx.openQuickAdd(1198,230,origin);
+  function passed(condition,name){ if(!condition) throw new Error(name); console.log("✓",name); }
+  passed(focus===filter,"filter has focus on open");
+  filter.value="vid";filter.oninput();
+  const hits=rows.filter(r=>!r.hidden);
+  passed(hits.length>0 && hits.every(r=>/video/i.test(ctx.__qa.NODE_TYPES[r.dataset.type].title+" "+ctx.__qa.NODE_TYPES[r.dataset.type].group)),"vid filters to video matches");
+  passed(svg.innerHTML.includes('class="temp"'),"ghost wire exists while open");
+  const r=pop.getBoundingClientRect();
+  passed(r.right<=owner.left || r.left>=owner.right || r.top>=owner.bottom || r.bottom<=owner.top,"menu clears origin node");
+  pop.onkeydown({key:"Escape",preventDefault(){},stopPropagation(){}});
+  passed(!classes.has("open") && !svg.innerHTML.includes('class="temp"'),"Escape removes ghost wire");
+  ctx.openQuickAdd(1198,230,origin);
+  filter.value="vid";filter.oninput();
+  const first=rows.find(r=>!r.hidden).dataset.type;
+  let picked;
+  ctx.quickSpawn=k=>{picked=k;};
+  pop.onkeydown({key:"Enter",target:filter,preventDefault(){}});
+  passed(picked===first && !classes.has("open"),"Enter picks the first match");
+
+  const listeners={};
+  const listen=(name,cb)=>{listeners[name]=cb;};
+  ctx.editor.addEventListener=listen;
+  ctx.editor.getBoundingClientRect=()=>({left:0,top:80,bottom:820,width:1280,height:740});
+  ctx.window.addEventListener=listen;
+  ctx.document.activeElement={tagName:"BODY"};
+  ctx.document.elementFromPoint=()=>null;
+  ctx.onBg=target=>target===ctx.editor;
+  let fits=0; ctx.fitView=()=>fits++;
+  const get=ctx.$; ctx.$=id=>id==="appmodal"?{contains:()=>false}:get(id);
+  const handlers=[
+    SRC.slice(SRC.indexOf('editor.addEventListener("dblclick"'),SRC.indexOf('// Real pointer input on a node')),
+    SRC.slice(SRC.indexOf('window.addEventListener("keydown"',SRC.indexOf('// delete selected node with keyboard')),SRC.indexOf('window.addEventListener("resize"',SRC.indexOf('// delete selected node with keyboard'))),
+  ];
+  vm.runInContext(handlers.join("\n"),ctx);
+  for(const [event,x,y] of [["dblclick",150,185],["keydown",640,450]]){
+    listeners[event]({target:ctx.editor,key:"/",clientX:x,clientY:y,preventDefault(){}});
+    const box=pop.getBoundingClientRect();
+    // Tall menus may shift up at the lower edge. The chosen graph position
+    // must still use the original pointer / center even when the menu shifts.
+    let args;
+    ctx.quickSpawn=(...a)=>{args=a;};
+    rows[0].click();
+    passed(box.left===x && args[1]===x && args[2]===y-80 && !args[5] && !fits,
+      event==="dblclick"?"Double-click opens at the pointer":"Slash opens at canvas centre");
+  }
+}
+

@@ -100,6 +100,7 @@ function fakeFetch(url, opts = {}) {
   const raw = RAW_CAT[path];
   if (raw) return Promise.resolve(respond({ data: raw }));
   calls.push({ url: path, body: opts.body });
+  if (/audio\/speech/.test(path)) return Promise.resolve(Response.json({ url: "https://cdn.example/cover.mp3" }));
   if (/chat\/completions/.test(path)) return Promise.resolve(respond({ choices: [{ message: { content: "ok" } }] }));
   if (/images\/generations/.test(path)) {
     const n = JSON.parse(opts.body).n || 1;
@@ -112,8 +113,10 @@ function fakeFetch(url, opts = {}) {
 
 const REAL = [
   extractFn("njsOn"), extractFn("njsCatalogRaw"), extractFn("njsCatalogs"),
-  extractFn("njsCtx"), extractFn("njsRunFor"),
+  extractFn("njsCtx"), extractFn("njsRunFor"), extractFn("assertRunCredential"),
   extractFn("pendingMediaJobs"), extractFn("pollAudio"),
+  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("collectAudioParams"),
+  extractFn("assertGenerateSongLyrics"), extractConst("AUDIO_PARAMS"),
   grab(/const runSignal = [\s\S]+?\n};/, "runSignal"),
   extractFn("urlToDataUrl"), extractFn("mediaFetchError"),
   // genImage resolves provider content URLs before returning them. data:/https no-ops here;
@@ -159,7 +162,7 @@ const REAL = [
   extractConst("CATALOG"),
   extractConst("CTX"),
   "globalThis.builtIn = CTX;",
-  "const RUN = { llm:" + extractNodeRun("llm") + ", image:" + extractNodeRun("image") + ", edit:" + extractNodeRun("edit") + " };",
+  "const RUN = { llm:" + extractNodeRun("llm") + ", image:" + extractNodeRun("image") + ", edit:" + extractNodeRun("edit") + ", remix:remixRun };",
 ].join("\n");
 
 function makeCtx({ flagOn, key = "test-api-key", drifted = false, spy = [], directive = null }) {
@@ -239,6 +242,14 @@ const SCENARIOS = [
   } }, {}, null, {
     must: { model: "ideogram/vector", prompt: "an icon", n: 1, vector_operation: "generate", mode: "default" }, forbid: [],
   }],
+  ["MiniMax Cover wired MP3", "remix", { model: "minimax/music-cover", prompt: "lo-fi cover" },
+    { audio: "https://cdn.example/source.mp3" }, null, {
+      endpoint: /audio\/speech/, must: { audio_url: "https://cdn.example/source.mp3" }, forbid: ["audio"],
+    }],
+  ["MiniMax Cover keeps manual audio_url", "remix", { model: "minimax/music-cover", prompt: "lo-fi cover",
+    extraJson: '{"audio_url":"https://cdn.example/manual.mp3"}' }, { audio: "https://cdn.example/source.mp3" }, null, {
+      endpoint: /audio\/speech/, must: { audio_url: "https://cdn.example/manual.mp3" }, forbid: ["audio"],
+    }],
   // [name, type, fields, inp, directive] — directive simulates a non-English UI (withLocale must fire on BOTH paths)
   ["llm chat", "llm", { model: "x", system: "You are terse.", prompt: "Hello" }, {}, null],
   ["llm chat localized", "llm", { model: "x", system: "You are terse.", prompt: "Hola" }, {}, "Respond in Spanish."],
@@ -360,9 +371,9 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
     continue;
   }
   if (pin) {
-    const img = calls.filter((x) => /images\/generations/.test(x.url)).map((x) => JSON.parse(x.body));
-    const body = img[0];
-    if (!body) { failed++; console.log(`✗ ${name}: no image POST to pin LoRA body`); continue; }
+    const request = calls.find((x) => (pin.endpoint || /images\/generations/).test(x.url));
+    const body = request && JSON.parse(request.body);
+    if (!body) { failed++; console.log(`✗ ${name}: no provider POST to inspect`); continue; }
     const badMust = Object.entries(pin.must || {}).find(([k, v]) => body[k] !== v);
     if (badMust) { failed++; console.log(`✗ ${name}: ${badMust[0]} expected ${JSON.stringify(badMust[1])}, got ${JSON.stringify(body[badMust[0]])}`); continue; }
     const leaked = (pin.forbid || []).find((k) => Object.prototype.hasOwnProperty.call(body, k));
@@ -497,6 +508,19 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
   console.log("✓ drifted model id blocked by mdl() preflight before any paid request");
 }
 
+for (const [status, challenge] of [[401, false], [403, false], [403, true]]) {
+  const on = makeCtx({ flagOn: true, key: "submitted-key" });
+  const rejected = [];
+  on.flagAuth = (response, key) => rejected.push([response.status, key]);
+  on.fetch = (url, opts) => opts?.method !== "POST" ? fakeFetch(url, opts) : challenge
+    ? new Response("<!doctype html><title>Vercel Security Checkpoint</title>", { status })
+    : Response.json({ error: "invalid fixture key" }, { status });
+  const node = { id: "auth", type: "llm", fields: { model: "x", prompt: "test" } };
+  await assert.rejects(on.njsRunFor(node.type, node, {}, node), { code: challenge ? "blocked" : "auth", status });
+  assert.deepEqual(rejected, challenge ? [] : [[status, "submitted-key"]]);
+}
+console.log("✓ editor routes delegated submission auth errors to the owning key's sign-in controls");
+
 // vetoes: per-run shapes the library doesn't yet match must stay on the built-in path
 {
   const on = makeCtx({ flagOn: true });
@@ -558,7 +582,8 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
         video(m, p, o, i, io) { io.onRunId("job-1"); return Promise.reject(err); }
         audio(m, input, extra, io) { io.onRunId({ runId: "job-1", cost: 0.25 }); return Promise.reject(err); }
       } }, { id: "n1" });
-      await assert.rejects(() => ctx[kind]("m", "p", {}), (e) => e === err);
+      on.flagAuth = () => assert.fail("a pending job error cannot invalidate credentials");
+      await assert.rejects(() => ctx.runNode(() => ctx[kind]("m", "p", {})), (e) => e === err);
       assert.equal(jobs.has("n1"), expectKept, `${kind} ${label}: expected pending entry=${expectKept}`);
     }
   }
@@ -569,6 +594,8 @@ for(const delegated of [false, true]){
   for(const kind of ["video", "audio"]){
     const on = makeCtx({ flagOn: delegated });
     on.assertGenerateSongLyrics = () => {};
+    let credential = "first-fixture-key";
+    on.getKey = () => credential;
     // The shared index can already point elsewhere while this browser still displays w1.
     on.readWorkspaces = () => ({active:"w2"});
     const client = { ...ENGINE, NanoClient: class extends ENGINE.NanoClient {
@@ -579,14 +606,15 @@ for(const delegated of [false, true]){
     const media = (id) => `https://fixtures.invalid/${id}.${kind === "video" ? "mp4" : "mp3"}`;
     on.fetch = async (value, init) => {
       const url = new URL(value);
+      const key = new Headers(init.headers).get("x-api-key");
       if(init.method === "POST"){
         const id = `paid-${submits.length + 1}`;
-        submits.push(id);
+        submits.push([id, key]);
         return Response.json({runId:id});
       }
       const id = url.searchParams.get(kind === "video" ? "requestId" : "runId");
       assert.ok(id, `unexpected fixture fetch: ${url}`);
-      polls.push(id);
+      polls.push([id, key]);
       if(stopNextPoll){ stopNextPoll = false; ctl.abort(); throw ctl.signal.reason; }
       return Response.json({status:"COMPLETED", audioUrl:media(id), output:{url:media(id)}});
     };
@@ -608,12 +636,78 @@ for(const delegated of [false, true]){
     assert.equal(await start(), media("paid-2"));
     assert.ok(registry.has(nodeId), "completion in the second workspace must not clear the first job");
     on.wsCanvasOwner = {id:"w1"};
+    credential = null;
+    assert.equal(on.pendingMediaJobs()[kind].size, 0, "sign-out cannot access a paid job");
+    credential = "second-fixture-key";
+    assert.equal(await start(), media("paid-3"), "new credentials submit their own job on the same node");
+    assert.ok(registry.has(nodeId), "a different credential's completion preserves the original job");
+    credential = "first-fixture-key";
     assert.equal(await start(), media("paid-1"));
-    assert.deepEqual(submits, ["paid-1", "paid-2"]);
-    assert.deepEqual(polls, ["paid-1", "paid-2", "paid-1"]);
+    assert.deepEqual(submits, [["paid-1", "first-fixture-key"], ["paid-2", "first-fixture-key"], ["paid-3", "second-fixture-key"]]);
+    assert.deepEqual(polls, [...submits, submits[0]]);
   }
 }
-console.log("✓ editor built-in and delegated media resume on the owning workspace only");
+console.log("✓ editor built-in and delegated media resume with the owning workspace and credential");
+
+for(const delegated of [false, true]){
+  for(const kind of ["video", "audio"]){
+    const on = makeCtx({flagOn:delegated});
+    on.assertGenerateSongLyrics = () => {};
+    let credential = "first-fixture-key";
+    on.getKey = () => credential;
+    const requests = [];
+    const asset = "https://fixtures.invalid/paid-media";
+    const content = kind === "audio" ? "/api/tts/content" : "/api/generate-video/content";
+    const client = {...ENGINE, NanoClient: class extends ENGINE.NanoClient {
+      constructor(opts){ super({...opts, pollIntervals:{[kind]:1}}); }
+    }};
+    on.fetch = async (value, init) => {
+      const {pathname} = new URL(value);
+      const headers = new Headers(init.headers);
+      requests.push([init.method || "GET", pathname, headers.get("authorization"), headers.get("x-api-key")]);
+      if(init.method === "POST"){
+        credential = "second-fixture-key";
+        return Response.json({runId:"paid-while-switching"});
+      }
+      if(pathname === content) return Response.redirect(asset);
+      return Response.json({status:"COMPLETED", audioUrl:content, output:{url:content}});
+    };
+    const nodeId = "n1";
+    const start = () => delegated
+      ? on.njsCtx(client, {id:nodeId})[kind]("m", "prompt", {})
+      : kind === "video"
+        ? on.builtIn.genVideo("m", "prompt", {runKey:nodeId})
+        : on.builtIn.genAudio("m", "prompt", {}, undefined, nodeId);
+    await assert.rejects(start(), {code:"credential-changed"});
+    assert.equal(requests.length, 1, "a replaced credential cannot continue polling the accepted job");
+    credential = "first-fixture-key";
+    assert.ok(on.pendingMediaJobs()[kind].has(nodeId), "the old account can resume its accepted job");
+    assert.equal(await start(), asset);
+    assert.equal(requests.length, 3, "paid run submits, polls and resolves its content");
+    assert.ok(requests.every(([, , bearer]) => bearer === "Bearer first-fixture-key"));
+    assert.deepEqual(requests.map(([, , , key]) => key), ["first-fixture-key", "first-fixture-key", null]);
+  }
+}
+console.log("✓ a credential switch pauses the accepted job for the owning account to resume");
+
+{
+  const on = makeCtx({flagOn:true});
+  let credential = "first-fixture-key";
+  on.getKey = () => credential;
+  const node = {id:"n1", type:"tvideo", fields:{model:"m", prompt:"test"}};
+  on.pendingMediaJobs().video.set(node.id, {runId:"old-built-in-job"});
+  assert.equal(on.njsRunFor(node.type, node, {}, node), null);
+  credential = "second-fixture-key";
+  const run = on.njsRunFor(node.type, node, {}, node);
+  assert.equal(typeof run, "function", "another credential's pending built-in job cannot veto delegation");
+  on.njsCatalogs = async () => {
+    credential = "third-fixture-key";
+    return {};
+  };
+  on.NanoodleEngine.RUNNERS.tvideo = () => assert.fail("a stale delegated context cannot start paid work");
+  await assert.rejects(run, {code:"credential-changed"});
+}
+console.log("✓ editor delegation checks the credential before starting paid work");
 
 // Two live nodes make the old global fallback choose the second node's signal.
 // Stop the first both between polls and during an accepted job's content read.

@@ -8,7 +8,9 @@ import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { verifyPlayerVframes } from "./smoke-player-vframes.mjs";
+import { checkPlayerRender3d } from "./smoke-player-render3d.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modulePath = process.env.NANOODLE_PLAYWRIGHT;
@@ -111,14 +113,26 @@ async function verifyAppLifecycle(page) {
   };
   await action.getByText("Create app", {exact:true}).waitFor();
   await action.click();
+  const nameInput=page.getByRole('textbox',{name:'App name'});
+  await nameInput.fill('   ');
+  assert.equal(await page.locator('#appnamecreate').isDisabled(),true);
+  await nameInput.press('Escape');
+  assert.equal((await saved()).length,0);
+  assert.equal(await action.evaluate(el=>el===document.activeElement),true);
+  await action.click();
+  const chosenName='Stories $1 & <Friends>';
+  await nameInput.fill(chosenName);
+  await nameInput.press('Enter');
   await status.getByText('App created and saved in My apps on this browser.').waitFor();
   const original=await id();
   assert.ok(original);
   const originalTitle=await frame.locator("#bar-title").textContent();
+  assert.equal(originalTitle,chosenName);
   assert.equal((await saved()).length,1);
   const originalWorkflow=await page.evaluate(()=>readWorkspaces().active);
   const sharedOriginal=await sharedGraph();
-  await editorAction();
+  await frame.locator("#openeditor").waitFor({state:"hidden"});
+  await dismiss.click();
   assert.equal(await action.locator('#wsapplabel').textContent(),'Open app');
   await action.locator('#wsappname').getByText(originalTitle,{exact:true}).waitFor();
 
@@ -151,6 +165,7 @@ async function verifyAppLifecycle(page) {
   await openShare();
   await page.locator('#appcopycontext').getByText(/starts with the default layout/).waitFor();
   await page.locator('#newapp').click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App not saved/).waitFor();
   assert.equal(await id(),original);
   assert.equal((await saved()).length,1);
@@ -205,6 +220,7 @@ async function verifyAppLifecycle(page) {
   await page.locator('#makeapp').getByText('Create replacement app').waitFor();
   assert.equal((await saved()).length,1);
   await page.locator('#makeapp').click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App created and saved/).waitFor();
   assert.notEqual(await id(),original);
   assert.equal((await saved()).length,2);
@@ -212,12 +228,15 @@ async function verifyAppLifecycle(page) {
 
   // An unlinked workspace gives direct access to saved apps and its own create action.
   await page.evaluate(()=>openWorkspaceWithGraph(textToImageGraph(),'Another workflow',{fit:true}));
-  await action.getByText('My apps',{exact:true}).waitFor();
-  await action.click();
+  await action.getByText('Create app',{exact:true}).waitFor();
+  await page.locator('#morebtn').click();
+  await page.locator('#moreapps').click();
   await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).waitFor();
   assert.equal(await id(),null);
   assert.equal((await saved()).length,2);
-  await frame.getByRole('button',{name:'Create app for this workflow',exact:true}).click();
+  await dismiss.click();
+  await action.click();
+  await page.locator('#appnamecreate').click();
   await status.getByText(/App created and saved/).waitFor();
   await page.waitForFunction(()=>!!pendingAppId);
   assert.equal((await saved()).length,3);
@@ -232,10 +251,159 @@ async function verifyAppLifecycle(page) {
   assert.equal((await saved()).length,3);
 }
 
+async function verifyRotoscope(browser) {
+  const context = await browser.newContext({ serviceWorkers:"block" });
+  const forbidden = [];
+  await context.route("**/*", route=>{
+    const req = route.request();
+    const url = new URL(req.url());
+    if(req.method()!=="GET" || url.pathname==="/external-model-asset") forbidden.push(url.pathname);
+    return url.origin===origin && req.method()==="GET" ? route.continue() : route.abort();
+  });
+  try {
+    const page = await context.newPage();
+    const cases = "/scripts/fixtures/rotoscope/";
+    const graph = { v:1,nid:4,lid:3,
+      nodes:[
+        {id:"model",type:"mupload",x:30,y:50,fields:{}},
+        {id:"render",type:"render3d",x:360,y:50,fields:{mode:"video",width:160,height:120,duration:0.5,fps:8,turntable:80}},
+        {id:"frames",type:"vframes",x:690,y:50,fields:{frames:48,stride:1,startSec:0.125,endSec:0.375,dir:"end"}},
+      ],
+      links:[
+        {id:"model-wire",from:{node:"model",port:"model"},to:{node:"render",port:"model"}},
+        {id:"video-wire",from:{node:"render",port:"video"},to:{node:"frames",port:"video"}},
+      ],
+    };
+    const hash = "#g=" + gzipSync(JSON.stringify(graph)).toString("base64url");
+    await page.goto(origin+"/?product=off&na=0"+hash, {waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>typeof byId==="function" && !!byId("frames")?.el);
+    assert.equal(await page.locator('[data-id="frames"] [data-f="frames"]').getAttribute("max"),"48");
+    await page.locator('[data-id="model"] input[type=file]').setInputFiles(resolve(root,"scripts/fixtures/rotoscope/two-cube.glb"));
+    await page.waitForFunction(()=>!!byId("model")?._glbBytes);
+    await page.evaluate(()=>runGroup(["frames"]));
+    const chain = await page.evaluate(async ()=>{
+      const render = byId("render"), frames = byId("frames");
+      const mp4 = render.out?.video ? (await loadNjsEngine()).dataUrlBytes(render.out.video) : null;
+      const track = mp4 && MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
+      return { mime:render.out?.video?.slice(0,22), width:track?.width,height:track?.height,samples:track?.samples.length,
+        frames:Object.keys(frames.out||{}), errors:[render,frames].filter(n=>n.el.dataset.status!=="done").map(n=>n.el.innerText) };
+    });
+    assert.deepEqual(chain,{mime:"data:video/mp4;base64,",width:160,height:120,samples:4,frames:["frame1","frame2","frame3"],errors:[]});
+    const results = await page.evaluate(async cases=>{
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      async function pixels(url) {
+        const image = new Image(); image.src = url; await image.decode();
+        canvas.width=image.naturalWidth; canvas.height=image.naturalHeight;
+        ctx.drawImage(image,0,0);
+        return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      }
+      const probe = async (file, fields)=>{
+        const out = await NODE_TYPES.vframes.run({id:"frames",fields},{video:cases+file+".mp4"});
+        return Promise.all(Object.values(out).map(async image=>(await pixels(image))[0]));
+      };
+      const cfr = await probe("cfr",{frames:99,stride:1,dir:"start"});
+      const forward = await probe("vfr",{frames:48,stride:2,dir:"start",startSec:0.09,endSec:0.76});
+      const reverse = await probe("vfr",{frames:48,stride:2,dir:"end",startSec:0.09,endSec:0.6});
+      let invalid, external;
+      try { await probe("vfr",{stride:1,startSec:0.7,endSec:0.2}); }
+      catch(error) { invalid=error.message; }
+      const model = cases+"two-cube.glb";
+      const flat = {id:"render",fields:{width:160,height:120,azimuth:0,elevation:0}};
+      function colorCounts(rgba) {
+        let red=0,blue=0;
+        for(let i=0;i<rgba.length;i+=4){
+          if(rgba[i]>rgba[i+1]+40 && rgba[i]>rgba[i+2]+40) red++;
+          if(rgba[i+2]>rgba[i]+30 && rgba[i+2]>rgba[i+1]+15) blue++;
+        }
+        return [red,blue];
+      }
+      const colors = async fields=>{
+        const output = await NODE_TYPES.render3d.run({...flat,fields},{model});
+        return colorCounts(await pixels(output.image));
+      };
+      const still=await colors(flat.fields);
+      const clipped=await colors({...flat.fields,clipAxis:"x",clipPos:0});
+      const shortVideo = async (duration,fps)=>{
+        const fields={...flat.fields,mode:"video",duration,fps,turntable:80,clipAxis:"x",clipSweep:true};
+        const out=await NODE_TYPES.render3d.run({...flat,fields},{model});
+        const mp4=(await loadNjsEngine()).dataUrlBytes(out.video);
+        const track=MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
+        const first=await NODE_TYPES.vframes.run({id:"frames",fields:{stride:1,frames:1,dir:"start"}},{video:out.video});
+        return {samples:track.samples.length,seconds:track.samples.reduce((sum,sample)=>sum+sample.dur,0)/track.timescale,
+          visible:colorCounts(await pixels(first.frame1))};
+      };
+      const tooShort = [];
+      for(const duration of [0.1,0.9]){
+        try { await shortVideo(duration,1); }
+        catch(error) { tooShort.push(error.message); }
+      }
+      const short = [await shortVideo(1,1),await shortVideo(0.25,4),await shortVideo(0.375,4)];
+      const glb=await (await fetch(model)).arrayBuffer();
+      const size=new DataView(glb).getUint32(12,true);
+      const doc=JSON.parse(new TextDecoder().decode(glb.slice(20,20+size)));
+      doc.buffers[0].uri=location.origin+"/external-model-asset";
+      try { await NODE_TYPES.render3d.run(flat,{model:"data:model/gltf+json;base64,"+btoa(JSON.stringify(doc))}); }
+      catch(error) { external=error.message; }
+      return {cfr,forward,reverse,invalid,still,clipped,tooShort,short,external};
+    }, cases);
+    const checkPixels = (actual, indices)=>{
+      assert.equal(actual.length,indices.length);
+      assert.ok(actual.every((value,i)=>Math.abs(value-(20+3*indices[i]))<=2), JSON.stringify(actual));
+    };
+    checkPixels(results.cfr,Array.from({length:48},(_,i)=>i));
+    checkPixels(results.forward,[2,4,6]);
+    checkPixels(results.reverse,[5,3]);
+    assert.match(results.invalid,/range start/);
+    assert.ok(results.still.every(count=>count>100));
+    assert.ok(results.clipped[0]+results.clipped[1] < (results.still[0]+results.still[1])*0.75);
+    assert.deepEqual(results.tooShort,Array(2).fill("Render 3D video duration must be at least one frame at the selected fps"));
+    assert.deepEqual(results.short.map(({samples,seconds})=>[samples,seconds]),[[1,1],[1,0.25],[2,0.5]]);
+    // A single-frame turntable/clip sweep renders the same initial pose as the multi-frame clip.
+    for(const {visible} of results.short){
+      assert.ok(visible.every((count,i)=>count>100 && Math.abs(count-results.short[2].visible[i])<40),JSON.stringify(visible));
+    }
+    assert.match(results.external,/self-contained model/);
+
+    const clip = await readFile(resolve(root,"scripts/fixtures/rotoscope/cfr.mp4"));
+    const restoredGraph = { v:1, nodes:[
+      { id:"source", type:"vupload", x:30, y:40, fields:{ video:"data:video/mp4;base64,"+clip.toString("base64") } },
+      { id:"frames", type:"vframes", x:300, y:40, fields:{ frames:1, dir:"start", gap:0.04 } },
+      { id:"sink", type:"resize", x:580, y:40, fields:{ width:32, height:32 } },
+    ], links:[
+      { id:"source-wire", from:{node:"source",port:"video"}, to:{node:"frames",port:"video"} },
+      { id:"frame-wire", from:{node:"frames",port:"frame48"}, to:{node:"sink",port:"image"} },
+    ] };
+    await page.goto(origin+"/?product=off&na=0&engine=js#g="+gzipSync(JSON.stringify(restoredGraph)).toString("base64url"));
+    await page.waitForFunction(()=>typeof byId==="function" && !!byId("sink")?.el);
+    const restored = await page.evaluate(async ()=>{
+      const frames = byId("frames");
+      const wire = () => graph.links.some(l=> l.from.node==="frames" && l.from.port==="frame48");
+      const count = frames.el.querySelector('[data-f="frames"]');
+      const port = () => frames.el.querySelector('.col.out [data-port="frame48"]');
+      const loaded = {count:count.value, wired:wire(), visible:!!port()};
+      // Model a value below the wired count arriving after graph restore, before Run.
+      frames.fields.frames = 1;
+      await runGroup(["sink"]);
+      const run = {frames:Object.keys(frames.out).length, resized:!!byId("sink").out.image};
+      count.value = "12";
+      count.dispatchEvent(new Event("input"));
+      count.dispatchEvent(new Event("change"));
+      return {loaded, run, trimmed:!wire() && !port()};
+    });
+    assert.deepEqual(restored,{loaded:{count:"48",wired:true,visible:true},run:{frames:48,resized:true},trimmed:true});
+    assert.deepEqual(forbidden,[]);
+    console.log("✓ local Rotoscope: shared graph rendered PNG and MP4, kept exact CFR/VFR frames, denied external assets, and made no paid requests");
+  } finally { await context.close(); }
+}
+
 let browser;
 try {
   browser = await chromium.launch({ headless:true,
+    args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],
     ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
+  await verifyRotoscope(browser);
+  await verifyPlayerVframes(browser,{origin,root});
+  await checkPlayerRender3d({ browser, origin, root });
   for (const mobile of [false, true]) {
     const label = mobile ? "mobile-retired-model" : "desktop";
     const contexts = [];
@@ -321,9 +489,9 @@ try {
       const workspaceApp = page.locator("#workspaces").getByRole("button", {name:"Create app", exact:true});
       assert.equal(await workspaceApp.isVisible(), true, "Create app is available directly from the workspace");
       assert.equal(await page.locator("#makeapp").isVisible(), false, "the second entry is inside Share workflow");
-      const mcp = page.getByRole("button", {name:"Connect to MCP"});
+      const mcp = page.getByRole("button", {name:"Use in agents"});
       await mcp.press("Enter");
-      const hosted = page.getByRole("dialog", {name:"Run workflows from your agent"}).locator(".ap-hosted");
+      const hosted = page.getByRole("dialog", {name:"Run workflows from your agent"}).locator(".ap-hosted").first();
       await hosted.waitFor();
       assert.equal(await hosted.getAttribute("href"), "https://mcp.nanoodle.com/");
       assert.equal(await hosted.evaluate(el => el === document.activeElement), true);
@@ -370,6 +538,7 @@ try {
       }
       await sharePanel.getByRole("button", {name:"Close", exact:true}).click();
       await workspaceApp.click();
+      await page.locator("#appnamecreate").click();
       // The iframe element exists before play.html wires its controls and loads
       // the handoff. Use the editor's validated __appready__ handshake instead.
       await page.waitForFunction(() => typeof appFrameLoaded !== "undefined" && appFrameLoaded);

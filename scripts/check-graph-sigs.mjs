@@ -9,8 +9,7 @@
 //     fields + links. NO layout. Anchors the demo-starter baseline + the
 //     share-link divergence warning.
 //   • appSyncSig()      — "does the bound app's SAVED copy match the canvas":
-//     appHandoffSig + node x/y/w. Gates the ✨ Open↔Update label and the
-//     editor↔app-builder re-handoff fast path. NO view/pan/zoom, NO n.sizes.
+//     App content, excluding a wired prompt draft and all editor layout.
 //   • contentSig (inside selectVersion) — "did the canvas change in an
 //     app-meaningful way since this copilot version": id,type,name,fields +
 //     links. NO layout.
@@ -130,6 +129,7 @@ function buildSigs(src) {
     "let pendingAppId = 'APP_BASE';\n" +
     "let panX = 0, panY = 0, scale = 1, nid = 99, lid = 99;\n" +
     "let graph = { nodes: [], links: [] };\n" +
+    "const NODE_TYPES = { text: {} };\n" +
     uploadDecl + "\n" +
     serializeFn + "\n" +
     handoffFn + "\n" +
@@ -224,18 +224,14 @@ function runChecks(src, label = "index.html") {
     fail(`mutation matrix threw while running the sigs: ${e.message}`);
   }
 
-  // --- Invariant 1c: appSyncSig = content + NODE layout (x/y/w). It gates "does the bound
-  // app already have this canvas?" (✨ Open↔Update label + the re-handoff fast path), so a
-  // node drag/card-resize MUST move it (or the move is silently never saved into the app —
-  // the "always says Open" bug), while pan/zoom (camera) and n.sizes (textarea heights,
-  // stamped by a ResizeObserver on any reflow, not only user drags) must NOT.
+  // App sync tracks shipped content and ignores editor layout.
   try {
     const base = baseGraph();
     const baseS = appSyncSig(clone(base));
     const SYNC_MUTATIONS = [
       ["edit a field",       g => { g.nodes[0].fields.prompt = "bye"; },            true],
-      ["move a node (x,y)",  g => { g.nodes[0].x = 999; g.nodes[0].y = 888; },      true],
-      ["resize a card (w)",  g => { g.nodes[0].w = 512; },                          true],
+      ["move a node (x,y)",  g => { g.nodes[0].x = 999; g.nodes[0].y = 888; }, false],
+      ["resize a card (w)",  g => { g.nodes[0].w = 512; }, false],
       ["stretch a textarea (sizes)", g => { g.nodes[0].sizes = { h: 999 }; },       false],
       ["pan/zoom (view)",    g => { g.view.panX = 77; g.view.scale = 2.5; },        false],
     ];
@@ -327,17 +323,9 @@ function selfTest(src) {
       expect: /new persisted node prop flag must be added to appHandoffSig \+ contentSig or the layout allowlist/,
     },
     {
-      name: "appSyncSig stops signing node position (x/y/w)",
-      mutate: s => s.replace(
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));",
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.w??null]));"),
-      expect: /must move appSyncSig but didn't/,
-    },
-    {
-      name: "appSyncSig starts signing the view (pan/zoom)",
-      mutate: s => s.replace(
-        "return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));",
-        "return appHandoffSig(g) + JSON.stringify([(g.view||{}).panX, (g.view||{}).scale, (g.nodes||[]).map(n=>[n.x, n.y, n.w??null])]);"),
+      name: "appSyncSig starts signing node position",
+      mutate: s => s.replace("if(!wired.size) return appHandoffSig(g);",
+        "if(!wired.size) return appHandoffSig(g) + JSON.stringify(g.nodes.map(n=>n.x));"),
       expect: /moved appSyncSig but must not/,
     },
     {

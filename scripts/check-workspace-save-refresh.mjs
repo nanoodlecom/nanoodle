@@ -11,7 +11,9 @@ const src=readFileSync(new URL("../index.html",import.meta.url),"utf8");
 const block=src.slice(src.indexOf('const WS_INDEX_KEY = "noodle_workspaces";'),src.indexOf("/* WORKSPACES-END */"));
 const save=src.slice(src.indexOf("function save(){"),src.indexOf("/* ---- Undo / redo:"));
 const load=src.slice(src.indexOf("function load(){"),src.indexOf("let _starterData"));
+const malformedNodeRecordError=src.match(/^function malformedNodeRecordError\(nodes\)\{[\s\S]*?^\}/m)?.[0];
 assert.ok(block.includes("function flushSave()"));
+assert.ok(malformedNodeRecordError, "editor node record validator was not extracted");
 const copy=value=>value===undefined?undefined:JSON.parse(JSON.stringify(value));
 const graph=text=>({v:1,nodes:[{id:"n1",type:"text",fields:{text}},{id:"n2",type:"upload",fields:{image:"data:image/png;base64,c3ludGhldGlj"}}],links:[],nid:3,lid:1});
 const index=JSON.stringify({v:1,active:"w1",seq:2,tabs:[{id:"w1",name:"Editing"},{id:"w2",name:"Other tab"}]});
@@ -71,9 +73,11 @@ function page(local,session,disk){
     var location={hash:"",pathname:"/",search:""},history={replaceState(){location.hash="";}};
     function serializeGraph(){if(serializeFailure)throw new Error("synthetic serialization failure");return graph;}
     function _stashResults(){return null;}
+    ${malformedNodeRecordError}
     ${load}
     function applyGraphData(data){graph={...data,nid:data.nid+1,lid:data.lid+1};}
     function setPendingApp(){workspaceStorage.removeItem(EDITOR_APP_KEY);}
+    function getKey(){return localStorage.getItem("ngpt_key");}
     function flash(){} function refreshRunEstimate(){} function refreshPromptCaps(){}
     function refreshAppButton(){return false;} function layoutBar(){} function $(){return null;}
     ${save}\n${block}
@@ -176,7 +180,7 @@ await check("local storage retains both edits to the same workspace",async()=>{
   const local=storage(initial()),disk={};
   const a=page(local,storage({}),disk),b=page(local,storage({}),disk);
   await a.boot();await b.boot();
-  const jobs=b.pendingMediaJobs();
+  const jobs=b.pendingMediaJobs("inactive-fixture-key");
   jobs.video.set("n1",{runId:"paid-video"});
   a.edit("FIRST WINDOW EDIT");a.timer();b.edit("SECOND WINDOW EDIT");b.timer();
   const copy=b.view().tabs.find(t=>t.id===b.view().active);
@@ -187,11 +191,11 @@ await check("local storage retains both edits to the same workspace",async()=>{
   b.edit("FOLLOWUP EDIT");b.timer();
   assert.equal(b.view().tabs.length,3,"follow-up edits continue in the same recovered workspace");
   assert.equal(text(local.getItem("noodle_ws_"+copy.id)),"FOLLOWUP EDIT");
-  assert.equal(b.pendingMediaJobs(),jobs,"the recovered canvas retains its accepted jobs");
+  assert.equal(b.pendingMediaJobs("inactive-fixture-key"),jobs,"the recovered canvas retains its accepted jobs across credentials");
   b.switchTo("w1");
-  assert.equal(b.pendingMediaJobs().video.size,0,"the other canvas cannot resume the recovered canvas's job");
+  assert.equal(b.pendingMediaJobs("inactive-fixture-key").video.size,0,"the other canvas cannot resume the recovered canvas's job");
   b.switchTo(copy.id);
-  assert.equal(b.pendingMediaJobs().video.get("n1").runId,"paid-video");
+  assert.equal(b.pendingMediaJobs("inactive-fixture-key").video.get("n1").runId,"paid-video");
   a.close();b.close();
 });
 await check("a stale canvas save preserves edits after its workspace was closed elsewhere",async()=>{

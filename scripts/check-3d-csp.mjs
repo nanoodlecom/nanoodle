@@ -374,6 +374,7 @@ const exported = await evaluate(async () => {
      downloads[1][1]!==renderer.out.video || !downloads[1][0].endsWith(".mp4")) throw Error("Editor downloads differ from graph outputs");
 
   startAppRequest("create");
+  document.getElementById("appnameform").requestSubmit();
   const frame = document.getElementById("appmodalframe");
   for(let i=0; i<200 && (!frame.contentDocument?.getElementById("appframe")?.srcdoc || appRequest); i++){
     await new Promise(r=>setTimeout(r,100));

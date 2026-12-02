@@ -189,7 +189,7 @@ const overlapAny = (rect, list, gap) => list.some((o) => G.geoOverlap(rect, o, g
 // --- editor surface pins (the real menus, not a panel) ---
 ok(SRC.includes('id="selmenu"') && SRC.includes(">Tidy selection<"), "tidy lives in the selection context menu");
 ok(SRC.includes('e.code==="KeyT"') && SRC.includes("geoTidySelection()"), "Shift+T tidies the selection");
-ok(SRC.includes("geoSettleNew(n, { dir, anchor:byId(originPort.dataset.node), drop:"), "wire-drop add uses the layout slot");
+ok(SRC.includes("geoSettleNew(n, { dir, anchor:originPort && byId(originPort.dataset.node), drop:"), "wire-drop add uses the layout slot");
 ok(SRC.includes('geoSettleNew(n, { dir:"out", anchor:placeAnchor })'), "Add-node menu uses the layout slot");
 ok(SRC.includes("connect(o.dataset.node, o.dataset.port, target.el.dataset.node, target.el.dataset.port)"), "Add-menu auto-wire goes through connect()");
 ok(!/Mess selection|Mess up|Scramble/.test(SRC), "no Mess/Scramble controls");

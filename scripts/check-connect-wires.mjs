@@ -84,13 +84,14 @@ const ok = (c, m) => { if (!c) failures.push(m); };
 
 // ---- build a runnable bundle from the SHIPPED source ----------------------
 // connect() calls, in order: (PR#231 only) wouldCycle → toast; then pushUndo,
-// graph.links filter/push (lid++), byId, refreshImageInputs, refreshVideoInputs,
+// allocateLinkId, graph.links filter/push, byId, refreshImageInputs, refreshVideoInputs,
 // (inpaint only) rerenderNode, redraw, refreshPortFills, save. topoOrder reads
 // graph.links. We supply spies for the ones we assert on and no-op stubs for the
 // rest, and seed the module-level `lid` link counter.
-let connectFn, topoFn, wouldCycleFn = "";
+let connectFn, allocateLinkIdFn, topoFn, wouldCycleFn = "";
 try {
   connectFn = extractFunction(SRC, "connect");
+  allocateLinkIdFn = extractFunction(SRC, "allocateLinkId");
   topoFn = extractFunction(SRC, "topoOrder");
   if (/function\s+wouldCycle\s*\(/.test(SRC)) wouldCycleFn = extractFunction(SRC, "wouldCycle");  // PR #231
 } catch (e) {
@@ -118,6 +119,7 @@ vm.createContext(ctx);
 const bundle =
   "let lid = 500;\n" +
   wouldCycleFn + "\n" +
+  allocateLinkIdFn + "\n" +
   connectFn + "\n" +
   topoFn + "\n" +
   ";globalThis.__t = { connect, topoOrder };";
@@ -133,6 +135,16 @@ const { connect, topoOrder } = ctx.__t;
 const nodes = (...ids) => ids.map((id) => ({ id, type: "text" }));
 function reset(links) { ctx.graph.links = links || []; spy.pushUndo = spy.refreshImageInputs = spy.refreshVideoInputs = spy.refreshRefInputs = spy.updateNodePrice = spy.toast = 0; }
 const into = (port) => ctx.graph.links.filter((l) => l.to.node === "m" && l.to.port === port);
+
+// Reconnect must avoid IDs already live, including after the last safe counter value.
+ctx.graph.nodes = nodes("a", "b", "m");
+reset([{id: "l1", from: {node: "a", port: "out"}, to: {node: "m", port: "a"}}]);
+vm.runInContext("lid = Number.MAX_SAFE_INTEGER", ctx);
+connect("b", "out", "m", "b");
+ok(into("b")[0]?.id === `l${Number.MAX_SAFE_INTEGER}`, "connect uses the final safe ID without advancing out of range");
+connect("a", "out", "m", "b");
+ok(into("b")[0]?.id === "l2", "connect wraps and preserves the occupied l1 ID");
+ok(vm.runInContext("lid", ctx) === 3, "connect retains a safe next counter after wrapping");
 
 // ---- 1. SINGLE-INPUT-WIRE --------------------------------------------------
 // a→(m,prompt) already wired; wire b→(m,prompt). Neither b nor m has a back-path,
@@ -207,6 +219,14 @@ reset([
 const acy = topoOrder(new Set(["a", "b", "c"]));
 ok(acy.cyclic.length === 0 && acy.order.length === 3 && acy.order.indexOf("a") < acy.order.indexOf("b") && acy.order.indexOf("b") < acy.order.indexOf("c"),
    `cycle-safety: an acyclic chain must fully order a→b→c with no cyclic offenders (got order=${JSON.stringify(acy.order)}, cyclic=${JSON.stringify(acy.cyclic)})`);
+
+reset([
+  { id: "p1", from: { node: "__proto__", port: "out" }, to: { node: "constructor", port: "in" } },
+  { id: "p2", from: { node: "constructor", port: "out" }, to: { node: "hasOwnProperty", port: "in" } },
+]);
+const literalIds = topoOrder(new Set(["hasOwnProperty", "__proto__", "constructor"]));
+ok(literalIds.cyclic.length === 0 && literalIds.order.join(",") === "__proto__,constructor,hasOwnProperty",
+   `cycle-safety: saved node IDs are literal strings (got ${JSON.stringify(literalIds)})`);
 
 // ---- LOOP-REFUSAL (PR #231, live on main):
 // A wire that closes a directed loop (b→a already wired; now a→b) must be REFUSED:
