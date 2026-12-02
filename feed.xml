@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-01T00:00:00Z</updated>
+  <updated>2026-12-02T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-457a82d18e7b</id>
+    <title type="text">🛋️ Put it where you point — draw seven boxes on two pictures and one Krea 3 Image edit node furnishes an empty room: a brass lamp, a mustard armchair and a monstera land exactly in their boxes, plus a print where a note-only box asked, $0.18 on Nanoodle. Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-457a82d18e7b"/>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <content type="text">🛋️ Put it where you point — draw seven boxes on two pictures and one Krea 3 Image edit node furnishes an empty room: a brass lamp, a mustard armchair and a monstera land exactly in their boxes, plus a print where a note-only box asked, $0.18 on Nanoodle. Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-4c219e8d47f3</id>
     <title type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</title>
