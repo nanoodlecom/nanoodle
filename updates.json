@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/red-boat-moves.en.vtt"
+        "en": "updates-media/red-boat-moves.en.vtt",
+        "es": "updates-media/red-boat-moves.es.vtt",
+        "fr": "updates-media/red-boat-moves.fr.vtt",
+        "de": "updates-media/red-boat-moves.de.vtt",
+        "pt": "updates-media/red-boat-moves.pt.vtt",
+        "ja": "updates-media/red-boat-moves.ja.vtt"
       }
     },
     "i18n": {
