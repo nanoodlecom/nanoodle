@@ -1,5 +1,14 @@
 [
   {
+    "key": "room-point",
+    "date": "2026-12-02",
+    "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+    "title": "Put it where I point: Krea 3 turns an empty room into a furnished one with seven boxes in a single $0.18 edit",
+    "ability": "box-guided-image-editing",
+    "thumb": "articles-media/room-point.webp",
+    "blurb": "Draw boxes on two pictures — three on the objects, four on the room — and one Krea 3 edit node puts the lamp, the armchair and the plant exactly where you pointed, and invents a framed print for the box that only asked for one. $0.18 a run."
+  },
+  {
     "key": "red-boat-moves",
     "date": "2026-12-01",
     "url": "https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
