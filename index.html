@@ -12527,7 +12527,7 @@ document.addEventListener("drop", (e)=>{
   }
   const cardW = 300, gap = 28, row = accepted.length;
   const ed = editor.getBoundingClientRect();
-  accepted.forEach((item, i)=>{
+  const added = accepted.map((item, i)=>{
     const total = row*cardW + Math.max(0, row-1)*gap;
     let x = pt.x - total/2 + i*(cardW+gap);
     let y = pt.y - 110;
@@ -12544,11 +12544,14 @@ document.addEventListener("drop", (e)=>{
         if(prev) prev.innerHTML = `<img src="${esc(url)}" alt="${t("image")}"/>`;
         save();
       });
+      return node;
     } else {
       const node = addNode("mupload", x, y, {});
       item.f.arrayBuffer().then(buf=> putGlbBytes(node, buf, item.f.name)).catch(()=> dropToast(e.clientX, e.clientY, "couldn’t read that file"));
+      return node;
     }
   });
+  if(added.length) revealAddedNode(...added);
   if(bad) dropToast(e.clientX, e.clientY, "Drop an image, .glb, .gltf or .ply file");
 });
 
@@ -17867,7 +17870,7 @@ function geoOverlap(a, b, gap){
   const g = gap || 0;
   return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
 }
-function geoFreeSlot(anchor, size, obstacles, gap, side){
+function geoFreeSlot(anchor, size, obstacles, gap, side, downOnly=false){
   const g = gap == null ? 36 : gap;
   const dir = side < 0 ? -1 : 1;
   const w = size.w, h = size.h;
@@ -17878,7 +17881,7 @@ function geoFreeSlot(anchor, size, obstacles, gap, side){
   for(let col = 0; col < 14; col++){
     const x = Math.round(baseX + dir * col * stepX);
     for(let row = 0; row < 10; row++){
-      const yOff = row === 0 ? 0 : (row % 2 ? (row + 1) / 2 : -(row / 2));
+      const yOff = downOnly ? row : (row % 2 ? (row + 1) / 2 : -(row / 2));
       const y = Math.round(baseY + yOff * stepY);
       const box = { x:x, y:y, w:w, h:h };
       let blocked = false;
@@ -18111,7 +18114,7 @@ function geoSettleNew(n, spec){
   }
   if(!nudged && anchor && anchor.el){
     const a = measured.find(b => b.id === anchor.id) || { x:anchor.x, y:anchor.y, w:anchor.el.offsetWidth, h:anchor.el.offsetHeight };
-    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1);
+    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1, true);
   } else if(!nudged) {
     const cur = { x:n.x, y:n.y, w:mine.w, h:mine.h };
     let blocked = false;
@@ -18653,7 +18656,7 @@ function separateOnAdd(added, dropPt){
 }
 // Use the settled world position. During an entrance animation the DOM rect
 // can still describe the old position even though the next paint is elsewhere.
-function revealAddedNode(n){
+function revealAddedNode(n, ...siblings){
   const ed = editor.getBoundingClientRect();
   const margin = 12, left = ed.left + margin, top = ed.top + margin;
   const right = ed.right - margin;
@@ -18662,11 +18665,16 @@ function revealAddedNode(n){
     const el = $(id);
     if(el && !el.hidden && el.offsetHeight) bottom = Math.min(bottom, el.getBoundingClientRect().top - margin);
   }
-  const w = n.el.offsetWidth, h = n.el.offsetHeight;
+  let x0 = n.x, y0 = n.y, x1 = n.x+n.el.offsetWidth, y1 = n.y+n.el.offsetHeight;
+  for(const other of siblings){
+    x0 = Math.min(x0,other.x); y0 = Math.min(y0,other.y);
+    x1 = Math.max(x1,other.x+other.el.offsetWidth); y1 = Math.max(y1,other.y+other.el.offsetHeight);
+  }
+  const w = x1-x0, h = y1-y0;
   if(!w || !h || right<=left || bottom<=top) return;
   // An oversized card cannot be revealed by panning alone.
   scale = Math.min(scale, (right-left)/w, (bottom-top)/h);
-  const x = ed.left + panX + n.x*scale, y = ed.top + panY + n.y*scale;
+  const x = ed.left + panX + x0*scale, y = ed.top + panY + y0*scale;
   panX += Math.max(left, Math.min(x, right-w*scale)) - x;
   panY += Math.max(top, Math.min(y, bottom-h*scale)) - y;
   applyWorld();
