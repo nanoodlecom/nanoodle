@@ -97,6 +97,7 @@ async function verifyAppLifecycle(page) {
   const id=()=>page.evaluate(()=>pendingAppId);
   const openShare=async()=>{await page.locator('#share').click(); await page.locator('#sharemenu').waitFor();};
   const editorAction=async()=>{
+    await page.locator("#appmodalframe").waitFor({state:"visible"});
     if(!await frame.locator('#openeditor').isVisible()) await frame.locator('#barmore').click();
     await frame.locator('#openeditor').click();
     await page.locator('#appmodal').waitFor({state:'hidden'});
