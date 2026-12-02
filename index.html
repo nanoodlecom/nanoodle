@@ -19590,7 +19590,7 @@ function editorAppState(apps){
       && unsavedAppRequest.binding===pendingAppId) return { kind:"unsaved", title };
   if(!pendingAppId) return { kind:"create", title };
   if(!app || !graphPayloadOk(app.graph)) return { kind:"missing", title };
-  // Node layout is part of the saved workflow. The canvas view is not.
+  // Compare the inputs and settings the app will use.
   const kind = appSyncSig(app.graph)===appSyncSig() ? "open" : "update";
   return { kind, title };
 }
@@ -22201,17 +22201,19 @@ function appHandoffSig(g, appOverride){
     links: (g.links||[]).map(l=>({ f:l.from, t:l.to }))
   });
 }
-// "Does the app's SAVED copy match the canvas?" — appHandoffSig's content PLUS node layout
-// (x/y and card width). The stored workflow keeps positions and "Customize workflow" hands
-// them back, so a rearranged canvas IS an update the app hasn't received: both the ✨ label
-// and the re-handoff fast path must see it, or a drag is silently lost on the next round-trip
-// (the "always says Open" bug). Still EXCLUDES the view (pan/zoom is the camera, not the
-// workflow — it must never flip the button while you just look around) and n.sizes (textarea
-// heights are stamped by a ResizeObserver on ANY reflow, not only user drags — signing them
-// would make the label flap without an edit).
+// A wired prompt is supplied by its source. The editor keeps the typed draft
+// for disconnecting the wire, but changing it does not change the built app.
 function appSyncSig(g){
-  g = g || graph;   // no arg → the live canvas; pass a stored app's graph to sign that instead
-  return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));
+  g = g || graph;
+  const wired = new Set((g.links||[]).filter(l=>l.to.port==="prompt").map(l=>l.to.node));
+  if(!wired.size) return appHandoffSig(g);
+  const nodes = g.nodes.map(n=>{
+    if(g===graph && n._unsupportedNode) return n._unsupportedNode;
+    if(!wired.has(n.id) || !n.fields) return n;
+    const {prompt, ...fields} = n.fields;
+    return {...n, fields};
+  });
+  return appHandoffSig({...g, nodes});
 }
 function closeAppModal(){
   $("appmodal").hidden = true;

@@ -522,11 +522,7 @@ async function run() {
     record("R0 appHandoffSig ignores a whitespace-only name", sig(wsName) === b0, "blank name trims to '' — not an edit");
     record("R0 appHandoffSig flips on the bound app id", sig(base(), "app_X") !== b0, "pendingAppId must be folded in");
 
-    /* R0b (unit): appSyncSig() gates the ✨ Open↔Update label + the re-handoff fast path.
-       It MUST flip on node x/y/w — a rearranged canvas is an update the app hasn't received,
-       and the fast path swallowing it loses the layout on the next Customize-workflow round
-       trip (the "always says Open" bug) — and MUST ignore pan/zoom (camera) and n.sizes
-       (stamped by a ResizeObserver on any reflow, so signing them flaps the label). */
+    // Layout and camera changes leave the saved app current.
     new vm.Script(extractFn(INDEX_SRC, "appSyncSig"), { filename: "appSyncSig" }).runInContext(sctx);
     const ssig = (graph, app = "") => { sctx.graph = graph; sctx.pendingAppId = app; return sctx.appSyncSig(); };
     const s0 = ssig(base());
@@ -534,8 +530,10 @@ async function run() {
     const cardResized = base(); cardResized.nodes[0].w = 480;
     const cameraOnly = base(); cameraOnly.view = { panX: 800, panY: -300, scale: 2.5 };
     const taStretch = base(); taStretch.nodes[1].sizes = { 9: 9 };
-    record("R0b appSyncSig flips on a node move (x/y)", ssig(nodeMoved) !== s0, "a dragged node is pending work — Open would lie and the fast path would drop the move");
-    record("R0b appSyncSig flips on a card resize (w)", ssig(cardResized) !== s0, "a resized card is pending work");
+    record("R0b appSyncSig ignores node position", ssig(nodeMoved) === s0, "move changed signature");
+    record("R0b appSyncSig ignores card width", ssig(cardResized) === s0, "resize changed signature");
+    const wiredDraft = base(); wiredDraft.nodes[1].fields.prompt = "experiment";
+    record("R0b appSyncSig ignores a wired prompt draft", ssig(wiredDraft) === s0, "wired draft changed signature");
     record("R0b appSyncSig ignores pan/zoom", ssig(cameraOnly) === s0, "the camera isn't the workflow — looking around must not flip the button");
     record("R0b appSyncSig ignores textarea sizes", ssig(taStretch) === s0, "n.sizes is ResizeObserver-stamped on any reflow — signing it flaps the label");
     record("R0b appSyncSig flips on a field edit (content flows through)", ssig(fieldEdit) !== s0, "content changes must reach the sync sig via appHandoffSig");
@@ -551,6 +549,21 @@ async function run() {
     record("R1 unchanged reopen selects the saved app by ID",
       first.kind==="g" && second.kind==="open" && second.spec.appId==="app_SAVED" && !second.graph,
       `first=${first.kind} second=${JSON.stringify(second)}`);
+  }
+
+  {
+    const store = {}, ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_B), store, {});
+    const workflow = ctx.serializeGraph();
+    workflow.nodes.push({id:"photo",type:"image",fields:{model:"m1"},x:400,y:100});
+    ctx.applyGraphData(workflow);
+    const first = await emittedHandoff(ctx);
+    acknowledgeSave(ctx, first.spec, store, "app_LAYOUT", "Portraits", ctx.serializeGraph());
+    vm.runInContext('byId("photo")', ctx).x += 100;
+    ctx.refreshAppButton();
+    record("Move a node keeps Open app", txt(ctx,"wsapplabel")==="Open app", txt(ctx,"wsapplabel"));
+    vm.runInContext('byId("photo")', ctx).fields.model = "m2";
+    ctx.refreshAppButton();
+    record("Change a model shows Update app", txt(ctx,"wsapplabel")==="Update app", txt(ctx,"wsapplabel"));
   }
 
   /* R2: closing the modal keeps the builder LOADED — it must never blank the iframe to
