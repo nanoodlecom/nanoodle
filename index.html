@@ -14202,8 +14202,7 @@ function fitFloor(){
 }
 // Center the graph with breathing room; clamp to 1x so we never zoom IN past native.
 // topPad reserves headroom at the top of the viewport (the first-run hint pill sits there);
-// the graph is then centered within the region below it. 0 (default = user-invoked Fit/F)
-// keeps the classic full-viewport centering.
+// The graph fits between that headroom and the visible canvas controls.
 const FIT_HINT_PAD = 78;   // clears the top:14px first-run hint pill (now 2–3 lines with the pay-per-use pitch) so a framed graph never lands under it
 // The headroom to reserve for the first-run orientation banner. When it's actually on screen, measure
 // it (its height swings with copy length, translation and viewport width — a phone wraps it to several
@@ -14220,8 +14219,18 @@ function hintPad(){
 }
 function fitView(topPad=0){
   const b=graphBBox(); if(!b) return;
+  const ed = editor.getBoundingClientRect();
+  let bottom = editor.clientHeight;
+  for(const id of ["describebar","cornerpills","controlbar","delnode","canvashint","connecthint","demopop","wscloseundo"]){
+    const el = $(id);
+    if(!el || !el.offsetHeight) continue;
+    const r = el.getBoundingClientRect();
+    if(r.right <= ed.left || r.left >= ed.right || r.bottom <= ed.top || r.top >= ed.bottom) continue;
+    if(r.top + r.height/2 < ed.top + editor.clientHeight/2) topPad = Math.max(topPad,r.bottom-ed.top);
+    else bottom = Math.min(bottom,r.top-ed.top);
+  }
   const M = editor.clientWidth < 520 ? 20 : 48,   // tighter gutters on a phone → the graph fills more of the narrow width
-        vw=editor.clientWidth, vh=editor.clientHeight, avh=vh-topPad, bw=b.x1-b.x0, bh=b.y1-b.y0;
+        vw=editor.clientWidth, vh=editor.clientHeight, avh=Math.max(1,bottom-topPad), bw=b.x1-b.x0, bh=b.y1-b.y0;
   const f=Math.min(vw/(bw+M*2), avh/(bh+M*2));
   scale = clamp(f, Math.min(ZMIN, f), 1);   // undershoot ZMIN only when the graph can't fit at the floor
   panX = (vw - bw*scale)/2 - b.x0*scale;
@@ -24116,7 +24125,9 @@ $("signout").onclick = ()=> setKey(null);
   const bootGenAtStarter = typeof bootGeneration==="function" ? bootGeneration() : 0;
   if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))) restored = await loadDefault(); // else noodle-graph.json
   // A Blank click during that await moves bootGen. Do not seed six nodes onto it.
-  if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))) seed(); // else built-in starter
+  if(!restored && (typeof freshGraphStillDue!=="function" || freshGraphStillDue(bootGenAtStarter))){
+    seed(); fitView(hintPad());
+  }
   // The default tab already exists (created before this await). Name it from the
   // graph now on the canvas, still without rewriting noodle_graph, then run a
   // new-tab choice the user made while the page was blank.
@@ -25526,6 +25537,7 @@ RULES for the diff:
   // below" from the workflow that was just replaced, so it goes too — left up, it sat over an
   // empty canvas and under the undo-close notice. Undo/redo inside one workflow doesn't call this.
   window.resetDescribeVersions = ()=>{
+    pendingDemoPopMode = undefined;
     try{ const dp = document.getElementById("demopop"); if(dp) dp.hidden = true; }catch(_){}
     const dialog = document.getElementById("appnamedialog");
     if(dialog?.open) dialog.close();

@@ -87,6 +87,34 @@ const cspByPath = new Map();
   }
 }
 const cspFor = (pathname) => cspByPath.get(pathname) || (pathname === "/" ? cspByPath.get("/index.html") : "") || "";
+async function verifyStarterFraming(page) {
+  await page.goto(origin, {waitUntil:"networkidle"});
+  await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+  for(const kind of ["t2i","ask","starter"]){
+    await page.evaluate(async kind=>{
+      if(kind==="starter") await openStarterWorkspace();
+      else chooseWorkspace(kind);
+    },kind);
+    await page.waitForFunction(()=>{
+      const ed=editor.getBoundingClientRect();
+      const controls=["describebar","cornerpills","controlbar","delnode","canvashint","connecthint","demopop","wscloseundo"]
+        .map(id=>document.getElementById(id).getBoundingClientRect()).filter(r=>r.width && r.height);
+      return graph.nodes.length>0 && graph.nodes.every(n=>{
+        const r=n.el.getBoundingClientRect();
+        return r.left>=ed.left-1 && r.top>=ed.top-1 && r.right<=ed.right+1 && r.bottom<=ed.bottom+1 &&
+          controls.every(c=>r.bottom<=c.top || r.top>=c.bottom || r.right<=c.left || r.left>=c.right);
+      });
+    });
+  }
+  const stalePitch=await page.evaluate(()=>{
+    deferDemoPop("shape");
+    chooseWorkspace("blank");
+    flushDemoPop();
+    return {nodes:graph.nodes.length, visible:!document.getElementById("demopop").hidden};
+  });
+  assert.deepEqual(stalePitch,{nodes:0,visible:false});
+}
+
 async function verifyAppLifecycle(page) {
   await page.goto(origin, {waitUntil:'networkidle'});
   const action=page.locator('#wsmakeapp');
@@ -592,6 +620,7 @@ try {
       assert.deepEqual(forbidden, [], "sample, share and export make no paid or unexpected external requests");
       assert.deepEqual(errors, [], "no browser JavaScript errors");
       await verifyAppLifecycle(await (await newContext()).newPage());
+      await verifyStarterFraming(await (await newContext()).newPage());
       assert.deepEqual(forbidden, [], "app lifecycle makes no paid requests");
       assert.deepEqual(errors, [], "app lifecycle has no browser errors");
       console.log(`✓ ${label}: create, update, retry a failed copy, reopen after browsing, edit in a separate workspace, replace a missing app`);
