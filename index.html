@@ -1657,7 +1657,7 @@
   <div id="connecthint" hidden><span>Drag a <b>●</b> port onto a matching one to connect — or drop a wire on empty canvas to quick-add.</span><button id="connecthintx" title="Got it" aria-label="Dismiss">×</button></div>
 </main>
 <div id="quickadd"></div>
-<div id="selmenu" role="menu"><button type="button" id="seltidy">Tidy selection</button></div>
+<div id="selmenu" role="menu"><button type="button" id="seltidy">Tidy selection</button><button type="button" id="seldelete">Delete selection</button></div>
 <!-- keep these ABOVE the main script: the boot-time translateTree(document.body) runs
      mid-parse, so anything after the script tag is invisible to it (missed-i18n bug). -->
 <div id="controlbar">
@@ -11379,7 +11379,7 @@ function buildNodeEl(n){
   refreshLlmOpts(n);              // ⚙️ advanced (sampling/reasoning) disclosure on the LLM node
   if(t.mount) t.mount(n);            // node-specific widget wiring (e.g. upload/webcam)
   // header buttons
-  el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); if(runningNodes.has(n.id)){ flash("can’t delete while running — Stop first"); return; } removeNode(n.id); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
+  el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); deleteNodes([n.id]); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
   el.querySelector('[data-act=run]')?.addEventListener("click", (e)=>{
     e.stopPropagation();
     // A second press on the seed that started this run stops THAT run only — a
@@ -12719,6 +12719,20 @@ function mountFileUpload(n, field){
   });
 }
 
+function deleteNodes(ids){
+  const nodes = [...ids].map(byId).filter(Boolean);
+  if(!nodes.length) return;
+  if(nodes.some(n=>runningNodes.has(n.id))){ flash("can’t delete while running — Stop first"); return; }
+  pushUndo();
+  const entry = undoStack.at(-1), wasMuted = undoMuted;
+  undoMuted = true;
+  try{ nodes.forEach(n=>removeNode(n.id)); }
+  finally{ undoMuted = wasMuted; }
+  const label = nodes.length===1 ? liveNodeLabel(nodes[0]).name : t("{count} nodes").replace("{count}",nodes.length);
+  showUndoNotice(t("Deleted {name}").replace("{name}",()=>label), t("Undo deletion"), ()=>{
+    if(undoStack.at(-1)===entry) undo();
+  });
+}
 function removeNode(id){
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
@@ -14188,8 +14202,7 @@ window.addEventListener("keydown", e=>{
   if((e.key==="Delete"||e.key==="Backspace") && selected){
     const ae=document.activeElement;   // ignore while any control/editable holds focus (▶/model-picker BUTTON, fields) — Backspace is browser-back muscle memory
     if(!/^(TEXTAREA|INPUT|SELECT|BUTTON)$/.test(ae.tagName) && !ae.isContentEditable){
-      if(runningNodes.has(selected.id)){ flash("can’t delete while running — Stop first"); return; }   // don't discard an in-flight (already-charged) run or orphan a downstream node
-      removeNode(selected.id);
+      deleteNodes(multiSel.size ? multiSel : [selected.id]);
     }
   }
 });
@@ -18281,6 +18294,7 @@ function geoMarquee(e){
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
 }
+$("seldelete").onclick = ()=>{ $("selmenu").classList.remove("open"); deleteNodes(multiSel); };
 $("seltidy").onclick = ()=> { $("selmenu").classList.remove("open"); geoTidySelection(); try{ refreshMultiTidySuggest(); }catch(_){} };
 document.addEventListener("contextmenu", (e)=>{
   if(!geoOn()) return;
@@ -19006,6 +19020,7 @@ function _restore(from, to){
   if(typeof handleWorkspaceCloseHistory==="function" && handleWorkspaceCloseHistory(from)) return;
   if(!from.length) return;
   if(runningNodes.size){ flash("can’t change the workflow while running — Stop first"); return; }   // an undo/redo mid-run replaces the graph out from under in-flight (already-charged) nodes — their results would write into detached objects and vanish (mirrors the per-node delete guard)
+  if(typeof hideWorkspaceCloseNotice==="function") hideWorkspaceCloseNotice();
   const entry = from.pop();
   // A boundary crossed in either direction stays a boundary: park the outgoing side's results
   // on the counterpart entry (so redo/undo brings them back too) and rehydrate the entry's own
@@ -19192,7 +19207,7 @@ $("load").onclick = ()=> $("loadfile").click();
 $("fit").onclick = ()=> fitView();   // wrap so the click event isn't passed as topPad
 $("undo").onclick = undo;
 $("redo").onclick = redo;
-$("delnode").onclick = ()=>{ if(!selected) return; if(runningNodes.has(selected.id)){ flash("can’t delete while running — Stop first"); return; } removeNode(selected.id); };
+$("delnode").onclick = ()=>{ if(selected) deleteNodes(multiSel.size ? multiSel : [selected.id]); };
 syncUndoBtn();   // start hidden — no edits yet
 $("loadfile").onchange = (e)=>{ loadFile(e.target.files[0]); e.target.value=""; };
 
@@ -19708,8 +19723,8 @@ function placeWorkspaceCloseNotice(){
   }catch(_){}
 }
 function resumeWorkspaceCloseNotice(){
-  if(!visibleWorkspaceCloseUndo()) return;
   const el=$("wscloseundo");
+  if(!el || el.hidden) return;
   if(el.contains(document.activeElement) || el.matches(":hover")) return;
   pauseWorkspaceCloseNotice();wsCloseStarted=Date.now();
   wsCloseNoticeTimer=setTimeout(()=>invalidateWorkspaceCloseHistory(),wsCloseRemaining);
@@ -19717,15 +19732,20 @@ function resumeWorkspaceCloseNotice(){
 function showWorkspaceCloseNotice(){
   const entry=wsClosedUndo[wsClosedUndo.length-1];
   if(!entry){hideWorkspaceCloseNotice();return;}
-  wsCloseNoticeToken=entry.token;clearTimeout(wsCloseNoticeTimer);wsCloseNoticeTimer=null;wsCloseRemaining=8000;
+  const title=wsT("Closed “{name}”").replace("{name}",()=>entry.tab.name);
+  const action=wsT("Undo closing “{name}”").replace("{name}",()=>entry.tab.name);
+  showUndoNotice(title, action, ()=>{if(wsClosedUndo[wsClosedUndo.length-1]===entry) restoreClosedWorkspace();}, entry.token);
+}
+function showUndoNotice(title, action, onUndo, token=null){
+  wsCloseNoticeToken=token;clearTimeout(wsCloseNoticeTimer);wsCloseNoticeTimer=null;wsCloseRemaining=8000;
   try{
     const el=$("wscloseundo"),button=$("wscloseundo-action");if(!el || !button)return;
-    $("wscloseundo-text").textContent=wsT("Closed “{name}”").replace("{name}",()=>entry.tab.name);
+    $("wscloseundo-text").textContent=title;
     const mac=/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
     $("wscloseundo-key").textContent=mac?"⌘ + Z":"Ctrl + Z";
     button.setAttribute("aria-keyshortcuts",mac?"Meta+Z":"Control+Z");
-    button.setAttribute("aria-label",wsT("Undo closing “{name}”").replace("{name}",()=>entry.tab.name));
-    button.onclick=()=>{if(wsClosedUndo[wsClosedUndo.length-1]===entry) restoreClosedWorkspace();};
+    button.setAttribute("aria-label",action);
+    button.onclick=onUndo;
     el.hidden=false;placeWorkspaceCloseNotice();resumeWorkspaceCloseNotice();
   }catch(_){}
   try{syncUndoBtn();}catch(_){}
