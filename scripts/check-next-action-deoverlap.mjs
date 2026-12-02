@@ -64,7 +64,7 @@ function editorHarness(functions, overlapping = false) {
   const node = (id, type = "text") => ({ id, type, x:100, y:100, w:220, h:160,
     el:{ offsetWidth:220, offsetHeight:160, style:{}, querySelectorAll:() => [] } });
   const ctx = {
-    graph:{ nodes:overlapping ? [node("a"), node("b")] : [node("a")], links:[] },
+    revealAddedNode() {}, graph:{ nodes:overlapping ? [node("a"), node("b")] : [node("a")], links:[] },
     undoMuted:false, selected:null, scale:1, panX:0, panY:0, spawnN:0, deoverlapFrame:0,
     editor:{ clientWidth:1200, clientHeight:900 }, planDeoverlap,
     pushUndo() { if (!ctx.undoMuted) snapshots.push(ctx.graph.nodes.map(n => ({ id:n.id, x:n.x, y:n.y }))); },

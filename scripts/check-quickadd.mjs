@@ -137,7 +137,7 @@ function spawnReal(typeKey, wx, wy, dir, type, originDataset, getPorts, onEnsure
   const calls = { added: null, connected: null, ensured: 0, snapshots: 0 };
   const fakeNew = { id: "new1", el: { querySelectorAll: () => getPorts() } };
   const sctx = {
-    undoMuted: false,
+    revealAddedNode() {}, undoMuted: false,
     pushUndo: () => { if (!sctx.undoMuted) calls.snapshots++; },
     addNode: (tk, x, y, fields) => { sctx.pushUndo(); calls.added = { tk, x, y, fields }; return fakeNew; },
     select: () => {}, redraw: () => {},

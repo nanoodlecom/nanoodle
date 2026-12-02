@@ -266,7 +266,7 @@ function toy(name, ok, detail) {
       pushUndo() { if (!ctx.undoMuted) ctx.snapshots.push(JSON.stringify(ctx.graph)); },
       geoOn: () => true, spawnFirstSeat: () => null, dismissHint() {},
       addNode(type, x, y) { ctx.pushUndo(); if (throws) throw new Error("render failed"); const n = { id: "new", type, x, y }; ctx.graph.nodes.push(n); return n; },
-      separateOnAdd() {}, rememberAdd() {}, select() {}, redraw() {},
+      revealAddedNode() {}, separateOnAdd() {}, rememberAdd() {}, select() {}, redraw() {},
       geoSettleNew(n, spec) { ctx.pushUndo(); ctx.graph.links.push({ from: spec.anchor.id, to: n.id }); },
     };
     vm.createContext(ctx); new vm.Script(source).runInContext(ctx);
