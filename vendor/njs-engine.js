@@ -1,5 +1,5 @@
-/* data-hash=397fe773e7c8752b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-e91c497b3215 (35 modules) */
+/* data-hash=869cc4be9ae5997d */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-23c458a5e7d0 (35 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -3177,16 +3177,22 @@ const RUNNERS = {
   async remix(n, inp, ctx) {
     if (!inp.audio) throw new NanoodleError("no audio — wire a source track into the audio port");
     const text = promptOf(n, inp, "no prompt — describe the cover / extension first");
+    const model = mdl(n);
     const params = audioParams(n, ctx);
-    // https source rides as-is (providers take hosted URLs); local data: is inlined
-    if (/^https?:/i.test(inp.audio)) params.audio = inp.audio;
-    else {
-      if (inp.audio.length > MEDIA_INLINE_MAX) {
+    const hosted = /^https?:/i.test(inp.audio);
+    if (/^minimax\/music-cover$/i.test(model) && (hosted || nonEmpty(params.audio_url))) {
+      // MiniMax Cover takes a hosted source in audio_url. Keep the manual
+      // override used by saved graphs and avoid sending competing sources.
+      if (!nonEmpty(params.audio_url)) params.audio_url = inp.audio;
+      delete params.audio;
+    } else {
+      // Leave the generic Remix/inline-audio transport unchanged.
+      if (!hosted && inp.audio.length > MEDIA_INLINE_MAX) {
         throw new NanoodleError("source audio is too large to inline (~4 MB send limit) — use a shorter clip");
       }
       params.audio = inp.audio;
     }
-    return { audio: await ctx.audio(mdl(n), text, params) };
+    return { audio: await ctx.audio(model, text, params) };
   },
 
   async transcribe(n, inp, ctx) {
@@ -4037,7 +4043,10 @@ async function urlBytes(url, fetchFn, signal) {
 
 async function writeInput(dir, name, url, fetchFn, signal) {
   await ensureNodeDeps();
-  const bytes = await urlBytes(url, fetchFn, signal);
+  return writeInputBytes(dir, name, url, await urlBytes(url, fetchFn, signal));
+}
+
+async function writeInputBytes(dir, name, url, bytes) {
   // preserve a sensible extension so ffmpeg picks the demuxer
   let ext = ".bin";
   if (/^data:/i.test(String(typeof url === "object" ? url.url : url))) {
@@ -4655,13 +4664,14 @@ async function trimAudioToWav(url, start, len, rate = 16000, { fetch: fetchFn, w
     }
   }
 
-  return trimAudioToWavFfmpeg(url, start, len, rate, { fetch: fetchFn, wholeIfBlank, signal });
+  // The format check already loaded the input. Decode those same bytes if PCM trimming is unavailable.
+  return trimAudioToWavFfmpeg(url, bytes, start, len, rate, { wholeIfBlank, signal });
 }
 
-async function trimAudioToWavFfmpeg(url, start, len, rate = 16000, { fetch: fetchFn, wholeIfBlank = false, signal } = {}) {
+async function trimAudioToWavFfmpeg(url, bytes, start, len, rate, { wholeIfBlank, signal }) {
   return withTemp(async (dir) => {
     throwIfAborted(signal);
-    const inPath = await writeInput(dir, "in", url, fetchFn, signal);
+    const inPath = await writeInputBytes(dir, "in", url, bytes);
     const outPath = join(dir, "out.wav");
     const s = Math.max(0, Number(start) || 0);
 
@@ -4867,14 +4877,16 @@ async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, si
   if (!urls || urls.length < 2) throw new NanoodleError("wire at least two clips to combine");
   throwIfAborted(signal);
 
-  // Pure path: load all bytes, try MP4CAT (exact browser primary path)
+  // Load each clip once. A failed remux can hand the same bytes to FFmpeg.
+  const clips = [];
+  for (let i = 0; i < urls.length; i++) {
+    throwIfAborted(signal);
+    if (onProgress) onProgress(`loading clip ${i + 1}/${urls.length}…`);
+    const url = urls[i];
+    clips.push({ url, bytes: await urlBytes(url, fetchFn, signal) });
+  }
   try {
-    const bufs = [];
-    for (let i = 0; i < urls.length; i++) {
-      throwIfAborted(signal);
-      if (onProgress) onProgress(`loading clip ${i + 1}/${urls.length}…`);
-      bufs.push(await urlBytes(urls[i], fetchFn, signal));
-    }
+    const bufs = clips.map(clip => clip.bytes);
     if (bufs.every((b) => MP4CAT.isMp4(b)) && MP4CAT.mp4ParamsMatch(bufs)) {
       if (onProgress) onProgress("combining…");
       // Browser remux never applies dedup (would drop a keyframe).
@@ -4882,24 +4894,20 @@ async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, si
       return dataUrlFromBytes(out, "video/mp4");
     }
   } catch (e) {
-    if (e && (e.code === "aborted" || e.code === "timeout")) throw e;
-    if (e instanceof NanoodleError) {
-      if (/wire at least two|no media|download media|aborted|timed out/i.test(e.message || "")) throw e;
-      throw e; // other deliberate errors (not remux glitches)
-    }
+    if (e instanceof NanoodleError || e?.code === "aborted" || e?.code === "timeout") throw e;
     // MP4CAT throws plain Error on parse issues → fall through to ffmpeg
   }
 
-  return concatVideosFfmpeg(urls, dedup, { fetch: fetchFn, onProgress, signal });
+  return concatVideosFfmpeg(clips, dedup, { onProgress, signal });
 }
 
-async function concatVideosFfmpeg(urls, dedup = true, { fetch: fetchFn, onProgress, signal } = {}) {
+async function concatVideosFfmpeg(clips, dedup, { onProgress, signal }) {
   return withTemp(async (dir) => {
     const paths = [];
-    for (let i = 0; i < urls.length; i++) {
+    for (const [i, clip] of clips.entries()) {
       throwIfAborted(signal);
-      if (onProgress) onProgress(`loading clip ${i + 1}/${urls.length}…`);
-      paths.push(await writeInput(dir, `c${i}`, urls[i], fetchFn, signal));
+      paths.push(await writeInputBytes(dir, `c${i}`, clip.url, clip.bytes));
+      clip.bytes = null;
     }
 
     // When dedup: trim ~1/30s from the start of clips 2..N (approximate seam-frame drop —
@@ -9283,5 +9291,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-e91c497b3215";
+  window.NanoodleEngine.version = "src-23c458a5e7d0";
 })();

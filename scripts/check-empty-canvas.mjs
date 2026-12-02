@@ -52,7 +52,7 @@ ctx.graph = null; ctx.syncEmptyCanvas(); ok(el.hidden === false, "no graph yet â
 
 ok(/#emptycanvas\{[^}]*pointer-events:none/.test(IDX) && /#emptycanvas \.ec-card\{[^}]*pointer-events:auto/.test(IDX), "overlay passes canvas gestures through; only the card takes clicks");
 
-ok(/\$\("ecadd"\)\.onclick = [^\n]*\$\("addbtn"\)\.click\(\)/.test(IDX), "Add a node opens the real add menu");
+ok(IDX.includes('$("ecadd").onclick = openCardAddMenu;'), "Add a node opens the card palette");
 ok(/\$\("ecexamples"\)\.onclick = [^\n]*\$\("examples"\)\.click\(\)/.test(IDX), "Examples opens the real Examples dialog");
 ok(/\$\("ecstarter"\)\.onclick = [^\n]*chooseWorkspace\("starter"\)/.test(IDX), "the starter goes through chooseWorkspace(\"starter\")");
 

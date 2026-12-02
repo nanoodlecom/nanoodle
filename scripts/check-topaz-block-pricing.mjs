@@ -85,7 +85,7 @@ const RAW = [TOPAZ_UPSCALE, TOPAZ_DENOISE, ERASE, BANANA];   // newest-first, To
 
 /* ---- editor: normImg → catalog item, livePrice chip, defModelFor ---- */
 const ctx = {
-  NEEDS_SRC_IDS: new Set(), INPAINT_OK: new Set(), IMG_INPUT_ROLES: {},
+  RECOMMENDED_DEFAULTS: {}, NEEDS_SRC_IDS: new Set(), INPAINT_OK: new Set(), IMG_INPUT_ROLES: {},
   imageTakesLora: () => false, aspectFromParams: () => null, imageKnobSpec: () => null,
   NODE_TYPES: { edit: { modelKind: "image", modelFilter: "edit" }, image: { modelKind: "image", modelFilter: "gen" } },
   catalogs: { image: [] },

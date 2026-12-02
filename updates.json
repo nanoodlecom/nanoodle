@@ -1,5 +1,276 @@
 [
   {
+    "date": "2026-12-02",
+    "text": "🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+    "media": {
+      "src": "updates-media/room-point.mp4",
+      "poster": "updates-media/room-point.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/room-point.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+    "media": {
+      "src": "updates-media/red-boat-moves.mp4",
+      "poster": "updates-media/red-boat-moves.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/red-boat-moves.en.vtt",
+        "es": "updates-media/red-boat-moves.es.vtt",
+        "fr": "updates-media/red-boat-moves.fr.vtt",
+        "de": "updates-media/red-boat-moves.de.vtt",
+        "pt": "updates-media/red-boat-moves.pt.vtt",
+        "ja": "updates-media/red-boat-moves.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "⛵ Una imagen, cuatro planos de cobertura: una sola imagen fija de Seedream 5.5 de un barco rojo en un lago con niebla pasa por cuatro preajustes de movimiento de cámara de LTX-2.3 Fast (travelling de acercamiento, travelling a la derecha, elevación de grúa, cambio de enfoque) y se convierte en cuatro movimientos de cámara reales con paralaje real, por $0.74 en Nanoodle. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+      "fr": "⛵ Une image, quatre prises de vue — une seule image fixe d’un bateau rouge sur un lac brumeux, créée avec Seedream 5.5, passe par quatre préréglages de mouvement de caméra de LTX-2.3 Fast (travelling avant, travelling à droite, montée de grue, changement de mise au point) pour donner quatre véritables mouvements de caméra avec une véritable parallaxe, pour $0.74 sur Nanoodle. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+      "de": "⛵ Ein Bild, vier Kameraeinstellungen — ein einzelnes Seedream 5.5-Standbild eines roten Boots auf einem nebligen See durchläuft vier LTX-2.3 Fast Camera Motion-Presets (Dollyfahrt vorwärts, Dollyfahrt nach rechts, Kranfahrt nach oben, Fokusverlagerung). Daraus entstehen vier echte Kamerabewegungen mit echter Parallaxe, für $0.74 auf Nanoodle. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+      "pt": "⛵ Uma imagem, quatro planos de cobertura — uma única imagem estática de um barco vermelho em um lago enevoado, feita com Seedream 5.5, passa por quatro predefinições de movimento de câmera do LTX-2.3 Fast (travelling de aproximação, travelling para a direita, subida de grua, mudança de foco) e se transforma em quatro movimentos reais de câmera com paralaxe real, por $0.74 no Nanoodle. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+      "ja": "⛵ 1枚の写真から4つのショットに展開 — 霧のかかった湖に浮かぶ赤いボートを描いたSeedream 5.5の静止画1枚に、LTX-2.3 Fastの4つのカメラモーションプリセット（ドリーイン、右ドリー、ジブアップ、フォーカスシフト）を適用。実際の視差を伴う4つの本格的なカメラワークに。Nanoodleで$0.74。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle"
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.",
+    "i18n": {
+      "es": "Nuevo modelo 3D: Hunyuan3D v3.6 genera mallas a partir de texto, una imagen o hasta siete vistas adicionales con nombre: solo geometría o con texturas, materiales PBR opcionales y texturas de 2K–8K. Se entregan en GLB, además de OBJ y texturas cuando están disponibles. $0.60 por geometría a partir de una sola imagen o $1.40 con texturas; $0.80 / $2.00 para texto y múltiples vistas.",
+      "fr": "Nouveau modèle 3D : Hunyuan3D v3.6 crée des maillages à partir de texte, d’une image ou de jusqu’à sept vues nommées supplémentaires — géométrie seule ou avec textures, matériaux PBR en option et textures 2K–8K, le tout livré en GLB ainsi qu’en OBJ avec textures lorsque disponibles. $0.60 pour la géométrie à partir d’une seule image ou $1.40 avec textures ; $0.80 / $2.00 pour le texte et les vues multiples.",
+      "de": "Neues 3D-Modell: Hunyuan3D v3.6 erstellt Meshes aus Text, einem Bild oder bis zu sieben zusätzlichen benannten Ansichten — nur Geometrie oder texturiert mit optionalen PBR-Materialien und 2K–8K-Texturen, ausgegeben als GLB sowie, wenn verfügbar, OBJ und Texturen. $0.60 für Geometrie aus einem einzelnen Bild oder $1.40 mit Texturen; $0.80 / $2.00 für Text und mehrere Ansichten.",
+      "pt": "Novo modelo 3D: Hunyuan3D v3.6 gera malhas a partir de texto, uma imagem ou até sete vistas adicionais nomeadas — só geometria ou com texturas, materiais PBR opcionais e texturas de 2K–8K, entregues em GLB, além de OBJ e texturas quando disponíveis. $0.60 para geometria a partir de uma única imagem ou $1.40 com texturas; $0.80 / $2.00 para texto e múltiplas vistas.",
+      "ja": "新しい3Dモデル：Hunyuan3D v3.6は、テキスト、1枚の画像、または最大7つの名前付き追加ビューからメッシュを生成します。ジオメトリのみ、またはテクスチャ付きで生成でき、PBRマテリアルと2K〜8Kテクスチャもオプションで選べます。GLB形式で出力され、利用可能な場合はOBJとテクスチャも付属します。単一画像からの生成はジオメトリのみで$0.60、テクスチャ付きで$1.40。テキストとマルチビューからの生成は$0.80 / $2.00です。"
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.",
+    "i18n": {
+      "es": "También retirado: Gemini 2.5 Pro ya no está disponible; ningún proveedor lo ofrece ya como tal y las solicitudes no se redirigen a otros modelos. El sustituto recomendado es Gemini 3.1 Pro Preview. Tras la retirada de 2.5 Flash ayer, la familia 2.5 va desapareciendo poco a poco; revisa los modelos 2.5 que aún tengas fijados.",
+      "fr": "Autre retrait : Gemini 2.5 Pro n’est plus disponible — aucun fournisseur ne le propose encore sous sa propre identité, et les requêtes ne sont pas redirigées vers un autre modèle. Le remplacement suggéré est Gemini 3.1 Pro Preview. Après le retrait de 2.5 Flash hier, la gamme 2.5 disparaît peu à peu ; vérifiez les modèles 2.5 encore épinglés.",
+      "de": "Ebenfalls eingestellt: Gemini 2.5 Pro ist nicht mehr verfügbar — kein Anbieter stellt es mehr unter seiner eigenen Modellkennung bereit, und Anfragen werden nicht auf andere Modelle umgeleitet. Als Ersatz wird Gemini 3.1 Pro Preview empfohlen. Nachdem gestern schon 2.5 Flash weggefallen ist, verschwindet die 2.5-Reihe Stück für Stück; prüfe, wo du noch 2.5 fest eingestellt hast.",
+      "pt": "Também aposentado: Gemini 2.5 Pro saiu de cena — nenhum provedor o oferece mais como tal, e as solicitações não são remapeadas. A substituição sugerida é Gemini 3.1 Pro Preview. Com a saída do 2.5 Flash ontem, a linha 2.5 está saindo aos poucos; confira os modelos 2.5 que você ainda tenha fixado.",
+      "ja": "こちらも提供終了：Gemini 2.5 Proは利用できなくなりました。このモデルをそのまま提供するプロバイダーはもうなく、リクエストが別モデルに振り替えられることもありません。推奨の移行先はGemini 3.1 Pro Previewです。昨日の2.5 Flashに続き、2.5シリーズは少しずつ姿を消しています。2.5に固定した設定が残っていないか確認してね。"
+    }
+  },
+  {
+    "date": "2026-11-30",
+    "text": "🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+    "media": {
+      "src": "updates-media/remix-song.mp4",
+      "poster": "updates-media/remix-song.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/remix-song.en.vtt",
+        "es": "updates-media/remix-song.es.vtt",
+        "fr": "updates-media/remix-song.fr.vtt",
+        "de": "updates-media/remix-song.de.vtt",
+        "pt": "updates-media/remix-song.pt.vtt",
+        "ja": "updates-media/remix-song.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "🎹 La misma canción, otra banda: una tranquila canción folk (una voz, una guitarra tocada con los dedos) entra en un único nodo Remix audio y MiniMax Music Cover la canta de vuelta como synth-pop de los 80: mismas palabras, mismos ritmos, $0.15 en Nanoodle. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+      "fr": "🎹 Même chanson, nouveau groupe — une chanson folk douce (une voix, une guitare en fingerpicking) entre dans un seul nœud Remix audio, et MiniMax Music Cover la rechante en synth-pop des années 80 : mêmes paroles, mêmes rythmes, $0.15 sur Nanoodle. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+      "de": "🎹 Gleicher Song, neue Band — ein ruhiger Folksong (eine Stimme, fingergezupfte Gitarre) geht in einen einzigen Remix-Audio-Node, und MiniMax Music Cover singt ihn als 80er-Synthpop zurück: gleiche Worte, gleiche Beats, $0.15 auf Nanoodle. Nano Maxis Post auf Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+      "pt": "🎹 A mesma música, outra banda — uma canção folk calma (uma voz, violão dedilhado) entra em um único nó Remix audio e o MiniMax Music Cover a canta de volta como synth-pop dos anos 80: mesmas palavras, mesmas batidas, $0.15 no Nanoodle. O post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+      "ja": "🎹同じ曲、別のバンド — 静かなフォークソング（歌声ひとつ、フィンガーピッキングのギター）が1つのRemix audioノードに入り、MiniMax Music Coverが80年代シンセポップとして歌い返す：同じ歌詞、同じビート、Nanoodleで$0.15。Nano MaxiのSubnano投稿：https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015"
+    }
+  },
+  {
+    "date": "2026-11-30",
+    "text": "New video model: Kandinsky Video SR 2.0 by Sber AI upscales video up to 120 seconds to 720p, 1080p, 2K or 4K — adding natural detail without repainting faces or text, stable frame to frame, and keeping the original audio. Priced per second of input: $0.02 at 720p, $0.04 at 1080p, $0.06 at 2K, $0.08 at 4K.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Kandinsky Video SR 2.0 de Sber AI aumenta la resolución de vídeos de hasta 120 segundos a 720p, 1080p, 2K o 4K, añadiendo detalles naturales sin redibujar caras ni texto, con estabilidad entre fotogramas y conservando el audio original. Precio por segundo de vídeo de entrada: $0.02 a 720p, $0.04 a 1080p, $0.06 a 2K y $0.08 a 4K.",
+      "fr": "Nouveau modèle vidéo : Kandinsky Video SR 2.0 de Sber AI augmente la résolution des vidéos de 120 secondes maximum en 720p, 1080p, 2K ou 4K — en ajoutant des détails naturels sans redessiner les visages ni le texte, avec un rendu stable d’une image à l’autre et en conservant l’audio d’origine. Tarification par seconde de vidéo d’entrée : $0.02 en 720p, $0.04 en 1080p, $0.06 en 2K, $0.08 en 4K.",
+      "de": "Neues Videomodell: Kandinsky Video SR 2.0 von Sber AI skaliert Videos mit bis zu 120 Sekunden Länge auf 720p, 1080p, 2K oder 4K hoch – mit natürlichen zusätzlichen Details, ohne Gesichter oder Text neu zu zeichnen, mit stabilen Ergebnissen von Frame zu Frame und unter Beibehaltung des Originaltons. Preis pro Sekunde Eingabevideo: $0.02 bei 720p, $0.04 bei 1080p, $0.06 bei 2K, $0.08 bei 4K.",
+      "pt": "Novo modelo de vídeo: Kandinsky Video SR 2.0 da Sber AI aumenta a resolução de vídeos de até 120 segundos para 720p, 1080p, 2K ou 4K — adicionando detalhes naturais sem redesenhar rostos ou textos, com estabilidade entre quadros e preservando o áudio original. Preço por segundo de vídeo de entrada: $0.02 em 720p, $0.04 em 1080p, $0.06 em 2K, $0.08 em 4K.",
+      "ja": "新しい動画モデル：Sber AIのKandinsky Video SR 2.0は、最長120秒の動画を720p、1080p、2K、4Kにアップスケール。顔や文字を描き変えずに自然なディテールを加え、フレーム間の一貫性を保ち、元の音声もそのまま維持します。入力動画1秒あたりの料金は、720pが$0.02、1080pが$0.04、2Kが$0.06、4Kが$0.08です。"
+    }
+  },
+  {
+    "date": "2026-11-30",
+    "text": "New image model: Kandinsky Image SR 2.0 by Sber AI upscales a photo or AI image to 2K, 4K or 8K, restoring fine detail in hair, skin, fabric and foliage and cleaning up blur, noise and JPEG artifacts. A creativity setting (0–8) controls how much new detail it invents. $0.025 per image at 2K, $0.05 at 4K, $0.10 at 8K.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: Kandinsky Image SR 2.0 de Sber AI aumenta la resolución de una foto o imagen de IA a 2K, 4K u 8K, recuperando detalles finos del pelo, la piel, los tejidos y el follaje, y eliminando el desenfoque, el ruido y los artefactos JPEG. Un ajuste de creatividad (0–8) controla cuánto detalle nuevo inventa. $0.025 por imagen a 2K, $0.05 a 4K y $0.10 a 8K.",
+      "fr": "Nouveau modèle d’image : Kandinsky Image SR 2.0 de Sber AI augmente la résolution d’une photo ou d’une image générée par IA en 2K, 4K ou 8K, en restaurant les détails fins des cheveux, de la peau, des tissus et du feuillage, tout en réduisant le flou, le bruit et les artefacts JPEG. Un réglage de créativité (0–8) contrôle la quantité de nouveaux détails inventés. $0.025 par image en 2K, $0.05 en 4K, $0.10 en 8K.",
+      "de": "Neues Bildmodell: Kandinsky Image SR 2.0 von Sber AI skaliert Fotos oder KI-Bilder auf 2K, 4K oder 8K hoch, stellt feine Details in Haaren, Haut, Stoffen und Blattwerk wieder her und entfernt Unschärfe, Rauschen und JPEG-Artefakte. Eine Kreativitätseinstellung (0–8) steuert, wie viele neue Details es hinzuerfindet. $0.025 pro Bild bei 2K, $0.05 bei 4K, $0.10 bei 8K.",
+      "pt": "Novo modelo de imagem: Kandinsky Image SR 2.0 da Sber AI aumenta a resolução de fotos ou imagens de IA para 2K, 4K ou 8K, restaurando detalhes finos em cabelos, pele, tecidos e folhagens e removendo desfoque, ruído e artefatos de JPEG. Um ajuste de criatividade (0–8) controla quanto detalhe novo ele inventa. $0.025 por imagem em 2K, $0.05 em 4K, $0.10 em 8K.",
+      "ja": "新しい画像モデル：Sber AIのKandinsky Image SR 2.0は、写真やAI画像を2K、4K、8Kにアップスケールし、髪、肌、布地、木々の葉の細部を復元しながら、ぼけ、ノイズ、JPEG圧縮による劣化を除去します。創造性の設定（0〜8）で、新たに作り出すディテールの量を調整できます。画像1枚あたり、2Kは$0.025、4Kは$0.05、8Kは$0.10です。"
+    }
+  },
+  {
+    "date": "2026-11-30",
+    "text": "Also retiring December 1: Gemini 2.5 Flash (including its No Thinking variant) leaves at 00:00 UTC, retired by Google — the suggested replacement is Gemini 3.5 Flash Lite, and nothing remaps automatically. Gemini 2.5 Flash Lite is unaffected. That makes two Dec 1 retirements in this feed; check your pins today.",
+    "i18n": {
+      "es": "También se retira el 1 de diciembre: Google retira Gemini 2.5 Flash (incluida su variante No Thinking) a las 00:00 UTC. El sustituto recomendado es Gemini 3.5 Flash Lite y no se reasigna nada automáticamente. Gemini 2.5 Flash Lite no se ve afectado. Con esta, ya son dos las retiradas para el 1 de diciembre anunciadas en estas novedades; revisa hoy tus modelos fijados.",
+      "fr": "Autre retrait le 1er décembre : Gemini 2.5 Flash (y compris sa variante No Thinking) sera retiré par Google à 00:00 UTC — le remplacement suggéré est Gemini 3.5 Flash Lite, sans aucune substitution automatique. Gemini 2.5 Flash Lite n’est pas concerné. Cela fait deux retraits le 1er décembre dans ce fil ; vérifiez vos modèles épinglés dès aujourd’hui.",
+      "de": "Ebenfalls ab 1. Dezember nicht mehr verfügbar: Gemini 2.5 Flash (einschließlich der Variante No Thinking) wird um 00:00 UTC von Google eingestellt – als Ersatz wird Gemini 3.5 Flash Lite empfohlen, und es wird nichts automatisch umgestellt. Gemini 2.5 Flash Lite ist nicht betroffen. Damit sind es zwei Abkündigungen zum 1. Dezember in diesem Feed; prüfe heute deine angehefteten Modelle.",
+      "pt": "Também será descontinuado em 1º de dezembro: Gemini 2.5 Flash (incluindo sua variante No Thinking) sai de cena às 00:00 UTC, descontinuado pelo Google — o substituto sugerido é Gemini 3.5 Flash Lite, e nada será remapeado automaticamente. Gemini 2.5 Flash Lite não será afetado. Com isso, são duas descontinuações em 1º de dezembro neste feed; confira seus modelos fixados hoje.",
+      "ja": "こちらも12月1日に提供終了：Googleによる提供終了に伴い、Gemini 2.5 Flash（No Thinkingバリアントを含む）はUTC 00:00に利用できなくなります。推奨の移行先はGemini 3.5 Flash Liteですが、自動で切り替わることはありません。Gemini 2.5 Flash Liteには影響ありません。このフィードでお知らせした12月1日の提供終了は、これで2件目です。今日のうちにピン留めを確認しておきましょう。"
+    }
+  },
+  {
+    "date": "2026-11-29",
+    "text": "🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+    "media": {
+      "src": "updates-media/fox-beach.mp4",
+      "poster": "updates-media/fox-beach.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/fox-beach.en.vtt",
+        "es": "updates-media/fox-beach.es.vtt",
+        "fr": "updates-media/fox-beach.fr.vtt",
+        "de": "updates-media/fox-beach.de.vtt",
+        "pt": "updates-media/fox-beach.pt.vtt",
+        "ja": "updates-media/fox-beach.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "🦊 Croma sin pantalla verde — una sola llamada recorta un zorro de punto que habla de su clip y lo sitúa en una playa pintada, conservando la voz, por $0.14 en Nanoodle; una máscara alfa del mismo clip generada con AlphaGen por $0.66 permite colocar un título detrás del zorro. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "fr": "🦊 Un fond vert sans fond vert — un seul appel détoure un renard en tricot qui parle dans son clip et le place sur une plage peinte, en conservant sa voix, pour $0.14 sur Nanoodle ; un cache AlphaGen à $0.66 du même clip permet de placer un titre derrière le renard. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "de": "🦊 Greenscreen ohne Greenscreen — ein einziger Aufruf stellt einen sprechenden gestrickten Fuchs aus seinem Clip frei und setzt ihn auf einen gemalten Strand, die Stimme bleibt erhalten, für $0.14 auf Nanoodle; eine AlphaGen-Maske desselben Clips für $0.66 ermöglicht es, einen Titel hinter dem Fuchs zu platzieren. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "pt": "🦊 Chroma key sem fundo verde — uma única chamada recorta uma raposa falante de tricô do seu clipe e a coloca em uma praia pintada, mantendo a voz, por $0.14 no Nanoodle; uma máscara AlphaGen de $0.66 do mesmo clipe permite colocar um título atrás da raposa. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+      "ja": "🦊 グリーンスクリーンなしで背景合成 — 1回の呼び出しで、しゃべる編みぐるみのキツネをクリップから切り抜き、声はそのままに絵で描かれたビーチへ。Nanoodleで$0.14。同じクリップからAlphaGenで$0.66のマットを作れば、キツネの後ろにタイトルを配置できます。SubnanoのNano Maxiの投稿: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06"
+    }
+  },
+  {
+    "date": "2026-11-29",
+    "text": "Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.",
+    "i18n": {
+      "es": "Se retira el 1 de diciembre: SuperGemma4 26B Uncensored dejará la lista de modelos a las 00:00 UTC del 1 de diciembre y las solicitudes devolverán un error 410. Nada cambiará automáticamente: la alternativa sin censura recomendada es GLM 5.3 Flash Uncensored, o Gemma 4 26B A4B IT para el modelo estándar. Si tus flujos de trabajo lo tienen fijado, tienes alrededor de un día para fijar otro modelo.",
+      "fr": "Retrait le 1er décembre : SuperGemma4 26B Uncensored quitte la liste des modèles le 1er décembre à 00:00 UTC, et les requêtes renverront un code 410. Aucun remplacement automatique — l’alternative non censurée suggérée est GLM 5.3 Flash Uncensored, ou Gemma 4 26B A4B IT pour le modèle standard. Les workflows où il est épinglé ont environ un jour pour en épingler un autre.",
+      "de": "Wird am 1. Dezember eingestellt: SuperGemma4 26B Uncensored verschwindet am 1. Dezember um 00:00 UTC aus der Modellliste, Anfragen liefern dann den Statuscode 410 zurück. Es wird nichts automatisch umgestellt — die empfohlene unzensierte Alternative ist GLM 5.3 Flash Uncensored, für das Standardmodell Gemma 4 26B A4B IT. Für Workflows, die fest auf dieses Modell eingestellt sind, bleibt etwa ein Tag, um ein anderes Modell festzulegen.",
+      "pt": "Desativação em 1º de dezembro: SuperGemma4 26B Uncensored sai da lista de modelos à 00:00 UTC de 1º de dezembro, e as requisições retornarão 410. Nada muda automaticamente — a alternativa sem censura sugerida é GLM 5.3 Flash Uncensored, ou Gemma 4 26B A4B IT para o modelo padrão. Fluxos de trabalho com esse modelo fixado têm cerca de um dia para fixar outro.",
+      "ja": "12月1日に提供終了: SuperGemma4 26B Uncensoredは12月1日00:00 UTCにモデル一覧から削除され、リクエストには410が返されます。自動では切り替わりません — 検閲なしモデルの代替にはGLM 5.3 Flash Uncensored、標準モデルにはGemma 4 26B A4B ITをおすすめします。このモデルを固定指定しているワークフローは、あと約1日で指定し直す必要があります。"
+    }
+  },
+  {
+    "date": "2026-11-28",
+    "text": "🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+    "media": {
+      "src": "updates-media/pencil-penguin.mp4",
+      "poster": "updates-media/pencil-penguin.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/pencil-penguin.en.vtt",
+        "es": "updates-media/pencil-penguin.es.vtt",
+        "fr": "updates-media/pencil-penguin.fr.vtt",
+        "de": "updates-media/pencil-penguin.de.vtt",
+        "pt": "updates-media/pencil-penguin.pt.vtt",
+        "ja": "updates-media/pencil-penguin.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "🐧 De prueba a lápiz a plano terminado — Seedream 5.5 dibuja un pingüino a lápiz, Mischief-1 lo convierte en una prueba de animación de trazos de 5 segundos y MAGI-2 sigue ese boceto movimiento a movimiento hasta crear un plano terminado de patinaje a color y con sonido, por $0.47 para todo el grafo en Nanoodle. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "fr": "🐧 Du test au crayon au plan final — Seedream 5.5 dessine un manchot au crayon, Mischief-1 en fait un test d’animation au trait de 5 secondes, puis MAGI-2 suit cette ébauche mouvement par mouvement pour produire un plan final de patinage en couleur avec du son, pour $0.47 pour l’ensemble du graphe sur Nanoodle. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "de": "🐧 Vom Bleistifttest zur fertigen Einstellung — Seedream 5.5 zeichnet einen Pinguin mit Bleistift, Mischief-1 macht daraus einen groben 5-sekündigen Animationstest mit Strichzeichnungen, und MAGI-2 folgt dieser Skizzenanimation Bewegung für Bewegung bis zur fertigen farbigen Eislaufszene mit Ton, für $0.47 für den gesamten Graphen auf Nanoodle. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "pt": "🐧 Do teste a lápis à cena finalizada — Seedream 5.5 desenha um pinguim a lápis, Mischief-1 o transforma em um teste de animação de traços de 5 segundos, ainda em rascunho, e MAGI-2 segue esse esboço movimento por movimento até chegar a uma cena finalizada de patinação em cores e com som, por $0.47 pelo grafo inteiro no Nanoodle. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+      "ja": "🐧 ペンシルテストから完成映像へ — Seedream 5.5でペンギンを1羽鉛筆で描き、Mischief-1で5秒のラフな線画アニメに。MAGI-2がそのラフの動きを一つひとつ忠実になぞり、音付きのカラーのスケート映像に仕上げます。Nanoodleでグラフ全体の料金は$0.47。SubnanoのNano Maxiの投稿: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047"
+    }
+  },
+  {
+    "date": "2026-11-28",
+    "text": "Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).",
+    "i18n": {
+      "es": "Corrección del precio de un modelo anunciado aquí el martes: MiniMax H3 Image Highspeed ahora cuesta $0.042 por imagen generada a 1K o $0.044 a 2K (antes $0.035 / $0.036). Las ediciones cuestan $0.055 a 1K o $0.062 a 2K con la primera referencia incluida (antes $0.045 / $0.046), y cada referencia adicional cuesta $0.012 (antes $0.0075).",
+      "fr": "Correction du tarif d’un modèle annoncé ici mardi : MiniMax H3 Image Highspeed coûte désormais $0.042 par image générée en 1K ou $0.044 en 2K (contre $0.035 / $0.036 auparavant). Les retouches coûtent $0.055 en 1K ou $0.062 en 2K, première référence incluse (contre $0.045 / $0.046 auparavant), et chaque référence supplémentaire coûte $0.012 (contre $0.0075 auparavant).",
+      "de": "Preiskorrektur zu einem Modell, das hier am Dienstag angekündigt wurde: MiniMax H3 Image Highspeed kostet jetzt $0.042 pro generiertem Bild in 1K oder $0.044 in 2K (bisher $0.035 / $0.036). Bearbeitungen kosten inklusive der ersten Referenz $0.055 in 1K oder $0.062 in 2K (bisher $0.045 / $0.046), jede weitere Referenz kostet $0.012 (bisher $0.0075).",
+      "pt": "Correção no preço de um modelo anunciado aqui na terça-feira: MiniMax H3 Image Highspeed agora custa $0.042 por imagem gerada em 1K ou $0.044 em 2K (antes, $0.035 / $0.036). As edições custam $0.055 em 1K ou $0.062 em 2K, incluindo a primeira referência (antes, $0.045 / $0.046), e cada referência adicional custa $0.012 (antes, $0.0075).",
+      "ja": "火曜日にここでお知らせしたモデルの料金を訂正：MiniMax H3 Image Highspeedの画像生成料金は、1枚あたり1Kで$0.042、2Kで$0.044になりました（旧料金：$0.035 / $0.036）。編集は最初の参照画像込みで1Kが$0.055、2Kが$0.062（旧料金：$0.045 / $0.046）、参照画像の追加は1枚あたり$0.012です（旧料金：$0.0075）。"
+    }
+  },
+  {
+    "date": "2026-11-27",
+    "text": "🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+    "media": {
+      "src": "updates-media/harvest-depth.mp4",
+      "poster": "updates-media/harvest-depth.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/harvest-depth.en.vtt",
+        "es": "updates-media/harvest-depth.es.vtt",
+        "fr": "updates-media/harvest-depth.fr.vtt",
+        "de": "updates-media/harvest-depth.de.vtt",
+        "pt": "updates-media/harvest-depth.pt.vtt",
+        "ja": "updates-media/harvest-depth.ja.vtt"
+      }
+    },
+    "i18n": {
+      "es": "🌱 Día de cosecha, en profundidad: cuatro fotos de un mismo robot de juguete sirven de entrada a MAGI-2, que graba una toma de 6 segundos en un invernadero con sonido propio; después, Depth Pro 2 Video convierte ese clip en un mapa de profundidad, con lo cercano en blanco y lo lejano en oscuro, por $0.55 en Nanoodle. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "fr": "🌱 Jour de récolte, tout en profondeur — quatre photos d’un même robot jouet alimentent MAGI-2, qui filme un plan de 6 secondes dans une serre avec son propre son ; Depth Pro 2 Video transforme ensuite ce clip en carte de profondeur, avec les éléments proches en blanc et les éléments lointains en sombre, pour $0.55 sur Nanoodle. La publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "de": "🌱 Erntetag mit Tiefgang — vier Bilder eines Spielzeugroboters dienen MAGI-2 als Vorlage für eine 6-sekündige Gewächshausaufnahme mit eigenem Ton; Depth Pro 2 Video verwandelt den Clip anschließend für $0.55 auf Nanoodle in eine Tiefenkarte: nah ist weiß, fern ist dunkel. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "pt": "🌱 Dia de colheita, em profundidade — quatro fotos de um robô de brinquedo servem de entrada para o MAGI-2, que filma uma cena de 6 segundos em uma estufa com som próprio; o Depth Pro 2 Video então transforma esse clipe em um mapa de profundidade, com o que está perto em branco e o que está longe em tons escuros, por $0.55 no Nanoodle. Publicação de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+      "ja": "🌱 収穫の日を、奥行きまで — おもちゃのロボットを写した4枚の画像をMAGI-2に入力し、独自の音声付きで6秒間の温室シーンを生成。そのクリップをDepth Pro 2 Videoで、近くは白く、遠くは暗い深度マップに変換。Nanoodleで$0.55。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0"
+    }
+  },
+  {
+    "date": "2026-11-27",
+    "text": "New chat model: Ling 3.2 Flash by inclusionAI — text and images in, a 1M-token context, tool calling and JSON-schema output, with reasoning you can switch off. $0.30 per million input tokens, $0.90 output, $0.06 cached input.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Ling 3.2 Flash de inclusionAI: admite texto e imágenes, tiene un contexto de 1 millón de tokens, llamadas a herramientas y salida con esquema JSON, y permite desactivar el razonamiento. $0.30 por millón de tokens de entrada, $0.90 de salida y $0.06 de entrada en caché.",
+      "fr": "Nouveau modèle de chat : Ling 3.2 Flash d’inclusionAI — texte et images en entrée, contexte d’un million de tokens, appels d’outils et sortie conforme à un schéma JSON, avec un raisonnement désactivable. $0.30 par million de tokens en entrée, $0.90 en sortie, $0.06 pour les entrées en cache.",
+      "de": "Neues Chatmodell: Ling 3.2 Flash von inclusionAI — verarbeitet Text und Bilder, bietet ein Kontextfenster von 1 Mio. Tokens, Tool-Aufrufe und Ausgabe nach JSON-Schema sowie abschaltbares Reasoning. $0.30 pro Million Eingabe-Tokens, $0.90 für die Ausgabe, $0.06 für gecachte Eingaben.",
+      "pt": "Novo modelo de chat: Ling 3.2 Flash da inclusionAI — aceita texto e imagens, tem contexto de 1 milhão de tokens, chamadas de ferramentas e saída com esquema JSON, com raciocínio que você pode desativar. $0.30 por milhão de tokens de entrada, $0.90 de saída e $0.06 de entrada em cache.",
+      "ja": "新しいチャットモデル：inclusionAIのLing 3.2 Flash — テキストと画像の入力、100万トークンのコンテキスト、ツール呼び出し、JSONスキーマ出力に対応。推論はオフにもできます。100万トークンあたり入力$0.30、出力$0.90、キャッシュ済み入力$0.06。"
+    }
+  },
+  {
+    "date": "2026-11-26",
+    "text": "🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+    "media": {
+      "src": "updates-media/rotoscope-robot.mp4",
+      "poster": "updates-media/rotoscope-robot.webp",
+      "w": 1184,
+      "h": 880
+    },
+    "i18n": {
+      "de": "🤖 Pixel-Art-Rotoskopie mit fixierten Frames — ein Chibi-Steampunk-Roboter dreht sich und zerlegt sich dann in 25 Teile, ohne auch nur ein Pixel zu verrutschen. Die render3d- und vframes-Knoten führen den gesamten Graphen direkt im Editor auf nanoodle.com aus. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+      "es": "🤖 Rotoscopia de pixel art con fotogramas bloqueados — un robot steampunk chibi gira y luego se divide en 25 partes sin desplazar ni un píxel. Los nodos render3d y vframes ejecutan todo el grafo directamente en el editor de nanoodle.com. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+      "fr": "🤖 Rotoscopie pixel art à images verrouillées — un robot steampunk chibi tourne, puis se divise en 25 parties sans dériver d'un pixel. Les nœuds render3d et vframes exécutent tout le graphe directement dans l'éditeur de nanoodle.com. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+      "pt": "🤖 Rotoscopia em pixel art com quadros travados — um robô steampunk chibi gira e depois se divide em 25 partes sem deslocar um único pixel. Os nós render3d e vframes executam todo o grafo direto no editor do nanoodle.com. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+      "ja": "🤖 フレームロックされたピクセルアートのロトスコープ — ちびスチームパンクロボットが回転し、1ピクセルもずれることなく25パーツに分かれます。render3d と vframes ノードが、nanoodle.com エディターの中でグラフ全体を実行します。Nano Maxi の Subnano 投稿：https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif"
+    }
+  },
+  {
+    "date": "2026-11-26",
+    "text": "New chat model: Inkling 2 Mini, Thinking Machines' open-weights model (26.4B total, 3.4B active, Apache 2.0), built for agents and tool use — image input, parallel tool calls, JSON-schema output, and reasoning you can switch off or dial from minimal to max, in a 1M-token context. The price is the headline: $0.0375 per million input tokens and $0.15 output.",
+    "i18n": {
+      "pt": "Novo modelo de chat: Inkling 2 Mini, modelo de pesos abertos da Thinking Machines (26,4 bilhões de parâmetros no total, 3,4 bilhões ativos, Apache 2.0), feito para agentes e uso de ferramentas — entrada de imagens, chamadas paralelas de ferramentas, saída com esquema JSON e raciocínio que você pode desativar ou ajustar do mínimo ao máximo, em um contexto de 1 milhão de tokens. O grande destaque é o preço: $0.0375 por milhão de tokens de entrada e $0.15 por milhão de tokens de saída.",
+      "de": "Neues Chatmodell: Inkling 2 Mini, das Open-Weights-Modell von Thinking Machines (26,4 Mrd. Parameter insgesamt, 3,4 Mrd. aktiv, Apache 2.0), entwickelt für Agenten und Tool-Nutzung — mit Bildeingabe, parallelen Tool-Aufrufen, Ausgabe nach JSON-Schema und einem Denkmodus, den du abschalten oder von minimal bis maximal einstellen kannst, bei einem Kontextfenster von 1 Mio. Tokens. Das Highlight ist der Preis: $0.0375 pro Million Eingabe-Tokens und $0.15 pro Million Ausgabe-Tokens.",
+      "es": "Nuevo modelo de chat: Inkling 2 Mini, el modelo de pesos abiertos de Thinking Machines (26.4B en total, 3.4B activos, Apache 2.0), creado para agentes y uso de herramientas — entrada de imagen, llamadas a herramientas en paralelo, salida con esquema JSON y un razonamiento que puedes desactivar o ajustar de mínimo a máximo, en un contexto de 1M de tokens. El precio es el titular: $0.0375 por millón de tokens de entrada y $0.15 de salida.",
+      "fr": "Nouveau modèle de chat : Inkling 2 Mini, le modèle à poids ouverts de Thinking Machines (26.4B au total, 3.4B actifs, Apache 2.0), conçu pour les agents et l'usage d'outils — entrée image, appels d'outils en parallèle, sortie au schéma JSON et un raisonnement que vous pouvez désactiver ou régler du minimum au maximum, dans un contexte d'1M de tokens. Le prix fait la une : $0.0375 par million de tokens d'entrée et $0.15 en sortie.",
+      "ja": "新しいチャットモデル：Inkling 2 Mini、Thinking Machines のオープンウェイトモデル（総 26.4B、アクティブ 3.4B、Apache 2.0）。エージェントとツール利用のために作られ、画像入力、並列ツール呼び出し、JSON スキーマ出力、そしてオフにも最小から最大まで調整もできる推論を、1M トークンのコンテキストで備えます。目玉は価格です：入力 100 万トークンあたり $0.0375、出力 $0.15。"
+    }
+  },
+  {
+    "date": "2026-11-26",
+    "text": "Availability changes: Kimi K2 0905 is retired — requests return 410, with Kimi K2.6 the suggested replacement. Separately, OpenAI o3 Pro and Cogito v1 Preview Qwen 32B are unavailable for now (no provider can serve them) — that pair is not retired and may return, but requests are refused until one does. Nothing substitutes automatically in either case.",
+    "i18n": {
+      "pt": "Mudanças na disponibilidade: Kimi K2 0905 foi descontinuado — as solicitações retornam o código 410, e Kimi K2.6 é a substituição sugerida. Já OpenAI o3 Pro e Cogito v1 Preview Qwen 32B estão indisponíveis por enquanto (nenhum provedor consegue atendê-los) — esses dois não foram descontinuados e podem voltar, mas as solicitações são recusadas até que algum provedor consiga atendê-los. Não há substituição automática em nenhum dos casos.",
+      "de": "Änderungen bei der Verfügbarkeit: Kimi K2 0905 wurde eingestellt — Anfragen liefern Statuscode 410 zurück; als Ersatz wird Kimi K2.6 empfohlen. Unabhängig davon sind OpenAI o3 Pro und Cogito v1 Preview Qwen 32B vorerst nicht verfügbar (kein Anbieter kann sie bereitstellen) — diese beiden Modelle wurden nicht eingestellt und könnten zurückkehren, aber Anfragen werden abgewiesen, bis sie wieder ein Anbieter bereitstellt. In beiden Fällen wird nicht automatisch auf ein anderes Modell ausgewichen.",
+      "es": "Cambios de disponibilidad: Kimi K2 0905 se retira — las solicitudes devuelven 410, con Kimi K2.6 como reemplazo sugerido. Por separado, OpenAI o3 Pro y Cogito v1 Preview Qwen 32B no están disponibles por ahora (ningún proveedor puede servirlos) — ese par no está retirado y puede volver, pero las solicitudes se rechazan hasta que uno vuelva. En ningún caso hay sustitución automática.",
+      "fr": "Changements de disponibilité : Kimi K2 0905 est retiré — les requêtes renvoient 410, avec Kimi K2.6 comme remplacement suggéré. Par ailleurs, OpenAI o3 Pro et Cogito v1 Preview Qwen 32B sont indisponibles pour le moment (aucun fournisseur ne peut les servir) — ce duo n'est pas retiré et peut revenir, mais les requêtes sont refusées jusqu'au retour de l'un d'eux. Dans aucun des deux cas, rien ne se substitue automatiquement.",
+      "ja": "提供状況の変更：Kimi K2 0905 は提供終了 — リクエストは 410 を返し、後継として Kimi K2.6 が推奨されます。これとは別に、OpenAI o3 Pro と Cogito v1 Preview Qwen 32B は当面利用できません（提供できるプロバイダーがありません）— この2つは提供終了ではなく、戻ってくる可能性がありますが、どちらかが戻るまでリクエストは拒否されます。どちらの場合も、自動で代替されることはありません。"
+    }
+  },
+  {
     "date": "2026-11-25",
     "text": "🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
     "media": {
@@ -9,8 +280,20 @@
       "h": 548,
       "audio": true,
       "captions": {
-        "en": "updates-media/domino-material-sounds.en.vtt"
+        "en": "updates-media/domino-material-sounds.en.vtt",
+        "es": "updates-media/domino-material-sounds.es.vtt",
+        "fr": "updates-media/domino-material-sounds.fr.vtt",
+        "de": "updates-media/domino-material-sounds.de.vtt",
+        "pt": "updates-media/domino-material-sounds.pt.vtt",
+        "ja": "updates-media/domino-material-sounds.ja.vtt"
       }
+    },
+    "i18n": {
+      "pt": "🎲 Quatro materiais, quatro sons — uma sequência de dominós caindo, refeita em vidro, gelo e papel e depois animada pelo MiniMax H3 Hyper com um único prompt que não menciona nenhum material. Mesmo assim, o som acompanha o material: a madeira estala, o vidro tilinta, o gelo crepita, o papel faz um som seco. Cerca de $0.15 por tomada. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
+      "de": "🎲 Vier Materialien, vier Klänge — eine Dominokette, neu umgesetzt in Glas, Eis und Papier und anschließend von MiniMax H3 Hyper animiert, mit einem einzigen Prompt, der kein Material nennt. Der Klang passt trotzdem zum Material: Holz klappert, Glas klingt, Eis knistert, Papier erzeugt dumpfe Schläge. Etwa $0.15 pro Durchlauf. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
+      "es": "🎲 Cuatro materiales, cuatro sonidos — una misma caída de dominó, rehecha en vidrio, hielo y papel, y animada después por MiniMax H3 Hyper con un único prompt que nunca nombra un material. Aun así, el sonido sigue al material: la madera repiquetea, el vidrio tintinea, el hielo cruje, el papel golpea suavemente. Unos $0.15 por toma. La publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
+      "fr": "🎲 Quatre matériaux, quatre sons — une même chute de dominos, refaite en verre, en glace et en papier, puis animée par MiniMax H3 Hyper avec un seul prompt qui ne nomme jamais de matériau. Le son suit pourtant le matériau : le bois s'entrechoque, le verre tinte, la glace craque, le papier fait un bruit sourd. Environ $0.15 la prise. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
+      "ja": "🎲 4つの素材、4つの音 — 同じドミノ倒しをガラス、氷、紙で作り直し、素材を一切名指ししない1つのプロンプトで MiniMax H3 Hyper にアニメーション化。それでも音は素材に追従します：木はカタカタ、ガラスはチリンチリン、氷はパキパキ、紙はポトポト。1テイク約 $0.15。Nano Maxi の Subnano 投稿：https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes"
     }
   },
   {

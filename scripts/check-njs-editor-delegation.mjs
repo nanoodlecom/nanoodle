@@ -100,6 +100,7 @@ function fakeFetch(url, opts = {}) {
   const raw = RAW_CAT[path];
   if (raw) return Promise.resolve(respond({ data: raw }));
   calls.push({ url: path, body: opts.body });
+  if (/audio\/speech/.test(path)) return Promise.resolve(Response.json({ url: "https://cdn.example/cover.mp3" }));
   if (/chat\/completions/.test(path)) return Promise.resolve(respond({ choices: [{ message: { content: "ok" } }] }));
   if (/images\/generations/.test(path)) {
     const n = JSON.parse(opts.body).n || 1;
@@ -114,6 +115,8 @@ const REAL = [
   extractFn("njsOn"), extractFn("njsCatalogRaw"), extractFn("njsCatalogs"),
   extractFn("njsCtx"), extractFn("njsRunFor"), extractFn("assertRunCredential"),
   extractFn("pendingMediaJobs"), extractFn("pollAudio"),
+  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("collectAudioParams"),
+  extractFn("assertGenerateSongLyrics"), extractConst("AUDIO_PARAMS"),
   grab(/const runSignal = [\s\S]+?\n};/, "runSignal"),
   extractFn("urlToDataUrl"), extractFn("mediaFetchError"),
   // genImage resolves provider content URLs before returning them. data:/https no-ops here;
@@ -159,7 +162,7 @@ const REAL = [
   extractConst("CATALOG"),
   extractConst("CTX"),
   "globalThis.builtIn = CTX;",
-  "const RUN = { llm:" + extractNodeRun("llm") + ", image:" + extractNodeRun("image") + ", edit:" + extractNodeRun("edit") + " };",
+  "const RUN = { llm:" + extractNodeRun("llm") + ", image:" + extractNodeRun("image") + ", edit:" + extractNodeRun("edit") + ", remix:remixRun };",
 ].join("\n");
 
 function makeCtx({ flagOn, key = "test-api-key", drifted = false, spy = [], directive = null }) {
@@ -239,6 +242,14 @@ const SCENARIOS = [
   } }, {}, null, {
     must: { model: "ideogram/vector", prompt: "an icon", n: 1, vector_operation: "generate", mode: "default" }, forbid: [],
   }],
+  ["MiniMax Cover wired MP3", "remix", { model: "minimax/music-cover", prompt: "lo-fi cover" },
+    { audio: "https://cdn.example/source.mp3" }, null, {
+      endpoint: /audio\/speech/, must: { audio_url: "https://cdn.example/source.mp3" }, forbid: ["audio"],
+    }],
+  ["MiniMax Cover keeps manual audio_url", "remix", { model: "minimax/music-cover", prompt: "lo-fi cover",
+    extraJson: '{"audio_url":"https://cdn.example/manual.mp3"}' }, { audio: "https://cdn.example/source.mp3" }, null, {
+      endpoint: /audio\/speech/, must: { audio_url: "https://cdn.example/manual.mp3" }, forbid: ["audio"],
+    }],
   // [name, type, fields, inp, directive] — directive simulates a non-English UI (withLocale must fire on BOTH paths)
   ["llm chat", "llm", { model: "x", system: "You are terse.", prompt: "Hello" }, {}, null],
   ["llm chat localized", "llm", { model: "x", system: "You are terse.", prompt: "Hola" }, {}, "Respond in Spanish."],
@@ -360,9 +371,9 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
     continue;
   }
   if (pin) {
-    const img = calls.filter((x) => /images\/generations/.test(x.url)).map((x) => JSON.parse(x.body));
-    const body = img[0];
-    if (!body) { failed++; console.log(`✗ ${name}: no image POST to pin LoRA body`); continue; }
+    const request = calls.find((x) => (pin.endpoint || /images\/generations/).test(x.url));
+    const body = request && JSON.parse(request.body);
+    if (!body) { failed++; console.log(`✗ ${name}: no provider POST to inspect`); continue; }
     const badMust = Object.entries(pin.must || {}).find(([k, v]) => body[k] !== v);
     if (badMust) { failed++; console.log(`✗ ${name}: ${badMust[0]} expected ${JSON.stringify(badMust[1])}, got ${JSON.stringify(body[badMust[0]])}`); continue; }
     const leaked = (pin.forbid || []).find((k) => Object.prototype.hasOwnProperty.call(body, k));
@@ -497,6 +508,19 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
   console.log("✓ drifted model id blocked by mdl() preflight before any paid request");
 }
 
+for (const [status, challenge] of [[401, false], [403, false], [403, true]]) {
+  const on = makeCtx({ flagOn: true, key: "submitted-key" });
+  const rejected = [];
+  on.flagAuth = (response, key) => rejected.push([response.status, key]);
+  on.fetch = (url, opts) => opts?.method !== "POST" ? fakeFetch(url, opts) : challenge
+    ? new Response("<!doctype html><title>Vercel Security Checkpoint</title>", { status })
+    : Response.json({ error: "invalid fixture key" }, { status });
+  const node = { id: "auth", type: "llm", fields: { model: "x", prompt: "test" } };
+  await assert.rejects(on.njsRunFor(node.type, node, {}, node), { code: challenge ? "blocked" : "auth", status });
+  assert.deepEqual(rejected, challenge ? [] : [[status, "submitted-key"]]);
+}
+console.log("✓ editor routes delegated submission auth errors to the owning key's sign-in controls");
+
 // vetoes: per-run shapes the library doesn't yet match must stay on the built-in path
 {
   const on = makeCtx({ flagOn: true });
@@ -558,7 +582,8 @@ for (const [name, type, fields, inp, directive, pin] of SCENARIOS) {
         video(m, p, o, i, io) { io.onRunId("job-1"); return Promise.reject(err); }
         audio(m, input, extra, io) { io.onRunId({ runId: "job-1", cost: 0.25 }); return Promise.reject(err); }
       } }, { id: "n1" });
-      await assert.rejects(() => ctx[kind]("m", "p", {}), (e) => e === err);
+      on.flagAuth = () => assert.fail("a pending job error cannot invalidate credentials");
+      await assert.rejects(() => ctx.runNode(() => ctx[kind]("m", "p", {})), (e) => e === err);
       assert.equal(jobs.has("n1"), expectKept, `${kind} ${label}: expected pending entry=${expectKept}`);
     }
   }

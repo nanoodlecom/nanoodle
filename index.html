@@ -132,6 +132,9 @@
     #addpop{ position:fixed; left:8px; right:8px; top:56px; min-width:0 }
     #addpop button{ white-space:normal }
   }
+  #addpop.card-anchor{ position:fixed; top:var(--card-top); left:var(--card-left); right:auto;
+    width:min(21rem, calc(100vw - 16px)); min-width:0; max-height:var(--card-room); }
+  #addpop.card-anchor #addsearch{ flex:none }
   #addsearch{ width:100%; box-sizing:border-box; min-height:46px; margin:0 0 .25rem; background:var(--panel2); border:1px solid var(--line);
               border-radius:.5rem; padding:.5rem .6rem; color:inherit; font:inherit }
   #addlist{ display:flex; flex-direction:column; gap:.05rem; overflow-y:auto; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 6rem)) }   /* never spill under the fixed describe bar (the extra ~3rem covers the search box that sits above this scroll area) */
@@ -154,6 +157,9 @@
   #quickadd{ position:fixed; z-index:50; display:none; flex-direction:column; gap:.05rem; min-width:215px; max-height:min(60vh, calc(100vh - 52px - var(--db-h,3rem) - 3rem));
              overflow-y:auto; background:var(--panel); border:1px solid var(--line); border-radius:.6rem; padding:.35rem; box-shadow:0 12px 40px #000a }
   #quickadd.open{ display:flex }
+  #quickadd input{ position:sticky; top:0; flex:none; min-width:0; width:100%; border:1px solid var(--line);
+    border-radius:.4rem; padding:.45rem; color:var(--ink); background:var(--panel2); z-index:1 }
+  #quickadd [hidden]{ display:none }
   #quickadd button{ text-align:left; border:none; background:none; display:flex; gap:.55rem; align-items:center; padding:.45rem .55rem; border-radius:.45rem }
   #quickadd button:hover{ background:var(--panel2) }
   #quickadd .k{ font-size:1.1rem; width:1.4rem; text-align:center }
@@ -209,6 +215,13 @@
   #status{font-size:.78rem; color:var(--dim)}
   #share.ok{ border-color:var(--good); color:var(--good) }
   /* create-app popup (play.html in a modal iframe over the editor) */
+  #appnamedialog{ color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
+    width:min(22rem,calc(100vw - 2rem)); padding:1.2rem; }
+  #appnamedialog::backdrop{ background:#0009 }
+  #appnameform{ display:grid; gap:.75rem }
+  #appnameform label{ font-weight:600 }
+  #appnameform input{ width:100%; min-width:0; font-size:1rem }
+  #appnameform .actions{ display:flex; justify-content:flex-end; gap:.5rem }
   #appmodal[hidden]{ display:none }
   #appmodal{ position:fixed; inset:0; z-index:200; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
              background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
@@ -645,7 +658,7 @@
   #canvashint #hintx:hover, #connecthint #connecthintx:hover{ background:var(--panel2); color:var(--ink) }
   /* Keep the starter's advanced controls and field hints folded until the
      first-visit banner is dismissed. Imported and restored graphs use the full editor. */
-  body:has(#canvashint:not([hidden])) #world.starter-resting .node :is(.adv,.fhint){ display:none }
+  body:has(#canvashint:not([hidden])) #world.starter-resting .node :is(.adv,.fhint,.capnote){ display:none }
   /* Phone widths: the right-anchored control bar and the left-hand corner pills share the bottom
      band. On narrow screens a full ↺↻⊡ + pill row could meet the pills mid-screen, so lift the whole
      bar above their row — it clears the corner pills and the Terms/Privacy link. */
@@ -767,7 +780,11 @@
   .node-name::placeholder{ color:#8f97a6 }
   .node header .hbtn{ border:none; background:none; padding:2px 4px; color:var(--dim); font-size:.85rem; border-radius:.35rem }
   .node header .hbtn:hover{ background:#ffffff14; color:var(--ink) }
+  .node textarea.prompt-example:placeholder-shown{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .node textarea.prompt-example::placeholder{ color:var(--dim); opacity:.75 }
+  .node [aria-invalid="true"]{ outline:2px solid var(--bad) }
   .node header .dot{ width:8px;height:8px;border-radius:50%; background:var(--dim); flex:0 0 auto }
+  .node[data-status=idle] .dot{ display:none }
   .node[data-status=run] .dot{ background:var(--warn); animation:pulse 1s infinite }
   .node[data-status=done] .dot{ background:var(--good) }
   .node[data-status=error] .dot{ background:var(--bad) }
@@ -1119,6 +1136,7 @@
 
   /* ---------- Narrow-toolbar overflow ---------- */
   #moremenu{ position:relative; display:none }
+  #moremenu:has(#moreapps:not([hidden])){ display:block }
   #morepop{ position:absolute; top:110%; right:0; background:var(--panel); border:1px solid var(--line);
             border-radius:var(--nano-radius-card,12px); padding:.35rem; display:none; flex-direction:column; gap:.1rem;
             width:min(240px, calc(100vw - 1.1rem)); max-height:calc(100dvh - 4rem); overflow:auto;
@@ -1369,6 +1387,7 @@
     .wstab input.wsrename{ font-size:16px; }
   }
 </style>
+<script src="app-title.js"></script>
 </head>
 <body>
 
@@ -1376,7 +1395,7 @@
   <h1 class="vh">nanoodle — build workflows, give your agents new abilities</h1>
   <div class="logo" aria-hidden="true"><img src="/favicon-32.png" alt="" width="32" height="32"><span><span class="nano">nano</span>odle</span></div>
   <div id="agentmenu">
-    <button id="agentbtn" type="button" aria-label="Connect to MCP" title="Connect to MCP" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false"><span class="lbl">Connect to MCP</span><span class="compact" data-no-i18n>MCP</span></button>
+    <button id="agentbtn" type="button" aria-label="Use in agents" title="Use in agents" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false"><span class="lbl">Use in agents</span><span class="compact" data-no-i18n>Agents</span></button>
     <div id="agentpop" hidden role="dialog" aria-labelledby="agenttitle">
       <h2 id="agenttitle">Run workflows from your agent</h2>
       <p class="ap-note">Connect over the Model Context Protocol (MCP) to use hosted workflows as tools.</p>
@@ -1392,6 +1411,7 @@
         <span class="ap-hosted-title"><span data-no-i18n>near.nanoodle.com</span><span aria-hidden="true">↗</span></span>
         <span>Pay per run in NEAR or USDC on NEAR.</span>
       </a>
+      <p class="ap-note"><a class="script-guide" href="/guide/run-headless" target="_blank" rel="noopener">Run a workflow in JavaScript, Python, or Rust</a></p>
       <details id="agentskill">
         <summary>Run a workflow as a skill</summary>
         <p class="ap-note">Install the skill to design and run workflows from your terminal using your NanoGPT key.</p>
@@ -1427,6 +1447,7 @@
   <div id="moremenu">
     <button id="morebtn" type="button" title="More actions" aria-label="More actions" aria-controls="morepop" aria-expanded="false">⋯</button>
     <div id="morepop">
+      <button id="moreapps" type="button" hidden>My apps</button>
       <div id="moreaccountdivider" aria-hidden="true"></div>
     </div>
   </div>
@@ -1556,6 +1577,13 @@
 </div>
 
 <!-- Create-app popup: play.html embedded over the editor -->
+<dialog id="appnamedialog" aria-labelledby="appnamelabel">
+  <form id="appnameform">
+    <label id="appnamelabel" for="appname">App name</label>
+    <input id="appname" type="text" required maxlength="120" autocomplete="off" autofocus>
+    <div class="actions"><button id="appnamecancel" type="button">Cancel</button><button id="appnamecreate" type="submit" class="primary">Create app</button></div>
+  </form>
+</dialog>
 <div id="appmodal" role="dialog" aria-label="App builder" hidden>
   <button id="appmodalclose" title="Close — your app stays here (Esc)" aria-label="Close">✕</button>
   <p id="appmodalstatus" role="status" hidden></p>
@@ -1644,7 +1672,7 @@
   <svg id="drop-wire-preview" aria-hidden="true"></svg>
   <div id="world"></div>
   <button id="delnode" title="Delete the selected node" aria-label="Delete the selected node">🗑 Delete</button>
-  <div id="canvashint" hidden><span class="ht">Build with NanoGPT. Run hosted workflows over MCP. <a class="script-guide" href="/guide/run-headless" target="_blank" rel="noopener">Run a workflow in JavaScript, Python, or Rust</a>.</span><button id="hintx" title="Got it" aria-label="Dismiss">×</button><span class="ht2"><span>Edit anything</span> → <button id="hintrun" class="link">▶ Run</button></span><span class="ht2"><span id="hintsample">Signed out? Run previews a prerecorded sample.</span> <span>Pick a ready-made task in</span> <button id="hintexamples" class="link">📚 Examples</button>.</span></div>
+  <div id="canvashint" hidden><span class="ht">Build with NanoGPT. Run hosted workflows over MCP.</span><button id="hintx" title="Got it" aria-label="Dismiss">×</button><span class="ht2"><span>Edit anything</span> → <button id="hintrun" class="link">▶ Run</button></span><span class="ht2"><span id="hintsample">Signed out? Run previews a prerecorded sample.</span> <span>Pick a ready-made task in</span> <button id="hintexamples" class="link">📚 Examples</button>.</span></div>
   <div id="emptycanvas" hidden>
     <div class="ec-card" role="group" aria-label="This workspace is empty">
       <div class="ec-title">This workspace is empty</div>
@@ -1660,7 +1688,7 @@
   <div id="connecthint" hidden><span>Drag a <b>●</b> port onto a matching one to connect — or drop a wire on empty canvas to quick-add.</span><button id="connecthintx" title="Got it" aria-label="Dismiss">×</button></div>
 </main>
 <div id="quickadd"></div>
-<div id="selmenu" role="menu"><button type="button" id="seltidy">Tidy selection</button></div>
+<div id="selmenu" role="menu"><button type="button" id="seltidy">Tidy selection</button><button type="button" id="seldelete">Delete selection</button></div>
 <!-- keep these ABOVE the main script: the boot-time translateTree(document.body) runs
      mid-parse, so anything after the script tag is invisible to it (missed-i18n bug). -->
 <div id="controlbar">
@@ -1840,6 +1868,7 @@ const I18N = {
     "Connect nodes":"Conectar nodos",
     "Close model picker":"Cerrar el selector de modelos",
     "Fit the whole workflow in view":"Ajustar todo el flujo a la vista",
+    "name…":"nombre…",
     "Rename this node":"Renombrar este nodo",
     "Sort models":"Ordenar modelos",
     "Undo the last edit":"Deshacer la última edición",
@@ -1861,6 +1890,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este flujo tiene cambios pendientes para “{app}”.",
     "Review unsaved app":"Revisar app sin guardar",
     "The preview is open for review. You can retry saving it.":"Puedes revisar la vista previa y volver a guardar.",
+    "App name":"Nombre de la app",
     "Add a node before creating an app.":"Añade un nodo antes de crear una app.",
     "Wait for the app action to finish.":"Espera a que termine la operación.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"¿Salir de la vista previa sin guardar? Puedes volver a guardar o exportar primero.",
@@ -2061,6 +2091,7 @@ const I18N = {
     "save frame":"guardar fotograma",
     "seed":"semilla",
     "show thinking":"mostrar razonamiento",
+    "e.g. a red boat at dawn":"p. ej. un barco rojo al amanecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"una app o agente que ejecute este flujo puede dejar esta entrada vacía",
     "source comes from the wire — run once to load it here, then brush":"la imagen fuente llega por la conexión — ejecuta una vez para cargarla aquí, luego pincela",
@@ -2303,6 +2334,7 @@ const I18N = {
     "generating audio…":"generando audio…",
     "rendering video…":"renderizando vídeo…",
     "animating…":"animando…",
+    "nothing to run — notes don't run; add a node":"nada que ejecutar — las notas no se ejecutan; añade un nodo",
     "nothing to run — add a node":"nada que ejecutar — añade un nodo",
     "add a node first":"añade un nodo primero",
     "cycle detected":"ciclo detectado",
@@ -2365,6 +2397,8 @@ const I18N = {
     "model unavailable — pick another":"modelo no disponible — elige otro",
     "use default":"usar predeterminado",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"este modelo ya no está disponible en NanoGPT — haz clic en el nombre del modelo del nodo para elegir otro",
+    "e.g. {example}":"p. ej. {example}",
+    "add a prompt to {name}":"añade un prompt a {name}",
     "no prompt":"sin prompt",
     "no text":"sin texto",
     "no edit instruction":"sin instrucción de edición",
@@ -2512,6 +2546,7 @@ const I18N = {
     "Made an app from one?":"¿Hiciste una app con uno?",
     "— the showcase. Every app on it is still one of ours; make yours the first that isn’t. One line.":"— la vitrina. Todas las apps que hay siguen siendo nuestras; haz que la tuya sea la primera que no lo sea. Una línea.",
     "Connect to MCP":"Conectar con MCP",
+    "Use in agents":"Usar en agentes",
     "Run workflows from your agent":"Ejecuta flujos desde tu agente",
     "Get a quote and pay per run in Nano, NEAR, or USDC on NEAR.":"Consulta el precio y paga por ejecución en Nano, NEAR o USDC en la red NEAR.",
     "Run a workflow as a skill":"Ejecutar un flujo como skill",
@@ -2657,6 +2692,7 @@ const I18N = {
     "Connect nodes":"Relier les nœuds",
     "Close model picker":"Fermer le sélecteur de modèles",
     "Fit the whole workflow in view":"Ajuster tout le workflow à la vue",
+    "name…":"nom…",
     "Rename this node":"Renommer ce nœud",
     "Sort models":"Trier les modèles",
     "Undo the last edit":"Annuler la dernière modification",
@@ -2686,6 +2722,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Ce workflow contient des changements à appliquer à « {app} ».",
     "Review unsaved app":"Voir l’app non enregistrée",
     "The preview is open for review. You can retry saving it.":"Vous pouvez revoir l’aperçu et réessayer de l’enregistrer.",
+    "App name":"Nom de l’application",
     "Add a node before creating an app.":"Ajoutez un nœud avant de créer une app.",
     "Wait for the app action to finish.":"Attendez la fin de l’opération.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Quitter l’aperçu non enregistré ? Vous pouvez réessayer de l’enregistrer ou l’exporter d’abord.",
@@ -2883,6 +2920,7 @@ const I18N = {
     "resolution":"résolution",
     "save frame":"enregistrer l’image",
     "show thinking":"afficher le raisonnement",
+    "e.g. a red boat at dawn":"p. ex. un bateau rouge à l’aube",
     "optional input":"entrée facultative",
     "an app or agent running this workflow may leave this input empty":"une app ou un agent exécutant ce flux peut laisser cette entrée vide",
     "source comes from the wire — run once to load it here, then brush":"l’image source arrive par la connexion — lancer une fois pour la charger ici, puis peindre",
@@ -3120,6 +3158,7 @@ const I18N = {
     "generating audio…":"génération de l’audio…",
     "rendering video…":"rendu de la vidéo…",
     "animating…":"animation…",
+    "nothing to run — notes don't run; add a node":"rien à exécuter — les notes ne s’exécutent pas ; ajoutez un nœud",
     "nothing to run — add a node":"rien à exécuter — ajoutez un nœud",
     "add a node first":"ajoutez d’abord un nœud",
     "cycle detected":"cycle détecté",
@@ -3182,6 +3221,8 @@ const I18N = {
     "model unavailable — pick another":"modèle indisponible — choisissez-en un autre",
     "use default":"modèle par défaut",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"ce modèle n’est plus disponible sur NanoGPT — cliquez sur le nom du modèle du nœud pour en choisir un autre",
+    "e.g. {example}":"p. ex. {example}",
+    "add a prompt to {name}":"ajoutez une consigne à {name}",
     "no prompt":"aucun prompt",
     "no text":"aucun texte",
     "no edit instruction":"aucune instruction de modification",
@@ -3329,6 +3370,7 @@ const I18N = {
     "Made an app from one?":"Vous en avez fait une app ?",
     "— the showcase. Every app on it is still one of ours; make yours the first that isn’t. One line.":"— la vitrine. Toutes les apps qui s’y trouvent sont encore les nôtres ; faites de la vôtre la première qui ne l’est pas. Une ligne.",
     "Connect to MCP":"Se connecter à MCP",
+    "Use in agents":"Utiliser dans des agents",
     "Run workflows from your agent":"Exécutez des workflows depuis votre agent",
     "Get a quote and pay per run in Nano, NEAR, or USDC on NEAR.":"Obtenez un devis et payez à chaque exécution en Nano, en NEAR ou en USDC sur le réseau NEAR.",
     "Run a workflow as a skill":"Exécuter un workflow avec une skill",
@@ -3474,6 +3516,7 @@ const I18N = {
     "Connect nodes":"Knoten verbinden",
     "Close model picker":"Modellauswahl schließen",
     "Fit the whole workflow in view":"Den ganzen Workflow ins Bild einpassen",
+    "name…":"Name…",
     "Rename this node":"Diesen Node umbenennen",
     "Sort models":"Modelle sortieren",
     "Undo the last edit":"Letzte Änderung rückgängig machen",
@@ -3503,6 +3546,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Dieser Workflow enthält Änderungen für „{app}“.",
     "Review unsaved app":"Ungespeicherte App ansehen",
     "The preview is open for review. You can retry saving it.":"Du kannst die Vorschau ansehen und erneut speichern.",
+    "App name":"App-Name",
     "Add a node before creating an app.":"Füge zuerst einen Knoten hinzu.",
     "Wait for the app action to finish.":"Warte, bis die App-Aktion abgeschlossen ist.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Ungespeicherte Vorschau verlassen? Du kannst zuerst erneut speichern oder exportieren.",
@@ -3696,6 +3740,7 @@ const I18N = {
     "save frame":"Frame speichern",
     "seed":"Seed",
     "show thinking":"Denken anzeigen",
+    "e.g. a red boat at dawn":"z. B. ein rotes Boot im Morgenlicht",
     "optional input":"optionale Eingabe",
     "an app or agent running this workflow may leave this input empty":"eine App oder ein Agent, der diesen Workflow ausführt, darf diese Eingabe leer lassen",
     "source comes from the wire — run once to load it here, then brush":"die Quelle kommt über die Verbindung — einmal ausführen, um sie hier zu laden, dann übermalen",
@@ -3937,6 +3982,7 @@ const I18N = {
     "generating audio…":"Audio wird erzeugt…",
     "rendering video…":"Video wird gerendert…",
     "animating…":"wird animiert…",
+    "nothing to run — notes don't run; add a node":"nichts auszuführen — Notizen laufen nicht mit; füge einen Node hinzu",
     "nothing to run — add a node":"nichts auszuführen — Node hinzufügen",
     "add a node first":"zuerst Node hinzufügen",
     "cycle detected":"Zyklus erkannt",
@@ -3999,6 +4045,8 @@ const I18N = {
     "model unavailable — pick another":"Modell nicht verfügbar — wähle ein anderes",
     "use default":"Standard verwenden",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"dieses Modell ist auf NanoGPT nicht mehr verfügbar — klicke auf den Modellnamen des Knotens, um ein anderes zu wählen",
+    "e.g. {example}":"z. B. {example}",
+    "add a prompt to {name}":"Prompt für {name} eingeben",
     "no prompt":"kein Prompt",
     "no text":"kein Text",
     "no edit instruction":"keine Bearbeitungsanweisung",
@@ -4146,6 +4194,7 @@ const I18N = {
     "Made an app from one?":"Daraus eine App gebaut?",
     "— the showcase. Every app on it is still one of ours; make yours the first that isn’t. One line.":"— das Schaufenster. Alle Apps darin sind noch unsere eigenen; mach deine zur ersten, die es nicht ist. Eine Zeile.",
     "Connect to MCP":"Mit MCP verbinden",
+    "Use in agents":"In Agenten verwenden",
     "Run workflows from your agent":"Workflows aus deinem Agenten starten",
     "Get a quote and pay per run in Nano, NEAR, or USDC on NEAR.":"Hol ein Preisangebot ein und zahle pro Ausführung in Nano, NEAR oder USDC im NEAR-Netzwerk.",
     "Run a workflow as a skill":"Einen Workflow als Skill ausführen",
@@ -4291,6 +4340,7 @@ const I18N = {
     "Connect nodes":"Conectar nós",
     "Close model picker":"Fechar o seletor de modelos",
     "Fit the whole workflow in view":"Ajustar todo o fluxo à tela",
+    "name…":"nome…",
     "Rename this node":"Renomear este nó",
     "Sort models":"Ordenar modelos",
     "Undo the last edit":"Desfazer a última edição",
@@ -4313,6 +4363,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"Este fluxo tem alterações para aplicar a “{app}”.",
     "Review unsaved app":"Ver app não salvo",
     "The preview is open for review. You can retry saving it.":"Você pode revisar a prévia e tentar salvar de novo.",
+    "App name":"Nome do app",
     "Add a node before creating an app.":"Adicione um nó antes de criar um app.",
     "Wait for the app action to finish.":"Aguarde a ação do app terminar.",
     "Leave the unsaved app preview? You can retry saving or export it first.":"Sair da prévia não salva? Você pode tentar salvar novamente ou exportar primeiro.",
@@ -4513,6 +4564,7 @@ const I18N = {
     "resolution":"resolução",
     "save frame":"salvar quadro",
     "show thinking":"mostrar raciocínio",
+    "e.g. a red boat at dawn":"p. ex. um barco vermelho ao amanhecer",
     "optional input":"entrada opcional",
     "an app or agent running this workflow may leave this input empty":"um app ou agente que executar este fluxo pode deixar esta entrada vazia",
     "source comes from the wire — run once to load it here, then brush":"a imagem de origem vem da conexão — execute uma vez para carregá-la aqui, depois pincele",
@@ -4754,6 +4806,7 @@ const I18N = {
     "generating audio…":"gerando áudio…",
     "rendering video…":"renderizando vídeo…",
     "animating…":"animando…",
+    "nothing to run — notes don't run; add a node":"nada para executar — as notas não são executadas; adicione um nó",
     "nothing to run — add a node":"nada para executar — adicione um nó",
     "add a node first":"adicione um nó primeiro",
     "cycle detected":"ciclo detectado",
@@ -4816,6 +4869,8 @@ const I18N = {
     "model unavailable — pick another":"modelo indisponível — escolha outro",
     "use default":"usar padrão",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"este modelo não está mais disponível no NanoGPT — clique no nome do modelo do nó para escolher outro",
+    "e.g. {example}":"p. ex. {example}",
+    "add a prompt to {name}":"adicione um prompt a {name}",
     "no prompt":"sem prompt",
     "no text":"sem texto",
     "no edit instruction":"sem instrução de edição",
@@ -4963,6 +5018,7 @@ const I18N = {
     "Made an app from one?":"Fez um app a partir de um deles?",
     "— the showcase. Every app on it is still one of ours; make yours the first that isn’t. One line.":"— a vitrine. Todos os apps nela ainda são nossos; faça o seu ser o primeiro que não é. Uma linha.",
     "Connect to MCP":"Conectar ao MCP",
+    "Use in agents":"Usar em agentes",
     "Run workflows from your agent":"Execute fluxos a partir do seu agente",
     "Get a quote and pay per run in Nano, NEAR, or USDC on NEAR.":"Receba uma cotação e pague por execução em Nano, NEAR ou USDC na rede NEAR.",
     "Run a workflow as a skill":"Executar um fluxo como skill",
@@ -5108,6 +5164,7 @@ const I18N = {
     "Connect nodes":"ノードを接続",
     "Close model picker":"モデル選択を閉じる",
     "Fit the whole workflow in view":"ワークフロー全体を表示に収める",
+    "name…":"名前…",
     "Rename this node":"このノードの名前を変更",
     "Sort models":"モデルを並べ替え",
     "Undo the last edit":"直前の編集を元に戻す",
@@ -5126,6 +5183,7 @@ const I18N = {
     "This workflow has changes to apply to “{app}”.":"このワークフローには「{app}」への未反映の変更があります。",
     "Review unsaved app":"未保存のアプリを確認",
     "The preview is open for review. You can retry saving it.":"プレビューを確認し、保存を再試行できます。",
+    "App name":"アプリ名",
     "Add a node before creating an app.":"アプリを作成する前にノードを追加してください。",
     "Wait for the app action to finish.":"アプリの処理が終わるまでお待ちください。",
     "Leave the unsaved app preview? You can retry saving or export it first.":"未保存のプレビューを閉じますか？先に保存を再試行するか、エクスポートできます。",
@@ -5329,6 +5387,7 @@ const I18N = {
     "save frame":"フレームを保存",
     "seed":"シード",
     "show thinking":"思考を表示",
+    "e.g. a red boat at dawn":"例：夜明けの赤いボート",
     "optional input":"任意の入力",
     "an app or agent running this workflow may leave this input empty":"このワークフローを実行するアプリやエージェントは、この入力を空のままにできます",
     "source comes from the wire — run once to load it here, then brush":"ソース画像は接続から届きます — 一度実行してここに読み込み、その後ブラシで塗る",
@@ -5571,6 +5630,7 @@ const I18N = {
     "generating audio…":"音声を生成中…",
     "rendering video…":"動画を生成中…",
     "animating…":"生成中…",
+    "nothing to run — notes don't run; add a node":"実行するものがありません。メモは実行されません。ノードを追加してください",
     "nothing to run — add a node":"実行対象なし — ノードを追加",
     "add a node first":"先にノードを追加",
     "cycle detected":"循環を検出",
@@ -5633,6 +5693,8 @@ const I18N = {
     "model unavailable — pick another":"モデルは利用できません — 別のモデルを選択",
     "use default":"デフォルトを使用",
     "this model is no longer available on NanoGPT — click the node’s model name to pick another":"このモデルはNanoGPTで利用できなくなりました — ノードのモデル名をクリックして別のモデルを選択してください",
+    "e.g. {example}":"例：{example}",
+    "add a prompt to {name}":"{name} にプロンプトを追加してください",
     "no prompt":"プロンプトなし",
     "no text":"テキストなし",
     "no edit instruction":"編集指示なし",
@@ -5780,6 +5842,7 @@ const I18N = {
     "Made an app from one?":"そこからアプリを作りましたか？",
     "— the showcase. Every app on it is still one of ours; make yours the first that isn’t. One line.":"— ショーケースです。今あるアプリはまだ全部わたしたちのもの。最初の1つは、あなたのアプリに。追加は1行です。",
     "Connect to MCP":"MCP に接続",
+    "Use in agents":"エージェントで使う",
     "Run workflows from your agent":"エージェントからワークフローを実行",
     "Get a quote and pay per run in Nano, NEAR, or USDC on NEAR.":"実行ごとに料金を確認し、Nano、NEAR、または NEAR ネットワーク上の USDC で支払えます。",
     "Run a workflow as a skill":"スキルでワークフローを実行する",
@@ -6440,7 +6503,12 @@ function passesFilter(m, filter){
   if(!filter) return true;
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
-// a node's default model = newest catalog entry of the right kind that passes the node's filter (or none yet)
+// Fresh media nodes prefer the starter image model and low-cost five-second video models with a working aspect control.
+const RECOMMENDED_DEFAULTS = {
+  image:"meta/muse-image/text-to-image",
+  tvideo:"ltx-2-19b",
+  ivideo:"kandinsky6-lite",
+};
 function defModelFor(type){
   const t = NODE_TYPES[type]; if(!t.modelKind) return "";
   if(t.modelKind==="model3d"){
@@ -6467,7 +6535,8 @@ function defModelFor(type){
   // Image/Edit: newest model that can actually serve a fresh node — priced per image, takes an instruction,
   // and isn't an upscaler. Without this the 2026-11-01 Topaz drop (newest, unpriced, upscale-only) became
   // every new ✂️ Edit node's model with a $0 estimate. Falls back to plain newest if nothing qualifies.
-  const m = (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
+  const pinned = list.find(x=>x.id===RECOMMENDED_DEFAULTS[type]);
+  const m = pinned || (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
   return m ? m.id : "";
 }
 function imageDefaultOk(x){
@@ -7057,7 +7126,7 @@ function syncAudioPromptLabel(n, it){
   const [label, ph] = musicPromptCopy(it);
   const lbl = n.el.querySelector("[data-plabel]"), ta = n.el.querySelector('textarea[data-f="prompt"]');
   if(lbl) lbl.textContent = t(label);
-  if(ta) ta.setAttribute("placeholder", ph);
+  if(ta) ta.setAttribute("placeholder", promptExample(ph));
 }
 // rebuild the parameter block for an audio node from its current model
 function refreshAudioParams(n){
@@ -7897,7 +7966,7 @@ async function audioRun(n, inp, ctx){
   return { audio: await ctx.genAudio(mdl(n), text, collectAudioParams(n),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
-// Source track for the Remix node's `audio` param. A chained https output (Music, an earlier Remix)
+// Resolve the source track for Remix. A chained https output (Music, an earlier Remix)
 // rides as-is — every provider takes a hosted URL. Anything local (upload data:, Trim/Speech blob:)
 // is inlined as a data URL and hits the same ~4.4MB edge body cap as lipsync. (Mureka verified to
 // take data: mp3; models that insist on a hosted URL 400 for free and genAudio maps that error.)
@@ -7914,9 +7983,16 @@ async function remixRun(n, inp, ctx){
   if(!inp.audio) throw new Error("no audio — wire a source track into the audio port (🎤 upload a clip or chain a 🎵 Music node)");
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no prompt — describe the cover / extension (style, mood, direction) first");
+  const model = mdl(n);
   const extra = collectAudioParams(n);
-  extra.audio = await remixSourceAudio(inp.audio);
-  return { audio: await ctx.genAudio(mdl(n), text, extra,
+  const cover = String(model).trim().toLowerCase() === "minimax/music-cover";
+  const manual = cover && extra.audio_url != null && String(extra.audio_url).trim() !== "";
+  const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio);
+  if(cover && (manual || /^https?:/i.test(source))){
+    extra.audio_url = source;
+    delete extra.audio;
+  }else extra.audio = source;
+  return { audio: await ctx.genAudio(model, text, extra,
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
 /* =====================================================================
@@ -8621,7 +8697,7 @@ function refreshDims(n){
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
-  box.innerHTML = (shown.length>1
+  box.innerHTML = (n.type==="ivideo" && shown.some(d=>d.f==="aspect") ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
   translateTree(box);   // localize size/resolution/aspect/duration labels + option text (mirror refreshAudioParams)
@@ -10116,7 +10192,8 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    optional input may be left empty: the run proceeds and the node yields an empty value
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
-const optFlagHtml = (n)=>`<label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label>`;
+const optFlagHtml = (n)=>`<details><summary>Model options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
+const seedOptionsHtml = n=>`<details><summary>Model options</summary><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};
 }
@@ -10260,7 +10337,7 @@ const NODE_TYPES = {
     em:"📝", title:"Text", desc:"Text you type — usually a prompt", group:"Inputs",
     kw:"prompt string write paste words caption phrase input",
     inputs:[], outputs:[{name:"text", type:"text"}], preview:"none",
-    body:(n)=>`<div><textarea data-f="text" placeholder="a fox-masked courier on rain-slick shrine stairs, neon in the puddles, 2am Tokyo…">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
+    body:(n)=>`<div><textarea data-f="text" placeholder="e.g. a red boat at dawn">${esc(n.fields.text||"")}</textarea></div>${optFlagHtml(n)}`,
     async run(n){ return { text: n.fields.text||"" }; }
   },
 
@@ -10516,7 +10593,7 @@ const NODE_TYPES = {
       <div data-civitparams></div>
       <div><label>prompt</label><textarea data-f="prompt" placeholder="a fox-masked thief mid-flip over a flooded Tokyo underpass…">${esc(n.fields.prompt||"")}</textarea></div>
       <div data-dims></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
@@ -10544,7 +10621,7 @@ const NODE_TYPES = {
       ${modelFieldHTML(n)}
       <div data-dims></div>
       <div><label>edit instruction</label><textarea data-f="prompt" placeholder="make it night-time, add neon…">${esc(n.fields.prompt||"")}</textarea></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       let imgs = collectImageInputs(inp, n);   // wired source images, in port order (image, image2, …)
@@ -10634,7 +10711,7 @@ const NODE_TYPES = {
       ${maskCtrls}
       <div data-dims></div>
       <div><label>what to paint in</label><textarea data-f="prompt" placeholder="a red coffee mug, a small bird…">${esc(n.fields.prompt||"")}</textarea></div>
-      <div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div>
+      ${seedOptionsHtml(n)}
       <div data-loraparams></div>`;   // 🎨 LoRA box (model-gated: only p-image/edit-lora carries lora_weights; strong style LoRAs restyle broadly, not just the brushed area)
     },
     mount: mountInpaint,
@@ -11281,6 +11358,9 @@ function refreshFramePorts(n, preserveWires=false){
 function unsupportedNodeMessage(n){
   return 'Unsupported node type "' + n._unsupportedNode.type + '" (node ' + n.id + '). Open the workflow in a version of nanoodle that supports it.';
 }
+function promptExample(text){
+  return t("e.g. {example}").replace("{example}",()=>t(text));
+}
 function buildNodeEl(n){
   const t = n._unsupportedNode ? {
     ...NODE_TYPES.comment, em:"⚠️", title:"Unsupported node", mount:null,
@@ -11300,7 +11380,7 @@ function buildNodeEl(n){
       ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch">▶</button>`}`}
       <button class="hbtn" data-act="del" title="delete (Del)">✕</button>
     </header>
-    ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="${esc(t.title)}" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
+    ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="name…" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
     ${isNote ? "" : `<div class="ports">
 
       <div class="col in">${inRows}</div>
@@ -11313,11 +11393,18 @@ function buildNodeEl(n){
   fitRO?.observe(el);   // content growth (image result, ghost teaser) re-judges ⊡ — see syncFitBtn
   translateTree(el);   // localize header title, labels, placeholders (skips model id, user fields, results)
 
+  for(const input of el.querySelectorAll('textarea[data-f="text"], textarea[data-f="prompt"]')){
+    if(!input.placeholder || n.type==="comment") continue;
+    if(n.type!=="text") input.placeholder = promptExample(input.placeholder);
+    input.classList.add("prompt-example");
+  }
+
   // field bindings
   el.querySelectorAll("[data-f]").forEach(inp=>{
     const f = inp.dataset.f;
     const ev = (inp.tagName==="SELECT" || inp.type==="checkbox") ? "change" : "input";
     inp.addEventListener(ev, ()=>{
+      if(String(inp.value || "").trim()) inp.removeAttribute("aria-invalid");
       if(n.type==="decide" && f==="mode") return; // mode changes may remove branch wires and own their undo
       if(n.type==="slice-3d" && f==="preset"){
         pushUndo();
@@ -11380,7 +11467,7 @@ function buildNodeEl(n){
   refreshLlmOpts(n);              // ⚙️ advanced (sampling/reasoning) disclosure on the LLM node
   if(t.mount) t.mount(n);            // node-specific widget wiring (e.g. upload/webcam)
   // header buttons
-  el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); if(runningNodes.has(n.id)){ flash("can’t delete while running — Stop first"); return; } removeNode(n.id); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
+  el.querySelector('[data-act=del]').onclick = (e)=>{ e.stopPropagation(); deleteNodes([n.id]); };  // don't discard an in-flight (already-charged) run or orphan a downstream node
   el.querySelector('[data-act=run]')?.addEventListener("click", (e)=>{
     e.stopPropagation();
     // A second press on the seed that started this run stops THAT run only — a
@@ -12264,7 +12351,7 @@ function refreshModel3dPorts(n){
     if(ta) ta.placeholder = t("optional — describe the object");
     if(lab) lab.textContent = t("prompt (optional)");
   } else {
-    if(ta) ta.placeholder = t("a ceramic cup on a white sweep, soft studio light…");
+    if(ta) ta.placeholder = promptExample("a ceramic cup on a white sweep, soft studio light…");
     if(lab) lab.textContent = t("prompt");
   }
   let msg = "";
@@ -12528,7 +12615,7 @@ document.addEventListener("drop", (e)=>{
   }
   const cardW = 300, gap = 28, row = accepted.length;
   const ed = editor.getBoundingClientRect();
-  accepted.forEach((item, i)=>{
+  const added = accepted.map((item, i)=>{
     const total = row*cardW + Math.max(0, row-1)*gap;
     let x = pt.x - total/2 + i*(cardW+gap);
     let y = pt.y - 110;
@@ -12545,11 +12632,14 @@ document.addEventListener("drop", (e)=>{
         if(prev) prev.innerHTML = `<img src="${esc(url)}" alt="${t("image")}"/>`;
         save();
       });
+      return node;
     } else {
       const node = addNode("mupload", x, y, {});
       item.f.arrayBuffer().then(buf=> putGlbBytes(node, buf, item.f.name)).catch(()=> dropToast(e.clientX, e.clientY, "couldn’t read that file"));
+      return node;
     }
   });
+  if(added.length) revealAddedNode(...added);
   if(bad) dropToast(e.clientX, e.clientY, "Drop an image, .glb, .gltf or .ply file");
 });
 
@@ -12720,6 +12810,20 @@ function mountFileUpload(n, field){
   });
 }
 
+function deleteNodes(ids){
+  const nodes = [...ids].map(byId).filter(Boolean);
+  if(!nodes.length) return;
+  if(nodes.some(n=>runningNodes.has(n.id))){ flash("can’t delete while running — Stop first"); return; }
+  pushUndo();
+  const entry = undoStack.at(-1), wasMuted = undoMuted;
+  undoMuted = true;
+  try{ nodes.forEach(n=>removeNode(n.id)); }
+  finally{ undoMuted = wasMuted; }
+  const label = nodes.length===1 ? liveNodeLabel(nodes[0]).name : t("{count} nodes").replace("{count}",nodes.length);
+  showUndoNotice(t("Deleted {name}").replace("{name}",()=>label), t("Undo deletion"), ()=>{
+    if(undoStack.at(-1)===entry) undo();
+  });
+}
 function removeNode(id){
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
@@ -13697,8 +13801,8 @@ function wireDropHintMap(originPort, cands){
 
 function openQuickAdd(clientX, clientY, originPort){
   closeQuickAdd();
-  const dir = originPort.dataset.dir, type = originPort.dataset.ptype;
-  const cands = quickAddCandidates(dir, type);
+  const dir = originPort?.dataset.dir, type = originPort?.dataset.ptype;
+  const cands = originPort ? quickAddCandidates(dir, type) : Object.entries(NODE_TYPES);
   if(!cands.length){
     if(dir==="out" && type==="model3d"){
       const pop = $("quickadd");
@@ -13706,7 +13810,7 @@ function openQuickAdd(clientX, clientY, originPort){
       pop.classList.add("open");
       pop.style.left = Math.max(8, clientX+6)+"px";
       pop.style.top = Math.max(8, clientY+6)+"px";
-      setTimeout(()=> document.addEventListener("pointerdown", quickAddOutside), 0);
+      document.addEventListener("pointerdown", quickAddOutside);
     }
     return;
   }
@@ -13714,8 +13818,8 @@ function openQuickAdd(clientX, clientY, originPort){
   // group the candidates the same way the main Add menu does
   const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
   for(const [k,t] of cands){ const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]); }
-  let html = `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>`;
-  const map = wireDropHintMap(originPort, cands) || addHintMap();
+  let html = originPort ? `<div class="qhint">${dir==="out" ? "→ send "+esc(type)+" to…" : "← get "+esc(type)+" from…"}</div>` : "";
+  const map = (originPort && wireDropHintMap(originPort, cands)) || addHintMap();
   const sugIds = map ? map.order.filter(k => cands.some(([ck]) => ck===k)) : [];
   const sugSet = new Set(sugIds);
   if(sugIds.length) html += `<div class="grp">Suggested</div>` + sugIds.map(k => nodeRow(k, NODE_TYPES[k], map.byType[k])).join("");
@@ -13725,8 +13829,25 @@ function openQuickAdd(clientX, clientY, originPort){
     html += `<div class="grp">${esc(g)}</div>`;
     html += rest.map(([k,t])=> nodeRow(k,t)).join("");
   }
-  pop.innerHTML = html;
+  pop.innerHTML = `<input type="search" autocomplete="off" aria-label="${esc(t("Search nodes… (image, voice, video)"))}" placeholder="${esc(t("Search nodes… (image, voice, video)"))}">` + html;
   translateTree(pop);
+  const filter = pop.querySelector("input");
+  filter.oninput = ()=>{
+    const query = filter.value.trim().toLowerCase();
+    for(const row of pop.querySelectorAll("button[data-type]")){
+      const type = NODE_TYPES[row.dataset.type];
+      row.hidden = ![type.title,type.group,t(type.title),t(type.group||"")].some(label=>String(label||"").toLowerCase().includes(query));
+    }
+    for(const heading of pop.querySelectorAll(".grp")){
+      let row = heading.nextElementSibling;
+      while(row?.matches("button[hidden]")) row = row.nextElementSibling;
+      heading.hidden = !row?.matches("button");
+    }
+  };
+  pop.onkeydown = e=>{
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); closeQuickAdd(); }
+    if(e.key==="Enter" && e.target===filter){ e.preventDefault(); pop.querySelector("button:not([hidden])")?.click(); }
+  };
   // world coords for the new node, derived from the drop point (#world is translated by pan and scaled)
   const ed = editor.getBoundingClientRect();
   const wx = (clientX - ed.left - panX)/scale, wy = (clientY - ed.top - panY)/scale;
@@ -13736,19 +13857,51 @@ function openQuickAdd(clientX, clientY, originPort){
   });
   // show, then clamp to the viewport
   pop.classList.add("open");
-  const pr = pop.getBoundingClientRect();
-  const dbH = $("describebar")?.offsetHeight || 0;   // keep the menu clear of the fixed describe bar
-  let px = clientX + 6, py = clientY + 6;
-  if(px + pr.width  > innerWidth  - 8) px = Math.max(8, clientX - pr.width - 6);
-  if(py + pr.height > innerHeight - dbH - 8) py = Math.max(8, innerHeight - dbH - pr.height - 8);
-  pop.style.left = px+"px"; pop.style.top = py+"px";
+  positionQuickAdd(pop, clientX, clientY, originPort?.closest(".node")?.getBoundingClientRect());
+  if(originPort){
+    const start = portCenter(originPort);
+    tempWire = {x1:start.x, y1:start.y, x2:clientX-ed.left, y2:clientY-ed.top};
+    redraw();
+  }
+  filter.focus({preventScroll:true});
   // close on the next outside interaction (deferred so this drag's own pointerup doesn't immediately close it)
-  setTimeout(()=> document.addEventListener("pointerdown", quickAddOutside), 0);
+  document.addEventListener("pointerdown", quickAddOutside);
+}
+function positionQuickAdd(pop, x, y, origin){
+  const ed = editor.getBoundingClientRect(), pad = 8;
+  const bounds = {left:pad, right:innerWidth-pad, top:ed.top+pad, bottom:ed.bottom-pad};
+  const size = pop.getBoundingClientRect();
+  if(!origin){
+    pop.style.left = Math.max(bounds.left, Math.min(x, bounds.right-size.width))+"px";
+    pop.style.top = Math.max(bounds.top, Math.min(y, bounds.bottom-size.height))+"px";
+    return;
+  }
+  // Try the far side of the drop first. Also consider space above and below
+  // the card on phones, where a full-width menu cannot sit beside the source.
+  const right = {...bounds,left:Math.max(bounds.left,origin.right+pad)};
+  const left = {...bounds,right:Math.min(bounds.right,origin.left-pad)};
+  const above = {...bounds,bottom:Math.min(bounds.bottom,origin.top-pad)};
+  const below = {...bounds,top:Math.max(bounds.top,origin.bottom+pad)};
+  const sides = x>=(origin.left+origin.right)/2 ? [right,left] : [left,right];
+  const vertical = y>=(origin.top+origin.bottom)/2 ? [below,above] : [above,below];
+  const spaces = [...sides,...vertical].filter(b=>b.right>b.left && b.bottom>b.top);
+  const area = b=>Math.min(size.width,b.right-b.left)*Math.min(size.height,b.bottom-b.top);
+  spaces.sort((a,b)=>area(b)-area(a));
+  const room = spaces[0] || bounds;
+  const w = Math.min(size.width,room.right-room.left), h = Math.min(size.height,room.bottom-room.top);
+  pop.style.minWidth = "0";
+  pop.style.width = w+"px";
+  pop.style.maxHeight = h+"px";
+  const px = x<(origin.left+origin.right)/2 ? x-w-pad : x+pad;
+  pop.style.left = Math.max(room.left,Math.min(px,room.right-w))+"px";
+  pop.style.top = Math.max(room.top,Math.min(y+pad,room.bottom-h))+"px";
 }
 function quickAddOutside(e){ if(!$("quickadd").contains(e.target)) closeQuickAdd(); }
 function closeQuickAdd(){
   const pop = $("quickadd"); if(!pop || !pop.classList.contains("open")) return;
-  pop.classList.remove("open"); pop.innerHTML = "";
+  pop.classList.remove("open"); pop.innerHTML = ""; pop.onkeydown = null;
+  pop.style.minWidth = pop.style.width = pop.style.maxHeight = "";
+  tempWire = null; redraw();
   document.removeEventListener("pointerdown", quickAddOutside);
 }
 // A chat node's image socket is gated on a vision-capable model. When the quick-add lands an
@@ -13797,13 +13950,15 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
   pushUndo(); undoMuted = true;
   try{
     // place the card so its relevant edge sits near the drop point (downstream to the right, source to the left)
-    const x = dir==="out" ? wx + 8 : wx - 232;
+    const x = originPort ? (dir==="out" ? wx + 8 : wx - 232) : wx;
+    const y = originPort ? wy - 24 : wy;
     const fields = typeKey==="render3d" && dir==="in" && type==="video" ? {mode:"video"} : undefined;
-    const n = addNode(typeKey, Math.round(x), Math.round(wy - 24), fields);
-    separateOnAdd(n, { x: Math.round(x), y: Math.round(wy - 24) });
+    const n = addNode(typeKey, Math.round(x), Math.round(y), fields);
+    separateOnAdd(n, { x: Math.round(x), y: Math.round(y) });
     rememberAdd(typeKey);
     select(n);
     const wire = ()=>{
+      if(!originPort) return false;
       const opp = dir==="out" ? "in" : "out", sel = `.port[data-dir="${opp}"][data-ptype="${type}"]`;
       let ports = [...n.el.querySelectorAll(sel)];
       // A disabled socket may need a compatible model before the wire can land.
@@ -13823,10 +13978,11 @@ function quickSpawn(typeKey, wx, wy, dir, type, originPort){
       return true;
     };
     if(typeof geoOn==="function" && geoOn()){
-      geoSettleNew(n, { dir, anchor:byId(originPort.dataset.node), drop:{ x: Math.round(x), y: Math.round(wy - 24) }, wire });
+      geoSettleNew(n, { dir, anchor:originPort && byId(originPort.dataset.node), drop:{ x: Math.round(x), y: Math.round(y) }, wire });
     }else if(!wire()){
       redraw();
     }
+    revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
 }
 
@@ -13932,8 +14088,8 @@ editor.addEventListener("dblclick", e=>{
     if(openNodePickerDbl(nodeEl)){ e.preventDefault(); e.stopPropagation(); }
     return;
   }
-  if(onBg(e.target)) fitView();
-});   // port dblclick → add+wire (·40); node dblclick → model picker; empty canvas → reframe
+  if(onBg(e.target)){ e.preventDefault(); openQuickAdd(e.clientX,e.clientY); }
+});   // port dblclick → add+wire (·40); node dblclick → model picker; empty canvas → add a node
 // Real pointer input on a node never produces that dblclick event: the drag
 // gesture preventDefaults pointerdown on nodes, which suppresses the
 // compatibility click/dblclick entirely (verified: two taps on a node header
@@ -14027,7 +14183,7 @@ editor.addEventListener("wheel", e=>{
   applyWorld(); redraw();
 }, {passive:false});
 
-// ---- Fit-to-view: frame the whole graph in the viewport (⊡ button / F / dbl-click) ----
+// ---- Fit-to-view: frame the whole graph in the viewport (⊡ button / F) ----
 function graphBBox(){
   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
   for(const n of graph.nodes){ if(!n.el) continue;
@@ -14046,7 +14202,7 @@ function fitFloor(){
 }
 // Center the graph with breathing room; clamp to 1x so we never zoom IN past native.
 // topPad reserves headroom at the top of the viewport (the first-run hint pill sits there);
-// the graph is then centered within the region below it. 0 (default = user-invoked Fit/F/dbl-click)
+// the graph is then centered within the region below it. 0 (default = user-invoked Fit/F)
 // keeps the classic full-viewport centering.
 const FIT_HINT_PAD = 78;   // clears the top:14px first-run hint pill (now 2–3 lines with the pay-per-use pitch) so a framed graph never lands under it
 // The headroom to reserve for the first-run orientation banner. When it's actually on screen, measure
@@ -14090,7 +14246,7 @@ function graphFitsViewport(slop=0){
 // fit would give (a small graph adrift on a big canvas). An empty canvas or an
 // already-framed graph disables it — [disabled] drops it from the row like undo/redo,
 // so when ⊡ does appear it reliably means "some of your workflow is out of view".
-// F / double-click still fit unconditionally.
+// F still fits unconditionally.
 function fitUseful(){
   const b=graphBBox(); if(!b) return false;
   if(!graphFitsViewport(16)) return true;
@@ -14176,6 +14332,10 @@ window.addEventListener("keydown", e=>{
   const typing = [document.activeElement,e.target].some(el=>el && (/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) || el.isContentEditable));
   if(e.defaultPrevented || e.isComposing || e.keyCode===229) return;
   if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing && !e.repeat){ e.preventDefault(); runAll(); return; }   // canvas shortcut only; composers own their Enter
+  if(e.key==="/" && !typing && !(e.ctrlKey||e.metaKey||e.altKey) && !$("appmodal").contains(e.target)){
+    const ed = editor.getBoundingClientRect();
+    e.preventDefault(); openQuickAdd(ed.left+ed.width/2, ed.top+ed.height/2); return;
+  }
   if((e.key==="f"||e.key==="F") && !(e.ctrlKey||e.metaKey||e.altKey) &&
      !/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); fitView(); return; }   // F = fit to view
   if(e.code==="KeyT" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
@@ -14189,8 +14349,7 @@ window.addEventListener("keydown", e=>{
   if((e.key==="Delete"||e.key==="Backspace") && selected){
     const ae=document.activeElement;   // ignore while any control/editable holds focus (▶/model-picker BUTTON, fields) — Backspace is browser-back muscle memory
     if(!/^(TEXTAREA|INPUT|SELECT|BUTTON)$/.test(ae.tagName) && !ae.isContentEditable){
-      if(runningNodes.has(selected.id)){ flash("can’t delete while running — Stop first"); return; }   // don't discard an in-flight (already-charged) run or orphan a downstream node
-      removeNode(selected.id);
+      deleteNodes(multiSel.size ? multiSel : [selected.id]);
     }
   }
 });
@@ -14490,6 +14649,31 @@ function tickRunLiveClocks(){
     if(el) el.textContent = fmtRunClock(Date.now()-n._runT0);
   });
 }
+// Candidate translations put a protected edge just outside the panel. Prefer
+// a clear translation that keeps the most node area on canvas, then the shortest.
+function clearNodePanel(panel){
+  const pill = panel.getBoundingClientRect(), view = editor.getBoundingClientRect();
+  const rects = graph.nodes.filter(n=>n===selected || n.el?.dataset.status==="run")
+    .map(n=>n.el?.getBoundingClientRect()).filter(r=>r && r.width && r.height);
+  const overlaps = (r,dx,dy) => r.left+dx<pill.right && r.right+dx>pill.left &&
+    r.top+dy<pill.bottom && r.bottom+dy>pill.top;
+  if(!pill.width || !pill.height || !rects.some(r=>overlaps(r,0,0))) return;
+  const xs = [0], ys = [0];
+  for(const r of rects){
+    xs.push(pill.left-r.right-8, pill.right-r.left+8);
+    ys.push(pill.top-r.bottom-8, pill.bottom-r.top+8);
+  }
+  let best;
+  for(const dx of xs) for(const dy of ys){
+    if(rects.some(r=>overlaps(r,dx,dy))) continue;
+    const area = rects.reduce((sum,r)=>sum+
+      Math.max(0,Math.min(r.right+dx,view.right)-Math.max(r.left+dx,view.left)) *
+      Math.max(0,Math.min(r.bottom+dy,view.bottom)-Math.max(r.top+dy,view.top)),0);
+    const distance = dx*dx+dy*dy;
+    if(!best || area>best.area || (area===best.area && distance<best.distance)) best = {dx,dy,area,distance};
+  }
+  if(best){ panX += best.dx; panY += best.dy; applyWorld(); redraw(); }
+}
 function paintRunLive(){
   const box = $("runlive"); if(!box) return;
   const busy = runningNodes.size > 0;
@@ -14550,6 +14734,7 @@ function paintRunLive(){
     body = '<div class="rl-empty">'+esc(t("waiting on next step…"))+'</div>';
   }
   box.innerHTML = head + body;
+  clearNodePanel(box);  // the first active row can arrive after the waiting panel opens
   if(!box._bound){
     box._bound = true;
     box.addEventListener("click", (e)=>{
@@ -14651,7 +14836,13 @@ function njsCatalogs(){
 // adds auth to API calls only, so media CDN downloads never see the key.
 function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
   const {video:PENDING_VIDEO, audio:PENDING_AUDIO} = jobs;
-  const request = (u,o)=>{ assertRunCredential(key); return contentFetchForEngine(u, o); };
+  let submitStatus;
+  const request = async (u,o)=>{
+    assertRunCredential(key);
+    const response = await contentFetchForEngine(u, o);
+    if(o?.method==="POST") submitStatus = response.status;
+    return response;
+  };
   const client = new E.NanoClient({ apiKey: key, baseUrl: NANOGPT, fetch:request });
   // The bundled resolver follows redirect:manual and reads Location. Browsers hide
   // that header. A readable Location becomes the file URL. An opaque redirect
@@ -14692,6 +14883,15 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     onTerminalFailure: ()=>{ if(key===getKey() && typeof refreshBalance==="function") refreshBalance(true); },
   });
   return {
+    async runNode(run){
+      try{ return await run(); }
+      catch(error){
+        // The SDK classifies platform challenges separately. Polls and downloads
+        // can reject access to an accepted job without invalidating the key.
+        if(submitStatus && error?.code==="auth" && error.status===submitStatus) flagAuth({status:submitStatus}, key);
+        throw error;
+      }
+    },
     // built-in genChat twin: inject the "respond in <UI language>" directive (the library is
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
     chat: (messages, model, opts)=> client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io),
@@ -14835,7 +15035,7 @@ function njsRunFor(type, rn, inp, n){
       };
     }
     assertRunCredential(key);
-    return E.RUNNERS[type](rn, inp2, ctx);
+    return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
   };
 }
 
@@ -15035,8 +15235,16 @@ async function runGroup(seedIds, ctx){
     const mode = (typeof demoMode === "function")
       ? demoMode()
       : (demoStarterSig && appHandoffSig() === demoStarterSig ? "exact" : null);
-    openDemoPop(mode);
-    if(!mode) return;
+    if(!mode){ openDemoPop(mode); return; }   // the wall is the whole message — nothing runs behind it, so the pitch can't wait for a result that will never land
+    // A sample WILL run: don't lead with the pitch. The pop used to fire at
+    // +0.10 s, before the first result, so the relay's first second was spent
+    // reading a sign-in pitch instead of watching the sketch get read
+    // (initial-moment Cycles 1–7). The per-result badges keep every canned
+    // result honest from the moment it lands; the pop now follows the wow —
+    // markDemoResult flushes it when the painting lands, and runGroup
+    // flushes any remainder when the group settles. typeof guard: check
+    // harnesses extract runGroup alone, without the pop-timing helpers.
+    if(typeof deferDemoPop === "function") deferDemoPop(mode); else openDemoPop(mode);
     }
   }
   const runCtx = ctx===CTX ? Object.assign(Object.create(ctx), {
@@ -15302,6 +15510,7 @@ async function runGroup(seedIds, ctx){
       })();
     }
     await Promise.all(order.map(id=> done[id]));
+    if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
     seedSet.forEach(id=>{ seedRuns.delete(id); if(seedCtl.get(id)===ctl) seedCtl.delete(id); if(typeof dropWorkHolder==="function") dropWorkHolder(id, false); });
     unlockRunIds(lock);
@@ -15334,14 +15543,39 @@ function warnGifUnknownCost(){
 }
 // Run every idle group at once (busy ones keep going untouched).
 // No key needed: runGroup falls back to the sample run (DEMO_CTX) when signed out.
+function missingRequiredPrompt(n){
+  const feeds = port=>graph.links.some(l=>l.to.node===n.id && l.to.port===port);
+  if(n.type==="text") return !optNode(n) && !String(n.fields.text || "").trim() ? "text" : "";
+  if(String(n.fields.prompt || "").trim() || feeds("prompt")) return "";
+  if(n.type==="model3d"){
+    const mods = model3dInputMods(effectiveModelFields(n).model);
+    return mods.text && !(mods.image && feeds("image")) ? "prompt" : "";
+  }
+  if(n.type==="edit"){
+    const model = effectiveModelFields(n).model || "";
+    return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";
+  }
+  if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
+  return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
+}
 function runAll(){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
   if(!graph.nodes.length){ flash("nothing to run — add a node"); return; }
   const unsupported = graph.nodes.find(n=>n._unsupportedNode);
   if(unsupported){ toast(unsupportedNodeMessage(unsupported), "err"); return; }
+  if(graph.nodes.every(n=>n.type==="comment")){ flash(t("nothing to run — notes don't run; add a node")); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
+  for(const n of graph.nodes){
+    const field = missingRequiredPrompt(n);
+    if(!field) continue;
+    const input = n.el?.querySelector('[data-f="'+field+'"]');
+    input?.setAttribute("aria-invalid","true");
+    input?.focus({preventScroll:true});
+    flash(t("add a prompt to {name}").replace("{name}",()=>liveNodeLabel(n).name));
+    return;
+  }
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();
@@ -16081,6 +16315,38 @@ function markDemoResult(n){
   // of the sketch starter (vision + LLM + image + video + speech) to be labeled.
   if(!NODE_TYPES[n.type] || !NODE_TYPES[n.type].modelKind) return;
   r.insertAdjacentHTML("beforeend", `<div class="demobadge">✨ ${esc(t("sample result — sign in to run it for real"))}</div>`);
+  // The painting is the arc's first wow — the deferred sample pop follows it
+  // (see runGroup's deferral; wall pops never defer). typeof guard for
+  // harnesses that extract this fn alone.
+  if(NODE_TYPES[n.type] && NODE_TYPES[n.type].modelKind === "image" && typeof flushDemoPop === "function") flushDemoPop();
+  // The sample film is the arc's payoff — play it the moment it lands instead of
+  // leaving it parked at 0:00 behind a play button most strangers never press
+  // (initial-moment Cycles 1–6: narration + film both sat silent after every
+  // measured run, and the 60 s after the payoff showed nothing moving at all).
+  // Muted, because muted is the only autoplay every browser grants and the clip
+  // loops at 5 s; the native controls stay for unmuting / replaying. Demo-only
+  // by construction: markDemoResult runs solely on canned results (ctx.demo),
+  // so a real run's clips keep the visitor's own play press. The narration is
+  // deliberately NOT autoplayed — 42 s of speech is a press-play choice.
+  const film = r.querySelector("video");
+  if(film){
+    film.muted = true;
+    const p = film.play();
+    if(p && p.catch) p.catch(()=>{});   // a browser that still refuses leaves the poster + play button, exactly as before
+  }
+}
+// The sample pop, deferred (initial-moment Cycle 9): runGroup stashes the
+// mode here instead of opening the pop at Run; flushDemoPop opens it when
+// the painting lands (markDemoResult) or when the run group settles,
+// whichever comes first. A visitor who signs in mid-deferral never gets a
+// stale "sign in" pitch.
+let pendingDemoPopMode;
+function deferDemoPop(mode){ pendingDemoPopMode = mode; }
+function flushDemoPop(){
+  if(pendingDemoPopMode === undefined) return;
+  const mode = pendingDemoPopMode; pendingDemoPopMode = undefined;
+  try{ if(getKey()) return; }catch(_){}
+  openDemoPop(mode);
 }
 // mode: 'exact' (pristine starter) | 'shape' (same topology, field tweaks) | 'video' (starter + an
 // appended Image→Video node) | null (not sampleable).
@@ -16107,6 +16373,7 @@ function openDemoPop(mode){
     }
   }
   p.hidden = false;
+  clearNodePanel(p);
 }
 // turn a blob:/data:/http url into a base64 data URL (for video/audio source payloads)
 // Output ports for the frame extractor: one image port per requested frame (clamped).
@@ -17811,7 +18078,7 @@ function geoOverlap(a, b, gap){
   const g = gap || 0;
   return a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
 }
-function geoFreeSlot(anchor, size, obstacles, gap, side){
+function geoFreeSlot(anchor, size, obstacles, gap, side, downOnly=false){
   const g = gap == null ? 36 : gap;
   const dir = side < 0 ? -1 : 1;
   const w = size.w, h = size.h;
@@ -17822,7 +18089,7 @@ function geoFreeSlot(anchor, size, obstacles, gap, side){
   for(let col = 0; col < 14; col++){
     const x = Math.round(baseX + dir * col * stepX);
     for(let row = 0; row < 10; row++){
-      const yOff = row === 0 ? 0 : (row % 2 ? (row + 1) / 2 : -(row / 2));
+      const yOff = downOnly ? row : (row % 2 ? (row + 1) / 2 : -(row / 2));
       const y = Math.round(baseY + yOff * stepY);
       const box = { x:x, y:y, w:w, h:h };
       let blocked = false;
@@ -18055,7 +18322,7 @@ function geoSettleNew(n, spec){
   }
   if(!nudged && anchor && anchor.el){
     const a = measured.find(b => b.id === anchor.id) || { x:anchor.x, y:anchor.y, w:anchor.el.offsetWidth, h:anchor.el.offsetHeight };
-    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1);
+    slot = geoFreeSlot(a, mine, obstacles, 36, dir === "in" ? -1 : 1, true);
   } else if(!nudged) {
     const cur = { x:n.x, y:n.y, w:mine.w, h:mine.h };
     let blocked = false;
@@ -18226,6 +18493,7 @@ function geoMarquee(e){
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
 }
+$("seldelete").onclick = ()=>{ $("selmenu").classList.remove("open"); deleteNodes(multiSel); };
 $("seltidy").onclick = ()=> { $("selmenu").classList.remove("open"); geoTidySelection(); try{ refreshMultiTidySuggest(); }catch(_){} };
 document.addEventListener("contextmenu", (e)=>{
   if(!geoOn()) return;
@@ -18418,17 +18686,18 @@ function renderAddList(q){
       const lifted = recentTypeMap(map);
       if(lifted) map = lifted;
     }
-    const skip = map ? new Set(map.order) : null;
+    const skip = new Set(map?.order || []);
     if(map) html += `<div class="grp">Suggested</div>` + map.order.map(k=>nodeRow(k, NODE_TYPES[k], map.byType[k])).join("");
-    const recent = addRecent.filter(k=>NODE_TYPES[k] && !(skip && skip.has(k)));
-    if(recent.length) html += `<div class="grp">Recent</div>` + recent.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
-    else {
-      const starters = ADD_STARTERS.filter(k=>NODE_TYPES[k] && !(skip && skip.has(k)));
-      if(starters.length) html += `<div class="grp">Start here</div>` + starters.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
+    const available = keys => [...new Set(keys)].filter(k=>NODE_TYPES[k] && !skip.has(k));
+    const recent = available(addRecent);
+    const featured = recent.length ? recent : available(ADD_STARTERS);
+    if(featured.length){
+      html += `<div class="grp">${recent.length ? "Recent" : "Start here"}</div>` + featured.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
+      featured.forEach(k=>skip.add(k));
     }
     const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
     for(const [k,t] of Object.entries(NODE_TYPES)){
-      if(skip && skip.has(k)) continue;
+      if(skip.has(k)) continue;
       const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]);
     }
     for(const [g,items] of groups){
@@ -18595,6 +18864,33 @@ function separateOnAdd(added, dropPt){
   };
   requestAnimationFrame(step);
 }
+// Use the settled world position. During an entrance animation the DOM rect
+// can still describe the old position even though the next paint is elsewhere.
+function revealAddedNode(n, ...siblings){
+  const ed = editor.getBoundingClientRect();
+  const margin = 12, left = ed.left + margin, top = ed.top + margin;
+  const right = ed.right - margin;
+  let bottom = ed.bottom - margin;
+  for(const id of ["describebar","cornerpills","controlbar"]){
+    const el = $(id);
+    if(el && !el.hidden && el.offsetHeight) bottom = Math.min(bottom, el.getBoundingClientRect().top - margin);
+  }
+  let x0 = n.x, y0 = n.y, x1 = n.x+n.el.offsetWidth, y1 = n.y+n.el.offsetHeight;
+  for(const other of siblings){
+    x0 = Math.min(x0,other.x); y0 = Math.min(y0,other.y);
+    x1 = Math.max(x1,other.x+other.el.offsetWidth); y1 = Math.max(y1,other.y+other.el.offsetHeight);
+  }
+  const w = x1-x0, h = y1-y0;
+  if(!w || !h || right<=left || bottom<=top) return;
+  // An oversized card cannot be revealed by panning alone.
+  scale = Math.min(scale, (right-left)/w, (bottom-top)/h);
+  const x = ed.left + panX + x0*scale, y = ed.top + panY + y0*scale;
+  panX += Math.max(left, Math.min(x, right-w*scale)) - x;
+  panY += Math.max(top, Math.min(y, bottom-h*scale)) - y;
+  applyWorld();
+  redraw();
+  save();
+}
 function spawnFirstSeat(){
   // Product · 20 — viewport-center seat when the canvas is empty.
   if((graph.nodes||[]).some(n => n && n.type !== "comment")) return null;
@@ -18609,11 +18905,11 @@ function spawnCenter(type){
   const wasMuted = undoMuted;
   pushUndo(); undoMuted = true;
   try{
-    const placeAnchor = (typeof geoOn==="function" && geoOn()) ? selected : null;
+    const placeAnchor = selected;
     const step = Math.ceil(56/scale);   // screen-constant cascade that clears the ~46px header at any zoom (else the covered card's ✕/▶ stay untappable — worst at phone zoom)
     const seat = spawnFirstSeat();
-    const cx = seat ? seat.x : (editor.clientWidth/2 - panX)/scale - 105 + (spawnN%5)*step;
-    const cy = seat ? seat.y : (editor.clientHeight/2 - panY)/scale - 60  + (spawnN%5)*step;
+    const cx = placeAnchor ? placeAnchor.x + (placeAnchor.el?.offsetWidth || 210) + 36 : seat ? seat.x : (editor.clientWidth/2 - panX)/scale - 105 + (spawnN%5)*step;
+    const cy = placeAnchor ? placeAnchor.y : seat ? seat.y : (editor.clientHeight/2 - panY)/scale - 60  + (spawnN%5)*step;
     spawnN++;
     dismissHint();
     const n = addNode(type, Math.round(cx), Math.round(cy));
@@ -18622,11 +18918,13 @@ function spawnCenter(type){
     select(n);
     if(typeof geoOn==="function" && geoOn()) geoSettleNew(n, { dir:"out", anchor:placeAnchor });
     else redraw();
+    revealAddedNode(n);
   }finally{ undoMuted = wasMuted; }
 }
 $("addbtn").onclick = (e)=>{
   e.stopPropagation();
   const pop = $("addpop"), opening = !pop.classList.contains("open");
+  pop.classList.remove("card-anchor");
   pop.classList.toggle("open");
   if(opening){ buildAddMenu(); if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus(); }
 };
@@ -18951,6 +19249,7 @@ function _restore(from, to){
   if(typeof handleWorkspaceCloseHistory==="function" && handleWorkspaceCloseHistory(from)) return;
   if(!from.length) return;
   if(runningNodes.size){ flash("can’t change the workflow while running — Stop first"); return; }   // an undo/redo mid-run replaces the graph out from under in-flight (already-charged) nodes — their results would write into detached objects and vanish (mirrors the per-node delete guard)
+  if(typeof hideWorkspaceCloseNotice==="function") hideWorkspaceCloseNotice();
   const entry = from.pop();
   // A boundary crossed in either direction stays a boundary: park the outgoing side's results
   // on the counterpart entry (so redo/undo brings them back too) and rehydrate the entry's own
@@ -19137,7 +19436,7 @@ $("load").onclick = ()=> $("loadfile").click();
 $("fit").onclick = ()=> fitView();   // wrap so the click event isn't passed as topPad
 $("undo").onclick = undo;
 $("redo").onclick = redo;
-$("delnode").onclick = ()=>{ if(!selected) return; if(runningNodes.has(selected.id)){ flash("can’t delete while running — Stop first"); return; } removeNode(selected.id); };
+$("delnode").onclick = ()=>{ if(selected) deleteNodes(multiSel.size ? multiSel : [selected.id]); };
 syncUndoBtn();   // start hidden — no edits yet
 $("loadfile").onchange = (e)=>{ loadFile(e.target.files[0]); e.target.value=""; };
 
@@ -19535,7 +19834,7 @@ function editorAppState(apps){
       && unsavedAppRequest.binding===pendingAppId) return { kind:"unsaved", title };
   if(!pendingAppId) return { kind:"create", title };
   if(!app || !graphPayloadOk(app.graph)) return { kind:"missing", title };
-  // Node layout is part of the saved workflow. The canvas view is not.
+  // Compare the inputs and settings the app will use.
   const kind = appSyncSig(app.graph)===appSyncSig() ? "open" : "update";
   return { kind, title };
 }
@@ -19574,10 +19873,9 @@ function refreshAppButton(){
     hint = title;
   }else{
     shareLabel = t("Create app");
-    workspaceLabel = apps.length ? t("My apps") : shareLabel;
+    workspaceLabel = shareLabel;
     title = t("Turn this workflow into a shareable app");
     if(!graph.nodes.length) hint = t("Add a node before creating an app.");
-    else if(apps.length) hint = t("Create an app for this workflow or open a saved app.");
   }
   const workspaceVerb = $("wsapplabel"), workspaceName = $("wsappname");
   const showName = !!appTitle && (kind==="open" || kind==="update");
@@ -19586,8 +19884,8 @@ function refreshAppButton(){
   if(workspaceVerb.textContent!==workspaceLabel) workspaceVerb.textContent = workspaceLabel;
   workspaceName.hidden = !showName;
   if(showName && workspaceName.textContent!==appTitle) workspaceName.textContent = appTitle;
-  workspaceAction.disabled = kind==="loading" || (kind==="create" && !apps.length && !graph.nodes.length);
-  workspaceAction.title = kind==="create" && apps.length ? t("My apps") : hint || title;
+  workspaceAction.disabled = kind==="loading" || (kind==="create" && !graph.nodes.length);
+  workspaceAction.title = hint || title;
   const shareAction = $("makeapp");
   shareAction.disabled = kind==="loading" || (!graph.nodes.length && (kind==="create" || kind==="missing" || kind==="update"));
   shareAction.title = title;
@@ -19598,6 +19896,7 @@ function refreshAppButton(){
   const canCopy = graph.nodes.length>0 && (kind==="open" || kind==="update");
   $("newapp").hidden = !canCopy;
   $("appcopycontext").hidden = !canCopy;
+  $("moreapps").hidden = !apps.length;
   const library = $("openapps");
   if(library) library.hidden = !apps.length;
   if(actionSizeChanged) scrollActiveTabIntoView();
@@ -19653,8 +19952,8 @@ function placeWorkspaceCloseNotice(){
   }catch(_){}
 }
 function resumeWorkspaceCloseNotice(){
-  if(!visibleWorkspaceCloseUndo()) return;
   const el=$("wscloseundo");
+  if(!el || el.hidden) return;
   if(el.contains(document.activeElement) || el.matches(":hover")) return;
   pauseWorkspaceCloseNotice();wsCloseStarted=Date.now();
   wsCloseNoticeTimer=setTimeout(()=>invalidateWorkspaceCloseHistory(),wsCloseRemaining);
@@ -19662,15 +19961,20 @@ function resumeWorkspaceCloseNotice(){
 function showWorkspaceCloseNotice(){
   const entry=wsClosedUndo[wsClosedUndo.length-1];
   if(!entry){hideWorkspaceCloseNotice();return;}
-  wsCloseNoticeToken=entry.token;clearTimeout(wsCloseNoticeTimer);wsCloseNoticeTimer=null;wsCloseRemaining=8000;
+  const title=wsT("Closed “{name}”").replace("{name}",()=>entry.tab.name);
+  const action=wsT("Undo closing “{name}”").replace("{name}",()=>entry.tab.name);
+  showUndoNotice(title, action, ()=>{if(wsClosedUndo[wsClosedUndo.length-1]===entry) restoreClosedWorkspace();}, entry.token);
+}
+function showUndoNotice(title, action, onUndo, token=null){
+  wsCloseNoticeToken=token;clearTimeout(wsCloseNoticeTimer);wsCloseNoticeTimer=null;wsCloseRemaining=8000;
   try{
     const el=$("wscloseundo"),button=$("wscloseundo-action");if(!el || !button)return;
-    $("wscloseundo-text").textContent=wsT("Closed “{name}”").replace("{name}",()=>entry.tab.name);
+    $("wscloseundo-text").textContent=title;
     const mac=/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
     $("wscloseundo-key").textContent=mac?"⌘ + Z":"Ctrl + Z";
     button.setAttribute("aria-keyshortcuts",mac?"Meta+Z":"Control+Z");
-    button.setAttribute("aria-label",wsT("Undo closing “{name}”").replace("{name}",()=>entry.tab.name));
-    button.onclick=()=>{if(wsClosedUndo[wsClosedUndo.length-1]===entry) restoreClosedWorkspace();};
+    button.setAttribute("aria-label",action);
+    button.onclick=onUndo;
     el.hidden=false;placeWorkspaceCloseNotice();resumeWorkspaceCloseNotice();
   }catch(_){}
   try{syncUndoBtn();}catch(_){}
@@ -22146,17 +22450,19 @@ function appHandoffSig(g, appOverride){
     links: (g.links||[]).map(l=>({ f:l.from, t:l.to }))
   });
 }
-// "Does the app's SAVED copy match the canvas?" — appHandoffSig's content PLUS node layout
-// (x/y and card width). The stored workflow keeps positions and "Customize workflow" hands
-// them back, so a rearranged canvas IS an update the app hasn't received: both the ✨ label
-// and the re-handoff fast path must see it, or a drag is silently lost on the next round-trip
-// (the "always says Open" bug). Still EXCLUDES the view (pan/zoom is the camera, not the
-// workflow — it must never flip the button while you just look around) and n.sizes (textarea
-// heights are stamped by a ResizeObserver on ANY reflow, not only user drags — signing them
-// would make the label flap without an edit).
+// A wired prompt is supplied by its source. The editor keeps the typed draft
+// for disconnecting the wire, but changing it does not change the built app.
 function appSyncSig(g){
-  g = g || graph;   // no arg → the live canvas; pass a stored app's graph to sign that instead
-  return appHandoffSig(g) + JSON.stringify((g.nodes||[]).map(n=>[n.x, n.y, n.w??null]));
+  g = g || graph;
+  const wired = new Set((g.links||[]).filter(l=>l.to.port==="prompt").map(l=>l.to.node));
+  if(!wired.size) return appHandoffSig(g);
+  const nodes = g.nodes.map(n=>{
+    if(g===graph && n._unsupportedNode) return n._unsupportedNode;
+    if(!wired.has(n.id) || !n.fields) return n;
+    const {prompt, ...fields} = n.fields;
+    return {...n, fields};
+  });
+  return appHandoffSig({...g, nodes});
 }
 function closeAppModal(){
   $("appmodal").hidden = true;
@@ -22173,10 +22479,33 @@ function showAppModal(message){
 }
 function sendAppRequest(){
   if(!appRequest || !appFrameLoaded) return;
-  const {serial, kind, appId, graph, canCreate} = appRequest;
-  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate}, "*");
+  const {serial, kind, appId, graph, canCreate, name} = appRequest;
+  $("appmodalframe").contentWindow.postMessage({type:"__appaction__", serial, kind, appId, graph, canCreate, name}, "*");
 }
-function startAppRequest(kind){
+function askAppName(kind){
+  const dialog = $("appnamedialog"), input = $("appname");
+  if(dialog.open) return;
+  const ws = readWorkspaces(), tab = ws?.tabs.find(tab=>tab.id===ws.active);
+  const binding = pendingAppId;
+  const starterNames = ["Untitled","Blank canvas","Text to image","Ask a model","Sketch → story"];
+  const tabName = (tab?.name || "").trim();
+  const generic = starterNames.some(label=>[label, t(label)].some(value=>tabName.replace(/ \d+$/, "")===value));
+  input.value = (kind==="copy" && pendingAppTitle) || (tabName && !generic ? tabName : deriveTitle(graph));
+  $("appnamecreate").disabled = !input.value.trim();
+  $("appnameform").onsubmit = e=>{
+    e.preventDefault();
+    const name = input.value.trim();
+    if(!name) return;
+    dialog.close();
+    if(readWorkspaces()?.active===ws?.active && pendingAppId===binding) startAppRequest(kind, name);
+  };
+  dialog.showModal();
+  input.select();
+}
+$("appname").oninput = ()=>{ $("appnamecreate").disabled = !$("appname").value.trim(); };
+$("appnamecancel").onclick = ()=>$("appnamedialog").close();
+$("appnamedialog").addEventListener("keydown", e=>e.stopPropagation());
+function startAppRequest(kind, name){
   if(appRequest){
     const active = readWorkspaces()?.active ?? null;
     if(appRequest.workspace===active) showAppModal(appRequest.message);
@@ -22185,6 +22514,13 @@ function startAppRequest(kind){
   }
   if(kind==="unsaved"){ showAppModal(""); return; }
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
+  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
+  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
+    showCreateAppBlock();
+    return;
+  }
+  if((kind==="create" || kind==="copy") && name===undefined){ askAppName(kind); return; }
   if(unsavedAppRequest){
     if(!confirm(t("Leave the unsaved app preview? You can retry saving or export it first."))){
       showAppModal("");
@@ -22193,18 +22529,12 @@ function startAppRequest(kind){
     unsavedAppRequest = null;
     $("appmodalframe").contentWindow.postMessage({type:"__discardappsave__"}, "*");
   }
-  const usesCanvas = kind==="create" || kind==="copy" || kind==="update";
-  if(usesCanvas && !graph.nodes.length){ flash(t("Add a node before creating an app.")); return; }
-  if(usesCanvas && graph.nodes.some(n=> n.type==="model3d")){
-    showCreateAppBlock();
-    return;
-  }
   if(typeof invalidateWorkspaceCloseHistory==="function") invalidateWorkspaceCloseHistory();
   $("appblock").hidden = true;
   appReturnFocus = document.activeElement;
   const message = t(kind==="update" ? "Updating app…" : usesCanvas ? "Creating app…" : "Opening app…");
   appRequest = {
-    serial:++appRequestSerial, kind, message, workspace:readWorkspaces()?.active ?? null,
+    serial:++appRequestSerial, kind, name, message, workspace:readWorkspaces()?.active ?? null,
     binding:pendingAppId, appId:kind==="open" || kind==="update" ? pendingAppId : null,
     graph:usesCanvas ? serializeGraph() : null,
     canCreate:kind==="library" && !pendingAppId && !!graph.nodes.length,
@@ -22245,6 +22575,7 @@ function finishAppRequest(result){
   }
   $("appmodalstatus").hidden = true;
   $("appmodalframe").hidden = false;
+  $("appmodalframe").contentWindow.postMessage({type:"__workspaceapp__", appId:pendingAppId}, "*");
   updateTitle();
   if(result.error==="missing"){
     closeAppModal();
@@ -22255,7 +22586,7 @@ function openCreateApp(){
   const apps = savedEditorApps();
   const {kind} = editorAppState(apps);
   if(kind==="missing"){ $("share").click(); return; }
-  startAppRequest(kind==="create" && apps.length ? "library" : kind);
+  startAppRequest(kind);
 }
 $("wsmakeapp").onclick = openCreateApp;
 $("makeapp").onclick = ()=>{
@@ -22264,6 +22595,7 @@ $("makeapp").onclick = ()=>{
   startAppRequest(kind==="missing" ? "copy" : kind);
 };
 $("newapp").onclick = ()=>{ closeShareMenu(); startAppRequest("copy"); };
+$("moreapps").onclick = ()=>startAppRequest("library");
 $("openapps").onclick = ()=>{ closeShareMenu(); startAppRequest("library"); };
 addEventListener("storage", e=>{ if(e.key==="noodle_apps" || e.key===null) updateTitle(); });
 function showCreateAppBlock(){
@@ -23649,7 +23981,19 @@ $("demostarter").onclick = ()=>{ $("demopop").hidden = true; chooseWorkspace("st
 $("demopaste").onclick = ()=>{ $("demopop").hidden = true; $("pastebtn").onclick(); };   // reuse the paste flow (opens #keyrow + clipboard fill)
 $("demox").onclick = ()=> $("demopop").hidden = true;
 // empty-canvas state — each button reuses the toolbar/chooser path it stands in for
-$("ecadd").onclick = (e)=>{ e.stopPropagation(); $("addbtn").click(); };
+function openCardAddMenu(e){
+  e.stopPropagation();
+  const pop = $("addpop"), card = $("ecadd").closest(".ec-card").getBoundingClientRect();
+  pop.classList.add("card-anchor","open");
+  buildAddMenu();
+  const top = card.bottom+6;
+  const left = Math.min(innerWidth-pop.offsetWidth-8, Math.max(8, card.left+(card.width-pop.offsetWidth)/2));
+  pop.style.setProperty("--card-top", top+"px");
+  pop.style.setProperty("--card-left", left+"px");
+  pop.style.setProperty("--card-room", Math.max(0,editor.getBoundingClientRect().bottom-top-6)+"px");
+  if(!matchMedia("(pointer:coarse)").matches) $("addsearch").focus();
+}
+$("ecadd").onclick = openCardAddMenu;
 $("ecexamples").onclick = ()=> $("examples").click();
 $("ecstarter").onclick = ()=> chooseWorkspace("starter");
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("demopop").hidden) $("demopop").hidden = true; });
@@ -23683,9 +24027,16 @@ $("keysave").onclick = async ()=>{
   const k=cleanKey($("keyinput").value); if(!k) return;
   if(!keySendable(k)){ $("keyinput").focus();
     toast("that key has a character that can't be sent — re-copy it from nano-gpt.com → Settings → API and paste again", "err"); return; }
+  const priorKey = getKey();
   const btn=$("keysave"), label=btn.textContent; btn.disabled=true; btn.textContent=t("checking…");
   const probe = await probeKey(k);
   btn.disabled=false; btn.textContent=label;
+  // A peer tab may have finished sign-in while this key was being checked.
+  if(getKey()!==priorKey){
+    $("keyrow").classList.remove("open"); $("keyinput").value = "";
+    renderAuth(); refreshBalance(); refreshRunEstimate();
+    return;
+  }
   if(probe==="bad"){ $("keyrow").classList.add("open"); $("keyinput").focus(); flash("that key was rejected — paste a valid nano-gpt.com key");
     toast("that key was rejected — paste a valid nano-gpt.com key", "err"); return; }   // #status relocates into ⋯ on narrow screens; the toast is the one channel that's always visible
   setKey(k); $("keyrow").classList.remove("open");      // validated → store + close (renderAuth shows the real "ready ✓")
@@ -23798,7 +24149,18 @@ $("signout").onclick = ()=> setKey(null);
   // Reconcile once the fresh catalog lands: resize cards, backfill default models, refresh prices/panels
   // and redraw wires to the new port positions. For a returning visitor this is a no-op-ish nudge; for a
   // brand-new visitor (empty cache) it's what turns the first paint's placeholder cards into final ones.
-  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); redraw(); refreshPortFills(); } });
+  // The fresh starter is framed at first paint, before the catalog lands — cards then grow to
+  // final size (models, prices, the demo ghost) and at short viewports the frame that fit
+  // quietly overflows the fold (measured: 61px past the bottom at 1512×851). Once things
+  // settle, re-frame the starter — only if the visitor hasn't taken the view over (any
+  // pan/zoom/drag starts with pointerdown/wheel on the editor) and it actually fell out of
+  // frame. (initial-moment, 2026-11-26)
+  let starterViewTouched = false;
+  editor.addEventListener("pointerdown", ()=>{ starterViewTouched = true; }, true);
+  editor.addEventListener("wheel", ()=>{ starterViewTouched = true; }, {capture:true, passive:true});
+  const refitFreshStarter = ()=>{ if(freshStart && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
+  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); redraw(); refreshPortFills(); } refitFreshStarter(); });
+  setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
   maybeShowConnectHint();   // returning user who never wired by hand → the connect coach (skipped while the first-run line is up, which was shown before the fit above)
   // Brand-new visitors land straight on a simple working flow (the default graph).
   renderAuth();   // paint the signed-out chrome first: a handleRedirect() failure below must not be overwritten by this
@@ -25165,6 +25527,8 @@ RULES for the diff:
   // empty canvas and under the undo-close notice. Undo/redo inside one workflow doesn't call this.
   window.resetDescribeVersions = ()=>{
     try{ const dp = document.getElementById("demopop"); if(dp) dp.hidden = true; }catch(_){}
+    const dialog = document.getElementById("appnamedialog");
+    if(dialog?.open) dialog.close();
     restoreDescribeState(null);
   };
   function selectVersion(i){
@@ -25697,6 +26061,7 @@ function tryDblclickDanglingAddWire(portEl){
     try{ if(typeof rememberAdd==="function") rememberAdd(pick.addType); }catch(_){}
     try{ if(typeof dismissConnectHint==="function") dismissConnectHint(); }catch(_){}
     try{ select(n); }catch(_){}
+    revealAddedNode(n);
     try{ pulseDblclickAddWirePorts(fromNode, fromPort, toNode, toPort); }catch(_){}
     try{ redraw(); }catch(_){}
   }

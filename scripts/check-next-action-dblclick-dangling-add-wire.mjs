@@ -415,7 +415,7 @@ function toy(name, ok, detail) {
         if(options.partialAddThrows) throw new Error("render failed after insertion");
       },
       ensureModelForInput(n) { if(options.upgrade) n.el = element([port(n.id, "prompt", opp)]); },
-      separateOnAdd() {}, rememberAdd() { remembered++; },
+      revealAddedNode() {}, separateOnAdd() {}, rememberAdd() { remembered++; },
       select() {}, dismissConnectHint() {}, pulseDblclickAddWirePorts() { pulses++; },
       window: { addEventListener(name,fn) { windowListeners.set(name,fn); }, __nextAction: {
         hasPortPriors() { return true; },

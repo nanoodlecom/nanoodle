@@ -73,7 +73,8 @@ function inert() {
 
 function makeEl(id) {
   const store = {
-    id, style: {}, dataset: {},
+    id, style: {}, dataset: {}, open:false,
+    showModal(){ this.open=true; }, close(){ this.open=false; },
     classList: {
       _s: new Set(),
       add(...c) { c.forEach((x) => this._s.add(x)); },
@@ -231,6 +232,7 @@ function loadPage(code, kind, { href, store, session, parentIsSelf = true }) {
   ctx.frames = ctx;
   ctx.URL.createObjectURL = () => "blob:mock"; ctx.URL.revokeObjectURL = () => {};
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(ROOT, "app-title.js"), "utf8"), ctx);
   new vm.Script(code, { filename: kind + ".html#main" }).runInContext(ctx);
   return ctx;
 }
@@ -293,11 +295,15 @@ function frameMessage(ctx, data){
   const source = el(ctx, "appmodalframe").contentWindow;
   for(const listener of ctx._listeners.message || []) listener({source, data});
 }
+function submitAppName(ctx){
+  if(el(ctx,"appnamedialog").open) el(ctx,"appnameform").onsubmit({preventDefault(){}});
+}
 async function emittedHandoff(ctx, buttonFn) {
   const frame = el(ctx, "appmodalframe");
   const posted = [];
   frame.contentWindow.postMessage = msg=>posted.push(msg);
   await (buttonFn ? buttonFn() : el(ctx, "makeapp").onclick());
+  submitAppName(ctx);
   await drainAsync();
   if(String(frame.src)==="play.html?editor=1") frameMessage(ctx, {type:"__appready__"});
   const action = posted.find(msg=>msg.type==="__appaction__");
@@ -357,6 +363,28 @@ async function run() {
       share === "Create app" && txt(ctx,"wsapplabel")==="Creating app…" && el(ctx, "openapps").hidden === true && el(ctx, "newapp").hidden === true &&
       (out.kind === "g" || out.kind === "j") && !store.noodle_editor_app,
       `btn=${share} pending=${txt(ctx,"wsapplabel")} newHidden=${el(ctx, "newapp").hidden} kind=${out.kind} editorApp=${store.noodle_editor_app}`);
+  }
+
+  {
+    const store = {}, ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_A), store, {});
+    const first = await emittedHandoff(ctx);
+    acknowledgeSave(ctx, first.spec, store, "app_A", "Saved A", ctx.serializeGraph());
+    ctx.openWorkspaceWithGraph(APP_B, "Workspace B");
+    const label = txt(ctx, "wsapplabel");
+    const out = await emittedHandoff(ctx, () => el(ctx, "wsmakeapp").onclick());
+    record("Workspace B creates its own app with A already saved",
+      label==="Create app" && out.spec?.kind==="create" && !out.spec.appId && graphMarker(out.graph)==="BBB",
+      JSON.stringify({label, action:out.spec}));
+  }
+
+  for(const [tabName, prompt, expected] of [
+    ["Portrait maker","Any prompt","Portrait maker"],
+    ["Untitled","A fox-masked courier on rain-slick streets","A fox-masked courier on rain-slick streets"],
+  ]){
+    const ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_A), {}, {});
+    ctx.openWorkspaceWithGraph(mkGraph(prompt), tabName);
+    const out = await emittedHandoff(ctx, ()=>el(ctx,"wsmakeapp").onclick());
+    record(tabName+" suggests "+expected, out.spec?.name===expected && out.spec.kind==="create", JSON.stringify(out));
   }
 
   /* E4: a copy uses a new app ID while the current binding waits for a successful save. */
@@ -522,11 +550,7 @@ async function run() {
     record("R0 appHandoffSig ignores a whitespace-only name", sig(wsName) === b0, "blank name trims to '' — not an edit");
     record("R0 appHandoffSig flips on the bound app id", sig(base(), "app_X") !== b0, "pendingAppId must be folded in");
 
-    /* R0b (unit): appSyncSig() gates the ✨ Open↔Update label + the re-handoff fast path.
-       It MUST flip on node x/y/w — a rearranged canvas is an update the app hasn't received,
-       and the fast path swallowing it loses the layout on the next Customize-workflow round
-       trip (the "always says Open" bug) — and MUST ignore pan/zoom (camera) and n.sizes
-       (stamped by a ResizeObserver on any reflow, so signing them flaps the label). */
+    // Layout and camera changes leave the saved app current.
     new vm.Script(extractFn(INDEX_SRC, "appSyncSig"), { filename: "appSyncSig" }).runInContext(sctx);
     const ssig = (graph, app = "") => { sctx.graph = graph; sctx.pendingAppId = app; return sctx.appSyncSig(); };
     const s0 = ssig(base());
@@ -534,8 +558,10 @@ async function run() {
     const cardResized = base(); cardResized.nodes[0].w = 480;
     const cameraOnly = base(); cameraOnly.view = { panX: 800, panY: -300, scale: 2.5 };
     const taStretch = base(); taStretch.nodes[1].sizes = { 9: 9 };
-    record("R0b appSyncSig flips on a node move (x/y)", ssig(nodeMoved) !== s0, "a dragged node is pending work — Open would lie and the fast path would drop the move");
-    record("R0b appSyncSig flips on a card resize (w)", ssig(cardResized) !== s0, "a resized card is pending work");
+    record("R0b appSyncSig ignores node position", ssig(nodeMoved) === s0, "move changed signature");
+    record("R0b appSyncSig ignores card width", ssig(cardResized) === s0, "resize changed signature");
+    const wiredDraft = base(); wiredDraft.nodes[1].fields.prompt = "experiment";
+    record("R0b appSyncSig ignores a wired prompt draft", ssig(wiredDraft) === s0, "wired draft changed signature");
     record("R0b appSyncSig ignores pan/zoom", ssig(cameraOnly) === s0, "the camera isn't the workflow — looking around must not flip the button");
     record("R0b appSyncSig ignores textarea sizes", ssig(taStretch) === s0, "n.sizes is ResizeObserver-stamped on any reflow — signing it flaps the label");
     record("R0b appSyncSig flips on a field edit (content flows through)", ssig(fieldEdit) !== s0, "content changes must reach the sync sig via appHandoffSig");
@@ -553,12 +579,27 @@ async function run() {
       `first=${first.kind} second=${JSON.stringify(second)}`);
   }
 
+  {
+    const store = {}, ctx = await bootEditor(ORIGIN + "/editor" + await graphHash(APP_B), store, {});
+    const workflow = ctx.serializeGraph();
+    workflow.nodes.push({id:"photo",type:"image",fields:{model:"m1"},x:400,y:100});
+    ctx.applyGraphData(workflow);
+    const first = await emittedHandoff(ctx);
+    acknowledgeSave(ctx, first.spec, store, "app_LAYOUT", "Portraits", ctx.serializeGraph());
+    vm.runInContext('byId("photo")', ctx).x += 100;
+    ctx.refreshAppButton();
+    record("Move a node keeps Open app", txt(ctx,"wsapplabel")==="Open app", txt(ctx,"wsapplabel"));
+    vm.runInContext('byId("photo")', ctx).fields.model = "m2";
+    ctx.refreshAppButton();
+    record("Change a model shows Update app", txt(ctx,"wsapplabel")==="Update app", txt(ctx,"wsapplabel"));
+  }
+
   /* R2: closing the modal keeps the builder LOADED — it must never blank the iframe to
      about:blank (the old teardown that destroyed in-progress app state). */
   {
     const store = {}, session = {};
     const ctx = await bootEditor(ORIGIN + "/editor" + (await graphHash(APP_B)), store, session);
-    await el(ctx, "makeapp").onclick(); await drainAsync();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx); await drainAsync();
     const opened = String(el(ctx, "appmodalframe").src);
     await el(ctx, "appmodalclose").onclick(); await drainAsync();
     const closed = String(el(ctx, "appmodalframe").src);
@@ -675,7 +716,7 @@ async function run() {
     const frame = el(ctx, "appmodalframe");
     const posted = [];
     frame.contentWindow.postMessage = m=>posted.push(m);
-    await el(ctx, "makeapp").onclick();
+    await el(ctx, "makeapp").onclick(); submitAppName(ctx);
     await el(ctx, "wsmakeapp").onclick();
     const firstLoad = frame.src==="play.html?editor=1";
     const postedEarly = posted.filter(m=>m.type==="__appaction__").length;
@@ -726,7 +767,9 @@ async function run() {
 
 }
 
-run().then(() => {
+// Other editor checks share this signed-out page VM.
+export { bootEditor, bootPlay, graphHash, el, ORIGIN };
+if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run().then(() => {
   let bad = 0;
   console.log("\nCreate-app handoff state machine:\n");
   for (const r of results) {

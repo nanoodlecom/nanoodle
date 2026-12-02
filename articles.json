@@ -1,5 +1,68 @@
 [
   {
+    "key": "room-point",
+    "date": "2026-12-02",
+    "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+    "title": "Put it where I point: Krea 3 turns an empty room into a furnished one with seven boxes in a single $0.18 edit",
+    "ability": "box-guided-image-editing",
+    "thumb": "articles-media/room-point.webp",
+    "blurb": "Draw boxes on two pictures — three on the objects, four on the room — and one Krea 3 edit node puts the lamp, the armchair and the plant exactly where you pointed, and invents a framed print for the box that only asked for one. $0.18 a run."
+  },
+  {
+    "key": "red-boat-moves",
+    "date": "2026-12-01",
+    "url": "https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+    "title": "One still of a red boat, four real camera moves and 74 cents: LTX-2.3 Fast presets in Nanoodle",
+    "ability": "still-to-camera-moves",
+    "thumb": "articles-media/red-boat-moves.webp",
+    "blurb": "One Seedream 5.5 still of a red boat on a misty lake, four LTX-2.3 Fast Camera Motion presets — dolly in, dolly right, jib up, focus shift — and the still becomes four shots of coverage with real parallax, for $0.74."
+  },
+  {
+    "key": "remix-song",
+    "date": "2026-11-30",
+    "url": "https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+    "title": "Same song, new band: one Remix audio node turns a quiet folk song into 80s synth-pop for $0.15",
+    "ability": "audio-genre-transfer",
+    "thumb": "articles-media/remix-song.webp",
+    "blurb": "A quiet folk demo goes into one Remix audio node and comes back as 80s synth-pop — drum machine, synth bass, new lead vocal — with the same words on the same beats, for $0.15."
+  },
+  {
+    "key": "fox-beach",
+    "date": "2026-11-29",
+    "url": "https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+    "title": "Green screen without a green screen: one call moves the fox to a beach for $0.14 while a matte costs $0.66",
+    "ability": "background-replacement",
+    "thumb": "articles-media/fox-beach.webp",
+    "blurb": "Video Background Remover Pro cuts a talking knitted fox out of its clip and places it on a painted beach in one call, voice kept, for $0.14 — and an AlphaGen soft matte of the same clip lets a title sit behind the fox."
+  },
+  {
+    "key": "pencil-penguin",
+    "date": "2026-11-28",
+    "url": "https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
+    "title": "MAGI-2 turns a pencil test into a finished skating penguin shot with sound for $0.47",
+    "ability": "pencil-test-to-film",
+    "thumb": "articles-media/pencil-penguin.webp",
+    "blurb": "One pencil drawing becomes a rough line test, and MAGI-2 follows the scribble beat for beat — the spin, the wobble and the bump land on the same beat — into a finished colour shot with sound, $0.47 for the whole graph."
+  },
+  {
+    "key": "harvest-depth",
+    "date": "2026-11-27",
+    "url": "https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+    "title": "Harvest day, in depth: four robot images feed a 6-second MAGI-2 clip with audio, then a depth map, for $0.55",
+    "ability": "video-to-depth-map",
+    "thumb": "articles-media/harvest-depth.webp",
+    "blurb": "Four pictures of one toy robot in, a 6-second harvest-day film with its own sound out of MAGI-2 — then Depth Pro 2 Video reads the same clip back as a depth map, near white and far dark, all for $0.55."
+  },
+  {
+    "key": "rotoscope-robot",
+    "date": "2026-11-26",
+    "url": "https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+    "title": "Frame-locked pixel-art rotoscope: a chibi steampunk robot turns and splits into 25 parts without drifting",
+    "ability": "frame-locked-rotoscope",
+    "thumb": "articles-media/rotoscope-robot.webp",
+    "blurb": "A chibi steampunk robot, rotoscoped frame-locked so it turns and explodes into 25 parts with zero drift — render3d plus vframes, running as a graph in the nanoodle.com editor."
+  },
+  {
     "key": "domino-material-sounds",
     "date": "2026-11-25",
     "url": "https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",

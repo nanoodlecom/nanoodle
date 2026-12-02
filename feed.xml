@@ -6,10 +6,129 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-11-25T00:00:00Z</updated>
+  <updated>2026-12-02T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-b16a3bbabc04</id>
+    <title type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-b16a3bbabc04"/>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <content type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-4c219e8d47f3</id>
+    <title type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-4c219e8d47f3"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-9c9d5f850abb</id>
+    <title type="text">New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-9c9d5f850abb"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-f24b1ae55740</id>
+    <title type="text">Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-f24b1ae55740"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-56dbddd41315</id>
+    <title type="text">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-56dbddd41315"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <content type="text">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-11cff0c0ae3f</id>
+    <title type="text">New video model: Kandinsky Video SR 2.0 by Sber AI upscales video up to 120 seconds to 720p, 1080p, 2K or 4K — adding natural detail without repainting faces or text, stable frame to frame, and keeping the original audio. Priced per second of input: $0.02 at 720p, $0.04 at 1080p, $0.06 at 2K, $0.08 at 4K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-11cff0c0ae3f"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <content type="text">New video model: Kandinsky Video SR 2.0 by Sber AI upscales video up to 120 seconds to 720p, 1080p, 2K or 4K — adding natural detail without repainting faces or text, stable frame to frame, and keeping the original audio. Priced per second of input: $0.02 at 720p, $0.04 at 1080p, $0.06 at 2K, $0.08 at 4K.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-ce8b35bdb823</id>
+    <title type="text">New image model: Kandinsky Image SR 2.0 by Sber AI upscales a photo or AI image to 2K, 4K or 8K, restoring fine detail in hair, skin, fabric and foliage and cleaning up blur, noise and JPEG artifacts. A creativity setting (0–8) controls how much new detail it invents. $0.025 per image at 2K, $0.05 at 4K, $0.10 at 8K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-ce8b35bdb823"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <content type="text">New image model: Kandinsky Image SR 2.0 by Sber AI upscales a photo or AI image to 2K, 4K or 8K, restoring fine detail in hair, skin, fabric and foliage and cleaning up blur, noise and JPEG artifacts. A creativity setting (0–8) controls how much new detail it invents. $0.025 per image at 2K, $0.05 at 4K, $0.10 at 8K.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-9dd0896b0d5e</id>
+    <title type="text">Also retiring December 1: Gemini 2.5 Flash (including its No Thinking variant) leaves at 00:00 UTC, retired by Google — the suggested replacement is Gemini 3.5 Flash Lite, and nothing remaps automatically. Gemini 2.5 Flash Lite is unaffected. That makes two Dec 1 retirements in this feed; check your pins today.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-9dd0896b0d5e"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <content type="text">Also retiring December 1: Gemini 2.5 Flash (including its No Thinking variant) leaves at 00:00 UTC, retired by Google — the suggested replacement is Gemini 3.5 Flash Lite, and nothing remaps automatically. Gemini 2.5 Flash Lite is unaffected. That makes two Dec 1 retirements in this feed; check your pins today.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-ada702c68a6a</id>
+    <title type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-ada702c68a6a"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <content type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-18699300b392</id>
+    <title type="text">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-18699300b392"/>
+    <updated>2026-11-29T00:00:00Z</updated>
+    <content type="text">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-5ee2aeb25690</id>
+    <title type="text">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-28-5ee2aeb25690"/>
+    <updated>2026-11-28T00:00:00Z</updated>
+    <content type="text">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-2231ace84a38</id>
+    <title type="text">Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-28-2231ace84a38"/>
+    <updated>2026-11-28T00:00:00Z</updated>
+    <content type="text">Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-1c94d01a8240</id>
+    <title type="text">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-27-1c94d01a8240"/>
+    <updated>2026-11-27T00:00:00Z</updated>
+    <content type="text">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-ae1edfdb5383</id>
+    <title type="text">New chat model: Ling 3.2 Flash by inclusionAI — text and images in, a 1M-token context, tool calling and JSON-schema output, with reasoning you can switch off. $0.30 per million input tokens, $0.90 output, $0.06 cached input.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-27-ae1edfdb5383"/>
+    <updated>2026-11-27T00:00:00Z</updated>
+    <content type="text">New chat model: Ling 3.2 Flash by inclusionAI — text and images in, a 1M-token context, tool calling and JSON-schema output, with reasoning you can switch off. $0.30 per million input tokens, $0.90 output, $0.06 cached input.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-3d5c36a3b24a</id>
+    <title type="text">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-3d5c36a3b24a"/>
+    <updated>2026-11-26T00:00:00Z</updated>
+    <content type="text">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-926dac6f202f</id>
+    <title type="text">New chat model: Inkling 2 Mini, Thinking Machines&#39; open-weights model (26.4B total, 3.4B active, Apache 2.0), built for agents and tool use — image input, parallel tool calls, JSON-schema output, and reasoning you can switch off or dial from minimal to max, in a 1M-token context. The price is the headline: $0.0375 per million input tokens and $0.15 output.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-926dac6f202f"/>
+    <updated>2026-11-26T00:00:00Z</updated>
+    <content type="text">New chat model: Inkling 2 Mini, Thinking Machines&#39; open-weights model (26.4B total, 3.4B active, Apache 2.0), built for agents and tool use — image input, parallel tool calls, JSON-schema output, and reasoning you can switch off or dial from minimal to max, in a 1M-token context. The price is the headline: $0.0375 per million input tokens and $0.15 output.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-a136579d7e61</id>
+    <title type="text">Availability changes: Kimi K2 0905 is retired — requests return 410, with Kimi K2.6 the suggested replacement. Separately, OpenAI o3 Pro and Cogito v1 Preview Qwen 32B are unavailable for now (no provider can serve them) — that pair is not retired and may return, but requests are refused until one does. Nothing substitutes automatically in either case.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-a136579d7e61"/>
+    <updated>2026-11-26T00:00:00Z</updated>
+    <content type="text">Availability changes: Kimi K2 0905 is retired — requests return 410, with Kimi K2.6 the suggested replacement. Separately, OpenAI o3 Pro and Cogito v1 Preview Qwen 32B are unavailable for now (no provider can serve them) — that pair is not retired and may return, but requests are refused until one does. Nothing substitutes automatically in either case.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-f2fc3159cf94</id>
     <title type="text">🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes</title>
