@@ -1123,6 +1123,7 @@
 
   /* ---------- Narrow-toolbar overflow ---------- */
   #moremenu{ position:relative; display:none }
+  #moremenu:has(#moreapps:not([hidden])){ display:block }
   #morepop{ position:absolute; top:110%; right:0; background:var(--panel); border:1px solid var(--line);
             border-radius:var(--nano-radius-card,12px); padding:.35rem; display:none; flex-direction:column; gap:.1rem;
             width:min(240px, calc(100vw - 1.1rem)); max-height:calc(100dvh - 4rem); overflow:auto;
@@ -1433,6 +1434,7 @@
   <div id="moremenu">
     <button id="morebtn" type="button" title="More actions" aria-label="More actions" aria-controls="morepop" aria-expanded="false">⋯</button>
     <div id="morepop">
+      <button id="moreapps" type="button" hidden>My apps</button>
       <div id="moreaccountdivider" aria-hidden="true"></div>
     </div>
   </div>
@@ -19649,10 +19651,9 @@ function refreshAppButton(){
     hint = title;
   }else{
     shareLabel = t("Create app");
-    workspaceLabel = apps.length ? t("My apps") : shareLabel;
+    workspaceLabel = shareLabel;
     title = t("Turn this workflow into a shareable app");
     if(!graph.nodes.length) hint = t("Add a node before creating an app.");
-    else if(apps.length) hint = t("Create an app for this workflow or open a saved app.");
   }
   const workspaceVerb = $("wsapplabel"), workspaceName = $("wsappname");
   const showName = !!appTitle && (kind==="open" || kind==="update");
@@ -19661,8 +19662,8 @@ function refreshAppButton(){
   if(workspaceVerb.textContent!==workspaceLabel) workspaceVerb.textContent = workspaceLabel;
   workspaceName.hidden = !showName;
   if(showName && workspaceName.textContent!==appTitle) workspaceName.textContent = appTitle;
-  workspaceAction.disabled = kind==="loading" || (kind==="create" && !apps.length && !graph.nodes.length);
-  workspaceAction.title = kind==="create" && apps.length ? t("My apps") : hint || title;
+  workspaceAction.disabled = kind==="loading" || (kind==="create" && !graph.nodes.length);
+  workspaceAction.title = hint || title;
   const shareAction = $("makeapp");
   shareAction.disabled = kind==="loading" || (!graph.nodes.length && (kind==="create" || kind==="missing" || kind==="update"));
   shareAction.title = title;
@@ -19673,6 +19674,7 @@ function refreshAppButton(){
   const canCopy = graph.nodes.length>0 && (kind==="open" || kind==="update");
   $("newapp").hidden = !canCopy;
   $("appcopycontext").hidden = !canCopy;
+  $("moreapps").hidden = !apps.length;
   const library = $("openapps");
   if(library) library.hidden = !apps.length;
   if(actionSizeChanged) scrollActiveTabIntoView();
@@ -22354,7 +22356,7 @@ function openCreateApp(){
   const apps = savedEditorApps();
   const {kind} = editorAppState(apps);
   if(kind==="missing"){ $("share").click(); return; }
-  startAppRequest(kind==="create" && apps.length ? "library" : kind);
+  startAppRequest(kind);
 }
 $("wsmakeapp").onclick = openCreateApp;
 $("makeapp").onclick = ()=>{
@@ -22363,6 +22365,7 @@ $("makeapp").onclick = ()=>{
   startAppRequest(kind==="missing" ? "copy" : kind);
 };
 $("newapp").onclick = ()=>{ closeShareMenu(); startAppRequest("copy"); };
+$("moreapps").onclick = ()=>startAppRequest("library");
 $("openapps").onclick = ()=>{ closeShareMenu(); startAppRequest("library"); };
 addEventListener("storage", e=>{ if(e.key==="noodle_apps" || e.key===null) updateTitle(); });
 function showCreateAppBlock(){
