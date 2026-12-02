@@ -18473,17 +18473,18 @@ function renderAddList(q){
       const lifted = recentTypeMap(map);
       if(lifted) map = lifted;
     }
-    const skip = map ? new Set(map.order) : null;
+    const skip = new Set(map?.order || []);
     if(map) html += `<div class="grp">Suggested</div>` + map.order.map(k=>nodeRow(k, NODE_TYPES[k], map.byType[k])).join("");
-    const recent = addRecent.filter(k=>NODE_TYPES[k] && !(skip && skip.has(k)));
-    if(recent.length) html += `<div class="grp">Recent</div>` + recent.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
-    else {
-      const starters = ADD_STARTERS.filter(k=>NODE_TYPES[k] && !(skip && skip.has(k)));
-      if(starters.length) html += `<div class="grp">Start here</div>` + starters.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
+    const available = keys => [...new Set(keys)].filter(k=>NODE_TYPES[k] && !skip.has(k));
+    const recent = available(addRecent);
+    const featured = recent.length ? recent : available(ADD_STARTERS);
+    if(featured.length){
+      html += `<div class="grp">${recent.length ? "Recent" : "Start here"}</div>` + featured.map(k=>nodeRow(k,NODE_TYPES[k])).join("");
+      featured.forEach(k=>skip.add(k));
     }
     const groups = new Map(ADD_GROUPS.map(g=>[g,[]]));
     for(const [k,t] of Object.entries(NODE_TYPES)){
-      if(skip && skip.has(k)) continue;
+      if(skip.has(k)) continue;
       const g = t.group||"Other"; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push([k,t]);
     }
     for(const [g,items] of groups){
