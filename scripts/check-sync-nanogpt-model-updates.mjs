@@ -8,6 +8,7 @@
 // with no model link, retirements whose only links are "try [replacement]",
 // community skips, and Wan (category=models, /media video).
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -42,6 +43,16 @@ function lineFor(card, seen = []) {
 }
 
 console.log("sync-nanogpt-model-updates (fixture)");
+
+// Help and misspelled options must exit before even loading the feed.
+for (const [arg, status] of [["--help", 0], ["--dryrun", 2]]) {
+  const result = spawnSync(process.execPath, [join(root, "scripts", "sync-nanogpt-model-updates.mjs"), arg], {
+    encoding: "utf8",
+    env: { NANOGPT_UPDATES_FIXTURE: join(root, "scripts", "fixtures", "does-not-exist.json") },
+  });
+  check(arg + " exits with usage before starting a sync",
+    result.status === status && (result.stdout + result.stderr).includes("Usage:"));
+}
 
 // A recent hand-written card can be seen ahead of both a missing price event
 // and the older sync checkpoint. Pruned history past that overlap stays out.

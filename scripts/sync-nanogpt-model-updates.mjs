@@ -91,6 +91,17 @@ const UPDATES_URL = "https://nano-gpt.com/updates";
 const API_URL = "https://nano-gpt.com/api/updates";
 
 const argv = process.argv.slice(2);
+const usage = "Usage: node scripts/sync-nanogpt-model-updates.mjs [--check | --dry-run] [--no-translate] [--no-commit] [--push]";
+if (argv.includes("--help") || argv.includes("-h")) {
+  console.log(usage);
+  process.exit(0);
+}
+const unknown = argv.find(arg => !["--check", "--dry-run", "--no-translate", "--no-commit", "--push"].includes(arg));
+if (unknown !== undefined) {
+  console.error("Unknown argument:", unknown);
+  console.error(usage);
+  process.exit(2);
+}
 const checkOnly = argv.includes("--check");
 const dryRun = checkOnly || argv.includes("--dry-run");
 const noTranslate = argv.includes("--no-translate");

@@ -109,6 +109,13 @@
     <content type="text">New chat model: Ling 3.2 Flash by inclusionAI — text and images in, a 1M-token context, tool calling and JSON-schema output, with reasoning you can switch off. $0.30 per million input tokens, $0.90 output, $0.06 cached input.</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-b563a3a9363a</id>
+    <title type="text">Ling-3.0-flash-Sante is available for health research and general information. The text model supports tool calls and optional reasoning in a 262,144-token context. NanoGPT excludes it from Private Mode and zero-data-retention requests and says to keep patient data out.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-27-b563a3a9363a"/>
+    <updated>2026-11-27T00:00:00Z</updated>
+    <content type="text">Ling-3.0-flash-Sante is available for health research and general information. The text model supports tool calls and optional reasoning in a 262,144-token context. NanoGPT excludes it from Private Mode and zero-data-retention requests and says to keep patient data out.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-3d5c36a3b24a</id>
     <title type="text">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-3d5c36a3b24a"/>
@@ -128,6 +135,13 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-a136579d7e61"/>
     <updated>2026-11-26T00:00:00Z</updated>
     <content type="text">Availability changes: Kimi K2 0905 is retired — requests return 410, with Kimi K2.6 the suggested replacement. Separately, OpenAI o3 Pro and Cogito v1 Preview Qwen 32B are unavailable for now (no provider can serve them) — that pair is not retired and may return, but requests are refused until one does. Nothing substitutes automatically in either case.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-94959f6cec96</id>
+    <title type="text">Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-94959f6cec96"/>
+    <updated>2026-11-26T00:00:00Z</updated>
+    <content type="text">Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-f2fc3159cf94</id>
@@ -170,6 +184,27 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-25-d9ca5f3259b3"/>
     <updated>2026-11-25T00:00:00Z</updated>
     <content type="text">The strangest pricing of the month: evolve-beta by Kitani costs nothing to use and pays you — $0.135 per million input tokens and $2.25 per million output tokens, credited to your balance about a day later. The catch is stated plainly: Kitani trains the model on every conversation sent to it, so keep private information out of it entirely. 200K context, images and tool calling supported; failed or empty replies earn nothing.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-39c079e5679b</id>
+    <title type="text">Phala’s GLM 5.3 Uncensored TEE runs in an attested trusted execution environment and returns signed completion receipts. It accepts text in a one-million-token context and supports parallel tool calls and structured output.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-25-39c079e5679b"/>
+    <updated>2026-11-25T00:00:00Z</updated>
+    <content type="text">Phala’s GLM 5.3 Uncensored TEE runs in an attested trusted execution environment and returns signed completion receipts. It accepts text in a one-million-token context and supports parallel tool calls and structured output.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-aad246893d9a</id>
+    <title type="text">Upstage added lower-priced Solar Pro 4 Contributor and Contributor Thinking routes. Opting into either allows Upstage to use prompts and outputs to improve its models. Standard Solar Pro 4 remains available.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-25-aad246893d9a"/>
+    <updated>2026-11-25T00:00:00Z</updated>
+    <content type="text">Upstage added lower-priced Solar Pro 4 Contributor and Contributor Thinking routes. Opting into either allows Upstage to use prompts and outputs to improve its models. Standard Solar Pro 4 remains available.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-657da521fa92</id>
+    <title type="text">Upstage’s Solar Mini 4.5 Preview and its Thinking variant are available for tool use and structured output. Both have a 524K-token context.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-25-657da521fa92"/>
+    <updated>2026-11-25T00:00:00Z</updated>
+    <content type="text">Upstage’s Solar Mini 4.5 Preview and its Thinking variant are available for tool use and structured output. Both have a 524K-token context.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-24:changelog/2026-11-24-7af304db6eaa</id>
