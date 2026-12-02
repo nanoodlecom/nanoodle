@@ -275,6 +275,7 @@ function loadPage(code, kind, { href, store, session, parentIsSelf = true, quota
   ctx.URL.createObjectURL = () => "blob:mock"; ctx.URL.revokeObjectURL = () => {};
 
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(ROOT, "app-title.js"), "utf8"), ctx);
   new vm.Script(code, { filename: kind + ".html#main" }).runInContext(ctx);
   return ctx;
 }

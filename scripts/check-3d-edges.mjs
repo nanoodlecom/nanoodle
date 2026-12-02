@@ -218,7 +218,7 @@ ok(IDX.includes("GLB bytes live in IndexedDB / n._glbBytes, never in the JSON sn
     "an oversize data: GLB is blanked and leaves no stub");
 }
 
-const createApp = IDX.slice(IDX.indexOf("function startAppRequest(kind)"), IDX.indexOf('$("makeapp").onclick'));
+const createApp = IDX.slice(IDX.indexOf("function startAppRequest("), IDX.indexOf('$("makeapp").onclick'));
 const canvasOnlyAt = createApp.indexOf("if(usesCanvas && graph.nodes.some");
 const blockAt = createApp.indexOf('n.type==="model3d"');
 ok(!createApp.includes('n.type==="mupload"'), "3D uploads go through the app builder");

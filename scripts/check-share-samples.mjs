@@ -295,8 +295,8 @@ ok("S9c", /shareableGraph\s*\(/.test(doShare), "doShare must still call shareabl
   let loadHash = "";
   try { loadHash = extractFn(html, "loadFromHash"); }
   catch (e) { fail("S12c", "loadFromHash missing: " + e.message); }
-  ok("S12c", /spec\.name/.test(loadHash) && /defaultFiles\(/.test(loadHash) && /withName\(/.test(loadHash),
-    "#a= decode must rebuild the default shell for files-less shares and re-apply spec.name via withName");
+  ok("S12c", /defaultFiles\(spec\.graph[^;]+spec\.name/.test(loadHash),
+    "#a= decode must rebuild the default shell for files-less shares and use spec.name as the generated title");
   const IDX = join(ROOT, "index.html");
   let buildShare2 = "";
   try { buildShare2 = extractFn(readFileSync(IDX, "utf8"), "buildShareUrl"); }
