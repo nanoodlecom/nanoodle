@@ -6,7 +6,13 @@
  * the logic is fully unit-testable without network access.
  */
 
-import { parseDiffPerFile, applyPatchToFile } from './applydiff.js';
+import {
+  parseDiffPerFile,
+  applyPatchToFile,
+  applyAdaptedIdentifiers,
+  applyIntentIgnoringBadContext,
+  diffOutputViolatesIntent,
+} from './applydiff.js';
 import {
   swallowReasoning,
   stripBadOutput,
@@ -19,6 +25,21 @@ import {
   resolveBaseUrl,
 } from './llm.js';
 import { getEnv, DEFAULT_MODEL } from './env.js';
+
+/**
+ * Thrown by {@link smartapply} when it refuses to write a file: the model's
+ * rewrite changed lines the diff did not add or remove, and the edit could
+ * not be replayed from the diff's `+`/`-` lines without guessing. Mirrors
+ * `SmartApplyError` in the Python package. Provider and network failures are
+ * not wrapped; they propagate as the original error.
+ */
+export class SmartApplyError extends Error {
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.name = 'SmartApplyError';
+  }
+}
 
 const DIFF_TOOL_PROMPT = `Save the calculated diff as used in 'git apply'. Should include the file and line number. For example:
 \`\`\`diff
@@ -33,21 +54,53 @@ a/file.py b/file.py
 You must include the '--- file' and/or '+++ file' part of the diff. File modifications should include both.
 `;
 
-const APPLY_SYSTEM_PROMPT = `Please apply the diff to this file. Return the result in a block. Write the entire file.
+const APPLY_SYSTEM_PROMPT = `Please apply the diff to this file. Return the full file contents.
 
-1. Carefully apply all changes from the diff
-2. Preserve surrounding context that isn't changed
-3. Only return the final file content, do not add any additional markup and do not add a code block
-4. You must return the entire file. It overwrites the existing file.`;
+1. Apply ONLY the changed lines. A line beginning with '-' is removed and a line beginning with '+' is inserted. Those are the only edits you may make.
+2. Context lines (a leading space, or a bare line that is not '+' or '-') are location hints and are often wrong: wrong whitespace, stale values, or ellipsis ("..."). Never copy a context line from the diff into the file. If a context line does not already match the file exactly, keep the file's original line character for character.
+3. Do not delete, rewrite, reorder, or drop any line the diff does not remove with a '-' line. Lines the diff never mentions, including lines before and after the hunk, must be preserved verbatim.
+4. Only return the final file content. Do not add any additional markup and do not add a code block.
+5. You must return the entire file. It overwrites the existing file.`;
+
+/**
+ * Decisions from `filterRelevant`, or a bare array of them.
+ * `null` means "include every file" (the default).
+ * @param {object | Array<{ path?: string, decision?: string }> | undefined} opts
+ * @returns {Array<{ path?: string, decision?: string }> | null}
+ */
+function decisionsFrom(opts) {
+  if (!opts) return null;
+  if (Array.isArray(opts)) return opts;
+  if (Array.isArray(opts.decisions)) return opts.decisions;
+  return null;
+}
 
 /**
  * Rebuild the environment string from a `{ path: content }` map.
+ *
+ * Opt-in relevance filter: pass `{ decisions }` from `filterRelevant` and
+ * only files whose decision is `"yes"` are included. An array of those
+ * decisions is also accepted as the second argument. Omit it and every file
+ * is included, in insertion order. Every other file stays out of the
+ * string that `generateDiff` sees.
+ *
  * @param {Record<string, string>} filesDict
+ * @param {{ decisions?: Array<{ path?: string, decision?: string }> } | Array<{ path?: string, decision?: string }>} [opts]
+ *   `{ decisions }` from `filterRelevant`, or that array itself.
  * @returns {string}
  */
-export function buildEnvironment(filesDict) {
+export function buildEnvironment(filesDict, opts) {
+  let entries = Object.entries(filesDict || {});
+  const decisions = decisionsFrom(opts);
+  if (decisions) {
+    const yes = new Set();
+    for (const decision of decisions) {
+      if (decision && decision.decision === 'yes' && decision.path) yes.add(decision.path);
+    }
+    entries = entries.filter(([path]) => yes.has(path));
+  }
   const env = [];
-  for (const [path, content] of Object.entries(filesDict)) {
+  for (const [path, content] of entries) {
     env.push(`File: ${path}`);
     env.push('Content:');
     env.push(content);
@@ -56,7 +109,7 @@ export function buildEnvironment(filesDict) {
 }
 
 function resolveModel(model) {
-  return model || getEnv('GPTDIFF_MODEL', DEFAULT_MODEL) || DEFAULT_MODEL;
+  return model || getEnv('PATCHLING_MODEL', DEFAULT_MODEL) || DEFAULT_MODEL;
 }
 
 function usageFrom(response) {
@@ -78,6 +131,7 @@ function usageFrom(response) {
  * @param {string} model
  * @param {object} [opts]
  * @param {number} [opts.temperature]
+ * @param {number} [opts.maxTokens]
  * @param {string} [opts.apiKey]
  * @param {string} [opts.baseUrl]
  * @param {number} [opts.budgetTokens]
@@ -90,6 +144,7 @@ function usageFrom(response) {
 export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, model, opts = {}) {
   const {
     temperature = 1.0,
+    maxTokens = null,
     apiKey,
     baseUrl,
     budgetTokens = null,
@@ -128,6 +183,7 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
     baseUrl: resolveBaseUrl(baseUrl),
     model,
     messages,
+    maxTokens,
     temperature,
     budgetTokens,
     onToken,
@@ -152,6 +208,7 @@ export async function callLlmForDiff(systemPrompt, userPrompt, filesContent, mod
  * @param {object} [opts]
  * @param {string} [opts.model]
  * @param {number} [opts.temperature]
+ * @param {number} [opts.maxTokens]
  * @param {string} [opts.apiKey]
  * @param {string} [opts.baseUrl]
  * @param {string} [opts.prepend]    text prepended to the system prompt
@@ -181,7 +238,9 @@ export async function generateDiff(environment, goal, opts = {}) {
     model,
     {
       temperature: opts.temperature ?? 1.0,
-      // Output budgets are provider-managed.
+      // No default cap: let the model emit its full diff (avoids silent truncation
+      // that produces an unparseable diff). Callers may still pass an explicit maxTokens.
+      maxTokens: opts.maxTokens ?? null,
       apiKey: opts.apiKey,
       baseUrl: opts.baseUrl,
       budgetTokens: opts.budgetTokens ?? null,
@@ -210,6 +269,7 @@ export async function generateDiff(environment, goal, opts = {}) {
  * @param {string} [opts.apiKey]
  * @param {string} [opts.baseUrl]
  * @param {string} [opts.extraPrompt] appended to the user prompt
+ * @param {number} [opts.maxTokens]
  * @param {(text: string) => void} [opts.onToken] stream callback, called once
  *   per token of the rewritten file as it arrives. Note the streamed text is
  *   the raw model output — `<think>` blocks are only stripped from the final
@@ -222,6 +282,7 @@ export async function callLlmForApply(filePath, originalContent, fileDiff, model
     apiKey,
     baseUrl,
     extraPrompt = null,
+    maxTokens = null,
     onToken = null,
     callLlm = defaultCallLlm,
   } = opts;
@@ -236,6 +297,9 @@ Diff to apply:
 \`\`\`diff
 ${fileDiff}
 \`\`\``;
+  userPrompt += `
+
+Apply only the '-' and '+' lines. Context lines may be wrong; never copy them into the file, and do not delete or rewrite any line the diff does not remove.`;
   if (extraPrompt) userPrompt += `\n\n${extraPrompt}`;
   if (model && model.includes('gemini')) {
     userPrompt = APPLY_SYSTEM_PROMPT + '\n' + userPrompt;
@@ -251,6 +315,7 @@ ${fileDiff}
     baseUrl: resolveBaseUrl(baseUrl),
     model,
     messages,
+    maxTokens,
     temperature: 0.0,
     onToken,
   });
@@ -285,12 +350,23 @@ export async function callLlmForApplyWithThink(filePath, originalContent, fileDi
  * resolution. Set `opts.forceLlm` to skip the deterministic fast path and send
  * every file to the LLM.
  *
+ * When the diff's context lines are not in the file, the model result is
+ * checked against the diff's `+`/`-` lines. An indentation shift, or a hunk
+ * that matches somewhere other than its `@@` line, still counts as context.
+ * A diff name that pairs with a different name already in the file
+ * (`user_id` beside `uid`) is rewritten onto the file's name before any
+ * model call. A result that copies stale context, deletes any other line,
+ * or is empty is discarded. The same edit is then replayed from the `+`/`-`
+ * lines (at the file's indent, with those names); if that cannot be done
+ * without guessing, this throws instead of writing the file.
+ *
  * @param {string} diffText
  * @param {Record<string, string>} files
  * @param {object} [opts]
  * @param {string} [opts.model]
  * @param {string} [opts.apiKey]
  * @param {string} [opts.baseUrl]
+ * @param {number} [opts.maxTokens]
  * @param {boolean} [opts.forceLlm] skip the deterministic fast path
  * @param {(text: string, path: string) => void} [opts.onToken] stream
  *   callback for LLM-resolved files. Files are processed concurrently, so
@@ -299,6 +375,8 @@ export async function callLlmForApplyWithThink(filePath, originalContent, fileDi
  *   by the deterministic fast path emit no tokens (no LLM call is made).
  * @param {Function} [opts.callLlmForApply] injectable single-file applier
  * @returns {Promise<Record<string, string>>}
+ * @throws {SmartApplyError} when a model rewrite is refused (see above).
+ *   Provider and network errors propagate unchanged.
  */
 export async function smartapply(diffText, files, opts = {}) {
   const model = resolveModel(opts.model);
@@ -308,6 +386,7 @@ export async function smartapply(diffText, files, opts = {}) {
   const applyOpts = {
     apiKey: opts.apiKey,
     baseUrl: opts.baseUrl,
+    maxTokens: opts.maxTokens,
     callLlmForApply: opts.callLlmForApply,
   };
 
@@ -319,8 +398,12 @@ export async function smartapply(diffText, files, opts = {}) {
         return;
       }
       // Fast path: try to apply the patch deterministically, no LLM call.
+      // A clean hunk wins first. A rename that the diff's context already
+      // reveals (`user_id` in the hunk, `uid` in the file) is applied from
+      // the +/- lines alone, so the model cannot leave the diff's name behind.
       if (!opts.forceLlm) {
-        const deterministic = applyPatchToFile(original, patch);
+        const deterministic = applyPatchToFile(original, patch)
+          ?? applyAdaptedIdentifiers(original, patch);
         if (deterministic !== null) {
           result[path] = deterministic;
           return;
@@ -333,7 +416,20 @@ export async function smartapply(diffText, files, opts = {}) {
         ? { ...applyOpts, onToken: (text) => opts.onToken(text, path) }
         : applyOpts;
       const updated = await callLlmForApplyWithThink(path, original, patch, model, fileOpts);
-      result[path] = stripBadOutput(updated, original);
+      const cleaned = stripBadOutput(updated, original);
+      if (!diffOutputViolatesIntent(original, cleaned, patch)) {
+        result[path] = cleaned;
+        return;
+      }
+      // The model copied stale context or edited a line the diff did not
+      // add or remove. Replay only the +/- lines, or refuse the write.
+      const intent = applyIntentIgnoringBadContext(original, patch);
+      if (intent == null || diffOutputViolatesIntent(original, intent, patch)) {
+        throw new SmartApplyError(
+          `smartapply: refusing to write ${JSON.stringify(path)}: the model changed lines the diff did not add or remove`,
+        );
+      }
+      result[path] = intent;
     }),
   );
 

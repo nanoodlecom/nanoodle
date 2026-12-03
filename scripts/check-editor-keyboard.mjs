@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { SmartApplyError } from '../vendor/patchling/index.js';
 const root = process.env.NANOODLE_EDITOR_FIXTURE_ROOT || resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const editor = readFileSync(join(root,'index.html'),'utf8'), play = readFileSync(join(root,'play.html'),'utf8');
 const failures=[];
@@ -83,6 +84,19 @@ await test('a replaced app rejects a stale deferred edit and keeps its draft',as
  await until(()=>c.busy);await Promise.resolve();await Promise.resolve();
  const next={files:files(9),graph:{nodes:[]},versions:[],curVer:0};c.APP_STATE=next;gen.resolve('offline diff');await pending;
  assert.equal(c.APP_STATE,next);assert.equal(next.files['index.html'],files(9)['index.html']);assert.equal(c.$('goal').value,'keep me');assert.equal(called,false);
+});
+await test('Customize explains a refused rewrite and keeps the app, versions and draft', async()=>{
+ const c=builder();
+ const before=JSON.stringify(c.APP_STATE);
+ c.tB=s=>s;
+ c.generateDiff=async()=>'offline diff';
+ c.smartapply=async()=>{throw new SmartApplyError('refused');};
+ c.$('goal').value='keep this draft';
+ await c.applyCustomize();
+ assert.match(c.$('cust-status').innerHTML,/could not be applied safely/);
+ assert.equal(JSON.stringify(c.APP_STATE),before);
+ assert.equal(c.$('goal').value,'keep this draft');
+ assert.equal(c.busy,false);
 });
 await test('unchanged builder request clears after one successful apply',async()=>{
  const c=builder();let count=0;c.generateDiff=async()=>{count++;return 'offline diff';};c.smartapply=async(_d,b)=>({...b,'index.html':'changed'});c.$('goal').value='apply this';await c.applyCustomize();assert.equal(c.$('goal').value,'');assert.equal(count,1);

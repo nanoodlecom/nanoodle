@@ -48,9 +48,9 @@ KEY FACTS about the editor (index.html), already verified — reuse, do not rein
 
 ARCHITECTURE (authoritative — build exactly this):
 
-NEW FILE: ${REPO}/play.html — self-contained, no build step. ESM import of gptdiff-js from
-  esm.sh allowed: import { buildEnvironment, generateDiff, smartapply, parseDiffPerFile,
-  callLlmForApply, setEnv } from "https://esm.sh/gh/255BITS/gptdiff-js";
+NEW FILE: ${REPO}/play.html — self-contained, no build step. Use the self-hosted Patchling ESM:
+  import { buildEnvironment, generateDiff, smartapply, parseDiffPerFile,
+  callLlmForApply, setEnv } from "./vendor/patchling/index.js";
 
 play.html has two layers:
   (1) BUILDER CHROME (outside any iframe): top bar with app title, a "Customize" box (goal

@@ -25,7 +25,8 @@ for (const file of ['index.html','play.html']) {
 }
 for(const baseUrl of ['https://nano-gpt.com/api/v1','https://api.anthropic.com']) {
  let body;
- await callLlm({apiKey:'fixture',baseUrl,model:'fixture',messages:[],maxTokens:1536,
+ // The vendored client supports explicit caller budgets. Nanoodle uses its uncapped default.
+ await callLlm({apiKey:'fixture',baseUrl,model:'fixture',messages:[],
   fetchImpl:async(_url,init)=>{body=JSON.parse(init.body);return {ok:true,json:async()=>baseUrl.includes('anthropic')?{content:[{type:'text',text:'ok'}],usage:{}}:{choices:[{message:{content:'ok'}}],usage:{}}};}});
  if(baseUrl.includes('anthropic')) assert.equal(body.max_tokens,32000,'native protocol requires field; not a website feature');
  else assert(!('max_tokens' in body));

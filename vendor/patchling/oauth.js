@@ -10,7 +10,7 @@
  *
  * The low-level functions are environment-agnostic. The high-level
  * `beginSignIn` / `completeSignIn` helpers drive the browser redirect flow and
- * stash the returned access token as the GPTDIFF_LLM_API_KEY override so the
+ * stash the returned access token as the PATCHLING_LLM_API_KEY override so the
  * rest of gptdiff-js can use it transparently.
  */
 
@@ -223,7 +223,7 @@ export async function beginSignIn({
 /**
  * Complete the sign-in after NanoGPT redirects back with `?code=...&state=...`.
  * Validates state, exchanges the code, registers the access token as the
- * GPTDIFF_LLM_API_KEY override, and clears the URL query string.
+ * PATCHLING_LLM_API_KEY override, and clears the URL query string.
  *
  * @param {object} [opts]
  * @param {string} [opts.search] query string to parse (defaults to window.location.search)
@@ -254,7 +254,7 @@ export async function completeSignIn({ search, fetchImpl } = {}) {
   });
 
   window.sessionStorage.removeItem(STORAGE_KEY);
-  setEnv('GPTDIFF_LLM_API_KEY', tokenResponse.access_token);
+  setEnv('PATCHLING_LLM_API_KEY', tokenResponse.access_token);
 
   // Clean the code/state out of the URL.
   const cleanUrl = window.location.origin + window.location.pathname;
