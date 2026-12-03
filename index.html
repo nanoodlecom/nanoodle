@@ -1745,6 +1745,7 @@ const I18N_ENAME = { es:"Spanish", fr:"French", de:"German", pt:"Portuguese", ja
 /* === I18N-MAPS-BEGIN (es/fr/de/pt/ja — generated; English is identity) === */
 const I18N = {
   es:{
+    "The proposed edit could not be applied safely. Try a smaller change.":"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",
     "Undo":"Deshacer",
     "Closed “{name}”":"Se cerró «{name}»",
     "Undo closing “{name}”":"Deshacer el cierre de «{name}»",
@@ -2569,6 +2570,7 @@ const I18N = {
     "Connect over the Model Context Protocol (MCP) to use hosted workflows as tools.":"Conéctate mediante el protocolo MCP (Model Context Protocol) para usar flujos alojados como herramientas."
   },
   fr:{
+    "The proposed edit could not be applied safely. Try a smaller change.":"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",
     "Undo":"Annuler",
     "Closed “{name}”":"« {name} » fermé",
     "Undo closing “{name}”":"Annuler la fermeture de « {name} »",
@@ -3393,6 +3395,7 @@ const I18N = {
     "Connect over the Model Context Protocol (MCP) to use hosted workflows as tools.":"Connectez-vous via le protocole MCP (Model Context Protocol) pour utiliser les workflows hébergés comme outils."
   },
   de:{
+    "The proposed edit could not be applied safely. Try a smaller change.":"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",
     "Undo":"Rückgängig",
     "Closed “{name}”":"„{name}“ geschlossen",
     "Undo closing “{name}”":"Schließen von „{name}“ rückgängig machen",
@@ -4217,6 +4220,7 @@ const I18N = {
     "Connect over the Model Context Protocol (MCP) to use hosted workflows as tools.":"Verbinde deinen Agenten über das Model Context Protocol (MCP), um gehostete Workflows als Tools zu nutzen."
   },
   pt:{
+    "The proposed edit could not be applied safely. Try a smaller change.":"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",
     "Undo":"Desfazer",
     "Closed “{name}”":"«{name}» fechado",
     "Undo closing “{name}”":"Desfazer o fecho de «{name}»",
@@ -5041,6 +5045,7 @@ const I18N = {
     "Connect over the Model Context Protocol (MCP) to use hosted workflows as tools.":"Conecte-se pelo Model Context Protocol (MCP) para usar fluxos hospedados como ferramentas."
   },
   ja:{
+    "The proposed edit could not be applied safely. Try a smaller change.":"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。",
     "Undo":"元に戻す",
     "Closed “{name}”":"「{name}」を閉じました",
     "Undo closing “{name}”":"「{name}」を閉じる操作を元に戻す",
@@ -25453,9 +25458,7 @@ RULES for the diff:
       throw new Error(said ? "the model replied without a usable change" : "no applicable change — try rephrasing the request");
     }
     // smartapply: deterministic patch first, LLM-assisted apply (metered) if it doesn't land cleanly.
-    // The apply model MUST be passed explicitly: patchling's own default is the retired
-    // xiaomi/mimo-v2.5-pro-ultraspeed (nano-gpt 503s it). Applying a diff is mechanical, so it
-    // rides the same fast model the play-side apply uses (Mikkel's pick), not the user's LLM.
+    // Pin the same mechanical apply model as Customize, independently of upstream defaults.
     const applyLlm = clients && clients.apply;
     const updated = await gd.smartapply(rawDiff, before, { apiKey:key, model: DESCRIBE_APPLY_MODEL,
       callLlmForApply: applyLlm ? (pa,or,fd,mo,op)=> gd.callLlmForApply(pa,or,fd,mo,{ ...op, callLlm: applyLlm }) : undefined });
@@ -25782,7 +25785,8 @@ RULES for the diff:
         try{ console.warn("[describe] change failed:", e, lastReply); }catch(_){}
         const more = lastReply && String(lastReply.content||lastReply.reasoning||"").trim()
           ? ` <button id="dbwhy" class="dd-toggle" type="button">show the model’s reply</button>` : "";
-        setStatus(`⚠ ${esc(friendlyRunError(e))}${more} ${usageMeter()}`, "err");   // same translation as run errors (reachability/key)
+        const message = e?.name === "SmartApplyError" ? t("The proposed edit could not be applied safely. Try a smaller change.") : friendlyRunError(e);
+        setStatus(`⚠ ${esc(message)}${more} ${usageMeter()}`, "err");   // same translation as run errors (reachability/key)
       }
     }finally{ setBusy(false); dbAbort = null; }
   }

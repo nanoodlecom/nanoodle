@@ -80,6 +80,7 @@ async function consumeSseStream(resp, onToken) {
   let content = '';
   let usage = null;
   let dataLines = [];
+  let finishReason = null;
 
   // Dispatch one SSE event; returns true when the [DONE] sentinel is seen.
   const dispatch = () => {
@@ -95,6 +96,11 @@ async function consumeSseStream(resp, onToken) {
     }
     if (json.error) {
       throw new Error(`LLM API error (stream): ${JSON.stringify(json.error)}`);
+    }
+    const reason = json.choices?.[0]?.finish_reason;
+    if (reason != null) {
+      rejectIncompleteReason(reason);
+      finishReason = reason;
     }
     const text = json.choices?.[0]?.delta?.content;
     if (typeof text === 'string' && text.length) {
@@ -117,26 +123,48 @@ async function consumeSseStream(resp, onToken) {
   };
 
   let finished = false;
-  while (!finished) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let idx;
-    while ((idx = buffer.indexOf('\n')) !== -1) {
-      const line = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 1);
-      if (handleLine(line)) {
-        finished = true;
-        break;
+  try {
+    while (!finished) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf('\n')) !== -1) {
+        const line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 1);
+        if (handleLine(line)) {
+          finished = true;
+          break;
+        }
       }
     }
+    // A final event need not have a trailing blank line. EOF by itself is
+    // not successful completion: a proxy can close after a usable diff prefix.
+    buffer += decoder.decode();
+    if (!finished && buffer) finished = handleLine(buffer);
+    if (!finished) finished = dispatch();
+    if (!finished && !['stop', 'tool_calls', 'function_call'].includes(finishReason)) {
+      throw incompleteCompletion('LLM stream ended before a terminal completion event.');
+    }
+    return { choices: [{ message: { content } }], usage };
+  } finally {
+    // Also clean up after [DONE], a provider error, an abort, or a throwing
+    // onToken callback. Transport cancellation must not delay the result/error.
+    try { if (typeof reader.cancel === 'function') Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* preserve the original result/error */ }
+    try { if (typeof reader.releaseLock === 'function') reader.releaseLock(); } catch { /* already released */ }
   }
-  // Flush any trailing bytes / final event lacking a terminating blank line.
-  buffer += decoder.decode();
-  if (!finished && buffer) handleLine(buffer);
-  if (!finished) dispatch();
+}
 
-  return { choices: [{ message: { content } }], usage };
+function incompleteCompletion(message) {
+  const error = new Error(message);
+  error.name = 'IncompleteCompletionError';
+  return error;
+}
+
+function rejectIncompleteReason(reason) {
+  if (reason === 'length' || reason === 'content_filter') {
+    throw incompleteCompletion(`LLM completion was incomplete (finish_reason: ${reason}).`);
+  }
 }
 
 /**
@@ -147,8 +175,11 @@ async function consumeSseStream(resp, onToken) {
  * @param {string} [opts.baseUrl]
  * @param {string} opts.model
  * @param {Array<object>} opts.messages
+ * @param {number} [opts.maxTokens]
  * @param {number} [opts.temperature]
  * @param {number} [opts.budgetTokens] Anthropic extended-thinking budget
+ * @param {string | null} [opts.reasoningEffort] OpenAI-compatible `reasoning_effort`
+ *   (`low`, `medium`, `high`). Omitted when empty.
  * @param {(text: string) => void} [opts.onToken] when provided, the request is
  *   made with `stream: true` and this is called once per content delta as
  *   tokens arrive. The resolved value keeps the exact non-streaming shape
@@ -164,8 +195,10 @@ export async function callLlm({
   baseUrl,
   model,
   messages,
+  maxTokens = null,
   temperature = 1.0,
   budgetTokens = null,
+  reasoningEffort = null,
   onToken = null,
   fetchImpl,
   maxRetries = 3,
@@ -185,9 +218,9 @@ export async function callLlm({
       if (m.role === 'system') systemMessage = m.content;
       else filtered.push(convertOpenAiMessageToAnthropic(m));
     }
-    // Native Anthropic requires this protocol field. Website planners inject
-    // NanoGPT transports instead; legacy caller output caps are ignored.
-    const data = { model, messages: filtered, max_tokens: 32000, temperature };
+    // Anthropic's API requires max_tokens, so fall back to a generous default
+    // only on this path; callers can still pass an explicit cap.
+    const data = { model, messages: filtered, max_tokens: maxTokens ?? 32000, temperature };
     if (systemMessage) data.system = systemMessage;
     if (budgetTokens) {
       data.temperature = 1;
@@ -227,11 +260,13 @@ export async function callLlm({
 
   // OpenAI-compatible (NanoGPT) path, with backoff on transient errors.
   const endpoint = joinUrl(url, '/chat/completions');
-  // NanoGPT output budgets are provider-managed; legacy caller caps are ignored.
+  // Only send max_tokens when explicitly capped; otherwise let the model emit its full output.
   const requestBody = JSON.stringify({
     model,
     messages,
     temperature,
+    ...(maxTokens ? { max_tokens: maxTokens } : {}),
+    ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     // Streaming: ask for SSE deltas plus a final usage chunk.
     ...(onToken ? { stream: true, stream_options: { include_usage: true } } : {}),
   });
@@ -267,27 +302,28 @@ export async function callLlm({
   if (json.error) {
     throw new Error(`LLM API error from ${domainForUrl(url)}: ${JSON.stringify(json.error)}`);
   }
+  rejectIncompleteReason(json.choices?.[0]?.finish_reason);
   return json;
 }
 
 /**
  * Resolve the effective API key, preferring an explicit override then the
- * GPTDIFF_LLM_API_KEY environment variable.
+ * PATCHLING_LLM_API_KEY environment variable.
  * @param {string} [apiKey]
  * @returns {string | undefined}
  */
 export function resolveApiKey(apiKey) {
-  return apiKey || getEnv('GPTDIFF_LLM_API_KEY');
+  return apiKey || getEnv('PATCHLING_LLM_API_KEY');
 }
 
 /**
  * Resolve the effective base URL, preferring an explicit override then the
- * GPTDIFF_LLM_BASE_URL environment variable, then the NanoGPT default.
+ * PATCHLING_LLM_BASE_URL environment variable, then the NanoGPT default.
  * @param {string} [baseUrl]
  * @returns {string}
  */
 export function resolveBaseUrl(baseUrl) {
-  return baseUrl || getEnv('GPTDIFF_LLM_BASE_URL', DEFAULT_BASE_URL) || DEFAULT_BASE_URL;
+  return baseUrl || getEnv('PATCHLING_LLM_BASE_URL', DEFAULT_BASE_URL) || DEFAULT_BASE_URL;
 }
 
 export { domainForUrl };

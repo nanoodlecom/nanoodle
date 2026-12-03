@@ -9935,7 +9935,7 @@ __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinI
 <!-- NJS-ENGINE:END -->
 <script type="module">
 import { buildEnvironment, generateDiff, smartapply, parseDiffPerFile, callLlmForApply, setEnv }
-  from "./vendor/patchling/index.js";  // vendored from github.com/255BITS/patchling v0.2.0 — self-hosted, no third-party gateway
+  from "./vendor/patchling/index.js";  // release pinned in vendor/patchling/VENDORED.md
 
 /* ======================================================================
    SHARED HELPERS — mirror index.html exactly so signing in once works
@@ -9965,6 +9965,7 @@ const ACCENT = "#7c8cff";
    I18N_SKIP_B + data-no-i18n. The 🌐 selector persists localStorage noodle_lang (same key
    as the editor + runtime) and reloads. Named tB (not t) — the module has local t vars. */
 const PLAY_I18N_B = {
+  "The proposed edit could not be applied safely. Try a smaller change.":{es:"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",fr:"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",de:"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",pt:"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",ja:"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。"},
   "Create app for this workflow":{es:"Crear app para este flujo",fr:"Créer une app pour ce workflow",de:"App für diesen Workflow erstellen",pt:"Criar app para este fluxo",ja:"このワークフローのアプリを作成"},
   "The current edit is still running. The requested app action will follow.":{es:"La edición actual sigue en curso. Después se aplicará la acción de la app.",fr:"La modification est en cours. L’action sur l’app suivra.",de:"Die aktuelle Bearbeitung läuft noch. Danach folgt die App-Aktion.",pt:"A edição atual ainda está em andamento. A ação do app será realizada em seguida.",ja:"編集中です。完了後にアプリの操作を実行します。"},
   "Wait for the current edit to finish before changing language.":{es:"Espera a que termine la edición para cambiar de idioma.",fr:"Attendez la fin de la modification avant de changer de langue.",de:"Warte mit dem Sprachwechsel, bis die aktuelle Bearbeitung abgeschlossen ist.",pt:"Aguarde o fim da edição para mudar de idioma.",ja:"編集中の操作が完了してから言語を変更してください。"},
@@ -10145,8 +10146,8 @@ if (location.hostname === "127.0.0.1") location.hostname = "localhost";
 
 // ----- key storage: SAME localStorage keys as index.html (sign in once, works in both) -----
 const getKey = () => localStorage.getItem("ngpt_key");
-const setKey = (k) => { k ? localStorage.setItem("ngpt_key", k) : localStorage.removeItem("ngpt_key"); if (k) setEnv("GPTDIFF_LLM_API_KEY", k); };
-if (getKey()) setEnv("GPTDIFF_LLM_API_KEY", getKey());
+const setKey = (k) => { k ? localStorage.setItem("ngpt_key", k) : localStorage.removeItem("ngpt_key"); setEnv("PATCHLING_LLM_API_KEY", k || undefined); };
+if (getKey()) setEnv("PATCHLING_LLM_API_KEY", getKey());
 
 // ----- gzip/b64url helpers, byte-identical to index.html (so #g=/#j= handoff round-trips) -----
 function bytesToB64url(bytes){ let bin=""; const CH=0x8000;
@@ -19883,7 +19884,10 @@ async function runDiffPass(goal, opts){
     return true;
   }catch(e){
     if(e && e.name==="AbortError") $("cust-status").innerHTML = '<span class="dim">Stopped.</span> ' + usageMeter();   // you hit ■ Stop — neutral, not an error
-    else $("cust-status").innerHTML = '<span class="err">Error: ' + esc(friendlyRunError(e)) + '</span>';
+    else if(e?.name === "SmartApplyError"){
+      custAbort.abort(); // stop any sibling file rewrite before it repaints this status
+      $("cust-status").innerHTML = '<span class="err">' + esc(tB("The proposed edit could not be applied safely. Try a smaller change.")) + '</span> ' + usageMeter();
+    }else $("cust-status").innerHTML = '<span class="err">Error: ' + esc(friendlyRunError(e)) + '</span>';
     return false;
   }finally{
     busy = false; custAbort = null; setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;

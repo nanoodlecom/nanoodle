@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
+import { SmartApplyError } from '../vendor/patchling/index.js';
 const root=process.env.NANOODLE_EDITOR_FIXTURE_ROOT||resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const src=readFileSync(join(root,'index.html'),'utf8');
 function close(start){
@@ -55,6 +56,18 @@ await test('Describe cancellation leaves the prompt available to retry',async()=
  const pending=c.submit();c.dbAbort.abort();await pending;
  assert.equal(c.input.value,'change A');assert.equal(c.graph.nodes[0].fields.text,'start');
  assert.equal(c.versions.length,0);assert.equal(c.busy,false);assert.match(c.status,/Stopped/);
+});
+await test('Describe explains a refused rewrite and keeps the graph, versions and draft', async()=>{
+ const {c}=fixture();
+ const before=clone(c.graph);
+ c.t=s=>s;
+ c.runGptdiff=async()=>{throw new SmartApplyError('refused');};
+ await c.submit();
+ assert.match(c.status,/could not be applied safely/);
+ assert.deepEqual(c.graph,before);
+ assert.equal(c.versions.length,0);
+ assert.equal(c.input.value,'change A');
+ assert.equal(c.busy,false);
 });
 for(const scenario of ['workspace switch','switch away and back','same-workspace graph replacement','identical graph replacement','late failure'])await test('Describe rejects '+scenario,async()=>{
  const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const original=clone(c.graph),pending=c.submit();
