@@ -1,11 +1,25 @@
 [
   {
     "date": "2026-12-03",
-    "text": "New chat model: Amazon Ergo 1.0 — Amazon's open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input."
+    "text": "New chat model: Amazon Ergo 1.0 — Amazon's open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Amazon Ergo 1.0 — El modelo de mezcla de expertos con pesos abiertos de Amazon (1,1 billones de parámetros en total, 55 mil millones activos), diseñado para ingeniería de software y tareas prolongadas de agentes. Contexto de 1 millón de tokens, llamadas a herramientas y salida estructurada, con razonamiento siempre activo en cinco niveles de esfuerzo. $1 por millón de tokens de entrada, $3 de salida y $0.03 de entrada en caché.",
+      "fr": "Nouveau modèle de chat : Amazon Ergo 1.0 — le modèle à mélange d’experts et à poids ouverts d’Amazon (1 100 milliards de paramètres au total, 55 milliards actifs), conçu pour le génie logiciel et les tâches agentiques de longue durée. Contexte de 1 million de tokens, appels d’outils et sorties structurées, raisonnement toujours activé avec cinq niveaux d’effort. $1 par million de tokens en entrée, $3 en sortie, $0.03 en entrée en cache.",
+      "de": "Neues Chatmodell: Amazon Ergo 1.0 — Amazons Mixture-of-Experts-Modell mit offenen Gewichten (insgesamt 1,1 Billionen Parameter, davon 55 Milliarden aktiv), entwickelt für Softwareentwicklung und lang laufende Agentenaufgaben. Kontext mit 1 Million Tokens, Tool-Aufrufe und strukturierte Ausgabe, Reasoning immer aktiv mit fünf Intensitätsstufen. $1 pro Million Eingabetokens, $3 für die Ausgabe, $0.03 für gecachte Eingaben.",
+      "pt": "Novo modelo de chat: Amazon Ergo 1.0 — modelo de mistura de especialistas com pesos abertos da Amazon (1,1 trilhão de parâmetros no total, 55 bilhões ativos), desenvolvido para engenharia de software e tarefas prolongadas com agentes. Contexto de 1 milhão de tokens, chamadas de ferramentas e saída estruturada, com raciocínio sempre ativo em cinco níveis de esforço. $1 por milhão de tokens de entrada, $3 de saída e $0.03 de entrada em cache.",
+      "ja": "新しいチャットモデル：Amazon Ergo 1.0 — ソフトウェア開発と長時間のエージェント作業向けに設計された、Amazonのオープンウェイトの混合エキスパートモデル（総パラメータ数1.1兆、アクティブ550億）。100万トークンのコンテキスト、ツール呼び出し、構造化出力に対応し、推論は常時オンで強度を5段階に調整可能。100万トークンあたり入力$1、出力$3、キャッシュ入力$0.03。"
+    }
   },
   {
     "date": "2026-12-03",
-    "text": "Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google's 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved."
+    "text": "Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google's 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.",
+    "i18n": {
+      "es": "Cambios de precios: Gemini 4 Argon y Gemini 4 Carbon duplicaron sus precios el 1 de diciembre al terminar el descuento de lanzamiento del 50 % de Google — ahora cuestan $4 por millón de tokens de entrada y $20 de salida (antes $2 / $10). En vídeo, Vidu Q1 a 5 s y 1080p subió de $0.15 a $0.22 por clip, y PixVerse V5 a 8 s y 1080p prácticamente duplicó su precio hasta unos $0.60; la mayoría de las demás tarifas de PixVerse apenas cambiaron.",
+      "fr": "Les tarifs évoluent : ceux de Gemini 4 Argon et Gemini 4 Carbon ont doublé le 1er décembre avec la fin de la remise de lancement de 50 % de Google — désormais $4 par million de tokens en entrée et $20 en sortie (contre $2 / $10). Côté vidéo, Vidu Q1 en 5 s à 1080p est passé de $0.15 à $0.22 par clip, et PixVerse V5 en 8 s à 1080p a presque doublé pour atteindre environ $0.60 ; la plupart des autres tarifs PixVerse ont à peine bougé.",
+      "de": "Preise in Bewegung: Die Preise für Gemini 4 Argon und Gemini 4 Carbon haben sich am 1. Dezember mit dem Ende von Googles 50-%-Einführungsrabatt verdoppelt — jetzt $4 pro Million Eingabetokens und $20 für die Ausgabe (zuvor $2 / $10). Bei Videos stieg Vidu Q1 für 5 Sekunden in 1080p von $0.15 auf $0.22 pro Clip, und PixVerse V5 für 8 Sekunden in 1080p hat sich auf etwa $0.60 ungefähr verdoppelt; die meisten anderen PixVerse-Preise haben sich kaum verändert.",
+      "pt": "Preços em movimento: Gemini 4 Argon e Gemini 4 Carbon dobraram de preço em 1º de dezembro com o fim do desconto de lançamento de 50% do Google — agora são $4 por milhão de tokens de entrada e $20 de saída (antes, $2 / $10). Em vídeo, o Vidu Q1 de 5s em 1080p subiu de $0.15 para $0.22 por clipe, e o PixVerse V5 de 8s em 1080p quase dobrou, chegando a cerca de $0.60; a maioria das outras tarifas do PixVerse mal mudou.",
+      "ja": "料金の動き：Googleの公開記念50%割引が終了し、12月1日にGemini 4 ArgonとGemini 4 Carbonの料金が2倍に。100万トークンあたり入力$4、出力$20になりました（以前は$2 / $10）。動画では、Vidu Q1の5秒・1080pが1クリップあたり$0.15 → $0.22に、PixVerse V5の8秒・1080pが約2倍の約$0.60に値上がり。その他のPixVerseの料金はほぼ変わっていません。"
+    }
   },
   {
     "date": "2026-12-02",
@@ -19,6 +33,13 @@
       "captions": {
         "en": "updates-media/room-point.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🛋️ Ponlo donde te señalo — Dibuja recuadros en dos imágenes (una habitación vacía y tres objetos) y un solo nodo de edición Krea 3 en Nanoodle coloca la lámpara, el sillón y la planta exactamente donde has señalado, además de una lámina enmarcada a partir de un simple recuadro: siete recuadros colocados en una sola edición de $0.18. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+      "fr": "🛋️ Mettez-le là où je pointe — dessinez des cadres sur deux images (une pièce vide, trois objets) et un seul nœud de retouche Krea 3 dans Nanoodle place la lampe, le fauteuil et la plante exactement aux endroits indiqués, avec en plus une illustration encadrée créée à partir d’un simple cadre : sept cadres placés en une seule retouche à $0.18. Le billet de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+      "de": "🛋️ Stell es dorthin, wo ich hinzeige — zeichne Kästen auf zwei Bilder (ein leerer Raum, drei Objekte), und ein einziger Krea 3-Bearbeitungsknoten in Nanoodle platziert die Lampe, den Sessel und die Pflanze genau an den markierten Stellen, dazu ein gerahmtes Bild allein anhand eines Kastens: sieben platzierte Kästen in einer einzigen Bearbeitung für $0.18. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+      "pt": "🛋️ Coloque onde eu apontar — desenhe caixas em duas imagens (uma sala vazia e três objetos) e um único nó de edição Krea 3 no Nanoodle coloca a luminária, a poltrona e a planta exatamente onde você indicou, além de um quadro a partir de apenas uma caixa: sete caixas posicionadas em uma única edição de $0.18. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+      "ja": "🛋️ 指した場所に置いて — 2枚の画像（空の部屋と3つの物）にボックスを描くだけで、NanoodleのKrea 3編集ノード1つがランプ、アームチェア、観葉植物を指定どおりの場所に配置。さらに、ボックスだけの指定で額入りのアートも追加。7つのボックス指定を、$0.18の編集1回で実現。Nano MaxiのSubnanoへの投稿：https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01"
     }
   },
   {
@@ -241,7 +262,14 @@
   },
   {
     "date": "2026-11-27",
-    "text": "Ling-3.0-flash-Sante is available for health research and general information. The text model supports tool calls and optional reasoning in a 262,144-token context. NanoGPT excludes it from Private Mode and zero-data-retention requests and says to keep patient data out."
+    "text": "Ling-3.0-flash-Sante is available for health research and general information. The text model supports tool calls and optional reasoning in a 262,144-token context. NanoGPT excludes it from Private Mode and zero-data-retention requests and says to keep patient data out.",
+    "i18n": {
+      "es": "Ling-3.0-flash-Sante está disponible para investigación en salud e información general. El modelo de texto admite llamadas a herramientas y razonamiento opcional en un contexto de 262.144 tokens. NanoGPT lo excluye del Modo privado y de las solicitudes con retención cero de datos, y advierte que no se incluyan datos de pacientes.",
+      "fr": "Ling-3.0-flash-Sante est disponible pour la recherche en santé et l’information générale. Ce modèle de texte prend en charge les appels d’outils et le raisonnement facultatif dans un contexte de 262 144 tokens. NanoGPT l’exclut du mode privé et des requêtes sans conservation des données, et demande de ne pas y inclure de données de patients.",
+      "de": "Ling-3.0-flash-Sante ist für Gesundheitsforschung und allgemeine Informationen verfügbar. Das Textmodell unterstützt Tool-Aufrufe und optionales Reasoning in einem Kontext mit 262.144 Tokens. NanoGPT schließt es vom Privatmodus und von Anfragen ohne Datenspeicherung aus und weist darauf hin, keine Patientendaten einzugeben.",
+      "pt": "Ling-3.0-flash-Sante está disponível para pesquisa em saúde e informações gerais. O modelo de texto oferece chamadas de ferramentas e raciocínio opcional em um contexto de 262.144 tokens. O NanoGPT o exclui do Modo Privado e de solicitações com retenção zero de dados, e orienta a não enviar dados de pacientes.",
+      "ja": "Ling-3.0-flash-Santeが健康分野の研究や一般的な情報収集に利用可能に。262,144トークンのコンテキストで、ツール呼び出しと任意の推論に対応するテキストモデルです。NanoGPTではプライベートモードとデータ保持なしのリクエストの対象外で、患者データを入力しないよう案内しています。"
+    }
   },
   {
     "date": "2026-11-26",
@@ -284,7 +312,14 @@
   },
   {
     "date": "2026-11-26",
-    "text": "Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline."
+    "text": "Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline.",
+    "i18n": {
+      "es": "Novita vuelve a atender solicitudes. NanoGPT lo excluye de las rutas que requieren retención cero de datos. Kimi K2 Thinking sigue sin estar disponible y Atlas Cloud continúa fuera de servicio.",
+      "fr": "Novita traite à nouveau les requêtes. NanoGPT l’exclut des routes exigeant l’absence de conservation des données. Kimi K2 Thinking reste indisponible et Atlas Cloud reste hors ligne.",
+      "de": "Novita verarbeitet wieder Anfragen. NanoGPT schließt den Anbieter von Routen aus, die keinerlei Datenspeicherung erlauben. Kimi K2 Thinking bleibt nicht verfügbar, und Atlas Cloud bleibt offline.",
+      "pt": "A Novita voltou a atender solicitações. O NanoGPT a exclui de rotas que exigem retenção zero de dados. Kimi K2 Thinking continua indisponível, e a Atlas Cloud continua fora do ar.",
+      "ja": "Novitaがリクエストの処理を再開しました。NanoGPTでは、データ保持なしが必須のルートから除外されています。Kimi K2 Thinkingは引き続き利用できず、Atlas Cloudもオフラインのままです。"
+    }
   },
   {
     "date": "2026-11-25",
@@ -369,15 +404,36 @@
   },
   {
     "date": "2026-11-25",
-    "text": "Phala’s GLM 5.3 Uncensored TEE runs in an attested trusted execution environment and returns signed completion receipts. It accepts text in a one-million-token context and supports parallel tool calls and structured output."
+    "text": "Phala’s GLM 5.3 Uncensored TEE runs in an attested trusted execution environment and returns signed completion receipts. It accepts text in a one-million-token context and supports parallel tool calls and structured output.",
+    "i18n": {
+      "es": "GLM 5.3 Uncensored TEE de Phala se ejecuta en un entorno de ejecución de confianza con atestación y devuelve comprobantes firmados de las respuestas generadas. Acepta texto en un contexto de un millón de tokens y admite llamadas paralelas a herramientas y salida estructurada.",
+      "fr": "GLM 5.3 Uncensored TEE de Phala s’exécute dans un environnement d’exécution de confiance attesté et renvoie des reçus de génération signés. Il accepte du texte dans un contexte d’un million de tokens et prend en charge les appels d’outils en parallèle et les sorties structurées.",
+      "de": "Phalas GLM 5.3 Uncensored TEE läuft in einer attestierten vertrauenswürdigen Ausführungsumgebung und liefert signierte Belege für die generierten Antworten. Es akzeptiert Text in einem Kontext mit einer Million Tokens und unterstützt parallele Tool-Aufrufe sowie strukturierte Ausgabe.",
+      "pt": "O GLM 5.3 Uncensored TEE da Phala roda em um ambiente de execução confiável com atestação e retorna comprovantes assinados das respostas geradas. Aceita texto em um contexto de um milhão de tokens e oferece chamadas paralelas de ferramentas e saída estruturada.",
+      "ja": "PhalaのGLM 5.3 Uncensored TEEは、認証済みの信頼できる実行環境で動作し、署名付きの生成完了レシートを返します。100万トークンのコンテキストでテキストを受け付け、並列ツール呼び出しと構造化出力に対応しています。"
+    }
   },
   {
     "date": "2026-11-25",
-    "text": "Upstage added lower-priced Solar Pro 4 Contributor and Contributor Thinking routes. Opting into either allows Upstage to use prompts and outputs to improve its models. Standard Solar Pro 4 remains available."
+    "text": "Upstage added lower-priced Solar Pro 4 Contributor and Contributor Thinking routes. Opting into either allows Upstage to use prompts and outputs to improve its models. Standard Solar Pro 4 remains available.",
+    "i18n": {
+      "es": "Upstage ha añadido las rutas Solar Pro 4 Contributor y Contributor Thinking, con precios más bajos. Al elegir cualquiera de ellas, permites que Upstage use las instrucciones y las respuestas para mejorar sus modelos. La versión estándar de Solar Pro 4 sigue disponible.",
+      "fr": "Upstage a ajouté les routes Solar Pro 4 Contributor et Contributor Thinking à tarif réduit. Choisir l’une ou l’autre autorise Upstage à utiliser les prompts et les réponses pour améliorer ses modèles. La version standard de Solar Pro 4 reste disponible.",
+      "de": "Upstage hat günstigere Routen für Solar Pro 4 Contributor und Contributor Thinking hinzugefügt. Wenn du eine davon wählst, erlaubst du Upstage, Prompts und Ausgaben zur Verbesserung seiner Modelle zu nutzen. Das reguläre Solar Pro 4 bleibt verfügbar.",
+      "pt": "A Upstage adicionou as rotas Solar Pro 4 Contributor e Contributor Thinking, com preços mais baixos. Ao optar por qualquer uma delas, você permite que a Upstage use prompts e saídas para melhorar seus modelos. O Solar Pro 4 padrão continua disponível.",
+      "ja": "Upstageが低価格のSolar Pro 4 ContributorとContributor Thinkingルートを追加。どちらも利用に同意すると、Upstageがプロンプトと出力をモデルの改善に使用できるようになります。標準のSolar Pro 4も引き続き利用できます。"
+    }
   },
   {
     "date": "2026-11-25",
-    "text": "Upstage’s Solar Mini 4.5 Preview and its Thinking variant are available for tool use and structured output. Both have a 524K-token context."
+    "text": "Upstage’s Solar Mini 4.5 Preview and its Thinking variant are available for tool use and structured output. Both have a 524K-token context.",
+    "i18n": {
+      "es": "Solar Mini 4.5 Preview de Upstage y su variante Thinking están disponibles con uso de herramientas y salida estructurada. Ambos tienen un contexto de 524 mil tokens.",
+      "fr": "Solar Mini 4.5 Preview d’Upstage et sa variante Thinking sont disponibles avec prise en charge des outils et des sorties structurées. Tous deux disposent d’un contexte de 524 000 tokens.",
+      "de": "Upstages Solar Mini 4.5 Preview und seine Thinking-Variante sind für Tool-Nutzung und strukturierte Ausgabe verfügbar. Beide haben einen Kontext mit 524.000 Tokens.",
+      "pt": "O Solar Mini 4.5 Preview da Upstage e sua variante Thinking estão disponíveis para uso de ferramentas e saída estruturada. Ambos têm contexto de 524 mil tokens.",
+      "ja": "UpstageのSolar Mini 4.5 PreviewとそのThinking版が利用可能に。ツール利用と構造化出力に対応し、どちらも524Kトークンのコンテキストを備えています。"
+    }
   },
   {
     "date": "2026-11-24",
@@ -479,7 +535,14 @@
   },
   {
     "date": "2026-11-23",
-    "text": "GLM 5.1 and GLM 5.1 Thinking now cost $1.40 per million input tokens, $0.26 for cached input and $4.40 for output, up from $1.33, $0.247 and $4.18. The change applies to aliases and requests priced from 05:00 UTC on November 23."
+    "text": "GLM 5.1 and GLM 5.1 Thinking now cost $1.40 per million input tokens, $0.26 for cached input and $4.40 for output, up from $1.33, $0.247 and $4.18. The change applies to aliases and requests priced from 05:00 UTC on November 23.",
+    "i18n": {
+      "es": "GLM 5.1 y GLM 5.1 Thinking ahora cuestan $1.40 por millón de tokens de entrada, $0.26 de entrada en caché y $4.40 de salida, frente a los anteriores $1.33, $0.247 y $4.18. El cambio se aplica a los alias y a las solicitudes tarificadas a partir de las 05:00 UTC del 23 de noviembre.",
+      "fr": "GLM 5.1 et GLM 5.1 Thinking coûtent désormais $1.40 par million de tokens en entrée, $0.26 en entrée en cache et $4.40 en sortie, contre $1.33, $0.247 et $4.18. Ce changement s’applique aux alias et aux requêtes tarifées à partir du 23 novembre à 05:00 UTC.",
+      "de": "GLM 5.1 und GLM 5.1 Thinking kosten jetzt $1.40 pro Million Eingabetokens, $0.26 für gecachte Eingaben und $4.40 für die Ausgabe, statt bisher $1.33, $0.247 und $4.18. Die Änderung gilt für Aliasse und für Anfragen, die ab dem 23. November um 05:00 UTC abgerechnet werden.",
+      "pt": "GLM 5.1 e GLM 5.1 Thinking agora custam $1.40 por milhão de tokens de entrada, $0.26 de entrada em cache e $4.40 de saída, antes $1.33, $0.247 e $4.18. A mudança vale para aliases e solicitações com preços calculados a partir das 05:00 UTC de 23 de novembro.",
+      "ja": "GLM 5.1とGLM 5.1 Thinkingの料金が、100万トークンあたり入力$1.33から$1.40、キャッシュ入力$0.247から$0.26、出力$4.18から$4.40に値上がり。エイリアスにも適用され、11月23日05:00 UTC以降に料金計算されるリクエストが対象です。"
+    }
   },
   {
     "date": "2026-11-22",
@@ -680,7 +743,14 @@
   },
   {
     "date": "2026-11-20",
-    "text": "More detail on the November 20 price changes. DeepSeek V3.1 Terminus and its Thinking variant move to $0.34 input, $0.32 cached input and $1.24 output per million tokens, from $0.25, $0.125 and $0.70. The new cached-input rates for DeepSeek V3-0324, GLM 5 and GLM 5.2 are $0.29, $0.17 and $0.10, respectively. GLM 5.2 with zero data retention now costs $0.53 input, $0.10 cached input and $3.15 output."
+    "text": "More detail on the November 20 price changes. DeepSeek V3.1 Terminus and its Thinking variant move to $0.34 input, $0.32 cached input and $1.24 output per million tokens, from $0.25, $0.125 and $0.70. The new cached-input rates for DeepSeek V3-0324, GLM 5 and GLM 5.2 are $0.29, $0.17 and $0.10, respectively. GLM 5.2 with zero data retention now costs $0.53 input, $0.10 cached input and $3.15 output.",
+    "i18n": {
+      "es": "Más detalles sobre los cambios de precios del 20 de noviembre. DeepSeek V3.1 Terminus y su variante Thinking pasan a costar $0.34 de entrada, $0.32 de entrada en caché y $1.24 de salida por millón de tokens, frente a los anteriores $0.25, $0.125 y $0.70. Las nuevas tarifas de entrada en caché de DeepSeek V3-0324, GLM 5 y GLM 5.2 son $0.29, $0.17 y $0.10, respectivamente. GLM 5.2 con retención cero de datos ahora cuesta $0.53 de entrada, $0.10 de entrada en caché y $3.15 de salida.",
+      "fr": "Plus de détails sur les changements de tarifs du 20 novembre. DeepSeek V3.1 Terminus et sa variante Thinking passent à $0.34 en entrée, $0.32 en entrée en cache et $1.24 en sortie par million de tokens, contre $0.25, $0.125 et $0.70. Les nouveaux tarifs d’entrée en cache de DeepSeek V3-0324, GLM 5 et GLM 5.2 sont respectivement de $0.29, $0.17 et $0.10. GLM 5.2 sans conservation des données coûte désormais $0.53 en entrée, $0.10 en entrée en cache et $3.15 en sortie.",
+      "de": "Weitere Details zu den Preisänderungen vom 20. November. DeepSeek V3.1 Terminus und seine Thinking-Variante kosten nun pro Million Tokens $0.34 für Eingaben, $0.32 für gecachte Eingaben und $1.24 für die Ausgabe, statt bisher $0.25, $0.125 und $0.70. Die neuen Preise für gecachte Eingaben bei DeepSeek V3-0324, GLM 5 und GLM 5.2 betragen $0.29, $0.17 bzw. $0.10. GLM 5.2 ohne Datenspeicherung kostet jetzt $0.53 für Eingaben, $0.10 für gecachte Eingaben und $3.15 für die Ausgabe.",
+      "pt": "Mais detalhes sobre as mudanças de preço de 20 de novembro. DeepSeek V3.1 Terminus e sua variante Thinking passam de $0.25, $0.125 e $0.70 para $0.34 de entrada, $0.32 de entrada em cache e $1.24 de saída por milhão de tokens. As novas tarifas de entrada em cache para DeepSeek V3-0324, GLM 5 e GLM 5.2 são $0.29, $0.17 e $0.10, respectivamente. GLM 5.2 com retenção zero de dados agora custa $0.53 de entrada, $0.10 de entrada em cache e $3.15 de saída.",
+      "ja": "11月20日の料金変更の詳細です。DeepSeek V3.1 TerminusとそのThinking版は、100万トークンあたり入力$0.25から$0.34、キャッシュ入力$0.125から$0.32、出力$0.70から$1.24に変更。DeepSeek V3-0324、GLM 5、GLM 5.2の新しいキャッシュ入力料金は、それぞれ$0.29、$0.17、$0.10です。データ保持なしのGLM 5.2は、入力$0.53、キャッシュ入力$0.10、出力$3.15になりました。"
+    }
   },
   {
     "date": "2026-11-19",
@@ -777,7 +847,14 @@
   },
   {
     "date": "2026-11-19",
-    "text": "UncensuredAI updated three rates. Per million tokens in input, cached-input and output order, GLM 5.3 Abliterated costs $0.429, $0.165 and $1.452. GLM 5.3 Flash Abliterated costs $0.242, $0.088 and $0.88. DeepSeek V4.1 Flash Abliterated costs $0.297, $0.066 and $1.045."
+    "text": "UncensuredAI updated three rates. Per million tokens in input, cached-input and output order, GLM 5.3 Abliterated costs $0.429, $0.165 and $1.452. GLM 5.3 Flash Abliterated costs $0.242, $0.088 and $0.88. DeepSeek V4.1 Flash Abliterated costs $0.297, $0.066 and $1.045.",
+    "i18n": {
+      "es": "UncensuredAI ha actualizado tres tarifas. Por millón de tokens, en el orden de entrada, entrada en caché y salida, GLM 5.3 Abliterated cuesta $0.429, $0.165 y $1.452. GLM 5.3 Flash Abliterated cuesta $0.242, $0.088 y $0.88. DeepSeek V4.1 Flash Abliterated cuesta $0.297, $0.066 y $1.045.",
+      "fr": "UncensuredAI a mis à jour trois tarifs. Par million de tokens, dans l’ordre entrée, entrée en cache et sortie, GLM 5.3 Abliterated coûte $0.429, $0.165 et $1.452. GLM 5.3 Flash Abliterated coûte $0.242, $0.088 et $0.88. DeepSeek V4.1 Flash Abliterated coûte $0.297, $0.066 et $1.045.",
+      "de": "UncensuredAI hat drei Tarife aktualisiert. Pro Million Tokens, in der Reihenfolge Eingabe, gecachte Eingabe und Ausgabe, kostet GLM 5.3 Abliterated $0.429, $0.165 und $1.452. GLM 5.3 Flash Abliterated kostet $0.242, $0.088 und $0.88. DeepSeek V4.1 Flash Abliterated kostet $0.297, $0.066 und $1.045.",
+      "pt": "A UncensuredAI atualizou três tarifas. Por milhão de tokens, na ordem entrada, entrada em cache e saída, GLM 5.3 Abliterated custa $0.429, $0.165 e $1.452. GLM 5.3 Flash Abliterated custa $0.242, $0.088 e $0.88. DeepSeek V4.1 Flash Abliterated custa $0.297, $0.066 e $1.045.",
+      "ja": "UncensuredAIが3モデルの料金を更新。100万トークンあたり、入力・キャッシュ入力・出力の順に、GLM 5.3 Abliteratedは$0.429、$0.165、$1.452。GLM 5.3 Flash Abliteratedは$0.242、$0.088、$0.88。DeepSeek V4.1 Flash Abliteratedは$0.297、$0.066、$1.045です。"
+    }
   },
   {
     "date": "2026-11-18",
@@ -924,19 +1001,47 @@
   },
   {
     "date": "2026-11-18",
-    "text": "jcartu’s DeepSeek V4.1 Flash 1017 Abliterated CSF is available in NanoGPT’s chat catalog. It uses the Local Inference Lab CSF weights."
+    "text": "jcartu’s DeepSeek V4.1 Flash 1017 Abliterated CSF is available in NanoGPT’s chat catalog. It uses the Local Inference Lab CSF weights.",
+    "i18n": {
+      "es": "DeepSeek V4.1 Flash 1017 Abliterated CSF de jcartu está disponible en el catálogo de chat de NanoGPT. Utiliza los pesos CSF de Local Inference Lab.",
+      "fr": "DeepSeek V4.1 Flash 1017 Abliterated CSF de jcartu est disponible dans le catalogue de modèles de chat de NanoGPT. Il utilise les poids CSF de Local Inference Lab.",
+      "de": "jcartus DeepSeek V4.1 Flash 1017 Abliterated CSF ist im Chatkatalog von NanoGPT verfügbar. Es nutzt die CSF-Gewichte von Local Inference Lab.",
+      "pt": "O DeepSeek V4.1 Flash 1017 Abliterated CSF de jcartu está disponível no catálogo de chat do NanoGPT. Ele usa os pesos CSF do Local Inference Lab.",
+      "ja": "jcartuのDeepSeek V4.1 Flash 1017 Abliterated CSFがNanoGPTのチャットカタログで利用可能に。Local Inference LabのCSFウェイトを使用しています。"
+    }
   },
   {
     "date": "2026-11-18",
-    "text": "SuperGemma4 26B Uncensored is a tuned Gemma 4 chat model for writing and coding. It accepts text plus one image and supports a 256,000-token context."
+    "text": "SuperGemma4 26B Uncensored is a tuned Gemma 4 chat model for writing and coding. It accepts text plus one image and supports a 256,000-token context.",
+    "i18n": {
+      "es": "SuperGemma4 26B Uncensored es un modelo de chat Gemma 4 ajustado para escritura y programación. Acepta texto junto con una imagen y admite un contexto de 256.000 tokens.",
+      "fr": "SuperGemma4 26B Uncensored est un modèle de chat Gemma 4 ajusté pour la rédaction et le code. Il accepte du texte accompagné d’une image et prend en charge un contexte de 256 000 tokens.",
+      "de": "SuperGemma4 26B Uncensored ist ein angepasstes Gemma 4-Chatmodell zum Schreiben und Programmieren. Es akzeptiert Text plus ein Bild und unterstützt einen Kontext mit 256.000 Tokens.",
+      "pt": "SuperGemma4 26B Uncensored é um modelo de chat Gemma 4 ajustado para escrita e programação. Aceita texto e uma imagem, com contexto de 256.000 tokens.",
+      "ja": "SuperGemma4 26B Uncensoredは、文章作成とコーディング向けに調整されたGemma 4チャットモデルです。テキストと画像1枚を受け付け、256,000トークンのコンテキストに対応しています。"
+    }
   },
   {
     "date": "2026-11-18",
-    "text": "Lyber’s Kimi K3.1 Pro Abliterated cached-input rate increased from $0.40 to $4 per million tokens. Fresh input remains $4 and output remains $15."
+    "text": "Lyber’s Kimi K3.1 Pro Abliterated cached-input rate increased from $0.40 to $4 per million tokens. Fresh input remains $4 and output remains $15.",
+    "i18n": {
+      "es": "La tarifa de entrada en caché de Kimi K3.1 Pro Abliterated de Lyber ha subido de $0.40 a $4 por millón de tokens. La entrada sin caché se mantiene en $4 y la salida en $15.",
+      "fr": "Le tarif d’entrée en cache de Kimi K3.1 Pro Abliterated chez Lyber est passé de $0.40 à $4 par million de tokens. L’entrée hors cache reste à $4 et la sortie à $15.",
+      "de": "Lybers Preis für gecachte Eingaben bei Kimi K3.1 Pro Abliterated ist von $0.40 auf $4 pro Million Tokens gestiegen. Neue Eingaben kosten weiterhin $4, die Ausgabe weiterhin $15.",
+      "pt": "A tarifa de entrada em cache do Kimi K3.1 Pro Abliterated da Lyber subiu de $0.40 para $4 por milhão de tokens. A entrada sem cache continua em $4, e a saída, em $15.",
+      "ja": "LyberのKimi K3.1 Pro Abliteratedのキャッシュ入力料金が、100万トークンあたり$0.40から$4に値上がり。通常の入力は$4、出力は$15のままです。"
+    }
   },
   {
     "date": "2026-11-18",
-    "text": "Kimi K2.7 Code prices fell to $0.60 for input, $0.12 for cached input and $3.00 for output per million tokens."
+    "text": "Kimi K2.7 Code prices fell to $0.60 for input, $0.12 for cached input and $3.00 for output per million tokens.",
+    "i18n": {
+      "es": "Los precios de Kimi K2.7 Code han bajado a $0.60 de entrada, $0.12 de entrada en caché y $3.00 de salida por millón de tokens.",
+      "fr": "Les tarifs de Kimi K2.7 Code ont baissé à $0.60 en entrée, $0.12 en entrée en cache et $3.00 en sortie par million de tokens.",
+      "de": "Die Preise für Kimi K2.7 Code sind auf $0.60 für Eingaben, $0.12 für gecachte Eingaben und $3.00 für die Ausgabe pro Million Tokens gesunken.",
+      "pt": "Os preços do Kimi K2.7 Code caíram para $0.60 de entrada, $0.12 de entrada em cache e $3.00 de saída por milhão de tokens.",
+      "ja": "Kimi K2.7 Codeの料金が、100万トークンあたり入力$0.60、キャッシュ入力$0.12、出力$3.00に値下がりしました。"
+    }
   },
   {
     "date": "2026-11-17",
@@ -1063,15 +1168,36 @@
   },
   {
     "date": "2026-11-16",
-    "text": "Macaron V1.1 Coding Venti adds a reasoning model for coding. It takes text and images, has a context of about one million tokens and offers three reasoning levels."
+    "text": "Macaron V1.1 Coding Venti adds a reasoning model for coding. It takes text and images, has a context of about one million tokens and offers three reasoning levels.",
+    "i18n": {
+      "es": "Macaron V1.1 Coding Venti añade un modelo de razonamiento para programación. Acepta texto e imágenes, tiene un contexto de aproximadamente un millón de tokens y ofrece tres niveles de razonamiento.",
+      "fr": "Macaron V1.1 Coding Venti ajoute un modèle de raisonnement pour le code. Il accepte du texte et des images, dispose d’un contexte d’environ un million de tokens et propose trois niveaux de raisonnement.",
+      "de": "Mit Macaron V1.1 Coding Venti kommt ein Reasoning-Modell fürs Programmieren hinzu. Es verarbeitet Text und Bilder, hat einen Kontext mit etwa einer Million Tokens und bietet drei Reasoning-Stufen.",
+      "pt": "Macaron V1.1 Coding Venti adiciona um modelo de raciocínio para programação. Aceita texto e imagens, tem contexto de cerca de um milhão de tokens e oferece três níveis de raciocínio.",
+      "ja": "コーディング向け推論モデル、Macaron V1.1 Coding Ventiが追加。テキストと画像を受け付け、約100万トークンのコンテキストと3段階の推論レベルを備えています。"
+    }
   },
   {
     "date": "2026-11-16",
-    "text": "Ousia 1 is a research beta that searches the web and cites the sources behind its answers. Longer research requests can take several minutes."
+    "text": "Ousia 1 is a research beta that searches the web and cites the sources behind its answers. Longer research requests can take several minutes.",
+    "i18n": {
+      "es": "Ousia 1 es una beta de investigación que busca en la web y cita las fuentes de sus respuestas. Las solicitudes de investigación más extensas pueden tardar varios minutos.",
+      "fr": "Ousia 1 est une bêta de recherche qui explore le Web et cite les sources de ses réponses. Les demandes de recherche plus longues peuvent prendre plusieurs minutes.",
+      "de": "Ousia 1 ist eine Recherche-Beta, die das Web durchsucht und die Quellen ihrer Antworten angibt. Umfangreichere Rechercheanfragen können mehrere Minuten dauern.",
+      "pt": "Ousia 1 é uma versão beta de pesquisa que busca na web e cita as fontes usadas nas respostas. Solicitações de pesquisa mais longas podem levar vários minutos.",
+      "ja": "Ousia 1は、ウェブを検索して回答の根拠となる情報源を引用するリサーチベータ版です。長めの調査リクエストには数分かかることがあります。"
+    }
   },
   {
     "date": "2026-11-16",
-    "text": "Inkling 2 Small TEE brings an open-weight coding and reasoning model to a trusted execution environment with attestation. It takes text and images and offers a 524,288-token context."
+    "text": "Inkling 2 Small TEE brings an open-weight coding and reasoning model to a trusted execution environment with attestation. It takes text and images and offers a 524,288-token context.",
+    "i18n": {
+      "es": "Inkling 2 Small TEE lleva un modelo de programación y razonamiento con pesos abiertos a un entorno de ejecución de confianza con atestación. Acepta texto e imágenes y ofrece un contexto de 524.288 tokens.",
+      "fr": "Inkling 2 Small TEE propose un modèle de code et de raisonnement à poids ouverts dans un environnement d’exécution de confiance avec attestation. Il accepte du texte et des images et offre un contexte de 524 288 tokens.",
+      "de": "Inkling 2 Small TEE bringt ein Programmier- und Reasoning-Modell mit offenen Gewichten in eine vertrauenswürdige Ausführungsumgebung mit Attestierung. Es verarbeitet Text und Bilder und bietet einen Kontext mit 524.288 Tokens.",
+      "pt": "Inkling 2 Small TEE traz um modelo de programação e raciocínio com pesos abertos para um ambiente de execução confiável com atestação. Aceita texto e imagens e oferece contexto de 524.288 tokens.",
+      "ja": "Inkling 2 Small TEEは、認証付きの信頼できる実行環境で動作する、コーディングと推論向けのオープンウェイトモデルです。テキストと画像を受け付け、524,288トークンのコンテキストを備えています。"
+    }
   },
   {
     "date": "2026-11-15",
@@ -1098,95 +1224,256 @@
   },
   {
     "date": "2026-11-13",
-    "text": "Gemini 4 Hydrogen supports coding and multi-step reasoning with tools. It can work with text, images, audio, video and PDFs in a shared context of about one million tokens."
+    "text": "Gemini 4 Hydrogen supports coding and multi-step reasoning with tools. It can work with text, images, audio, video and PDFs in a shared context of about one million tokens.",
+    "i18n": {
+      "es": "Gemini 4 Hydrogen permite programar y razonar en varios pasos con herramientas. Puede trabajar con texto, imágenes, audio, vídeo y archivos PDF en un contexto compartido de aproximadamente un millón de tokens.",
+      "fr": "Gemini 4 Hydrogen prend en charge le code et le raisonnement en plusieurs étapes avec des outils. Il peut traiter du texte, des images, de l’audio, de la vidéo et des PDF dans un contexte partagé d’environ un million de tokens.",
+      "de": "Gemini 4 Hydrogen unterstützt Programmieren und mehrstufiges Reasoning mit Tools. Es kann Text, Bilder, Audio, Video und PDFs in einem gemeinsamen Kontext mit etwa einer Million Tokens verarbeiten.",
+      "pt": "Gemini 4 Hydrogen oferece suporte a programação e raciocínio em várias etapas com ferramentas. Pode trabalhar com texto, imagens, áudio, vídeo e PDFs em um contexto compartilhado de cerca de um milhão de tokens.",
+      "ja": "Gemini 4 Hydrogenは、コーディングやツールを使った多段階の推論に対応。約100万トークンの共有コンテキストで、テキスト、画像、音声、動画、PDFを扱えます。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "Gemini Flex returned to half the standard price on models that offer the tier. Gemini 4 Argon Flex remained temporarily unavailable at the time of the announcement."
+    "text": "Gemini Flex returned to half the standard price on models that offer the tier. Gemini 4 Argon Flex remained temporarily unavailable at the time of the announcement.",
+    "i18n": {
+      "es": "Gemini Flex vuelve a costar la mitad del precio estándar en los modelos que ofrecen esta modalidad. Gemini 4 Argon Flex seguía sin estar disponible temporalmente en el momento del anuncio.",
+      "fr": "Gemini Flex est revenu à la moitié du tarif standard sur les modèles proposant cette formule. Gemini 4 Argon Flex restait temporairement indisponible au moment de l’annonce.",
+      "de": "Gemini Flex kostet bei Modellen, die diese Tarifstufe anbieten, wieder die Hälfte des Standardpreises. Gemini 4 Argon Flex war zum Zeitpunkt der Ankündigung weiterhin vorübergehend nicht verfügbar.",
+      "pt": "Gemini Flex voltou a custar metade do preço padrão nos modelos que oferecem essa modalidade. Gemini 4 Argon Flex continuava temporariamente indisponível no momento do anúncio.",
+      "ja": "Gemini Flexの料金が、対応モデルで再び標準料金の半額になりました。発表時点では、Gemini 4 Argon Flexは引き続き一時的に利用できない状態でした。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "DeepSeek V3.2 and V3.2 Thinking now cost $0.286 input, $0.143 cached input and $0.418 output per million tokens on the standard route."
+    "text": "DeepSeek V3.2 and V3.2 Thinking now cost $0.286 input, $0.143 cached input and $0.418 output per million tokens on the standard route.",
+    "i18n": {
+      "es": "DeepSeek V3.2 y V3.2 Thinking ahora cuestan $0.286 de entrada, $0.143 de entrada en caché y $0.418 de salida por millón de tokens en la ruta estándar.",
+      "fr": "DeepSeek V3.2 et V3.2 Thinking coûtent désormais $0.286 en entrée, $0.143 en entrée en cache et $0.418 en sortie par million de tokens sur la route standard.",
+      "de": "DeepSeek V3.2 und V3.2 Thinking kosten auf der Standardroute jetzt pro Million Tokens $0.286 für Eingaben, $0.143 für gecachte Eingaben und $0.418 für die Ausgabe.",
+      "pt": "DeepSeek V3.2 e V3.2 Thinking agora custam $0.286 de entrada, $0.143 de entrada em cache e $0.418 de saída por milhão de tokens na rota padrão.",
+      "ja": "DeepSeek V3.2とV3.2 Thinkingの標準ルートの料金が、100万トークンあたり入力$0.286、キャッシュ入力$0.143、出力$0.418になりました。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "Seedance 2.5 Flash adds 4–30 second clips with synchronized audio at 480p or 720p. It can generate from text or images and edit existing clips."
+    "text": "Seedance 2.5 Flash adds 4–30 second clips with synchronized audio at 480p or 720p. It can generate from text or images and edit existing clips.",
+    "i18n": {
+      "es": "Seedance 2.5 Flash añade clips de entre 4 y 30 segundos con audio sincronizado a 480p o 720p. Puede generar a partir de texto o imágenes y editar clips existentes.",
+      "fr": "Seedance 2.5 Flash ajoute des clips de 4 à 30 secondes avec audio synchronisé en 480p ou 720p. Il peut générer des vidéos à partir de texte ou d’images et retoucher des clips existants.",
+      "de": "Seedance 2.5 Flash bietet jetzt 4–30 Sekunden lange Clips mit synchronisiertem Audio in 480p oder 720p. Es kann Videos aus Text oder Bildern generieren und vorhandene Clips bearbeiten.",
+      "pt": "Seedance 2.5 Flash adiciona clipes de 4 a 30 segundos com áudio sincronizado em 480p ou 720p. Pode gerar vídeos a partir de texto ou imagens e editar clipes existentes.",
+      "ja": "Seedance 2.5 Flashが追加。同期音声付きの4〜30秒のクリップを480pまたは720pで作成できます。テキストや画像からの生成と、既存クリップの編集に対応しています。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "3D to Video turns a rough 3D layout into a finished shot at 720p or 1080p. Video Background Remover Pro exports transparent video, alpha mattes or footage with a replacement background. Both cap source footage at 120 seconds and bill whole input seconds with a three-second minimum."
+    "text": "3D to Video turns a rough 3D layout into a finished shot at 720p or 1080p. Video Background Remover Pro exports transparent video, alpha mattes or footage with a replacement background. Both cap source footage at 120 seconds and bill whole input seconds with a three-second minimum.",
+    "i18n": {
+      "es": "3D to Video convierte una composición 3D básica en un plano acabado a 720p o 1080p. Video Background Remover Pro exporta vídeo transparente, máscaras alfa o metraje con un fondo de sustitución. Ambos limitan el metraje de origen a 120 segundos y facturan segundos enteros de entrada, con un mínimo de tres segundos.",
+      "fr": "3D to Video transforme une ébauche de scène 3D en un plan finalisé en 720p ou 1080p. Video Background Remover Pro exporte des vidéos transparentes, des masques alpha ou des séquences avec un arrière-plan de remplacement. Tous deux limitent la vidéo source à 120 secondes et facturent les secondes entières en entrée, avec un minimum de trois secondes.",
+      "de": "3D to Video verwandelt ein grobes 3D-Layout in eine fertige Aufnahme in 720p oder 1080p. Video Background Remover Pro exportiert transparente Videos, Alpha-Masken oder Videomaterial mit ausgetauschtem Hintergrund. Beide begrenzen das Ausgangsmaterial auf 120 Sekunden und rechnen ganze Eingabesekunden ab, mindestens jedoch drei Sekunden.",
+      "pt": "3D to Video transforma um esboço de cena 3D em uma tomada finalizada em 720p ou 1080p. Video Background Remover Pro exporta vídeo transparente, máscaras alfa ou vídeos com o fundo substituído. Ambos limitam os vídeos de origem a 120 segundos e cobram por segundos inteiros de entrada, com um mínimo de três segundos.",
+      "ja": "3D to Videoは、ラフな3Dレイアウトを720pまたは1080pの完成ショットに変換します。Video Background Remover Proは、透過動画、アルファマット、背景を差し替えた映像を書き出せます。どちらも入力映像は最大120秒で、入力の秒数を整数秒単位で課金し、最低課金は3秒分です。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "Qwen3 235B A22B 2507 now costs $0.09495 input and $0.58025 output per million tokens across its aliases. The original Qwen3 235B A22B ID is retired and returns HTTP 410."
+    "text": "Qwen3 235B A22B 2507 now costs $0.09495 input and $0.58025 output per million tokens across its aliases. The original Qwen3 235B A22B ID is retired and returns HTTP 410.",
+    "i18n": {
+      "es": "Qwen3 235B A22B 2507 ahora cuesta $0.09495 de entrada y $0.58025 de salida por millón de tokens en todos sus alias. El ID original de Qwen3 235B A22B se ha retirado y devuelve HTTP 410.",
+      "fr": "Qwen3 235B A22B 2507 coûte désormais $0.09495 en entrée et $0.58025 en sortie par million de tokens, pour tous ses alias. L’identifiant Qwen3 235B A22B d’origine a été retiré et renvoie HTTP 410.",
+      "de": "Qwen3 235B A22B 2507 kostet jetzt über alle Aliasse hinweg $0.09495 für Eingaben und $0.58025 für die Ausgabe pro Million Tokens. Die ursprüngliche ID Qwen3 235B A22B wurde eingestellt und gibt HTTP 410 zurück.",
+      "pt": "Qwen3 235B A22B 2507 agora custa $0.09495 de entrada e $0.58025 de saída por milhão de tokens em todos os seus aliases. O ID original Qwen3 235B A22B foi descontinuado e retorna HTTP 410.",
+      "ja": "Qwen3 235B A22B 2507の料金が、すべてのエイリアスで100万トークンあたり入力$0.09495、出力$0.58025になりました。元のQwen3 235B A22B IDは廃止され、HTTP 410を返します。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "NanoGPT removed the DeepSeek V3-0324 Cheaper, V4 Pro Cheaper and V4 Flash 0731 Cheaper aliases from model discovery. Existing workflows using those IDs can still run at the same rates."
+    "text": "NanoGPT removed the DeepSeek V3-0324 Cheaper, V4 Pro Cheaper and V4 Flash 0731 Cheaper aliases from model discovery. Existing workflows using those IDs can still run at the same rates.",
+    "i18n": {
+      "es": "NanoGPT ha eliminado los alias DeepSeek V3-0324 Cheaper, V4 Pro Cheaper y V4 Flash 0731 Cheaper del listado de modelos disponibles. Los flujos de trabajo existentes que usan esos ID pueden seguir ejecutándose con las mismas tarifas.",
+      "fr": "NanoGPT a retiré les alias DeepSeek V3-0324 Cheaper, V4 Pro Cheaper et V4 Flash 0731 Cheaper des résultats de découverte des modèles. Les workflows existants utilisant ces identifiants peuvent toujours s’exécuter aux mêmes tarifs.",
+      "de": "NanoGPT hat die Aliasse DeepSeek V3-0324 Cheaper, V4 Pro Cheaper und V4 Flash 0731 Cheaper aus der Modellübersicht entfernt. Bestehende Workflows mit diesen IDs können weiterhin zu denselben Preisen ausgeführt werden.",
+      "pt": "O NanoGPT removeu os aliases DeepSeek V3-0324 Cheaper, V4 Pro Cheaper e V4 Flash 0731 Cheaper da descoberta de modelos. Fluxos de trabalho existentes que usam esses IDs ainda podem ser executados com as mesmas tarifas.",
+      "ja": "NanoGPTがDeepSeek V3-0324 Cheaper、V4 Pro Cheaper、V4 Flash 0731 Cheaperのエイリアスをモデル検出の対象から削除しました。これらのIDを使用する既存のワークフローは、引き続き同じ料金で実行できます。"
+    }
   },
   {
     "date": "2026-11-12",
-    "text": "NanoGPT retired older IDs that had been routed to substitute models. The affected list includes legacy Gemini releases, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 and DeepSeek Reasoner. Pinned workflows receive HTTP 410. Phi 4 Mini is served under its original name."
+    "text": "NanoGPT retired older IDs that had been routed to substitute models. The affected list includes legacy Gemini releases, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 and DeepSeek Reasoner. Pinned workflows receive HTTP 410. Phi 4 Mini is served under its original name.",
+    "i18n": {
+      "es": "NanoGPT ha retirado ID antiguos que se habían redirigido a modelos sustitutos. La lista de afectados incluye versiones antiguas de Gemini, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 y DeepSeek Reasoner. Los flujos de trabajo fijados a esos ID reciben HTTP 410. Phi 4 Mini se ofrece con su nombre original.",
+      "fr": "NanoGPT a retiré d’anciens identifiants qui étaient redirigés vers des modèles de remplacement. La liste comprend d’anciennes versions de Gemini, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 et DeepSeek Reasoner. Les workflows fixés sur ces identifiants reçoivent une erreur HTTP 410. Phi 4 Mini est proposé sous son nom d’origine.",
+      "de": "NanoGPT hat ältere IDs eingestellt, die auf Ersatzmodelle umgeleitet worden waren. Betroffen sind unter anderem ältere Gemini-Versionen, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 und DeepSeek Reasoner. Workflows, die auf diese IDs festgelegt sind, erhalten HTTP 410. Phi 4 Mini wird unter seinem ursprünglichen Namen bereitgestellt.",
+      "pt": "O NanoGPT descontinuou IDs antigos que eram roteados para modelos substitutos. A lista afetada inclui versões antigas do Gemini, MiniMax M1, ChatGPT-4o Latest, Study Mode, Hy3 Preview, Qwen3.5 27B TEE, Perplexity Decider v1.1 e DeepSeek Reasoner. Fluxos de trabalho fixados nesses IDs recebem HTTP 410. Phi 4 Mini é disponibilizado com seu nome original.",
+      "ja": "NanoGPTが、代替モデルに転送されていた古いIDを廃止しました。対象には旧Geminiリリース、MiniMax M1、ChatGPT-4o Latest、Study Mode、Hy3 Preview、Qwen3.5 27B TEE、Perplexity Decider v1.1、DeepSeek Reasonerが含まれます。これらを固定指定したワークフローにはHTTP 410が返されます。Phi 4 Miniは元の名前で提供されています。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "ERNIE 5.5 Flash Preview was listed and then retired. Its ID now returns HTTP 410. ERNIE Light DT 1.0 remains available."
+    "text": "ERNIE 5.5 Flash Preview was listed and then retired. Its ID now returns HTTP 410. ERNIE Light DT 1.0 remains available.",
+    "i18n": {
+      "es": "ERNIE 5.5 Flash Preview se incluyó en el catálogo y después se retiró. Su ID ahora devuelve HTTP 410. ERNIE Light DT 1.0 sigue disponible.",
+      "fr": "ERNIE 5.5 Flash Preview a été ajouté au catalogue, puis retiré. Son identifiant renvoie désormais HTTP 410. ERNIE Light DT 1.0 reste disponible.",
+      "de": "ERNIE 5.5 Flash Preview wurde in den Katalog aufgenommen und anschließend eingestellt. Seine ID gibt jetzt HTTP 410 zurück. ERNIE Light DT 1.0 bleibt verfügbar.",
+      "pt": "ERNIE 5.5 Flash Preview foi listado e depois descontinuado. Seu ID agora retorna HTTP 410. ERNIE Light DT 1.0 continua disponível.",
+      "ja": "ERNIE 5.5 Flash Previewは掲載後に廃止されました。現在、このIDはHTTP 410を返します。ERNIE Light DT 1.0は引き続き利用できます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Meta’s Muse Ember is available for tasks such as extraction, routing and tool calls. It accepts text, images, audio, video and PDFs in a context of about one million tokens."
+    "text": "Meta’s Muse Ember is available for tasks such as extraction, routing and tool calls. It accepts text, images, audio, video and PDFs in a context of about one million tokens.",
+    "i18n": {
+      "es": "Muse Ember de Meta está disponible para tareas como extracción, enrutamiento y llamadas a herramientas. Acepta texto, imágenes, audio, vídeo y archivos PDF en un contexto de aproximadamente un millón de tokens.",
+      "fr": "Muse Ember de Meta est disponible pour des tâches comme l’extraction, le routage et les appels d’outils. Il accepte du texte, des images, de l’audio, de la vidéo et des PDF dans un contexte d’environ un million de tokens.",
+      "de": "Metas Muse Ember ist für Aufgaben wie Extraktion, Routing und Tool-Aufrufe verfügbar. Es akzeptiert Text, Bilder, Audio, Video und PDFs in einem Kontext mit etwa einer Million Tokens.",
+      "pt": "Muse Ember, da Meta, está disponível para tarefas como extração, roteamento e chamadas de ferramentas. Aceita texto, imagens, áudio, vídeo e PDFs em um contexto de cerca de um milhão de tokens.",
+      "ja": "MetaのMuse Emberが、情報抽出、ルーティング、ツール呼び出しなどのタスクに利用可能に。約100万トークンのコンテキストで、テキスト、画像、音声、動画、PDFを受け付けます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "FlashVSR Plus enlarges short clips by 2× or 4× while keeping their frame rate and audio. Choose Turbo for speed or Base for restoration quality, with output up to 4K."
+    "text": "FlashVSR Plus enlarges short clips by 2× or 4× while keeping their frame rate and audio. Choose Turbo for speed or Base for restoration quality, with output up to 4K.",
+    "i18n": {
+      "es": "FlashVSR Plus amplía clips cortos a 2× o 4× y conserva su tasa de fotogramas y su audio. Elige Turbo para priorizar la velocidad o Base para priorizar la calidad de restauración, con salida de hasta 4K.",
+      "fr": "FlashVSR Plus agrandit les clips courts de 2× ou 4× tout en conservant leur fréquence d’images et leur audio. Choisissez Turbo pour la vitesse ou Base pour la qualité de restauration, avec une sortie jusqu’en 4K.",
+      "de": "FlashVSR Plus vergrößert kurze Clips um das 2- oder 4-Fache und behält dabei Bildrate und Audio bei. Wähle Turbo für Geschwindigkeit oder Base für Restaurierungsqualität, mit einer Ausgabe bis zu 4K.",
+      "pt": "FlashVSR Plus amplia clipes curtos em 2× ou 4×, mantendo a taxa de quadros e o áudio. Escolha Turbo para velocidade ou Base para qualidade de restauração, com saída de até 4K.",
+      "ja": "FlashVSR Plusは、フレームレートと音声を維持したまま短いクリップを2倍または4倍に拡大します。速度重視のTurboと復元品質重視のBaseを選べ、最大4Kで出力できます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Four LTX-2.5 video tools are available. Upscale enlarges footage up to 8K, Reframe extends it to a new aspect ratio, HDR produces a 10-bit HLG master and OpenEXR frames, and AlphaGen produces a matte and transparent ProRes cutout."
+    "text": "Four LTX-2.5 video tools are available. Upscale enlarges footage up to 8K, Reframe extends it to a new aspect ratio, HDR produces a 10-bit HLG master and OpenEXR frames, and AlphaGen produces a matte and transparent ProRes cutout.",
+    "i18n": {
+      "es": "Ya están disponibles cuatro herramientas de vídeo LTX-2.5. Upscale amplía el metraje hasta 8K, Reframe lo extiende a una nueva relación de aspecto, HDR produce un máster HLG de 10 bits y fotogramas OpenEXR, y AlphaGen genera una máscara y un recorte ProRes con transparencia.",
+      "fr": "Quatre outils vidéo LTX-2.5 sont disponibles. Upscale agrandit les séquences jusqu’en 8K, Reframe les étend à un nouveau format d’image, HDR produit un master HLG 10 bits et des images OpenEXR, et AlphaGen produit un masque et un détourage ProRes transparent.",
+      "de": "Vier LTX-2.5-Videotools sind verfügbar. Upscale vergrößert Videomaterial auf bis zu 8K, Reframe erweitert es auf ein neues Seitenverhältnis, HDR erzeugt ein 10-Bit-HLG-Master und OpenEXR-Einzelbilder, und AlphaGen erstellt eine Maske und eine transparente ProRes-Freistellung.",
+      "pt": "Quatro ferramentas de vídeo LTX-2.5 estão disponíveis. Upscale amplia vídeos até 8K, Reframe expande o vídeo para uma nova proporção, HDR produz um master HLG de 10 bits e quadros OpenEXR, e AlphaGen produz uma máscara e um recorte ProRes com transparência.",
+      "ja": "LTX-2.5の動画ツール4種が利用可能に。Upscaleは映像を最大8Kに拡大し、Reframeは新しいアスペクト比に拡張、HDRは10ビットHLGマスターとOpenEXRフレームを生成、AlphaGenはマットと透過ProResの切り抜き映像を生成します。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Baidu’s ERNIE Light DT 1.0 (Intl) adds sparse attention for long text with a 1,024,000-token context. It supports tool calls, structured output and adjustable reasoning."
+    "text": "Baidu’s ERNIE Light DT 1.0 (Intl) adds sparse attention for long text with a 1,024,000-token context. It supports tool calls, structured output and adjustable reasoning.",
+    "i18n": {
+      "es": "ERNIE Light DT 1.0 (Intl) de Baidu añade atención dispersa para textos largos con un contexto de 1.024.000 tokens. Admite llamadas a herramientas, salida estructurada y razonamiento ajustable.",
+      "fr": "ERNIE Light DT 1.0 (Intl) de Baidu ajoute l’attention parcimonieuse pour les textes longs avec un contexte de 1 024 000 tokens. Il prend en charge les appels d’outils, les sorties structurées et le raisonnement réglable.",
+      "de": "Baidus ERNIE Light DT 1.0 (Intl) bietet jetzt Sparse Attention für lange Texte mit einem Kontext von 1.024.000 Tokens. Es unterstützt Tool-Aufrufe, strukturierte Ausgabe und einstellbares Reasoning.",
+      "pt": "ERNIE Light DT 1.0 (Intl), da Baidu, adiciona atenção esparsa para textos longos com contexto de 1.024.000 tokens. Oferece chamadas de ferramentas, saída estruturada e raciocínio ajustável.",
+      "ja": "BaiduのERNIE Light DT 1.0 (Intl)が追加。1,024,000トークンのコンテキストを備え、長文向けのスパースアテンションを採用しています。ツール呼び出し、構造化出力、調整可能な推論に対応しています。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Seedream 5.5 now charges $0.035 per 2K output, up from $0.027. Edits add $0.008 per reference image for each output."
+    "text": "Seedream 5.5 now charges $0.035 per 2K output, up from $0.027. Edits add $0.008 per reference image for each output.",
+    "i18n": {
+      "es": "Seedream 5.5 ahora cobra $0.035 por cada imagen de salida en 2K, frente a los anteriores $0.027. Las ediciones añaden $0.008 por imagen de referencia para cada imagen de salida.",
+      "fr": "Seedream 5.5 facture désormais $0.035 par image produite en 2K, contre $0.027. Les retouches ajoutent $0.008 par image de référence pour chaque image produite.",
+      "de": "Seedream 5.5 kostet jetzt $0.035 pro 2K-Ausgabe, statt bisher $0.027. Bei Bearbeitungen kommen für jede Ausgabe $0.008 pro Referenzbild hinzu.",
+      "pt": "Seedream 5.5 agora cobra $0.035 por saída em 2K, antes $0.027. As edições acrescentam $0.008 por imagem de referência para cada saída.",
+      "ja": "Seedream 5.5の料金が、2K出力1枚あたり$0.027から$0.035に値上がり。編集では、出力1枚ごとに参照画像1枚あたり$0.008が加算されます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Seedance 1.5 Pro, Fast and Extend are retired. Use Seedance 2.5 or Seedance 2.0 Mini when updating a workflow pinned to those models."
+    "text": "Seedance 1.5 Pro, Fast and Extend are retired. Use Seedance 2.5 or Seedance 2.0 Mini when updating a workflow pinned to those models.",
+    "i18n": {
+      "es": "Seedance 1.5 Pro, Fast y Extend se han retirado. Usa Seedance 2.5 o Seedance 2.0 Mini al actualizar un flujo de trabajo fijado a esos modelos.",
+      "fr": "Seedance 1.5 Pro, Fast et Extend ont été retirés. Utilisez Seedance 2.5 ou Seedance 2.0 Mini lors de la mise à jour d’un workflow fixé sur ces modèles.",
+      "de": "Seedance 1.5 Pro, Fast und Extend wurden eingestellt. Verwende Seedance 2.5 oder Seedance 2.0 Mini, wenn du einen Workflow aktualisierst, der auf diese Modelle festgelegt ist.",
+      "pt": "Seedance 1.5 Pro, Fast e Extend foram descontinuados. Use Seedance 2.5 ou Seedance 2.0 Mini ao atualizar um fluxo de trabalho fixado nesses modelos.",
+      "ja": "Seedance 1.5 Pro、Fast、Extendが廃止されました。これらのモデルを固定指定したワークフローを更新する際は、Seedance 2.5またはSeedance 2.0 Miniを使ってください。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "NanoGPT retired ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 and 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni and Pro, and several Doubao Seed releases. The notice also retires some coding-prefixed MiniMax, Step and GLM IDs. Regular model IDs are unaffected by the coding-ID removals."
+    "text": "NanoGPT retired ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 and 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni and Pro, and several Doubao Seed releases. The notice also retires some coding-prefixed MiniMax, Step and GLM IDs. Regular model IDs are unaffected by the coding-ID removals.",
+    "i18n": {
+      "es": "NanoGPT ha retirado ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 y 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni y Pro, y varias versiones de Doubao Seed. El aviso también retira algunos ID de MiniMax, Step y GLM con el prefijo coding. La retirada de los ID con prefijo coding no afecta a los ID de modelos normales.",
+      "fr": "NanoGPT a retiré ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 et 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni et Pro, ainsi que plusieurs versions de Doubao Seed. L’avis retire aussi certains identifiants MiniMax, Step et GLM préfixés par coding. Les identifiants de modèles classiques ne sont pas concernés par ces retraits d’identifiants de code.",
+      "de": "NanoGPT hat ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 und 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni und Pro sowie mehrere Doubao Seed-Versionen eingestellt. Laut Mitteilung werden auch einige MiniMax-, Step- und GLM-IDs mit Coding-Präfix eingestellt. Reguläre Modell-IDs sind von der Entfernung der Coding-IDs nicht betroffen.",
+      "pt": "O NanoGPT descontinuou ASI1 Mini, Agnes 3.0 Flash, ERNIE 5.0 Thinking Preview, ERNIE X1.1 e 5.1, Qwen Long 10M, Step-2 16k, DeepSeek Math V2, MiMo V2 Omni e Pro e várias versões do Doubao Seed. O aviso também descontinua alguns IDs de MiniMax, Step e GLM com prefixo de programação. Os IDs regulares dos modelos não são afetados pela remoção dos IDs de programação.",
+      "ja": "NanoGPTがASI1 Mini、Agnes 3.0 Flash、ERNIE 5.0 Thinking Preview、ERNIE X1.1と5.1、Qwen Long 10M、Step-2 16k、DeepSeek Math V2、MiMo V2 OmniとPro、およびDoubao Seedの複数のリリースを廃止しました。この告知では、coding接頭辞付きのMiniMax、Step、GLMの一部IDも廃止対象です。coding付きIDの削除による通常のモデルIDへの影響はありません。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Magnum v4 72B increased from $2.006 to $2.65 for input and from $2.992 to $5.30 for output per million tokens."
+    "text": "Magnum v4 72B increased from $2.006 to $2.65 for input and from $2.992 to $5.30 for output per million tokens.",
+    "i18n": {
+      "es": "Magnum v4 72B ha subido de $2.006 a $2.65 de entrada y de $2.992 a $5.30 de salida por millón de tokens.",
+      "fr": "Magnum v4 72B est passé de $2.006 à $2.65 en entrée et de $2.992 à $5.30 en sortie par million de tokens.",
+      "de": "Magnum v4 72B ist pro Million Tokens von $2.006 auf $2.65 für Eingaben und von $2.992 auf $5.30 für die Ausgabe gestiegen.",
+      "pt": "Magnum v4 72B subiu de $2.006 para $2.65 na entrada e de $2.992 para $5.30 na saída por milhão de tokens.",
+      "ja": "Magnum v4 72Bの料金が、100万トークンあたり入力$2.006から$2.65、出力$2.992から$5.30に値上がりしました。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "NanoGPT’s detailed Models API now exposes more long-context and cache rates. The detailed response includes cache reads, cache writes and one-hour cache writes where applicable."
+    "text": "NanoGPT’s detailed Models API now exposes more long-context and cache rates. The detailed response includes cache reads, cache writes and one-hour cache writes where applicable.",
+    "i18n": {
+      "es": "La API detallada de modelos de NanoGPT ahora expone más tarifas de contexto largo y caché. La respuesta detallada incluye lecturas de caché, escrituras de caché y escrituras de caché de una hora cuando corresponde.",
+      "fr": "L’API Models détaillée de NanoGPT expose désormais davantage de tarifs pour les longs contextes et le cache. La réponse détaillée inclut les lectures du cache, les écritures dans le cache et les écritures dans le cache pour une heure, le cas échéant.",
+      "de": "Die detaillierte Models API von NanoGPT stellt jetzt mehr Preise für lange Kontexte und Caching bereit. Die detaillierte Antwort enthält, sofern zutreffend, Preise für Cache-Lesezugriffe, Cache-Schreibzugriffe und Cache-Schreibzugriffe mit einer Stunde Speicherdauer.",
+      "pt": "A API detalhada de modelos do NanoGPT agora expõe mais tarifas de contexto longo e cache. A resposta detalhada inclui leituras de cache, gravações de cache e gravações de cache de uma hora, quando aplicável.",
+      "ja": "NanoGPTの詳細版Models APIで、長文コンテキストとキャッシュの料金がより多く公開されるようになりました。該当する場合、詳細レスポンスにキャッシュ読み取り、キャッシュ書き込み、1時間キャッシュ書き込みの料金が含まれます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Kimi K3.1 Pro is now in NanoGPT Private Mode and is offered as a TEE model. It replaces Kimi K3 Private and supports images, tools and structured output."
+    "text": "Kimi K3.1 Pro is now in NanoGPT Private Mode and is offered as a TEE model. It replaces Kimi K3 Private and supports images, tools and structured output.",
+    "i18n": {
+      "es": "Kimi K3.1 Pro ya está en el Modo privado de NanoGPT y se ofrece como modelo TEE. Sustituye a Kimi K3 Private y admite imágenes, herramientas y salida estructurada.",
+      "fr": "Kimi K3.1 Pro est désormais disponible dans le mode privé de NanoGPT et proposé en tant que modèle TEE. Il remplace Kimi K3 Private et prend en charge les images, les outils et les sorties structurées.",
+      "de": "Kimi K3.1 Pro ist jetzt im Privatmodus von NanoGPT verfügbar und wird als TEE-Modell angeboten. Es ersetzt Kimi K3 Private und unterstützt Bilder, Tools und strukturierte Ausgabe.",
+      "pt": "Kimi K3.1 Pro agora está no Modo Privado do NanoGPT e é oferecido como modelo TEE. Substitui Kimi K3 Private e oferece suporte a imagens, ferramentas e saída estruturada.",
+      "ja": "Kimi K3.1 ProがNanoGPTのプライベートモードに加わり、TEEモデルとして利用可能に。Kimi K3 Privateに代わるモデルで、画像、ツール、構造化出力に対応しています。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Arcee Trinity Large Thinking was retired and removed from the model list. Conversation history remains accessible."
+    "text": "Arcee Trinity Large Thinking was retired and removed from the model list. Conversation history remains accessible.",
+    "i18n": {
+      "es": "Arcee Trinity Large Thinking se ha retirado y eliminado de la lista de modelos. El historial de conversaciones sigue accesible.",
+      "fr": "Arcee Trinity Large Thinking a été retiré du service et de la liste des modèles. L’historique des conversations reste accessible.",
+      "de": "Arcee Trinity Large Thinking wurde eingestellt und aus der Modellliste entfernt. Der Gesprächsverlauf bleibt zugänglich.",
+      "pt": "Arcee Trinity Large Thinking foi descontinuado e removido da lista de modelos. O histórico de conversas continua acessível.",
+      "ja": "Arcee Trinity Large Thinkingが廃止され、モデル一覧から削除されました。会話履歴には引き続きアクセスできます。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "The MiniMax H3 Image catalog entry supports text generation and single-image editing at 1K or 2K. NanoGPT lists $0.03 per generated image and $0.04 per edit for this entry."
+    "text": "The MiniMax H3 Image catalog entry supports text generation and single-image editing at 1K or 2K. NanoGPT lists $0.03 per generated image and $0.04 per edit for this entry.",
+    "i18n": {
+      "es": "La entrada de MiniMax H3 Image en el catálogo admite generación de texto y edición de una sola imagen a 1K o 2K. NanoGPT indica un precio de $0.03 por imagen generada y $0.04 por edición para esta entrada.",
+      "fr": "L’entrée MiniMax H3 Image du catalogue prend en charge la génération à partir de texte et la retouche d’une seule image en 1K ou 2K. NanoGPT affiche $0.03 par image générée et $0.04 par retouche pour cette entrée.",
+      "de": "Der Katalogeintrag MiniMax H3 Image unterstützt Textgenerierung und die Bearbeitung einzelner Bilder in 1K oder 2K. NanoGPT gibt für diesen Eintrag $0.03 pro generiertem Bild und $0.04 pro Bearbeitung an.",
+      "pt": "A entrada MiniMax H3 Image no catálogo oferece geração a partir de texto e edição de uma única imagem em 1K ou 2K. O NanoGPT informa $0.03 por imagem gerada e $0.04 por edição para essa entrada.",
+      "ja": "カタログに掲載されたMiniMax H3 Imageは、テキスト生成と1Kまたは2Kでの画像1枚の編集に対応しています。NanoGPTでの掲載料金は、画像生成1枚あたり$0.03、編集1回あたり$0.04です。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "Gemini 4 Carbon is available for complex coding, science and multi-step reasoning with tools. It has a shared 1,048,576-token context and three thinking levels."
+    "text": "Gemini 4 Carbon is available for complex coding, science and multi-step reasoning with tools. It has a shared 1,048,576-token context and three thinking levels.",
+    "i18n": {
+      "es": "Gemini 4 Carbon está disponible para programación compleja, ciencia y razonamiento en varios pasos con herramientas. Tiene un contexto compartido de 1.048.576 tokens y tres niveles de razonamiento.",
+      "fr": "Gemini 4 Carbon est disponible pour les tâches complexes de code, les sciences et le raisonnement en plusieurs étapes avec des outils. Il dispose d’un contexte partagé de 1 048 576 tokens et de trois niveaux de raisonnement.",
+      "de": "Gemini 4 Carbon ist für komplexe Programmieraufgaben, Wissenschaft und mehrstufiges Reasoning mit Tools verfügbar. Es bietet einen gemeinsamen Kontext mit 1.048.576 Tokens und drei Denkstufen.",
+      "pt": "Gemini 4 Carbon está disponível para programação complexa, ciência e raciocínio em várias etapas com ferramentas. Tem contexto compartilhado de 1.048.576 tokens e três níveis de raciocínio.",
+      "ja": "Gemini 4 Carbonが、複雑なコーディング、科学、ツールを使った多段階の推論に利用可能に。1,048,576トークンの共有コンテキストと3段階の思考レベルを備えています。"
+    }
   },
   {
     "date": "2026-11-11",
-    "text": "DeepSeek V4.1 Flash 1017 Uncensored and its Thinking variant increased cached-input pricing from $0.00825 to $0.011 per million tokens. The standard input and output rates remain $0.33 and $1.32."
+    "text": "DeepSeek V4.1 Flash 1017 Uncensored and its Thinking variant increased cached-input pricing from $0.00825 to $0.011 per million tokens. The standard input and output rates remain $0.33 and $1.32.",
+    "i18n": {
+      "es": "DeepSeek V4.1 Flash 1017 Uncensored y su variante Thinking han subido el precio de entrada en caché de $0.00825 a $0.011 por millón de tokens. Las tarifas estándar de entrada y salida se mantienen en $0.33 y $1.32.",
+      "fr": "Le tarif d’entrée en cache de DeepSeek V4.1 Flash 1017 Uncensored et de sa variante Thinking est passé de $0.00825 à $0.011 par million de tokens. Les tarifs standard d’entrée et de sortie restent à $0.33 et $1.32.",
+      "de": "Bei DeepSeek V4.1 Flash 1017 Uncensored und seiner Thinking-Variante ist der Preis für gecachte Eingaben von $0.00825 auf $0.011 pro Million Tokens gestiegen. Die Standardpreise für Eingaben und Ausgabe bleiben bei $0.33 und $1.32.",
+      "pt": "DeepSeek V4.1 Flash 1017 Uncensored e sua variante Thinking tiveram o preço de entrada em cache aumentado de $0.00825 para $0.011 por milhão de tokens. As tarifas padrão de entrada e saída continuam em $0.33 e $1.32.",
+      "ja": "DeepSeek V4.1 Flash 1017 UncensoredとそのThinking版のキャッシュ入力料金が、100万トークンあたり$0.00825から$0.011に値上がり。標準の入力料金は$0.33、出力料金は$1.32のままです。"
+    }
   },
   {
     "date": "2026-11-10",
