@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-03",
+    "text": "New chat model: Amazon Ergo 1.0 — Amazon's open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input."
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google's 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved."
+  },
+  {
     "date": "2026-12-02",
     "text": "🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
     "media": {
