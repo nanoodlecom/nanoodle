@@ -1,5 +1,14 @@
 [
   {
+    "key": "product-shot-toys",
+    "date": "2026-12-03",
+    "url": "https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+    "title": "One product photo, a 5-second moving product shot, 2.5 cents (the toys still refuse to roll)",
+    "ability": "photo-to-product-video",
+    "thumb": "articles-media/product-shot-toys.webp",
+    "blurb": "A still product photo goes into Mischief-1, the cheapest image-to-video model on NanoGPT, and comes out as a 5-second moving product shot: 2.5 cents at 480p, 5 cents at 720p, whole graph about 12 cents. The toys never rolled."
+  },
+  {
     "key": "room-point",
     "date": "2026-12-02",
     "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",

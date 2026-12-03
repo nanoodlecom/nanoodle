@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ce8043eca3d5</id>
+    <title type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-ce8043eca3d5"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ece5094a3145</id>
     <title type="text">New chat model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-ece5094a3145"/>
