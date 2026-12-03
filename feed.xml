@@ -6,10 +6,24 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-02T00:00:00Z</updated>
+  <updated>2026-12-03T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ece5094a3145</id>
+    <title type="text">New chat model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-ece5094a3145"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">New chat model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-43c587a9a9a3</id>
+    <title type="text">Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google&#39;s 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-43c587a9a9a3"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google&#39;s 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-b16a3bbabc04</id>
     <title type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</title>
