@@ -1,6 +1,12 @@
 {
   "_comment": "Tracks NanoGPT /updates entries already folded into ../updates.json. Uses id:<api-id> plus date|slug for launches and date|intent|title for price and retirement events. See scripts/sync-nanogpt-model-updates.mjs. Do not hand-edit unless backfilling/correcting history.",
   "seen": [
+    "id:1621",
+    "2026-12-03|pricing|ling-3-1-flash-price-update",
+    "id:1617",
+    "2026-12-02|amazon/ergo-1.0",
+    "id:1615",
+    "2026-12-01|pricing|gemini-4-argon-and-gemini-4-carbon-pricing",
     "id:1601",
     "2026-11-27|inclusionai/ling-3.0-flash-sante",
     "id:1599",
@@ -494,12 +500,6 @@
     "2026-09-25|TEE/qwen3.8-27b-uncensored",
     "id:1191",
     "2026-09-25|perceptron/perceptron-mk1.5",
-    "id:1190",
-    "2026-09-25|xiaomi/mimo-v2.6-flash-uncensored",
-    "id:1188",
-    "2026-09-24|fireworks/ember-1",
-    "id:1187",
-    "2026-09-24|kitani/clover-1-150b",
-    "id:1186"
+    "id:1190"
   ]
 }
