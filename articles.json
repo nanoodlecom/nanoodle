@@ -1,5 +1,14 @@
 [
   {
+    "key": "moving-product-shot",
+    "date": "2026-12-03",
+    "url": "https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+    "title": "One product photo, a 5-second moving product shot, 2.5 cents (the toys still refuse to roll)",
+    "ability": "photo-to-moving-product-shot",
+    "thumb": "articles-media/moving-product-shot.webp",
+    "blurb": "One Nanoodle graph turns studio product pictures into 5-second moving shots with Mischief-1 — $0.025 at 480p, $0.05 at 720p, $0.12 for a two-product graph in under a minute. The camera orbits; the toys themselves stay put."
+  },
+  {
     "key": "room-point",
     "date": "2026-12-02",
     "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",

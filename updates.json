@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-03",
+    "text": "🚗 One photo in, a moving product shot out — a FLUX Klein product picture (a mint-green toy tractor, then a silver rocket car) goes through Mischief-1, the cheapest image-to-video model on NanoGPT, and comes back as a 5-second moving shot for $0.025 at 480p ($0.05 at 720p); the whole two-product graph ran for $0.12 in under a minute. Honest catch: the toys never actually roll — the camera orbits them instead. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+    "media": {
+      "src": "updates-media/moving-product-shot.mp4",
+      "poster": "updates-media/moving-product-shot.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/moving-product-shot.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-03",
     "text": "New chat model: Amazon Ergo 1.0 — Amazon's open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.",
     "i18n": {
       "es": "Nuevo modelo de chat: Amazon Ergo 1.0 — El modelo de mezcla de expertos con pesos abiertos de Amazon (1,1 billones de parámetros en total, 55 mil millones activos), diseñado para ingeniería de software y tareas prolongadas de agentes. Contexto de 1 millón de tokens, llamadas a herramientas y salida estructurada, con razonamiento siempre activo en cinco niveles de esfuerzo. $1 por millón de tokens de entrada, $3 de salida y $0.03 de entrada en caché.",
