@@ -31,7 +31,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/room-point.en.vtt"
+        "en": "updates-media/room-point.en.vtt",
+        "es": "updates-media/room-point.es.vtt",
+        "fr": "updates-media/room-point.fr.vtt",
+        "de": "updates-media/room-point.de.vtt",
+        "pt": "updates-media/room-point.pt.vtt",
+        "ja": "updates-media/room-point.ja.vtt"
       }
     },
     "i18n": {
