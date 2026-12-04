@@ -42,7 +42,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/product-shot-toys.en.vtt"
+        "en": "updates-media/product-shot-toys.en.vtt",
+        "es": "updates-media/product-shot-toys.es.vtt",
+        "fr": "updates-media/product-shot-toys.fr.vtt",
+        "de": "updates-media/product-shot-toys.de.vtt",
+        "pt": "updates-media/product-shot-toys.pt.vtt",
+        "ja": "updates-media/product-shot-toys.ja.vtt"
       }
     },
     "i18n": {
