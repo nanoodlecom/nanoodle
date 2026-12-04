@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-04",
+    "text": "New chat models: Qwen4 35B A3B, Qwen's open-weight mixture-of-experts model (35B total, 3B active) for chat, coding and tool calling — 262,144-token context, reasoning off until you set an effort level, at $0.045 per million input tokens and $0.30 output. An uncensored edit of the same model runs $0.20 / $1.20."
+  },
+  {
+    "date": "2026-12-04",
+    "text": "New chat model: Step 5 by StepFun takes text, images and video in a 1M-token context, with tool calling, parallel tool calls and structured output — reasoning always on, at five effort levels. $1 per million input tokens, $2.70 output, $0.10 cached input."
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Retirements: Tencent Hy4 Preview ends Dec 6 at 15:00 UTC — select Hy4 explicitly, nothing switches automatically. GPT Image 1.5 is retired (use GPT Image 2). Solar Mini 4 and its Thinking variant are retired — their provider had already been answering with Solar Mini 4.5, which is now the explicit pick. And Artemis 31B v1.1 is withdrawn on all hosts, with no replacement chosen."
+  },
+  {
     "date": "2026-12-03",
     "text": "🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
     "media": {
