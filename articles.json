@@ -1,5 +1,14 @@
 [
   {
+    "key": "kandinsky-poster",
+    "date": "2026-12-04",
+    "url": "https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+    "title": "One node, 64× the pixels: Kandinsky SR 2.0 takes a 1K image and outputs a 67-megapixel poster for $0.10",
+    "ability": "image-super-resolution",
+    "thumb": "articles-media/kandinsky-poster.webp",
+    "blurb": "One 1024x1024 picture into one Kandinsky Image SR 2.0 node (size 8k, creativity 6) and out comes a raw 8192x8192 JPEG — 67 megapixels for $0.10. At 1:1 pixels the rope, wood grain and fruit hold up; side by side, the simply-enlarged 1K does not."
+  },
+  {
     "key": "product-shot-toys",
     "date": "2026-12-03",
     "url": "https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
