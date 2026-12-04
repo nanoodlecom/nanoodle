@@ -1,15 +1,36 @@
 [
   {
     "date": "2026-12-04",
-    "text": "New chat models: Qwen4 35B A3B, Qwen's open-weight mixture-of-experts model (35B total, 3B active) for chat, coding and tool calling — 262,144-token context, reasoning off until you set an effort level, at $0.045 per million input tokens and $0.30 output. An uncensored edit of the same model runs $0.20 / $1.20."
+    "text": "New chat models: Qwen4 35B A3B, Qwen's open-weight mixture-of-experts model (35B total, 3B active) for chat, coding and tool calling — 262,144-token context, reasoning off until you set an effort level, at $0.045 per million input tokens and $0.30 output. An uncensored edit of the same model runs $0.20 / $1.20.",
+    "i18n": {
+      "es": "Nuevos modelos de chat: Qwen4 35B A3B, el modelo de mezcla de expertos con pesos abiertos de Qwen (35B en total, 3B activos) para chat, programación y llamadas a herramientas — contexto de 262.144 tokens, razonamiento desactivado hasta que elijas un nivel de esfuerzo, a $0.045 por millón de tokens de entrada y $0.30 de salida. Una versión sin censura del mismo modelo cuesta $0.20 / $1.20.",
+      "fr": "Nouveaux modèles de chat : Qwen4 35B A3B, le modèle à mélange d’experts à poids ouverts de Qwen (35B au total, 3B actifs) pour le chat, le code et les appels d’outils — contexte de 262 144 tokens, raisonnement désactivé tant que vous ne définissez pas un niveau d’effort, à $0.045 par million de tokens en entrée et $0.30 en sortie. Une version non censurée du même modèle coûte $0.20 / $1.20.",
+      "de": "Neue Chatmodelle: Qwen4 35B A3B, Qwens Mixture-of-Experts-Modell mit offenen Gewichten (35B insgesamt, 3B aktiv) für Chat, Programmierung und Tool-Aufrufe — mit 262.144 Token Kontext; Reasoning ist deaktiviert, bis du eine Aufwandsstufe festlegst. $0.045 pro Million Eingabe-Token und $0.30 für die Ausgabe. Eine unzensierte Variante desselben Modells kostet $0.20 / $1.20.",
+      "pt": "Novos modelos de chat: Qwen4 35B A3B, o modelo de mistura de especialistas com pesos abertos da Qwen (35B no total, 3B ativos) para chat, programação e chamadas de ferramentas — contexto de 262.144 tokens, raciocínio desativado até você definir um nível de esforço, por $0.045 por milhão de tokens de entrada e $0.30 por milhão de tokens de saída. Uma versão sem censura do mesmo modelo custa $0.20 / $1.20.",
+      "ja": "新しいチャットモデル：Qwen4 35B A3Bは、チャット、コーディング、ツール呼び出しに対応したQwenのオープンウェイトMoEモデル（総パラメータ350億、アクティブ30億）。コンテキストは262,144トークンで、推論は強度レベルを設定するまでオフ。100万トークンあたり入力$0.045、出力$0.30。同モデルの検閲なし版は入力$0.20 / 出力$1.20。"
+    }
   },
   {
     "date": "2026-12-04",
-    "text": "New chat model: Step 5 by StepFun takes text, images and video in a 1M-token context, with tool calling, parallel tool calls and structured output — reasoning always on, at five effort levels. $1 per million input tokens, $2.70 output, $0.10 cached input."
+    "text": "New chat model: Step 5 by StepFun takes text, images and video in a 1M-token context, with tool calling, parallel tool calls and structured output — reasoning always on, at five effort levels. $1 per million input tokens, $2.70 output, $0.10 cached input.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Step 5 de StepFun admite texto, imágenes y vídeo en un contexto de 1 millón de tokens, con llamadas a herramientas, llamadas en paralelo y salida estructurada — razonamiento siempre activado, con cinco niveles de esfuerzo. $1 por millón de tokens de entrada, $2.70 de salida y $0.10 de entrada en caché.",
+      "fr": "Nouveau modèle de chat : Step 5 de StepFun accepte du texte, des images et des vidéos dans un contexte de 1 million de tokens, avec appels d’outils, appels d’outils en parallèle et sortie structurée — raisonnement toujours activé, avec cinq niveaux d’effort. $1 par million de tokens en entrée, $2.70 en sortie, $0.10 pour les entrées en cache.",
+      "de": "Neues Chatmodell: Step 5 von StepFun verarbeitet Text, Bilder und Video in einem Kontext von 1 Mio. Token, mit Tool-Aufrufen, parallelen Tool-Aufrufen und strukturierter Ausgabe — Reasoning ist immer aktiv, mit fünf Aufwandsstufen. $1 pro Million Eingabe-Token, $2.70 für die Ausgabe, $0.10 für zwischengespeicherte Eingaben.",
+      "pt": "Novo modelo de chat: Step 5 da StepFun aceita texto, imagens e vídeo em um contexto de 1 milhão de tokens, com chamadas de ferramentas, chamadas paralelas e saída estruturada — raciocínio sempre ativado, com cinco níveis de esforço. $1 por milhão de tokens de entrada, $2.70 por milhão de tokens de saída e $0.10 por milhão de tokens de entrada em cache.",
+      "ja": "新しいチャットモデル：StepFunのStep 5は、100万トークンのコンテキストでテキスト・画像・動画を入力でき、ツール呼び出し、並列ツール呼び出し、構造化出力に対応。推論は常にオンで、強度は5段階。100万トークンあたり入力$1、出力$2.70、キャッシュ済み入力$0.10。"
+    }
   },
   {
     "date": "2026-12-04",
-    "text": "Retirements: Tencent Hy4 Preview ends Dec 6 at 15:00 UTC — select Hy4 explicitly, nothing switches automatically. GPT Image 1.5 is retired (use GPT Image 2). Solar Mini 4 and its Thinking variant are retired — their provider had already been answering with Solar Mini 4.5, which is now the explicit pick. And Artemis 31B v1.1 is withdrawn on all hosts, with no replacement chosen."
+    "text": "Retirements: Tencent Hy4 Preview ends Dec 6 at 15:00 UTC — select Hy4 explicitly, nothing switches automatically. GPT Image 1.5 is retired (use GPT Image 2). Solar Mini 4 and its Thinking variant are retired — their provider had already been answering with Solar Mini 4.5, which is now the explicit pick. And Artemis 31B v1.1 is withdrawn on all hosts, with no replacement chosen.",
+    "i18n": {
+      "es": "Retiradas: Tencent Hy4 Preview deja de estar disponible el 6 de diciembre a las 15:00 UTC — selecciona Hy4 explícitamente; no se cambia nada automáticamente. GPT Image 1.5 se ha retirado (usa GPT Image 2). Solar Mini 4 y su variante Thinking se han retirado — su proveedor ya estaba respondiendo con Solar Mini 4.5, que ahora puedes seleccionar explícitamente. Y Artemis 31B v1.1 se ha retirado de todos los proveedores de alojamiento, sin un sustituto elegido.",
+      "fr": "Retraits : Tencent Hy4 Preview sera arrêté le 6 décembre à 15:00 UTC — sélectionnez explicitement Hy4, aucun changement n’est automatique. GPT Image 1.5 est retiré (utilisez GPT Image 2). Solar Mini 4 et sa variante Thinking sont retirés — leur fournisseur répondait déjà avec Solar Mini 4.5, qui est désormais le choix explicite. Enfin, Artemis 31B v1.1 est retiré chez tous les hébergeurs, sans remplaçant choisi.",
+      "de": "Abschaltungen: Tencent Hy4 Preview endet am 6. Dezember um 15:00 UTC — wähle Hy4 ausdrücklich aus, es wird nichts automatisch umgestellt. GPT Image 1.5 ist eingestellt (nutze GPT Image 2). Solar Mini 4 und seine Thinking-Variante sind eingestellt — ihr Anbieter hatte bereits mit Solar Mini 4.5 geantwortet, das du jetzt direkt auswählen kannst. Außerdem wurde Artemis 31B v1.1 bei allen Hosts zurückgezogen, ohne dass ein Ersatz ausgewählt wurde.",
+      "pt": "Descontinuações: Tencent Hy4 Preview será encerrado em 6 de dezembro às 15:00 UTC — selecione Hy4 explicitamente, nada muda automaticamente. GPT Image 1.5 foi descontinuado (use GPT Image 2). Solar Mini 4 e sua variante Thinking foram descontinuados — o provedor já vinha respondendo com Solar Mini 4.5, que agora é a opção explícita. E Artemis 31B v1.1 foi retirado de todos os provedores de hospedagem, sem substituto escolhido.",
+      "ja": "提供終了：Tencent Hy4 Previewは12月6日15:00 UTCに終了。Hy4を明示的に選択してください。自動では切り替わりません。GPT Image 1.5は提供終了（GPT Image 2を使ってください）。Solar Mini 4とそのThinking版も提供終了。プロバイダー側ではすでにSolar Mini 4.5で応答していましたが、今後はこれを明示的に選べます。また、Artemis 31B v1.1はすべてのホストで提供が取り下げられ、代替モデルは未定です。"
+    }
   },
   {
     "date": "2026-12-03",
@@ -23,6 +44,13 @@
       "captions": {
         "en": "updates-media/product-shot-toys.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🧸 Una toma de producto por 2,5 céntimos — un solo grafo de Nanoodle convierte una foto estática de un producto en una toma de producto en movimiento de 5 segundos con Mischief-1: $0.025 a 480p, $0.05 a 720p, y el grafo completo cuesta unos $0.12 y tarda menos de un minuto. Los juguetes siguen negándose a rodar. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "fr": "🧸 Un plan produit pour 2,5 centimes — un seul graphe Nanoodle transforme une photo de produit fixe en un plan produit animé de 5 secondes avec Mischief-1 : $0.025 en 480p, $0.05 en 720p, et environ $0.12 pour l’ensemble du graphe, en moins d’une minute. Les jouets refusent toujours de rouler. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "de": "🧸 Eine Produktaufnahme für 2,5 Cent — ein einziger Nanoodle-Graph verwandelt ein statisches Produktfoto mit Mischief-1 in eine 5-sekündige bewegte Produktaufnahme: $0.025 bei 480p, $0.05 bei 720p, der gesamte Graph etwa $0.12 in unter einer Minute. Die Spielzeuge weigern sich immer noch zu rollen. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "pt": "🧸 Um take de produto por 2,5 centavos — um único grafo do Nanoodle transforma uma foto estática de produto em um take de produto em movimento de 5 segundos com Mischief-1: $0.025 em 480p, $0.05 em 720p, com o grafo inteiro custando cerca de $0.12 e ficando pronto em menos de um minuto. Os brinquedos continuam se recusando a rolar. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "ja": "🧸 2.5セントで商品ショットを制作。Nanoodleのグラフ1つで、商品の静止画をMischief-1による5秒の動く商品ショットに変換できます。480pなら$0.025、720pなら$0.05。グラフ全体でも約$0.12、1分足らずで完成します。おもちゃたちは相変わらず転がってくれません。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll"
     }
   },
   {
