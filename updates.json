@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-04",
+    "text": "🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+    "media": {
+      "src": "updates-media/kandinsky-poster.mp4",
+      "poster": "updates-media/kandinsky-poster.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/kandinsky-poster.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-04",
     "text": "New chat models: Qwen4 35B A3B, Qwen's open-weight mixture-of-experts model (35B total, 3B active) for chat, coding and tool calling — 262,144-token context, reasoning off until you set an effort level, at $0.045 per million input tokens and $0.30 output. An uncensored edit of the same model runs $0.20 / $1.20.",
     "i18n": {
       "es": "Nuevos modelos de chat: Qwen4 35B A3B, el modelo de mezcla de expertos con pesos abiertos de Qwen (35B en total, 3B activos) para chat, programación y llamadas a herramientas — contexto de 262.144 tokens, razonamiento desactivado hasta que elijas un nivel de esfuerzo, a $0.045 por millón de tokens de entrada y $0.30 de salida. Una versión sin censura del mismo modelo cuesta $0.20 / $1.20.",
