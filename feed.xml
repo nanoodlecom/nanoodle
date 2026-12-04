@@ -6,10 +6,31 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-03T00:00:00Z</updated>
+  <updated>2026-12-04T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-4a15c33918c5</id>
+    <title type="text">New LLM models: Qwen4 35B A3B &amp; Qwen4 35B A3B Uncensored — Qwen4 35B A3B is Qwen&#39;s open-weight mixture-of-experts model with 35B total and 3B active parameters, for chat, coding and tool calling on text, with a 262,144-token context window.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-4a15c33918c5"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">New LLM models: Qwen4 35B A3B &amp; Qwen4 35B A3B Uncensored — Qwen4 35B A3B is Qwen&#39;s open-weight mixture-of-experts model with 35B total and 3B active parameters, for chat, coding and tool calling on text, with a 262,144-token context window.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-aeea4a93254c</id>
+    <title type="text">Updated: DeepSeek V4.1 Flash 1017 Uncensored &amp; DeepSeek V4.1 Flash Uncensored &amp; DeepSeek V4.1 Flash 0910 Uncensored &amp; DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-aeea4a93254c"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">Updated: DeepSeek V4.1 Flash 1017 Uncensored &amp; DeepSeek V4.1 Flash Uncensored &amp; DeepSeek V4.1 Flash 0910 Uncensored &amp; DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-67a79f2225c7</id>
+    <title type="text">Updated: OrcaCyber DeepSeek V4.1 Flash &amp; OrcaCyber Hy4 Flash &amp; OrcaCyber GLM 5.3 Flash &amp; OrcaCyber Inkling 2 Mini &amp; Inkling 2 Mini Uncensored TEE &amp; Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-67a79f2225c7"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">Updated: OrcaCyber DeepSeek V4.1 Flash &amp; OrcaCyber Hy4 Flash &amp; OrcaCyber GLM 5.3 Flash &amp; OrcaCyber Inkling 2 Mini &amp; Inkling 2 Mini Uncensored TEE &amp; Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ce8043eca3d5</id>
     <title type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</title>
@@ -32,11 +53,53 @@
     <content type="text">Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google&#39;s 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-3628fc8ba539</id>
+    <title type="text">Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-3628fc8ba539"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-1b80327cc77d</id>
+    <title type="text">Retired: Solar Mini 4 — Solar Mini 4 and Solar Mini 4 Thinking have retired because no provider serves them as themselves any more: Upstage now answers requests for them with Solar Mini 4.5.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-1b80327cc77d"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Retired: Solar Mini 4 — Solar Mini 4 and Solar Mini 4 Thinking have retired because no provider serves them as themselves any more: Upstage now answers requests for them with Solar Mini 4.5.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-bb28f5408971</id>
+    <title type="text">Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-bb28f5408971"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-a923763ffcfb</id>
+    <title type="text">Retired: Tencent Hy4 Preview retires December 6 — Tencent Hy4 Preview will no longer be available through NanoGPT from December 6, 2026 at 15:00 UTC, before the upstream automatic switch.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-a923763ffcfb"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Retired: Tencent Hy4 Preview retires December 6 — Tencent Hy4 Preview will no longer be available through NanoGPT from December 6, 2026 at 15:00 UTC, before the upstream automatic switch.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-b16a3bbabc04</id>
     <title type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-b16a3bbabc04"/>
     <updated>2026-12-02T00:00:00Z</updated>
     <content type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-29b594b73dcd</id>
+    <title type="text">New LLM model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model has 1.1 trillion total and 55 billion active parameters and is built for software engineering and long-running agent work.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-29b594b73dcd"/>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <content type="text">New LLM model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model has 1.1 trillion total and 55 billion active parameters and is built for software engineering and long-running agent work.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-5ebc05c6419d</id>
+    <title type="text">Retired: GPT Image 1.5 — GPT Image 1.5 is no longer available from our serving hosts. Please select GPT Image 2 (gpt-image-2).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-5ebc05c6419d"/>
+    <updated>2026-12-02T00:00:00Z</updated>
+    <content type="text">Retired: GPT Image 1.5 — GPT Image 1.5 is no longer available from our serving hosts. Please select GPT Image 2 (gpt-image-2).</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-4c219e8d47f3</id>
@@ -58,6 +121,20 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-f24b1ae55740"/>
     <updated>2026-12-01T00:00:00Z</updated>
     <content type="text">Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-7ab2b1f3b79e</id>
+    <title type="text">Pricing: Vidu Q1 and PixVerse video pricing — Some video model prices go up because our supplier raised its prices: Vidu Q1 and PixVerse 4.5/V5. Prices per video (old → new): Vidu Q1, 5s 1080p: $0.15 → $0.22.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-7ab2b1f3b79e"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">Pricing: Vidu Q1 and PixVerse video pricing — Some video model prices go up because our supplier raised its prices: Vidu Q1 and PixVerse 4.5/V5. Prices per video (old → new): Vidu Q1, 5s 1080p: $0.15 → $0.22.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-88a8a8a0e243</id>
+    <title type="text">Pricing: Gemini 4 Argon and Gemini 4 Carbon pricing — Gemini 4 Argon and Gemini 4 Carbon: Google&#39;s 50% launch discount ended on December 1, so both models are back at Google&#39;s standard prices: $4 per million input tokens, $20 per million output tokens and $0.20 per…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-88a8a8a0e243"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">Pricing: Gemini 4 Argon and Gemini 4 Carbon pricing — Gemini 4 Argon and Gemini 4 Carbon: Google&#39;s 50% launch discount ended on December 1, so both models are back at Google&#39;s standard prices: $4 per million input tokens, $20 per million output tokens and $0.20 per…</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-56dbddd41315</id>
@@ -86,6 +163,13 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-9dd0896b0d5e"/>
     <updated>2026-11-30T00:00:00Z</updated>
     <content type="text">Also retiring December 1: Gemini 2.5 Flash (including its No Thinking variant) leaves at 00:00 UTC, retired by Google — the suggested replacement is Gemini 3.5 Flash Lite, and nothing remaps automatically. Gemini 2.5 Flash Lite is unaffected. That makes two Dec 1 retirements in this feed; check your pins today.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-ae26f3bbbeaa</id>
+    <title type="text">New LLM model: Step 5 — Step 5 by StepFun is now available alongside Step 5 Preview. It accepts text, images and video, with a 1M-token context window and up to 64,000 output tokens.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-ae26f3bbbeaa"/>
+    <updated>2026-11-30T00:00:00Z</updated>
+    <content type="text">New LLM model: Step 5 — Step 5 by StepFun is now available alongside Step 5 Preview. It accepts text, images and video, with a 1M-token context window and up to 64,000 output tokens.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-ada702c68a6a</id>
