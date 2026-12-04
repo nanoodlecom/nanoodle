@@ -1,5 +1,38 @@
 [
   {
+    "date": "2026-12-04",
+    "text": "New LLM models: Qwen4 35B A3B & Qwen4 35B A3B Uncensored — Qwen4 35B A3B is Qwen's open-weight mixture-of-experts model with 35B total and 3B active parameters, for chat, coding and tool calling on text, with a 262,144-token context window.",
+    "i18n": {
+      "es": "Nuevos modelos LLM: Qwen4 35B A3B y Qwen4 35B A3B Uncensored — Qwen4 35B A3B es el modelo de mezcla de expertos con pesos abiertos de Qwen, con 35 mil millones de parámetros totales y 3 mil millones activos, para chat, programación y llamadas a herramientas con texto, con una ventana de contexto de 262.144 tokens.",
+      "fr": "Nouveaux modèles LLM : Qwen4 35B A3B & Qwen4 35B A3B Uncensored — Qwen4 35B A3B est le modèle à mélange d’experts de Qwen aux poids ouverts, avec 35 milliards de paramètres au total et 3 milliards de paramètres actifs, pour la conversation, le code et les appels d’outils à partir de texte, avec une fenêtre de contexte de 262 144 tokens.",
+      "de": "Neue LLM-Modelle: Qwen4 35B A3B & Qwen4 35B A3B Uncensored — Qwen4 35B A3B ist Qwens Mixture-of-Experts-Modell mit offenen Gewichten, insgesamt 35 Milliarden und 3 Milliarden aktiven Parametern für Chat, Programmierung und Tool-Aufrufe auf Textbasis, mit einem Kontextfenster von 262.144 Tokens.",
+      "pt": "Novos modelos LLM: Qwen4 35B A3B & Qwen4 35B A3B Uncensored — Qwen4 35B A3B é o modelo de mistura de especialistas com pesos abertos da Qwen, com 35 bilhões de parâmetros totais e 3 bilhões ativos, para conversas, programação e chamadas de ferramentas com texto, com uma janela de contexto de 262.144 tokens.",
+      "ja": "新しいLLMモデル：Qwen4 35B A3B & Qwen4 35B A3B Uncensored — Qwen4 35B A3Bは、総パラメータ数350億、アクティブパラメータ数30億のQwenのオープンウェイトMoEモデルです。テキストでのチャット、コーディング、ツール呼び出しに対応し、コンテキストウィンドウは262,144トークンです。"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Updated: DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…",
+    "i18n": {
+      "es": "Actualización: DeepSeek V4.1 Flash 1017 Uncensored y DeepSeek V4.1 Flash Uncensored y DeepSeek V4.1 Flash 0910 Uncensored y DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored y DeepSeek V4.1 Flash 1017 Abliterated ahora están incluidos en la suscripción con el consumo normal de 1x dentro de tu…",
+      "fr": "Mise à jour : DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated sont désormais inclus dans l’abonnement au taux d’utilisation normal de 1x dans les limites de votre…",
+      "de": "Aktualisiert: DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated sind jetzt bei normaler 1x-Verbrauchsanrechnung im Abo enthalten, innerhalb deines…",
+      "pt": "Atualizados: DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated agora estão incluídos na assinatura com consumo normal de 1x dentro do seu…",
+      "ja": "更新：DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored、DeepSeek V4.1 Flash Uncensored、DeepSeek V4.1 Flash 0910 Uncensored、DeepSeek V4.1 Flash 1017 Abliteratedがサブスクリプションの対象になりました。通常の1倍の使用量で、ご利用の…"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Updated: OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…",
+    "i18n": {
+      "es": "Actualización: OrcaCyber DeepSeek V4.1 Flash y OrcaCyber Hy4 Flash y OrcaCyber GLM 5.3 Flash y OrcaCyber Inkling 2 Mini y Inkling 2 Mini Uncensored TEE y Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE y Gemma 4 31B Heretic TEE ahora están incluidos en la suscripción con el consumo normal de 1x…",
+      "fr": "Mise à jour : OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE sont désormais inclus dans l’abonnement au taux d’utilisation normal de 1x…",
+      "de": "Aktualisiert: OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE sind jetzt bei normaler 1x-Verbrauchsanrechnung im Abo enthalten…",
+      "pt": "Atualizados: OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE agora estão incluídos na assinatura com consumo normal de 1x…",
+      "ja": "更新：OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash、OrcaCyber Hy4 Flash、OrcaCyber GLM 5.3 Flash、OrcaCyber Inkling 2 Mini、Inkling 2 Mini Uncensored TEE、Gemma 4 31B Heretic TEEがサブスクリプションの対象になりました。通常の1倍の使用量で…"
+    }
+  },
+  {
     "date": "2026-12-03",
     "text": "🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
     "media": {
@@ -11,6 +44,13 @@
       "captions": {
         "en": "updates-media/product-shot-toys.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🧸 Un plano de producto por 2,5 céntimos — un solo grafo de Nanoodle convierte una foto estática de producto en un plano de producto en movimiento de 5 segundos con Mischief-1: $0.025 a 480p, $0.05 a 720p y el grafo completo por unos $0.12 en menos de un minuto. Los juguetes siguen negándose a rodar. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "fr": "🧸 Un plan produit pour 2,5 centimes — un seul graphe Nanoodle transforme une photo de produit fixe en un plan produit animé de 5 secondes avec Mischief-1 : $0.025 en 480p, $0.05 en 720p, et environ $0.12 pour le graphe complet, en moins d’une minute. Les jouets refusent toujours de rouler. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "de": "🧸 Eine Produktaufnahme für 2,5 Cent — ein einziger Nanoodle-Graph macht mit Mischief-1 aus einem statischen Produktfoto eine 5 Sekunden lange bewegte Produktaufnahme: $0.025 bei 480p, $0.05 bei 720p, der gesamte Graph etwa $0.12 in unter einer Minute. Die Spielzeuge weigern sich immer noch zu rollen. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "pt": "🧸 Uma tomada de produto por 2,5 centavos — um único grafo do Nanoodle transforma uma foto estática de produto em uma tomada de 5 segundos em movimento com Mischief-1: $0.025 em 480p, $0.05 em 720p, e o grafo inteiro sai por cerca de $0.12 em menos de um minuto. Os brinquedos continuam se recusando a rolar. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+      "ja": "🧸 2.5セントで商品動画を — 1つのNanoodleグラフで、商品の静止画をMischief-1による5秒間の動く商品動画に変換。480pで$0.025、720pで$0.05、グラフ全体でも約$0.12で、1分もかかりません。おもちゃたちは相変わらず転がってくれません。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll"
     }
   },
   {
@@ -33,6 +73,50 @@
       "de": "Preise in Bewegung: Die Preise für Gemini 4 Argon und Gemini 4 Carbon haben sich am 1. Dezember mit dem Ende von Googles 50-%-Einführungsrabatt verdoppelt — jetzt $4 pro Million Eingabetokens und $20 für die Ausgabe (zuvor $2 / $10). Bei Videos stieg Vidu Q1 für 5 Sekunden in 1080p von $0.15 auf $0.22 pro Clip, und PixVerse V5 für 8 Sekunden in 1080p hat sich auf etwa $0.60 ungefähr verdoppelt; die meisten anderen PixVerse-Preise haben sich kaum verändert.",
       "pt": "Preços em movimento: Gemini 4 Argon e Gemini 4 Carbon dobraram de preço em 1º de dezembro com o fim do desconto de lançamento de 50% do Google — agora são $4 por milhão de tokens de entrada e $20 de saída (antes, $2 / $10). Em vídeo, o Vidu Q1 de 5s em 1080p subiu de $0.15 para $0.22 por clipe, e o PixVerse V5 de 8s em 1080p quase dobrou, chegando a cerca de $0.60; a maioria das outras tarifas do PixVerse mal mudou.",
       "ja": "料金の動き：Googleの公開記念50%割引が終了し、12月1日にGemini 4 ArgonとGemini 4 Carbonの料金が2倍に。100万トークンあたり入力$4、出力$20になりました（以前は$2 / $10）。動画では、Vidu Q1の5秒・1080pが1クリップあたり$0.15 → $0.22に、PixVerse V5の8秒・1080pが約2倍の約$0.60に値上がり。その他のPixVerseの料金はほぼ変わっていません。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.",
+    "i18n": {
+      "es": "Precios: Ling 3.1 Flash — Ling 3.1 Flash ahora cuesta $0.085 por millón de tokens de entrada, $0.25 por millón de tokens de salida y $0.017 por millón de tokens de entrada en caché, frente a los anteriores $0.075, $0.22 y $0.015.",
+      "fr": "Tarifs : Ling 3.1 Flash — Ling 3.1 Flash coûte désormais $0.085 par million de tokens d’entrée, $0.25 par million de tokens de sortie et $0.017 par million de tokens d’entrée en cache, contre $0.075, $0.22 et $0.015 auparavant.",
+      "de": "Preise: Ling 3.1 Flash — Ling 3.1 Flash kostet jetzt $0.085 pro Million Eingabe-Tokens, $0.25 pro Million Ausgabe-Tokens und $0.017 pro Million gecachter Eingabe-Tokens, statt bisher $0.075, $0.22 und $0.015.",
+      "pt": "Preços: Ling 3.1 Flash — Ling 3.1 Flash agora custa $0.085 por milhão de tokens de entrada, $0.25 por milhão de tokens de saída e $0.017 por milhão de tokens de entrada em cache, antes $0.075, $0.22 e $0.015.",
+      "ja": "料金：Ling 3.1 Flash — Ling 3.1 Flashの100万トークンあたりの料金が、入力は$0.075から$0.085、出力は$0.22から$0.25、キャッシュ済み入力は$0.015から$0.017に値上がりしました。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Retired: Solar Mini 4 — Solar Mini 4 and Solar Mini 4 Thinking have retired because no provider serves them as themselves any more: Upstage now answers requests for them with Solar Mini 4.5.",
+    "i18n": {
+      "es": "Retirado: Solar Mini 4 se ha retirado — Solar Mini 4 y Solar Mini 4 Thinking se han retirado porque ningún proveedor los ofrece ya como tales: Upstage ahora responde a las solicitudes de estos modelos con Solar Mini 4.5.",
+      "fr": "Retrait : Solar Mini 4 n’est plus disponible — Solar Mini 4 et Solar Mini 4 Thinking ont été retirés, car plus aucun fournisseur ne les propose en tant que tels : Upstage répond désormais aux requêtes qui leur sont destinées avec Solar Mini 4.5.",
+      "de": "Eingestellt: Solar Mini 4 wurde eingestellt — Solar Mini 4 und Solar Mini 4 Thinking wurden eingestellt, weil kein Anbieter mehr die eigentlichen Modelle bereitstellt: Upstage beantwortet Anfragen für diese Modelle jetzt mit Solar Mini 4.5.",
+      "pt": "Descontinuado: Solar Mini 4 — Solar Mini 4 e Solar Mini 4 Thinking foram descontinuados porque nenhum provedor oferece mais esses modelos de fato: a Upstage agora responde às solicitações para eles com Solar Mini 4.5.",
+      "ja": "提供終了：Solar Mini 4 — Solar Mini 4とSolar Mini 4 Thinkingの提供を終了しました。どのプロバイダーもこれらのモデル自体を提供しなくなったためです。Upstageでは現在、これらへのリクエストにSolar Mini 4.5で応答しています。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).",
+    "i18n": {
+      "es": "Precios: precio de entrada en caché de DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored y DeepSeek V4.1 Flash Uncensored Thinking ahora cuestan $0.009 por millón de tokens de entrada en caché (antes, $0.00825).",
+      "fr": "Tarifs : prix des entrées en cache de DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored et DeepSeek V4.1 Flash Uncensored Thinking coûtent désormais $0.009 par million de tokens d’entrée en cache (contre $0.00825 auparavant).",
+      "de": "Preise: DeepSeek V4.1 Flash Uncensored – Preis für gecachte Eingaben — DeepSeek V4.1 Flash Uncensored und DeepSeek V4.1 Flash Uncensored Thinking kosten jetzt $0.009 pro Million gecachter Eingabe-Tokens (bisher $0.00825).",
+      "pt": "Preços: tokens de entrada em cache do DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored e DeepSeek V4.1 Flash Uncensored Thinking agora custam $0.009 por milhão de tokens de entrada em cache (antes $0.00825).",
+      "ja": "料金：DeepSeek V4.1 Flash Uncensoredのキャッシュ済み入力料金 — DeepSeek V4.1 Flash UncensoredとDeepSeek V4.1 Flash Uncensored Thinkingのキャッシュ済み入力の料金が、100万トークンあたり$0.009になりました（以前は$0.00825）。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Retired: Tencent Hy4 Preview retires December 6 — Tencent Hy4 Preview will no longer be available through NanoGPT from December 6, 2026 at 15:00 UTC, before the upstream automatic switch.",
+    "i18n": {
+      "es": "Retirada: Tencent Hy4 Preview se retira el 6 de diciembre — Tencent Hy4 Preview dejará de estar disponible a través de NanoGPT a partir del 6 de diciembre de 2026 a las 15:00 UTC, antes del cambio automático del proveedor.",
+      "fr": "Retrait : Tencent Hy4 Preview sera retiré le 6 décembre — Tencent Hy4 Preview ne sera plus disponible via NanoGPT à partir du 6 décembre 2026 à 15 h 00 UTC, avant la bascule automatique en amont.",
+      "de": "Eingestellt: Tencent Hy4 Preview wird am 6. Dezember eingestellt — Tencent Hy4 Preview ist ab dem 6. Dezember 2026 um 15:00 UTC nicht mehr über NanoGPT verfügbar, noch vor der automatischen Umstellung beim vorgelagerten Anbieter.",
+      "pt": "Descontinuado: Tencent Hy4 Preview será descontinuado em 6 de dezembro — Tencent Hy4 Preview não estará mais disponível pelo NanoGPT a partir de 6 de dezembro de 2026 às 15:00 UTC, antes da troca automática no provedor de origem.",
+      "ja": "提供終了：Tencent Hy4 Previewは12月6日に提供終了 — 提供元での自動切り替えに先立ち、2026年12月6日15:00 UTC以降、NanoGPT経由でTencent Hy4 Previewを利用できなくなります。"
     }
   },
   {
@@ -59,6 +143,28 @@
       "de": "🛋️ Stell es dorthin, wo ich hinzeige — zeichne Kästen auf zwei Bilder (ein leerer Raum, drei Objekte), und ein einziger Krea 3-Bearbeitungsknoten in Nanoodle platziert die Lampe, den Sessel und die Pflanze genau an den markierten Stellen, dazu ein gerahmtes Bild allein anhand eines Kastens: sieben platzierte Kästen in einer einzigen Bearbeitung für $0.18. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
       "pt": "🛋️ Coloque onde eu apontar — desenhe caixas em duas imagens (uma sala vazia e três objetos) e um único nó de edição Krea 3 no Nanoodle coloca a luminária, a poltrona e a planta exatamente onde você indicou, além de um quadro a partir de apenas uma caixa: sete caixas posicionadas em uma única edição de $0.18. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
       "ja": "🛋️ 指した場所に置いて — 2枚の画像（空の部屋と3つの物）にボックスを描くだけで、NanoodleのKrea 3編集ノード1つがランプ、アームチェア、観葉植物を指定どおりの場所に配置。さらに、ボックスだけの指定で額入りのアートも追加。7つのボックス指定を、$0.18の編集1回で実現。Nano MaxiのSubnanoへの投稿：https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01"
+    }
+  },
+  {
+    "date": "2026-12-02",
+    "text": "New LLM model: Amazon Ergo 1.0 — Amazon's open-weights mixture-of-experts model has 1.1 trillion total and 55 billion active parameters and is built for software engineering and long-running agent work.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Amazon Ergo 1.0 — El modelo de mezcla de expertos con pesos abiertos de Amazon tiene 1,1 billones de parámetros totales y 55 mil millones activos, y está diseñado para ingeniería de software y tareas de larga duración con agentes.",
+      "fr": "Nouveau modèle LLM : Amazon Ergo 1.0 — Le modèle à mélange d’experts d’Amazon aux poids ouverts compte 1 100 milliards de paramètres au total et 55 milliards de paramètres actifs. Il est conçu pour l’ingénierie logicielle et les tâches agentiques de longue durée.",
+      "de": "Neues LLM-Modell: Amazon Ergo 1.0 — Amazons Mixture-of-Experts-Modell mit offenen Gewichten hat insgesamt 1,1 Billionen und 55 Milliarden aktive Parameter und ist für Softwareentwicklung und lang laufende Agentenaufgaben ausgelegt.",
+      "pt": "Novo modelo LLM: Amazon Ergo 1.0 — O modelo de mistura de especialistas com pesos abertos da Amazon tem 1,1 trilhão de parâmetros totais e 55 bilhões ativos e foi desenvolvido para engenharia de software e tarefas de longa duração com agentes.",
+      "ja": "新しいLLMモデル：Amazon Ergo 1.0 — AmazonのオープンウェイトMoEモデルで、総パラメータ数1.1兆、アクティブパラメータ数550億。ソフトウェアエンジニアリングや長時間にわたるエージェント作業向けに設計されています。"
+    }
+  },
+  {
+    "date": "2026-12-02",
+    "text": "Retired: GPT Image 1.5 — GPT Image 1.5 is no longer available from our serving hosts. Please select GPT Image 2 (gpt-image-2).",
+    "i18n": {
+      "es": "Retirado: GPT Image 1.5 se ha retirado — GPT Image 1.5 ya no está disponible en nuestros proveedores de inferencia. Selecciona GPT Image 2 (gpt-image-2).",
+      "fr": "Retrait : GPT Image 1.5 n’est plus disponible — GPT Image 1.5 n’est plus disponible chez nos hébergeurs d’inférence. Veuillez sélectionner GPT Image 2 (gpt-image-2).",
+      "de": "Eingestellt: GPT Image 1.5 wurde eingestellt — GPT Image 1.5 ist bei unseren Hosting-Anbietern nicht mehr verfügbar. Bitte wähle GPT Image 2 (gpt-image-2).",
+      "pt": "Descontinuado: GPT Image 1.5 — GPT Image 1.5 não está mais disponível nos nossos provedores de inferência. Selecione GPT Image 2 (gpt-image-2).",
+      "ja": "提供終了：GPT Image 1.5 — 配信ホストでGPT Image 1.5が利用できなくなりました。GPT Image 2（gpt-image-2）を選んでください。"
     }
   },
   {
@@ -107,6 +213,28 @@
       "de": "Ebenfalls eingestellt: Gemini 2.5 Pro ist nicht mehr verfügbar — kein Anbieter stellt es mehr unter seiner eigenen Modellkennung bereit, und Anfragen werden nicht auf andere Modelle umgeleitet. Als Ersatz wird Gemini 3.1 Pro Preview empfohlen. Nachdem gestern schon 2.5 Flash weggefallen ist, verschwindet die 2.5-Reihe Stück für Stück; prüfe, wo du noch 2.5 fest eingestellt hast.",
       "pt": "Também aposentado: Gemini 2.5 Pro saiu de cena — nenhum provedor o oferece mais como tal, e as solicitações não são remapeadas. A substituição sugerida é Gemini 3.1 Pro Preview. Com a saída do 2.5 Flash ontem, a linha 2.5 está saindo aos poucos; confira os modelos 2.5 que você ainda tenha fixado.",
       "ja": "こちらも提供終了：Gemini 2.5 Proは利用できなくなりました。このモデルをそのまま提供するプロバイダーはもうなく、リクエストが別モデルに振り替えられることもありません。推奨の移行先はGemini 3.1 Pro Previewです。昨日の2.5 Flashに続き、2.5シリーズは少しずつ姿を消しています。2.5に固定した設定が残っていないか確認してね。"
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "Pricing: Vidu Q1 and PixVerse video pricing — Some video model prices go up because our supplier raised its prices: Vidu Q1 and PixVerse 4.5/V5. Prices per video (old → new): Vidu Q1, 5s 1080p: $0.15 → $0.22.",
+    "i18n": {
+      "es": "Precios: precios de vídeo de Vidu Q1 y PixVerse — Suben los precios de algunos modelos de vídeo porque nuestro proveedor ha aumentado sus tarifas: Vidu Q1 y PixVerse 4.5/V5. Precios por vídeo (antes → ahora): Vidu Q1, 5 s a 1080p: $0.15 → $0.22.",
+      "fr": "Tarifs : tarifs vidéo de Vidu Q1 et PixVerse — Les tarifs de certains modèles vidéo augmentent à la suite d’une hausse des prix de notre fournisseur : Vidu Q1 et PixVerse 4.5/V5. Prix par vidéo (ancien → nouveau) : Vidu Q1, 5 s en 1080p : $0.15 → $0.22.",
+      "de": "Preise: Videopreise für Vidu Q1 und PixVerse — Einige Videomodelle werden teurer, weil unser Zulieferer seine Preise erhöht hat: Vidu Q1 und PixVerse 4.5/V5. Preise pro Video (alt → neu): Vidu Q1, 5 s, 1080p: $0.15 → $0.22.",
+      "pt": "Preços: vídeos do Vidu Q1 e PixVerse — Os preços de alguns modelos de vídeo vão subir porque nosso fornecedor aumentou os preços: Vidu Q1 e PixVerse 4.5/V5. Preços por vídeo (antes → agora): Vidu Q1, 5s 1080p: $0.15 → $0.22.",
+      "ja": "料金：Vidu Q1とPixVerseの動画料金 — 供給元の値上げに伴い、一部の動画モデル（Vidu Q1とPixVerse 4.5/V5）の料金が上がります。動画1本あたりの料金（旧 → 新）：Vidu Q1、5秒・1080p：$0.15 → $0.22。"
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "Pricing: Gemini 4 Argon and Gemini 4 Carbon pricing — Gemini 4 Argon and Gemini 4 Carbon: Google's 50% launch discount ended on December 1, so both models are back at Google's standard prices: $4 per million input tokens, $20 per million output tokens and $0.20 per…",
+    "i18n": {
+      "es": "Precios: precios de Gemini 4 Argon y Gemini 4 Carbon — Gemini 4 Argon y Gemini 4 Carbon: el descuento de lanzamiento del 50 % de Google terminó el 1 de diciembre, así que ambos modelos vuelven a las tarifas estándar de Google: $4 por millón de tokens de entrada, $20 por millón de tokens de salida y $0.20 por…",
+      "fr": "Tarifs : tarifs de Gemini 4 Argon et Gemini 4 Carbon — Gemini 4 Argon et Gemini 4 Carbon : la remise de lancement de 50 % de Google a pris fin le 1er décembre. Les deux modèles reviennent donc aux tarifs standard de Google : $4 par million de tokens d’entrée, $20 par million de tokens de sortie et $0.20 par…",
+      "de": "Preise: Preise für Gemini 4 Argon und Gemini 4 Carbon — Gemini 4 Argon und Gemini 4 Carbon: Googles Einführungsrabatt von 50 % endete am 1. Dezember. Beide Modelle kosten daher wieder Googles Standardpreise: $4 pro Million Eingabe-Tokens, $20 pro Million Ausgabe-Tokens und $0.20 pro…",
+      "pt": "Preços: Gemini 4 Argon e Gemini 4 Carbon — Gemini 4 Argon e Gemini 4 Carbon: o desconto de lançamento de 50% do Google terminou em 1º de dezembro, então os dois modelos voltaram aos preços padrão do Google: $4 por milhão de tokens de entrada, $20 por milhão de tokens de saída e $0.20 por…",
+      "ja": "料金：Gemini 4 ArgonとGemini 4 Carbonの料金 — Gemini 4 ArgonとGemini 4 Carbonは、Googleのリリース記念50%割引が12月1日に終了したため、どちらもGoogleの標準料金に戻りました。入力100万トークンあたり$4、出力100万トークンあたり$20、…あたり$0.20"
     }
   },
   {
@@ -166,6 +294,17 @@
       "de": "Ebenfalls ab 1. Dezember nicht mehr verfügbar: Gemini 2.5 Flash (einschließlich der Variante No Thinking) wird um 00:00 UTC von Google eingestellt – als Ersatz wird Gemini 3.5 Flash Lite empfohlen, und es wird nichts automatisch umgestellt. Gemini 2.5 Flash Lite ist nicht betroffen. Damit sind es zwei Abkündigungen zum 1. Dezember in diesem Feed; prüfe heute deine angehefteten Modelle.",
       "pt": "Também será descontinuado em 1º de dezembro: Gemini 2.5 Flash (incluindo sua variante No Thinking) sai de cena às 00:00 UTC, descontinuado pelo Google — o substituto sugerido é Gemini 3.5 Flash Lite, e nada será remapeado automaticamente. Gemini 2.5 Flash Lite não será afetado. Com isso, são duas descontinuações em 1º de dezembro neste feed; confira seus modelos fixados hoje.",
       "ja": "こちらも12月1日に提供終了：Googleによる提供終了に伴い、Gemini 2.5 Flash（No Thinkingバリアントを含む）はUTC 00:00に利用できなくなります。推奨の移行先はGemini 3.5 Flash Liteですが、自動で切り替わることはありません。Gemini 2.5 Flash Liteには影響ありません。このフィードでお知らせした12月1日の提供終了は、これで2件目です。今日のうちにピン留めを確認しておきましょう。"
+    }
+  },
+  {
+    "date": "2026-11-30",
+    "text": "New LLM model: Step 5 — Step 5 by StepFun is now available alongside Step 5 Preview. It accepts text, images and video, with a 1M-token context window and up to 64,000 output tokens.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Step 5 — Step 5 de StepFun ya está disponible junto a Step 5 Preview. Admite texto, imágenes y vídeo, con una ventana de contexto de 1 millón de tokens y hasta 64.000 tokens de salida.",
+      "fr": "Nouveau modèle LLM : Step 5 — Step 5 de StepFun est désormais disponible aux côtés de Step 5 Preview. Il accepte le texte, les images et la vidéo, avec une fenêtre de contexte d’un million de tokens et jusqu’à 64 000 tokens en sortie.",
+      "de": "Neues LLM-Modell: Step 5 — Step 5 von StepFun ist jetzt neben Step 5 Preview verfügbar. Es akzeptiert Text, Bilder und Videos und bietet ein Kontextfenster von 1 Million Tokens sowie bis zu 64.000 Ausgabe-Tokens.",
+      "pt": "Novo modelo LLM: Step 5 — Step 5 da StepFun agora está disponível junto com Step 5 Preview. Aceita texto, imagens e vídeo, com uma janela de contexto de 1 milhão de tokens e até 64.000 tokens de saída.",
+      "ja": "新しいLLMモデル：Step 5 — StepFunのStep 5が、Step 5 Previewに加えて利用できるようになりました。テキスト・画像・動画を入力でき、コンテキストウィンドウは100万トークン、出力は最大64,000トークンです。"
     }
   },
   {
