@@ -67,7 +67,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/kandinsky-poster.en.vtt"
+        "en": "updates-media/kandinsky-poster.en.vtt",
+        "es": "updates-media/kandinsky-poster.es.vtt",
+        "fr": "updates-media/kandinsky-poster.fr.vtt",
+        "de": "updates-media/kandinsky-poster.de.vtt",
+        "pt": "updates-media/kandinsky-poster.pt.vtt",
+        "ja": "updates-media/kandinsky-poster.ja.vtt"
       }
     },
     "i18n": {
