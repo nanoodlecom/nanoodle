@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:01.500 --> 00:00:08.150
+A toy fox, pasted onto a sunset clip. Wrong light, hard edges, no shadow.
+
+2
+00:00:08.200 --> 00:00:13.304
+One compositing node, with no prompt, relights it to match the sun.
+
+3
+00:00:14.400 --> 00:00:19.348
+This is the node's raw output. The timing and wave sound are kept.
+
+4
+00:00:20.500 --> 00:00:25.604
+Spray now flies in front of it, but the face is still a bit too bright.

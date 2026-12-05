@@ -1,5 +1,14 @@
 [
   {
+    "key": "fox-composite",
+    "date": "2026-12-05",
+    "url": "https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+    "title": "One node, no prompt: LTX-2.5 Compositing makes a pasted-in toy fox look like it was filmed in the sunset shot, for $0.60",
+    "ability": "video-compositing",
+    "thumb": "articles-media/fox-composite.webp",
+    "blurb": "A knitted toy fox pasted onto a sunset lighthouse clip — flat light, hard white fringe, no shadow — goes through one LTX-2.5 Compositing node with a blank prompt and comes out relit to match the sun: rim light, cleaned edges, sea spray crossing in front. $0.20 per input second at 720p, so the 3-second clip cost $0.60. The fox's face stays a touch too bright — the post says so itself."
+  },
+  {
     "key": "kandinsky-poster",
     "date": "2026-12-04",
     "url": "https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
