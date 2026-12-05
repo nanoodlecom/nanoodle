@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-05",
+    "text": "🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+    "media": {
+      "src": "updates-media/fox-compositing.mp4",
+      "poster": "updates-media/fox-compositing.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/fox-compositing.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-05",
     "text": "New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free.",
     "i18n": {
       "es": "Nuevo modelo de imagen: FLUX 3.1 Image de Black Forest Labs genera imágenes a partir de texto, o edita y combina hasta 10 imágenes de referencia, a 1K, 2K o 4K. Los recuadros de composición opcionales con etiquetas sitúan los objetos descritos en zonas definidas y, al editar, permiten conservar, mover, redimensionar o eliminar objetos de las referencias. $0.03 por imagen a 1K, $0.06 a 2K, $0.28 a 4K, sin coste por las referencias.",

@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-7f002096fa63</id>
+    <title type="text">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-7f002096fa63"/>
+    <updated>2026-12-05T00:00:00Z</updated>
+    <content type="text">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-ff799cec0e27</id>
     <title type="text">New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-ff799cec0e27"/>
