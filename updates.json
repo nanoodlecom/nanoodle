@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-05",
+    "text": "New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free."
+  },
+  {
+    "date": "2026-12-05",
+    "text": "New chat model: MiniMax M4, MiniMax's flagship multimodal reasoning model for demanding agent work and long-horizon tasks — text, images and video in, a 1M-token context, thinking always on at five effort levels. $0.80 per million input tokens, $3.10 output."
+  },
+  {
+    "date": "2026-12-05",
+    "text": "New chat model: Qwen4 35B A3B Abliterated — a refusal-removed edit of yesterday's Qwen4, and a different checkpoint from the Uncensored one: 524,288-token context, reasoning off until you set an effort level, at $0.20 per million input tokens and $1.20 output."
+  },
+  {
+    "date": "2026-12-05",
+    "text": "New video tool: VEED Reframe turns landscape, square or 4:5 video into vertical 9:16 that follows the action shot by shot — tracking the speaker or moving subjects, fitting wide views, or splitting the frame into two stacked panels. It can burn in word-timed captions in four styles. $0.50 per started input minute, captions included; videos need an audio track and can run up to 10 minutes."
+  },
+  {
     "date": "2026-12-04",
     "text": "🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
     "media": {
