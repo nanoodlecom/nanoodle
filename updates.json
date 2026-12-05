@@ -1,19 +1,47 @@
 [
   {
     "date": "2026-12-05",
-    "text": "New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free."
+    "text": "New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: FLUX 3.1 Image de Black Forest Labs genera imágenes a partir de texto, o edita y combina hasta 10 imágenes de referencia, a 1K, 2K o 4K. Los recuadros de composición opcionales con etiquetas sitúan los objetos descritos en zonas definidas y, al editar, permiten conservar, mover, redimensionar o eliminar objetos de las referencias. $0.03 por imagen a 1K, $0.06 a 2K, $0.28 a 4K, sin coste por las referencias.",
+      "fr": "Nouveau modèle d’image : FLUX 3.1 Image de Black Forest Labs génère des images à partir de texte, ou retouche et combine jusqu’à 10 images de référence, en 1K, 2K ou 4K. Des cadres de mise en page étiquetés, facultatifs, placent les objets décrits dans des zones définies — et permettent, lors des retouches, de conserver, déplacer, redimensionner ou supprimer des objets des images de référence. $0.03 par image en 1K, $0.06 en 2K, $0.28 en 4K, images de référence sans supplément.",
+      "de": "Neues Bildmodell: FLUX 3.1 Image von Black Forest Labs generiert Bilder aus Text oder bearbeitet und kombiniert bis zu 10 Referenzbilder – in 1K, 2K oder 4K. Optionale beschriftete Layout-Boxen platzieren beschriebene Objekte in festgelegten Bereichen und können beim Bearbeiten Objekte aus den Referenzen beibehalten, verschieben, skalieren oder entfernen. $0.03 pro Bild in 1K, $0.06 in 2K, $0.28 in 4K, Referenzen kostenlos.",
+      "pt": "Novo modelo de imagem: FLUX 3.1 Image, da Black Forest Labs, gera imagens a partir de texto ou edita e combina até 10 imagens de referência, em 1K, 2K ou 4K. Caixas de layout opcionais com rótulos posicionam os objetos descritos em áreas definidas — e, na edição, permitem manter, mover, redimensionar ou remover objetos das referências. $0.03 por imagem em 1K, $0.06 em 2K, $0.28 em 4K, sem custo pelas referências.",
+      "ja": "新しい画像モデル：Black Forest LabsのFLUX 3.1 Imageは、テキストからの画像生成や、最大10枚の参照画像の編集・合成に対応。解像度は1K、2K、4Kから選べます。任意でラベル付きのレイアウトボックスを使い、指定した領域に説明どおりのオブジェクトを配置できます。編集時には、参照画像内のオブジェクトを維持・移動・サイズ変更・削除することも可能。画像1枚あたり1Kは$0.03、2Kは$0.06、4Kは$0.28で、参照画像は無料です。"
+    }
   },
   {
     "date": "2026-12-05",
-    "text": "New chat model: MiniMax M4, MiniMax's flagship multimodal reasoning model for demanding agent work and long-horizon tasks — text, images and video in, a 1M-token context, thinking always on at five effort levels. $0.80 per million input tokens, $3.10 output."
+    "text": "New chat model: MiniMax M4, MiniMax's flagship multimodal reasoning model for demanding agent work and long-horizon tasks — text, images and video in, a 1M-token context, thinking always on at five effort levels. $0.80 per million input tokens, $3.10 output.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: MiniMax M4, el modelo insignia de razonamiento multimodal de MiniMax para trabajo exigente con agentes y tareas de largo recorrido: acepta texto, imágenes y vídeo, tiene un contexto de 1 millón de tokens y razonamiento siempre activo con cinco niveles de esfuerzo. $0.80 por millón de tokens de entrada, $3.10 por millón de tokens de salida.",
+      "fr": "Nouveau modèle de chat : MiniMax M4, le modèle phare de raisonnement multimodal de MiniMax pour les tâches exigeantes des agents et les tâches de longue haleine — texte, images et vidéo en entrée, un contexte de 1M de tokens et un raisonnement toujours actif, avec cinq niveaux d’effort. $0.80 par million de tokens en entrée, $3.10 en sortie.",
+      "de": "Neues Chatmodell: MiniMax M4, das multimodale Reasoning-Flaggschiff von MiniMax für anspruchsvolle Agentenarbeit und langfristige Aufgaben – mit Text, Bildern und Videos als Eingabe, einem Kontextfenster von 1 Mio. Tokens und stets aktiviertem Denken in fünf Intensitätsstufen. $0.80 pro Million Eingabe-Tokens, $3.10 pro Million Ausgabe-Tokens.",
+      "pt": "Novo modelo de chat: MiniMax M4, o principal modelo de raciocínio multimodal da MiniMax para trabalho exigente com agentes e tarefas de longo prazo — aceita texto, imagens e vídeo, tem contexto de 1 milhão de tokens e raciocínio sempre ativo, com cinco níveis de esforço. $0.80 por milhão de tokens de entrada, $3.10 por milhão de tokens de saída.",
+      "ja": "新しいチャットモデル：MiniMax M4は、高度なエージェント処理や長期にわたるタスク向けの、MiniMaxのフラッグシップ・マルチモーダル推論モデル。テキスト・画像・動画の入力に対応し、コンテキストは100万トークン。思考は常にオンで、推論の強度を5段階から選べます。100万トークンあたり入力$0.80、出力$3.10。"
+    }
   },
   {
     "date": "2026-12-05",
-    "text": "New chat model: Qwen4 35B A3B Abliterated — a refusal-removed edit of yesterday's Qwen4, and a different checkpoint from the Uncensored one: 524,288-token context, reasoning off until you set an effort level, at $0.20 per million input tokens and $1.20 output."
+    "text": "New chat model: Qwen4 35B A3B Abliterated — a refusal-removed edit of yesterday's Qwen4, and a different checkpoint from the Uncensored one: 524,288-token context, reasoning off until you set an effort level, at $0.20 per million input tokens and $1.20 output.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Qwen4 35B A3B Abliterated, una versión del Qwen4 de ayer con los rechazos eliminados y un punto de control distinto al de Uncensored: contexto de 524.288 tokens, razonamiento desactivado hasta que elijas un nivel de esfuerzo, a $0.20 por millón de tokens de entrada y $1.20 por millón de tokens de salida.",
+      "fr": "Nouveau modèle de chat : Qwen4 35B A3B Abliterated — une version du Qwen4 d’hier dont les refus ont été supprimés, issue d’un checkpoint différent de celui de la version Uncensored : contexte de 524 288 tokens, raisonnement désactivé tant que vous ne définissez pas de niveau d’effort, à $0.20 par million de tokens en entrée et $1.20 en sortie.",
+      "de": "Neues Chatmodell: Qwen4 35B A3B Abliterated – eine Variante des gestrigen Qwen4 ohne Antwortverweigerungen und ein anderer Checkpoint als die Uncensored-Variante: Kontextfenster mit 524.288 Tokens, Reasoning deaktiviert, bis du eine Intensitätsstufe festlegst, für $0.20 pro Million Eingabe-Tokens und $1.20 pro Million Ausgabe-Tokens.",
+      "pt": "Novo modelo de chat: Qwen4 35B A3B Abliterated — uma versão do Qwen4 de ontem com as recusas removidas e um checkpoint diferente do Uncensored: contexto de 524.288 tokens, raciocínio desativado até você definir um nível de esforço, por $0.20 por milhão de tokens de entrada e $1.20 por milhão de tokens de saída.",
+      "ja": "新しいチャットモデル：Qwen4 35B A3B Abliteratedは、昨日登場したQwen4から応答拒否を取り除いた改変版で、Uncensored版とは異なるチェックポイントです。コンテキストは524,288トークンで、推論の強度を設定するまでは推論オフ。100万トークンあたり入力$0.20、出力$1.20。"
+    }
   },
   {
     "date": "2026-12-05",
-    "text": "New video tool: VEED Reframe turns landscape, square or 4:5 video into vertical 9:16 that follows the action shot by shot — tracking the speaker or moving subjects, fitting wide views, or splitting the frame into two stacked panels. It can burn in word-timed captions in four styles. $0.50 per started input minute, captions included; videos need an audio track and can run up to 10 minutes."
+    "text": "New video tool: VEED Reframe turns landscape, square or 4:5 video into vertical 9:16 that follows the action shot by shot — tracking the speaker or moving subjects, fitting wide views, or splitting the frame into two stacked panels. It can burn in word-timed captions in four styles. $0.50 per started input minute, captions included; videos need an audio track and can run up to 10 minutes.",
+    "i18n": {
+      "es": "Nueva herramienta de vídeo: VEED Reframe convierte vídeos horizontales, cuadrados o en formato 4:5 en vídeos verticales 9:16 que siguen la acción plano a plano: sigue a quien habla o a los sujetos en movimiento, encaja vistas amplias o divide el encuadre en dos paneles apilados. Puede incrustar subtítulos sincronizados palabra por palabra en cuatro estilos. $0.50 por minuto de entrada iniciado, subtítulos incluidos; los vídeos deben tener una pista de audio y pueden durar hasta 10 minutos.",
+      "fr": "Nouvel outil vidéo : VEED Reframe transforme les vidéos au format paysage, carré ou 4:5 en vidéos verticales 9:16 qui suivent l’action plan par plan — en suivant la personne qui parle ou les sujets en mouvement, en adaptant les plans larges ou en divisant le cadre en deux panneaux superposés. Il peut incruster des sous-titres synchronisés mot à mot, dans quatre styles. $0.50 par minute de vidéo source entamée, sous-titres inclus ; les vidéos doivent avoir une piste audio et peuvent durer jusqu’à 10 minutes.",
+      "de": "Neues Videotool: VEED Reframe verwandelt Videos im Querformat, Quadrat oder 4:5-Format in vertikale 9:16-Videos, die dem Geschehen Einstellung für Einstellung folgen – indem es Sprechende oder bewegte Motive verfolgt, weite Ansichten einpasst oder das Bild in zwei übereinanderliegende Bereiche aufteilt. Es kann wortgenau synchronisierte Untertitel in vier Stilen einbrennen. $0.50 pro angefangener Eingabeminute, Untertitel inklusive; Videos benötigen eine Audiospur und dürfen bis zu 10 Minuten lang sein.",
+      "pt": "Nova ferramenta de vídeo: VEED Reframe transforma vídeos horizontais, quadrados ou em 4:5 em vídeos verticais 9:16 que acompanham a ação a cada tomada — rastreando quem fala ou elementos em movimento, ajustando cenas amplas ao enquadramento ou dividindo o quadro em dois painéis empilhados. Pode embutir legendas sincronizadas palavra por palavra em quatro estilos. $0.50 por minuto iniciado do vídeo de entrada, com legendas incluídas; os vídeos precisam ter uma faixa de áudio e podem durar até 10 minutos.",
+      "ja": "新しい動画ツール：VEED Reframeは、横長・正方形・4:5の動画を、ショットごとに動きを追う9:16の縦長動画に変換します。話者や動く被写体を追跡したり、ワイドな映像を収めたり、画面を上下2段に分割したりできます。単語ごとのタイミングに合わせた字幕を、4種類のスタイルで焼き込むことも可能。入力動画1分あたり$0.50（端数切り上げ）、字幕込み。動画には音声トラックが必要で、長さは最大10分です。"
+    }
   },
   {
     "date": "2026-12-04",
@@ -27,6 +55,13 @@
       "captions": {
         "en": "updates-media/kandinsky-poster.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🖼️ 64 veces más píxeles con un solo nodo: una imagen de 1024×1024 entra en un único nodo Kandinsky SR 2.0 en Nanoodle y sale como un JPEG sin procesar de 8192×8192: 67 megapíxeles, suficiente para imprimir un póster, por $0.10. Al ampliar a 1:1, las cuerdas, las vetas de la madera y la fruta recuperan la nitidez. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+      "fr": "🖼️ 64× plus de pixels avec un seul nœud — une image de 1024×1024 entre dans un unique nœud Kandinsky SR 2.0 sur Nanoodle et en ressort en JPEG brut de 8192×8192 : 67 mégapixels, assez pour une impression en poster, pour $0.10. À un zoom de 1:1, les cordes, le veinage du bois et les fruits retrouvent toute leur netteté. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+      "de": "🖼️ 64× so viele Pixel aus einem einzigen Knoten – ein 1024×1024-Bild geht in einen einzelnen Kandinsky SR 2.0-Knoten auf Nanoodle und kommt als unbearbeitetes 8192×8192-JPEG heraus: 67 Megapixel, groß genug für einen Posterdruck, für $0.10. In der 1:1-Ansicht sind Seile, Holzmaserung und Früchte wieder gestochen scharf. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+      "pt": "🖼️ 64× mais pixels com um único nó — uma imagem de 1024×1024 entra em um único nó Kandinsky SR 2.0 no Nanoodle e sai como um JPEG bruto de 8192×8192: 67 megapixels, grande o suficiente para imprimir como pôster, por $0.10. Com zoom de 1:1, cordas, veios da madeira e frutas voltam a ficar nítidos. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+      "ja": "🖼️ 1つのノードで画素数が64倍に — NanoodleのKandinsky SR 2.0ノード1つに1024×1024の画像を入力すると、8192×8192のJPEGをそのまま出力。6700万画素でポスター印刷にも十分な大きさ、料金は$0.10です。等倍で拡大すると、ロープや木目、果物がくっきりとよみがえります。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010"
     }
   },
   {
