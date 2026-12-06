@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-06",
+    "text": "🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
+    "media": {
+      "src": "updates-media/seed3d-kettle.mp4",
+      "poster": "updates-media/seed3d-kettle.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/seed3d-kettle.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-05",
     "text": "🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
     "media": {

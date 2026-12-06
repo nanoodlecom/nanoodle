@@ -1,5 +1,14 @@
 [
   {
+    "key": "seed3d-kettle",
+    "date": "2026-12-06",
+    "url": "https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
+    "title": "One photo, one node: Seed3D 3.0 turns a copper kettle picture into a 3D model that knows metal from wood, for $0.70",
+    "ability": "image-to-3d-pbr",
+    "thumb": "articles-media/seed3d-kettle.webp",
+    "blurb": "One front-view product photo into one Seed3D 3.0 node: a 300k-triangle GLB whose PBR maps separate copper, steel, walnut and enamel — metal reads as metal, the wooden handle rough, the red knob glossy. The turntable spins true 3D; the back and sides are the model's guess, since the photo never showed them."
+  },
+  {
     "key": "fox-compositing",
     "date": "2026-12-05",
     "url": "https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
