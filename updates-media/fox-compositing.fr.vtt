@@ -1,0 +1,14 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:11.000
+Un renard en jouet, collé sur un clip au coucher du soleil. Éclairage inadapté, contours nets, aucune ombre.
+
+00:00:11.000 --> 00:00:17.500
+Un seul nœud de composition, sans prompt, rééclaire la scène pour l'accorder au soleil.
+
+00:00:17.500 --> 00:00:23.000
+Voici la sortie brute du nœud. La synchronisation et le bruit des vagues sont conservés.
+
+00:00:23.000 --> 00:00:27.250
+Les embruns passent maintenant devant lui, mais son visage reste un peu trop lumineux.
+
