@@ -1,0 +1,14 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:11.000
+Un zorro de juguete, pegado sobre un clip de un atardecer. Luz incorrecta, bordes duros, sin sombra.
+
+00:00:11.000 --> 00:00:17.500
+Un solo nodo de composición, sin prompt, adapta su iluminación al sol.
+
+00:00:17.500 --> 00:00:23.000
+Esta es la salida sin procesar del nodo. Los tiempos y el sonido de las olas se conservan.
+
+00:00:23.000 --> 00:00:27.250
+Ahora las salpicaduras vuelan por delante, pero la cara sigue un poco demasiado brillante.
+

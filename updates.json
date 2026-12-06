@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/fox-compositing.en.vtt"
+        "en": "updates-media/fox-compositing.en.vtt",
+        "es": "updates-media/fox-compositing.es.vtt",
+        "fr": "updates-media/fox-compositing.fr.vtt",
+        "de": "updates-media/fox-compositing.de.vtt",
+        "pt": "updates-media/fox-compositing.pt.vtt",
+        "ja": "updates-media/fox-compositing.ja.vtt"
       }
     },
     "i18n": {

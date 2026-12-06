@@ -1,0 +1,14 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:11.000
+Ein Spielzeugfuchs, eingefügt in einen Sonnenuntergangsclip. Falsches Licht, harte Kanten, kein Schatten.
+
+00:00:11.000 --> 00:00:17.500
+Ein einziger Compositing-Node, ganz ohne Prompt, passt die Beleuchtung an die Sonne an.
+
+00:00:17.500 --> 00:00:23.000
+Das ist die rohe Ausgabe des Nodes. Timing und Wellenrauschen bleiben erhalten.
+
+00:00:23.000 --> 00:00:27.250
+Jetzt fliegt Gischt vor ihm vorbei, aber das Gesicht ist noch etwas zu hell.
+
