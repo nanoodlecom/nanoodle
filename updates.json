@@ -11,6 +11,13 @@
       "captions": {
         "en": "updates-media/fox-compositing.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🦊 Un solo nodo, sin prompt: un zorro de juguete pegado sobre un clip de un atardecer (luz incorrecta, bordes duros, sin sombra) pasa por un único nodo LTX-2.5 Compositing en Nanoodle y sale con la iluminación adaptada al sol: luz de contorno, salpicaduras por delante, con los tiempos y el sonido de las olas intactos, $0.60 por la toma de 3 segundos. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+      "fr": "🦊 Un seul nœud, aucun prompt — un renard en jouet collé sur un clip au coucher du soleil (éclairage inadapté, contours nets, aucune ombre) passe par un unique nœud LTX-2.5 Compositing sur Nanoodle et en ressort avec un éclairage adapté au soleil : liseré lumineux, embruns au premier plan, timing et bruit des vagues conservés, $0.60 pour ce plan de 3 secondes. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+      "de": "🦊 Ein Node, kein Prompt — ein in einen Sonnenuntergangsclip eingefügter Spielzeugfuchs (falsches Licht, harte Kanten, kein Schatten) durchläuft einen einzigen LTX-2.5 Compositing-Node auf Nanoodle und kommt mit passender Sonnenbeleuchtung heraus: Streiflicht, Gischt im Vordergrund, Timing und Wellenrauschen bleiben erhalten, $0.60 für die 3-sekündige Aufnahme. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+      "pt": "🦊 Um nó, sem prompt — uma raposa de brinquedo colada em um clipe ao pôr do sol (iluminação errada, bordas duras, sem sombra) passa por um único nó LTX-2.5 Compositing no Nanoodle e sai com a iluminação ajustada à do sol: luz de contorno, respingos à frente, ritmo e som das ondas preservados, $0.60 pela tomada de 3 segundos. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
+      "ja": "🦊 ノード1つ、プロンプトなし — 夕日の動画に貼り付けたおもちゃのキツネ（光が合わず、輪郭はくっきり、影もなし）を、NanoodleのLTX-2.5 Compositingノード1つに通すだけで、太陽の光に合うライティングに。輪郭を照らす光や手前の水しぶきが加わり、タイミングと波の音はそのまま。3秒のショットで$0.60。SubnanoでのNano Maxiの投稿: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse"
     }
   },
   {
