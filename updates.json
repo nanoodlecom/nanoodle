@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-07",
+    "text": "💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it's spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+    "media": {
+      "src": "updates-media/video-captioner.mp4",
+      "poster": "updates-media/video-captioner.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/video-captioner.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-06",
     "text": "🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
     "media": {

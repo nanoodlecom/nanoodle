@@ -1,5 +1,14 @@
 [
   {
+    "key": "video-captioner",
+    "date": "2026-12-07",
+    "url": "https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+    "title": "One node: AI Video Captioner bakes word-timed captions and emoji straight into a talking clip for $0.08 a minute",
+    "ability": "video-captioning",
+    "thumb": "articles-media/video-captioner.webp",
+    "blurb": "A talking clip (felt bear, Gemini TTS voice) goes into one AI Video Captioner node and comes out with captions burned in, timed to every word — keywords in colour, emoji added, picture and sound untouched — plus an SRT file. Eight cents per started minute; a second node translates the captions to Spanish."
+  },
+  {
     "key": "seed3d-kettle",
     "date": "2026-12-06",
     "url": "https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
