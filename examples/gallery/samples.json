@@ -1306,9 +1306,9 @@
    "z-ai/glm-5.3-flash",
    "meta/muse-image/text-to-image",
    "meta/muse-image/edit",
-   "bytedance-seedance-v1.5-pro"
+   "seedance-lite-video"
   ],
-  "graphSha256": "f32e1be93db2a4bba5a1b6386eccf4db22d6076de83b6709506b00af7602b5bf",
+  "graphSha256": "753d4933a82803437e452efa2b19ed5fb6476ed3bf7caabbebe09f853cf30803",
   "inputs": [
    {
     "label": "Action idea",
@@ -1341,7 +1341,7 @@
   "preview": "blockout-to-shot/preview.webp",
   "workflow": "blockout-to-shot/workflow.json",
   "workflowSha256": "753d4933a82803437e452efa2b19ed5fb6476ed3bf7caabbebe09f853cf30803",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowNote": "Current workflow pins catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio. The saved media and reported cost remain from the original sampled run, which used the since-retired Seedance 1.5 Pro. The current pin has not been sampled; check the current estimate before running."
  },
  {
   "slug": "story-to-shot",
@@ -1438,9 +1438,9 @@
   "models": [
    "meta/muse-image/text-to-image",
    "meta/muse-image/edit",
-   "bytedance-seedance-v1.5-pro"
+   "seedance-lite-video"
   ],
-  "graphSha256": "ca0cf3e0eb09c547f0086a1a56295ca3ebf4100af7472184d773d375c140b0ed",
+  "graphSha256": "19d4edacb6c5e6cae2e1bf451e2407d702a03cf7ef058ef28b14ba9ec7a08bbc",
   "inputs": [
    {
     "label": "Glass look prompt",
@@ -1492,7 +1492,7 @@
   "preview": "same-shot-three-looks/preview.webp",
   "workflow": "same-shot-three-looks/workflow.json",
   "workflowSha256": "19d4edacb6c5e6cae2e1bf451e2407d702a03cf7ef058ef28b14ba9ec7a08bbc",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowNote": "Current workflow pins catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio. The saved media and reported cost remain from the original sampled run, which used the since-retired Seedance 1.5 Pro. The current pin has not been sampled; check the current estimate before running."
  },
  {
   "slug": "mix-the-references",
@@ -1724,9 +1724,9 @@
    "meta/muse-image/text-to-image",
    "meta/muse-image/edit",
    "nano-banana-edit",
-   "bytedance-seedance-v1.5-pro"
+   "seedance-lite-video"
   ],
-  "graphSha256": "1dcd297b3d7320a81ed6760a0c96b3569da9a1e175f5208a17133164a17ec16b",
+  "graphSha256": "d55f852f86cabdc60d5c18b4af38cbf17f28a6b051eee3f939d1cd893f74e92d",
   "inputs": [
    {
     "label": "Product photo \u00b7 prompt",
@@ -1785,7 +1785,7 @@
   "preview": "product-photo-to-hero-ad/preview.webp",
   "workflow": "product-photo-to-hero-ad/workflow.json",
   "workflowSha256": "d55f852f86cabdc60d5c18b4af38cbf17f28a6b051eee3f939d1cd893f74e92d",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowNote": "Current workflow pins catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio. The saved media and reported cost remain from the original sampled run, which used the since-retired Seedance 1.5 Pro. The current pin has not been sampled; check the current estimate before running."
  },
  {
   "slug": "three-references-one-clip",

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-18",
+  "generated": "2026-12-07",
   "handled": [
     {
       "id": "blackforestlabs/flux-3/klein/base/text-to-image",
@@ -91,6 +91,19 @@
         "lora_preset",
         "lora_strength",
         "lora_url"
+      ]
+    },
+    {
+      "id": "krea/v3/lora",
+      "kind": "image",
+      "family": "krea",
+      "loraKeys": [
+        "lora_scale_1",
+        "lora_scale_2",
+        "lora_scale_3",
+        "lora_url_1",
+        "lora_url_2",
+        "lora_url_3"
       ]
     },
     {
