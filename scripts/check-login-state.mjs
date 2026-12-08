@@ -396,13 +396,13 @@ async function run() {
 
   /* S4: /play, open from My Apps, signed out, sign in */
   {
-    // seed an app into the library first
-    const url = "https://nanoodle.com/play" + (await appHash({ v: 1, graph: SAMPLE_GRAPH, files: SAMPLE_FILES }));
-    const store = {}, session = {};
-    let a = loadPage(PLAY_SRC, "play", { href: url, store, session });
-    await a.__BOOT__; await drainAsync();           // app imported + saved to library
-    const appsLib = JSON.parse(store["noodle_apps"] || "[]");
-    const id = appsLib[0] && appsLib[0].id;
+    // seed an app into the library first — directly, as a fixture: opening a #a= link
+    // no longer saves on open (it joins My Apps on first Run), so it can't seed this.
+    const seeded = { id: "app_seed", title: "marked-app", imported: false, ranOnce: true,
+      graph: SAMPLE_GRAPH, files: SAMPLE_FILES,
+      versions: [{ files: { "index.html": SAMPLE_FILES["index.html"], "app.css": "" }, goal: null }], curVer: 0, updated: 1 };
+    const store = { noodle_apps: JSON.stringify([seeded]) }, session = {};
+    const id = seeded.id;
     // fresh visit to /play (no hash), open that app, sign in
     let a2 = loadPage(PLAY_SRC, "play", { href: "https://nanoodle.com/play", store, session });
     await a2.__BOOT__; await drainAsync();
