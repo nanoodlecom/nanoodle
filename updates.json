@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/video-captioner.en.vtt"
+        "en": "updates-media/video-captioner.en.vtt",
+        "es": "updates-media/video-captioner.es.vtt",
+        "fr": "updates-media/video-captioner.fr.vtt",
+        "de": "updates-media/video-captioner.de.vtt",
+        "pt": "updates-media/video-captioner.pt.vtt",
+        "ja": "updates-media/video-captioner.ja.vtt"
       }
     },
     "i18n": {
