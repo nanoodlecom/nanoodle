@@ -1,0 +1,10 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:13.000
+Ein Filzbär, ein kurzes Skript und eine Stimme werden zu einem sprechenden Clip.
+
+00:00:13.000 --> 00:00:26.000
+Dann brennt ein Untertitel-Node die Untertitel ein, wortgenau getimt.
+
+00:00:26.000 --> 00:00:34.150
+Ein zweiter Node übersetzt sie ins Spanische, mit einer Untertiteldatei dazu.
