@@ -1,5 +1,14 @@
 [
   {
+    "key": "train-reframe",
+    "date": "2026-12-08",
+    "url": "https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+    "title": "Turn a wide clip into a phone video without losing the point: a toy train, LTX-2.5 Reframe and 78 cents",
+    "ability": "video-reframe-outpaint",
+    "thumb": "articles-media/train-reframe.webp",
+    "blurb": "A 16:9 toy-train clip goes into one LTX-2.5 Reframe node and comes out 9:16 — not cropped, outpainted: the windows above, the table front and the floor below are generated, and the full width of the original shot survives. A commenter verified it independently: the centre band matches the source at 0.91-0.92 correlation while the edges a crop would cut are still there."
+  },
+  {
     "key": "video-captioner",
     "date": "2026-12-07",
     "url": "https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",

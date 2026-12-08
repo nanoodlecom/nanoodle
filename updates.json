@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-08",
+    "text": "🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+    "media": {
+      "src": "updates-media/train-reframe.mp4",
+      "poster": "updates-media/train-reframe.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/train-reframe.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-07",
     "text": "💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it's spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
     "media": {
