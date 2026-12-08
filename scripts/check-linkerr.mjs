@@ -351,13 +351,30 @@ async function run() {
   }
 
   /* 4. LEGACY 'u' FALLBACK — an uncompressed 'u'-prefixed #a= link (pre-gzip share links) still
-     decodes, installs, shows the app, and consumes the hash. No banner. */
+     decodes, opens, and consumes the hash. No banner. Opening must NOT save: the library stays
+     empty and the app lives in the working state (noodle_app_state) until the viewer runs it. */
   {
     const store = {}, session = {};
     const ctx = await bootPlay(aHashLegacyU(SPEC), store, session);
-    record("4 legacy 'u'-prefix #a= still decodes + installs (no banner, hash consumed)",
-      appShown(ctx) && !bannerShown(ctx) && ctx.location.hash === "" && appCount(store) === 1,
-      `appShown=${appShown(ctx)} banner=${bannerShown(ctx)} hash="${ctx.location.hash}" apps=${appCount(store)}`);
+    let st = null; try { st = JSON.parse(store.noodle_app_state || "null"); } catch { st = null; }
+    const inSession = !!st && st.imported === true && JSON.stringify(st.graph) === JSON.stringify(SPEC.graph);
+    record("4 legacy 'u'-prefix #a= still decodes + opens WITHOUT saving (no banner, hash consumed, library empty, session holds it)",
+      appShown(ctx) && !bannerShown(ctx) && ctx.location.hash === "" && appCount(store) === 0 && inSession,
+      `appShown=${appShown(ctx)} banner=${bannerShown(ctx)} hash="${ctx.location.hash}" apps=${appCount(store)} inSession=${inSession}`);
+  }
+
+  /* 6. FIRST RUN SAVES — the flip side of scenario 4: once the viewer actually runs the opened
+     app (the Run gesture arms it; the completed run marks it ran), it joins "My apps". */
+  {
+    const store = {}, session = {};
+    const ctx = await bootPlay(aHashLegacyU(SPEC), store, session);
+    const before = appCount(store);
+    ctx.armImportedApp(); ctx.markRanOnce();
+    const lib = JSON.parse(store.noodle_apps || "[]");
+    const entry = lib[0] || {};
+    record("6 opened #a= app joins My apps on first Run (arm + ranOnce persist it)",
+      before === 0 && lib.length === 1 && entry.imported === true && entry.armed === true && entry.ranOnce === true,
+      `before=${before} after=${lib.length} imported=${entry.imported} armed=${entry.armed} ranOnce=${entry.ranOnce}`);
   }
 
   /* 5. NO FALSE POSITIVE — an empty/absent hash boots the normal empty state with the banner
@@ -374,14 +391,17 @@ async function run() {
   {
     const modelFile = { name: "model.ply", size: 118 };
     const graph = { nodes: [{ id: "n1", type: "mupload", fields: { model: "", modelFile } }], links: [] };
-    for (const [label, hash, detached] of [
-      ["public app", aHashLegacyU({ ...SPEC, graph }), true],
-      ["public graph", "#j=" + encoded(graph), true],
-      ["private app update", "#ga=u" + encoded({ graph }), false],
+    for (const [label, hash, detached, fromSession] of [
+      ["public app", aHashLegacyU({ ...SPEC, graph }), true, true],
+      ["public graph", "#j=" + encoded(graph), true, false],
+      ["private app update", "#ga=u" + encoded({ graph }), false, false],
     ]) {
       const store = {};
       const ctx = await bootPlay(hash, store);
-      const saved = JSON.parse(store.noodle_apps || "[]")[0]?.graph.nodes[0]?.fields.modelFile;
+      // a #a= app opens unsaved, so its graph lives in the working state, not the library
+      const saved = (fromSession
+        ? JSON.parse(store.noodle_app_state || "{}")?.graph
+        : JSON.parse(store.noodle_apps || "[]")[0]?.graph)?.nodes[0]?.fields.modelFile;
       record(`${label} preserves the 3D label and scopes its local file reference`,
         appShown(ctx) && saved?.name === modelFile.name && saved.size === modelFile.size
           && (detached ? saved.key === null : !Object.hasOwn(saved, "key")),

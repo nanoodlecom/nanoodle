@@ -20307,7 +20307,7 @@ function stashResume(){
 }
 
 // install a freshly-loaded {graph, files} into the builder (used by every load path)
-function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly }){
+function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly, noSave }){
   // A previously saved app can still be opened for inspection. Imports must
   // reject ambiguous identities before changing the preview or writing storage.
   assertGraphNodes(graph, openOnly);
@@ -20365,7 +20365,10 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   if(fresh && !CUR_ID) CUR_ID = newId();
   // committed apps refresh their slot (and report whether the write stuck); drafts
   // only schedule a debounced autosave, so there's no synchronous result to report.
-  const saved = openOnly ? true : CUR_ID ? commit() : (persist(), true);
+  // noSave is openOnly's stricter sibling for fresh imports: skip the write like
+  // openOnly, but keep assertGraphNodes strict (openOnly doubles as allowDuplicateIds
+  // for inspecting an already-saved app; an import must still reject duplicate ids).
+  const saved = openOnly || noSave ? true : CUR_ID ? commit() : (persist(), true);
   $("undo").disabled = APP_STATE.curVer <= 0;
   // a brand-new app (straight from the editor, never customized) leads with the prompt
   if(fresh && APP_STATE.versions.length <= 1) enterFirstRun(); else exitFirstRun();
@@ -21458,23 +21461,33 @@ async function loadFromHash(){
                                 : await gunzip(b64urlToBytes(tag));
       const spec = JSON.parse(json);
       detachSharedModelFiles(spec.graph);
-      // someone else's app → keep it in "My apps", flagged as imported. Customized apps carry
-      // their own files; compact (never-Customized) shares ship files-less and rebuild the
-      // default shell from the graph here — only the creator's name isn't graph-derivable, so
-      // use it when the spec carries one. defaultFiles escapes the name everywhere it appears, so a
-      // hostile `name` can't inject markup. No name / no files → installApp's defaultFiles
-      // fallback covers it with the derived title.
+      // someone else's app → open it flagged as imported, but do NOT save it yet: merely
+      // opening a share link must not add anything to the viewer's "My apps". The app mounts
+      // session-only (noSave) and joins the library on the viewer's first Run — the Run
+      // gesture arms it (armImportedApp) and marks it ran (markRanOnce), and both persist via
+      // writeState's library upsert. Customized apps carry their own files; compact
+      // (never-Customized) shares ship files-less and rebuild the default shell from the graph
+      // here — only the creator's name isn't graph-derivable, so use it when the spec carries
+      // one. defaultFiles escapes the name everywhere it appears, so a hostile `name` can't
+      // inject markup. No name / no files → installApp's defaultFiles fallback covers it with
+      // the derived title.
       let files = spec.files;
       if(!(files && files["index.html"]) && typeof spec.name === "string" && spec.name.trim()){
         files = defaultFiles(spec.graph || { nodes:[], links:[] }, spec.name.replace(/\s+/g," "));
       }
-      const saved = installApp({ graph:spec.graph, files, id:newId(), imported:true, lang:spec.lang, samples:spec.samples });
+      const saved = installApp({ graph:spec.graph, files, id:newId(), imported:true, lang:spec.lang, samples:spec.samples, noSave:true });
       if(saved){
-        consumeHandoff();   // don't re-import on reload
-        toast("Imported — saved to “My apps”");
-      }else{
-        // quota full: nothing persisted. Keep the #a= hash so a reload can retry the import.
-        toast("Couldn’t save the imported app — local storage is full. Keep this link to re-open it.", "err");
+        // noSave skipped installApp's save, so stash the working state ourselves: a reload
+        // reopens the app as an unsaved draft instead of losing it. Consume the hash only once
+        // that stash landed — if storage is full, keep the link so a reload can retry.
+        let stashed = true;
+        try{ localStorage.setItem(LS_KEY, JSON.stringify({ ...curEntry(), v:1 })); }catch(_){ stashed = false; }
+        if(stashed){
+          consumeHandoff();   // don't re-import on reload
+          toast("Opened — it saves to “My apps” when you run it");
+        }else{
+          toast("Couldn’t save the imported app — local storage is full. Keep this link to re-open it.", "err");
+        }
       }
       return true;
     }catch(error){ shareLinkBroken = !rememberRejectedGraph(error); }
