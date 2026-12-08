@@ -11,6 +11,13 @@
       "captions": {
         "en": "updates-media/video-captioner.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "💬 Un solo nodo subtitula un clip de alguien hablando: AI Video Captioner en Nanoodle incrusta subtítulos sincronizados palabra por palabra directamente en la imagen: cada palabra se ilumina al pronunciarse, las palabras clave aparecen en color con emoji y también se genera un archivo SRT, por $0.08 por minuto iniciado. Un segundo nodo traduce esos mismos subtítulos al español. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+      "fr": "💬 Un seul nœud sous-titre une vidéo parlée — AI Video Captioner sur Nanoodle incruste directement dans l’image des sous-titres synchronisés mot à mot : chaque mot s’illumine au moment où il est prononcé, les mots-clés s’affichent en couleur avec des emoji, et un fichier SRT est aussi généré, pour $0.08 par minute entamée. Un second nœud traduit ces mêmes sous-titres en espagnol. La publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+      "de": "💬 Ein Node versieht einen Clip mit gesprochenem Text mit Untertiteln — AI Video Captioner auf Nanoodle brennt wortweise synchronisierte Untertitel direkt ins Bild ein: Jedes Wort leuchtet auf, sobald es gesprochen wird, Schlüsselwörter erscheinen farbig mit Emoji, und eine SRT-Datei gibt’s auch dazu, für $0.08 pro angefangener Minute. Ein zweiter Node übersetzt dieselben Untertitel ins Spanische. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+      "pt": "💬 Um único nó legenda um vídeo com fala — o AI Video Captioner no Nanoodle incorpora legendas sincronizadas palavra por palavra diretamente na imagem: cada palavra se ilumina ao ser falada, as palavras-chave aparecem em cores com emoji, e um arquivo SRT também é gerado, por $0.08 por minuto iniciado. Um segundo nó traduz as mesmas legendas para espanhol. Publicação de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+      "ja": "💬 1つのノードでトーク動画に字幕を追加 — NanoodleのAI Video Captionerは、単語ごとの発話タイミングに合わせた字幕を映像に直接焼き込みます。話している単語がハイライトされ、キーワードは絵文字付きでカラー表示されます。SRTファイルも出力され、料金は1分あたり$0.08（端数切り上げ）。2つ目のノードで同じ字幕をスペイン語に翻訳します。SubnanoでのNano Maxiの投稿: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008"
     }
   },
   {
