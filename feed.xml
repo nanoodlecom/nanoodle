@@ -6,10 +6,38 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-08T00:00:00Z</updated>
+  <updated>2026-12-09T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-8cf3f07ac0f2</id>
+    <title type="text">New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-8cf3f07ac0f2"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-2a145cc6f09a</id>
+    <title type="text">New chat model: Inkling 2 Small — Thinking Machines&#39; open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It&#39;s the big sibling of Inkling 2 Mini, which arrived in November.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-2a145cc6f09a"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New chat model: Inkling 2 Small — Thinking Machines&#39; open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It&#39;s the big sibling of Inkling 2 Mini, which arrived in November.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-2b451afb5e15</id>
+    <title type="text">New video models: Alibaba&#39;s HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-2b451afb5e15"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New video models: Alibaba&#39;s HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-31e7d1063bf9</id>
+    <title type="text">Retired: OpenAI o3-pro is no longer available from NanoGPT&#39;s providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it&#39;s official.)</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-31e7d1063bf9"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">Retired: OpenAI o3-pro is no longer available from NanoGPT&#39;s providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it&#39;s official.)</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-c0b1f8347ab2</id>
     <title type="text">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</title>
