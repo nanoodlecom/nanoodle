@@ -53,7 +53,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/train-reframe.en.vtt"
+        "en": "updates-media/train-reframe.en.vtt",
+        "es": "updates-media/train-reframe.es.vtt",
+        "fr": "updates-media/train-reframe.fr.vtt",
+        "de": "updates-media/train-reframe.de.vtt",
+        "pt": "updates-media/train-reframe.pt.vtt",
+        "ja": "updates-media/train-reframe.ja.vtt"
       }
     },
     "i18n": {
