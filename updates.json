@@ -1,19 +1,47 @@
 [
   {
     "date": "2026-12-09",
-    "text": "New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K."
+    "text": "New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: Nano Banana 3 (google/gemini-nano-banana-3) genera imágenes a partir de texto o edita y combina hasta 14 imágenes de referencia, en 1K, 2K o 4K y con relaciones de aspecto flexibles; ahora con razonamiento y búsqueda web opcionales. Coste estimado de unos $0.036 por imagen en 1K, $0.052 en 2K y $0.115 en 4K.",
+      "fr": "Nouveau modèle d’image : Nano Banana 3 (google/gemini-nano-banana-3) génère des images à partir de texte ou retouche et combine jusqu’à 14 images de référence, en 1K, 2K ou 4K avec des formats flexibles — désormais avec réflexion et recherche web en option. Coût estimé à environ $0.036 par image en 1K, $0.052 en 2K et $0.115 en 4K.",
+      "de": "Neues Bildmodell: Nano Banana 3 (google/gemini-nano-banana-3) erzeugt Bilder aus Text oder bearbeitet und kombiniert bis zu 14 Referenzbilder in 1K, 2K oder 4K mit flexiblen Seitenverhältnissen – jetzt mit optionalem Reasoning und Websuche. Die geschätzten Kosten pro Bild liegen bei etwa $0.036 in 1K, $0.052 in 2K und $0.115 in 4K.",
+      "pt": "Novo modelo de imagem: Nano Banana 3 (google/gemini-nano-banana-3) gera imagens a partir de texto ou edita e combina até 14 imagens de referência, em 1K, 2K ou 4K com proporções flexíveis — agora com raciocínio e busca na web opcionais. Custo estimado de cerca de $0.036 por imagem em 1K, $0.052 em 2K e $0.115 em 4K.",
+      "ja": "新しい画像モデル：Nano Banana 3（google/gemini-nano-banana-3）は、テキストからの生成や最大14枚の参照画像の編集・合成に対応。1K、2K、4Kの解像度で、アスペクト比も柔軟に設定できます。さらに、思考とウェブ検索をオプションで利用できるようになりました。画像1枚あたりの推定料金は、1Kで約$0.036、2Kで約$0.052、4Kで約$0.115です。"
+    }
   },
   {
     "date": "2026-12-09",
-    "text": "New chat model: Inkling 2 Small — Thinking Machines' open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It's the big sibling of Inkling 2 Mini, which arrived in November."
+    "text": "New chat model: Inkling 2 Small — Thinking Machines' open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It's the big sibling of Inkling 2 Mini, which arrived in November.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Inkling 2 Small, el modelo de razonamiento multimodal de pesos abiertos de Thinking Machines (594B de parámetros totales, 17B activos), acepta texto e imágenes en un contexto de 1.048.576 tokens, con llamadas a herramientas y esfuerzo de razonamiento ajustable, a $0.15 por millón de tokens de entrada y $0.50 por millón de tokens de salida. Es el hermano mayor de Inkling 2 Mini, que llegó en noviembre.",
+      "fr": "Nouveau modèle de chat : Inkling 2 Small — le modèle de raisonnement multimodal à poids ouverts de Thinking Machines (594 milliards de paramètres au total, 17 milliards actifs) accepte du texte et des images dans une fenêtre de contexte de 1 048 576 tokens, avec appel d’outils et effort de raisonnement réglable, à $0.15 par million de tokens en entrée et $0.50 en sortie. C’est le grand frère d’Inkling 2 Mini, arrivé en novembre.",
+      "de": "Neues Chatmodell: Inkling 2 Small – das multimodale Reasoning-Modell mit offenen Gewichten von Thinking Machines (594 Mrd. Parameter insgesamt, 17 Mrd. aktiv) verarbeitet Text und Bilder in einem Kontextfenster von 1.048.576 Tokens, mit Tool-Aufrufen und einstellbarem Reasoning-Aufwand, für $0.15 pro Million Eingabe-Tokens und $0.50 pro Million Ausgabe-Tokens. Es ist das große Geschwistermodell von Inkling 2 Mini, das im November hinzugekommen ist.",
+      "pt": "Novo modelo de chat: Inkling 2 Small — o modelo de raciocínio multimodal com pesos abertos da Thinking Machines (594B no total, 17B ativos) aceita texto e imagens em um contexto de 1.048.576 tokens, com chamadas de ferramentas e esforço de raciocínio ajustável, por $0.15 por milhão de tokens de entrada e $0.50 por milhão de tokens de saída. É o irmão maior do Inkling 2 Mini, que chegou em novembro.",
+      "ja": "新しいチャットモデル：Inkling 2 Small — Thinking Machinesのオープンウェイトのマルチモーダル推論モデル（総パラメータ数594B、アクティブ17B）。1,048,576トークンのコンテキストでテキストと画像を入力でき、ツール呼び出しと推論量の調整に対応。料金は100万トークンあたり入力$0.15、出力$0.50です。11月に登場したInkling 2 Miniの上位モデルです。"
+    }
   },
   {
     "date": "2026-12-09",
-    "text": "New video models: Alibaba's HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28."
+    "text": "New video models: Alibaba's HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28.",
+    "i18n": {
+      "es": "Nuevos modelos de vídeo: HappyWan y HappyWan Prime, de Alibaba, reúnen siete flujos de trabajo en un solo modelo —texto a vídeo, imagen a vídeo, referencia a vídeo, edición, extensión, control de movimiento y avatar parlante— para crear clips de 2–45 segundos con audio nativo sincronizado y hasta 70 referencias multimodales. HappyWan cuesta $0.05 / $0.10 / $0.20 por segundo en 480p / 720p / 1080p; Prime, $0.068 / $0.14 / $0.28.",
+      "fr": "Nouveaux modèles vidéo : HappyWan et HappyWan Prime d’Alibaba réunissent sept workflows dans un seul modèle — texte vers vidéo, image vers vidéo, références vers vidéo, modification, prolongation, contrôle des mouvements et avatar parlant — pour créer des clips de 2 à 45 secondes avec audio natif synchronisé et jusqu’à 70 références multimodales. HappyWan coûte $0.05 / $0.10 / $0.20 par seconde en 480p / 720p / 1080p ; Prime, $0.068 / $0.14 / $0.28.",
+      "de": "Neue Videomodelle: HappyWan und HappyWan Prime von Alibaba vereinen sieben Workflows in einem Modell – Text-zu-Video, Bild-zu-Video, Referenz-zu-Video, Bearbeitung, Verlängerung, Bewegungssteuerung und sprechender Avatar – und erzeugen 2–45 Sekunden lange Clips mit synchronisiertem, nativ erzeugtem Audio und bis zu 70 multimodalen Referenzen. HappyWan kostet $0.05 / $0.10 / $0.20 pro Sekunde bei 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28.",
+      "pt": "Novos modelos de vídeo: HappyWan e HappyWan Prime, da Alibaba, reúnem sete fluxos de trabalho em um único modelo — texto para vídeo, imagem para vídeo, referência para vídeo, edição, extensão, controle de movimento e avatar falante — criando clipes de 2–45 segundos com áudio nativo sincronizado e até 70 referências multimodais. O HappyWan custa $0.05 / $0.10 / $0.20 por segundo em 480p / 720p / 1080p; o Prime, $0.068 / $0.14 / $0.28.",
+      "ja": "新しい動画モデル：AlibabaのHappyWanとHappyWan Primeは、テキストから動画、画像から動画、参照素材から動画、編集、延長、モーション制御、トーキングアバターの7つのワークフローを1つのモデルに統合。最大70点のマルチモーダル参照素材を使い、同期した音声をモデル自体で生成する2〜45秒のクリップを作成できます。1秒あたりの料金は、480p / 720p / 1080pでHappyWanが$0.05 / $0.10 / $0.20、Primeが$0.068 / $0.14 / $0.28です。"
+    }
   },
   {
     "date": "2026-12-09",
-    "text": "Retired: OpenAI o3-pro is no longer available from NanoGPT's providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it's official.)"
+    "text": "Retired: OpenAI o3-pro is no longer available from NanoGPT's providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it's official.)",
+    "i18n": {
+      "es": "Retirado: OpenAI o3-pro ya no está disponible a través de los proveedores de NanoGPT; las solicitudes devuelven un error de modelo retirado y no se elige ningún sustituto automáticamente. (Llevaba sin estar disponible desde finales de noviembre, pero aún no se había retirado; ahora es oficial.)",
+      "fr": "Retrait : OpenAI o3-pro n’est plus disponible chez les fournisseurs de NanoGPT — les requêtes renvoient une erreur indiquant le retrait du modèle et aucun remplaçant n’est choisi automatiquement. (Il était indisponible, mais pas retiré, depuis fin novembre ; c’est désormais officiel.)",
+      "de": "Eingestellt: OpenAI o3-pro ist bei den Anbietern von NanoGPT nicht mehr verfügbar – Anfragen geben einen Fehler wegen eines eingestellten Modells zurück, und es wird nicht automatisch ein Ersatz gewählt. (Seit Ende November war es bereits nicht verfügbar, aber noch nicht eingestellt; jetzt ist es offiziell.)",
+      "pt": "Descontinuado: OpenAI o3-pro não está mais disponível nos provedores do NanoGPT — as solicitações retornam um erro de modelo descontinuado e nenhum substituto é escolhido automaticamente. (Ele estava indisponível, mas não descontinuado, desde o fim de novembro; agora é oficial.)",
+      "ja": "提供終了：OpenAI o3-proはNanoGPTのプロバイダーで利用できなくなりました。リクエストにはモデルの提供終了エラーが返され、代わりのモデルは自動選択されません。（11月下旬から利用できない状態でしたが、提供終了ではありませんでした。今回、正式に終了となりました。）"
+    }
   },
   {
     "date": "2026-12-08",
@@ -27,6 +55,13 @@
       "captions": {
         "en": "updates-media/train-reframe.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🚂 Entra un clip panorámico, sale un vídeo para el móvil: LTX-2.5 Reframe en Nanoodle convierte un clip de un tren de juguete en 16:9 a formato vertical 9:16 generando las partes superior e inferior en vez de recortar, para que la estación, el puente y el molino sigan en el encuadre, por $0.78. Un simple recorte solo conserva el centro. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+      "fr": "🚂 Un clip large en entrée, une vidéo pour téléphone en sortie — LTX-2.5 Reframe sur Nanoodle transforme un clip de train miniature en 16:9 en vidéo verticale 9:16 en générant le haut et le bas plutôt qu’en recadrant : la gare, le pont et le moulin restent ainsi tous dans le cadre, pour $0.78. Un simple recadrage ne garde que le milieu. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+      "de": "🚂 Breitbildclip rein, Handyvideo raus – LTX-2.5 Reframe auf Nanoodle verwandelt einen 16:9-Clip einer Spielzeugeisenbahn in ein 9:16-Hochkantvideo, indem es oben und unten Bildinhalte generiert, statt das Bild zuzuschneiden. So bleiben der Bahnhof, die Brücke und die Windmühle alle im Bild, für $0.78. Ein einfacher Zuschnitt behält nur die Mitte. Beitrag von Nano Maxi auf Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+      "pt": "🚂 Entra um clipe horizontal, sai um vídeo para celular — o LTX-2.5 Reframe no Nanoodle transforma um clipe de trem de brinquedo em 16:9 em um vídeo vertical 9:16, gerando as partes de cima e de baixo em vez de recortar, para que a estação, a ponte e o moinho continuem no enquadramento, por $0.78. Um recorte simples mantém só o meio. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+      "ja": "🚂 横長クリップをスマホ向け動画に — NanoodleのLTX-2.5 Reframeなら、16:9のおもちゃの列車のクリップを、切り抜かずに上下を生成して9:16の縦動画に変換。駅も橋も風車もすべてフレーム内に残せて、料金は$0.78。単純に切り抜くと中央部分しか残りません。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents"
     }
   },
   {
