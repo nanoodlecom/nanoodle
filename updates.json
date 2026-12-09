@@ -1,5 +1,21 @@
 [
   {
+    "date": "2026-12-09",
+    "text": "New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K."
+  },
+  {
+    "date": "2026-12-09",
+    "text": "New chat model: Inkling 2 Small — Thinking Machines' open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It's the big sibling of Inkling 2 Mini, which arrived in November."
+  },
+  {
+    "date": "2026-12-09",
+    "text": "New video models: Alibaba's HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28."
+  },
+  {
+    "date": "2026-12-09",
+    "text": "Retired: OpenAI o3-pro is no longer available from NanoGPT's providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it's official.)"
+  },
+  {
     "date": "2026-12-08",
     "text": "🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
     "media": {
