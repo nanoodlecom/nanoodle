@@ -8161,7 +8161,15 @@ function videoOptDefs(model, nodeType){
     if(/^lora(_|$)/i.test(key)) continue;                      // the 🎨 LoRA box handles these
     if(key===((it.pricing||{}).multiplier_parameter) && kind!=="model3d") continue;   // Samples (num_samples) is a node dim knob — see videoMultiplierDim
     const def = dflt[key]!=null ? dflt[key] : d.default;       // catalog default → placeholder/initial
-    if(d.type==="select"){
+    // A closed choice typed "string" is still a choice: NanoGPT types HappyWan's mode/direction
+    // (and MAGI-2's mode) as string-with-options, and as a free-text box the user had to type the
+    // exact magic string ("extend", "backward") with no list, no clamping and no mode pruning.
+    // Surface a string/text param carrying ≥2 real options as the select it is — same pruning,
+    // clamping and showWhen as a typed select. Number/integer params keep their numeric control
+    // even when the catalog lists example values (duration/fps-style ranges are not enums).
+    const stringEnum = (d.type==="string" || d.type==="text") && Array.isArray(d.options)
+      && d.options.filter(o=> o && o.value!=null && o.value!=="").length>=2;
+    if(d.type==="select" || stringEnum){
       let opts = (d.options||[]).filter(o=> o && o.value!=null && (kind==="model3d" || o.value!==""));
       if(key==="mode") opts = opts.filter(modeOK);             // hide generation-type modes this node can't satisfy
       if(opts.length<2) continue;                              // nothing meaningful to choose
@@ -8206,7 +8214,7 @@ function showWhenOK(sw, cur, it){
     let v = (cur && cur[k]!=null && cur[k]!=="") ? cur[k]
           : dflt[k]!=null ? dflt[k]
           : (d && d.default!=null) ? d.default
-          : (d && d.type==="select" && Array.isArray(d.options) && d.options[0]) ? d.options[0].value
+          : (d && (d.type==="select" || ((d.type==="string" || d.type==="text") && Array.isArray(d.options) && d.options.length)) && Array.isArray(d.options) && d.options[0]) ? d.options[0].value
           : (d && (d.type==="switch" || d.type==="boolean")) ? false
           : undefined;
     if(v===undefined) continue;                                 // unknown controller → permissive
