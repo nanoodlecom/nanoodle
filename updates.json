@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-10",
+    "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+    "media": {
+      "src": "updates-media/vibemv-kid.mp4",
+      "poster": "updates-media/vibemv-kid.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/vibemv-kid.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-10",
     "text": "New video model: FLUX 3.1 Video by Black Forest Labs makes 5–20 second videos with synchronized native sound, from 720p up to 4K. One entry point routes by what you attach — text-to-video, image-to-video, multi-reference video (up to 8 images, videos and audio clips) or prompt-driven editing — in Quality or Fast flavors. Quality runs $0.12 per second at 720p to $0.41 at 4K; editing and reference modes a cent or two more.",
     "i18n": {
       "es": "Nuevo modelo de vídeo: FLUX 3.1 Video de Black Forest Labs crea vídeos de 5 a 20 segundos con sonido nativo sincronizado, desde 720p hasta 4K. Un único punto de entrada selecciona el modo según lo que adjuntes: de texto a vídeo, de imagen a vídeo, vídeo con múltiples referencias (hasta 8 imágenes, vídeos y clips de audio) o edición guiada por instrucciones, en las variantes Quality o Fast. Quality cuesta desde $0.12 por segundo a 720p hasta $0.41 a 4K; los modos de edición y referencias cuestan uno o dos céntimos más.",
