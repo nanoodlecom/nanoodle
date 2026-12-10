@@ -6,10 +6,66 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-09T00:00:00Z</updated>
+  <updated>2026-12-10T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-d6ed0aa5c3a5</id>
+    <title type="text">Retired: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) is no longer available from our providers.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-d6ed0aa5c3a5"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">Retired: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) is no longer available from our providers.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-350ce2708234</id>
+    <title type="text">New LLM model: Cyber v1 (Nodecode) — Cyber v1 is a managed reasoning model with tool calling, prompt caching, a 1,048,576-token context window, and up to 131,072 output tokens.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-350ce2708234"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New LLM model: Cyber v1 (Nodecode) — Cyber v1 is a managed reasoning model with tool calling, prompt caching, a 1,048,576-token context window, and up to 131,072 output tokens.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-fb40256d61a4</id>
+    <title type="text">New video model: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video) by Black Forest Labs is now live on NanoGPT. Generate 5 to 20 second videos with synchronized native sound in 720p, 1080p, 1440p (2K) or 4K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-fb40256d61a4"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New video model: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video) by Black Forest Labs is now live on NanoGPT. Generate 5 to 20 second videos with synchronized native sound in 720p, 1080p, 1440p (2K) or 4K.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-4abb4dee2ff5</id>
+    <title type="text">New LLM model: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) is now available on pay-as-you-go.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-4abb4dee2ff5"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New LLM model: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) is now available on pay-as-you-go.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-93001e2395bc</id>
+    <title type="text">Retired: Private GLM 5.1, Kimi K2.6 and DeepSeek V3.2 retire December 11 — At 00:00 UTC on December 11, 2026, NanoGPT will retire private GLM 5.1 (TEE/glm-5.1 and TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6), and DeepSeek V3.2 (TEE/deepseek-v3.2), along with Qwen/Qwen3.5-397B-A17B-TEE…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-93001e2395bc"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">Retired: Private GLM 5.1, Kimi K2.6 and DeepSeek V3.2 retire December 11 — At 00:00 UTC on December 11, 2026, NanoGPT will retire private GLM 5.1 (TEE/glm-5.1 and TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6), and DeepSeek V3.2 (TEE/deepseek-v3.2), along with Qwen/Qwen3.5-397B-A17B-TEE…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-d2b0ce7dda55</id>
+    <title type="text">New video model: PixVerse VibeMV — PixVerse VibeMV turns an MP3 or WAV track into a beat-synced music video. Tracks can run from 10 seconds to 6 minutes, and video length follows the track rounded up to a whole second.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-d2b0ce7dda55"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New video model: PixVerse VibeMV — PixVerse VibeMV turns an MP3 or WAV track into a beat-synced music video. Tracks can run from 10 seconds to 6 minutes, and video length follows the track rounded up to a whole second.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-1daca965f896</id>
+    <title type="text">New audio model: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) is Sonilo&#39;s newest music model, supporting both text-to-music and video-to-music in one unified model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-1daca965f896"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New audio model: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) is Sonilo&#39;s newest music model, supporting both text-to-music and video-to-music in one unified model.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-760114c5a8ff</id>
+    <title type="text">New audio model: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) is Sonilo&#39;s sound effects model, with three modes in one unified model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-760114c5a8ff"/>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <content type="text">New audio model: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) is Sonilo&#39;s sound effects model, with three modes in one unified model.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-777d85196b34</id>
     <title type="text">🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call</title>
@@ -46,6 +102,48 @@
     <content type="text">Retired: OpenAI o3-pro is no longer available from NanoGPT&#39;s providers — requests return a retired-model error and no replacement is chosen automatically. (It had been unavailable but not retired since late November; now it&#39;s official.)</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-7157126e1f5a</id>
+    <title type="text">Retired: Gemma 4 31B Heretic TEE — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) has retired because its only host stopped serving it. Requests to it now return a clear &quot;retired&quot; error. Please choose another model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-7157126e1f5a"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">Retired: Gemma 4 31B Heretic TEE — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) has retired because its only host stopped serving it. Requests to it now return a clear &quot;retired&quot; error. Please choose another model.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-941fd177ff42</id>
+    <title type="text">New LLM model: ERNIE 5.5 Flash Preview — It supports tool calling (including parallel tool calls), structured output, a 1,024,000-token context window, and selectable reasoning effort (high, medium, low, or none).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-941fd177ff42"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New LLM model: ERNIE 5.5 Flash Preview — It supports tool calling (including parallel tool calls), structured output, a 1,024,000-token context window, and selectable reasoning effort (high, medium, low, or none).</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-dc2f8c92b46a</id>
+    <title type="text">New LLM model: Muse Ember 1.1 — It updates Meta&#39;s smallest and most efficient Muse model for high-volume agentic work, coding subtasks, tool calling, routing, and structured extraction, with a 1,048,576-token context window, up to 524,288 output…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-dc2f8c92b46a"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New LLM model: Muse Ember 1.1 — It updates Meta&#39;s smallest and most efficient Muse model for high-volume agentic work, coding subtasks, tool calling, routing, and structured extraction, with a 1,048,576-token context window, up to 524,288 output…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-4ad4689d04aa</id>
+    <title type="text">New audio model: Lyria 3 Pro — Choose 30-second clip in Lyria 3 Pro to turn a text prompt into a short music track for $0.04. Full-track generation is still available.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-4ad4689d04aa"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New audio model: Lyria 3 Pro — Choose 30-second clip in Lyria 3 Pro to turn a text prompt into a short music track for $0.04. Full-track generation is still available.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-5faca7ccc0b1</id>
+    <title type="text">New image models: SAM 3.1 Image Segmentation &amp; SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) and SAM 3.1 Video Segmentation (meta/sam-3.1/video) are now available on NanoGPT (also accessible via meta/sam-3.1 on the image and video APIs).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-5faca7ccc0b1"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">New image models: SAM 3.1 Image Segmentation &amp; SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) and SAM 3.1 Video Segmentation (meta/sam-3.1/video) are now available on NanoGPT (also accessible via meta/sam-3.1 on the image and video APIs).</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-3b2ddacd419e</id>
+    <title type="text">Retired: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) and MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) are no longer available from our providers.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-3b2ddacd419e"/>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <content type="text">Retired: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) and MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) are no longer available from our providers.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-c0b1f8347ab2</id>
     <title type="text">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-08-c0b1f8347ab2"/>
@@ -53,11 +151,39 @@
     <content type="text">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-a8e8a08d871d</id>
+    <title type="text">Pricing: Kimi K2.5 &amp; Kimi K2.5 Thinking — Starting at 10:00 UTC on December 8, 2026, cached input pricing for Kimi K2.5 and Kimi K2.5 Thinking is $0.16 per million tokens (previously $0.0912 and $0.1053 per million) to match current upstream cached-input rates.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-08-a8e8a08d871d"/>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <content type="text">Pricing: Kimi K2.5 &amp; Kimi K2.5 Thinking — Starting at 10:00 UTC on December 8, 2026, cached input pricing for Kimi K2.5 and Kimi K2.5 Thinking is $0.16 per million tokens (previously $0.0912 and $0.1053 per million) to match current upstream cached-input rates.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-4e32d4a080a9</id>
+    <title type="text">New LLM model: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding is now live via Alibaba Cloud Model Studio (Singapore) for multilingual ASR, speaker-diarized transcription, music and sound-event analysis, and audio question answering.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-08-4e32d4a080a9"/>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <content type="text">New LLM model: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding is now live via Alibaba Cloud Model Studio (Singapore) for multilingual ASR, speaker-diarized transcription, music and sound-event analysis, and audio question answering.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-416fa15a4184</id>
+    <title type="text">New LLM model: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B is a cybersecurity model built on Qwen4 35B A3B for authorized security research, vulnerability analysis, code auditing and tool use.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-08-416fa15a4184"/>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <content type="text">New LLM model: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B is a cybersecurity model built on Qwen4 35B A3B for authorized security research, vulnerability analysis, code auditing and tool use.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-07:changelog/2026-12-07-70614b736db6</id>
     <title type="text">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-07-70614b736db6"/>
     <updated>2026-12-07T00:00:00Z</updated>
     <content type="text">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-07:changelog/2026-12-07-23f4bea3cfbc</id>
+    <title type="text">Retired: Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) has retired because its only host stopped serving it. Requests to it now return a clear &quot;retired&quot; error. Please choose another model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-07-23f4bea3cfbc"/>
+    <updated>2026-12-07T00:00:00Z</updated>
+    <content type="text">Retired: Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) has retired because its only host stopped serving it. Requests to it now return a clear &quot;retired&quot; error. Please choose another model.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-06:changelog/2026-12-06-c25a80b485bd</id>
@@ -102,6 +228,27 @@
     <content type="text">New video tool: VEED Reframe turns landscape, square or 4:5 video into vertical 9:16 that follows the action shot by shot — tracking the speaker or moving subjects, fitting wide views, or splitting the frame into two stacked panels. It can burn in word-timed captions in four styles. $0.50 per started input minute, captions included; videos need an audio track and can run up to 10 minutes.</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-bb9e6f694c86</id>
+    <title type="text">New image model: Bria Upscale Exact — Bria Upscale Exact enlarges an image by any factor from 1× to 4× while staying faithful to the original, rebuilding fine detail without inventing new content.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-bb9e6f694c86"/>
+    <updated>2026-12-05T00:00:00Z</updated>
+    <content type="text">New image model: Bria Upscale Exact — Bria Upscale Exact enlarges an image by any factor from 1× to 4× while staying faithful to the original, rebuilding fine detail without inventing new content.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-7c3086aa22e9</id>
+    <title type="text">New LLM model: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) is now available in chat and through the API.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-7c3086aa22e9"/>
+    <updated>2026-12-05T00:00:00Z</updated>
+    <content type="text">New LLM model: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) is now available in chat and through the API.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-0e0317da61e8</id>
+    <title type="text">Retired: Correction: only private Qwen3.5 397B is scheduled to retire December 11 — At 00:00 UTC on December 11, 2026, requests to Qwen/Qwen3.5-397B-A17B-TEE will return model_retired. Please select another private model before then.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-0e0317da61e8"/>
+    <updated>2026-12-05T00:00:00Z</updated>
+    <content type="text">Retired: Correction: only private Qwen3.5 397B is scheduled to retire December 11 — At 00:00 UTC on December 11, 2026, requests to Qwen/Qwen3.5-397B-A17B-TEE will return model_retired. Please select another private model before then.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-bb1254681059</id>
     <title type="text">🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-bb1254681059"/>
@@ -130,6 +277,48 @@
     <content type="text">Retirements: Tencent Hy4 Preview ends Dec 6 at 15:00 UTC — select Hy4 explicitly, nothing switches automatically. GPT Image 1.5 is retired (use GPT Image 2). Solar Mini 4 and its Thinking variant are retired — their provider had already been answering with Solar Mini 4.5, which is now the explicit pick. And Artemis 31B v1.1 is withdrawn on all hosts, with no replacement chosen.</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-3251c5205ce2</id>
+    <title type="text">New LLM model: Ling 3.2 Air — inclusionAI&#39;s open-weight multimodal model, with 124 billion total and 5.5 billion active parameters, is built for workflow automation and reasoning over professional documents.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-3251c5205ce2"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">New LLM model: Ling 3.2 Air — inclusionAI&#39;s open-weight multimodal model, with 124 billion total and 5.5 billion active parameters, is built for workflow automation and reasoning over professional documents.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-aeea4a93254c</id>
+    <title type="text">Updated: DeepSeek V4.1 Flash 1017 Uncensored &amp; DeepSeek V4.1 Flash Uncensored &amp; DeepSeek V4.1 Flash 0910 Uncensored &amp; DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-aeea4a93254c"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">Updated: DeepSeek V4.1 Flash 1017 Uncensored &amp; DeepSeek V4.1 Flash Uncensored &amp; DeepSeek V4.1 Flash 0910 Uncensored &amp; DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-67a79f2225c7</id>
+    <title type="text">Updated: OrcaCyber DeepSeek V4.1 Flash &amp; OrcaCyber Hy4 Flash &amp; OrcaCyber GLM 5.3 Flash &amp; OrcaCyber Inkling 2 Mini &amp; Inkling 2 Mini Uncensored TEE &amp; Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-67a79f2225c7"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">Updated: OrcaCyber DeepSeek V4.1 Flash &amp; OrcaCyber Hy4 Flash &amp; OrcaCyber GLM 5.3 Flash &amp; OrcaCyber Inkling 2 Mini &amp; Inkling 2 Mini Uncensored TEE &amp; Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-8ea0bba949fd</id>
+    <title type="text">Retired: Sillying Beta — Sillying Beta (arnict/sillying-beta and arnict/sillying-beta:thinking) retired on December 7, 2026 at 12:00 UTC when Arnict stopped serving the model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-8ea0bba949fd"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">Retired: Sillying Beta — Sillying Beta (arnict/sillying-beta and arnict/sillying-beta:thinking) retired on December 7, 2026 at 12:00 UTC when Arnict stopped serving the model.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-28af01913876</id>
+    <title type="text">New LLM model: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE is a private version of DeepSeek V4.1 Flash 1017 Uncensored that runs inside a TEE (Trusted Execution Environment), with the same weights.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-28af01913876"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">New LLM model: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE is a private version of DeepSeek V4.1 Flash 1017 Uncensored that runs inside a TEE (Trusted Execution Environment), with the same weights.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-708def97f8c8</id>
+    <title type="text">NanoGPT provider update: DeepInfra Flex is now a separate provider choice on 52 models, including Kimi K2.6. It uses DeepInfra&#39;s spare capacity to offer lower prices. The provider selector is part of NanoGPT, not nanoodle; no new models were added.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-708def97f8c8"/>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <content type="text">NanoGPT provider update: DeepInfra Flex is now a separate provider choice on 52 models, including Kimi K2.6. It uses DeepInfra&#39;s spare capacity to offer lower prices. The provider selector is part of NanoGPT, not nanoodle; no new models were added.</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ce8043eca3d5</id>
     <title type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-ce8043eca3d5"/>
@@ -149,6 +338,34 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-43c587a9a9a3"/>
     <updated>2026-12-03T00:00:00Z</updated>
     <content type="text">Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google&#39;s 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-3628fc8ba539</id>
+    <title type="text">Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-3628fc8ba539"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-bb28f5408971</id>
+    <title type="text">Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-bb28f5408971"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-c76ced2375a0</id>
+    <title type="text">New video model: LTX-2.5 Compositing — LTX-2.5 Compositing refines a rough composite video into one seamless shot while keeping its original timing and audio. It needs no prompt: upload an MP4 or MOV of up to 20 seconds.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-c76ced2375a0"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">New video model: LTX-2.5 Compositing — LTX-2.5 Compositing refines a rough composite video into one seamless shot while keeping its original timing and audio. It needs no prompt: upload an MP4 or MOV of up to 20 seconds.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-6ffc13d7c5ad</id>
+    <title type="text">New LLM model: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 is a cybersecurity model built on Amazon Ergo 1.0 for authorized security research, vulnerability analysis, code auditing and tool use.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-6ffc13d7c5ad"/>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <content type="text">New LLM model: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 is a cybersecurity model built on Amazon Ergo 1.0 for authorized security research, vulnerability analysis, code auditing and tool use.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-b16a3bbabc04</id>
@@ -177,6 +394,13 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-f24b1ae55740"/>
     <updated>2026-12-01T00:00:00Z</updated>
     <content type="text">Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-151fa1f2c394</id>
+    <title type="text">New video model: Lipsync — P-Video 2 Pro now includes Lipsync: upload an existing video and replacement speech to dub a visible speaker or change a line.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-151fa1f2c394"/>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <content type="text">New video model: Lipsync — P-Video 2 Pro now includes Lipsync: upload an existing video and replacement speech to dub a visible speaker or change a line.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-56dbddd41315</id>
