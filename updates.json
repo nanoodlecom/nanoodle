@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-10",
+    "text": "New video model: FLUX 3.1 Video by Black Forest Labs makes 5–20 second videos with synchronized native sound, from 720p up to 4K. One entry point routes by what you attach — text-to-video, image-to-video, multi-reference video (up to 8 images, videos and audio clips) or prompt-driven editing — in Quality or Fast flavors. Quality runs $0.12 per second at 720p to $0.41 at 4K; editing and reference modes a cent or two more."
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New vision models: Meta SAM 3.1 segments images and video — isolate and track objects from a text concept, coordinate points or bounding boxes. $0.01 per image, and $0.01 per 16 frames of video. Masking and object tracking just became a one-cent workflow step."
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New video tool: PixVerse VibeMV turns an MP3 or WAV track (10 seconds to 6 minutes) into a beat-synced music video — pick a visual preset or a custom style image, add an optional character reference, or feed it lyrics as guidance. $0.06 per second at 720p, $0.09 at 1080p."
+  },
+  {
     "date": "2026-12-09",
     "text": "🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
     "media": {
