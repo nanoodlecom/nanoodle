@@ -42,7 +42,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/lighthouse-cat.en.vtt"
+        "en": "updates-media/lighthouse-cat.en.vtt",
+        "es": "updates-media/lighthouse-cat.es.vtt",
+        "fr": "updates-media/lighthouse-cat.fr.vtt",
+        "de": "updates-media/lighthouse-cat.de.vtt",
+        "pt": "updates-media/lighthouse-cat.pt.vtt",
+        "ja": "updates-media/lighthouse-cat.ja.vtt"
       }
     },
     "i18n": {
