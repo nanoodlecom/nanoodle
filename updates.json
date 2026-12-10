@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-10",
+    "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus (lyrics as the only hint, no prompt, no storyboard) and cuts a 4-shot woolen-felt music video of a knitted kid on a rainy roof, $0.72. Same kid in all four shots; one cut lands right on the beat. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+    "media": {
+      "src": "updates-media/vibemv.mp4",
+      "poster": "updates-media/vibemv.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/vibemv.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-10",
     "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
     "media": {
       "src": "updates-media/vibemv-kid.mp4",
