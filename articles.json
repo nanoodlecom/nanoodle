@@ -1,5 +1,23 @@
 [
   {
+    "key": "vibemv",
+    "date": "2026-12-10",
+    "url": "https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+    "title": "A song goes in, a knitted kid on a rainy roof comes out: PixVerse VibeMV makes a music video for $0.72",
+    "ability": "song-to-music-video",
+    "thumb": "articles-media/vibemv.webp",
+    "blurb": "Twelve seconds of a synth-pop chorus and its lyrics are the only input — no prompt, no storyboard, no pictures. One PixVerse VibeMV node listens and cuts a four-shot music video in a woolen felt style: the same knitted kid on a rainy roof in every shot. One cut lands right on the beat; the other two come early, and only the kid is felt — the roof looks real."
+  },
+  {
+    "key": "vibemv-kid",
+    "date": "2026-12-10",
+    "url": "https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+    "title": "A song goes in, a knitted kid on a rainy roof comes out: PixVerse VibeMV makes a music video for $0.72",
+    "ability": "beat-synced-music-video",
+    "thumb": "articles-media/vibemv-kid.webp",
+    "blurb": "One PixVerse VibeMV node gets 12 seconds of a synth-pop chorus, the style word Woolen Felt and the lyrics as a hint — no prompt, no storyboard, no reference picture — and edits a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the rooftop lifted straight out of the lyric “over the rooftops”. The same kid appears in every shot, one cut lands on the beat to 9 ms, and the audio is the input song itself, not a regenerated copy. $0.06 a second at 720p, so the 12 seconds cost $0.72."
+  },
+  {
     "key": "lighthouse-cat",
     "date": "2026-12-09",
     "url": "https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
