@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-11",
+    "text": "Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.",
+    "i18n": {
+      "es": "Actualizado: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) ya está incluido en la suscripción con un multiplicador de 2x para los tokens de entrada dentro de la cuota de tu plan habitual.",
+      "fr": "Mise à jour : Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) est désormais inclus dans l’abonnement avec un multiplicateur de 2x sur les tokens d’entrée, dans les limites de votre forfait habituel.",
+      "de": "Aktualisiert: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) ist jetzt im Abo enthalten, mit einem 2x-Multiplikator für Eingabe-Tokens innerhalb deines regulären Tarifkontingents.",
+      "pt": "Atualizado: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) agora está incluído na assinatura com um multiplicador de 2x para tokens de entrada, dentro da franquia normal do seu plano.",
+      "ja": "更新：Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) がサブスクリプションに含まれるようになりました。通常のプラン利用枠内で、入力トークンは2倍換算されます。"
+    }
+  },
+  {
     "date": "2026-12-10",
     "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
     "media": {
@@ -11,6 +22,13 @@
       "captions": {
         "en": "updates-media/vibemv-kid.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🎵 Entra una canción, sale un videoclip — un solo nodo PixVerse VibeMV en Nanoodle toma 12 segundos de un estribillo synth-pop, una indicación de estilo (Fieltro de lana) y la letra como pista — sin prompt, sin guion gráfico, sin imagen de referencia — y monta por sí solo un videoclip de 4 planos: un niño de punto con una sudadera de rayas con capucha en una azotea bajo la lluvia, un escenario inspirado directamente en las palabras «sobre los tejados», la propia canción como banda sonora, por $0.72. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+      "fr": "🎵 Une chanson entre, un clip en sort — un seul nœud PixVerse VibeMV sur Nanoodle prend 12 secondes d’un refrain synth-pop, un mot pour le style (Feutre de laine) et les paroles comme indication — sans prompt, sans storyboard, sans image de référence — et monte tout seul un clip en 4 plans : un enfant tricoté en sweat à capuche rayé sur un toit sous la pluie, un décor directement tiré des paroles « au-dessus des toits », avec la chanson elle-même en bande-son, pour $0.72. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+      "de": "🎵 Ein Song rein, ein Musikvideo raus — ein einziger PixVerse VibeMV-Node auf Nanoodle nimmt 12 Sekunden eines Synth-Pop-Refrains, ein Stilwort (Wollfilz) und den Liedtext als Hinweis — kein Prompt, kein Storyboard, kein Referenzbild — und schneidet selbst ein Musikvideo mit 4 Einstellungen: ein gestricktes Kind im gestreiften Hoodie auf einem verregneten Dach, der Schauplatz direkt aus den Worten „über den Dächern“ herausgehört, der Song selbst als Soundtrack, für $0.72. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+      "pt": "🎵 Entra uma música, sai um videoclipe — um único nó PixVerse VibeMV no Nanoodle usa 12 segundos de um refrão de synth-pop, um termo de estilo (Feltro de lã) e a letra como dica — sem prompt, sem storyboard, sem imagem de referência — e monta sozinho um videoclipe de 4 planos: uma criança de tricô com um moletom listrado em um telhado chuvoso, o cenário extraído diretamente das palavras “sobre os telhados”, a própria música como trilha sonora, por $0.72. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+      "ja": "🎵 曲を入れると、ミュージックビデオができあがる — NanoodleのPixVerse VibeMVノード1つに、シンセポップのサビ12秒分とスタイルを表す言葉（羊毛フェルト）、ヒントとして歌詞を渡すだけ。プロンプトも絵コンテも参考画像もなしで、4ショットのミュージックビデオを自動編集：雨の屋根の上に、ボーダー柄のパーカーを着た編みぐるみの子どもが登場。「屋根の上を越えて」という歌詞からそのまま舞台を描き、曲自体をサウンドトラックにして、$0.72で完成。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072"
     }
   },
   {

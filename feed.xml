@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-10T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-c360217b1a20</id>
+    <title type="text">Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-11-c360217b1a20"/>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <content type="text">Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-4b4e779f3bc3</id>
     <title type="text">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072</title>
