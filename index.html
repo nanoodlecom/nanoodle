@@ -2197,6 +2197,8 @@ const I18N = {
     "LLM":"LLM",
     "this model can’t read images — pick a vision model":"este modelo no puede leer imágenes — elige un modelo de visión",
     "morph target — the clip ends on this image":"objetivo de transición — el clip termina en esta imagen",
+    "the repainted still the edit is anchored to, at the time below":"la imagen repintada a la que se ancla la edición, en el tiempo indicado abajo",
+    "keyframe at (seconds)":"fotograma clave en (segundos)",
     "the character that takes over the performance in the video":"el personaje que asume la actuación del vídeo",
     "subject/style reference — the video keeps this face, object, or style":"referencia de sujeto/estilo — el vídeo conserva esta cara, objeto o estilo",
     "Text → image":"Texto → imagen",
@@ -3022,6 +3024,8 @@ const I18N = {
     "LLM":"LLM",
     "this model can’t read images — pick a vision model":"ce modèle ne peut pas lire les images — choisissez un modèle de vision",
     "morph target — the clip ends on this image":"cible du morphing — le clip se termine sur cette image",
+    "the repainted still the edit is anchored to, at the time below":"l'image repeinte à laquelle le montage est ancré, à l'instant indiqué ci-dessous",
+    "keyframe at (seconds)":"image clé à (secondes)",
     "the character that takes over the performance in the video":"le personnage qui reprend la performance de la vidéo",
     "subject/style reference — the video keeps this face, object, or style":"référence de sujet/style — la vidéo conserve ce visage, cet objet ou ce style",
     "Text → image":"Texte → image",
@@ -3847,6 +3851,8 @@ const I18N = {
     "LLM":"LLM",
     "this model can’t read images — pick a vision model":"dieses Modell kann keine Bilder lesen — wähle ein Vision-Modell",
     "morph target — the clip ends on this image":"Morph-Ziel — der Clip endet auf diesem Bild",
+    "the repainted still the edit is anchored to, at the time below":"das neu gemalte Standbild, an dem der Schnitt verankert ist, zur unten angegebenen Zeit",
+    "keyframe at (seconds)":"Keyframe bei (Sekunden)",
     "the character that takes over the performance in the video":"die Figur, die die Performance im Video übernimmt",
     "subject/style reference — the video keeps this face, object, or style":"Motiv-/Stil-Referenz — das Video behält dieses Gesicht, Objekt oder diesen Stil bei",
     "Text → image":"Text → Bild",
@@ -4672,6 +4678,8 @@ const I18N = {
     "LLM":"LLM",
     "this model can’t read images — pick a vision model":"este modelo não consegue ler imagens — escolha um modelo de visão",
     "morph target — the clip ends on this image":"alvo da transição — o clipe termina nesta imagem",
+    "the repainted still the edit is anchored to, at the time below":"a imagem repintada à qual a edição está ancorada, no tempo indicado abaixo",
+    "keyframe at (seconds)":"fotograma-chave em (segundos)",
     "the character that takes over the performance in the video":"o personagem que assume a atuação do vídeo",
     "subject/style reference — the video keeps this face, object, or style":"referência de sujeito/estilo — o vídeo mantém este rosto, objeto ou estilo",
     "Text → image":"Texto → imagem",
@@ -5497,6 +5505,8 @@ const I18N = {
     "LLM":"LLM",
     "this model can’t read images — pick a vision model":"このモデルは画像を読み取れません — ビジョンモデルを選んでください",
     "morph target — the clip ends on this image":"モーフィング先 — クリップはこの画像で終わります",
+    "the repainted still the edit is anchored to, at the time below":"編集のアンカーとなる描き直した静止画（時刻は下で指定）",
+    "keyframe at (seconds)":"キーフレームの時刻（秒）",
     "the character that takes over the performance in the video":"動画の演技を引き継ぐキャラクター",
     "subject/style reference — the video keeps this face, object, or style":"被写体/スタイルの参照 — この顔・オブジェクト・スタイルを動画が保持します",
     "Text → image":"テキスト → 画像",
@@ -6757,7 +6767,7 @@ function chatModelCan(model, flag){
 // unknown/offline: an extra image port that a model silently ignores would still be sent and CHARGED,
 // so default to NO extra port until we can see the model advertises it. (last_image is confirmed to
 // accept a data: URL, so the wired image rides inline like imageDataUrl — no upload host needed.)
-const VIDEO_IMG_ROLE_KEYS = { last:["last_image","end_image"], refs:["reference_images","reference_image_urls","referenceImages"] };
+const VIDEO_IMG_ROLE_KEYS = { last:["last_image","end_image"], refs:["reference_images","reference_image_urls","referenceImages"], keyframes:["keyframes"] };
 // Two narrow exceptions to "param presence or no port", each backed by evidence rather than a wish —
 // permissive-OFF is unchanged for every other model (no param and no evidence still means no port):
 //   refs — pricing that METERS reference images (included_reference_images / extra_reference_image) is
@@ -6981,7 +6991,7 @@ function updateModelWarn(n){
     e.stopPropagation();
     const id = defModelFor(n.type); if(!id) return;
     n.fields.model = id; syncModelPickUI(n, id);
-    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshRefInputs(n); refreshRefHint(n); save();
+    updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); save();
   };
 }
 /* ---------- dynamic audio parameters (from the model catalog + a researched spec) ----------
@@ -8252,7 +8262,13 @@ function refreshModelOpts(n){
   // starter — a pristine first run gets misread as an edited one ("your edits
   // aren't reflected yet" shown to a visitor who edited nothing).
   const cur = n.fields.modelOpts || {};
-  for(const k of Object.keys(cur)) if(!allDefs.some(d=>d.key===k)) delete cur[k];   // drop other models' knobs
+  const declared = (catItem("video", n.fields.model)||{}).params || {};
+  for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
+    if(allDefs.some(d=>d.key===k)) continue;
+    const dp = declared[k];
+    if(dp && (dp.type==="array" || dp.type==="object")) continue;
+    delete cur[k];
+  }
   for(const d of allDefs){            // quality / mode / similar selects: same clamp as duration/size
     const v = cur[d.key];
     if(d.type==="multiselect" && v!=null){
@@ -9499,7 +9515,7 @@ function refreshRunEstimate(){
     + (estimate ? "\n" + t("Video, text & audio are estimates: the real bill depends on clip length, tokens and characters.") : "")
     + (range3d ? "\n" + t("3D variants bill differently, so this isn’t an exact price.") : "");
 }
-function refreshAllPrices(){ graph.nodes.forEach(n=>{ updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n); }); refreshRunEstimate(); refreshPromptCaps(); }   // refreshPromptCaps: audio caps ARE catalog metadata (max_chars) and every note names the model, so both are blank until the catalog lands. refreshLlmOpts: reconcile knobs kept during a catalog miss (#311) once real capability flags exist; the dynamic port families (img/audio/endframe/ref) are catalog-gated too — without them a cold-cache boot (shared link, cleared storage) paints a saved ref-model graph portless until a reload
+function refreshAllPrices(){ graph.nodes.forEach(n=>{ updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n); }); refreshRunEstimate(); refreshPromptCaps(); }   // refreshPromptCaps: audio caps ARE catalog metadata (max_chars) and every note names the model, so both are blank until the catalog lands. refreshLlmOpts: reconcile knobs kept during a catalog miss (#311) once real capability flags exist; the dynamic port families (img/audio/endframe/ref) are catalog-gated too — without them a cold-cache boot (shared link, cleared storage) paints a saved ref-model graph portless until a reload
 function backfillModel(n){   // once a catalog arrives, give model nodes a sensible default if none chosen yet
   const t = NODE_TYPES[n.type];
   if(t.modelKind && !n.fields.model){
@@ -10977,22 +10993,32 @@ const NODE_TYPES = {
     inputs:[{name:"video", type:"video"}],
     refInputs:true,   // grows reference-image ports when the model exposes a ref-image array param (seedance-2.0 video-edit family) — see refreshRefInputs
     charInput:true,   // grows a "character" image port on image+video->video models (Wan 2.2 Animate replace, motion control) — see refreshCharInput
+    keyframeInput:true,   // grows a "keyframe" image port + time field on models declaring a keyframes array param (LTX-2.5 Shot Edit) — see refreshKeyframeInput
     outputs:[{name:"video", type:"video"}], preview:"video",
     body:(n)=>`
       ${modelFieldHTML(n)}
       <div data-dims></div>
       <div><label>instruction (optional)</label><textarea data-f="prompt" placeholder="restyle as claymation · extend the clip · upscale to 4K…">${esc(n.fields.prompt||"")}</textarea></div>
       <div data-modelopts></div>
+      <div data-keyframetime></div>
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
-      const opts = await videoSourceOpts(inp.video); opts.lora = loraParams(n); opts.extra = (n.fields.modelOpts||{}); opts.runKey = n.id;
+      const opts = await videoSourceOpts(inp.video); opts.lora = loraParams(n); opts.extra = {...(n.fields.modelOpts||{})}; opts.runKey = n.id;
+      if(catItem("video", n.fields.model) && !modelHasImageRole(n,"keyframes")) delete opts.extra.keyframes;   // a model known to take no keyframes never receives a stored copy either (catalog miss: unknowable, rides as authored)
       opts.dims = videoDimParams(n);   // resolution/aspect/duration under the model's real wire names (seconds/orientation for Sora/WAN)
       const refs = collectRefInputs(inp), rspec = videoRefSpec(n);   // subject/style reference images (seedance video-edit) → sent as an array under the model's ref param
       if(refs.length && rspec){   // clamp to the model's max so an over-wired graph never posts a paid over-limit call — warn on drop, mirroring tvideo and the play twin
         if(refs.length > rspec.cap) toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", refs.length-rspec.cap).replace("{max}", rspec.cap), "warn");
         opts.refImages = refs.slice(0, rspec.cap); opts.refKey = rspec.key;
+      }
+      // keyframe still (models declaring a keyframes array param — LTX-2.5 Shot Edit) rides as
+      // keyframes=[{time, image_url}], time from the node's keyframe field; genVideo applies it
+      // after extra so the wire wins over any stored modelOpts copy
+      if(inp.keyframe && modelHasImageRole(n,"keyframes")){
+        const kt = parseFloat(n.fields.keyframeTime);
+        opts.keyframes = [{ time: Number.isFinite(kt) && kt>0 ? kt : 0, image_url: inp.keyframe }];
       }
       // character still (image+video->video models only — see input gather) rides as imageDataUrl next to the driver
       const url = await ctx.genVideo(mdl(n), prompt, opts, inp.image || null,
@@ -11487,7 +11513,7 @@ function buildNodeEl(n){
           }
         }
         n.fields.model = id; if(n.type==="model3d") n.modelTouched = true;
-        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); save();
+        syncModelPickUI(n, id); updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); save();
         try{ window.__nextAction?.record?.("set:model"); }catch(_){}
       }});
     };
@@ -11537,7 +11563,7 @@ function buildNodeEl(n){
   refreshVideoInputs(n);             // dynamic clip ports on the Combine node (same timing as image ports)
   refreshAudioInputs(n);             // single audio port on audio-input chat models (model-gated)
   refreshVideoInput(n);              // single video port on video-input chat models (model-gated)
-  refreshEndFrameInput(n); refreshCharInput(n);           // optional end-frame port on the ivideo node (model-gated on last_image)
+  refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n);           // optional end-frame port on the ivideo node (model-gated on last_image); keyframe port on vedit (model-gated on keyframes)
   refreshRefInputs(n);               // growing reference-image ports on the tvideo node (model-gated on a ref-image array param)
   refreshRefHint(n);                 // "refs live on Text→Video" nudge on the ivideo node (model-gated on videoRefSpec)
   addFieldPorts(n);
@@ -11712,6 +11738,37 @@ function refreshCharInput(n){
   col.appendChild(row);
   translateTree(row);
   row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  refreshPortFills();
+}
+// Render the "keyframe" image port + its time field on the Video edit node. Shown ONLY when the
+// picked model declares a keyframes array param (LTX-2.5 Shot Edit — {time, image_url}, REQUIRED
+// there): the still that anchors the edit at fields.keyframeTime seconds. Without the port the
+// param could only be hand-authored into modelOpts, where the knob pruner deleted it on load and
+// every run failed upstream (the published "Paint one frame" workflow, 2026-12-11). Lives as a
+// link named "keyframe", so it serializes and exports for free; a wire left over after a swap to
+// a model without the param stays in the graph but is ignored at run (see input gather).
+function refreshKeyframeInput(n){
+  if(!n.el || !NODE_TYPES[n.type].keyframeInput) return;
+  const col = n.el.querySelector(".col.in"); if(!col) return;
+  col.querySelectorAll(".prow.keyrow").forEach(el=> el.remove());
+  const box = n.el.querySelector("[data-keyframetime]"); if(box) box.innerHTML = "";
+  if(!modelHasImageRole(n,"keyframes")) return;   // model takes no keyframes → no port
+  const row = document.createElement("div");
+  row.className = "prow keyrow";
+  row.innerHTML = `<i class="port image" data-node="${esc(n.id)}" data-port="keyframe" data-dir="in" data-ptype="image" title="the repainted still the edit is anchored to, at the time below"></i><span>keyframe</span>`;
+  col.appendChild(row);
+  translateTree(row);
+  row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  if(box){
+    box.innerHTML = `<div><label>keyframe at (seconds)</label><input data-keyframetime-in type="number" min="0" step="0.1" value="${esc(n.fields.keyframeTime ?? 0)}"></div>`;
+    translateTree(box);
+    box.querySelector("[data-keyframetime-in]").addEventListener("change", e=>{
+      const v = parseFloat(e.target.value);
+      n.fields.keyframeTime = Number.isFinite(v) && v>0 ? v : 0;
+      e.target.value = n.fields.keyframeTime;
+      save();
+    });
+  }
   refreshPortFills();
 }
 // Discoverability nudge on the Image→Video node: some i2v models (seedance-2.0 & co.)
@@ -15147,6 +15204,7 @@ function declaresWireInput(n, port){
   if(t.videoInput && port==="video") return true;
   if(t.endFrame && port==="endframe") return true;
   if(t.charInput && port==="image") return true;
+  if(t.keyframeInput && port==="keyframe") return true;
   if(Object.hasOwn(AUDIO_PARAMS, n.type) && AUDIO_PARAMS[n.type].some(p=>p.id===port)) return true;
   return Object.hasOwn(WIRE_INPUT_FIELDS, n.type) && WIRE_INPUT_FIELDS[n.type].split(" ").includes(port);
 }
@@ -15405,6 +15463,12 @@ async function runGroup(seedIds, ctx){
         if(t.charInput && modelTakesCharacter(n)) for(const l of activeLinks){
           if(l.to.node===id && l.to.port==="image") inp.image = byId(l.from.node)?.out?.[l.from.port];
         }
+        // the keyframe still on the video-edit node → read by run() as keyframes=[{time, image_url}],
+        // ONLY when the picked model still declares the keyframes param. Run-time role clamp (mirror
+        // endframe): a wire left over from a keyframes model then swapped for one without is ignored.
+        if(t.keyframeInput && modelHasImageRole(n,"keyframes")) for(const l of activeLinks){
+          if(l.to.node===id && l.to.port==="keyframe") inp.keyframe = byId(l.from.node)?.out?.[l.from.port];
+        }
         // the growing reference-image ports on the tvideo node → read by run() via collectRefInputs(), but
         // ONLY when the picked model still exposes a ref-image param. Run-time role clamp (mirror endframe):
         // a wire left over from a ref model then swapped for one without refs is ignored — never sent/charged.
@@ -15426,6 +15490,7 @@ async function runGroup(seedIds, ctx){
           if(t.videoInput && l.to.port==="video") continue;            // the video port isn't a text-field override
           if(t.refInputs && REF_PORT_RE.test(l.to.port)) continue;     // ref-image ports aren't text-field overrides
           if(t.charInput && l.to.port==="image") continue;             // the character port isn't a text-field override
+          if(t.keyframeInput && l.to.port==="keyframe") continue;       // the keyframe port isn't a text-field override
           const v = byId(l.from.node)?.out?.[l.from.port];
           if(v==null) continue;
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
@@ -15930,6 +15995,7 @@ const CTX = {
     // Wired subject/style reference images LAST, so a saved modelOpts blob can never clobber the array
     // (a graph saved before camelCase media keys were hidden can still carry referenceImages).
     if(opts.refImages && opts.refImages.length && opts.refKey) body[opts.refKey] = opts.refImages;   // ref-image array param (data: URLs inline; oversize caught below)
+    if(opts.keyframes) body.keyframes = opts.keyframes;   // keyframe stills (LTX-2.5 Shot Edit) — after extra so the wire wins over any stored modelOpts copy
     // NanoGPT inlines media as base64 and the edge (Vercel) rejects bodies over ~4.5 MB with a
     // header-less 413 that the browser mislabels as a CORS error. There's no upload endpoint, so
     // catch oversize locally and explain it. Video chained from another node rides as a remote
@@ -25203,6 +25269,7 @@ $("signout").onclick = ()=> setKey(null);
       if(t.refInputs) ins.push("ref1:image, ref2:image, … (when model supports reference images)");
       if(t.endFrame) ins.push("endframe:image (when model supports last_image morph)");
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
+      if(t.keyframeInput) ins.push("keyframe:image (when model supports keyframes, e.g. LTX-2.5 Shot Edit; time in fields.keyframeTime seconds)");
       if(t.imageInputs){
         if(t.imageInputs === "vision" || t.imageInputs === true)
           ins.push("img1:image, … (vision models grow ports as needed)");
@@ -25385,6 +25452,7 @@ $("signout").onclick = ()=> setKey(null);
       if(t.videoInput && port==="video") return true;
       if(t.endFrame  && port==="endframe") return true;
       if(t.charInput && port==="image") return true;
+      if(t.keyframeInput && port==="keyframe") return true;
       if(t.refInputs && REF_PORT_RE.test(port)) return true;
       return textFieldPorts(type).includes(port);
     };
