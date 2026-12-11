@@ -10783,6 +10783,9 @@ window.NoodleApp = (function () {
     // Same raw shape, so the audio switch still picks the with-audio column.
     "bytedance-seedance-v1.5-pro": { raw:{ type:"resolution-per-second-audio-toggle", defaultDuration:5, defaultResolution:"720p", withoutAudioPricesPerSecond:{ "480p":0.012, "720p":0.026, "1080p":0.052 }, withAudioPricesPerSecond:{ "480p":0.024, "720p":0.052, "1080p":0.104 } } },
     "bytedance-seedance-v1.5-pro-fast": { raw:{ type:"resolution-per-second-audio-toggle", defaultDuration:5, defaultResolution:"720p", withoutAudioPricesPerSecond:{ "720p":0.02, "1080p":0.03 }, withAudioPricesPerSecond:{ "720p":0.04, "1080p":0.06 } } },
+    // PixVerse VibeMV (live 2026-12-10): twin of the editor's entry — catalog carries only the
+    // $0.60 minimum; its description prices the track at $0.06/s (720p) / $0.09/s (1080p).
+    "pixverse/music-video/vibemv": { default_resolution:"720p", default_duration:10, per_second_by_resolution:{ "720p":0.06, "1080p":0.09 } },
   };
   function videoPricingHasDurationRate(p){
     if(!p) return false;
@@ -15550,8 +15553,16 @@ const PROMPT_CAPS = {
                            const avatarTagged = tags.some(t => t === "avatar" || t === "lip-sync" || t === "talking-avatar")
                              || /avatars?/i.test(m.category || "");
                            const audioOnlyIn = inMods.length === 1 && inMods[0] === "audio";
-                           return !!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
-                             && (!!c.image_to_video || (audioOnlyIn && avatarTagged)); }
+                           // Song→video generators (PixVerse VibeMV, live 2026-12-10) DO suit this
+                           // node: audio→video with the track on the audio_url key — one audio
+                           // track, no portrait (image_to_video false). Offered via this second
+                           // clause, never as avatars (mirrors the editor's musicVideo flag in
+                           // normVideo). Mureka's lyrics-video takes song_id, not a track — out.
+                           const musicVideo = !!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
+                             && audioOnlyIn && !c.image_to_video
+                             && ("audio_url" in pp || "audioUrl" in pp || "audioDataUrl" in pp);
+                           return (!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
+                             && (!!c.image_to_video || (audioOnlyIn && avatarTagged))) || musicVideo; }
       case "tts":        return !!c.text_to_speech || m.category==="audio_tts";
       case "music":      { const am = mod.split("->")[0].split("+");   // cover/extend models are text+audio-> and demand a source track — keep them out of a plain Music swap
                            // verb guard mirrors editor normAudio.usable: cover/extend/clone ids would leak in via modality alone
