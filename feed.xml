@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-10T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-15215d707e39</id>
+    <title type="text">🍪 Paint one frame, get the whole shot — Nano Maxi repainted a single frame of a 5-second toy-train clip as gingerbread with FLUX 3.1 (royal-icing piping, peppermint-candy wheels, gumdrop roofs), and one LTX-2.5 Shot Edit node on Nanoodle carried that edit through all 120 frames: same path, same camera move, original sound, about 66 seconds, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-11-15215d707e39"/>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <content type="text">🍪 Paint one frame, get the whole shot — Nano Maxi repainted a single frame of a 5-second toy-train clip as gingerbread with FLUX 3.1 (royal-icing piping, peppermint-candy wheels, gumdrop roofs), and one LTX-2.5 Shot Edit node on Nanoodle carried that edit through all 120 frames: same path, same camera move, original sound, about 66 seconds, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-4b4e779f3bc3</id>
     <title type="text">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072</title>

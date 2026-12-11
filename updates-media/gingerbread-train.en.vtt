@@ -1,0 +1,21 @@
+WEBVTT
+
+1
+00:00:01.500 --> 00:00:06.291
+This five-second toy train shot is the only video we start with.
+
+2
+00:00:06.700 --> 00:00:11.648
+First we edit one frame with an image model, into a gingerbread train.
+
+3
+00:00:11.700 --> 00:00:16.648
+Then one video node carries that single edit through the whole shot.
+
+4
+00:00:16.700 --> 00:00:22.050
+The gingerbread train rolls in from the left, wheels turning, steam and all.
+
+5
+00:00:22.100 --> 00:00:29.529
+Timing and sound stay. The background gets redrawn, so it's close, not pixel exact.

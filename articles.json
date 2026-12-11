@@ -1,5 +1,14 @@
 [
   {
+    "key": "gingerbread-train",
+    "date": "2026-12-11",
+    "url": "https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072",
+    "title": "Paint one frame, get the whole shot: LTX-2.5 Shot Edit turns a toy train into gingerbread for $0.72",
+    "ability": "one-frame-shot-edit",
+    "thumb": "articles-media/gingerbread-train.webp",
+    "blurb": "Repaint one frame of a toy-train shot as gingerbread with FLUX 3.1 — royal-icing piping, peppermint-candy wheels, gumdrop roofs — and one LTX-2.5 Shot Edit node carries the edit through all 120 frames, running it backwards from the edited frame at 3.0 s to the first frames where only the engine's nose shows. The train keeps its path, its camera move and the original sound; the background is redrawn, so it's close, not pixel-exact. The still costs $0.03 and Shot Edit bills $0.12 a started second, so the 5-second clip costs $0.72."
+  },
+  {
     "key": "vibemv-kid",
     "date": "2026-12-10",
     "url": "https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
