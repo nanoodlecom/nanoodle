@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/vibemv-kid.en.vtt"
+        "en": "updates-media/vibemv-kid.en.vtt",
+        "es": "updates-media/vibemv-kid.es.vtt",
+        "fr": "updates-media/vibemv-kid.fr.vtt",
+        "de": "updates-media/vibemv-kid.de.vtt",
+        "pt": "updates-media/vibemv-kid.pt.vtt",
+        "ja": "updates-media/vibemv-kid.ja.vtt"
       }
     },
     "i18n": {
