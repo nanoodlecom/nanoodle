@@ -6137,12 +6137,22 @@ function normVideo(m){
   // Avatar node's default. Catalog modality + param keys only — no model-name list. Text+image+audio
   // generators that really do take one driving track (music-video-generator, LTX, Wan 2.5) stay.
   // Preset-only talking avatars (HeyGen Avatar V) are audio→video with image_to_video:false — still
-  // avatars when tagged avatar/lip-sync (or category Avatars). Lyrics/music audio→video rows stay out.
+  // avatars when tagged avatar/lip-sync (or category Avatars).
+  // Song→video generators (PixVerse VibeMV, live 2026-12-10) are audio→video too, but they are NOT
+  // talking avatars — they carry their own flag (musicVideo) so the node can OFFER them without
+  // ever making one its default or an "avatar" by label. The node can feed them: audio is their
+  // only conditioning input, the track rides the audio_url key the submit already sends, and the
+  // run path keys the portrait requirement off image_to_video (false here → no portrait). The
+  // audio_url param is the functional test — Mureka's lyrics-video addresses platform songs by
+  // song_id / upload_audio_id instead, so it stays out: this node has no way to hand it a track.
   const refAudio = ("reference_audios" in pp || "reference_audio" in pp || "reference_audio_urls" in pp);
   const tags = (m.tags || []).map(t => String(t).toLowerCase());
   const avatarTagged = tags.some(t => t === "avatar" || t === "lip-sync" || t === "talking-avatar")
     || /avatars?/i.test(m.category || "");
   const audioOnlyIn = inMods.length === 1 && inMods[0] === "audio";
+  const musicVideo = !!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
+    && audioOnlyIn && !c.image_to_video
+    && ("audio_url" in pp || "audioUrl" in pp || "audioDataUrl" in pp);
   return { id:m.id, name:m.name||m.id, created:m.created,
     sortUsd: _vu,                                    // resolved $/clip at default res/duration → price sorts
     t2v:!!c.text_to_video && !needsSourceVideo, i2v:!!c.image_to_video,
@@ -6150,6 +6160,7 @@ function normVideo(m){
     charImg:!!c.video_to_video && inMods.includes("image") && inMods.includes("video") && !inMods.includes("text"),   // image+video->video (Wan Animate replace, motion control) → vedit grows a character port
     avatar:!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
+    musicVideo,                                      // song→video generator → offered on the Avatar node (passesFilter), never its default (defModelFor)
     lora,                                            // catalog advertises lora_url_N → the LoRA disclosure is offered
     audioGen:!!c.audio_generation,                   // model renders synchronized audio into the clip → preview should NOT be muted
     params: pp,                                      // per-model param descriptors → the ⚙️ Model options block
@@ -6506,6 +6517,7 @@ function passesFilter(m, filter){
   if(filter==="decision") return !!m.decision;   // ⚖️ Decide lists decision models only
   if(m.decision) return false;                    // …and they can't chat, so keep them out of every other picker
   if(!filter) return true;
+  if(filter==="avatar") return !!(m.avatar || m.musicVideo);   // the Avatar node's list also carries song→video models (musicVideo) — same single-audio wiring, but they are not avatars: defModelFor never defaults to one
   return !!m[filter];   // vision | edit | t2v | i2v | music | tts | remix | denoise are all boolean flags on the catalog item
 }
 // Fresh media nodes prefer the starter image model and low-cost five-second video models with a working aspect control.
@@ -6541,7 +6553,9 @@ function defModelFor(type){
   // and isn't an upscaler. Without this the 2026-11-01 Topaz drop (newest, unpriced, upscale-only) became
   // every new ✂️ Edit node's model with a $0 estimate. Falls back to plain newest if nothing qualifies.
   const pinned = list.find(x=>x.id===RECOMMENDED_DEFAULTS[type]);
-  const m = pinned || (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
+  const m = pinned || (t.modelKind==="image" && list.find(imageDefaultOk))
+    || (t.modelFilter==="avatar" && list.find(x=>x.avatar))   // song→video models share the Avatar node's list (passesFilter) but never become its default — a fresh node starts on a talking avatar, however new the music model is
+    || list[0];
   return m ? m.id : "";
 }
 function imageDefaultOk(x){
@@ -8192,7 +8206,9 @@ function videoOptDefs(model, nodeType){
       // only-when-nonempty (see refreshModelOpts), so the model's own default applies when blank.
       // "integer" (OpenJutsu's seed, 2026-11) is a number box that steps by 1 and sends whole numbers.
       const isNum = d.type==="number" || d.type==="integer", isInt = d.type==="integer";
-      const long = !isNum && /prompt|description|instruction/i.test(key);
+      // Lyrics are multi-line by nature (VibeMV types them text with a 5000-char cap) — a
+      // one-line box can't hold a song. A text param with a ≥1000-char cap is long-form too.
+      const long = !isNum && (/prompt|description|instruction|lyrics/i.test(key) || (d.type==="text" && (d.max||0)>=1000));
       defs.push({ key, label:d.label||key, type:(isNum?"number":(long?"textarea":"text")),
         def, desc:d.description, min:d.min, max:d.max, step:(d.step!=null ? d.step : (isInt ? 1 : undefined)), ph:d.placeholder,
         sw:d.showWhen, ...(isInt ? { int:true } : {}) });
@@ -8878,6 +8894,12 @@ const VIDEO_QUOTE_PER_SECOND = {
   // Same raw shape, so the audio switch still picks the with-audio column.
   "bytedance-seedance-v1.5-pro": { raw:{ type:"resolution-per-second-audio-toggle", defaultDuration:5, defaultResolution:"720p", withoutAudioPricesPerSecond:{ "480p":0.012, "720p":0.026, "1080p":0.052 }, withAudioPricesPerSecond:{ "480p":0.024, "720p":0.052, "1080p":0.104 } } },
   "bytedance-seedance-v1.5-pro-fast": { raw:{ type:"resolution-per-second-audio-toggle", defaultDuration:5, defaultResolution:"720p", withoutAudioPricesPerSecond:{ "720p":0.02, "1080p":0.03 }, withAudioPricesPerSecond:{ "720p":0.04, "1080p":0.06 } } },
+  // PixVerse VibeMV (live 2026-12-10): the catalog row carries no duration rate — only a $0.60
+  // minimum — while its own description prices the track at $0.06/s (720p) / $0.09/s (1080p),
+  // rounded up to whole seconds. Tracks run 10 s–6 min, so the cheapest real run is the 10 s
+  // floor (= the $0.60 minimum at 720p); the Avatar estimate overrides the length with the
+  // wired track's seconds, as for every avatar model.
+  "pixverse/music-video/vibemv": { default_resolution:"720p", default_duration:10, per_second_by_resolution:{ "720p":0.06, "1080p":0.09 } },
 };
 function videoPricingHasDurationRate(p){
   if(!p) return false;
@@ -9764,7 +9786,7 @@ function renderPicker(){
     if(sug) b.classList.add("suggested");
     const tags = `${m.vision?'<span class="tag">vision</span>':''}${m.video_input?'<span class="tag edit">video in</span>':''}${m.edit?'<span class="tag edit">edit</span>':''}`
       + `${m.t2v?'<span class="tag">t2v</span>':''}${m.i2v?'<span class="tag edit">i2v</span>':''}`
-      + `${m.v2v?'<span class="tag edit">v2v</span>':''}${m.avatar?'<span class="tag">avatar</span>':''}`
+      + `${m.v2v?'<span class="tag edit">v2v</span>':''}${m.avatar?'<span class="tag">avatar</span>':''}${m.musicVideo?'<span class="tag">music video</span>':''}`
       + `${m.tts?'<span class="tag">tts</span>':''}${m.music?'<span class="tag edit">music</span>':''}${m.stt?'<span class="tag">stt</span>':''}`
       + `${m.nsfw?`<span class="tag nsfw">${nsfwOnly?"nsfw":"NSFW"}</span>`:''}`;
     const sugTitle = galleryTagged ? "common in gallery" : "pick a model next";
