@@ -1,6 +1,53 @@
 [
   {
     "date": "2026-12-10",
+    "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
+    "media": {
+      "src": "updates-media/vibemv-kid.mp4",
+      "poster": "updates-media/vibemv-kid.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/vibemv-kid.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New video model: FLUX 3.1 Video by Black Forest Labs makes 5–20 second videos with synchronized native sound, from 720p up to 4K. One entry point routes by what you attach — text-to-video, image-to-video, multi-reference video (up to 8 images, videos and audio clips) or prompt-driven editing — in Quality or Fast flavors. Quality runs $0.12 per second at 720p to $0.41 at 4K; editing and reference modes a cent or two more.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: FLUX 3.1 Video de Black Forest Labs crea vídeos de 5 a 20 segundos con sonido nativo sincronizado, desde 720p hasta 4K. Un único punto de entrada selecciona el modo según lo que adjuntes: de texto a vídeo, de imagen a vídeo, vídeo con múltiples referencias (hasta 8 imágenes, vídeos y clips de audio) o edición guiada por instrucciones, en las variantes Quality o Fast. Quality cuesta desde $0.12 por segundo a 720p hasta $0.41 a 4K; los modos de edición y referencias cuestan uno o dos céntimos más.",
+      "fr": "Nouveau modèle vidéo : FLUX 3.1 Video de Black Forest Labs crée des vidéos de 5 à 20 secondes avec un son natif synchronisé, de 720p à 4K. Un point d’entrée unique choisit le mode selon ce que vous joignez — texte vers vidéo, image vers vidéo, vidéo à références multiples (jusqu’à 8 images, vidéos et clips audio) ou montage guidé par un prompt — en version Quality ou Fast. La version Quality coûte de $0.12 par seconde en 720p à $0.41 en 4K ; les modes montage et références coûtent un ou deux centimes de dollar de plus.",
+      "de": "Neues Videomodell: FLUX 3.1 Video von Black Forest Labs erstellt 5–20 Sekunden lange Videos mit synchronisiertem, nativem Ton, von 720p bis 4K. Ein einziger Einstiegspunkt wählt je nach angehängten Inhalten den passenden Modus — Text-zu-Video, Bild-zu-Video, Video mit mehreren Referenzen (bis zu 8 Bilder, Videos und Audioclips) oder promptgesteuerte Bearbeitung — jeweils in den Varianten Quality oder Fast. Quality kostet pro Sekunde $0.12 bei 720p bis $0.41 bei 4K; Bearbeitungs- und Referenzmodi kosten ein bis zwei Cent mehr.",
+      "pt": "Novo modelo de vídeo: FLUX 3.1 Video da Black Forest Labs cria vídeos de 5–20 segundos com som nativo sincronizado, de 720p até 4K. Um único ponto de entrada direciona o modo conforme o que você anexa — texto para vídeo, imagem para vídeo, vídeo com múltiplas referências (até 8 imagens, vídeos e clipes de áudio) ou edição guiada por prompt — nas versões Quality ou Fast. Quality custa de $0.12 por segundo em 720p a $0.41 em 4K; os modos de edição e referência custam um ou dois centavos a mais.",
+      "ja": "新しい動画モデル：Black Forest LabsのFLUX 3.1 Videoは、映像と同期したネイティブ音声付きの5～20秒の動画を、720pから4Kまで生成。単一の入口から、添付内容に応じてテキストから動画、画像から動画、複数の参照素材から動画（画像・動画・音声クリップを最大8点）、またはプロンプトによる編集に振り分けられ、QualityとFastの2種類が選べます。Qualityは1秒あたり720pで$0.12、4Kで$0.41。編集・参照モードはさらに1～2セント高くなります。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New vision models: Meta SAM 3.1 segments images and video — isolate and track objects from a text concept, coordinate points or bounding boxes. $0.01 per image, and $0.01 per 16 frames of video. Masking and object tracking just became a one-cent workflow step.",
+    "i18n": {
+      "es": "Nuevos modelos de visión: Meta SAM 3.1 segmenta imágenes y vídeos: aísla y sigue objetos a partir de un concepto textual, puntos de coordenadas o cuadros delimitadores. $0.01 por imagen y $0.01 por cada 16 fotogramas de vídeo. Crear máscaras y seguir objetos ahora es un paso de tu flujo de trabajo que cuesta un céntimo.",
+      "fr": "Nouveaux modèles de vision : Meta SAM 3.1 segmente les images et les vidéos — isolez et suivez des objets à partir d’un concept décrit en texte, de points de coordonnées ou de cadres de délimitation. $0.01 par image et $0.01 par tranche de 16 images vidéo. Le masquage et le suivi d’objets deviennent une étape de workflow à un centime de dollar.",
+      "de": "Neue Vision-Modelle: Meta SAM 3.1 segmentiert Bilder und Videos — isoliere und verfolge Objekte anhand eines Textbegriffs, von Koordinatenpunkten oder Begrenzungsrahmen. $0.01 pro Bild und $0.01 pro 16 Videoframes. Maskierung und Objektverfolgung sind jetzt ein Workflow-Schritt für einen Cent.",
+      "pt": "Novos modelos de visão: Meta SAM 3.1 segmenta imagens e vídeos — isole e rastreie objetos a partir de um conceito em texto, pontos de coordenadas ou caixas delimitadoras. $0.01 por imagem e $0.01 a cada 16 quadros de vídeo. Criar máscaras e rastrear objetos agora é uma etapa de um centavo no seu fluxo de trabalho.",
+      "ja": "新しいビジョンモデル：Meta SAM 3.1は画像や動画をセグメント化し、テキストで指定した概念、座標点、バウンディングボックスをもとに物体を切り出して追跡。画像1枚あたり$0.01、動画は16フレームあたり$0.01。マスキングと物体追跡が、1セントで使えるワークフローのステップになりました。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New video tool: PixVerse VibeMV turns an MP3 or WAV track (10 seconds to 6 minutes) into a beat-synced music video — pick a visual preset or a custom style image, add an optional character reference, or feed it lyrics as guidance. $0.06 per second at 720p, $0.09 at 1080p.",
+    "i18n": {
+      "es": "Nueva herramienta de vídeo: PixVerse VibeMV convierte una pista MP3 o WAV (de 10 segundos a 6 minutos) en un vídeo musical sincronizado con el ritmo: elige un estilo visual predefinido o una imagen con tu propio estilo, añade una referencia de personaje opcional o proporciona la letra como guía. $0.06 por segundo a 720p y $0.09 a 1080p.",
+      "fr": "Nouvel outil vidéo : PixVerse VibeMV transforme une piste MP3 ou WAV (de 10 secondes à 6 minutes) en clip musical synchronisé sur le rythme — choisissez un préréglage visuel ou une image de style personnalisée, ajoutez une référence de personnage facultative ou fournissez des paroles pour le guider. $0.06 par seconde en 720p, $0.09 en 1080p.",
+      "de": "Neues Videotool: PixVerse VibeMV verwandelt einen MP3- oder WAV-Track (10 Sekunden bis 6 Minuten) in ein zum Beat synchronisiertes Musikvideo — wähle eine visuelle Vorlage oder ein eigenes Stilbild, füge optional eine Charakterreferenz hinzu oder gib Songtexte als Orientierung vor. $0.06 pro Sekunde bei 720p, $0.09 bei 1080p.",
+      "pt": "Nova ferramenta de vídeo: PixVerse VibeMV transforma uma faixa MP3 ou WAV (de 10 segundos a 6 minutos) em um videoclipe sincronizado com a batida — escolha um preset visual ou uma imagem de estilo personalizado, adicione uma referência de personagem opcional ou forneça a letra da música como orientação. $0.06 por segundo em 720p, $0.09 em 1080p.",
+      "ja": "新しい動画ツール：PixVerse VibeMVはMP3やWAVの楽曲（10秒～6分）を、ビートに同期したミュージックビデオに変換。ビジュアルプリセットや独自のスタイル画像を選び、任意でキャラクターの参照画像を追加したり、歌詞をガイドとして入力したりできます。1秒あたり720pで$0.06、1080pで$0.09。"
+    }
+  },
+  {
+    "date": "2026-12-10",
     "text": "Retired: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) is no longer available from our providers.",
     "i18n": {
       "es": "Retirado: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) ya no está disponible a través de nuestros proveedores.",
@@ -23,17 +70,6 @@
   },
   {
     "date": "2026-12-10",
-    "text": "New video model: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video) by Black Forest Labs is now live on NanoGPT. Generate 5 to 20 second videos with synchronized native sound in 720p, 1080p, 1440p (2K) or 4K.",
-    "i18n": {
-      "es": "Nuevo modelo de vídeo: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video), de Black Forest Labs, ya está disponible en NanoGPT. Genera vídeos de entre 5 y 20 segundos con sonido nativo sincronizado en 720p, 1080p, 1440p (2K) o 4K.",
-      "fr": "Nouveau modèle vidéo : FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video) de Black Forest Labs est désormais disponible sur NanoGPT. Générez des vidéos de 5 à 20 secondes avec un son natif synchronisé en 720p, 1080p, 1440p (2K) ou 4K.",
-      "de": "Neues Videomodell: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video) von Black Forest Labs ist jetzt auf NanoGPT verfügbar. Erstelle 5 bis 20 Sekunden lange Videos mit synchronisiertem, nativ erzeugtem Ton in 720p, 1080p, 1440p (2K) oder 4K.",
-      "pt": "Novo modelo de vídeo: FLUX 3.1 Video — FLUX 3.1 Video (blackforestlabs/flux-3.1-video), da Black Forest Labs, já está disponível no NanoGPT. Gere vídeos de 5 a 20 segundos com som nativo sincronizado em 720p, 1080p, 1440p (2K) ou 4K.",
-      "ja": "新しい動画モデル：FLUX 3.1 Video — Black Forest LabsのFLUX 3.1 Video（blackforestlabs/flux-3.1-video）がNanoGPTで利用可能になりました。映像と同期したネイティブ音声付きの5〜20秒の動画を、720p、1080p、1440p（2K）、4Kで生成できます。"
-    }
-  },
-  {
-    "date": "2026-12-10",
     "text": "New LLM model: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) is now available on pay-as-you-go.",
     "i18n": {
       "es": "Nuevo modelo LLM: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) ya está disponible con pago por uso.",
@@ -52,17 +88,6 @@
       "de": "Eingestellt: Private GLM 5.1, Kimi K2.6 und DeepSeek V3.2 werden am 11. Dezember eingestellt — Am 11. Dezember 2026 um 00:00 UTC stellt NanoGPT die privaten Modelle GLM 5.1 (TEE/glm-5.1 und TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) und DeepSeek V3.2 (TEE/deepseek-v3.2) sowie Qwen/Qwen3.5-397B-A17B-TEE… ein.",
       "pt": "Descontinuados: GLM 5.1, Kimi K2.6 e DeepSeek V3.2 privados serão descontinuados em 11 de dezembro — Às 00:00 UTC de 11 de dezembro de 2026, o NanoGPT descontinuará os modelos privados GLM 5.1 (TEE/glm-5.1 e TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) e DeepSeek V3.2 (TEE/deepseek-v3.2), junto com Qwen/Qwen3.5-397B-A17B-TEE…",
       "ja": "提供終了：プライベート版GLM 5.1、Kimi K2.6、DeepSeek V3.2が12月11日に提供終了 — NanoGPTは2026年12月11日00:00 UTCに、プライベート版GLM 5.1（TEE/glm-5.1およびTEE/glm-5.1-thinking）、Kimi K2.6（TEE/kimi-k2.6）、DeepSeek V3.2（TEE/deepseek-v3.2）と、Qwen/Qwen3.5-397B-A17B-TEE…の提供を終了します。"
-    }
-  },
-  {
-    "date": "2026-12-10",
-    "text": "New video model: PixVerse VibeMV — PixVerse VibeMV turns an MP3 or WAV track into a beat-synced music video. Tracks can run from 10 seconds to 6 minutes, and video length follows the track rounded up to a whole second.",
-    "i18n": {
-      "es": "Nuevo modelo de vídeo: PixVerse VibeMV — PixVerse VibeMV convierte una pista MP3 o WAV en un vídeo musical sincronizado con el ritmo. Las pistas pueden durar entre 10 segundos y 6 minutos, y la duración del vídeo se ajusta a la de la pista, redondeada hacia arriba al segundo entero.",
-      "fr": "Nouveau modèle vidéo : PixVerse VibeMV — PixVerse VibeMV transforme une piste MP3 ou WAV en clip musical synchronisé sur le rythme. Les pistes peuvent durer de 10 secondes à 6 minutes, et la durée de la vidéo correspond à celle de la piste, arrondie à la seconde supérieure.",
-      "de": "Neues Videomodell: PixVerse VibeMV — PixVerse VibeMV verwandelt einen MP3- oder WAV-Track in ein zum Beat synchronisiertes Musikvideo. Tracks können 10 Sekunden bis 6 Minuten lang sein; die Videolänge entspricht der auf eine volle Sekunde aufgerundeten Tracklänge.",
-      "pt": "Novo modelo de vídeo: PixVerse VibeMV — PixVerse VibeMV transforma uma faixa MP3 ou WAV em um videoclipe sincronizado com a batida. As faixas podem durar de 10 segundos a 6 minutos, e a duração do vídeo acompanha a da faixa, arredondada para cima até o segundo inteiro.",
-      "ja": "新しい動画モデル：PixVerse VibeMV — PixVerse VibeMVは、MP3またはWAVの楽曲をビートに同期したミュージックビデオに変換します。楽曲の長さは10秒〜6分に対応し、動画の長さは楽曲の長さを秒単位で切り上げたものになります。"
     }
   },
   {
@@ -97,15 +122,20 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/lighthouse-cat.en.vtt"
+        "en": "updates-media/lighthouse-cat.en.vtt",
+        "es": "updates-media/lighthouse-cat.es.vtt",
+        "fr": "updates-media/lighthouse-cat.fr.vtt",
+        "de": "updates-media/lighthouse-cat.de.vtt",
+        "pt": "updates-media/lighthouse-cat.pt.vtt",
+        "ja": "updates-media/lighthouse-cat.ja.vtt"
       }
     },
     "i18n": {
-      "es": "🐈 Una sola llamada, una escena completa — PixVerse V6 Max en Nanoodle monta por sí solo una miniescena de un faro: un plano general de una tormenta, la pata de un gato naranja pulsando el interruptor de latón y, después, el haz de luz recorriendo las olas, con audio nativo de principio a fin, $0.40. Después, un modelo de visión analizó cuatro fotogramas y escribió la lista de planos con sus tiempos. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
-      "fr": "🐈 Un seul appel, toute une scène — PixVerse V6 Max sur Nanoodle monte lui-même une mini-scène de phare : plan large sur la tempête, patte de chat roux appuyant sur l’interrupteur en laiton, puis faisceau balayant les vagues, avec un son natif tout du long, pour $0.40. Un modèle de vision a ensuite analysé quatre images et rédigé la liste des plans avec leur minutage. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
-      "de": "🐈 Ein Aufruf, eine ganze Szene — PixVerse V6 Max auf Nanoodle schneidet selbstständig eine Leuchtturm-Miniszene: eine Totale im Sturm, die Pfote einer orangefarbenen Katze, die den Messingschalter drückt, dann der Lichtstrahl, der über die Wellen streicht, durchgehend mit nativ erzeugtem Ton, $0.40. Ein Vision-Modell hat anschließend vier Frames ausgewertet und eine Einstellungsliste mit Zeitangaben geschrieben. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
-      "pt": "🐈 Uma chamada, uma cena inteira — PixVerse V6 Max no Nanoodle monta sozinho uma minicena de farol: plano aberto da tempestade, a pata de um gato laranja pressionando o interruptor de latão e, depois, o feixe de luz varrendo as ondas, com áudio nativo do início ao fim, por $0.40. Em seguida, um modelo de visão analisou quatro quadros e escreveu a lista de planos com marcações de tempo. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
-      "ja": "🐈 1回の呼び出しで、シーンまるごと — NanoodleのPixVerse V6 Maxが、灯台のミニシーンを自らカット割り。嵐のワイドショット、真鍮のスイッチを押す茶トラ猫の前足、そして波を照らして横切る光。全編ネイティブ音声付きで$0.40。その後、視覚モデルが4フレームを読み取り、タイミング付きのショットリストを作成しました。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call"
+      "es": "🐈 Una llamada, una escena completa: PixVerse V6 Max en Nanoodle monta por sí solo una miniescena de un faro: plano general de la tormenta, la pata de un gato naranja pulsando el interruptor de latón y luego el haz de luz barriendo las olas, con audio nativo de principio a fin, por $0.40. Después, un modelo de visión analizó cuatro fotogramas y escribió la lista de planos con sus tiempos. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
+      "fr": "🐈 Un seul appel, toute une scène — PixVerse V6 Max sur Nanoodle monte lui-même une mini-scène de phare : plan large sur la tempête, une patte de chat roux qui appuie sur l’interrupteur en laiton, puis le faisceau qui balaie les vagues, avec de l’audio natif tout du long, pour $0.40. Un modèle de vision a ensuite analysé quatre images et rédigé la liste des plans avec leur minutage. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
+      "de": "🐈 Ein Aufruf, eine ganze Szene — PixVerse V6 Max auf Nanoodle schneidet selbst eine kleine Leuchtturmszene: eine Totale im Sturm, die Pfote einer orangefarbenen Katze, die den Messingschalter drückt, dann der Lichtstrahl, der über die Wellen streicht, durchgehend mit nativem Ton, $0.40. Anschließend hat ein Vision-Modell vier Frames ausgewertet und die Einstellungsliste mit Zeitangaben geschrieben. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
+      "pt": "🐈 Uma chamada, uma cena inteira — PixVerse V6 Max no Nanoodle monta sozinho uma minicena de farol: plano geral da tempestade, a pata de um gato laranja apertando o interruptor de latão e, depois, o feixe de luz varrendo as ondas, com áudio nativo do início ao fim, por $0.40. Em seguida, um modelo de visão leu quatro quadros e escreveu a lista de planos com marcações de tempo. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
+      "ja": "🐈 1回の呼び出しで、ひとつのシーンを丸ごと — NanoodleのPixVerse V6 Maxが灯台のミニシーンを自動でカット割り：嵐のワイドショット、真鍮のスイッチを押すオレンジ色の猫の前足、そして波を照らしながら動く光。全編ネイティブ音声付きで$0.40。その後、ビジョンモデルが4フレームを読み取り、タイミング付きのショットリストを作成しました。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call"
     }
   },
   {
@@ -194,17 +224,6 @@
       "de": "Neues Audiomodell: Lyria 3 Pro — Wähle in Lyria 3 Pro einen 30-Sekunden-Clip, um einen Textprompt für $0.04 in einen kurzen Musiktrack zu verwandeln. Die Generierung vollständiger Tracks ist weiterhin verfügbar.",
       "pt": "Novo modelo de áudio: Lyria 3 Pro — Escolha um clipe de 30 segundos no Lyria 3 Pro para transformar um prompt de texto em uma faixa musical curta por $0.04. A geração de faixas completas continua disponível.",
       "ja": "新しい音声モデル：Lyria 3 Pro — Lyria 3 Proで30秒クリップを選ぶと、テキストプロンプトから短い楽曲を$0.04で生成できます。フルトラックの生成も引き続き利用できます。"
-    }
-  },
-  {
-    "date": "2026-12-09",
-    "text": "New image models: SAM 3.1 Image Segmentation & SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) and SAM 3.1 Video Segmentation (meta/sam-3.1/video) are now available on NanoGPT (also accessible via meta/sam-3.1 on the image and video APIs).",
-    "i18n": {
-      "es": "Nuevos modelos de imagen: SAM 3.1 Image Segmentation y SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) y SAM 3.1 Video Segmentation (meta/sam-3.1/video) ya están disponibles en NanoGPT (también accesibles mediante meta/sam-3.1 en las API de imagen y vídeo).",
-      "fr": "Nouveaux modèles d’image : SAM 3.1 Image Segmentation et SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) et SAM 3.1 Video Segmentation (meta/sam-3.1/video) sont désormais disponibles sur NanoGPT (également accessibles via meta/sam-3.1 sur les API d’image et de vidéo).",
-      "de": "Neue Bildmodelle: SAM 3.1 Image Segmentation & SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) und SAM 3.1 Video Segmentation (meta/sam-3.1/video) sind jetzt auf NanoGPT verfügbar (auch über meta/sam-3.1 in den Bild- und Video-APIs zugänglich).",
-      "pt": "Novos modelos de imagem: SAM 3.1 Image Segmentation e SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation (meta/sam-3.1/image) e SAM 3.1 Video Segmentation (meta/sam-3.1/video) agora estão disponíveis no NanoGPT (também acessíveis via meta/sam-3.1 nas APIs de imagem e vídeo).",
-      "ja": "新しい画像モデル：SAM 3.1 Image Segmentation & SAM 3.1 Video Segmentation — SAM 3.1 Image Segmentation（meta/sam-3.1/image）とSAM 3.1 Video Segmentation（meta/sam-3.1/video）がNanoGPTで利用可能になりました（画像・動画APIではmeta/sam-3.1経由でもアクセスできます）。"
     }
   },
   {

@@ -8,6 +8,11 @@
 // id) have the same leak: their modality includes a source video this node cannot supply.
 // 2026-10-16: HeyGen Avatar V is audio→video (no image_to_video). It must still land on Avatar
 // when tagged avatar/lip-sync; Mureka Lyrics Video (audio→video, music tags) must stay off.
+// 2026-12-10: PixVerse VibeMV is audio→video with music tags, but its track rides the standard
+// audio_url param — the one key this node's submit sends — so it IS offered on the node, under
+// a separate musicVideo flag: never an "avatar", never the node's default (defModelFor prefers
+// a true avatar however new the music model is). Mureka still stays off: it addresses platform
+// songs by song_id / upload_audio_id and declares no audio_url, so the node cannot feed it.
 //
 // Offline. Extracts normVideo (editor) and modelSuits (play / exported apps) and runs both against
 // fixture rows copied from that catalog response. No browser, no API spend.
@@ -138,6 +143,14 @@ const FIXTURES = [
     architecture: { modality: "audio->video" },
     capabilities: { image_to_video: false, audio_input: true },
     supported_parameters: { parameters: { song_id: { type: "string" }, aspect_ratio: { type: "select" } } } },
+  // Song→video generator (live catalog 2026-12-10): audio→video, music tags, but the track is a
+  // required audio_url param — the node can feed it. Newest row in the set on purpose: offered
+  // via musicVideo, and it must NOT capture the default from H3 Max Lip Sync.
+  { id: "pixverse/music-video/vibemv", created: 1796860800, name: "PixVerse VibeMV", category: "video",
+    tags: ["audio-to-video", "music-video"],
+    architecture: { modality: "audio->video" },
+    capabilities: { image_to_video: false, audio_input: true, video_generation: true },
+    supported_parameters: { parameters: { audio_url: { type: "string" }, style: { type: "select" }, music_style: { type: "select" }, lyrics: { type: "text" }, lip_sync_switch: { type: "switch" }, resolution: { type: "select" }, aspect_ratio: { type: "select" } } } },
 ];
 
 const NOT_AVATAR = [
@@ -175,6 +188,21 @@ for (const id of IS_AVATAR) {
   ok(play.get(id) === true, "play: " + id + " stays offered on lipsync");
 }
 
+// The musicVideo class (2026-12-10): offered on the node, but not avatars — and disjoint from
+// the avatar class, so nothing changes for the models that were already classified.
+{
+  const v = editor.get("pixverse/music-video/vibemv");
+  ok(v && v.avatar === false, "editor: VibeMV is not labelled an avatar");
+  ok(v && v.musicVideo === true, "editor: VibeMV is classified musicVideo (audio→video, track on audio_url)");
+  ok(play.get("pixverse/music-video/vibemv") === true, "play: VibeMV is offered on lipsync");
+  const mk = editor.get("mureka/api/generate/lyrics-video");
+  ok(mk && mk.musicVideo === false, "editor: Mureka lyrics-video is not musicVideo either (song_id, no audio_url — the node cannot feed it)");
+  for (const id of IS_AVATAR)
+    ok(editor.get(id) && editor.get(id).musicVideo === false, "editor: " + id + " is not musicVideo (classes stay disjoint)");
+  for (const id of NOT_AVATAR)
+    ok(editor.get(id) && editor.get(id).musicVideo === false, "editor: " + id + " is not musicVideo");
+}
+
 // The lipsync submit path (both engines) names the speech track audioUrl / audioDataUrl.
 // It never writes reference_audios. A reference model classified as an avatar therefore
 // drops the track the user wired.
@@ -194,8 +222,32 @@ ok(newestIds.length === 1 && newestIds[0] === "minimax/h3-max/lip-sync/image-to-
 ok(!avatars.some((m) => m.id === "minimax-h3/reference-to-video"),
   "editor default set no longer includes H3 reference-to-video");
 
+// The default itself, through the real defModelFor: the picker-inclusive list (avatar ||
+// musicVideo, newest first — VibeMV's created stamp beats every avatar's) must still resolve
+// to a true avatar. Song→video models are offered, never defaulted.
+{
+  const defCtx = {
+    NODE_TYPES: { lipsync: { modelKind: "video", modelFilter: "avatar" } },
+    RECOMMENDED_DEFAULTS: {},
+    MODEL3D_IMAGE_DEFAULT: "", DECIDE_DEFAULT_MODEL: "", CLEANVOICE_DEFAULT_MODEL: "",
+    catalogs: { video: [...editor.values()].sort((a, b) => (b.created || 0) - (a.created || 0)) },
+  };
+  vm.createContext(defCtx);
+  vm.runInContext(
+    extractFn(IDX, "passesFilter") + "\n" +
+    extractFn(IDX, "imageDefaultOk") + "\n" +
+    extractFn(IDX, "defModelFor") + "\nthis.defModelFor = defModelFor;",
+    defCtx,
+  );
+  const first = defCtx.catalogs.video[0];
+  ok(first && first.id === "pixverse/music-video/vibemv",
+    "fixture sanity: VibeMV sorts first in the picker-inclusive list (newest), got " + (first && first.id));
+  ok(defCtx.defModelFor("lipsync") === "minimax/h3-max/lip-sync/image-to-video",
+    "defModelFor(lipsync) still defaults to H3 Max Lip Sync, got " + defCtx.defModelFor("lipsync"));
+}
+
 if (fail) {
   console.error("\n✗ " + fail + " avatar-classify checks failed");
   process.exit(1);
 }
-console.log("\n✓ avatar classify: omni/reference models stay off the Avatar node; real talking avatars (incl. preset-only HeyGen Avatar V) stay on; lyrics audio→video stays off. Both engines agree.");
+console.log("\n✓ avatar classify: omni/reference models stay off the Avatar node; real talking avatars (incl. preset-only HeyGen Avatar V) stay on; song_id lyrics video stays off; audio_url song→video (VibeMV) is offered as musicVideo — never an avatar, never the default. Both engines agree.");
