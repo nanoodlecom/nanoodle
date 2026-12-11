@@ -1,5 +1,14 @@
 [
   {
+    "key": "gingerbread-train",
+    "date": "2026-12-11",
+    "url": "https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072",
+    "title": "Paint one frame, get the whole shot: LTX-2.5 Shot Edit turns a toy train into gingerbread for $0.72",
+    "ability": "shot-edit-keyframe",
+    "thumb": "articles-media/gingerbread-train.webp",
+    "blurb": "The five-second toy-train shot is the only video input. One frame of it is repainted with FLUX 3.1 — turn the toy train into a gingerbread train — and a single LTX-2.5 Shot Edit node propagates that one edited frame through all 120 frames of the shot. Timing and the original sound stay; the background is redrawn along the way, close but not pixel exact."
+  },
+  {
     "key": "vibemv-kid",
     "date": "2026-12-10",
     "url": "https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
