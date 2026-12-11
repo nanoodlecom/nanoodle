@@ -1,5 +1,5 @@
-/* data-hash=869cc4be9ae5997d */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-23c458a5e7d0 (35 modules) */
+/* data-hash=a20b910707e0189f */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-51fd10c80263 (35 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -75,7 +75,7 @@ function warnGraph(msg) {
 }
 
 /** Ports whose value is media a later node will fetch or inline. */
-const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|endframe|model)$|^(?:img|image|vid|clip|ref|frame)\d+$/;
+const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|endframe|keyframe|model)$|^(?:img|image|vid|clip|ref|frame)\d+$/;
 const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
 
 function mediaOutputKeys(node, out) {
@@ -1576,6 +1576,7 @@ class NanoClient {
     if (opts.orientation) body.orientation = opts.orientation;
     if (opts.resolution_ratio) body.resolution_ratio = opts.resolution_ratio;
     if (opts.refImages && opts.refImages.length) body[opts.refKey || "reference_images"] = opts.refImages; // wired refs win last
+    if (opts.keyframes && opts.keyframes.length) body.keyframes = opts.keyframes; // wired keyframes win last (over any stored modelOpts copy)
     let runId = resume || null;
     if (!runId) {
       const r = await this._postJson("/api/generate-video", body, io);
@@ -2110,7 +2111,7 @@ const NODE_TYPES = {
   tvideo:  { title: "Text→Video",      inputs: [], outputs: [{ name: "video", type: "video" }], network: true },
   ivideo:  { title: "Image→Video",     inputs: ["image", "endframe"], outputs: [{ name: "video", type: "video" }], network: true },
   model3d: { title: "3D model",        inputs: ["image", "model"], outputs: [{ name: "model", type: "model3d" }], network: true },
-  vedit:   { title: "Video edit",      inputs: ["video", "image"], outputs: [{ name: "video", type: "video" }], network: true },
+  vedit:   { title: "Video edit",      inputs: ["video", "image", "keyframe"], outputs: [{ name: "video", type: "video" }], network: true },
   vframes: { title: "Video → frames",  inputs: ["video"], outputs: [{ name: "frame1", type: "image" }], local: true, framesOut: true }, // dynamic frame1..N
   render3d: { title: "Render 3D",      inputs: ["model"], outputs: [{ name: "image", type: "image" }, { name: "video", type: "video" }], local: true },
   combine: { title: "Combine videos",  inputs: [], outputs: [{ name: "video", type: "video" }], local: true },
@@ -3096,13 +3097,27 @@ const RUNNERS = {
   async vedit(n, inp, ctx) {
     if (!inp.video) throw new NanoodleError("no video input");
     const prompt = promptOf(n, inp);
-    const opts = { ...videoSourceOpts(inp.video), ...videoDims(n, ctx), lora: loraParams(n), extra: n.fields.modelOpts || {} };
+    const extra = { ...(n.fields.modelOpts || {}) };
+    // A model the catalog KNOWS lacks the keyframes param never receives one —
+    // neither the wire (below) nor a stored modelOpts copy from an earlier
+    // keyframes model. Catalog miss: unknowable, the blob rides as authored.
+    if (catItem(ctx && ctx.catalog, "video", n.fields.model) && !vEditTakesKeyframes(ctx && ctx.catalog, n.fields.model)) delete extra.keyframes;
+    const opts = { ...videoSourceOpts(inp.video), ...videoDims(n, ctx), lora: loraParams(n), extra };
     applyRefs(opts, collectPorts(inp, REF_PORT_RE), n, ctx); // ref wires (seedance video-edit family) — same key/cap resolution as tvideo
     // Character image (image+video->video motion-control / replace models, e.g. Wan 2.2 Animate):
     // the wired still rides as imageDataUrl next to the driver video. Gated on the catalog so a
     // stale wire left after a swap to a plain v2v model is never sent; catalog miss → send (the
     // wire was authored deliberately, same permissive-ON stance as ivideo's endframe).
     const image = inp.image && vEditTakesImage(ctx && ctx.catalog, n.fields.model) ? await fitImage(inp.image, ctx, "character image") : null;
+    // Keyframe still (models whose catalog declares a `keyframes` array param — LTX-2.5
+    // Shot Edit REQUIRES one): the wired still and the node's keyframeTime field become
+    // keyframes:[{time, image_url}] on the request; client.video applies them after
+    // modelOpts, so the wire wins over any stored copy. Gated on the catalog so a stale
+    // wire left after a swap to a model without the param is never sent; catalog miss →
+    // send (the wire was authored deliberately, same stance as the character still).
+    if (inp.keyframe && vEditTakesKeyframes(ctx && ctx.catalog, n.fields.model)) {
+      opts.keyframes = [{ time: keyframeTimeOf(n), image_url: await fitImage(inp.keyframe, ctx, "keyframe image") }];
+    }
     return { video: await ctx.video(mdl(n), prompt, opts, image) };
   },
 
@@ -3262,6 +3277,27 @@ function vEditTakesImage(catalog, model) {
   return mods.includes("image") && mods.includes("video") && !mods.includes("text");
 }
 
+/**
+ * Does this video-edit model take a wired keyframe still? True when its catalog entry
+ * declares a `keyframes` array param (LTX-2.5 Shot Edit — the param is REQUIRED there:
+ * 1–10 {time, image_url} objects, one per edited frame). Catalog miss → true (the
+ * long-standing stance for wired media on this node: the wire was authored deliberately).
+ */
+function vEditTakesKeyframes(catalog, model) {
+  const m = catItem(catalog, "video", model);
+  if (!m) return true;
+  const sp = m.supported_parameters || {};
+  const pp = sp.parameters || sp;
+  const kf = pp.keyframes;
+  return !!(kf && kf.type === "array");
+}
+
+/** The node's keyframe timestamp in seconds (fields.keyframeTime; default 0). */
+function keyframeTimeOf(n) {
+  const t = Number(n && n.fields && n.fields.keyframeTime);
+  return Number.isFinite(t) && t > 0 ? t : 0;
+}
+
 function avatarNeedsPortrait(catalog, model) {
   const m = catItem(catalog, "video", model);
   return !m || !!((m.capabilities || {}).image_to_video) || !!m.i2v;
@@ -3287,7 +3323,7 @@ function model3dInputMods(catalog, id) {
   return { image: true, text: true, mesh: false };
 }
 
-__x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.loraParams = loraParams; __x.RUNNERS = RUNNERS; __x.vEditTakesImage = vEditTakesImage;
+__x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.loraParams = loraParams; __x.RUNNERS = RUNNERS; __x.vEditTakesImage = vEditTakesImage; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
 });
 __def("catalog.mjs", function (__x, __req) {
 /**
@@ -9291,5 +9327,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-23c458a5e7d0";
+  window.NanoodleEngine.version = "src-51fd10c80263";
 })();
