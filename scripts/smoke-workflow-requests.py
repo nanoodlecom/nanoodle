@@ -33,6 +33,11 @@ SONG = "/api/v1/audio/speech"
 CHAT = "/api/v1/chat/completions"
 DECISION = "/api/v1/decisions"
 WRITERS = ("five-writers", "humanize-comment")
+ROUTES = {
+    "technical": ("How does a phone know which way is up?", "n4"),
+    "playful": ("Tell a tiny story about a lost mitten.", "n6"),
+    "direct": ("Make a grocery list for a picnic.", "n7"),
+}
 TRANSCRIPT = "/api/v1/audio/transcriptions"
 SONGS = ("remix-song", "cover-version")
 # Distinct PCM values survive trimming, so the two transcripts cannot be swapped.
@@ -57,6 +62,8 @@ def wav(sample=None):
 
 
 def example(slug):
+    if slug in ROUTES:
+        return ROOT / "examples/conditional-execution/noodle-graph.json"
     directory = "library" if slug in ("humanize-comment", "cover-version") else "field-notes"
     return ROOT / "examples" / directory / (slug + ".json")
 
@@ -134,6 +141,9 @@ class Provider(BaseHTTPRequestHandler):
             answer = {"url": "http://127.0.0.1:%d/%s.wav" % (self.server.server_port, track), "cost": 0}
         elif self.path == TRANSCRIPT:
             answer = {"text": "Heard " + ", ".join(tracks), "cost": 0}
+        elif self.path == DECISION and self.server.slug in ROUTES:
+            value = self.server.answers.pop(0)
+            answer = {"answers": {"answer": {"type": "noul", "noul": value}}, "usage": {"cost": 0}}
         elif self.path == DECISION:
             winner = "lyrics survived" if self.server.slug == "cover-version" else "kandinsky6-lite"
             selected = {"type": "choice", "choice": winner, "confidence": 1,
@@ -166,6 +176,19 @@ def capture(server, folder, slug, runner):
     env = {"PATH": os.environ["PATH"], "HOME": str(folder), "NANOGPT_API_KEY": "test-only",
            "NANOGPT_BASE_URL": origin, "PYTHONPATH": str(PY / "src")}
     workflow = example(slug)
+    if slug in ROUTES:
+        request, writer = ROUTES[slug]
+        graph = json.loads(workflow.read_text())
+        nodes = {n["id"]: n for n in graph["nodes"]}
+        route = next(c for c in graph["cases"] if c.get("output") == writer)
+        server.answers = list(route["answers"])
+        server.replies = {n["fields"]["system"]: n["id"] for n in graph["nodes"] if n["type"] == "llm"}
+        if slug == "technical":
+            assert nodes["n1"]["fields"]["text"] == request
+        else:
+            nodes["n1"]["fields"]["text"] = request
+            workflow = work / "request.json"
+            workflow.write_text(json.dumps(graph))
     if slug == "cover-version":
         server.replies = {n["fields"]["system"]: "Written lyrics" if n["id"] == "lyricist" else "Studio note"
                           for n in json.loads(workflow.read_text())["nodes"] if n["type"] == "llm"}
@@ -179,13 +202,20 @@ def capture(server, folder, slug, runner):
         if runner == "python":
             command += ["--base-url", origin]
     result = subprocess.run(command, cwd=work, env=env, timeout=60, capture_output=True, text=True)
-    expected = 0 if slug in ("owl", BOAT, "dragon-svg", *SONGS, *WRITERS) else 1
+    expected = 0 if slug in ("owl", BOAT, "dragon-svg", *SONGS, *WRITERS, *ROUTES) else 1
     assert result.returncode == expected, (runner, slug, result.stderr, [x[0] for x in server.calls])
     output = json.loads(result.stdout)
     assert output["cost" if runner == "rust" else "costUsd"] == 0, (runner, slug)
     assert all(route in (CHAT, DECISION, IMAGE, VIDEO, SONG, TRANSCRIPT) for route, _ in server.calls)
     assert all(not (auth or key) for _, auth, key in server.downloads), (slug, runner, "credential on file download")
-    if slug == BOAT:
+    if slug in ROUTES:
+        assert not server.answers and not output["errors"], (slug, runner, output)
+        assert output["outputs"]["Answer"] == writer, (slug, runner)
+        for key, node in nodes.items():
+            if node["type"] != "comment":
+                status = "skipped" if key in route["skipped"] else "done"
+                assert output["nodes"][key]["status"] == status, (slug, runner, key, status)
+    elif slug == BOAT:
         extra_key = "test-only" if runner == "javascript" else None
         assert server.content == [(job, "Bearer test-only", extra_key) for job in ("boat1", "boat2")]
         assert sorted(path for path, _, _ in server.downloads) == ["/final.mp4", "/score.wav"]
@@ -306,7 +336,33 @@ def check_songs(slug, requests):
     return songs
 
 
+def check_route(slug, requests):
+    request, writer = ROUTES[slug]
+    graph = json.loads(example(slug).read_text())
+    fields = {n["id"]: n["fields"] for n in graph["nodes"]}
+    guide = (ROOT / "guide/graph-format.html").read_text().split('id="choose-a-writer"', 1)[1]
+    name = next(n["name"] for n in graph["nodes"] if n["id"] == writer)
+    assert any(request in item and name in item for item in guide.split("<h2", 1)[0].split("</li>")), (
+        slug, "expected guide prompt and writer together", request, name)
+    checks = ["n2"] if writer == "n4" else ["n2", "n5"]
+    assert len(requests) == 2 + len(checks), (slug, "unexpected call")
+    decisions = [body for route, body in requests if route == DECISION]
+    assert len(decisions) == len(checks)
+    for body, key in zip(decisions, checks):
+        assert body["state"] == request and body["model"] == fields[key]["model"]
+        assert body["questions"]["answer"] == {"type": "noul", "instructions": fields[key]["question"]}
+    context, reply = [body for route, body in requests if route == CHAT]
+    for body, key, text in [(context, "n3", request), (reply, writer, request + "\n\nPoint to cover\nn3")]:
+        assert body["model"] == fields[key]["model"], slug
+        assert body["messages"] == [{"role": "system", "content": fields[key]["system"]},
+                                     {"role": "user", "content": text}], (slug, key, body["messages"])
+    # Shared context and the first decision may arrive in either order.
+    return decisions, context, reply
+
+
 def check(slug, requests, origin):
+    if slug in ROUTES:
+        return check_route(slug, requests)
     if slug == BOAT:
         return check_boat(requests, origin)
     if slug == "dragon-svg":
@@ -365,7 +421,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             for slug in (BOAT, "dragon-svg", *SONGS, "gingerbread-train", "vibemv-kid", "fox-beach", "harvest-depth",
-                         "model-casting", "owl", *WRITERS):
+                         "model-casting", "owl", *WRITERS, *ROUTES):
                 reference = check(slug, capture(server, folder, slug, runners[0]), server.origin)
                 for runner in runners[1:]:
                     actual = check(slug, capture(server, folder, slug, runner), server.origin)

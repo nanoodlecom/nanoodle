@@ -1,30 +1,37 @@
 {
   "v": 1,
   "nodes": [
-    {"id":"n1","type":"text","name":"Request","x":40,"y":180,"fields":{"text":"Tell me about programming languages."}},
-    {"id":"n2","type":"decide-branch","name":"Technical topic?","x":350,"y":90,"fields":{"model":"perplexity/pplx-decider-v1.2","question":"Is the request about a technical subject?"}},
-    {"id":"n3","type":"llm","name":"Shared context","x":320,"y":680,"fields":{"model":"z-ai/glm-5.3-flash","system":"Summarize the request in one sentence."}},
-    {"id":"n4","type":"llm","name":"Technical answer","x":690,"y":60,"fields":{"model":"google/gemini-3.8-flash","prompt":"Give a concise technical explanation."}},
-    {"id":"n5","type":"decide-branch","name":"Creative topic?","x":690,"y":530,"fields":{"model":"perplexity/pplx-decider-v1.2","question":"Would a playful answer suit this request?"}},
-    {"id":"n6","type":"llm","name":"Playful answer","x":1070,"y":330,"fields":{"model":"openai/gpt-5-mini","prompt":"Give a short, playful answer."}},
-    {"id":"n7","type":"llm","name":"Direct answer","x":1070,"y":800,"fields":{"model":"openai/gpt-4.1-mini","prompt":"Give a short, direct answer."}},
-    {"id":"n8","type":"join","name":"General answer","x":1400,"y":420,"fields":{}},
-    {"id":"n9","type":"join","name":"Answer","x":1730,"y":120,"fields":{}}
+    {"id":"n1","type":"text","name":"Request","x":40,"y":150,"fields":{"text":"How does a phone know which way is up?"}},
+    {"id":"n2","type":"decide-branch","name":"Technical topic?","x":410,"y":70,"fields":{"model":"perplexity/pplx-decider-v1.2","question":"Does this request ask how a device, program or technical process works?"}},
+    {"id":"n3","type":"llm","name":"Shared context","x":780,"y":1150,"fields":{"model":"z-ai/glm-5.3-flash","system":"Read the request and name the one point a good answer should cover. Use a single short sentence. Leave the answer to the writer."}},
+    {"id":"n4","type":"llm","name":"Technical answer","x":1480,"y":70,"fields":{"model":"google/gemini-3.8-flash","system":"Explain how it works in plain language. Give one concrete example. Keep the answer under 80 words."}},
+    {"id":"n5","type":"decide-branch","name":"Creative topic?","x":775,"y":615,"fields":{"model":"perplexity/pplx-decider-v1.2","question":"Does the reader want a story, a joke or a playful tone?"}},
+    {"id":"n6","type":"llm","name":"Playful answer","x":1480,"y":640,"fields":{"model":"openai/gpt-5-mini","system":"Write a playful answer to the original request. Use a vivid detail and keep it under 80 words."}},
+    {"id":"n7","type":"llm","name":"Direct answer","x":1480,"y":1210,"fields":{"model":"openai/gpt-4.1-mini","system":"Answer the original request directly. Start with the most useful detail. Keep it under 80 words."}},
+    {"id":"n8","type":"join","name":"General answer","x":1860,"y":870,"fields":{}},
+    {"id":"n9","type":"join","name":"Answer","x":2200,"y":420,"fields":{}},
+    {"id":"n10","type":"join","name":"Technical brief","x":1130,"y":70,"fields":{"sep":"\n\nPoint to cover\n"}},
+    {"id":"n11","type":"join","name":"Playful brief","x":1130,"y":640,"fields":{"sep":"\n\nPoint to cover\n"}},
+    {"id":"n12","type":"join","name":"Direct brief","x":1130,"y":1210,"fields":{"sep":"\n\nPoint to cover\n"}},
+    {"id":"n13","type":"comment","name":"Start here","x":40,"y":540,"w":315,"fields":{"color":"yellow","text":"Route one question to one writer\n\nRead Request, then follow Yes and No from Technical topic? Each route keeps the original request and adds the same point to cover.\n\nTry “Tell a tiny story about a lost mitten.” Look for the playful answer. Only one writer should run. Model calls can spend balance."}}
   ],
   "links": [
     {"id":"l1","from":{"node":"n1","port":"text"},"to":{"node":"n2","port":"text"}},
     {"id":"l2","from":{"node":"n1","port":"text"},"to":{"node":"n3","port":"prompt"}},
-    {"id":"l3","from":{"node":"n2","port":"yes"},"to":{"node":"n4","port":"system"}},
+    {"id":"l3","from":{"node":"n2","port":"yes"},"to":{"node":"n10","port":"a"}},
     {"id":"l4","from":{"node":"n2","port":"no"},"to":{"node":"n5","port":"text"}},
-    {"id":"l5","from":{"node":"n3","port":"text"},"to":{"node":"n4","port":"prompt"}},
-    {"id":"l7","from":{"node":"n3","port":"text"},"to":{"node":"n6","port":"prompt"}},
-    {"id":"l8","from":{"node":"n3","port":"text"},"to":{"node":"n7","port":"prompt"}},
-    {"id":"l9","from":{"node":"n5","port":"yes"},"to":{"node":"n6","port":"system"}},
-    {"id":"l10","from":{"node":"n5","port":"no"},"to":{"node":"n7","port":"system"}},
+    {"id":"l5","from":{"node":"n3","port":"text"},"to":{"node":"n10","port":"b"}},
+    {"id":"l7","from":{"node":"n3","port":"text"},"to":{"node":"n11","port":"b"}},
+    {"id":"l8","from":{"node":"n3","port":"text"},"to":{"node":"n12","port":"b"}},
+    {"id":"l9","from":{"node":"n5","port":"yes"},"to":{"node":"n11","port":"a"}},
+    {"id":"l10","from":{"node":"n5","port":"no"},"to":{"node":"n12","port":"a"}},
     {"id":"l11","from":{"node":"n6","port":"text"},"to":{"node":"n8","port":"a"}},
     {"id":"l12","from":{"node":"n7","port":"text"},"to":{"node":"n8","port":"b"}},
     {"id":"l13","from":{"node":"n4","port":"text"},"to":{"node":"n9","port":"a"}},
-    {"id":"l14","from":{"node":"n8","port":"text"},"to":{"node":"n9","port":"b"}}
+    {"id":"l14","from":{"node":"n8","port":"text"},"to":{"node":"n9","port":"b"}},
+    {"id":"l15","from":{"node":"n10","port":"text"},"to":{"node":"n4","port":"prompt"}},
+    {"id":"l16","from":{"node":"n11","port":"text"},"to":{"node":"n6","port":"prompt"}},
+    {"id":"l17","from":{"node":"n12","port":"text"},"to":{"node":"n7","port":"prompt"}}
   ],
   "legacy": {
     "v": 1,
@@ -39,9 +46,9 @@
     ]
   },
   "cases": [
-    {"name":"yes","answers":[0.5],"calls":["n2","n3","n4"],"skipped":["n5","n6","n7","n8"],"output":"n4"},
-    {"name":"no then yes","answers":[0,1],"calls":["n2","n3","n5","n6"],"skipped":["n4","n7"],"output":"n6"},
-    {"name":"no then no","answers":[0,0],"calls":["n2","n3","n5","n7"],"skipped":["n4","n6"],"output":"n7"},
+    {"name":"yes","answers":[0.5],"calls":["n2","n3","n4"],"skipped":["n5","n6","n7","n8","n11","n12"],"output":"n4"},
+    {"name":"no then yes","answers":[0,1],"calls":["n2","n3","n5","n6"],"skipped":["n4","n7","n10","n12"],"output":"n6"},
+    {"name":"no then no","answers":[0,0],"calls":["n2","n3","n5","n7"],"skipped":["n4","n6","n10","n11"],"output":"n7"},
     {"name":"missing decision","answers":[null],"calls":["n2","n3"],"error":true},
     {"name":"invalid inner decision","answers":[0,"NaN"],"calls":["n2","n3","n5"],"error":true}
   ]

@@ -44,7 +44,7 @@
     <h1>The <span class="grad">noodle-graph.json</span> format</h1>
     <p class="lede">A workflow file lists the steps, the wires that join them and their positions on the canvas.</p>
     <section>
-      <h2>Read a three-step workflow</h2>
+      <h2 id="greeting">Read a three-step workflow</h2>
       <p><a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">Open the greeting in the editor</a> or
       download <a href="/guide/greeting.json" download>greeting.json</a> and use
       <strong>Load</strong> in the <a href="/">editor</a>. Load replaces the graph in the current
@@ -52,8 +52,9 @@
       workspace. Use <strong>Save</strong> to keep your own JSON file.</p>
       <p>The first two nodes supply <code>Hello</code> and <code>world!</code>. The links send those
       values to inputs <code>a</code> and <code>b</code> of the Join step. Its separator is a comma
-      and a space. Run it locally for <samp>Hello, world!</samp>, then change the second text and
-      try it again. <a href="/guide/run-headless">Use this same file from a script</a>.</p>
+      and a space. Choose <strong>Run</strong> for <samp>Hello, world!</samp>. Choose
+      <strong>Second word</strong> in the walkthrough, replace <code>world!</code>
+      with <code>reader!</code> and run again. Look for <samp>Hello, reader!</samp>. <a href="/guide/run-headless">Use this same file from a script</a>.</p>
       <p>Try replacing the comma and space with a line break. In the editor, clear the
       <strong>separator</strong> field and press Enter once. In JSON, write <code>"sep": "\n"</code>.
       The two words now appear on separate lines. An empty separator (<code>"sep": ""</code>)
@@ -163,6 +164,23 @@
         <tr><td><code>endpoint</code></td><td>Custom endpoint</td><td>your URL</td><td>text, image, audio, video; field ports <code>url</code>, <code>mode</code>, <code>prompt</code>, <code>system</code></td><td>follows <code>mode</code></td><td><code>url</code>, <code>mode</code>, <code>prompt</code>, <code>auth</code>, <code>model</code></td></tr>
         <tr><td><code>comment</code></td><td>Comment</td><td>local (never runs)</td><td>—</td><td>—</td><td><code>text</code>, <code>color</code></td></tr>
       </table></div>
+      <h2 id="choose-a-writer">Send a request to one of three writers</h2>
+      <p><a href="https://nanoodle.com/#g=H4sIAAAAAAACA62W3Y7bNhCFX2XAa1u78v_qJgiaIAWatkGyRVF0c0FLY4sxxWFJ2rK6MJAHaV8uT1JQkmPJK9nJoleGZOmbOTNnOHpkOxaFA6YoQcuiPx-ZSFjEVMgGzBUaWcQc7h0bMMUzf_Ue_9qi9Tf2LJrcDljBonB6O2ArgTKxLHqsXojYj5RDQmiBg05JIWwU5ZCnIk4h5wUIC1v9gh0Og2PQ0SlogrFIcLg0XMXpKfo9xqkSMZfgSIv4RZ1GWOUxb6WRUYKSRUyj0RL3whU3Wsv9sEKb4S4MfMBSjiDFIvbKZ-tSYcFUKoHbDaSUA4cEdyLGAWhDa8MzIAPuazLaUIzWQk5mY1uSxidJUmYnIR9SbjCBmFRd3j2L5ou6nGf1PAr5e8jFzVpmw2kwHq4kt74wtrAOs7IxPAGX4il3lYCPVt709dcklAMOa6IEuLI5GrApbaXPY4cmgN8sAgcr1Fqi_8s4sKgcqhgDeIt8V8Hqdx2VV7kRDk3QVD3pUX1qX4WodIeTxaX-rYnWEm_WmAklhuNg8VT7672WXKiyVcJVbQChoLoruVpv-RoDeCN2VSliUrFBh4B7nmmJAfyEqJvitipBA4tbD0tsS930qk1_MMidj9V06Xw-LVXOwun_YlPfae6TzHnZVuvIFAPg8Ik26P3Jvf5itfXDorBly1lPg97VL3S2Zzbp7A9pVN6Y2g2nQ9-jZmd-9-ZoZNK2DhmxForLo2ePDtyJnUggQceFLH288d0R7lJX5j2SXgmDsetWFI7Ca5ImQfhE1MtaRIcCSMpwsgjgg-PGQS5cWj6ZkXWwteirUCmrTXdZ1uIk6xMJddL1BhWa80lazCphi9YoNXB3fbiXDcxodFthJqMeTHjbxzmN-NIIXNV5heOuCbeoWcQe1IN6Vx5NjqqD6EE1KxCGfbGObu2KdGbWbww16gtVu6gr0rmJvjFUYzPElGWoGku2sk6KBlt7dup_cxaN2ydITJIMi1iBUlLusdUCfk9bVx13x8PD5-KvqyPbp1hujXqnD7xPFazIY-APv7lVAr8QrAxlcL564TWPUzBlDD-etnsePIInSfWv9etIt6oS-CzuTQFfPv9zj1ICBydUUZ1mwJe09Web9MOTCedQBV8-_wtviTawomoG22dLAL8qWTRkHnec2aoAfvYTDjGX0kLMFViNKoEll9zvOHY4fBwwKdSm8S0kvf98CXyt_XfS8ftIk3HH76PDgDlqPjA6f-Br6-XoObzx6QFtKNMt4riD2EigQPsUWI5w_QBvwiaXYYqesqb9YqcdtPE1sc3clk3a_Fm0sIe2eBZt1EO766BNrzUh7GlCWYELtK4uNDNrw7ocPLsmdNFH6_Lv_DtoraqFXd6dXKPd9eXWZd7Fd9DauXWZt-nNbtzk0qiGsy7m1fGfXWR2jUU4usacdzA_Hv4DR5TfsBIOAAA">Open the three-writer example</a> or
+      <a href="/examples/conditional-execution/noodle-graph.json" download>download the workflow file</a>.
+      You can trace the routes for free. Running the workflow uses NanoGPT balance.
+      The estimate covers all branches, even though only one writer runs.</p>
+      <p>Start at <strong>Request</strong>. The first decision asks whether the topic is
+      technical. A No sends the request to a second decision about creative writing.
+      Change the request to try a different route. Model answers can vary.</p>
+      <ul>
+        <li>“How does a phone know which way is up?” A Yes goes straight to <strong>Technical answer</strong>.</li>
+        <li>“Tell a tiny story about a lost mitten.” No then Yes picks <strong>Playful answer</strong>.</li>
+        <li>“Make a grocery list for a picnic.” Two No answers pick <strong>Direct answer</strong>.</li>
+      </ul>
+      <p><strong>Shared context</strong> suggests one point to cover. The selected brief
+      joins the original request and that point. The writer keeps its own style instructions.
+      Look for its reply in <strong>Answer</strong>. An invalid decision stops the route before
+      a writer runs.</p>
       <p>For a Yes/No decision with branching enabled, the editor saves Decide as
       <code>decide-branch</code>. Wire the <code>yes</code> and <code>no</code> outputs to
       different steps. The selected output passes on the input text or, if there is none,

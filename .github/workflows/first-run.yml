@@ -126,6 +126,11 @@ jobs:
           if [ "$NANOODLE_TEST_BROWSER" != chromium ]; then
             NANOODLE_TEST_GROUP=media node scripts/smoke-examples.mjs
           fi
+      - name: Check the three writers in the editor, preview and exported app
+        if: matrix.journey == 'first-run'
+        env:
+          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
+        run: node scripts/smoke-decider-branches.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

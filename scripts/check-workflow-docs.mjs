@@ -5,10 +5,23 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
-import { snippets, greetingTutorial, foxTutorial } from './lib/workflow-tutorial.mjs';
+import { snippets, greetingTutorial, foxTutorial, writerTutorial } from './lib/workflow-tutorial.mjs';
 
 const { cli } = greetingTutorial();
 foxTutorial();
+writerTutorial();
+const home = read('../guide/index.html');
+const format = read('../guide/graph-format.html');
+for (const section of ['greeting', 'choose-a-writer']) {
+  const path = '/guide/graph-format#' + section;
+  assert(format.includes('<h2 id="' + section + '">'), path);
+  assert(home.includes('href="' + path + '"'), 'Guide link to ' + section);
+  for (const file of ['README.md', 'llms.txt']) {
+    assert(read('../' + file).includes('https://nanoodle.com' + path + ')'), file + ' link to ' + section);
+  }
+}
+assert(home.includes('href="/guide/run-headless#render-3d"'));
+assert(format.includes('<samp>Hello, reader!</samp>'));
 // The article's original six-second run stays separate from the smaller
 // workflow whose eight frames are shown in the guide, including the rear.
 const kettle = json('field-notes/seed3d-kettle.json').nodes.find(n => n.type === 'render3d');
@@ -87,4 +100,4 @@ for (const [exe, args] of [
     await done;
   }
 }
-console.log('Greeting, fox, editor links, CLI downloads and JavaScript and Python echo servers checked.');
+console.log('Greeting, fox, three writers, editor links, CLI downloads and JavaScript and Python echo servers checked.');

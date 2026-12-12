@@ -6,6 +6,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { otherWorkflows } from './lib/workflow-catalog.mjs';
+import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const ENDPOINTS = {
@@ -55,7 +56,8 @@ export function pinnedModels(examples, kinds) {
     if (!Array.isArray(example.graph?.nodes)) throw new Error(`${example.slug}: missing graph nodes`);
     const nodeIds = new Set(example.graph.nodes.map(node => String(node.id)));
     return example.graph.nodes.flatMap(node => {
-      const spec = kinds[node.type];
+      // The editor stores a Yes/No route as decide-branch but uses the same catalog.
+      const spec = kinds[node.type === 'decide-branch' ? 'decide' : node.type];
       if (!spec) throw new Error(`${example.slug}: unknown node type ${node.type}`);
       if (!spec.kind) return [];
       // An LLM's media requirements come from incoming wires, not its type. A
@@ -298,7 +300,8 @@ export async function main() {
   if (!galleryPins.length) throw new Error('Parsed 0 gallery model nodes; refusing to report success');
   const starterPins = starterModels(JSON.parse(readFileSync(join(ROOT, 'noodle-graph.json'), 'utf8')), kinds);
   if (!starterPins.length) throw new Error('Homepage starter has no model pins; refusing to report success');
-  const pins = [...starterPins, ...galleryPins, ...pinnedModels(otherWorkflows, kinds)];
+  const more = [...otherWorkflows, ...tutorialWorkflows()];
+  const pins = [...starterPins, ...galleryPins, ...pinnedModels(more, kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {
     try {
@@ -310,7 +313,7 @@ export async function main() {
   }
   const issues = [...galleryRegressions(galleryPins), ...auditPins(pins, catalogs, appRules(src))];
   for (const p of issues) console.error(`✗ ${p.slug}: ${p.type} node ${p.node} (${p.id || 'no model'}) — ${p.reason}`);
-  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${otherWorkflows.length} other workflows)`);
+  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${more.length} other workflows)`);
   return issues.length ? 1 : 0;
 }
 
