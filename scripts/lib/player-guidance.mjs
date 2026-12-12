@@ -257,6 +257,19 @@ async function checkLocal(app, slug, graph, inputs) {
     // Record step changes as they happen. If WebKit stops responding,
     // a later poll or screenshot may never see the last active step.
     await app.locator('#app-status').evaluate(box => {
+      const runners = window.NanoodleEngine.RUNNERS;
+      const render = runners['sprite-stack-render'];
+      runners['sprite-stack-render'] = async (...args) => {
+        const result = await render(...args);
+        console.log('[fox] Movie encoded');
+        return result;
+      };
+      const results = document.getElementById('app-output');
+      for (const type of ['loadeddata', 'ended', 'error']) {
+        results.addEventListener(type, event => {
+          if (event.target.tagName === 'VIDEO') console.log('[fox] Video ' + type);
+        }, true);
+      }
       let last;
       new MutationObserver(() => {
         const step = box.querySelector('.prog-node')?.textContent;
@@ -456,11 +469,23 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
       await page.goto(appLink, { waitUntil: 'domcontentloaded' });
       await page.locator('#linkerr').waitFor();
       assert.equal(await app.locator('#app-title').innerText(), name);
+      assert.equal(new URL(page.url()).hash, '', 'a blocked link became the active address');
+      const action = page.getByRole('link', { name: 'Open the new link in another tab' });
+      assert.equal(await action.getAttribute('href'), appLink);
       if (graph === empty) {
         assert.equal(await word.inputValue(), 'reader');
+        await page.locator('#linkerr-x').click();
         await word.fill('');
         await page.waitForFunction(() => window.inputFlags?.usage === false);
+        // Following precisely the same URL again must still trigger navigation.
+        await page.goto(appLink, { waitUntil: 'domcontentloaded' });
+        await app.locator('#app-title').filter({ hasText: 'Greeting' }).waitFor();
+        assert.equal(await word.inputValue(), 'world!');
       } else {
+        const [other] = await Promise.all([page.context().waitForEvent('page'), action.click()]);
+        await frame(other).locator('#app-title').filter({ hasText: 'Greeting' }).waitFor();
+        assert.ok(await other.evaluate(() => window.opener === null));
+        await other.close();
         assert.equal(await photo.evaluate(el => el.files[0]?.name), '01-frame.png');
       }
     }
