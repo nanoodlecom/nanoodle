@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
+import { checkFramePixels, fastFields, fastIndices } from "./lib/frame-check.mjs";
+
 const fixtures = [
   { file:"cfr", title:"CFR stride", indices:[3,5,7],
     fields:{ frames:5, dir:"start", gap:1.2, stride:2, startSec:0.125, endSec:0.292 } },
@@ -16,6 +18,7 @@ const fixtures = [
     fields:{ frames:5, dir:"start", gap:1 } },
   { id:"back", file:"cfr", title:"From the end", indices:[59,35,11,0,0,0],
     fields:{ frames:6, dir:"end", gap:1 } },
+  { id:"fast", file:"fast", title:"Last picture at 60 fps", indices:fastIndices, fields:fastFields },
   { id:"still", file:"cfr", title:"Same moment", indices:[0,0,0,0],
     fields:{ frames:4, dir:"start", gap:0 } },
 ];
@@ -59,19 +62,19 @@ async function replay(app, root) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext("2d");
-    return Promise.all(cards.map(card=>Promise.all(Array.from(card.querySelectorAll(".frames img"),async image=>{
-      await image.decode();
-      ctx.drawImage(image,0,0,1,1);
-      return ctx.getImageData(0,0,1,1).data[0];
-    }))));
+    return Promise.all(cards.map(async card=>({
+      heading: card.querySelector(".rhead").textContent,
+      values: await Promise.all(Array.from(card.querySelectorAll(".frames img"),async image=>{
+        await image.decode();
+        ctx.drawImage(image,0,0,1,1);
+        return ctx.getImageData(0,0,1,1).data[0];
+      })),
+    })));
   });
   assert.equal(rendered.length,fixtures.length);
-  for (const { title, indices } of fixtures) {
-    const values = rendered.find(values=>values.length===indices.length);
-    assert.ok(values,title+" frame count "+indices.length);
-    for (const [i, index] of indices.entries()) {
-      assert.ok(Math.abs(values[i]-(20+3*index))<=2,`${title} frame ${i+1} comes from source index ${index} (red channel ${values[i]})`);
-    }
+  for (const { title, file, indices } of fixtures) {
+    const values = rendered.find(card=>card.heading.includes(title))?.values;
+    checkFramePixels(title, file, values, indices);
   }
 }
 
@@ -118,7 +121,7 @@ export async function verifyPlayerVframes(browser, { origin, root }) {
     await replay(exportedPage,root);
     assert.deepEqual(requestedPosts,[]);
     assert.deepEqual(errors,[]);
-    console.log("✓ player and offline export replay frame gaps, boundary repeats, CFR stride and VFR reverse ranges");
+    console.log("✓ player and offline export replay 60 fps endings, boundary repeats, CFR stride and VFR reverse ranges");
   } finally {
     release();
     await Promise.all([player.close(),standalone.close()]);

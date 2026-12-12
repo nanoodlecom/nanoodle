@@ -9,7 +9,7 @@ import { edits } from './lib/practice.mjs';
 import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, read, json } from './lib/workflow-catalog.mjs';
+import { root, read, json, samples } from './lib/workflow-catalog.mjs';
 
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
@@ -24,7 +24,20 @@ assert(existsSync(resolve(py, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to 
 const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 
 const { greeting, link, cli } = greetingTutorial();
-const fixtures = workflowFixtures(greeting);
+// The download beside a recording can describe an earlier run. Check that
+// people can still open it without treating its model choices as current.
+const archived = [
+  ...samples.flatMap(s => [
+    'gallery/' + s.slug + '/graph.json',
+    ...(s.alternates || []).flatMap(a => ['gallery/' + a.graph, 'gallery/' + a.sourceGraph]),
+  ]),
+  ...readdirSync(resolve(site, 'proof/graphs')).filter(f => f.endsWith('.json')).map(f => '../proof/graphs/' + f),
+];
+const fixtures = [
+  ...workflowFixtures(greeting),
+  ...archived.map(file => ({ slug: 'original/' + file, graph: json(file) })),
+  { slug: 'conditional-execution', graph: json('conditional-execution/noodle-graph.json') },
+];
 const interfaces = {};
 for (const { slug, graph } of fixtures) {
   const wf = Workflow.fromJSON(graph, { apiKey: '', quiet: true });
@@ -79,7 +92,8 @@ try {
       writeFileSync(file, JSON.stringify(graph));
       const { loadOnly, loadWarnings } = invoke('load');
       assert.deepEqual(loadWarnings, [], slug);
-      assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type).sort(), slug);
+      // A saved decide-branch loads as a Decide with its branch option on.
+      assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type === 'decide-branch' ? 'decide' : n.type).sort(), slug);
     }
     for (const word of ['world!', 'reader!']) {
       const graph = structuredClone(greeting);
@@ -90,7 +104,7 @@ try {
       assert.deepEqual(result.errors, []);
       assert.equal(result.cost, 0);
     }
-    console.log(`Rust loaded ${fixtures.length} workflows and ran both greetings at zero model cost.`);
+    console.log(`Rust loaded ${fixtures.length} cases, including ${archived.length} original files, and ran both greetings at zero model cost.`);
   }
   const [node, python] = snippets(cli);
   mkdirSync(resolve(project, 'node_modules'));
@@ -130,7 +144,7 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
     }
   }
 }
-console.log(`${fixtures.length} workflow interfaces match. JavaScript and Python ran the greeting file and share link with and without an override.`);
+console.log(`${fixtures.length} workflow interfaces match, including ${archived.length} original files. JavaScript and Python ran the greeting file and share link with and without an override.`);
 
 
 // Replay the public edits against the same local video and sound files as

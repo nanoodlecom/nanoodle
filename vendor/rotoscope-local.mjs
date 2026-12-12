@@ -206,7 +206,9 @@ function framesByTime(visible, track, count, gap, fromEnd) {
   const duration = (end - first) / track.timescale;
   // Leave long or rotated files on the browser's native seek path.
   if (track.transformed || duration > 60) return null;
-  const stop = Math.max(0, duration - 0.04);
+  // Anchor reverse gaps to the last visible presentation timestamp.
+  // A fixed offset can skip multiple pictures on a high frame rate clip.
+  const stop = (last.pts - first) / track.timescale;
   return Array.from({length:count}, (_, i) => {
     const t = fromEnd ? Math.max(0, stop - i * gap) : Math.min(stop, i * gap);
     return visible.findLast(sample => sample.pts <= first + t * track.timescale + 1e-6);

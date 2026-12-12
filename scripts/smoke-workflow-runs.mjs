@@ -8,6 +8,10 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, json } from './lib/workflow-catalog.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
+import { replayRunners } from './lib/replay-runners.mjs';
+
+const compare = process.argv.includes('--all-runners');
+assert.deepEqual(process.argv.slice(2), compare ? ['--all-runners'] : [], 'usage: smoke-workflow-runs.mjs [--all-runners]');
 
 const unexpected = [];
 globalThis.fetch = async () => {
@@ -60,7 +64,7 @@ function decide(question) {
   return { type, noul: 1, confidence: 1 };
 }
 
-function provider(slug, models, checkBrief) {
+function provider(slug, { models, heard }, checkBrief, files = media) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -86,8 +90,8 @@ function provider(slug, models, checkBrief) {
       assert(model, 'unknown job');
       const mesh = catalog.model3d.some(m => m.id === model);
       const output = mesh
-        ? { kind: '3d', model_url: media + '/model3d', model_mesh: { url: media + '/model3d' } }
-        : { video: { url: media + '/video' } };
+        ? { kind: '3d', model_url: files + '/model3d', model_mesh: { url: files + '/model3d' } }
+        : { video: { url: files + '/video' } };
       return ok({ status: 'COMPLETED', output });
     }
     assert.equal(method, 'POST');
@@ -98,6 +102,14 @@ function provider(slug, models, checkBrief) {
       case '/api/v1/chat/completions':
         assert(body.messages?.length);
         if (checkBrief) checkBrief(body.messages);
+        for (const { content } of body.messages) {
+          if (!Array.isArray(content)) continue;
+          for (const part of content.filter(p => p.type === 'input_audio')) {
+            assert.equal(part.input_audio.format, 'mp3');
+            assert(part.input_audio.data === inline.audio.split(',')[1], 'model received a different recording');
+            heard.push(body.model);
+          }
+        }
         return ok({ choices: [{ message: { content: 'Sample reply ' + models.length } }] });
       case '/api/v1/decisions':
         return ok({ answers: { answer: decide(body.questions.answer) } });
@@ -113,7 +125,7 @@ function provider(slug, models, checkBrief) {
         return ok({ runId });
       }
       case '/api/v1/audio/speech':
-        return ok({ url: media + '/audio' });
+        return ok({ url: files + '/audio' });
       case '/api/v1/audio/transcriptions':
         assert(body.file?.size > 0);
         return ok({ transcription: 'A voice in the room.' });
@@ -179,10 +191,10 @@ function oneSentence(graph) {
 }
 
 async function replay({ slug, graph }) {
-  const models = [];
+  const calls = { models: [], heard: [] };
   const edit = slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
   const workflow = Workflow.fromJSON(graph, {
-    apiKey: 'test-only', baseUrl: api, fetch: provider(slug, models, edit.checkBrief), catalog, quiet: true,
+    apiKey: 'test-only', baseUrl: api, fetch: provider(slug, calls, edit.checkBrief), catalog, quiet: true,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
@@ -190,7 +202,14 @@ async function replay({ slug, graph }) {
   const result = await workflow.run(inputs, { timeoutMs: 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
-  assert.deepEqual(models.sort(), expectedModels(graph, result).sort(), 'model requests or branch changed');
+  const listeners = graph.links.filter(l => l.to.port === 'audio').map(l =>
+    graph.nodes.find(n => n.id === l.to.node)).filter(n => n.type === 'llm');
+  const expected = {
+    models: expectedModels(graph, result).sort(),
+    heard: listeners.map(n => n.fields.model).sort(),
+  };
+  assert.deepEqual(calls.models.sort(), expected.models, 'model requests or branch changed');
+  assert.deepEqual(calls.heard.sort(), expected.heard, 'a chat step lost its audio input');
   const steps = graph.nodes.filter(n => n.type !== 'comment');
   for (const n of steps) {
     const step = result.nodes[n.id];
@@ -200,7 +219,10 @@ async function replay({ slug, graph }) {
   }
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
-  return { steps: steps.length, requests: models.length };
+  if (compare) {
+    await replayRunners(graph, inline, expected, (record, files) => provider(slug, record, null, files));
+  }
+  return { steps: steps.length, requests: calls.models.length };
 }
 
 const fixtures = workflowFixtures();
@@ -220,3 +242,4 @@ for (const [i, example] of fixtures.entries()) {
 }
 assert.deepEqual(unexpected, []);
 console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
+if (compare) console.log('Python and Rust matched every model selection and audio connection.');

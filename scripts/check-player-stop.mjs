@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Drive the real player runtime with controlled browser and provider completions.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInContext } from "node:vm";
 import { setImmediate } from "node:timers/promises";
 import { test } from "node:test";
 import { loadEngine, recordingFetch } from "./play-engine.mjs";
@@ -18,7 +20,7 @@ function player(extend) {
       return source.replace(anchor, anchor + " window.__testSetController = controller => { ABORT = controller; };");
     },
   });
-  return { app, setController: ctx.__testSetController };
+  return { app, ctx, setController: ctx.__testSetController };
 }
 
 function run(app, graph, options) {
@@ -42,26 +44,26 @@ function assertUnpublished(graph, id, result) {
 test("Stop drains an independent sibling and discards a late browser frame", { timeout: 3000 }, async () => {
   const metadata = Promise.withResolvers();
   const siblingStarted = Promise.withResolvers();
+  const sibling = Promise.withResolvers();
   const controller = new AbortController();
-  const { app, setController } = player(ctx => {
+  let released = false;
+  const { app, ctx, setController } = player(ctx => {
     Object.assign(ctx, { setTimeout, clearTimeout });
     ctx.__createElement = tag => {
-      if (tag === "canvas") return { getContext: () => ({ drawImage() {} }), toDataURL: () => "data:image/jpeg;base64,AAAA" };
       if (tag === "video") return {
-        duration: 2, videoWidth: 16, videoHeight: 16, readyState: 1,
-        removeAttribute() {}, load() {},
+        removeAttribute(key) { assert.equal(key, "src"); this.src = ""; },
+        load() { if (!this.src) released = true; },
         set onloadedmetadata(fn) { metadata.resolve(fn); },
-        set currentTime(time) { this.time = time; queueMicrotask(() => this.seeked?.()); },
-        get currentTime() { return this.time ?? 0; },
-        addEventListener(type, fn) { if (type === "seeked") this.seeked = fn; },
-        removeEventListener() { this.seeked = null; },
       };
     };
   });
-  app.NODE_TYPES.text.run = () => new Promise((_, reject) => {
-    controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+  // The player uses the same bundled video reader as the editor. Let
+  // it honor Stop while an independent step that cannot abort drains.
+  runInContext(readFileSync(new URL("../vendor/njs-engine.js", import.meta.url), "utf8"), ctx);
+  app.NODE_TYPES.text.run = () => {
     siblingStarted.resolve();
-  });
+    return sibling.promise;
+  };
   setController(controller);
   const graph = app.materialize({
     nodes: [
@@ -78,12 +80,14 @@ test("Stop drains an independent sibling and discards a late browser frame", { t
   const stopped = assert.rejects(result.settled, { name: "AbortError" }).finally(() => { didSettle = true; });
   controller.abort();
   await setImmediate();
-  const settledBeforeDecoder = didSettle;
+  assert.equal(released, true, "Stop releases a video even before metadata arrives");
+  assert.equal(didSettle, false, "the controller stays owned until the independent step drains");
   finishMetadata();
+  sibling.resolve({ text:"late" });
   await stopped;
-  assert.equal(settledBeforeDecoder, false, "the controller stays owned until its decoder drains");
-  assert.deepEqual(result.states, beforeStop, "late decoder progress remains hidden");
+  assert.deepEqual(result.states, beforeStop, "late progress remains hidden");
   assertUnpublished(graph, "frame", result);
+  assertUnpublished(graph, "sibling", result);
 });
 
 for (const reuse of ["shared work", "fixed-seed cache"]) {

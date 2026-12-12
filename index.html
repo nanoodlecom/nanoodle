@@ -11733,45 +11733,16 @@ const NODE_TYPES = {
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const count = Math.max(1, Math.min(MAX_FRAMES, parseInt(n.fields.frames,10)||1));
       const exact = hasFrameRange(n.fields);
-      if(exact || globalThis.VideoDecoder){
-        const signal = runSignal(n.id);
-        const [local, engine] = await Promise.all([import("./vendor/rotoscope-local.mjs").catch(()=>null), loadNjsEngine()]);
-        signal?.throwIfAborted();
-        if(local && engine?.MP4CAT){
-          const frames = await local.indexedFrames(inp.video, n.fields, { parseMp4:engine.MP4CAT.parseMp4, decodeData:engine.dataUrlBytes,
-            count, signal, progress:message=>setNodeProgress(n,message) });
-          if(frames) return frames;
-        }else if(exact) throw new Error("The video reader could not load. Refresh Nanoodle and try again.");
-      }
-      const gapRaw = parseFloat(n.fields.gap);
-      const stepSec = Number.isFinite(gapRaw) ? Math.max(0, gapRaw) : 0.5;   // seconds between captured frames
-      const fromEnd = (n.fields.dir||"end")==="end";
-      const EPS = 0.04;   // back off from the exact end — seeking to =duration often yields no frame
-      const { src, revoke } = await toLocalMediaUrl(inp.video);
-      const vid = document.createElement("video");
-      vid.muted = true; vid.playsInline = true; vid.preload = "auto"; vid.crossOrigin = "anonymous";
-      try{
-        vid.src = src;
-        await new Promise((res, rej)=>{
-          vid.onloadedmetadata = ()=> res();
-          vid.onerror = ()=> rej(new Error("could not load that video"));
-        });
-        const dur = vid.duration;
-        if(!isFinite(dur) || dur<=0) throw new Error("video has no readable duration");
-        const canvas = document.createElement("canvas");
-        canvas.width = vid.videoWidth || 1280; canvas.height = vid.videoHeight || 720;
-        const c2d = canvas.getContext("2d");
-        const out = {};
-        for(let i=0;i<count;i++){
-          setNodeProgress(n, `extracting frame ${i+1}/${count}…`);
-          let t = fromEnd ? (dur - EPS - i*stepSec) : (i*stepSec);
-          t = Math.max(0, Math.min(Math.max(0, dur - EPS), t));
-          await seekVideo(vid, t);
-          c2d.drawImage(vid, 0, 0, canvas.width, canvas.height);
-          out["frame"+(i+1)] = canvas.toDataURL("image/jpeg", 0.9);
-        }
-        return out;
-      } finally { if(revoke) revoke(); vid.removeAttribute("src"); vid.load(); }
+      const fields = n.fields, signal = runSignal(n.id);
+      const onProgress = message=>setNodeProgress(n,message);
+      const [engine, local] = await Promise.all([
+        loadNjsEngine(),
+        exact || globalThis.VideoDecoder ? import("./vendor/rotoscope-local.mjs").catch(()=>null) : null,
+      ]);
+      if(!engine?.extractBrowserFrames) throw new Error("The video reader could not load. Refresh Nanoodle and try again.");
+      return engine.extractBrowserFrames(inp.video, fields, {
+        count, signal, exact, onProgress, localize:toLocalMediaUrl, indexedFrames:local?.indexedFrames
+      });
     }
   },
 
@@ -17335,18 +17306,6 @@ async function toLocalMediaUrl(url){
   const blob = await (await fetch(url, {signal:runSignal()})).blob();
   const o = URL.createObjectURL(blob);
   return { src:o, revoke:()=> URL.revokeObjectURL(o) };
-}
-// Seek a <video> to a time and resolve once that frame is decoded and drawable. Falls back
-// after a timeout so a stubborn clip can't hang the run (the frame may just be approximate).
-function seekVideo(vid, t){
-  return new Promise((res)=>{
-    let settled = false;
-    const done = ()=>{ if(settled) return; settled = true; clearTimeout(to); vid.removeEventListener("seeked", done); res(); };
-    const to = setTimeout(done, 5000);
-    vid.addEventListener("seeked", done);
-    if(Math.abs(vid.currentTime - t) < 1e-3 && vid.readyState >= 2) requestAnimationFrame(done);
-    else vid.currentTime = t;
-  });
 }
 // Generated music/video come back as URLs on the provider's media CDN, which serves them for
 // playback (<audio>/<video>) but sends no CORS headers — so the browser can PLAY them yet can't

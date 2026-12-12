@@ -12,7 +12,7 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -54,14 +54,24 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
-      - name: Compare published workflows and replay the tutorial and video edits
+      - name: Set up the Python renderer and local Chromium
+        run: |
+          python3 -m pip install 'Pillow>=11.3.0' 'playwright>=1.56'
+          if ! chrome=$(command -v google-chrome || command -v chromium); then
+            python3 -m playwright install --with-deps chromium
+            chrome=$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')
+          fi
+          "$chrome" --version
+          echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
+
+      - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
           NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
           NANOODLE_RS: ${{ github.workspace }}/nanoodle-rs-sibling/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
-          node scripts/smoke-workflow-runs.mjs
+          node scripts/smoke-workflow-runs.mjs --all-runners
           python3 scripts/smoke-workflow-requests.py
 
       - name: Run check suite

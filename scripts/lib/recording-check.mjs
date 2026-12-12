@@ -19,9 +19,18 @@ export async function checkPlayback(el, file) {
   const start = el.seekable.length ? el.seekable.start(0) : 0;
   await wait(() => !el.paused && el.currentTime > start + 0.04, 'first play');
   const target = el.duration * 0.7;
+  let sought = false;
+  el.addEventListener('seeked', () => { sought = true; }, { once: true });
   el.currentTime = target;
-  await wait(() => !el.seeking && el.currentTime > target + 0.03, 'seek');
-  el.pause();
+  await wait(() => sought && !el.seeking && el.currentTime > target + 0.03, 'seek');
+  // Issuing a backwards seek in the same turn as pause can leave
+  // WebKit at the previous playback position. Wait for its pause event.
+  if (!el.paused) {
+    let paused = false;
+    el.addEventListener('pause', () => { paused = true; }, { once: true });
+    el.pause();
+    await wait(() => paused && el.paused, 'pause before rewind');
+  }
   // The second video contender has two frames of audio lead-in. Firefox
   // can land on the first picture at 0.083 s instead of the audio at zero.
   el.currentTime = start;
@@ -42,11 +51,19 @@ export async function durationOf(media, cycles = 0) {
     const until = async (test, message) => {
       const deadline = performance.now() + 15000;
       while (!test()) {
-        if (performance.now() > deadline) throw new Error(message + (el.error ? ' (media error ' + el.error.code + ')' : ''));
+        if (performance.now() > deadline) {
+          const info = { state: el.readyState, time: el.currentTime, error: el.error?.code, paused: el.paused,
+            ended: el.ended, blob: el.src.startsWith('blob:'), width: el.videoWidth, height: el.videoHeight };
+          throw new Error(message + ' ' + JSON.stringify(info));
+        }
         await new Promise(resolve => setTimeout(resolve, 50));
       }
     };
     await until(() => el.readyState >= 1, 'No media metadata');
+    if (el.tagName === 'VIDEO') {
+      await until(() => !el.src.startsWith('blob:') || (el.videoWidth > 0 && el.videoHeight > 0),
+        'No picture or inline fallback for the local preview');
+    }
     let ended = 0, failure;
     const end = () => ended++;
     el.addEventListener('ended', end);
