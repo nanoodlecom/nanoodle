@@ -115,7 +115,7 @@ async function verifyStarterFraming(page) {
     },kind);
     await page.waitForFunction(()=>{
       const ed=editor.getBoundingClientRect();
-      const controls=["describebar","cornerpills","controlbar","delnode","canvashint","connecthint","demopop","wscloseundo"]
+      const controls=["describebar","cornerpills","sitelinks","controlbar","delnode","canvashint","connecthint","demopop","wscloseundo"]
         .map(id=>document.getElementById(id).getBoundingClientRect()).filter(r=>r.width && r.height);
       return graph.nodes.length>0 && graph.nodes.every(n=>{
         const r=n.el.getBoundingClientRect();
@@ -459,6 +459,7 @@ try {
   await checkPlayerRender3d({ browser, origin, root });
   for (const mobile of [false, true]) {
     const label = mobile ? "mobile-retired-model" : "desktop";
+    let missingMedia = mobile;
     const contexts = [];
     const forbidden = [];
     const errors = [];
@@ -480,6 +481,10 @@ try {
           // Keep requests visible to the fixture router. Playwright's serviceWorkers:block
           // shim itself throws inside the app's deliberately opaque sandboxed iframe.
           if (url.pathname === "/sw.js") return route.fulfill({ contentType:"text/javascript", body:"// No caching in the browser smoke test.\n" });
+          // Some static hosts return the app shell for a missing asset.
+          if (missingMedia && ["/demo-sample.jpg", "/demo-sample.mp4", "/demo-narration.mp3"].includes(url.pathname)) {
+            return route.fulfill({ contentType:"text/html", body:"<title>Missing sample</title>" });
+          }
           if (mobile && url.pathname === "/noodle-graph.json") {
             // A provider retirement must not take the prerecorded demo down.
             const retired = structuredClone(starter);
@@ -522,7 +527,11 @@ try {
     page.setDefaultTimeout(15000);
     try {
       await page.goto(origin, {waitUntil:"networkidle"});
-      assert.match(await page.locator("#canvashint").innerText(), /NanoGPT.*MCP/);
+      // The orientation banner can paint while workspace storage is still opening.
+      await page.waitForFunction(() => appWorkspaceReady && !wsRestorePending);
+      assert.equal(await page.locator("#hinttitle").innerText(), "A sketch becomes a story, a video and a voice track.");
+      assert.equal(await page.locator("#hintsample").innerText(), "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.");
+      assert.equal(await page.locator("#hintagents").innerText(), "Agents (MCP)");
       const llm = starter.nodes.find(node => node.type === "llm");
       const advancedSelector = `#world .node[data-id="${llm.id}"] .adv`;
       const advanced = page.locator(advancedSelector).first();
@@ -551,7 +560,35 @@ try {
       await hosted.press("Escape");
       await hosted.waitFor({state:"hidden"});
       assert.equal(await mcp.evaluate(el => el === document.activeElement), true);
-      await page.locator("#run").click();
+      const hintAgents = page.locator("#hintagents");
+      await hintAgents.press("Enter");
+      await hosted.waitFor();
+      await hosted.press("Escape");
+      assert.equal(await hintAgents.evaluate(el => el === document.activeElement), true);
+
+      const preview = page.getByRole("button", {name:/Play free sample/});
+      await preview.waitFor();
+      assert.match(await page.locator("#runest").innerText(), /with live models/);
+      if (mobile) {
+        assert.match(await preview.locator("img").getAttribute("src"), /^data:image\/svg/);
+        assert.deepEqual(await page.evaluate(() => Promise.all([demoClip(), demoNarration()])), [null, null]);
+        missingMedia = false;
+        await page.locator("#hintrun").click();
+      } else {
+        await page.locator("#hintsteps").click();
+        assert.equal(await page.locator("#egstep").evaluate(el => el === document.activeElement), true);
+        const tips = [];
+        for (const [i,type] of ["upload","vision","llm","image","ivideo","tts"].entries()) {
+          if (i) await page.locator("#egnext").click();
+          assert.equal(await page.evaluate(() => byId($("egstep").value).type), type);
+          tips.push(await page.locator("#egsummary").innerText());
+        }
+        assert.equal(new Set(tips).size, 6, "each starter step has its own explanation");
+        assert.equal(await page.locator(".demobadge").count(), 0, "reading the steps does not run the example");
+        await page.locator("#egfit").click();
+        await page.locator("#egclose").click();
+        await preview.press("Enter");
+      }
       await advanced.waitFor({state:"visible"});
       const imageNodeId = starter.nodes.find(n => n.type === "image").id;
       await page.locator(`.node[data-id="${imageNodeId}"][data-status="done"] .result img`).waitFor();
@@ -564,9 +601,28 @@ try {
       }
       assert.equal(await page.locator('.node[data-status="error"]').count(), 0, "sample has no failed nodes");
       assert.equal(await page.locator(".demobadge").count(), 5, "all five generated outputs are labeled as samples");
-      assert.ok(await page.locator(`.node[data-id="${imageNodeId}"] .result img`).evaluate(img => img.complete && img.naturalWidth > 0),
-        "sample image actually decodes");
-      await page.locator("#demox").click();
+      assert.ok(await page.locator(`.node[data-id="${imageNodeId}"] .result img`).evaluate(img => img.complete && img.naturalWidth > 0 && img.src.startsWith("data:image/jpeg")),
+        "recorded image decodes, including after an earlier failed preview");
+      assert.deepEqual(await page.locator(".demobadge").allTextContents(), Array(5).fill("✨ Recorded sample"));
+      assert.match(await page.locator("#demopop .dp-txt").innerText(), /free recording.*NanoGPT balance/);
+      if (mobile) {
+        await page.setViewportSize({width:320, height:670});
+        await page.locator("#demosteps").click();
+        for (const [i,media] of ["img","video","audio"].entries()) {
+          if (i) await page.locator("#egnext").click();
+          const visible = await page.locator(".eg-current .result.show " + media).first().evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return r.width >= 150 && r.left >= 0 && r.right <= innerWidth &&
+              r.top >= $("exampleguide").getBoundingClientRect().bottom &&
+              r.bottom <= $("controlbar").getBoundingClientRect().top;
+          });
+          assert.ok(visible, "starter guide leaves room for " + media);
+        }
+        await page.locator("#egfit").click();
+        assert.ok(await page.locator("#examples").isVisible());
+        await page.locator("#egclose").click();
+        await page.setViewportSize({width:390, height:844});
+      } else await page.locator("#demox").click();
 
       const shareWorkflow = page.getByRole("button", {name:"Share workflow", exact:true});
       await page.evaluate(() => {
@@ -1045,6 +1101,12 @@ try {
         }
         let expectedText=(failure==="read" ? "RAPID RECOVERY EDIT " : "NEWEST RECOVERY EDIT ")+failure;
         if(failure==="read") await recoveryPage.locator('.node[data-id="n1"] textarea').fill(expectedText);
+        if(failure==="open" || failure==="overlap") {
+          // Keep the synthetic open failure active for the automatic retry.
+          // Otherwise it can win between restoring access and pressing Retry,
+          // making the manual control disappear before the click lands.
+          await recoveryPage.waitForFunction(()=>wsRecoveryRetries===1 && !wsInitFlight && workspacePersistence().restoreFailed);
+        }
         await recoveryPage.evaluate(()=>sessionStorage.setItem("restore-test-healthy","1"));
         if(failure==="overlap") {
           await recoveryPage.locator("#wspersistence-retry").click();
@@ -1115,7 +1177,7 @@ try {
           assert.equal(await recoveryPage.evaluate(()=>graph.nodes[0].fields.text),"UNCOMMITTED CONCURRENT EDIT");
         }
         assert.deepEqual(forbidden,[]); assert.deepEqual(errors,[]);
-        console.log(`✓ workspace recovery ${label}: ${failure} failure → edit → ${failure==="open" ? "Retry" : "healthy reload"} → preserve both saved tabs and newest visit`);
+        console.log(`✓ workspace recovery ${label}: ${failure} failure → edit → ${failure==="open" || failure==="overlap" ? "Retry" : "healthy reload"} → preserve both saved tabs and newest visit`);
       } catch(error) {
         if(process.env.NANOODLE_SMOKE_ARTIFACTS){
           const dir=resolve(process.env.NANOODLE_SMOKE_ARTIFACTS);await mkdir(dir,{recursive:true});

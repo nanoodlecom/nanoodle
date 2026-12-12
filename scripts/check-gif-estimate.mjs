@@ -187,9 +187,9 @@ try {
   // Behavioural: a graph with LLM + GIF must not paint a confident total that omits GIF unknown.
   // Pin via source: when gifUnknown, the suffix is the subtotal label (never bare "to run").
   const refreshSlice = IDX.slice(IDX.indexOf("function refreshRunEstimate("), IDX.indexOf("function refreshRunEstimate(") + 2200);
-  ok(/gifUnknown[\s\S]*?t\("subtotal \+ unknown GIF"\)[\s\S]*?t\("to run for real"\)[\s\S]*?t\("to run"\)/.test(refreshSlice),
+  ok(/gifUnknown[\s\S]*?t\("subtotal \+ unknown GIF"\)[\s\S]*?t\("with live models"\)[\s\S]*?t\("to run"\)/.test(refreshSlice),
     "editor: GIF path uses subtotal label; non-GIF keeps 'to run'");
-  ok(!/el\.innerHTML = demo \? amt \+ `\$\{esc\(t\("to run for real"\)\)\}` : amt \+ `\$\{esc\(t\("to run"\)\)\}`;/.test(refreshSlice),
+  ok(!/el\.innerHTML = demo \? amt \+ `\$\{esc\(t\("with live models"\)\)\}` : amt \+ `\$\{esc\(t\("to run"\)\)\}`;/.test(refreshSlice),
     "editor: no longer always paints confident 'to run' total (regression gate)");
 } catch (e) {
   fail("aggregate chip honesty: " + (e && e.message));
