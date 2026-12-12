@@ -170,11 +170,20 @@ your path. This checks each step, Join text, model choices and final outputs.
 Empty media inputs get local files. Simulated provider responses exercise
 the wiring. Use a real saved output to judge the quality of a model’s work.
 
-Run `python3 scripts/smoke-workflow-requests.py` to compare the requests each
-CLI builds for the article workflows. It also checks that the five writers get
-the same brief and that the right reply follows each label. The loopback server
-returns stand-in text, images and decisions and stops before video generation.
-Set `NANOODLE_JS` or `NANOODLE_PY` to use checkouts in other directories.
+Run `python3 scripts/smoke-workflow-requests.py` with FFmpeg and ffprobe to
+compare what the command-line runners send to a local test server. Set
+`NANOODLE_JS` or `NANOODLE_PY` to use checkouts in other directories.
+
+- The five writers each get the same brief. The judge must see the right
+  reply under each name.
+- The cover version must use the original song. Two distinct audio samples
+  make it possible to check which recording each transcription received.
+- The dragon sticker must come back as an SVG. The boat must pass a hosted
+  clip and then an inline clip to successive edits. The final movie must
+  contain the last shot with the new score.
+
+The server returns recordings and generated test tones for these checks.
+It stops other video requests at submission. No model account is needed.
 
 To check Rust too, run `cargo build --locked` in the current
 [Rust runner](https://github.com/nanoodlecom/nanoodle-rs) checkout. Back in
