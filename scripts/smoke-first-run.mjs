@@ -88,7 +88,7 @@ const cspByPath = new Map();
 }
 const cspFor = (pathname) => cspByPath.get(pathname) || (pathname === "/" ? cspByPath.get("/index.html") : "") || "";
 async function verifyStarterFraming(page) {
-  await page.goto(origin, {waitUntil:"networkidle"});
+  await page.goto(origin, {waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
   for(const kind of ["t2i","ask","starter"]){
     await page.evaluate(async kind=>{
