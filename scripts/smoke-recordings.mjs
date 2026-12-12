@@ -47,10 +47,22 @@ async function checkPages(width, paths, scripts) {
         files.push(file);
         if (scripts) {
           const button = clip.locator('..').getByRole('button', {name: /^Play (video|audio)/});
+          // Center before tapping. A gallery can span hundreds of screens,
+          // and the touch target must be clear of the sticky header.
+          await button.evaluate(async el => {
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const box = el.getBoundingClientRect();
+            if (box.height < 44 || document.elementFromPoint(box.x + box.width/2, box.y + box.height/2) !== el)
+              throw new Error('Play control obscured');
+            if (el.previousElementSibling.tagName === 'VIDEO' && !(Number(getComputedStyle(el).zIndex) > 0))
+              throw new Error('Play needs to sit above the native poster');
+          });
           if (i === 0) {
             await button.focus();
             await button.press('Enter');
-          } else await button.click();
+          } else if (phone) await button.tap();
+          else await button.click();
           assert.equal(await clip.evaluate(checkPlayback, file), file);
           assert.deepEqual(requests.splice(0), [file], file + ' should be read once');
         } else {

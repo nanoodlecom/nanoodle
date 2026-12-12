@@ -40,7 +40,10 @@
   container-type: inline-size;
 }
 .recording.video video, .recording.video button { grid-area: 1 / 1; }
+/* WebKit can paint its native poster above an unpositioned grid item. */
+.recording.video video:not([controls]) { pointer-events: none; }
 .recording.video button {
+  z-index: 1;
   place-self: end start;
   margin: .65rem;
   box-shadow: 0 2px 16px #0008;

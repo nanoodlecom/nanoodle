@@ -3,7 +3,11 @@ export async function checkPlayback(el, file) {
   const wait = async (test, stage) => {
     const stop = performance.now() + 15000;
     while (!test()) {
-      if (el.error || performance.now() > stop) throw new Error(file + ' failed at ' + stage + ' (state ' + el.readyState + ', time ' + el.currentTime + ')');
+      if (el.error || performance.now() > stop) {
+        const info = { state: el.readyState, time: el.currentTime, error: el.error?.code, paused: el.paused,
+          ended: el.ended, inline: el.src.startsWith('data:'), controls: el.controls, network: el.networkState };
+        throw new Error(file + ' failed at ' + stage + ' ' + JSON.stringify(info));
+      }
       await new Promise(resolve => setTimeout(resolve, 40));
     }
   };

@@ -98,6 +98,16 @@ jobs:
             # WPE needs H.264 decoding and encoding for the practice edits.
             sudo apt-get install -y --no-install-recommends gstreamer1.0-libav gstreamer1.0-plugins-ugly
           fi
+      - name: Provide an audio output for Firefox and WebKit
+        if: matrix.journey == 'recordings' && matrix.group != 'chromium'
+        run: |
+          # A browser can decode the clip but stop its playback clock if
+          # the headless runner has no audio device. Use a silent sink.
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=nanoodle
+          pactl set-default-sink nanoodle
+          pactl list sinks short
       - name: Fetch example data from companion projects
         if: matrix.group == 'companions'
         run: |

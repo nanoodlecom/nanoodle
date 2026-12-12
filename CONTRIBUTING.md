@@ -94,6 +94,8 @@ run `GOLDEN_UPDATE=1 node scripts/check-deploy-config.mjs` and review the
 diff for `scripts/fixtures/deploy-headers-csp.golden.json`.
 
 Install the browsers and media libraries listed in the first-visit workflow.
+On a headless Linux machine, give the browser an audio device. The workflow
+uses a silent PulseAudio output so playback time advances without speakers.
 Use `firefox` or `webkit` to replay the local examples in another browser.
 
 ```sh
