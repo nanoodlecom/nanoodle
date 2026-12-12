@@ -1,0 +1,216 @@
+{
+  "add-snow-to-a-clip/plain.mp4": {
+    "kind": "scene",
+    "description": "A green boat sits beside a bare wooden jetty. Watch the reflection of the lantern as the camera moves closer.",
+    "captions": "add-snow-to-a-clip/plain.en.vtt"
+  },
+  "add-snow-to-a-clip/snow.mp4": {
+    "kind": "scene",
+    "description": "The same boat and lantern stay in place. Look at the white boards on the jetty and the flakes crossing the light.",
+    "captions": "add-snow-to-a-clip/plain.en.vtt"
+  },
+  "blockout-to-shot/shot.mp4": {
+    "kind": "silent",
+    "description": "A boxy robot rolls to the edge of a brick roof. Watch its wheels lift over the gap, land on the next roof and bounce up again as birds scatter."
+  },
+  "carve-a-pumpkin/carve-a-pumpkin.mp4": {
+    "kind": "scene",
+    "description": "A glowing outline traces an owl above a crescent moon. Pieces fall to the right and the pumpkin lights up from inside.",
+    "captions": "carve-a-pumpkin/carve-a-pumpkin.en.vtt"
+  },
+  "composer-watches-your-film/alternates/domino-chain-bell/film-video.mp4": {
+    "kind": "scene",
+    "description": "Follow the red domino beside the bell. The bell tips before the row at the back falls, then rolls to the right. Several tiles at the back stay upright.",
+    "captions": "composer-watches-your-film/alternates/domino-chain-bell/film-video.en.vtt"
+  },
+  "composer-watches-your-film/alternates/domino-chain-bell/final-blind-video.mp4": {
+    "kind": "scene",
+    "description": "The front dominoes tip the bell while the music is still quiet. Listen for the strings after the fall and the gap at the end.",
+    "captions": "composer-watches-your-film/alternates/domino-chain-bell/final-blind-video.en.vtt"
+  },
+  "composer-watches-your-film/alternates/domino-chain-bell/final-video.mp4": {
+    "kind": "scene",
+    "description": "Look for the bell falling at the front, then sliding to the right. Listen for a pluck near the fall and a chime near the end.",
+    "captions": "composer-watches-your-film/alternates/domino-chain-bell/final-video.en.vtt"
+  },
+  "composer-watches-your-film/blind-score.mp4": {
+    "kind": "scene",
+    "description": "A speck of light falls into a lantern on the lake. The music fades as other lanterns light up. Watch how far they rise after the music ends.",
+    "captions": "composer-watches-your-film/blind-score.en.vtt"
+  },
+  "composer-watches-your-film/fitted-score.mp4": {
+    "kind": "scene",
+    "description": "The first light drops from the sky as the music starts. The strings continue when the group of lanterns rises from the lake.",
+    "captions": "composer-watches-your-film/fitted-score.en.vtt"
+  },
+  "creator-ad/alternates/workshop-lunchbox/ad-video.mp4": {
+    "kind": "voice",
+    "description": "A man in a workshop holds a green lunchbox close to the camera. The product claims are fictional ad copy.",
+    "captions": "creator-ad/alternates/workshop-lunchbox/ad-video.en.vtt"
+  },
+  "creator-ad/alternates/workshop-lunchbox/voice-audio.mp3": {
+    "kind": "voice",
+    "description": "The lunchbox pitch on its own. Compare the pause before “Grab one” with the presenter’s expression in the video. The claims are fictional.",
+    "captions": "creator-ad/alternates/workshop-lunchbox/ad-video.en.vtt"
+  },
+  "creator-ad/creator-ad.mp4": {
+    "kind": "voice",
+    "description": "A woman holds a small basil plant up to the camera in a kitchen. The refill interval is part of the fictional pitch.",
+    "captions": "creator-ad/creator-ad.en.vtt"
+  },
+  "creator-ad/voice.mp3": {
+    "kind": "voice",
+    "description": "Listen to the pause before “Honestly.” Compare it with the presenter’s face in the video. This is fictional ad copy.",
+    "captions": "creator-ad/creator-ad.en.vtt"
+  },
+  "day-to-night/day-to-night.mp4": {
+    "kind": "scene",
+    "description": "The sun drops behind a paper village. As the sky darkens, watch the windows light up and a beam sweep from the lighthouse.",
+    "captions": "day-to-night/day-to-night.en.vtt"
+  },
+  "grok-heygen-minimax-video-arena/Contender_1.mp4": {
+    "kind": "scene",
+    "description": "Purple steam curls around noodles already held above a black bowl. Check whether the lift itself appears in the shot.",
+    "captions": "grok-heygen-minimax-video-arena/Contender_1.en.vtt"
+  },
+  "grok-heygen-minimax-video-arena/Contender_2.mp4": {
+    "kind": "scene",
+    "description": "Chopsticks dip into the bowl. A single strand stretches up, then hangs above the rim as the camera closes in.",
+    "captions": "grok-heygen-minimax-video-arena/Contender_2.en.vtt"
+  },
+  "grok-heygen-minimax-video-arena/Contender_3.mp4": {
+    "kind": "scene",
+    "description": "Look at the diagonal line above the bowl. A single stick dips through pink steam and lifts one long strand.",
+    "captions": "grok-heygen-minimax-video-arena/Contender_3.en.vtt"
+  },
+  "idea-to-3d-model/turntable.mp4": {
+    "kind": "silent",
+    "description": "A striped teal submarine turns against a dark background. Count the round windows on one side, then compare the other side as it comes into view."
+  },
+  "mesh-diet/turntable.mp4": {
+    "kind": "silent",
+    "description": "A bronze dragon turns on a square base. Follow the wing tips and horns through the side and back views to check the outline."
+  },
+  "neon-shrine-duel/Animated_clip.mp4": {
+    "kind": "scene",
+    "description": "Two armored figures face each other in front of a pink gate. Sparks flare between them, and they finish crouched as petals drift down.",
+    "captions": "neon-shrine-duel/Animated_clip.en.vtt"
+  },
+  "orbit-the-character/orbit.mp4": {
+    "kind": "scene",
+    "description": "The camera moves around a paper fox in a red scarf. Watch the yellow boat shift across the frame relative to the fox.",
+    "captions": "orbit-the-character/orbit.en.vtt"
+  },
+  "photo-to-3d-splat/turntable.mp4": {
+    "kind": "silent",
+    "description": "A gold dragon rotates on a rounded base. Watch the edges of its two wings and the gaps between the coils from the side and behind."
+  },
+  "photo-to-game-ready-mesh/turntable.mp4": {
+    "kind": "silent",
+    "description": "The dragon turns on a square pedestal. Pause at the narrow side view to see how much the wings overlap, then compare the tips from the front."
+  },
+  "photo-to-video/Animated_clip.mp4": {
+    "kind": "scene",
+    "description": "Steam curls above a mug beside a closed notebook. The cup stays on the table, even though the sound suggests someone is pouring.",
+    "captions": "photo-to-video/Animated_clip.en.vtt"
+  },
+  "product-photo-to-hero-ad/hero-ad.mp4": {
+    "kind": "silent",
+    "description": "A green coffee dripper sits on a glass pot beside a bag of beans. Follow the dripper’s handle and the light on the glass as the camera moves."
+  },
+  "radio-play/radio-play.mp3": {
+    "kind": "voice",
+    "description": "Tilly speaks slowly in a low voice. Rotor speaks faster and higher. Listen for the interruption just as Rotor tries to deliver the first tier.",
+    "captions": "radio-play/radio-play.en.vtt"
+  },
+  "same-shot-three-looks/ambient.mp4": {
+    "kind": "silent",
+    "description": "A glass dome glows on a rocky island under a crescent moon. Golden flecks spread up and out, then fade as rings travel over the water."
+  },
+  "seamless-loop/loop.mp4": {
+    "kind": "scene",
+    "description": "A windmill turns on a floating island. Keep an eye on one blade and on the waterfall as the video loops.",
+    "captions": "seamless-loop/loop.en.vtt"
+  },
+  "sing/Song.mp3": {
+    "kind": "song",
+    "description": "Follow the repeated chorus and compare the three entrances. Before the last one, a clipped vocal sound speeds up and the singer changes the opening word.",
+    "captions": "sing/Song.en.vtt"
+  },
+  "slice-3d/walk.mp4": {
+    "kind": "silent",
+    "description": "A small orange fox walks left against a black background. Follow the front paws and white tail tip through one loop. The whole cycle takes less than a second."
+  },
+  "song-to-music-video/alternates/owl-lighthouse-lullaby/final-video.mp4": {
+    "kind": "song",
+    "description": "An owl in a blue scarf opens its beak and raises its wings beside a lighthouse. Watch the microphone appear just before the first words. The excerpt cuts off during “grey.”",
+    "captions": "song-to-music-video/alternates/owl-lighthouse-lullaby/final-video.en.vtt"
+  },
+  "song-to-music-video/alternates/owl-lighthouse-lullaby/song-audio.mp3": {
+    "kind": "song",
+    "description": "The guitar and humming take up almost the entire video excerpt. In the full track, listen for the first word near 14 seconds and the change to the chorus around 27 seconds.",
+    "captions": "song-to-music-video/alternates/owl-lighthouse-lullaby/song-audio.en.vtt"
+  },
+  "song-to-music-video/music-video.mp4": {
+    "kind": "song",
+    "description": "A red robot waves on a rooftop surrounded by sunflowers. Watch when the microphone appears. The clip ends before the chorus about watering flowers.",
+    "captions": "song-to-music-video/music-video.en.vtt"
+  },
+  "song-to-music-video/song.mp3": {
+    "kind": "song",
+    "description": "The full robot song runs past the video cut. Listen for how the singer holds “go” and repeats the chorus with a shorter first line.",
+    "captions": "song-to-music-video/song.en.vtt"
+  },
+  "story-to-shot/shot.mp4": {
+    "kind": "silent",
+    "description": "A folded paper fox sets a yellow boat on the water by a curb. Watch the cut from the wet window to the street, then look for the green leaf over the fox."
+  },
+  "swap-the-character/dancer.mp4": {
+    "kind": "scene",
+    "description": "A dancer in a yellow coat steps sideways, turns in front of a fountain and bows. Watch the hands meet and the green hat dip at the end.",
+    "captions": "swap-the-character/dancer.en.vtt"
+  },
+  "swap-the-character/fox-dance.mp4": {
+    "kind": "scene",
+    "description": "An orange fox in a yellow scarf turns and bows in the same square. Compare the paws, raised arms and final bow with the original dancer.",
+    "captions": "swap-the-character/dancer.en.vtt"
+  },
+  "talking-avatar/Avatar___lipsync.mp4": {
+    "kind": "voice",
+    "description": "A presenter in a dark blue shirt introduces a workshop. Compare the mouth movements with each item in the list.",
+    "captions": "talking-avatar/Avatar___lipsync.en.vtt"
+  },
+  "talking-photo/talking-photo.mp4": {
+    "kind": "voice",
+    "description": "A stone bust speaks. Watch the eyes and mouth during the pause after “silent.” The clip cuts off during “now.”",
+    "captions": "talking-photo/talking-photo.en.vtt"
+  },
+  "talking-photo/voice-clip.mp3": {
+    "kind": "voice",
+    "description": "The same gravelly voice without the picture. The pause leaves little time for the end of the line.",
+    "captions": "talking-photo/talking-photo.en.vtt"
+  },
+  "three-references-one-clip/clip.mp4": {
+    "kind": "scene",
+    "description": "A hedgehog in a blue cap carries an orange lantern over a stone bridge. The camera moves right as the lantern lights up.",
+    "captions": "three-references-one-clip/clip.en.vtt"
+  },
+  "tiny-world-film/alternates/alternate/n4-video.mp4": {
+    "kind": "silent",
+    "description": "A brass moth perches on a wooden spool. Its wings fold almost edge-on, showing their orange undersides, then spread again."
+  },
+  "tiny-world-film/alternates/alternate/n5-video.mp4": {
+    "kind": "scene",
+    "description": "Watch the moth fold its wings, pause, then open them. Compare the sliding sounds with the two movements.",
+    "captions": "tiny-world-film/alternates/alternate/n5-video.en.vtt"
+  },
+  "tiny-world-film/film.mp4": {
+    "kind": "scene",
+    "description": "Water falls on a copper wheel beside a miniature mill. Follow one paddle and listen for any change in the continuous splashing.",
+    "captions": "tiny-world-film/film.en.vtt"
+  },
+  "tiny-world-film/silent.mp4": {
+    "kind": "silent",
+    "description": "A stream drives a wheel beside a tiny mill with a glowing window. Follow the paddles on the right-hand side before playing the version with sound."
+  }
+}

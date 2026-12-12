@@ -30,6 +30,7 @@
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { imageSize } from "./lib/image-dimensions.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = "updates-media";
@@ -67,27 +68,6 @@ function mp4Boxes(buf) {
   }
   return out;
 }
-// WebP/PNG/JPEG pixel size from the header.
-function imageSize(buf, path) {
-  if (buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") {
-    const chunk = buf.toString("latin1", 12, 16);
-    if (chunk === "VP8X") return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
-    if (chunk === "VP8 ") return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
-    if (chunk === "VP8L") { const b = buf.readUInt32LE(21); return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 }; }
-  }
-  if (buf.readUInt32BE(0) === 0x89504e47) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-  if (buf[0] === 0xff && buf[1] === 0xd8) {
-    for (let o = 2; o + 9 < buf.length;) {
-      if (buf[o] !== 0xff) break;
-      const mk = buf[o + 1], len = buf.readUInt16BE(o + 2);
-      if (mk >= 0xc0 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) return { w: buf.readUInt16BE(o + 7), h: buf.readUInt16BE(o + 5) };
-      o += 2 + len;
-    }
-  }
-  fail(`${path}: unrecognized image header (use .webp, .png or .jpg)`);
-  return null;
-}
-
 const referenced = new Set();
 let clips = 0;
 list.forEach((e, i) => {
@@ -136,7 +116,8 @@ list.forEach((e, i) => {
   else {
     const size = statSync(poster).size;
     if (size > MAX_POSTER) fail(`${where}: ${m.poster} is ${size} bytes (cap ${MAX_POSTER})`);
-    const dim = imageSize(readFileSync(poster), m.poster);
+    const dim = imageSize(readFileSync(poster));
+    if (!dim) fail(`${m.poster}: unrecognized image header (use .webp, .png or .jpg)`);
     if (dim && (dim.w !== m.w || dim.h !== m.h)) fail(`${where}: media.w×h ${m.w}×${m.h} ≠ poster ${dim.w}×${dim.h}`);
   }
 });

@@ -5,6 +5,8 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { imageDimensions } from './lib/image-dimensions.mjs';
+import { recordingNotes } from './lib/recording-notes.mjs';
 import { alternateEditorial, editorial } from './lib/gallery-editorial.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
@@ -45,7 +47,8 @@ function renderOutput(s, o, { square = false, portrait = false, leadCaption } = 
   const name = esc(title + ' — ' + s.title);
   const download = `<a class="download" href="${src}" download aria-label="Download ${esc(title)}">Download <span aria-hidden="true">↓</span></a>`;
   const metadata = technical ? `<small>${esc(technical)}</small>` : '';
-  const caption = `<figcaption><span><strong>${esc(title)}</strong>${metadata}</span>${download}</figcaption>`;
+  const { track, notes = '' } = ['video', 'audio'].includes(o.kind) ? recordingNotes(o) : {};
+  const caption = `<figcaption><span><strong>${esc(title)}</strong>${metadata}</span>${download}${notes}</figcaption>`;
   if (o.kind === 'text') {
     const text = textHtml(readFileSync(join(root, src), 'utf8'));
     return `<figure class="text-output"><details><summary>${esc(title)}</summary><blockquote>${text}</blockquote></details><figcaption class="text-meta">${metadata}${download}</figcaption></figure>`;
@@ -55,14 +58,14 @@ function renderOutput(s, o, { square = false, portrait = false, leadCaption } = 
   if (o.kind === 'video') {
     const posterPath = o.src.replace(/\.mp4$/, '-poster.webp');
     const poster = local(posterPath !== o.src && existsSync(join(root, posterPath)) ? posterPath : s.preview);
-    media = `<video controls playsinline${o.loop ? ' loop' : ''} preload="none" poster="${poster}" aria-label="${name}"><source src="${src}" type="video/mp4"></video>`;
+    media = `<video controls playsinline${o.loop ? ' loop' : ''} preload="none" poster="${poster}" ${imageDimensions(join(root, poster))} aria-label="${name}"><source src="${src}" type="video/mp4">${track}</video>`;
   } else if (o.kind === 'audio') {
-    media = `<div class="audio-player">${port('audio', 'Saved audio')}<audio controls preload="none" aria-label="${name}"><source src="${src}" type="audio/mpeg"></audio></div>`;
+    media = `<div class="audio-player">${port('audio', 'Saved audio')}<audio controls preload="none" aria-label="${name}"><source src="${src}" type="audio/mpeg">${track}</audio></div>`;
   } else if (o.kind === 'image') {
     const stillPath = o.src.replace(/\.gif$/, '-still.webp');
     const still = stillPath !== o.src && existsSync(join(root, stillPath)) ? local(stillPath) : '';
     const animated = still ? ` data-animated-src="${src}" data-still-src="${still}"` : '';
-    media = `<a href="${src}" aria-label="Open full-size image: ${name}"><img src="${still || src}"${animated} alt="${name}" loading="lazy"></a>`;
+    media = `<a href="${src}" aria-label="Open full-size image: ${name}"><img src="${still || src}"${animated} alt="${name}" ${imageDimensions(join(root, still || src))} loading="lazy"></a>`;
   } else {
     throw Error('Unsupported sample output: ' + o.kind);
   }
@@ -75,7 +78,7 @@ function renderOutputGrid(s, outputs, className = '') {
 
 function renderInputs(inputs) {
   return inputs.map(i => i.src
-    ? `<figure class="input-media"><a href="${local(i.src)}"><img src="${local(i.src)}" alt="${esc(i.label)}" loading="lazy"></a><figcaption>${esc(i.label)}</figcaption></figure>`
+    ? `<figure class="input-media"><a href="${local(i.src)}"><img src="${local(i.src)}" alt="${esc(i.label)}" ${imageDimensions(join(root, i.src))} loading="lazy"></a><figcaption>${esc(i.label)}</figcaption></figure>`
     : `<div class="text-input"><h4>${esc(i.label)}</h4><p>${esc(i.text)}</p></div>`).join('\n');
 }
 
@@ -95,7 +98,7 @@ function renderAlternate(s, a) {
   checkedGraph(a.graph, a.graphSha256);
   const graph = checkedGraph(a.workflow, a.workflowSha256);
   checkedGraph(a.sourceGraph, a.sourceGraphSha256);
-  return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><img src="${local(a.preview)}" alt="" loading="lazy"><b>Another run: ${esc(a.title)}</b></summary>
+  return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><img src="${local(a.preview)}" alt="" ${imageDimensions(join(root, a.preview))} loading="lazy"><b>Another run: ${esc(a.title)}</b></summary>
 <div class="alternate-body">
 <p class="technical">${date(a)} · Saved run <strong>${cost(a)}</strong></p>
 <p class="alternate-note">${esc(alternateEditorial[a.id] || a.note)}</p>
@@ -162,7 +165,7 @@ const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
 <h1>See what<br>each <span>step makes.</span></h1>
-<p class="lead">Compare a source photo with its 3D model. Listen to a song before watching the music video. Open a workflow to try a different input.</p>
+<p class="lead">Compare a photo with its 3D model. Play a song or read the lyrics below the player. Open the workflow to try your own input.</p>
 <div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all workflows</a></div>
 <p class="billing">Viewing and opening samples is free. Generation uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
@@ -177,7 +180,7 @@ const hero = `<div class="hero">
 </div>`;
 
 const showcase = `<nav class="showcase" aria-label="More featured workflows">${samples.filter(s => s.showcase).map(s =>
-  `<a class="showcase-card" href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" loading="lazy"><span class="showcase-copy">${port(sampleType(s))}<strong>${esc(cards[s.slug].title)}</strong><span>${esc(s.showcase)}</span></span><span class="card-arrow" aria-hidden="true">↘</span></a>`
+  `<a class="showcase-card" href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" ${imageDimensions(join(root, s.preview))} loading="lazy"><span class="showcase-copy">${port(sampleType(s))}<strong>${esc(cards[s.slug].title)}</strong><span>${esc(s.showcase)}</span></span><span class="card-arrow" aria-hidden="true">↘</span></a>`
 ).join('')}</nav>`;
 
 const searchTypes = Object.entries(types).filter(([type]) => samples.some(s => sampleType(s) === type));

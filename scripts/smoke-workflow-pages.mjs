@@ -34,6 +34,10 @@ async function browse(width, scripts) {
       const errors = [];
       await document.fonts.ready;
       for (const el of document.images) {
+        const example = /^\/(guide\/examples|examples\/gallery)\//.test(location.pathname);
+        if (example && el.loading === 'lazy' && !(+el.getAttribute('width') > 0 && +el.getAttribute('height') > 0)) {
+          errors.push('missing image dimensions: ' + el.getAttribute('src'));
+        }
         // Force lazy images on the individual guides. Keep the long gallery lazy.
         if (!expand && !el.complete) continue;
         if (!expand && el.loading === 'lazy' && !el.naturalWidth) continue;
@@ -41,6 +45,8 @@ async function browse(width, scripts) {
         let timer;
         try {
           await Promise.race([el.decode(), new Promise((_, fail) => { timer = setTimeout(fail, 7000); })]);
+          if (example && el.loading === 'lazy' && (el.naturalWidth !== +el.getAttribute('width') ||
+              el.naturalHeight !== +el.getAttribute('height'))) errors.push('incorrect image size: ' + el.getAttribute('src'));
         } catch { errors.push(el.getAttribute('src')); }
         finally { clearTimeout(timer); }
       }
