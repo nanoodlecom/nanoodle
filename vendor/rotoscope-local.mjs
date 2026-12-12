@@ -197,7 +197,38 @@ function rangeValue(value, label) {
   return seconds;
 }
 
-export async function indexedFrames(source, fields, { decodeData, parseMp4, count, signal: outerSignal, progress }) {
+// Match the gap control's original video.currentTime seeks. A request past
+// either end repeats that frame. Explicit strides and ranges instead stop
+// when they run out of source frames.
+function framesByTime(visible, track, count, gap, fromEnd) {
+  const first = visible[0].pts, last = visible.at(-1);
+  const end = Math.min(track.editEnd, last.pts + last.dur);
+  const duration = (end - first) / track.timescale;
+  // Leave long or rotated files on the browser's native seek path.
+  if (track.transformed || duration > 60) return null;
+  const stop = Math.max(0, duration - 0.04);
+  return Array.from({length:count}, (_, i) => {
+    const t = fromEnd ? Math.max(0, stop - i * gap) : Math.min(stop, i * gap);
+    return visible.findLast(sample => sample.pts <= first + t * track.timescale + 1e-6);
+  });
+}
+
+export async function indexedFrames(source, fields, options) {
+  const byTime = ![fields.stride, fields.startSec, fields.endSec].some(value => value != null && value !== "");
+  if (!byTime) return decodeFrames(source, fields, options, false);
+  // A native seek can return a black canvas even after "seeked" and
+  // HAVE_ENOUGH_DATA. Read local H.264 samples directly when possible.
+  // Never retry a provider URL here. Keep remote and unsupported formats
+  // on the existing media-element path.
+  if (!globalThis.VideoDecoder || !/^(?:data:|blob:|examples\/practice\/[a-z0-9-]+\.mp4$)/.test(source)) return null;
+  try { return await decodeFrames(source, fields, options, true); }
+  catch (error) {
+    if (options.signal?.aborted || error?.name === "AbortError") throw error;
+    return null;
+  }
+}
+
+async function decodeFrames(source, fields, { decodeData, parseMp4, count, signal: outerSignal, progress }, byTime) {
   const signal = localSignal(outerSignal);
   const start = rangeValue(fields.startSec, "Range start") ?? 0;
   const end = rangeValue(fields.endSec, "Range end") ?? Infinity;
@@ -234,13 +265,18 @@ export async function indexedFrames(source, fields, { decodeData, parseMp4, coun
     return seconds + 1e-9 >= start && seconds <= end + 1e-9;
   });
   if (!inRange.length) throw new Error("No video frames in the requested range");
-  if ((fields.dir || "end") === "end") inRange.reverse();
-  const chosen = [];
-  for (const [offset, sample] of inRange.entries()) {
-    if (stride ? offset % stride !== 0 : chosen.length && Math.abs(sample.pts - chosen.at(-1).pts) / track.timescale + 1e-9 < gap) continue;
-    chosen.push(sample);
-    if (chosen.length === count) break;
+  const fromEnd = (fields.dir || "end") === "end";
+  const requested = byTime ? framesByTime(inRange, track, count, gap, fromEnd) : [];
+  if (!requested) return null;
+  if (!byTime) {
+    if (fromEnd) inRange.reverse();
+    for (const [offset, sample] of inRange.entries()) {
+      if (stride ? offset % stride !== 0 : requested.length && Math.abs(sample.pts - requested.at(-1).pts) / track.timescale + 1e-9 < gap) continue;
+      requested.push(sample);
+      if (requested.length === count) break;
+    }
   }
+  const chosen = [...new Set(requested)];
 
   const config = { codec, description: cfg.subarray(8), hardwareAcceleration: "prefer-software" };
   if (!(await VideoDecoder.isConfigSupported(config)).supported) throw new Error("This browser cannot decode the selected H.264 video");
@@ -291,7 +327,7 @@ export async function indexedFrames(source, fields, { decodeData, parseMp4, coun
     await abortable(decoder.flush(), signal);
     if (codecError) throw codecError;
     if (wanted.size) throw new Error("Video decoder did not return every selected frame");
-    return Object.fromEntries(result.map((image, i) => ["frame" + (i + 1), image]));
+    return Object.fromEntries(requested.map((sample, i) => ["frame" + (i + 1), result[chosen.indexOf(sample)]]));
   } finally {
     if (decoder.state !== "closed") decoder.close();
   }

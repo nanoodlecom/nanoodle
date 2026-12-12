@@ -3,7 +3,8 @@
     "sha256": "39bd958b57e43a56f05a01eeba1e4c7538c5c15a77246dbef3d5a45e927b3bae",
     "bytes": 2644419,
     "article": "gingerbread-train",
-    "url": "https://media.nanoodle.com/subnano/2026-12-11-edit-one-frame/input-toy-train-5s.mp4"
+    "url": "https://media.nanoodle.com/subnano/2026-12-11-edit-one-frame/input-toy-train-5s.mp4",
+    "seconds": 5
   },
   "01-frame.png": {
     "sha256": "d8814d88e3338c63c0077d80c77b68675c53806b31e79250bb636f2803fb6695",
@@ -15,19 +16,22 @@
     "sha256": "3ca46f3ad04416782bb52f2a233fbffa4cb8257f7b098f9fc9d1738665dc59a7",
     "bytes": 2116878,
     "article": "vibemv-kid",
-    "url": "https://media.nanoodle.com/subnano/2026-12-10-beat-synced-felt-video/input-synthpop-chorus-12s.wav"
+    "url": "https://media.nanoodle.com/subnano/2026-12-10-beat-synced-felt-video/input-synthpop-chorus-12s.wav",
+    "seconds": 12
   },
   "03-clip.mp4": {
     "sha256": "f0bbb83d35f70670854a0b5dfe3096836ecc8484b3d518cc6201b5874813e65c",
     "bytes": 2053701,
     "article": "glass-prequel",
-    "url": "https://media.nanoodle.com/subnano/2026-12-09-what-happened-before/input-glass-falls-grok-4s.mp4"
+    "url": "https://media.nanoodle.com/subnano/2026-12-09-what-happened-before/input-glass-falls-grok-4s.mp4",
+    "seconds": 4.041667
   },
   "05-comp.mp4": {
     "sha256": "205e63dc88610e85697efd18c75bb6c02f6b8128d1fce1530f8a588138cd2bad",
     "bytes": 2925295,
     "article": "fox-compositing",
-    "url": "https://media.nanoodle.com/subnano/2026-12-05-paste-it-in-one-node-v2/input-rough-composite-v2-3s.mp4"
+    "url": "https://media.nanoodle.com/subnano/2026-12-05-paste-it-in-one-node-v2/input-rough-composite-v2-3s.mp4",
+    "seconds": 3
   },
   "06-portrait.png": {
     "sha256": "0092917d468c8b742e5d95179f7b190e58c0fa66d1ed2139dc73656916600349",
@@ -39,7 +43,8 @@
     "sha256": "b1683dc16b59de91ff3da47a0258922dc4f486d22a2f859551c7cbe169ff64cc",
     "bytes": 671600,
     "article": "video-captioner",
-    "url": "https://media.nanoodle.com/subnano/2026-12-04-captions-in-one-node/input-voice-kore-gemini-flash-lite-tts.wav"
+    "url": "https://media.nanoodle.com/subnano/2026-12-04-captions-in-one-node/input-voice-kore-gemini-flash-lite-tts.wav",
+    "seconds": 13.83
   },
   "07-pic.png": {
     "sha256": "f5567565f6b95691b57b519c3b394b1ea50d12b96240e25172c218555e971873",
@@ -63,7 +68,8 @@
     "sha256": "42ee40bcac9fad00db2d8364a3e17a6a2b114a775948927a6d0e5be9206c31ec",
     "bytes": 2119888,
     "article": "remix-song",
-    "url": "https://media.nanoodle.com/subnano/2026-11-29-same-song-new-band/raw-song-minimax-music-2.6.mp3"
+    "url": "https://media.nanoodle.com/subnano/2026-11-29-same-song-new-band/raw-song-minimax-music-2.6.mp3",
+    "seconds": 66.220408
   },
   "11-background.png": {
     "sha256": "933328fca8c1d862086f288221171ff44049e1493e8cc901ee47743a5e159278",
@@ -75,13 +81,15 @@
     "sha256": "9c66fca758b791a1442a64b91053330252ebd526e53e7cbc9f20ea9c2375d251",
     "bytes": 5503030,
     "article": "fox-beach",
-    "url": "https://media.nanoodle.com/subnano/2026-11-13-no-green-screen/0b-source-clean-for-alphagen.mp4"
+    "url": "https://media.nanoodle.com/subnano/2026-11-13-no-green-screen/0b-source-clean-for-alphagen.mp4",
+    "seconds": 6.6
   },
   "11-clip.mp4": {
     "sha256": "d10f471b96b19c522e4b03b7dcff79c34b0966ea0b453dac52ffe4518ec5f596",
     "bytes": 2891799,
     "article": "fox-beach",
-    "url": "https://media.nanoodle.com/subnano/2026-11-11-talking-toy-postcard/3-talking-toy-fabric-480p.mp4"
+    "url": "https://media.nanoodle.com/subnano/2026-11-11-talking-toy-postcard/3-talking-toy-fabric-480p.mp4",
+    "seconds": 6.7
   },
   "12-basket.jpg": {
     "sha256": "61322e5c9609139677a3d582a84837c877d590c1552e94791c7d76bec3c267c2",

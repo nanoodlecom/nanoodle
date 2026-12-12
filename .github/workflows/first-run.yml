@@ -18,9 +18,12 @@ on:
       - "scripts/lib/workflow-catalog.mjs"
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
+      - "scripts/fixtures/rotoscope/**"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/lib/workflow-tutorial.mjs"
       - "scripts/lib/player-guidance.mjs"
+      - "scripts/lib/static-example-page.mjs"
+      - "scripts/lib/recording-check.mjs"
       - "scripts/play-engine.mjs"
       - ".github/workflows/first-run.yml"
   push:
@@ -41,9 +44,12 @@ on:
       - "scripts/lib/workflow-catalog.mjs"
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
+      - "scripts/fixtures/rotoscope/**"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/lib/workflow-tutorial.mjs"
       - "scripts/lib/player-guidance.mjs"
+      - "scripts/lib/static-example-page.mjs"
+      - "scripts/lib/recording-check.mjs"
       - "scripts/play-engine.mjs"
       - ".github/workflows/first-run.yml"
   workflow_dispatch:
@@ -56,6 +62,8 @@ jobs:
     runs-on: ubuntu-latest
     name: ${{ matrix.journey }} ${{ matrix.group }}
     timeout-minutes: 25
+    env:
+      NANOODLE_TEST_BROWSER: ${{ matrix.journey == 'recordings' && matrix.group || 'chromium' }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +78,12 @@ jobs:
             group: apps
           - journey: examples
             group: companions
+          - journey: recordings
+            group: chromium
+          - journey: recordings
+            group: firefox
+          - journey: recordings
+            group: webkit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,7 +93,21 @@ jobs:
       - name: Install browser test tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/nanoodle-browser" --no-save --package-lock=false playwright@1.62.1
-          node "$RUNNER_TEMP/nanoodle-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          node "$RUNNER_TEMP/nanoodle-browser/node_modules/playwright/cli.js" install --with-deps "$NANOODLE_TEST_BROWSER"
+          if [ "$NANOODLE_TEST_BROWSER" = webkit ]; then
+            # WPE needs H.264 decoding and encoding for the practice edits.
+            sudo apt-get install -y --no-install-recommends gstreamer1.0-libav gstreamer1.0-plugins-ugly
+          fi
+      - name: Provide an audio output for Firefox and WebKit
+        if: matrix.journey == 'recordings' && matrix.group != 'chromium'
+        run: |
+          # A browser can decode the clip but stop its playback clock if
+          # the headless runner has no audio device. Use a silent sink.
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=nanoodle
+          pactl set-default-sink nanoodle
+          pactl list sinks short
       - name: Fetch example data from companion projects
         if: matrix.group == 'companions'
         run: |
@@ -93,7 +121,11 @@ jobs:
           NANOODLE_TEST_GROUP: ${{ matrix.group == 'companions' && 'all' || matrix.group }}
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
           NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
-        run: node scripts/smoke-${{ matrix.journey }}.mjs
+        run: |
+          node scripts/smoke-${{ matrix.journey }}.mjs
+          if [ "$NANOODLE_TEST_BROWSER" != chromium ]; then
+            NANOODLE_TEST_GROUP=media node scripts/smoke-examples.mjs
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

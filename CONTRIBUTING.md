@@ -55,6 +55,13 @@ The editor recognizes named links, exact portable copies and downloaded
 examples. A named library or article link also verifies the public file’s
 digest before opening it. Regenerate all outputs together after editing a file.
 
+If an audio or video input changes, update its source entry in
+`examples/practice/sources.json` or `examples/field-notes/media/sources.json`.
+Then run `node scripts/sync-examples.mjs --previews` with FFmpeg and ffprobe
+installed. It measures the durations for cost estimates and makes one small
+still per video. Review and remove obsolete stills in `examples/input-previews`.
+The filenames include part of the source checksum.
+
 Verify live model IDs and settings with `node scripts/check-example-models.mjs`.
 After a reviewed provider change, refresh the small test catalog with
 `node scripts/refresh-example-fixture.mjs`. Both commands read public catalogs.
@@ -67,12 +74,34 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
-To check the app forms alone, run
+To check the input previews and app forms, run
 `NANOODLE_TEST_GROUP=apps node scripts/smoke-examples.mjs`. It checks the
-title, task, input labels and sign-in state on phone and desktop. It runs the
-greeting, uploads the practice files, plays both fox clips and checks the
+title, task, input labels and sign-in state on phone and desktop. It plays
+each sample input, seeks within it and confirms that the workflow still
+points at the same file. It runs the greeting and the five local edits,
+uploads the practice files, plays both fox clips and checks the
 copied commands with a private clipboard and a fake key. A workflow that
 generates a 3D model should point to the editor instead of offering Run.
+
+To check saved media, run `node scripts/smoke-recordings.mjs`. This serves
+each file as a whole, like the public host. The controls should load only the
+chosen recording, seek and replay without a second download. With scripting
+off, the browser's controls and the original download must still be available.
+The guides pin the exact contents of `examples/gallery/recording.js`. After
+editing it, run the two sync commands for the gallery and guides above.
+Review the new hash in `_headers`. To accept the updated content policy,
+run `GOLDEN_UPDATE=1 node scripts/check-deploy-config.mjs` and review the
+diff for `scripts/fixtures/deploy-headers-csp.golden.json`.
+
+Install the browsers and media libraries listed in the first-visit workflow.
+On a headless Linux machine, give the browser an audio device. The workflow
+uses a silent PulseAudio output so playback time advances without speakers.
+Use `firefox` or `webkit` to replay the local examples in another browser.
+
+```sh
+NANOODLE_TEST_BROWSER=firefox node scripts/smoke-recordings.mjs
+NANOODLE_TEST_BROWSER=webkit NANOODLE_TEST_GROUP=media node scripts/smoke-examples.mjs
+```
 
 After publishing a field note, check what a signed-out reader sees on
 [Subnano](https://subnano.ai/@nano_maxi). Use the same Playwright setup.

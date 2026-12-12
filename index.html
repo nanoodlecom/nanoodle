@@ -989,6 +989,19 @@
                 background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; overflow:hidden; font-size:.74rem }
   .body .uprev img, .body .uprev video{ width:100%; display:block; border-radius:.45rem }
   .body .uprev audio{ width:100% }
+  .body .uprev [data-play-sample]{ display:grid; width:100%; place-items:center; padding:0; border:0; background:none; cursor:pointer }
+  .body .uprev [data-play-sample]>*{ grid-area:1/1 }
+  .body .uprev [data-play-sample] img,.body .uprev video[data-sample]{ aspect-ratio:16/9; object-fit:contain; background:#07090e }
+  .body .uprev [data-play-sample] span{ display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.4rem .8rem;
+    min-height:44px; border-radius:3rem; color:#fff; background:#101623; border:1px solid #899ac2; font-weight:650; font-size:.82rem }
+  .body .uprev [data-play-sample] span::before{ content:""; border:.4rem solid transparent; border-left:.64rem solid #78e5fa; border-right:none }
+  .body .uprev [data-play-sample] img + span{ place-self:end start; margin:.55rem }
+  .body .uprev [data-play-sample]:not([aria-busy]) img + span{ font-size:0; gap:0; width:44px; padding:0 0 0 3px }
+  .body .uprev [data-play-sample] time{ place-self:end end; margin:.55rem; padding:.22rem .4rem;
+    border-radius:.35rem; background:#080b13df; color:#fff; font-size:.79rem; font-variant-numeric:tabular-nums }
+  .body .uprev [data-play-sample][aria-busy] time{ visibility:hidden }
+  .body .uprev [data-play-sample]:hover span,.body .uprev [data-play-sample]:focus-visible span{ background:#25314c; outline:2px solid #78e5fa }
+  .body .uprev [data-play-sample][aria-busy]{ cursor:progress }
   /* in-card GLB stage. 4:3 tracks the card width so a wider node doesn't squash the frame. */
   .glb-stage{ position:relative; width:100%; aspect-ratio:4/3; background:#10131a; border-radius:.45rem; overflow:hidden }
   .glb-stage .glb-wait, .glb-stage .glb-err{ position:absolute; inset:0; z-index:1; display:flex; align-items:center; justify-content:center;
@@ -1863,6 +1876,8 @@ const I18N = {
     "Workflow step":"Paso del flujo",
     "Start with {name}":"Empezar por {name}",
     "Use sample":"Usar muestra",
+    "Play video":"Reproducir vídeo",
+    "Play audio":"Reproducir audio",
     "Overview":"Vista general",
     "Search tasks or models…":"Buscar tareas o modelos…",
     "Filter examples":"Filtrar ejemplos",
@@ -2733,6 +2748,8 @@ const I18N = {
     "Workflow step":"Étape du flux",
     "Start with {name}":"Commencer par {name}",
     "Use sample":"Utiliser l’exemple",
+    "Play video":"Lire la vidéo",
+    "Play audio":"Lire l’audio",
     "Overview":"Vue d’ensemble",
     "Search tasks or models…":"Tâche ou modèle…",
     "Filter examples":"Filtrer les exemples",
@@ -3603,6 +3620,8 @@ const I18N = {
     "Workflow step":"Schritt im Workflow",
     "Start with {name}":"Mit {name} beginnen",
     "Use sample":"Beispiel nutzen",
+    "Play video":"Video abspielen",
+    "Play audio":"Audio abspielen",
     "Overview":"Übersicht",
     "Search tasks or models…":"Aufgabe oder Modell suchen…",
     "Filter examples":"Beispiele filtern",
@@ -4473,6 +4492,8 @@ const I18N = {
     "Workflow step":"Etapa do fluxo",
     "Start with {name}":"Começar por {name}",
     "Use sample":"Usar exemplo",
+    "Play video":"Reproduzir vídeo",
+    "Play audio":"Reproduzir áudio",
     "Overview":"Visão geral",
     "Search tasks or models…":"Procurar tarefas ou modelos…",
     "Filter examples":"Filtrar exemplos",
@@ -5343,6 +5364,8 @@ const I18N = {
     "Workflow step":"ワークフローのステップ",
     "Start with {name}":"{name} から開始",
     "Use sample":"サンプルを使う",
+    "Play video":"動画を再生",
+    "Play audio":"音声を再生",
     "Overview":"全体図",
     "Search tasks or models…":"タスクやモデルを検索…",
     "Filter examples":"サンプルを絞り込む",
@@ -10802,7 +10825,7 @@ const NODE_TYPES = {
     em:"🎤", title:"Audio input", desc:"Upload an audio clip", group:"Inputs", kw:"sound music voice song track recording mp3 wav file",
     inputs:[], outputs:[{name:"audio", type:"audio"}], preview:"none",
     body:(n)=>`
-      <div class="uprev" data-uprev>${n.fields.audio ? `<audio src="${esc(n.fields.audio)}" controls></audio>` : `<span class="dim empt">no audio yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div class="uprev" data-uprev>${n.fields.audio ? filePreview(n,"audio") : `<span class="dim empt">no audio yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload audio</button></div>
       <input type="file" accept="audio/*" hidden data-upfile/>${optFlagHtml(n)}`,
     mount:(n)=> mountFileUpload(n, "audio"),
@@ -10813,7 +10836,7 @@ const NODE_TYPES = {
     em:"📹", title:"Video input", desc:"Upload a video clip", group:"Inputs", kw:"movie clip mp4 mov webm file",
     inputs:[], outputs:[{name:"video", type:"video"}], preview:"none",
     body:(n)=>`
-      <div class="uprev" data-uprev>${n.fields.video ? `<video src="${esc(n.fields.video)}" controls playsinline></video>` : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
+      <div class="uprev" data-uprev>${n.fields.video ? filePreview(n,"video") : `<span class="dim empt">no video yet<small>leave empty: it’s asked for when the app runs</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ Upload video</button></div>
       <div class="fhint">Keep uploads for models under 3 MB. Local edits can use larger clips.</div>
       <input type="file" accept="video/*" hidden data-upfile/>${optFlagHtml(n)}`,
@@ -11459,11 +11482,16 @@ const NODE_TYPES = {
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const count = Math.max(1, Math.min(MAX_FRAMES, parseInt(n.fields.frames,10)||1));
-      if(hasFrameRange(n.fields)){
-        const [local, engine] = await Promise.all([import("./vendor/rotoscope-local.mjs"), loadNjsEngine()]);
-        if(!engine?.MP4CAT) throw new Error("The video reader could not load. Refresh Nanoodle and try again.");
-        return local.indexedFrames(inp.video, n.fields, { parseMp4:engine?.MP4CAT?.parseMp4, decodeData:engine?.dataUrlBytes,
-          count, signal:runSignal(n.id), progress:message=>setNodeProgress(n,message) });
+      const exact = hasFrameRange(n.fields);
+      if(exact || globalThis.VideoDecoder){
+        const signal = runSignal(n.id);
+        const [local, engine] = await Promise.all([import("./vendor/rotoscope-local.mjs").catch(()=>null), loadNjsEngine()]);
+        signal?.throwIfAborted();
+        if(local && engine?.MP4CAT){
+          const frames = await local.indexedFrames(inp.video, n.fields, { parseMp4:engine.MP4CAT.parseMp4, decodeData:engine.dataUrlBytes,
+            count, signal, progress:message=>setNodeProgress(n,message) });
+          if(frames) return frames;
+        }else if(exact) throw new Error("The video reader could not load. Refresh Nanoodle and try again.");
       }
       const gapRaw = parseFloat(n.fields.gap);
       const stepSec = Number.isFinite(gapRaw) ? Math.max(0, gapRaw) : 0.5;   // seconds between captured frames
@@ -13329,12 +13357,91 @@ function maskToSource(maskUrl, sourceUrl){
 function base64PayloadBytes(f){
   return Math.ceil(f.size/3)*4 + ("data:"+(f.type||"")+";base64,").length;
 }
+// Generated by scripts/sync-examples.mjs. Only the listed samples use
+// click-to-play. A workflow from elsewhere never gets to choose a fetch.
+const INPUT_PREVIEWS = {
+  "examples/practice/1-pixverse-multi-clip.mp4": {"seconds":10.041667,"poster":"examples/input-previews/1-pixverse-multi-clip-c87ce93605aa.webp"},
+  "examples/practice/2-loop-pixelcut.mp4": {"seconds":5.166667,"poster":"examples/input-previews/2-loop-pixelcut-4774b1ba771b.webp"},
+  "examples/practice/3-rain-sfx-loop.mp3": {"seconds":5.041633},
+  "examples/practice/autumn-flux.mp4": {"seconds":5.041667,"poster":"examples/input-previews/autumn-flux-9f3b313eb58a.webp"},
+  "examples/practice/cam-a-take-grok.mp4": {"seconds":5.041667,"poster":"examples/input-previews/cam-a-take-grok-83430341f1de.webp"},
+  "examples/practice/cam-c-h3lite.mp4": {"seconds":5.167,"poster":"examples/input-previews/cam-c-h3lite-69f5ddef9206.webp"},
+  "examples/practice/score-mureka-head20s.mp3": {"seconds":20.035918},
+  "examples/practice/take-summer-grok.mp4": {"seconds":5.041667,"poster":"examples/input-previews/take-summer-grok-b0eb1c0202e5.webp"},
+  "examples/practice/video.mp4": {"seconds":19.8,"poster":"examples/input-previews/video-4d246ed1926c.webp"},
+  "examples/practice/winter-flux.mp4": {"seconds":5.041667,"poster":"examples/input-previews/winter-flux-516610cc77fb.webp"},
+  "examples/field-notes/media/01-clip.mp4": {"seconds":5,"poster":"examples/input-previews/01-clip-39bd958b57e4.webp"},
+  "examples/field-notes/media/02-song.wav": {"seconds":12},
+  "examples/field-notes/media/03-clip.mp4": {"seconds":4.041667,"poster":"examples/input-previews/03-clip-f0bbb83d35f7.webp"},
+  "examples/field-notes/media/05-comp.mp4": {"seconds":3,"poster":"examples/input-previews/05-comp-205e63dc8861.webp"},
+  "examples/field-notes/media/06-voice.wav": {"seconds":13.83},
+  "examples/field-notes/media/09-song.mp3": {"seconds":66.220408},
+  "examples/field-notes/media/11-clip-clean.mp4": {"seconds":6.6,"poster":"examples/input-previews/11-clip-clean-9c66fca758b7.webp"},
+  "examples/field-notes/media/11-clip.mp4": {"seconds":6.7,"poster":"examples/input-previews/11-clip-d10f471b96b1.webp"}
+};
+// Seed the same caches used for uploads. The price chip doesn't need to
+// download a bundled clip to learn its length.
+for(const [path,input] of Object.entries(INPUT_PREVIEWS)){
+  (input.poster ? INPUT_VIDEO_SECS : AVATAR_AUDIO_SECS).set(path,input.seconds);
+}
+function filePreview(n, tag){
+  const url = n.fields[tag];
+  if(typeof url==="string" && Object.hasOwn(INPUT_PREVIEWS,url) && (tag==="video")===url.endsWith(".mp4")){
+    const {poster,seconds} = INPUT_PREVIEWS[url];
+    const label = t(poster ? "Play video" : "Play audio");
+    const total = Math.round(seconds);
+    const length = Math.floor(total/60)+":"+String(total%60).padStart(2,"0");
+    const still = poster ? `<img src="${poster}" alt=""/>` : "";
+    const time = poster ? `<time datetime="PT${seconds}S">${length}</time>` : "";
+    return `<button type="button" data-play-sample aria-label="${esc(label+" · "+liveNodeLabel(n).name+" · "+length)}">${still}<span>${esc(label)}${poster?"":" · "+length}</span>${time}</button>`;
+  }
+  return `<${tag} src="${esc(url)}" controls${tag==="video"?" playsinline":""}></${tag}>`;
+}
 function mountFileUpload(n, field){
   const el = n.el;
   const prev = el.querySelector("[data-uprev]");
   const fileInput = el.querySelector("[data-upfile]");
   const tag = field==="video" ? "video" : "audio";
-  const setMedia = (url)=>{ n.fields[field] = url; prev.innerHTML = `<${tag} src="${esc(url)}" controls${tag==="video"?" playsinline":""}></${tag}>`; save(); };
+  // The static host can ignore byte ranges. Read the selected file only
+  // on Play and keep the original path in the graph and its undo history.
+  const mountPreview=()=>{
+    const button=prev.querySelector("[data-play-sample]");
+    if(!button) return;
+    const url=n.fields[field], label=button.querySelector("span");
+    const current=()=>button.isConnected && n.fields[field]===url;
+    button.onpointerdown=e=>e.stopPropagation();
+    button.onclick=async e=>{
+      e.stopPropagation();
+      if(button.hasAttribute("aria-busy") || !current()) return;
+      const initial=label.textContent;
+      button.setAttribute("aria-busy","true");
+      label.textContent=t("loading sample…");
+      try{
+        const src=await loadSampleDataUrl(url,tag,AbortSignal.timeout(30000));
+        if(!current()) return;
+        const focus=document.activeElement===button;
+        const media=document.createElement(tag);
+        media.controls=true; media.playsInline=true; media.dataset.sample="";
+        media.setAttribute("aria-label",liveNodeLabel(n).name);
+        media.src=src;
+        prev.replaceChildren(media);
+        if(focus) media.focus({preventScroll:true});
+        media.play().catch(()=>{}); // Native controls remain if another tap is required.
+      }catch{
+        if(!current()) return;
+        button.removeAttribute("aria-busy");
+        label.textContent=initial;
+        flash(t("Couldn’t read the sample. Choose your own file or try again."));
+      }
+    };
+  };
+  const setMedia = url=>{
+    n.fields[field]=url;
+    prev.innerHTML=filePreview(n,tag);
+    mountPreview();
+    save();
+  };
+  mountPreview();
   n._setSampleMedia = setMedia;
   el.querySelectorAll("[data-up]").forEach(b=>{
     b.addEventListener("pointerdown", e=> e.stopPropagation());        // don't start a node drag
@@ -13625,6 +13732,7 @@ function showResult(n){
       if(n.out.video){
         const v=document.createElement("video"); v.src=n.out.video; v.controls=true; v.loop=true; v.muted=true; v.playsInline=true;
         r.insertBefore(v,r.querySelector(".acts"));
+        window.NanoodleEngine?.watchLocalVideo?.(v);
         addDownload("Save video",n.out.video,"noodle-"+n.id+(/^data:video\/mp4/.test(n.out.video)?".mp4":".webm"));
       }
     }
@@ -13637,6 +13745,7 @@ function showResult(n){
     const vit = catItem(ty.modelKind, n.fields.model);          // selected video model (undefined if offline/unknown)
     const m = vit && vit.audioGen ? "" : " muted";             // keep audio-generating clips audible; mute everything else (safe default)
     r.innerHTML = `<video src="${esc(n.out.video)}" controls loop${m} playsinline></video><div class="acts">${m?"":`<span class="sndbadge" title="${esc(t("this clip has generated audio"))}">🔊</span>`}<button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
+    window.NanoodleEngine?.watchLocalVideo?.(r.querySelector("video"));
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.video, `noodle-${n.id}.mp4`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.video);
   } else if(preview==="model3d"){

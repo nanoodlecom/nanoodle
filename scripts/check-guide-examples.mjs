@@ -84,8 +84,17 @@ function graphFromPage(page, label) {
   return { bytes, graph };
 }
 
+const recordingHash = "sha256-" + createHash("sha256").update(readFileSync(join(GALLERY, "recording.js"))).digest("base64");
+const player = `<script defer src="/examples/gallery/recording.js" integrity="${recordingHash}"></script>`;
+const policy = read("_headers").split("\n/guide/*\n")[1].split("\n")[0];
+check(policy.includes(`default-src 'none'; script-src '${recordingHash}'; connect-src 'self';`), "guide scripts must be restricted to the recording control");
+check(policy.includes("media-src 'self' data:;"), "guide recordings need native and inline playback");
+
 function checkPageLinks(page, route) {
-  check(!/<(?:script|iframe|form)\b|\son\w+\s*=|\sping\s*=/i.test(page), route + " must remain a static page without tracking or key collection");
+  const hasMedia = /<(?:audio|video)\b/.test(page);
+  check(page.includes(player) === hasMedia, route + " needs the pinned control only for saved recordings");
+  const staticContent = page.replace(player, "");
+  check(!/<(?:script|iframe|form)\b|\son\w+\s*=|\sping\s*=/i.test(staticContent), route + " must remain a static page without tracking or key collection");
   check(!/<style\b|\sstyle\s*=/i.test(page), route + " contains styles blocked by the site security policy");
   for (const match of page.matchAll(/\b(href|src|poster)="([^"]+)"/g)) {
     const [, attr, raw] = match;
@@ -98,6 +107,9 @@ function checkPageLinks(page, route) {
     const candidates = [target, target + ".html", join(target, "index.html")];
     const file = candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
     check(file, route + " has a broken local link: " + url.pathname);
+    if (attr === "src" && /\.(mp4|mp3)$/.test(url.pathname)) {
+      check(url.pathname.startsWith("/examples/gallery/") && statSync(file).size <= 16 * 1024 * 1024, route + " has an unsupported recording");
+    }
     if (url.pathname === "/examples/gallery/" && url.hash) {
       check(readFileSync(file, "utf8").includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), route + " links a missing gallery result");
     }

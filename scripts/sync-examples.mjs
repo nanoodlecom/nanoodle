@@ -2,11 +2,13 @@
 // The editor shelf is a selection with saved results, plus two teaching
 // workflows. The larger community library is fetched one graph at a time.
 //   node scripts/sync-examples.mjs                       rebuild the inline cards
+//   node scripts/sync-examples.mjs --previews            refresh video stills (FFmpeg)
 //   node scripts/sync-examples.mjs --check               offline parity check
 //   node scripts/sync-examples.mjs --graphs ../awesome-noodles/graphs [--check]
 // The last form explicitly imports (or compares) an upstream snapshot. No
 // implicit network access or dependency on a sibling checkout during CI.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -192,6 +194,48 @@ for (const [slug, copy] of Object.entries(cards)) {
 sync(join(ROOT, "vendor/next-action/corpus/recipes.json"), JSON.stringify(buildRecipes(recipes), null, 2) + "\n");
 const file = join(ROOT, "index.html");
 let src = read(file);
+// Limit click-to-play to the reviewed files. A new video needs a still
+// from those exact bytes before it can appear in a walkthrough.
+const previews = {};
+const posters = join(EX, "input-previews");
+const refresh = process.argv.includes("--previews");
+assert(!(check && refresh), "Run --previews separately from --check");
+if (refresh) mkdirSync(posters, { recursive: true });
+for (const folder of ["practice", "field-notes/media"]) {
+  const manifestPath = join(EX, folder, "sources.json");
+  const manifest = json(manifestPath);
+  for (const name of Object.keys(manifest).sort()) {
+    if (!/\.(?:mp4|mp3|wav)$/.test(name)) continue;
+    assert(/^[a-z0-9-]+\.\w+$/.test(name));
+    const path = "examples/" + folder + "/" + name;
+    const { sha256, bytes } = manifest[name];
+    assert(bytes <= 16 * 1024 * 1024 && /^[0-9a-f]{64}$/.test(sha256), path);
+    const file = join(ROOT, path);
+    if (refresh) {
+      assert.equal(sha(readFileSync(file)), sha256, path);
+      manifest[name].seconds = Number(execFileSync("ffprobe", ["-v", "error", "-of", "csv=p=0",
+        "-show_entries", "format=duration", file], { encoding: "utf8" }));
+    }
+    const seconds = manifest[name].seconds;
+    assert(Number.isFinite(seconds) && seconds > 0, path + " needs a length. Run node scripts/sync-examples.mjs --previews");
+    previews[path] = { seconds };
+    if (!name.endsWith(".mp4")) continue;
+    const poster = name.slice(0, -4) + "-" + sha256.slice(0, 12) + ".webp";
+    if (refresh) {
+      execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", "0.5", "-i", file, "-frames:v", "1",
+        "-vf", "scale=480:-2", "-c:v", "libwebp", "-quality", "74", join(posters, poster)]);
+    }
+    assert(existsSync(join(posters, poster)), path + " needs a still. Run node scripts/sync-examples.mjs --previews");
+    previews[path].poster = "examples/input-previews/" + poster;
+  }
+  if (refresh) sync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+}
+assert.deepEqual(readdirSync(posters).sort(), Object.values(previews).filter(p => p.poster).map(p => p.poster.split("/").pop()).sort(),
+  "Review obsolete input previews");
+const snippet = /const INPUT_PREVIEWS = \{[\s\S]*?\n\};/;
+assert(snippet.test(src), "Missing INPUT_PREVIEWS declaration");
+const rows = Object.entries(previews).map(([path, input]) => '  "' + path + '": ' + JSON.stringify(input));
+src = src.replace(snippet, "const INPUT_PREVIEWS = {\n" + rows.join(",\n") + "\n};");
 // Keep the community builders' bylines in the shelf. The new models and links
 // come from readable files, including the play app's wrapper and display name.
 for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json")))) {

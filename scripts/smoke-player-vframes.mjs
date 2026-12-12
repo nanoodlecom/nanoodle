@@ -10,27 +10,36 @@ const fixtures = [
     fields:{ frames:5, dir:"start", gap:1.2, stride:2, startSec:0.125, endSec:0.292 } },
   { file:"vfr", title:"VFR reverse", indices:[5,3],
     fields:{ frames:5, dir:"end", stride:2, startSec:0.09, endSec:0.6 } },
+  // Ordinary time-based sampling repeats a boundary frame if a requested
+  // time falls outside the clip, unlike a bounded stride.
+  { id:"forward", file:"cfr", title:"From the start", indices:[0,24,48,59,59],
+    fields:{ frames:5, dir:"start", gap:1 } },
+  { id:"back", file:"cfr", title:"From the end", indices:[59,35,11,0,0,0],
+    fields:{ frames:6, dir:"end", gap:1 } },
+  { id:"still", file:"cfr", title:"Same moment", indices:[0,0,0,0],
+    fields:{ frames:4, dir:"start", gap:0 } },
 ];
 
 function savedGraph() {
   const nodes = [], links = [];
-  for (const { file, title, fields } of fixtures) {
-    nodes.push({ id:file, type:"vupload", name:file.toUpperCase()+" source", fields:{} });
-    nodes.push({ id:file+"-frames", type:"vframes", name:title, fields });
-    links.push({ id:file+"-wire", from:{ node:file, port:"video" }, to:{ node:file+"-frames", port:"video" } });
+  for (const { file, id = file, title, fields } of fixtures) {
+    nodes.push({ id, type:"vupload", name:id.toUpperCase()+" source", fields:{} });
+    nodes.push({ id:id+"-frames", type:"vframes", name:title, fields });
+    links.push({ id:id+"-wire", from:{ node:id, port:"video" }, to:{ node:id+"-frames", port:"video" } });
   }
   return { v:1, nodes, links };
 }
 
 async function replay(app, root) {
-  for (const { file, title, fields } of fixtures) {
+  for (const { file, id = file, title, fields } of fixtures) {
     const group = app.locator(".setgroup").filter({hasText:title});
     for (const [label, value] of [["Frame stride",fields.stride],["Range start (s)",fields.startSec],["Range end (s)",fields.endSec]]) {
+      if (value === undefined) continue;
       const knob = group.getByLabel(label, { exact:true });
       await knob.waitFor({state:"attached",timeout:10000});
       assert.equal(await knob.inputValue(),String(value));
     }
-    await app.getByLabel(file.toUpperCase()+" source")
+    await app.getByLabel(id.toUpperCase()+" source")
       .setInputFiles(join(root,"scripts/fixtures/rotoscope",file+".mp4"));
   }
   assert.equal(await app.locator("#app-auth").innerText(), "Runs on this device. No model charge.");
@@ -109,7 +118,7 @@ export async function verifyPlayerVframes(browser, { origin, root }) {
     await replay(exportedPage,root);
     assert.deepEqual(requestedPosts,[]);
     assert.deepEqual(errors,[]);
-    console.log("✓ player and offline export replay exact CFR stride and VFR reverse ranges");
+    console.log("✓ player and offline export replay frame gaps, boundary repeats, CFR stride and VFR reverse ranges");
   } finally {
     release();
     await Promise.all([player.close(),standalone.close()]);

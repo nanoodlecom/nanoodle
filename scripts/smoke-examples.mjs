@@ -11,7 +11,7 @@ import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, sam
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { greetingTutorial, foxTutorial } from './lib/workflow-tutorial.mjs';
 
-const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
+const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
 const base = resolve(root, '..');
 const origin = 'https://nanoodle.com';
@@ -37,10 +37,14 @@ const files = [...libraryWorkflows, ...fieldWorkflows, ...alternates,
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
-assert.ok(['all', 'links', 'files', 'apps'].includes(group), 'Unknown workflow test group ' + group);
+assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? files : group === 'links' ? links : [...links, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
-const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM, headless: true });
+const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
+assert.ok(engine === 'chromium' || (group === 'media' && ['firefox', 'webkit'].includes(engine)));
+const browser = await playwright[engine].launch({
+  executablePath: engine === 'chromium' ? process.env.NANOODLE_CHROMIUM : undefined, headless: true,
+});
 const failures = [];
 
 async function exercise(width) {
@@ -50,7 +54,7 @@ async function exercise(width) {
   async function fresh(href) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
-      isMobile: phone, hasTouch: phone, locale: 'en-US' });
+      ...(engine === 'firefox' ? {} : { isMobile: phone }), hasTouch: phone, locale: 'en-US' });
     // Chromium can update a registered worker from the live site outside
     // Playwright's router. Remove the feature before the app starts. This
     // also avoids reading the serviceWorker getter in opaque player frames.
@@ -63,6 +67,8 @@ async function exercise(width) {
         errors.push('unexpected ' + req.method() + ' ' + u.pathname);
         return route.abort();
       }
+      // WebKit sends even in-memory preview URLs through the route hook.
+      if (u.protocol === 'blob:') return route.continue();
       if (u.origin === 'https://nano-gpt.com' && kind) {
         if (kind === 'video' && videoGate) await videoGate;
         return route.fulfill({ json: { data: catalogs[kind] } });
@@ -93,7 +99,7 @@ async function exercise(width) {
         return later(fn, ms, ...args);
       };
     });
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(group === 'media' ? 30000 : 15000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
     await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
@@ -202,16 +208,23 @@ async function exercise(width) {
   }
 
   try {
-    if (!companion && (group === 'apps' || group === 'all')) {
+    if (!companion && ['apps', 'all', 'media'].includes(group)) {
+      const { verifyInputPreviews } = await import('./smoke-practice.mjs');
+      await verifyInputPreviews({ width, requests, open: async (id, href) => {
+        assert.deepEqual(errors, [], label);
+        label = 'preview-' + id;
+        await fresh(href);
+        return page;
+      } });
       const { checkPlayerGuidance } = await import('./lib/player-guidance.mjs');
-      await checkPlayerGuidance({ width, cards, open: async (id, href) => {
+      await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href) => {
         assert.deepEqual(errors, [], label);
         label = 'app-' + id;
         await fresh(href);
         return page;
       } });
       assert.deepEqual(errors, [], label);
-      if (group === 'apps') return;
+      if (group !== 'all') return;
     }
     if (companion) {
       for (const [i, x] of companion.graphs.entries()) {
@@ -696,7 +709,26 @@ async function exercise(width) {
     const mine = await page.evaluate(() => byId('take').fields.video);
     await page.locator('#egsample').click();
     assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
-    assert.equal(await page.evaluate(() => byId('cam-c').fields.video), 'examples/practice/cam-c-h3lite.mp4');
+    const sample = 'examples/practice/cam-c-h3lite.mp4';
+    assert.equal(await page.evaluate(() => byId('cam-c').fields.video), sample);
+    // A failed request should be retryable. A late retry must never replace a
+    // new upload in the same preview or write the old file back to the graph.
+    await page.locator('#egstep').selectOption('cam-c');
+    await page.route('**/' + sample, r => r.fulfill({ status: 503 }), { times: 1 });
+    const retry = page.locator('[data-id="cam-c"] [data-play-sample]');
+    await retry.click();
+    await page.locator('[data-id="cam-c"] [data-play-sample]:not([aria-busy])').waitFor();
+    const [read, preserved] = await Promise.all([
+      page.waitForResponse('**/' + sample),
+      retry.evaluate(async button => {
+        const node = byId('cam-c'), replacement = byId('take').fields.video;
+        const pending = button.onclick(new MouseEvent('click'));
+        node._setSampleMedia(replacement);
+        await pending;
+        return node.fields.video === replacement && node.el.querySelector('[data-uprev] video').src === replacement;
+      }),
+    ]);
+    assert(read.ok() && preserved, 'late sample replaced the upload');
     await page.evaluate(() => undo());
     await page.waitForFunction(() => !byId('cam-c')?.fields.video);
     assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
@@ -718,8 +750,15 @@ async function exercise(width) {
   }
 }
 try {
-  const results = await Promise.allSettled([exercise(1440), exercise(390)]);
-  for (const r of results) if (r.status === 'rejected') failures.push(r.reason.stack + '\n' + r.reason.cause?.stack);
+  // Exercise the same input files one viewport at a time on the extra
+  // engines so the encoders don't compete for the runner's memory.
+  if (group === 'media') {
+    await exercise(390);
+    await exercise(1440);
+  } else {
+    const results = await Promise.allSettled([exercise(1440), exercise(390)]);
+    for (const r of results) if (r.status === 'rejected') failures.push(r.reason.stack + '\n' + r.reason.cause?.stack);
+  }
   assert.equal(failures.length, 0, failures.slice(0, 12).join('\n'));
 } finally {
   await browser.close();

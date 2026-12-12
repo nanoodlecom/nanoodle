@@ -55,7 +55,7 @@ function renderOutput(s, o, { square = false, portrait = false, leadCaption } = 
   if (o.kind === 'video') {
     const posterPath = o.src.replace(/\.mp4$/, '-poster.webp');
     const poster = local(posterPath !== o.src && existsSync(join(root, posterPath)) ? posterPath : s.preview);
-    media = `<video controls playsinline${o.loop ? ' loop' : ''} preload="${square ? 'metadata' : 'none'}" poster="${poster}" aria-label="${name}"><source src="${src}" type="video/mp4"></video>`;
+    media = `<video controls playsinline${o.loop ? ' loop' : ''} preload="none" poster="${poster}" aria-label="${name}"><source src="${src}" type="video/mp4"></video>`;
   } else if (o.kind === 'audio') {
     media = `<div class="audio-player">${port('audio', 'Saved audio')}<audio controls preload="none" aria-label="${name}"><source src="${src}" type="audio/mpeg"></audio></div>`;
   } else if (o.kind === 'image') {
@@ -211,7 +211,9 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/tokens/tokens.css">
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/fonts/fonts.css">
 <link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="recording.css">
 <script src="gallery.js" defer></script>
+<script src="recording.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

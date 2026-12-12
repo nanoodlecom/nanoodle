@@ -19,7 +19,7 @@ const modulePath = process.env.NANOODLE_PLAYWRIGHT;
 const { chromium } = await import(modulePath ? pathToFileURL(resolve(modulePath)).href : "playwright");
 const mime = { ".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript",
   ".json":"application/json", ".css":"text/css", ".jpg":"image/jpeg", ".png":"image/png",
-  ".svg":"image/svg+xml", ".mp4":"video/mp4", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".ico":"image/x-icon" };
+  ".svg":"image/svg+xml", ".webp":"image/webp", ".wav":"audio/wav", ".mp4":"video/mp4", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".ico":"image/x-icon" };
 const server = createServer(async (req, res) => {
   try {
     let pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -523,7 +523,7 @@ try {
       return context;
     };
     const context = await newContext();
-    const page = await context.newPage();
+    let page = await context.newPage();
     page.setDefaultTimeout(15000);
     try {
       await page.goto(origin, {waitUntil:"networkidle"});
@@ -718,8 +718,14 @@ try {
       assert.equal(oauth.searchParams.get("client_id"), "browser-smoke-client");
       assert.deepEqual(forbidden, [], "sample, share and export make no paid or unexpected external requests");
       assert.deepEqual(errors, [], "no browser JavaScript errors");
-      await verifyAppLifecycle(await (await newContext()).newPage());
-      await verifyStarterFraming(await (await newContext()).newPage());
+      // Release the sample videos, export and OAuth pages before opening
+      // another cold workspace. Keep diagnostics on the page under test.
+      await Promise.all(contexts.splice(0).map(ctx => ctx.close()));
+      page = await (await newContext()).newPage();
+      await verifyAppLifecycle(page);
+      await page.context().close();
+      page = await (await newContext()).newPage();
+      await verifyStarterFraming(page);
       assert.deepEqual(forbidden, [], "app lifecycle makes no paid requests");
       assert.deepEqual(errors, [], "app lifecycle has no browser errors");
       console.log(`✓ ${label}: create, update, retry a failed copy, reopen after browsing, edit in a separate workspace, replace a missing app`);

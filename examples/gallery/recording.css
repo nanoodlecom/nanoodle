@@ -1,0 +1,65 @@
+.recording {
+  position: relative;
+}
+.recording button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .55rem 1rem;
+  border: 1px solid #899ac2;
+  border-radius: 2rem;
+  background: #101623;
+  color: #fff;
+  font: 650 .94rem/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+.recording button::before {
+  content: "";
+  border: .45rem solid transparent;
+  border-left: .72rem solid #78e5fa;
+  border-right: 0;
+}
+.recording button:hover {
+  background: #25314c;
+  border-color: #78e5fa;
+}
+.recording button:focus-visible {
+  outline: 3px solid #78e5fa;
+  outline-offset: 3px;
+}
+.recording button[aria-busy] { cursor: progress; }
+/* Keep the picture visible, including in the small comparison cards.
+   A tap anywhere on the poster starts the video. */
+.recording.video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.recording.video video, .recording.video button { grid-area: 1 / 1; }
+/* WebKit can paint its native poster above an unpositioned grid item. */
+.recording.video video:not([controls]) { pointer-events: none; }
+.recording.video button {
+  z-index: 1;
+  place-self: end start;
+  margin: .65rem;
+  box-shadow: 0 2px 16px #0008;
+}
+.recording.video button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+@container (width < 440px) {
+  .recording.video button:not([aria-busy]) {
+    width: 44px;
+    padding: 0 0 0 3px;
+    gap: 0;
+    font-size: 0;
+  }
+}
+.recording:not(.video) button { margin: .5rem 0; }
+.recording audio:not([controls]) { display: none; }

@@ -20,11 +20,11 @@
   "/changelog": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/changelog.html": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/guide": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; media-src 'self'; style-src 'self'; upgrade-insecure-requests",
-  "/guide/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; media-src 'self'; style-src 'self'; upgrade-insecure-requests",
+  "/guide/*": "base-uri 'none'; connect-src 'self'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; media-src 'self' data:; script-src 'sha256-kMSnPBXiola8srGQSBf38eOX3d8b3ta+3CenYYH0c0k='; style-src 'self'; upgrade-insecure-requests",
   "/es/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/fr/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/de/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/pt/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
   "/ja/*": "base-uri 'none'; default-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline'; upgrade-insecure-requests",
-  "/examples/*": "base-uri 'none'; connect-src 'self'; default-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+  "/examples/*": "base-uri 'none'; connect-src 'self'; default-src 'self'; form-action 'none'; frame-ancestors 'self'; img-src 'self' data:; media-src 'self' blob: data:; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
 }

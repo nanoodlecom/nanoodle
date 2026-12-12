@@ -19,13 +19,16 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
-| Make something without a key | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
+| Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
+| Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Try a short text task | [Write a reply](https://nanoodle.com/#library=humanize-comment). Replace the bookshop’s message with a fictional one. | Read the draft aloud. Did it promise anything you didn’t say? |
 | Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
 
 [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 
-Follow **Start here** on the canvas, change one input and check the result.
+On the canvas, **Start here** tells you what to change. Use the step menu to
+move between the inputs and the result. In the video edits, press **Play** on
+a still to preview that file. **Upload video** lets you try your own shot.
 Choose **Save** to keep the JSON file or **Create app** to turn the inputs and
 outputs into a form you can run again. [Try the three-step greeting](https://nanoodle.com/guide/share-links#greeting)
 without an account. To generate a 3D model, use the editor. For an app that
@@ -57,11 +60,13 @@ browser; model generation happens at NanoGPT:
   using your OAuth token or API key. NanoGPT receives the inputs and
   credentials needed for those calls; there is no nanoodle backend in that
   path receiving your prompts, outputs, or credentials.
-- **Your key and your workflows live in your browser's localStorage.** Sign in
-  via NanoGPT OAuth (PKCE) or paste an API key; either way the credential
-  is stored on your device and used to authenticate requests to NanoGPT.
-- **Exported apps are self-contained files with no key inside.** The person
-  you send one to signs in with NanoGPT or supplies their own key. Share
+- **Your browser stores your key and workflows on this device.** The editor
+  uses localStorage and IndexedDB. Use **Save** for a backup before clearing
+  site data, changing devices or closing a visit with a storage warning.
+  Backups can include your uploads.
+- **Exported apps are self-contained files with no key inside.** To run
+  models, the recipient signs in with NanoGPT or supplies their own key.
+  A local edit works without signing in. The recipient supplies the inputs. Share
   links (`#g=` / `#a=`) encode the graph in the URL fragment, which browsers
   omit from requests to the hosting server. Anyone you give the full link
   to can read its graph and any included inputs or samples. Public example
@@ -150,7 +155,10 @@ Replace the code with your own (or delete the parameter and use bare
 - **`guide/`** — static docs (`/guide/`): the `noodle-graph.json` format,
   running workflows headlessly, self-hosting, share links, the Custom
   endpoint localhost contract, and a how-to for every reviewed gallery
-  workflow (`/guide/examples/`). Zero scripts; same-origin images and media only.
+  workflow (`/guide/examples/`). The guides work with JavaScript turned off.
+  On audio and video pages, one integrity-checked control loads the recording
+  you select from the same site so you can seek and replay it. Download links
+  always point to the original file.
 - The rest is landing pages: comparisons (`nanoodle-vs-comfyui.html`,
   `nanoodle-vs-n8n.html`, `comfyui-alternative.html`,
   `comfyui-alternative-no-gpu.html`) and localized home pages (`es/`,
