@@ -2,22 +2,16 @@
 // Browse the generated examples under the production content policies.
 // Local fixture requests only. Test the optional search and the static fallback.
 import assert from 'node:assert/strict';
-import { mkdirSync, existsSync, readdirSync } from 'node:fs';
-import { resolve, extname, sep } from 'node:path';
+import { mkdirSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { samples, articles, libraryWorkflows, root, read } from './lib/workflow-catalog.mjs';
+import { samples, articles, libraryWorkflows } from './lib/workflow-catalog.mjs';
+
+import { base, site, serveExamples } from './lib/static-example-page.mjs';
 
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM, headless: true });
-const base = resolve(root, '..'), site = 'https://nanoodle.com';
-const headers = read('../_headers');
-const policy = path => {
-  const row = headers.split('\n/' + path + '/*\n')[1]?.split('\n')[0].trim();
-  assert.match(row, /^Content-Security-Policy:/);
-  return { 'Content-Security-Policy': row.slice(row.indexOf(':') + 1).trim() };
-};
-const guideHeaders = policy('guide'), exampleHeaders = policy('examples');
 const guides = readdirSync(resolve(base, 'guide')).filter(f => f.endsWith('.html'))
   .map(f => '/guide/' + (f === 'index.html' ? '' : f.slice(0, -5)));
 const projects = [...samples.map(s => s.slug), 'iron-verdict'];
@@ -28,18 +22,7 @@ async function browse(width, scripts) {
   const context = await browser.newContext({ javaScriptEnabled: scripts,
     viewport: { width, height: width < 600 ? 780 : 960 },
     isMobile: width < 600, hasTouch: width < 600, reducedMotion: 'reduce' });
-  await context.route('**/*', route => {
-    const req = route.request(), u = new URL(req.url());
-    let path = resolve(base, '.' + u.pathname + (u.pathname.endsWith('/') ? 'index.html' : ''));
-    if (!extname(path)) path += '.html';
-    if (u.origin !== site || req.method() !== 'GET' || !path.startsWith(base + sep) || !existsSync(path)) {
-      failures.push(req.method() + ' ' + u.origin + u.pathname);
-      return route.abort();
-    }
-    const headers = extname(path) === '.html'
-      ? u.pathname.startsWith('/guide/') ? guideHeaders : exampleHeaders : {};
-    return route.fulfill({ path, headers });
-  });
+  await serveExamples(context, failures);
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   page.on('pageerror', e => failures.push(e.message));

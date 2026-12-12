@@ -16,6 +16,7 @@ import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-cata
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
+const recording = "sha256-" + createHash("sha256").update(readFileSync(join(GALLERY, "recording.js"))).digest("base64");
 const OUT = join(ROOT, "guide", "examples");
 
 
@@ -322,7 +323,9 @@ function chrome({ title, description, path, crumbs, wide, body, next, share }) {
 <link rel="manifest" href="/site.webmanifest" />
 <meta name="theme-color" content="#0b0d12" />
 <link rel="canonical" href="${esc(url)}" />
-<link rel="stylesheet" href="/guide/guide.css" />
+<link rel="stylesheet" href="/guide/guide.css" />${/<(?:video|audio)\b/.test(body) ? `
+<link rel="stylesheet" href="/examples/gallery/recording.css" />
+<script defer src="/examples/gallery/recording.js" integrity="${recording}"></script>` : ""}
 </head>
 <body>
 <div class="wrap${wide ? " wide" : ""}">
@@ -692,6 +695,17 @@ function normalizeShareLinks(html) {
 
 export const PAGE_FILES = () => Object.keys(build());
 
+// The policy grants just the script named in the media guides' integrity
+// attributes. Editing a recording control must update both in one build.
+const headerPath = join(ROOT, "_headers");
+const current = readFileSync(headerPath, "utf8");
+const policy = /(\n\/guide\/\*\n  Content-Security-Policy: [^\n]*?script-src )'sha256-[\w+/=]+';/;
+if (!policy.test(current)) throw new Error("Missing guide playback policy");
+const updated = current.replace(policy, `$1'${recording}';`);
+if (updated !== current) {
+  if (process.argv.includes("--check")) throw new Error("Refresh the recording hash with node scripts/sync-guide-examples.mjs");
+  writeFileSync(headerPath, updated);
+}
 const pages = build();
 mkdirSync(OUT, { recursive: true });
 const expected = new Set(Object.keys(pages));

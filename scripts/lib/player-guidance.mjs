@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
+import { durationOf } from './recording-check.mjs';
 import { edits } from './practice.mjs';
 import { root, read, cards as teaching, otherWorkflows } from './workflow-catalog.mjs';
 import { greetingTutorial, foxTutorial } from './workflow-tutorial.mjs';
@@ -85,18 +86,6 @@ async function checkCommands(page, graph, needs, slug) {
   await page.evaluate(() => localStorage.removeItem('ngpt_key'));
 }
 
-async function durationOf(media) {
-  return media.evaluate(async el => {
-    if (el.readyState < 1) await new Promise((done, fail) => {
-      el.onloadedmetadata = done;
-      el.onerror = () => fail(new Error('Unreadable result'));
-      setTimeout(() => fail(new Error('No media metadata')), 15000);
-    });
-    if (el.tagName === 'VIDEO' && !el.videoWidth) throw new Error('No picture');
-    return el.duration;
-  });
-}
-
 // Exercise the same files as the editor, through the generated app's
 // file controls. Keep this allowlist separate from the UI's cost hints.
 async function checkLocal(app, slug, graph, inputs) {
@@ -143,7 +132,7 @@ async function checkLocal(app, slug, graph, inputs) {
         return new Set(els.filter(el => el.naturalWidth === 640 && el.naturalHeight === 360).map(el => el.src)).size;
       }), expected);
     } else {
-      const duration = await durationOf(latest.locator(kind));
+      const duration = await durationOf(latest.locator(kind), fox ? 2 : 0);
       assert(Math.abs(duration - expected) < 0.04, slug + ' duration ' + duration);
     }
     if (fox) await latest.getByRole('button', { name: /Save still/ }).waitFor();
@@ -223,7 +212,7 @@ async function checkBar(page) {
 
 // Use the same GET-only fixture router as the editor. Only known local
 // workflows may run. For every other form, stop before touching Run.
-export async function checkPlayerGuidance({ width, cards, open }) {
+export async function checkPlayerGuidance({ width, cards, open, mediaOnly = false }) {
   const { appLink, greeting } = greetingTutorial();
   const engine = loadEngine();
   const card = slug => cards.find(x => x.slug === slug).graph;
@@ -305,6 +294,7 @@ export async function checkPlayerGuidance({ width, cards, open }) {
   // directly into the builder. Don't send custom URLs to a live server.
   let forms = 0, blocked = 0, runs = 0;
   for (const { kind, slug, graph, copy } of [...cards, ...otherWorkflows]) {
+    if (mediaOnly && slug !== 'slice-3d' && slug !== 'gingerbread-train' && !edits.some(edit => edit.slug === slug)) continue;
     const page = await open(kind + '-' + slug, '/play#g=' + packed(graph));
     const app = frame(page);
     const player = engine.materialize(graph);
