@@ -39,9 +39,9 @@ await test('editor Enter, Ctrl/Cmd+Enter and IME stay with the composer',()=>{
  for(const target of [element('INPUT'),element('TEXTAREA'),element('SELECT'),{...element('DIV'),isContentEditable:true}]){ctx.document.activeElement=target;ctx.runs=0;ctx.global(evt({target,ctrlKey:true}));assert.equal(ctx.runs,0);}
  const canvas=element('DIV');ctx.document.activeElement=canvas;ctx.runs=0;ctx.global(evt({target:canvas,ctrlKey:true}));assert.equal(ctx.runs,1,'canvas shortcut remains available');
 });
-await test('builder Enter applies once; IME/repeat/canceled keys do not submit',()=>{
+await test('builder Enter applies once and Shift+Enter, IME, repeat and canceled keys do not submit',()=>{
  const ctx={busy:false,count:0,applyCustomize(){ctx.count++;}};vm.createContext(ctx);vm.runInContext('var handler='+handler(play,'$("goal").addEventListener("keydown",')+';',ctx);
- for(const flags of [{isComposing:true},{keyCode:229},{repeat:true},{defaultPrevented:true}]){ctx.count=0;ctx.handler(evt(flags));assert.equal(ctx.count,0);}
+ for(const flags of [{shiftKey:true},{isComposing:true},{keyCode:229},{repeat:true},{defaultPrevented:true}]){ctx.count=0;ctx.handler(evt(flags));assert.equal(ctx.count,0);}
  ctx.handler(evt());assert.equal(ctx.count,1);ctx.busy=true;ctx.handler(evt());assert.equal(ctx.count,1);
 });
 function dom(){

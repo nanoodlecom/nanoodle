@@ -67,6 +67,13 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
+To check the app forms alone, run
+`NANOODLE_TEST_GROUP=apps node scripts/smoke-examples.mjs`. It checks the
+title, task, input labels and sign-in state on phone and desktop. It runs the
+greeting, uploads the practice files, plays both fox clips and checks the
+copied commands with a private clipboard and a fake key. A workflow that
+generates a 3D model should point to the editor instead of offering Run.
+
 After publishing a field note, check what a signed-out reader sees on
 [Subnano](https://subnano.ai/@nano_maxi). Use the same Playwright setup.
 For [the train](https://nanoodle.com/guide/field-notes/#gingerbread-train),
@@ -110,8 +117,10 @@ To check Rust too, run `cargo build --locked` in the current
 [Rust runner](https://github.com/nanoodlecom/nanoodle-rs) checkout. Back in
 this repo, point `NANOODLE_RS` at the compiled binary. The first check loads all the
 workflows in Rust, runs both versions of the greeting and replays the five
-local edits. It checks Rust's primary outputs. The Rust crate tests cover the
-remaining stills. The second check compares requests from all three runners.
+local edits with two sets of inputs. It decodes all four stills and compares
+each pose of the fox animation across the three runners. The second check
+compares the requests they would send. CI builds the Rust CLI before running
+both checks.
 
 ```sh
 export NANOODLE_RS=../nanoodle-rs/target/debug/nanoodle-rs

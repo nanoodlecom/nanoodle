@@ -563,7 +563,25 @@ try {
       const hintAgents = page.locator("#hintagents");
       await hintAgents.press("Enter");
       await hosted.waitFor();
-      await hosted.press("Escape");
+      await page.locator("#agentskill > summary").click();
+      await page.locator("#agentmcp > summary").click();
+      // Exercise Copy with a private clipboard and a synthetic signed-in key.
+      const command = await page.evaluate(() => {
+        const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+        let text;
+        try {
+          Object.defineProperty(navigator, "clipboard", {configurable:true, value:{writeText:async t=>{ text=t; }}});
+          localStorage.setItem("ngpt_key", "fake-credential-for-copy-test");
+          document.querySelector("#agentmcpcopy").click();
+          return text;
+        } finally {
+          localStorage.removeItem("ngpt_key");
+          if (original) Object.defineProperty(navigator, "clipboard", original);
+          else delete navigator.clipboard;
+        }
+      });
+      assert.equal(command, "claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles");
+      await page.keyboard.press("Escape");
       assert.equal(await hintAgents.evaluate(el => el === document.activeElement), true);
 
       const preview = page.getByRole("button", {name:/Play free sample/});

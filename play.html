@@ -185,9 +185,10 @@
   .sm-urlrow{ display:flex; gap:.4rem; align-items:center; }
   /* ---------- 🤖 use-in-your-agent popover — the editor pill's /play twin, scoped to the open app ---------- */
   #agentpop{ position:fixed; right:.6rem; top:3rem; z-index:91; width:min(440px,94vw);
+             max-height:calc(100dvh - 4rem); overflow:auto; overscroll-behavior:contain;
              background:var(--panel); border:1px solid var(--line); border-radius:.7rem;
              box-shadow:0 18px 50px rgba(0,0,0,.5); padding:.55rem .6rem; }
-  #agentpop[hidden]{ display:none; }
+  #agentbtn[hidden], #agentpop[hidden]{ display:none; }
   #agentpop .ap-note{ font-size:.78rem; color:var(--ink); line-height:1.45; margin:.2rem .15rem .5rem; }
   #agentpop .ap-agents{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.45rem .15rem .1rem; }
   #agentpop .ap-agents b{ color:var(--ink); font-weight:600; }
@@ -205,10 +206,24 @@
                             font-size:1.05rem; line-height:1; transition:transform .15s; }
   #agentpop details[open] summary::after{ transform:rotate(90deg); }
   #agentpop summary:hover, #agentpop details[open] summary{ color:var(--ink); }
-  /* the command wraps in full view (a clipped <input> would hide the highlighted key mid-string);
-     the variable part — the masked key or the your-key swap token — is the one highlighted bit */
-  #agentpop .ap-cmd .ap-key{ background:var(--accent-soft); color:var(--ink);
-                             border-radius:.25rem; padding:0 .15rem; }
+  #agentpop .ap-cmd{ flex:1; min-width:0; font-size:.78rem; line-height:1.5; color:var(--ink);
+                    overflow-wrap:anywhere; padding:.55rem; border-radius:.45rem; background:var(--bg); }
+  #agentpop #agentmode{ min-width:0; max-width:100%; background:var(--panel2); color:var(--ink);
+                        padding:.35rem; border:1px solid var(--line); border-radius:.45rem; }
+  #agentpop .ap-mode{ display:flex; align-items:center; justify-content:space-between; gap:.45rem; flex-wrap:wrap; }
+  #agentpop .ap-mode select, #agentpop .sm-copy{ min-height:44px; }
+  #agentpop .sm-copy{ border:1px solid var(--accent-line); background:var(--accent-soft); color:var(--ink);
+                      font:inherit; font-size:.83rem; padding:0 .75rem; border-radius:.5rem; cursor:pointer; }
+  #agentpop .sm-copy:hover{ border-color:var(--accent); }
+  #agentpop .sm-copy:disabled{ cursor:wait; opacity:.6; }
+  #agentpop .ap-cmd > span{ display:block; }
+  #agentpop .ap-cmd .ap-url{ color:var(--dim); }
+  #agentpop #agentraw{ display:block; max-height:10rem; overflow:auto; user-select:all; }
+  #agentpop summary{ min-height:2.5rem; }
+  #agentpop .ap-mode, #agentpop .sm-urlrow{ margin:.55rem 0; }
+  #agentpop .ap-links a{ color:var(--accent); }
+  #agentpop .ap-keyhint, #agentpop .ap-note{ overflow-wrap:anywhere; }
+  #agentpop #agenthint{ white-space:pre-line; }
   #agentpop .ap-keyhint{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.35rem .15rem .1rem; }
   .sm-copy{ flex:none; }
   .sm-note{ font-size:.74rem; color:var(--faint); margin:.4rem .15rem .1rem; line-height:1.4; }
@@ -240,15 +255,16 @@
   /* ---------- paste-key row ---------- */
   #key{ display:none; align-items:center; flex-wrap:wrap; gap:.5rem; padding:.5rem .8rem; border-bottom:1px solid var(--line); background:#11141f; position:relative; z-index:70; }
   #key input{ max-width:420px; flex:0 1 420px; }
-  input{ font:inherit; padding:.5rem .65rem; border-radius:.5rem; background:#0b0e18; border:1px solid var(--line); color:var(--ink); }
-  input::placeholder{ color:#b8c0d0; opacity:1; }
-  input:focus{ outline:none; border-color:var(--accent-line); box-shadow:0 0 0 3px var(--accent-soft); }
+  input, textarea#goal{ font:inherit; padding:.5rem .65rem; border-radius:.5rem; background:#0b0e18; border:1px solid var(--line); color:var(--ink); }
+  input::placeholder, #goal::placeholder{ color:#b8c0d0; opacity:1; }
+  input:focus, #goal:focus{ outline:none; border-color:var(--accent-line); box-shadow:0 0 0 3px var(--accent-soft); }
 
   /* ---------- customize composer (docked at the BOTTOM) ---------- */
   #customize{ padding:.6rem .8rem; border-top:1px solid var(--line); background:#11141f; }
   .cust-row{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
   .cust-label{ font-size:.82rem; color:var(--muted); font-weight:700; }
-  #goal{ flex:1; min-width:240px; }
+  #goal{ flex:1; min-width:240px; min-height:44px; max-height:min(9rem,25dvh);
+         line-height:1.45; field-sizing:content; resize:vertical; }
   /* the model picker is a power-user control: capped (the id runs long) and recessive
      by default — small and dim — brightening only when you reach for it */
   #modelpick{ max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
@@ -297,6 +313,7 @@
          border:1px solid var(--line); background:none; color:var(--muted); }
   .sugg-shuffle:hover{ color:var(--ink); border-color:var(--accent-line); }
 
+  #cust-fee{ font-size:.78rem; margin-top:.4rem; }
   #cust-status{ font-size:.78rem; min-height:1.1em; margin-top:.4rem; }
   #cust-status .ok{ color:var(--ok); } #cust-status .err{ color:var(--danger); }
   #cust-status .meter{ font-family:var(--nano-font-mono,ui-monospace,monospace); color:var(--dim); opacity:.9; white-space:nowrap; }
@@ -311,6 +328,7 @@
   /* porting (port offer open or a port running) → the customize composer steps aside.
      Hide the "Try:" idea chips too — they belong to the goal field, which is gone. */
   #customize.porting .cust-row,
+  #customize.porting #cust-fee,
   #customize.porting #cust-suggest{ display:none; }
 
   /* ---------- version strip (index.html .ver pattern, re-themed) ---------- */
@@ -385,8 +403,8 @@
     #recwelcome .rw-x{ min-width:44px; min-height:44px; }   /* dismiss reaches a real tap target */
   }
 
-  /* ---------- narrow widths: keep the builder bar + composer from wrapping into ragged rows ---------- */
-  @media (max-width:640px){
+  /* Keep the app name visible when translated actions outgrow the bar. */
+  @media (max-width:1120px){
     #recwelcome{ font-size:.8rem; padding:.5rem .75rem; align-items:flex-start; }   /* wraps to a few lines — keep ✕ pinned top */
     #bar{ gap:.35rem; padding:.45rem .6rem; flex-wrap:nowrap; }
     #bar > .grow{ display:none; }
@@ -397,14 +415,11 @@
     #auth-status{ display:none; }        /* the sign-in link / sign-out button carry the state; drop the status text */
     #bal{ display:none; }                /* balance follows the status text into the ⋯ menu */
     .title-wrap{ flex:1 1 auto; min-width:0; max-width:none; }
-    .cust-label{ display:none; }
-    #goal{ min-width:140px; }
-    #modelpick{ max-width:120px; }
-    /* --- mobile: creator chrome → overflow ⋯ menu; composer → ✨ handle; Run rises above the fold --- */
     .brand{ display:none; }            /* the title identifies the app; reclaim width for a one-row bar */
     #barmore{ display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; padding:.2rem .5rem; min-width:44px; min-height:44px; }
     #baractions{ display:none; position:absolute; top:calc(100% + .3rem); right:.5rem; z-index:92;
                  flex-direction:column; align-items:stretch; gap:.4rem; min-width:210px;
+                 max-width:calc(100vw - 1rem); max-height:calc(100dvh - 5rem); overflow:auto; overscroll-behavior:contain;
                  background:var(--panel); border:1px solid var(--line); border-radius:.6rem;
                  box-shadow:0 18px 50px rgba(0,0,0,.5); padding:.55rem; }
     body.bar-open #baractions{ display:flex; }
@@ -412,12 +427,26 @@
     #baractions #auth-status{ display:block; }   /* re-show status inside the menu (base rule hides it) */
     #baractions #bal{ display:block; }           /* balance too — paintBal's inline none still wins when unknown */
     body.recipient #export{ display:none; }      /* a non-owner didn't build it — drop Export (Share+Edit stay) */
+    #baractions > *{ flex-shrink:0; }
+    #langbtn-b select{ min-height:38px; }
+  }
+  @media (max-width:480px){
+    /* Keep the native picker and its accessible label over the globe. */
+    #langbtn-b{ position:relative; width:44px; height:44px; justify-content:center; }
+    #langbtn-b select{ position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+    #langbtn-b:focus-within{ outline:2px solid var(--accent); outline-offset:2px; }
+  }
+  @media (max-width:640px){
+    .cust-label{ display:none; }
+    #goal{ flex-basis:100%; min-width:0; }
+    #modelpick{ flex:1; min-width:0; max-width:unset; }
     #custtoggle{ display:flex; width:100%; justify-content:center; align-items:center; gap:.4rem;
                  background:var(--panel2); border:1px solid var(--line); color:var(--muted); font-weight:700;
                  border-radius:.5rem; padding:.55rem; min-height:44px; }
     body.firstrun #custtoggle{ display:none; }   /* fresh creator: the composer is the hero, no handle */
     body:not(.cust-open):not(.firstrun) #customize > .cust-row,
     body:not(.cust-open):not(.firstrun) #cust-suggest,
+    body:not(.cust-open):not(.firstrun) #cust-fee,
     body:not(.cust-open):not(.firstrun) #cust-status,
     body:not(.cust-open):not(.firstrun) #versions,
     body:not(.cust-open):not(.firstrun) #portbar{ display:none; }
@@ -463,7 +492,7 @@
   <button id="share" aria-haspopup="true" aria-expanded="false" title="Copy a link to this app">🔗 Share</button>
   <button id="export" title="Download this app as one self-contained .html (no key inside)">⭳ Export</button>
   <button id="openeditor" title="Edit this app's underlying workflow in the nanoodle editor — your app UI is kept">✎ Edit workflow</button>
-  <button id="agentbtn" aria-haspopup="true" aria-expanded="false" title="Run this app from your coding agent — one command, your own key">🤖 Agent</button>
+  <button id="agentbtn" aria-haspopup="true" aria-expanded="false" title="Use this workflow in a terminal or coding agent">🤖 Agent</button>
   </div>
   <button id="barmore" class="link" title="More" aria-label="More" aria-expanded="false">⋯</button>
 </div>
@@ -528,30 +557,37 @@
 </div>
 <div id="shareback" hidden></div>
 
-<!-- 🤖 "use in your agent" popover — the editor pill's /play twin, but scoped to THE APP on
-     screen: the hero is one paste-ready command that runs this exact app from a terminal or
-     coding agent (nanoodle CLI, URL-is-the-package), with the app's real input names baked in
-     and — when signed in — the viewer's key (masked on screen; Copy grabs the full command;
-     the key never leaves the browser except onto their clipboard). The permanent-tool path
-     (download the graph, serve the folder with nanoodle-mcp) folds behind a <details> like the
-     editor's MCP row. Built per-open by renderAgentPop(); the baked share URL is graph-only
-     (files-less, sample-less) — the CLI ignores the app shell, and it keeps the command small.
-     A quiet popover, not a modal: closes on outside click or Esc (same idiom as the editor). -->
+<!-- Commands refer to the saved, shareable graph. Never copy the browser's credential. -->
 <div id="agentpop" hidden role="dialog" aria-label="Use this app in your coding agent">
   <div class="am-head">🤖 <span>This app in your coding agent</span></div>
-  <p class="ap-note">One command runs this exact app — from your agent or terminal, on your own NanoGPT key.</p>
+  <p class="ap-note">Use the saved workflow in a terminal. Form edits stay in the browser.</p>
+  <p class="ap-note ap-mode">
+    <label for="agentmode">Command</label>
+    <select id="agentmode">
+      <option value="inspect">Inspect inputs and outputs</option>
+      <option value="run">Run workflow</option>
+    </select>
+  </p>
   <div class="sm-urlrow">
-    <code id="agentcmd" class="ap-cmd" aria-label="run command" data-no-i18n></code>
+    <code id="agentcmd" class="ap-cmd" data-no-i18n></code>
     <button id="agentcopy" class="sm-copy">Copy</button>
   </div>
-  <p class="ap-keyhint" id="agenthint"></p>
+  <details id="agentreview">
+    <summary>Review the full command</summary>
+    <code id="agentraw" class="ap-cmd" tabindex="0" data-no-i18n></code>
+  </details>
+  <p class="ap-keyhint" id="agenthint" role="status"></p>
+  <p class="ap-links" id="agentmedia" hidden><a href="/guide/run-headless#media-runner" target="_blank" rel="noopener">Why npx downloads the media runner from GitHub</a></p>
+  <p class="ap-links" id="agentvideo" hidden><a href="/guide/run-headless#video-settings" target="_blank" rel="noopener">Save video-models.json before running</a></p>
+  <p class="ap-links" id="agent3d" hidden><a href="/guide/run-headless#render-3d" target="_blank" rel="noopener">Set up Chromium for Render 3D</a></p>
   <details id="agentmcp">
-    <summary>Want it as a permanent named tool? Serve a folder of graphs with the MCP server.</summary>
-    <p class="ap-note"><a id="agentgraphdl" href="#">⭳ Download this app's graph</a> <span>into a folder — every graph there becomes a typed tool your agent can call.</span></p>
+    <summary>Serve local workflows in Claude Code</summary>
+    <p class="ap-note"><a id="agentgraphdl" href="#">⭳ Download this app's graph</a></p>
     <div class="sm-urlrow">
-      <code id="agentmcpcmd" class="ap-cmd" aria-label="MCP install command" data-no-i18n>claude mcp add nanoodle --env NANOGPT_API_KEY=<mark class="ap-key">your-key</mark> -- npx -y nanoodle-mcp --graphs ~/noodles</code>
+      <code id="agentmcpcmd" class="ap-cmd" aria-label="MCP install command" data-no-i18n>claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles</code>
       <button id="agentmcpcopy" class="sm-copy">Copy</button>
     </div>
+    <p class="ap-keyhint">Save workflow files in ~/noodles. For model calls, set NANOGPT_API_KEY in the server environment.</p>
   </details>
   <p class="ap-agents"><span>works in</span> <b data-no-i18n>Claude Code, Grok build, Cursor, Gemini CLI</b> <a href="https://agentskills.io" target="_blank" rel="noopener">&amp; more</a></p>
   <p class="ap-links"><a href="https://github.com/nanoodlecom/nanoodle-js#cli" target="_blank" rel="noopener">CLI docs</a> · <a href="https://github.com/nanoodlecom/nanoodle-mcp#install" target="_blank" rel="noopener">MCP setup</a></p>
@@ -566,7 +602,7 @@
 </div>
 
 <!-- One-time orientation for share-link visitors (recipients of an #a= import). Shown once via
-     installApp → syncRecipientWelcome(), dismissed to localStorage noodle_welcome_seen. The
+     installApp → syncAppActions(), dismissed to localStorage noodle_welcome_seen. The
      descriptive line and the CTA are separate text nodes so translateTreeB() localizes each as
      its own PLAY_I18N_B key at boot (even while hidden). -->
 <div id="recwelcome" hidden role="note">
@@ -594,19 +630,19 @@
 <!-- CUSTOMIZE composer: goal + Apply drives the patchling loop over index.html + app.css.
      Docked at the bottom; floats centered as the "describe your app" prompt on first run. -->
 <div id="customize">
-  <button id="custtoggle" class="link">✨ Customize this app</button>
+  <button id="custtoggle" class="link" aria-expanded="false" aria-controls="goal">✨ Customize this app</button>
   <!-- first run: the live app is the hero; the whole composer is present but dimmed
        until you pay it attention (hover/focus brightens it) — see the firstrun CSS -->
   <div class="cust-row">
     <span class="cust-label">✨ Customize this app</span>
     <!-- autocomplete off: a free-text goal field shouldn't summon the browser's
          saved-entries dropdown the instant it's focused -->
-    <input id="goal" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. “add presets”" />
+    <textarea id="goal" rows="2" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Describe a change" aria-label="Describe a change" aria-describedby="cust-fee"></textarea>
     <button id="modelpick" class="ghost" title="Choose the model that writes your app changes">✨ model ▾</button>
-    <button id="apply" class="primary">✦ Apply</button>
+    <button id="apply" class="primary" aria-describedby="cust-fee">✦ Apply</button>
     <button id="undo" class="ghost" disabled>↶ undo</button>
   </div>
-  <!-- click-to-fill idea chips (a random few from a static list); hidden once you start typing -->
+  <div id="cust-fee" class="dim" hidden>Apply or Enter sends your edit to a model and uses your NanoGPT balance.</div>
   <div id="cust-suggest"></div>
   <div id="cust-status" class="dim"></div>
   <!-- shown only after a workflow edit changed the app's input/output shape -->
@@ -10909,6 +10945,58 @@ const ACCENT = "#7c8cff";
    I18N_SKIP_B + data-no-i18n. The 🌐 selector persists localStorage noodle_lang (same key
    as the editor + runtime) and reloads. Named tB (not t) — the module has local t vars. */
 const PLAY_I18N_B = {
+  "Try":{es:"Prueba",fr:"Essayez",de:"Ausprobieren",pt:"Experimente",ja:"試す"},
+  "Describe a change":{es:"Describe un cambio",fr:"Décrivez une modification",de:"Änderung beschreiben",pt:"Descreva uma alteração",ja:"変更内容を入力"},
+  "Another idea":{es:"Otra idea",fr:"Autre idée",de:"Andere Idee",pt:"Outra ideia",ja:"別の案"},
+  "Apply or Enter sends your edit to a model and uses your NanoGPT balance.":{es:"Aplicar o Enter envía el cambio a un modelo y consume saldo de NanoGPT.",fr:"Appliquer ou Entrée envoie la modification à un modèle et utilise votre solde NanoGPT.",de:"Anwenden oder die Eingabetaste sendet die Änderung an ein Modell und verbraucht NanoGPT-Guthaben.",pt:"Aplicar ou Enter envia a alteração a um modelo e usa seu saldo do NanoGPT.",ja:"適用または Enter キーで変更をモデルに送信し、NanoGPT の残高を使用します。"},
+  "Add presets":{es:"Ajustes rápidos",fr:"Préréglages",de:"Vorgaben",pt:"Predefinições",ja:"プリセット"},
+  "Add buttons that fill in the form with example values.":{es:"Añade botones para rellenar el formulario con ejemplos.",fr:"Ajoute des boutons qui remplissent le formulaire avec des exemples.",de:"Füge Schaltflächen ein, die das Formular mit Beispielen ausfüllen.",pt:"Adicione botões para preencher o formulário com exemplos.",ja:"入力例をフォームに反映するボタンを追加して。"},
+  "Results gallery":{es:"Galería de resultados",fr:"Galerie de résultats",de:"Ergebnisgalerie",pt:"Galeria de resultados",ja:"結果のギャラリー"},
+  "Show results in a grid. Let me tap one to enlarge it.":{es:"Muestra los resultados en una cuadrícula. Al tocar uno, amplíalo.",fr:"Affiche les résultats dans une grille. Permets de les agrandir au toucher.",de:"Zeige die Ergebnisse in einem Raster. Vergrößere ein Ergebnis beim Antippen.",pt:"Mostre os resultados em uma grade. Amplie cada item ao toque.",ja:"結果を一覧表示して、タップで拡大できるようにして。"},
+  "Remember settings":{es:"Recordar ajustes",fr:"Mémoriser les réglages",de:"Einstellungen merken",pt:"Lembrar configurações",ja:"設定を保存"},
+  "Remember my settings on this device and add a reset button.":{es:"Guarda mis ajustes en este dispositivo y añade un botón para restablecerlos.",fr:"Mémorise mes réglages sur cet appareil et ajoute un bouton pour les réinitialiser.",de:"Merke dir meine Einstellungen auf diesem Gerät und füge eine Schaltfläche zum Zurücksetzen hinzu.",pt:"Salve minhas configurações neste dispositivo e adicione um botão para restaurar os padrões.",ja:"この端末に設定を保存して、リセットボタンを追加して。"},
+  "Copy text":{es:"Copiar texto",fr:"Copier le texte",de:"Text kopieren",pt:"Copiar texto",ja:"テキストをコピー"},
+  "Add a Copy button beside each text result.":{es:"Añade un botón para copiar cada resultado de texto.",fr:"Ajoute un bouton Copier à côté de chaque résultat textuel.",de:"Füge neben jedem Textergebnis eine Schaltfläche zum Kopieren ein.",pt:"Adicione um botão de copiar ao lado de cada resultado de texto.",ja:"テキストの結果ごとにコピーボタンを追加して。"},
+  "Light or dark":{es:"Claro u oscuro",fr:"Clair ou sombre",de:"Hell oder dunkel",pt:"Claro ou escuro",ja:"ライトとダーク"},
+  "Let me switch between light and dark themes and remember my choice.":{es:"Permite cambiar entre el tema claro y el oscuro y recuerda mi elección.",fr:"Permets de choisir un thème clair ou sombre et mémorise mon choix.",de:"Lass mich zwischen hellem und dunklem Design wechseln und merke dir die Auswahl.",pt:"Permita alternar entre os temas claro e escuro e lembre minha escolha.",ja:"ライトとダークを切り替えられるようにして、選択を保存して。"},
+  "Group the fields":{es:"Agrupar campos",fr:"Regrouper les champs",de:"Felder gruppieren",pt:"Agrupar campos",ja:"入力欄を整理"},
+  "Group related fields under short headings.":{es:"Agrupa los campos relacionados con títulos breves.",fr:"Regroupe les champs liés sous des titres courts.",de:"Gruppiere zusammengehörige Felder unter kurzen Überschriften.",pt:"Agrupe campos relacionados sob títulos curtos.",ja:"関連する入力欄を短い見出しでまとめて。"},
+  "Example inputs":{es:"Ejemplos de entrada",fr:"Exemples de saisie",de:"Eingabebeispiele",pt:"Exemplos de entrada",ja:"入力例"},
+  "Show an example in each empty text field.":{es:"Muestra un ejemplo en cada campo de texto vacío.",fr:"Affiche un exemple dans chaque champ de texte vide.",de:"Zeige in jedem leeren Textfeld ein Beispiel.",pt:"Mostre um exemplo em cada campo de texto vazio.",ja:"空のテキスト欄に入力例を表示して。"},
+  "Random idea":{es:"Idea al azar",fr:"Idée au hasard",de:"Zufallsidee",pt:"Ideia aleatória",ja:"ランダムな例"},
+  "Add a button that fills the inputs with a random idea for me to review.":{es:"Añade un botón que rellene los campos con una idea al azar para que pueda revisarla.",fr:"Ajoute un bouton qui remplit les champs avec une idée au hasard que je peux relire.",de:"Füge eine Schaltfläche hinzu, die eine zufällige Idee zum Prüfen in die Felder einträgt.",pt:"Adicione um botão para preencher os campos com uma ideia aleatória que eu possa revisar.",ja:"ランダムな案を入力欄に入れて確認できるボタンを追加して。"},
+  "Clearer title":{es:"Título más claro",fr:"Titre plus clair",de:"Klarerer Titel",pt:"Título mais claro",ja:"タイトルを改善"},
+  "Use a bold title and explain what the app does in one sentence.":{es:"Pon el título en negrita y explica en una frase qué hace la aplicación.",fr:"Mets le titre en gras et explique en une phrase ce que fait l’application.",de:"Setze den Titel fett und erkläre in einem Satz, was die App macht.",pt:"Use um título em negrito e explique em uma frase o que o aplicativo faz.",ja:"タイトルを太字にして、アプリの用途を一文で説明して。"},
+  "Larger Run button":{es:"Botón Ejecutar más grande",fr:"Agrandir le bouton Exécuter",de:"Größere Starttaste",pt:"Botão Executar maior",ja:"実行ボタンを拡大"},
+  "Make the Run button larger and easier to find.":{es:"Haz que el botón Ejecutar sea más grande y fácil de encontrar.",fr:"Agrandis le bouton Exécuter pour le rendre plus visible.",de:"Mach die Schaltfläche zum Starten größer und leichter zu finden.",pt:"Deixe o botão Executar maior e mais fácil de encontrar.",ja:"実行ボタンを大きくして見つけやすくして。"},
+  "Phone layout":{es:"Diseño para móvil",fr:"Affichage mobile",de:"Handyansicht",pt:"Layout para celular",ja:"スマホ表示"},
+  "Use a single column and larger buttons on phones.":{es:"Usa una columna y botones más grandes en los móviles.",fr:"Sur téléphone, utilise une seule colonne et de plus grands boutons.",de:"Verwende auf dem Handy eine Spalte und größere Schaltflächen.",pt:"Use uma coluna e botões maiores no celular.",ja:"スマホでは一列に並べて、ボタンを大きくして。"},
+  "Show progress":{es:"Mostrar progreso",fr:"Afficher la progression",de:"Fortschritt zeigen",pt:"Mostrar progresso",ja:"進捗を表示"},
+  "Show which step is running above the results.":{es:"Indica encima de los resultados qué paso se está ejecutando.",fr:"Indique l’étape en cours au-dessus des résultats.",de:"Zeige über den Ergebnissen, welcher Schritt gerade läuft.",pt:"Mostre a etapa em andamento acima dos resultados.",ja:"結果の上に実行中のステップを表示して。"},
+  "Clear button":{es:"Botón para borrar",fr:"Bouton Effacer",de:"Löschen-Taste",pt:"Botão Limpar",ja:"クリアボタン"},
+  "Add a button to clear the inputs and results after confirmation.":{es:"Añade un botón para borrar los datos y resultados tras pedir confirmación.",fr:"Ajoute un bouton pour effacer les saisies et les résultats après confirmation.",de:"Füge eine Schaltfläche hinzu, die Eingaben und Ergebnisse nach Bestätigung löscht.",pt:"Adicione um botão para limpar as entradas e os resultados após confirmação.",ja:"確認してから入力と結果を消すボタンを追加して。"},
+  "First step":{es:"Primer paso",fr:"Première étape",de:"Erster Schritt",pt:"Primeiro passo",ja:"最初の手順"},
+  "Add a short tip under the title explaining what to do first.":{es:"Añade bajo el título un consejo breve sobre cómo empezar.",fr:"Ajoute sous le titre un court conseil pour démarrer.",de:"Erkläre unter dem Titel kurz den ersten Schritt.",pt:"Adicione uma dica curta abaixo do título explicando como começar.",ja:"タイトルの下に最初の手順を短く表示して。"},
+  "Show latest result":{es:"Ver último resultado",fr:"Voir le dernier résultat",de:"Neuestes Ergebnis",pt:"Mostrar último resultado",ja:"最新の結果"},
+  "Scroll to the newest result as soon as it is ready.":{es:"Desplázate al resultado más reciente en cuanto esté listo.",fr:"Fais défiler la page jusqu’au dernier résultat dès qu’il est prêt.",de:"Scrolle zum neuesten Ergebnis, sobald es fertig ist.",pt:"Role até o resultado mais recente assim que estiver pronto.",ja:"最新の結果ができたら、そこまでスクロールして。"},
+  "Count results":{es:"Contar resultados",fr:"Compter les résultats",de:"Ergebnisse zählen",pt:"Contar resultados",ja:"結果の件数"},
+  "Show the number of results above the list.":{es:"Muestra el número de resultados encima de la lista.",fr:"Affiche le nombre de résultats au-dessus de la liste.",de:"Zeige die Anzahl der Ergebnisse über der Liste an.",pt:"Mostre a quantidade de resultados acima da lista.",ja:"一覧の上に結果の件数を表示して。"},
+  "Button style":{es:"Estilo de botones",fr:"Style des boutons",de:"Schaltflächen",pt:"Estilo dos botões",ja:"ボタンのデザイン"},
+  "Give buttons rounded corners and use one accent color for the main action.":{es:"Redondea las esquinas de los botones y destaca la acción principal con un solo color.",fr:"Arrondis les angles des boutons et utilise une seule couleur pour l’action principale.",de:"Runde die Ecken der Schaltflächen ab und hebe die Hauptaktion mit einer Farbe hervor.",pt:"Arredonde os cantos dos botões e destaque a ação principal com uma única cor.",ja:"ボタンの角を丸くして、メインの操作を一色で強調して。"},
+  "Command":{es:"Comando",fr:"Commande",de:"Befehl",pt:"Comando",ja:"コマンド"},
+  "Inspect inputs and outputs":{es:"Ver entradas y salidas",fr:"Examiner les entrées et sorties",de:"Ein- und Ausgaben prüfen",pt:"Ver entradas e saídas",ja:"入出力を確認"},
+  "Run workflow":{es:"Ejecutar el flujo",fr:"Exécuter le workflow",de:"Workflow ausführen",pt:"Executar fluxo",ja:"ワークフローを実行"},
+  "Inspect reads the workflow without running it.":{es:"Inspect lee el flujo sin ejecutarlo.",fr:"Inspect lit le workflow sans l’exécuter.",de:"Inspect liest den Workflow, ohne ihn auszuführen.",pt:"Inspect lê o fluxo sem executá-lo.",ja:"inspect は実行せずにワークフローを読み取ります。"},
+  "Runs locally without an API key.":{es:"Se ejecuta en tu dispositivo sin clave de API.",fr:"Exécution locale sans clé API.",de:"Läuft lokal ohne API-Schlüssel.",pt:"Executa no seu dispositivo sem chave de API.",ja:"API キーなしでローカル実行できます。"},
+  "Set NANOGPT_API_KEY in your terminal. Model calls use your balance.":{es:"Configura NANOGPT_API_KEY en tu terminal. Las llamadas a modelos consumen saldo.",fr:"Définissez NANOGPT_API_KEY dans votre terminal. Les appels aux modèles utilisent votre solde.",de:"Setze NANOGPT_API_KEY im Terminal. Modellaufrufe verbrauchen Guthaben.",pt:"Defina NANOGPT_API_KEY no terminal. As chamadas de modelos usam seu saldo.",ja:"ターミナルで NANOGPT_API_KEY を設定してください。モデルの呼び出しには残高が使われます。"},
+  "Check the custom endpoint URL before sending data.":{es:"Comprueba la URL del servicio personalizado antes de enviar datos.",fr:"Vérifiez l’URL du service personnalisé avant d’envoyer des données.",de:"Prüfe vor dem Senden die URL des eigenen Endpunkts.",pt:"Confira a URL do serviço personalizado antes de enviar os dados.",ja:"送信前にカスタムエンドポイントの URL を確認してください。"},
+  "Replace the names after @ with paths to your files.":{es:"Sustituye los nombres después de @ por las rutas a tus archivos.",fr:"Remplacez les noms après @ par les chemins de vos fichiers.",de:"Ersetze die Namen nach @ durch deine Dateipfade.",pt:"Substitua os nomes após @ pelos caminhos dos seus arquivos.",ja:"@ の後のファイル名を手元のファイルのパスに置き換えてください。"},
+  "Replace YOUR_TEXT with your input.":{es:"Sustituye YOUR_TEXT por tu texto.",fr:"Remplacez YOUR_TEXT par votre texte.",de:"Ersetze YOUR_TEXT durch deinen Text.",pt:"Substitua YOUR_TEXT pelo seu texto.",ja:"YOUR_TEXT を入力内容に置き換えてください。"},
+  "Open the workflow in the editor to review these steps.":{es:"Abre el flujo en el editor para revisar estos pasos.",fr:"Ouvrez le workflow dans l’éditeur pour vérifier ces étapes.",de:"Öffne den Workflow im Editor, um diese Schritte zu prüfen.",pt:"Abra o fluxo no editor para conferir essas etapas.",ja:"エディタでワークフローを開き、これらの手順を確認してください。"},
+  "Review the full command":{es:"Revisar el comando completo",fr:"Vérifier la commande complète",de:"Vollständigen Befehl prüfen",pt:"Revisar o comando completo",ja:"コマンド全体を確認"},
+  "Why npx downloads the media runner from GitHub":{es:"Por qué npx descarga el ejecutor multimedia de GitHub",fr:"Pourquoi npx télécharge la version multimédia depuis GitHub",de:"Warum npx die Medienversion von GitHub lädt",pt:"Por que o npx baixa a versão multimídia do GitHub",ja:"npx がメディア処理用の実行環境を GitHub から取得する理由"},
+  "Save video-models.json before running":{es:"Guarda video-models.json antes de ejecutar",fr:"Enregistrez video-models.json avant l’exécution",de:"Speichere vor dem Ausführen video-models.json",pt:"Salve video-models.json antes de executar",ja:"実行前に video-models.json を保存"},
+  "Set up Chromium for Render 3D":{es:"Configura Chromium para Render 3D",fr:"Configurer Chromium pour Render 3D",de:"Chromium für Render 3D einrichten",pt:"Configure o Chromium para Render 3D",ja:"Render 3D 用に Chromium を設定する"},
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
@@ -10987,11 +11075,11 @@ const PLAY_I18N_B = {
   "Someone built this mini AI app with nanoodle and shared it with you. It runs right here in your browser with your own NanoGPT key — there's no nanoodle server in the middle.":{es:"Alguien creó esta mini app de IA con nanoodle y la compartió contigo. Se ejecuta aquí mismo, en tu navegador, con tu propia clave de NanoGPT — no hay ningún servidor de nanoodle de por medio.",fr:"Quelqu'un a créé cette mini app d'IA avec nanoodle et l'a partagée avec vous. Elle s'exécute directement ici, dans votre navigateur, avec votre propre clé NanoGPT — il n'y a aucun serveur nanoodle au milieu.",de:"Jemand hat diese Mini-KI-App mit nanoodle gebaut und mit dir geteilt. Sie läuft direkt hier in deinem Browser mit deinem eigenen NanoGPT-Schlüssel — es gibt keinen nanoodle-Server dazwischen.",pt:"Alguém criou este mini app de IA com o nanoodle e compartilhou com você. Ele roda aqui mesmo, no seu navegador, com a sua própria chave da NanoGPT — não há nenhum servidor nanoodle no meio.",ja:"誰かが nanoodle でこのミニAIアプリを作り、あなたに共有しました。あなた自身の NanoGPT キーを使って、このブラウザー内でそのまま動きます — 間に nanoodle のサーバーはありません。"},
   "Build your own →":{es:"Crea la tuya →",fr:"Créez la vôtre →",de:"Bau deine eigene →",pt:"Crie o seu →",ja:"自分のアプリを作る →"},
   "🤖 Agent":{es:"🤖 Agente",fr:"🤖 Agent",de:"🤖 Agent",pt:"🤖 Agente",ja:"🤖 エージェント"},
-  "Run this app from your coding agent — one command, your own key":{es:"Ejecuta esta app desde tu agente de código — un solo comando, con tu propia clave",fr:"Exécutez cette app depuis votre agent de code — une seule commande, avec votre propre clé",de:"Führe diese App aus deinem Coding-Agenten aus — ein Befehl, mit deinem eigenen Schlüssel",pt:"Execute este app do seu agente de código — um único comando, com a sua própria chave",ja:"コーディングエージェントからこのアプリを実行 — コマンド1つ、あなた自身のキーで"},
+  "Use this workflow in a terminal or coding agent":{es:"Usar este flujo en un terminal o agente de programación",fr:"Utiliser ce workflow dans un terminal ou un agent de code",de:"Workflow im Terminal oder mit einem Programmierassistenten nutzen",pt:"Usar este fluxo em um terminal ou agente de programação",ja:"ターミナルまたはコーディングエージェントでこのワークフローを使用"},
   "Use this app in your coding agent":{es:"Usa esta app en tu agente de código",fr:"Utiliser cette app dans votre agent de code",de:"Diese App in deinem Coding-Agenten nutzen",pt:"Use este app no seu agente de código",ja:"このアプリをコーディングエージェントで使う"},
   "This app in your coding agent":{es:"Esta app en tu agente de código",fr:"Cette app dans votre agent de code",de:"Diese App in deinem Coding-Agenten",pt:"Este app no seu agente de código",ja:"このアプリをコーディングエージェントで"},
-  "One command runs this exact app — from your agent or terminal, on your own NanoGPT key.":{es:"Un solo comando ejecuta exactamente esta app — desde tu agente o terminal, con tu propia clave de NanoGPT.",fr:"Une seule commande exécute exactement cette app — depuis votre agent ou terminal, avec votre propre clé NanoGPT.",de:"Ein Befehl führt genau diese App aus — aus deinem Agenten oder Terminal, mit deinem eigenen NanoGPT-Schlüssel.",pt:"Um único comando executa exatamente este app — do seu agente ou terminal, com a sua própria chave NanoGPT.",ja:"コマンド1つでこのアプリをそのまま実行 — エージェントやターミナルから、あなた自身の NanoGPT キーで。"},
-  "Want it as a permanent named tool? Serve a folder of graphs with the MCP server.":{es:"¿La quieres como herramienta permanente con nombre? Sirve una carpeta de grafos con el servidor MCP.",fr:"Vous la voulez comme outil nommé permanent ? Servez un dossier de graphes avec le serveur MCP.",de:"Als dauerhaftes benanntes Tool? Serviere einen Ordner voller Graphen mit dem MCP-Server.",pt:"Quer como ferramenta permanente com nome? Sirva uma pasta de grafos com o servidor MCP.",ja:"名前付きの常設ツールにしたい？ MCPサーバーでグラフのフォルダを提供しましょう。"},
+  "Use the saved workflow in a terminal. Form edits stay in the browser.":{es:"Usa el flujo guardado en un terminal. Los cambios en el formulario se quedan en el navegador.",fr:"Utilisez le workflow enregistré dans un terminal. Les modifications du formulaire restent dans le navigateur.",de:"Nutze den gespeicherten Workflow im Terminal. Änderungen im Formular bleiben im Browser.",pt:"Use o fluxo salvo no terminal. As alterações do formulário ficam no navegador.",ja:"保存済みのワークフローをターミナルで使えます。フォームの変更内容はブラウザにのみ反映されます。"},
+  "Serve local workflows in Claude Code":{es:"Usar flujos locales en Claude Code",fr:"Utiliser des workflows locaux dans Claude Code",de:"Lokale Workflows in Claude Code bereitstellen",pt:"Usar fluxos locais no Claude Code",ja:"Claude Code でローカルのワークフローを使う"},
   "⭳ Download this app's graph":{es:"⭳ Descarga el grafo de esta app",fr:"⭳ Téléchargez le graphe de cette app",de:"⭳ Lade den Graphen dieser App herunter",pt:"⭳ Baixe o grafo deste app",ja:"⭳ このアプリのグラフをダウンロード"},
   "into a folder — every graph there becomes a typed tool your agent can call.":{es:"a una carpeta — cada grafo ahí se convierte en una herramienta tipada que tu agente puede llamar.",fr:"dans un dossier — chaque graphe devient un outil typé que votre agent peut appeler.",de:"in einen Ordner — jeder Graph dort wird zu einem typisierten Tool, das dein Agent aufrufen kann.",pt:"para uma pasta — cada grafo ali vira uma ferramenta tipada que seu agente pode chamar.",ja:"フォルダへ — そこにある各グラフが、エージェントが呼び出せる型付きツールになります。"},
   "works in":{es:"funciona en",fr:"fonctionne dans",de:"funktioniert in",pt:"funciona no",ja:"対応:"},
@@ -11000,8 +11088,8 @@ const PLAY_I18N_B = {
   "run command":{es:"comando de ejecución",fr:"commande d’exécution",de:"Ausführungsbefehl",pt:"comando de execução",ja:"実行コマンド"},
   "MCP install command":{es:"comando de instalación MCP",fr:"commande d’installation MCP",de:"MCP-Installationsbefehl",pt:"comando de instalação MCP",ja:"MCPインストールコマンド"},
   "MCP setup":{es:"configurar MCP",fr:"config MCP",de:"MCP einrichten",pt:"configurar MCP",ja:"MCP設定"},
-  "your key is filled in (shortened on screen — Copy grabs the full command, ready to paste)":{es:"tu clave ya está puesta (abreviada en pantalla — Copiar toma el comando completo, listo para pegar)",fr:"votre clé est déjà en place (raccourcie à l’écran — Copier prend la commande complète, prête à coller)",de:"dein Schlüssel ist schon eingesetzt (am Bildschirm gekürzt — Kopieren nimmt den vollständigen Befehl, bereit zum Einfügen)",pt:"sua chave já está preenchida (encurtada na tela — Copiar pega o comando completo, pronto para colar)",ja:"あなたのキーは入力済みです（画面では短縮表示 — コピーで完全なコマンドが取れます。貼り付けるだけ）"},
-  "swap your-key for your NanoGPT API key — or sign in here first and it's filled in for you":{es:"cambia your-key por tu clave API de NanoGPT — o inicia sesión aquí primero y se rellena sola",fr:"remplacez your-key par votre clé API NanoGPT — ou connectez-vous d’abord ici et elle se remplit toute seule",de:"ersetze your-key durch deinen NanoGPT-API-Schlüssel — oder melde dich zuerst hier an, dann wird er automatisch eingesetzt",pt:"troque your-key pela sua chave de API NanoGPT — ou entre aqui primeiro e ela se preenche sozinha",ja:"your-key をあなたの NanoGPT API キーに置き換えてください — 先にここでサインインすれば自動で入ります"},
+  "Copy includes the full link with saved prompts and settings. Review them before sharing.":{es:"La copia incluye el enlace completo con las instrucciones y los ajustes guardados. Revísalos antes de compartir.",fr:"La copie inclut le lien complet avec les consignes et les réglages enregistrés. Vérifiez-les avant de partager.",de:"Die Kopie enthält den vollständigen Link mit gespeicherten Prompts und Einstellungen. Prüfe sie vor dem Teilen.",pt:"A cópia inclui o link completo com as instruções e configurações salvas. Revise-as antes de compartilhar.",ja:"コピーには保存済みのプロンプトと設定を含む完全なリンクが入ります。共有前に内容を確認してください。"},
+  "Save workflow files in ~/noodles. For model calls, set NANOGPT_API_KEY in the server environment.":{es:"Guarda tus flujos en ~/noodles. Para usar modelos, configura NANOGPT_API_KEY en el entorno del servidor.",fr:"Enregistrez vos workflows dans ~/noodles. Pour utiliser des modèles, définissez NANOGPT_API_KEY dans l’environnement du serveur.",de:"Speichere Workflows in ~/noodles. Für Modellaufrufe setze NANOGPT_API_KEY in der Serverumgebung.",pt:"Salve os fluxos em ~/noodles. Para usar modelos, defina NANOGPT_API_KEY no ambiente do servidor.",ja:"ワークフローを ~/noodles に保存します。モデルを使う場合はサーバーの環境変数 NANOGPT_API_KEY を設定してください。"},
 };
 const PLAY_B_LANGS = ["en","es","fr","de","pt","ja"];
 const PLAY_B_ENDONYM = { en:"English", es:"Español", fr:"Français", de:"Deutsch", pt:"Português", ja:"日本語" };
@@ -11197,6 +11285,10 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
+  "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
+  "Choose a video.":{es:"Elige un vídeo.",fr:"Choisissez une vidéo.",de:"Wähle ein Video.",pt:"Escolha um vídeo.",ja:"動画を選択してください。"},
+  "Choose an audio file.":{es:"Elige un archivo de audio.",fr:"Choisissez un fichier audio.",de:"Wähle eine Audiodatei.",pt:"Escolha um arquivo de áudio.",ja:"音声ファイルを選択してください。"},
   "Animation clip":{es:"Clip de animación",fr:"Clip d’animation",de:"Animationsclip",pt:"Clipe de animação",ja:"アニメーションクリップ"},
   "First clip":{es:"Primer clip",fr:"Premier clip",de:"Erster Clip",pt:"Primeiro clipe",ja:"最初のクリップ"},
   "person":{es:"persona",fr:"personne",de:"Person",pt:"pessoa",ja:"人物"},
@@ -16960,12 +17052,12 @@ const PROMPT_CAPS = {
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : '<span class="muted">no image</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
            + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">no '+it.kind+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<'+it.kind+' src="'+esc(cur)+'" controls'+(it.kind==="video"?" playsinline":"")+'></'+it.kind+'>' : '<span class="muted">'+(it.kind==="video" ? t("Choose a video.") : t("Choose an audio file."))+'</span>')+'</div>'
            + '<input type="file" accept="'+it.kind+'/*" id="'+id+'" '+di+'>'
            + '</div>';
     else if(it.kind==="inpaint")   // upload a source image, then brush the area to repaint (writes fields.image + fields.mask)
@@ -17035,7 +17127,17 @@ const PROMPT_CAPS = {
     var hex = commentHex(n.fields.color);
     var size = Math.max(11, Math.min(30, parseInt(n.fields.size,10) || 15));
     var weight = n.fields.bold ? 700 : 400;
-    var body = esc(n.fields.text||"").replace(/\n/g, "<br>");
+    // The default header already shows the title and task from Start here.
+    // Preserve the full note in a renamed or customized app unless the
+    // displayed copy matches. Never modify the saved workflow.
+    var text = n.fields.text || "";
+    if(n.name==="Start here"){
+      const parts = text.split(/\r?\n\r?\n/);
+      if(parts.length>1 && parts[0]===$("app-title")?.textContent) parts.shift();
+      if(parts.length>1 && parts[0]===$("app-tagline")?.textContent) parts.shift();
+      text = parts.join("\n\n");
+    }
+    var body = esc(text).replace(/\n/g, "<br>");
     return '<div class="app-note" style="border-color:'+hex+'">'
          + '<div class="app-note-b" style="color:'+hex+';font-weight:'+weight+';font-size:'+size+'px">'+body+'</div></div>';
   }
@@ -17136,14 +17238,19 @@ const PROMPT_CAPS = {
           // MEDIA_INLINE_MAX (~1.37x the raw file). Warn early at that PROJECTED size — 4 base64
           // chars per 3 bytes plus the "data:<mime>;base64," prefix — so the advisory matches the
           // real limit instead of firing only at Run (the editor warns here too).
-          if(it.kind==="audio" || it.kind==="video"){
+          const warning = "__upsize_"+el.id+"__";
+          $("app-msg")?.querySelector('[data-st="'+warning+'"]')?.remove();
+          // A local edit can take a longer clip and pass only a still or
+          // short excerpt on to a model. Check what receives this file.
+          if((it.kind==="audio" || it.kind==="video") &&
+             STATE.graph.links.some(l=>l.from.node===it.nodeId && isPaidNanoType(STATE.graph.byId(l.to.node)?.type))){
             const proj = Math.ceil(f.size/3)*4 + ("data:"+(f.type||"")+";base64,").length;
             if(proj > MEDIA_INLINE_MAX)
-              statusLine("__upsize_"+el.id+"__","warn", t("that {field} is ~{mb} MB — over the 4 MB send limit; use a shorter clip or it won’t reach the model").replace("{field}", ()=>it.kind).replace("{mb}", ()=>(proj/1048576).toFixed(1)));
+              statusLine(warning,"warn", t("that {field} is ~{mb} MB — over the 4 MB send limit; use a shorter clip or it won’t reach the model").replace("{field}", ()=>it.kind).replace("{mb}", ()=>(proj/1048576).toFixed(1)));
           }
           if(it.kind==="model3d" && f.size>32*1024*1024){
             el.value=""; it.node.fields[it.field]="";
-            statusLine("__upsize_"+el.id+"__","error",t("Choose a 3D file up to 32 MB."));
+            statusLine(warning,"error",t("Choose a 3D file up to 32 MB."));
             return;
           }
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
@@ -17897,9 +18004,13 @@ const PROMPT_CAPS = {
                    tts:"speech", llm:"text", vision:"descriptions" };
     const set = [];
     for(const n of (STATE.outputs || [])){
+      // Settings can turn a sprite still into a movie. Frames and decisions
+      // can also produce several different results from one step.
+      if(["vframes", "sprite-stack-render", "decide"].includes(n.type)) return [];
       const port = primaryOutputPort(n).type;
       const k = KIND[n.type] || (["text","image","video"].includes(port) ? port : port==="audio" ? "speech" : null);
-      if(k && set.indexOf(k)<0) set.push(k);
+      if(!k) return [];
+      if(!set.includes(k)) set.push(k);
     }
     return set;
   }
@@ -19193,9 +19304,12 @@ const PROMPT_CAPS = {
 function deriveTagline(graph){
   // Intermediate model calls do not necessarily appear in the results.
   // Leave output descriptions to the runtime, which knows the final ports.
+  // The builder can still save a workflow if its injected script is blocked.
+  if(!window.NoodleApp) return "";
   const g = NoodleApp.materialize(graph);
   if(!g.nodes.length || NoodleApp.runRequirements(g).blocked) return "";
-  return tB("Check the inputs, then choose Run.");
+  const brief = typeof exampleBrief==="function" && exampleBrief(graph);
+  return brief?.task || tB("Check the inputs, then choose Run.");
 }
 
 // The export viral loop: every app carries a visible way back to nanoodle (exported .html
@@ -20637,10 +20751,14 @@ function offerPort(oldGraph){
   const bar = $("portbar"); if(!bar) return;
   const wasOpen = document.body.classList.contains("cust-open");
   bar.hidden = false; setPortMode(true);
+  $("custtoggle").setAttribute("aria-expanded", "true");
   document.body.classList.add("cust-open");   // a shape-change port CTA must never hide under the collapsed handle
   // The offer added cust-open just so the CTA clears the mobile collapse handle; if the user hadn't
   // opened the composer themselves, put it back the way we found it once the offer is done.
-  const restore = ()=>{ if(!wasOpen) document.body.classList.remove("cust-open"); };
+  const restore = ()=>{
+    if(!wasOpen) document.body.classList.remove("cust-open");
+    $("custtoggle").setAttribute("aria-expanded", String(document.body.classList.contains("cust-open")));
+  };
   // Go: leave port mode BEFORE running so the composer's ■ Stop (it lives in .cust-row, which the
   // .porting rule hides) is reachable — a stalled port must be cancellable like any other customize.
   $("portbar-go").onclick   = ()=>{ bar.hidden = true; setPortMode(false); portWorkflow(oldGraph).finally(restore); };
@@ -21050,7 +21168,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // creator's explicit editor choice. An import with no baked lang stays neutral ("").
   APP_STATE.lang = (lang!=null) ? lang : (imported ? "" : explicitLang());
   APP_STATE.graph = graph || { nodes:[], links:[] };
-  syncRecipientWelcome();
+  syncAppActions();
   APP_STATE.files = files && files["index.html"] ? files : defaultFiles(APP_STATE.graph);
   // the shape the UI fits: explicit when the caller knows it (a stored app, or an
   // intentionally-stale port-declined app); otherwise these files were just built to
@@ -21083,12 +21201,16 @@ function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
    shared link shouldn't see it again). All storage access is guarded: storage can be blocked. */
 function recWelcomeSeen(){ try{ return localStorage.getItem("noodle_welcome_seen")==="1"; }catch(_){ return false; } }
-function syncRecipientWelcome(){
-  const el=$("recwelcome"); if(!el) return;
-  el.hidden = true;
-  if(!curImported || recWelcomeSeen()) return;
+function syncAppActions(){
+  // An unknown step loses its fields during share. Never offer a command
+  // for an incomplete copy of the workflow.
+  const welcome = $("recwelcome"), agent = $("agentbtn");
+  if(welcome) welcome.hidden = true;
+  if(agent) agent.hidden = true;
   try{
-    el.hidden = !NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph)).models;
+    const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
+    if(agent) agent.hidden = needs.blocked;
+    if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
   }catch(_){ /* The preview reports invalid graphs before it offers a Run. */ }
 }
 function dismissRecipientWelcome(){
@@ -22250,76 +22372,148 @@ $("sm-copy").onclick = async ()=>{ const ok = await copyText(shareUrl); toast(ok
 $("sm-url").onclick = ()=> $("sm-url").select();
 
 /* ---- 🤖 use-in-your-agent popover: THIS app as one agent-runnable command ---- */
-let agentCmdFull = "", agentMcpFull = "";   // full (unmasked) commands the Copy buttons grab
+let agentCmdFull = "", agentRevision = 0;
 // Graph-only #a= for the CLI: nanoodle-js ignores the app shell (files/samples), so the
 // smallest faithful link is {v, graph, name} — files-less like never-customized shares,
 // and sample-less always: samples only bloat a command someone pastes into a terminal.
-async function agentShareUrl(){
-  const base = { v:1, graph: shareableGraph(APP_STATE.graph) };
+async function agentShareUrl(graph){
+  const base = { v:1, graph };
   const name = titleFromFiles(APP_STATE.files); if(name) base.name = name;
   const json = JSON.stringify(base);
   const packed = await gzip(json).catch(()=>null);
-  return location.origin + location.pathname +
-         (packed ? "#a="+bytesToB64url(packed) : "#a=u"+bytesToB64url(new TextEncoder().encode(json)));
+  // nanoodle accepts bare fragments as well as URLs. Use the fragment
+  // alone if this page is served from an unusual path or opened from disk.
+  const path = location.origin + location.pathname;
+  const prefix = /^https?:\/\/[a-z0-9.:_-]+\/[a-z0-9_./-]*$/i.test(path) ? path : "";
+  return prefix + (packed ? "#a="+bytesToB64url(packed) : "#a=u"+bytesToB64url(new TextEncoder().encode(json)));
 }
-// The app's required inputs as --input flags with their real names, so the command reads as
-// THIS app's command, not a generic one. Media kinds get an @file placeholder the CLI understands.
-function agentInputFlags(){
-  try{
-    const m = NoodleApp.materialize(APP_STATE.graph);
-    const items = NoodleApp.deriveInputs(m).filter(i=> !i.optional);
-    // key = the node's custom name when unique (the CLI resolves it), else the always-safe
-    // nodeId.field form — mirrors nanoodle-js resolveInputKey's own lookup order
-    const names = items.map(i=> ((i.node && i.node.name) || "").trim());
-    return items.map((i, ix)=>{
-      const nm = names[ix];
-      const key = nm && names.indexOf(nm) === names.lastIndexOf(nm) ? nm : i.nodeId+"."+i.field;
-      const ph = { image:"@photo.jpg", inpaint:"@photo.jpg", audio:"@audio.mp3", video:"@video.mp4" }[i.kind];
-      return /[^A-Za-z0-9_.-]/.test(key)
-        ? `--input "${key}=${ph || "…"}"`
-        : `--input ${key}=${ph || '"…"'}`;
-    });
-  }catch(_){ return []; }
+// Ask the bundled CLI engine for its exact keys and defaults. In particular,
+// one canvas brush can translate into two separate image arguments.
+function agentInputFlags(graph){
+  const engine = window.NanoodleEngine;
+  const items = engine.deriveInputs(engine.materialize(graph));
+  const counts = new Map(), flags = [];
+  let files = false, text = false;
+  for(const item of items){
+    if(item.optional || String(item.def ?? "").trim()) continue;
+    // The CLI splits on '='. Only plain names belong in a shell command.
+    // Fall back to the node/field address for a label with punctuation.
+    const plain = s=>/^[\p{L}\p{N}_][\p{L}\p{N} _.·()–—-]*$/u.test(s);
+    const key = plain(item.key) ? item.key : item.nodeId+"."+item.field;
+    if(!plain(key)) return null;
+    const ext = {image:"png", video:"mp4", audio:"mp3", model3d:"glb"}[item.kind];
+    let value;
+    if(ext){
+      const kind = item.kind==="model3d" ? "model" : item.kind;
+      const count = (counts.get(kind)||0)+1;
+      counts.set(kind,count);
+      value = "@"+kind+count+"."+ext;
+      files = true;
+    } else {
+      value = "YOUR_TEXT";
+      text = true;
+    }
+    flags.push('--input "' + key + '=' + value + '"');
+  }
+  return { flags, files, text };
 }
 function agentSlug(){
   const n = (titleFromFiles(APP_STATE.files) || "").toLowerCase()
             .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
   return n || "my-app";
 }
-function agentKeyMark(key){
-  const mark = document.createElement("mark"); mark.className = "ap-key";
-  mark.textContent = key ? key.slice(0,4)+"…"+key.slice(-4) : "your-key";
-  return mark;
+async function renderAgentPop(initial=false){
+  const revision = ++agentRevision, appId = CUR_ID;
+  const mode = $("agentmode"), button = $("agentcopy"), code = $("agentcmd"), hint = $("agenthint");
+  agentCmdFull = "";
+  button.disabled = true;
+  $("agentraw").textContent = "";
+  if(initial) $("agentreview").open = false;
+  code.textContent = "…";
+  hint.textContent = "";
+  $("agentmedia").hidden = $("agentvideo").hidden = $("agent3d").hidden = true;
+  try{
+    const graph = shareableGraph(APP_STATE.graph);
+    const needs = NoodleApp.runRequirements(NoodleApp.materialize(graph));
+    const inputs = needs.blocked ? null : agentInputFlags(graph);
+    const video = graph.nodes.some(n=>["tvideo","ivideo","vedit","lipsync"].includes(n.type));
+    const render = graph.nodes.some(n=>n.type==="render3d");
+    // npm 0.15.2 can silently drop a sprite animation, later frames and
+    // part of the audio. Keep this build pinned until those fixes ship.
+    const media = video || render || graph.nodes.some(n=>[
+      "sprite-stack-render", "vframes", "combine", "soundtrack", "extractaudio", "trim"
+    ].includes(n.type));
+    const runner = media
+      ? "npx --package=https://github.com/nanoodlecom/nanoodle-js/archive/8aa474579d2aec180cea7d1257e01a8f46a014ac.tar.gz nanoodle"
+      : "npx nanoodle";
+    mode.querySelector('[value="run"]').disabled = !inputs;
+    if(initial || !inputs) mode.value = inputs && needs.local ? "run" : "inspect";
+    const action = mode.value;
+    const url = await agentShareUrl(graph);
+    if(revision!==agentRevision || $("agentpop").hidden) return;
+    if(CUR_ID!==appId){ renderAgentPop(true); return; }
+    const flags = action==="run" ? inputs.flags.slice() : [];
+    if(action==="run" && video) flags.push("--video-models video-models.json");
+    agentCmdFull = [runner, action, '"'+url+'"', ...flags].join(" ");
+    $("agentraw").textContent = agentCmdFull;
+    code.textContent = (media ? "npx --package=… nanoodle" : runner) + " " + action;
+    for(const [i,part] of [url,...flags].entries()){
+      const line = document.createElement("span");
+      if(i===0) line.className = "ap-url";
+      line.textContent = i===0 ? '"' + (url.length>44 ? url.slice(0,29)+"…"+url.slice(-8) : url) + '"' : part;
+      code.appendChild(line);
+    }
+    const notes = [];
+    if(action==="inspect") notes.push(tB("Inspect reads the workflow without running it."));
+    else {
+      if(needs.models) notes.push(tB("Set NANOGPT_API_KEY in your terminal. Model calls use your balance."));
+      if(needs.endpoint) notes.push(tB("Check the custom endpoint URL before sending data."));
+      if(needs.local) notes.push(tB("Runs locally without an API key."));
+      if(inputs.files) notes.push(tB("Replace the names after @ with paths to your files."));
+      if(inputs.text) notes.push(tB("Replace YOUR_TEXT with your input."));
+    }
+    if(!inputs) notes.push(tB("Open the workflow in the editor to review these steps."));
+    notes.push(tB("Copy includes the full link with saved prompts and settings. Review them before sharing."));
+    hint.textContent = notes.join("\n");
+    $("agentmedia").hidden = !media;
+    $("agentvideo").hidden = !video;
+    $("agent3d").hidden = !render;
+    button.disabled = false;
+  }catch(_){
+    if(revision!==agentRevision) return;
+    code.textContent = "";
+    hint.textContent = tB("Open the workflow in the editor to review these steps.");
+  }
 }
-async function renderAgentPop(){
-  const key = getKey(), _id = CUR_ID;
-  // MCP command (sync) — same builder as the editor's renderAgentMcp: key baked in, masked on screen
-  const mEl = $("agentmcpcmd"); mEl.textContent = "";
-  mEl.append("claude mcp add nanoodle --env NANOGPT_API_KEY=", agentKeyMark(key), " -- npx -y nanoodle-mcp --graphs ~/noodles");
-  agentMcpFull = "claude mcp add nanoodle --env NANOGPT_API_KEY="+(key||"your-key")+" -- npx -y nanoodle-mcp --graphs ~/noodles";
-  // hero command (async: gzip-packs the graph into the URL)
-  const cEl = $("agentcmd"); cEl.textContent = "…";
-  const url = await agentShareUrl();
-  if($("agentpop").hidden) return;                        // closed while packing
-  if(CUR_ID !== _id){ renderAgentPop(); return; }         // switched apps mid-pack — rebuild for the app on screen
-  const flags = agentInputFlags();
-  const tail = ` npx nanoodle run "${url}"` + (flags.length ? " "+flags.join(" ") : "");
-  agentCmdFull = "NANOGPT_API_KEY=" + (key || "your-key") + tail;
-  cEl.textContent = "";
-  // the multi-kB URL is middle-ellipsized on screen only — Copy grabs it in full
-  const uSpan = document.createElement("span");
-  uSpan.textContent = url.length > 58 ? url.slice(0,40)+"…"+url.slice(-9) : url;
-  cEl.append("NANOGPT_API_KEY=", agentKeyMark(key), ' npx nanoodle run "', uSpan, '"' + (flags.length ? " "+flags.join(" ") : ""));
-  $("agenthint").textContent = tB(key
-    ? "your key is filled in (shortened on screen — Copy grabs the full command, ready to paste)"
-    : "swap your-key for your NanoGPT API key — or sign in here first and it's filled in for you");
+$("agentmode").onchange = ()=>renderAgentPop();
+function setAgentPop(open){
+  const panel = $("agentpop");
+  const restore = !open && panel.contains(document.activeElement);
+  panel.hidden = !open;
+  $("agentbtn").setAttribute("aria-expanded", String(open));
+  if(open){
+    panel.scrollTop = 0;
+    renderAgentPop(true);
+    $("agentmode").focus();
+  } else {
+    agentRevision++;
+    agentCmdFull = "";
+    $("agentraw").textContent = "";
+    if(restore) ($("agentbtn").offsetWidth ? $("agentbtn") : $("barmore")).focus();
+  }
 }
-function setAgentPop(open){ $("agentpop").hidden = !open; $("agentbtn").setAttribute("aria-expanded", String(open)); if(open) renderAgentPop(); }
 $("agentbtn").onclick = ()=> setAgentPop($("agentpop").hidden);
 document.addEventListener("click", e=>{ if(!$("agentpop").hidden && !$("agentpop").contains(e.target) && !e.target.closest("#agentbtn")) setAgentPop(false); });
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("agentpop").hidden) setAgentPop(false); });
-$("agentcopy").onclick = async ()=>{ const ok = await copyText(agentCmdFull); toast(ok?"✓ Copied — paste it into your agent or terminal":"copy failed", ok?"":"err"); };
-$("agentmcpcopy").onclick = async ()=>{ const ok = await copyText(agentMcpFull); toast(ok?"✓ Copied":"copy failed", ok?"":"err"); };
+$("agentcopy").onclick = async ()=>{
+  if(!agentCmdFull || $("agentcopy").disabled) return;
+  const ok = await copyText(agentCmdFull);
+  toast(ok?"✓ Copied":"copy failed", ok?"":"err");
+};
+$("agentmcpcopy").onclick = async ()=>{
+  const ok = await copyText($("agentmcpcmd").textContent);
+  toast(ok?"✓ Copied":"copy failed", ok?"":"err");
+};
 $("agentgraphdl").onclick = (e)=>{ e.preventDefault();
   const blob = new Blob([JSON.stringify(shareableGraph(APP_STATE.graph), null, 2)], { type:"application/json" });
   const href = URL.createObjectURL(blob), fname = agentSlug()+".json";
@@ -22423,57 +22617,68 @@ $("linkerr-x").onclick = ()=>{ $("linkerr").hidden = true; };
 $("apply").onclick = applyCustomize;
 $("goal").addEventListener("keydown", (e)=>{
   if(e.key!=="Enter" || e.defaultPrevented || e.isComposing || e.keyCode===229 || e.repeat) return;
+  if(e.shiftKey) return;   // insert a newline in the multiline draft
   e.preventDefault(); e.stopPropagation(); if(!busy) applyCustomize();
 });
 $("undo").onclick = () => { if(APP_STATE.curVer > 0) selectVersion(APP_STATE.curVer - 1); };
-$("goal").addEventListener("focus", exitFirstRun);           // first focus settles the composer at full strength
+$("goal").addEventListener("focus", ()=>{
+  // The first focus drops .firstrun. Keep the mobile controls open so
+  // keyboard input and suggestion edits stay in the field that was tapped.
+  if(document.body.classList.contains("firstrun")){
+    document.body.classList.add("cust-open");
+    $("custtoggle").setAttribute("aria-expanded", "true");
+  }
+  exitFirstRun();
+});
 
-/* ---------- one random "starting point" idea, woven into the composer ----------
-   On load (and on ↻ / after each apply) we pick ONE suggestion from the static
-   pool below: it becomes the input's example placeholder AND a single tap-to-fill
-   pill. The pill row hides the moment you type your own goal. A starting point —
-   not a menu. Add to the pool freely; keep it to things a Customize edit can do. */
+// Tapping an example fills the field. Only Apply or Enter sends an edit.
 const SUGGESTIONS = [
-  { label:"Add presets",        goal:"add preset buttons that fill the inputs with good starting values" },
-  { label:"Results gallery",    goal:"show the results in a responsive gallery grid with click-to-zoom" },
-  { label:"Remember inputs",    goal:"remember my last inputs in localStorage and restore them on load" },
-  { label:"Copy button",        goal:"add a copy-to-clipboard button on text results" },
-  { label:"Theme toggle",       goal:"add a light / dark theme toggle that persists across visits" },
-  { label:"Friendlier layout",  goal:"give it a bigger, friendlier hero layout with clear sections" },
-  { label:"Example inputs",     goal:"add an empty state with a couple of example inputs to try" },
-  { label:"Surprise me",        goal:"add a ‘surprise me’ button that fills the inputs with a fun random idea" },
-  { label:"Hero header",        goal:"add a hero header with a bold title, a one-line tagline and a soft gradient" },
-  { label:"Bigger Run",         goal:"make the Run button big, bold and impossible to miss" },
-  { label:"Phone-friendly",     goal:"tighten the layout so it looks great on a phone" },
-  { label:"Loading skeletons",  goal:"show skeleton placeholders in the results area while it runs" },
-  { label:"Clear button",       goal:"add a button that clears the inputs and the results" },
-  { label:"Onboarding tip",     goal:"add a one-line helper tip under the title explaining what to do" },
-  { label:"Auto-scroll",        goal:"scroll to the newest result when it finishes" },
-  { label:"Result count",       goal:"show a small counter of how many results have been generated" },
-  { label:"Playful accent",     goal:"give it a playful accent color and rounded, friendly controls" },
+  ["Add presets","Add buttons that fill in the form with example values."],
+  ["Results gallery","Show results in a grid. Let me tap one to enlarge it."],
+  ["Remember settings","Remember my settings on this device and add a reset button."],
+  ["Copy text","Add a Copy button beside each text result."],
+  ["Light or dark","Let me switch between light and dark themes and remember my choice."],
+  ["Group the fields","Group related fields under short headings."],
+  ["Example inputs","Show an example in each empty text field."],
+  ["Random idea","Add a button that fills the inputs with a random idea for me to review."],
+  ["Clearer title","Use a bold title and explain what the app does in one sentence."],
+  ["Larger Run button","Make the Run button larger and easier to find."],
+  ["Phone layout","Use a single column and larger buttons on phones."],
+  ["Show progress","Show which step is running above the results."],
+  ["Clear button","Add a button to clear the inputs and results after confirmation."],
+  ["First step","Add a short tip under the title explaining what to do first."],
+  ["Show latest result","Scroll to the newest result as soon as it is ready."],
+  ["Count results","Show the number of results above the list."],
+  ["Button style","Give buttons rounded corners and use one accent color for the main action."]
 ];
 let suggPick = null;
 function newSuggestion(){
-  suggPick = SUGGESTIONS[Math.floor(Math.random() * SUGGESTIONS.length)];
-  const g = $("goal"); if(g) g.placeholder = "e.g. “" + suggPick.goal + "”";
+  const choices = SUGGESTIONS.filter(s=>s!==suggPick);
+  suggPick = choices[Math.floor(Math.random()*choices.length)];
   renderSuggestion();
 }
 function renderSuggestion(){
   const wrap = $("cust-suggest"); if(!wrap || !suggPick) return;
+  const [label, goal] = suggPick.map(tB);
   wrap.innerHTML = "";
-  const lbl = document.createElement("span"); lbl.className = "sg-lbl"; lbl.textContent = "Try:"; wrap.appendChild(lbl);
+  const lbl = document.createElement("span"); lbl.className = "sg-lbl"; lbl.textContent = tB("Try"); wrap.appendChild(lbl);
   const b = document.createElement("button");
-  b.type = "button"; b.className = "sugg"; b.textContent = suggPick.label; b.title = suggPick.goal;
-  b.onclick = ()=>{ const g = $("goal"); g.value = suggPick.goal; g.focus();
+  b.type = "button"; b.className = "sugg"; b.textContent = label; b.title = goal;
+  b.onclick = ()=>{ const g = $("goal"); g.value = goal; g.focus();
     try{ g.setSelectionRange(g.value.length, g.value.length); }catch(_){}
     syncSuggest(); };
   wrap.appendChild(b);
   const sh = document.createElement("button");
-  sh.type = "button"; sh.className = "sugg-shuffle"; sh.textContent = "↻"; sh.title = "Another idea";
+  sh.type = "button"; sh.className = "sugg-shuffle"; sh.textContent = "↻"; sh.title = tB("Another idea");
+  sh.setAttribute("aria-label", sh.title);
   sh.onclick = newSuggestion; wrap.appendChild(sh);
 }
 // Apply is quiet until the field has something to act on; keep it in step with the goal.
-function syncApply(){ const a = $("apply"); if(a) a.classList.toggle("idle", !$("goal").value.trim()); }
+function syncApply(){
+  const empty = !$("goal").value.trim();
+  $("apply")?.classList.toggle("idle", empty);
+  const fee = $("cust-fee"); if(fee) fee.hidden = empty;
+}
 function syncSuggest(){ const wrap = $("cust-suggest"); if(wrap) wrap.hidden = !!$("goal").value.trim(); syncApply(); }
 $("goal").addEventListener("input", syncSuggest);
 newSuggestion(); syncSuggest();
@@ -22585,7 +22790,11 @@ async function boot(){
   $("barmore").addEventListener("click",(e)=>{ e.stopPropagation(); const o=document.body.classList.toggle("bar-open"); $("barmore").setAttribute("aria-expanded", o?"true":"false"); });
   document.addEventListener("click",(e)=>{ if(document.body.classList.contains("bar-open") && !e.target.closest("#baractions") && !e.target.closest("#barmore")){ document.body.classList.remove("bar-open"); $("barmore").setAttribute("aria-expanded","false"); } });
   $("baractions").addEventListener("click",(e)=>{ if(e.target.closest("button,a")){ document.body.classList.remove("bar-open"); $("barmore").setAttribute("aria-expanded","false"); } });
-  $("custtoggle").addEventListener("click",()=>{ const o=document.body.classList.toggle("cust-open"); if(o){ const g=$("goal"); if(g) g.focus(); } });
+  $("custtoggle").addEventListener("click",()=>{
+    const open = document.body.classList.toggle("cust-open");
+    $("custtoggle").setAttribute("aria-expanded", String(open));
+    if(open) $("goal").focus();
+  });
   renderAuth();
   restoreCachedBal(); refreshBal();   // seed the balance chip (editor-shared cache first, then live)
   if(authErr){ $("auth-status").textContent = "sign-in error: "+authErr.message; toast("sign-in didn't complete: "+authErr.message,"err"); }

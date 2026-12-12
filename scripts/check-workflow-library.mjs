@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { runInNewContext } from 'node:vm';
 import { root, read, json, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
 import { loadEngine } from './play-engine.mjs';
@@ -89,10 +90,23 @@ for (const x of otherWorkflows) checkGraph(x);
 // Exercise the same normalization, form and results builders that recipients
 // use. The catalog is the independent expectation for the cost guidance.
 const engine = loadEngine();
+const titleFor = runInNewContext(read('../app-title.js') + '\nderiveTitle');
+const note = { type: 'comment', name: 'Start here', fields: { text: 'An ordinary note' } };
+const text = { type: 'text', fields: { text: 'A short story.' } };
+assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
+note.fields.text = 'The title\n\nAn explanation\n\nA last tip';
+assert.equal(titleFor({ nodes: [note] }), 'AI Workflow');
+assert.equal(titleFor({ nodes: [note, text] }), 'The title');
+note.name = 'Planning';
+assert.equal(titleFor({ nodes: [note, text] }), 'A short story');
 let forms = 0, editorOnly = 0;
 for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
   const id = (kind || 'example') + '/' + slug;
   const player = engine.materialize(graph);
+  if (!kind || ['library','field','alternate'].includes(kind)) {
+    const title = slug === 'slice-3d' ? 'Sprite stack' : (kind ? copy : cards[slug]).title;
+    assert.equal(titleFor(graph), title, id + ' title');
+  }
   const blocked = graph.nodes.some(n => n.type === 'model3d');
   const local = !!copy?.practice || slug === 'slice-3d';
   const endpoint = slug === 'custom-endpoint';

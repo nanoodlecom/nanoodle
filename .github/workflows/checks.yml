@@ -28,6 +28,19 @@ jobs:
           repository: nanoodlecom/nanoodle-py
           path: nanoodle-py-sibling
 
+      - name: Checkout nanoodle-rs (local examples and request checks)
+        uses: actions/checkout@v4
+        with:
+          repository: nanoodlecom/nanoodle-rs
+          path: nanoodle-rs-sibling
+          persist-credentials: false
+
+      - name: Build the Rust CLI from its lockfile
+        working-directory: nanoodle-rs-sibling
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 build --locked --bin nanoodle-rs
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
@@ -45,6 +58,7 @@ jobs:
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
           NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
+          NANOODLE_RS: ${{ github.workspace }}/nanoodle-rs-sibling/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
           python3 scripts/smoke-workflow-requests.py

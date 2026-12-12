@@ -173,9 +173,9 @@ const cases = edits.flatMap(e => [
   { ...e, dimensions:shapes[e.slug], version:'sample' },
   { ...e, ...alt[e.slug], version:'changed' },
 ]);
-// The Rust runner takes media in the graph and returns a data URL for
-// each primary output. Put that file through the same checks as --out.
-function rustEdit({graph, paths, kind, sink}, dir) {
+// The Rust CLI takes media in the graph and returns data URLs. Put the
+// primary result and all remaining frames through the same checks as --out.
+function rustEdit({graph, paths, kind, sink, expected}, dir) {
   const input = structuredClone(graph);
   for (const [id, path] of Object.entries(paths)) {
     const [field, mime] = path.endsWith('.mp3') ? ['audio', 'audio/mpeg'] : ['video', 'video/mp4'];
@@ -192,12 +192,21 @@ function rustEdit({graph, paths, kind, sink}, dir) {
   assert.deepEqual(result.errors, []);
   assert.equal(result.cost, 0);
   const [ext, mime] = { images:['jpg','image/jpeg'], video:['mp4','video/mp4'], audio:['wav','audio/wav'] }[kind];
-  const [header, data] = result.outputs[sink].split(',');
-  assert.equal(header, 'data:' + mime + ';base64');
-  const primary = resolve(dir, 'result.' + ext);
+  const urls = [result.outputs[sink]];
+  if (kind === 'images') {
+    const rest = result.extraOutputs[sink];
+    assert.equal(Object.keys(rest).length, expected - 1);
+    for (let i = 2; i <= expected; i++) urls.push(rest['frame' + i]);
+  }
   mkdirSync(dir, { recursive:true });
-  writeFileSync(primary, Buffer.from(data, 'base64'));
-  return { primary };
+  const list = urls.map((url, i) => {
+    const [header, data] = url.split(',');
+    assert.equal(header, 'data:' + mime + ';base64');
+    const file = resolve(dir, 'result' + (i + 1) + '.' + ext);
+    writeFileSync(file, Buffer.from(data, 'base64'));
+    return file;
+  });
+  return { primary: list[0], list };
 }
 
 function runEdit(edit, lang, dir) {
@@ -221,9 +230,67 @@ function runEdit(edit, lang, dir) {
   return { primary, list:result.frameFiles?.[key] };
 }
 
+// The fox has a fixed camera and a moving rig. A successful process and a
+// saved PNG can still mean the runner silently lost the actual animation.
+function spriteMovie(lang, clip) {
+  const graph = json('gallery/slice-3d/graph.json');
+  assert.deepEqual(graph.nodes.map(n => n.type), ['mupload', 'slice-3d', 'sprite-stack-render']);
+  const model = resolve(root, 'gallery/slice-3d/Fox.glb');
+  const dir = resolve(work, lang + '-' + clip);
+  mkdirSync(dir);
+  const options = { cwd: dir, encoding: 'utf8', timeout: 120000,
+    env: { PATH: env.PATH, HOME: work, PYTHONPATH: env.PYTHONPATH, PYTHONDONTWRITEBYTECODE: '1' } };
+  if (lang === 'rs') {
+    graph.nodes[0].fields.model = 'data:model/gltf-binary;base64,' + readFileSync(model, 'base64');
+    graph.nodes[1].fields.clip = clip;
+    writeFileSync(resolve(dir, 'fox.json'), JSON.stringify(graph));
+    const report = JSON.parse(execFileSync(rust, ['run', 'fox.json'], options));
+    assert.deepEqual(report.errors, []);
+    assert.equal(report.cost, 0);
+    assert.match(report.outputs.render, /^data:image\/png;base64,/);
+    const [header, bytes] = report.extraOutputs.render.video.split(',');
+    assert.equal(header, 'data:video/mp4;base64');
+    const movie = resolve(dir, 'fox.mp4');
+    writeFileSync(movie, Buffer.from(bytes, 'base64'));
+    return movie;
+  }
+  const [cmd, ...args] = lang === 'js' ? [process.execPath, resolve(js, 'bin/nanoodle.mjs')] : [pyBin, '-m', 'nanoodle'];
+  args.push('run', resolve(root, 'gallery/slice-3d/graph.json'), '--input', 'fox.model=@' + model, '--out', dir, '--json');
+  if (clip !== 'Walk') args.push('--set', 'slice.clip=' + clip);
+  const report = JSON.parse(execFileSync(cmd, args, options));
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.costUsd, 0);
+  const poster = report.outputs['Sprite stack render'];
+  assert.equal(readFileSync(lang === 'js' ? poster : poster.file).toString('ascii', 1, 4), 'PNG');
+  const video = report.extraOutputs.render.video;
+  return lang === 'js' ? video : video.file;
+}
+
+function foxFrames(path, duration) {
+  const { streams: [v] } = JSON.parse(run('ffprobe', ['-v', 'error', '-of', 'json',
+    '-show_entries', 'stream=duration,width,height', path]));
+  assert.deepEqual([v.width, v.height], [368, 394], path);
+  assert(Math.abs(Number(v.duration) - duration) < 0.002, path + ' duration');
+  const decoded = run('ffmpeg', ['-v', 'error', '-xerror', '-i', path, '-f', 'framemd5', '-']);
+  const frames = decoded.trim().split('\n').filter(l => !l.startsWith('#')).map(l => l.split(',').at(-1).trim());
+  assert.equal(frames.length, 12, path);
+  assert.equal(new Set(frames).size, 12, path + ' repeated poses');
+  return frames;
+}
+
 const runners = rust ? ['js', 'py', 'rs'] : ['js', 'py'];
 const work = mkdtempSync(resolve(tmpdir(), 'nanoodle-practice-'));
 try {
+  const walk = foxFrames(resolve(root, 'gallery/slice-3d/walk.mp4'), 0.7084);
+  let runFrames;
+  for (const lang of runners) {
+    assert.deepEqual(foxFrames(spriteMovie(lang, 'Walk'), 0.7084), walk, lang + ' fox gallery mismatch');
+    const changed = foxFrames(spriteMovie(lang, 'Run'), 1.1584);
+    assert.notDeepEqual(changed, walk, lang + ' clip selection');
+    runFrames ??= changed;
+    assert.deepEqual(changed, runFrames, lang + ' fox Run clip mismatch');
+  }
+  console.log(`${runners.join(', ')} saved both fox posters and all 12 poses of Walk and Run.`);
   const originals = new Map();
   for (const edit of cases) {
     const {slug, kind, expected, frames, dimensions, version} = edit;
@@ -235,17 +302,11 @@ try {
       if (version === 'sample') originals.set(id, primary);
       else assert(!readFileSync(primary).equals(readFileSync(originals.get(id))), id + ' ignored a changed input');
       if (kind === 'images') {
-        // Rust exposes the remaining ports on RunResult.nodes. Its crate
-        // tests verify all four frames in the lighthouse example.
-        if (lang === 'rs') {
-          assert.deepEqual(files, [primary]);
-          run('ffmpeg', ['-v','error','-xerror','-i',primary,'-f','null','-']);
-          continue;
-        }
         assert.equal(list.length, expected);
         assert.equal(list[0], primary);
         assert.deepEqual([...list].sort(), files.sort());
         assert.equal(new Set(files.map(f => readFileSync(f, 'base64'))).size, expected);
+        for (const f of files) run('ffmpeg', ['-v','error','-xerror','-i',f,'-f','null','-']);
       } else {
         assert.deepEqual(files, [primary]);
         const { streams } = JSON.parse(run('ffprobe', ['-v','error','-of','json',

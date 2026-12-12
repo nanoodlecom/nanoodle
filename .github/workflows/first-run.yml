@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
@@ -27,6 +28,7 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"

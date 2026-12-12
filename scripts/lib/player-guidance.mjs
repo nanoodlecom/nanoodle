@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { gzipSync } from 'node:zlib';
-import { otherWorkflows } from './workflow-catalog.mjs';
-import { greetingTutorial } from './workflow-tutorial.mjs';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { resolve } from 'node:path';
+import { edits } from './practice.mjs';
+import { root, read, cards as teaching, otherWorkflows } from './workflow-catalog.mjs';
+import { greetingTutorial, foxTutorial } from './workflow-tutorial.mjs';
 import { loadEngine } from '../play-engine.mjs';
 
 const local = 'Runs on this device. No model charge.';
@@ -10,10 +12,220 @@ const editor = '3D generation runs in the editor. Use a 3D input to build an app
 const packed = data => gzipSync(JSON.stringify(data)).toString('base64url');
 const frame = page => page.frameLocator('#appframe');
 
-// Use the same GET-only fixture router as the editor. Only the local text
-// tutorial may run. For every other form, stop before touching Run.
+// Exercise the actual Copy handlers without touching a system clipboard.
+// Even with a synthetic signed-in credential, only the portable graph
+// belongs in a command. The form may have unsaved edits and private uploads.
+async function checkCommands(page, graph, needs, slug) {
+  const more = page.locator('#barmore'), button = page.locator('#agentbtn');
+  const mobile = await more.isVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } });
+    localStorage.setItem('ngpt_key', 'fake-credential-for-copy-test');
+  });
+  if (mobile) await more.click();
+  await button.click();
+  const mode = page.locator('#agentmode');
+  const copy = page.locator('#agentcopy');
+  await mode.waitFor();
+  assert.equal(await mode.inputValue(), needs.local ? 'run' : 'inspect');
+  async function copied() {
+    await copy.click();
+    const text = await page.evaluate(() => window.copied);
+    assert.equal(await page.locator('#agentraw').textContent(), text);
+    assert.doesNotMatch(text, /NANOGPT_API_KEY|fake-credential|your-key|…|\n/);
+    const [, option, action, payload, args] = text.match(/^npx (?:--package=(\S+) )?nanoodle (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
+    const media = ['slice-3d', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
+    assert.equal(!!option, media, slug);
+    assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
+    if (option) {
+      assert.match(option, /^https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f0-9]{40}\.tar\.gz$/);
+      assert(read('../guide/run-headless.html').includes('href="' + option + '"'));
+    }
+    const spec = JSON.parse(gunzipSync(Buffer.from(payload, 'base64url')));
+    assert.equal(action, await mode.inputValue());
+    assert.deepEqual(spec.graph.links, structuredClone(graph.links));
+    assert.equal(spec.samples, undefined);
+    assert.equal(spec.files, undefined);
+    for (const n of spec.graph.nodes) {
+      const input = { upload: 'image', vupload: 'video', aupload: 'audio', mupload: 'model', endpoint: 'auth' }[n.type];
+      if (input) assert.equal(n.fields[input], '', n.id);
+    }
+    if (slug === 'greeting') assert.deepEqual(spec.graph, graph);
+    if (action === 'inspect') assert.equal(args, '');
+    return args;
+  }
+  if (!needs.local) {
+    await copied();
+    await mode.selectOption('run');
+  }
+  const args = await copied();
+  if (slug === 'greeting') assert.equal(args, '');
+  if (slug === 'join-two-shots') assert.equal(args, ' --input "First shot=@video1.mp4" --input "Second shot=@video2.mp4"');
+  if (slug === 'slice-3d') assert.equal(args, ' --input "3D file=@model1.glb"');
+  assert.equal(await page.locator('#agent3d').isVisible(), slug === 'fox-view');
+  if (slug === 'product-photo-to-hero-ad') assert.match(args, /--input "mask\.image=@image1\.png"/);
+  assert.equal(args.includes('--video-models video-models.json'), await page.locator('#agentvideo').isVisible());
+  const hint = await page.locator('#agenthint').innerText();
+  assert.equal(hint.includes('NANOGPT_API_KEY'), needs.models);
+  assert.equal(hint.includes(endpoint), needs.endpoint);
+  assert.equal(hint.includes('Runs locally'), needs.local);
+  const review = page.locator('#agentreview summary');
+  await review.click();
+  await page.locator('#agentraw').waitFor();
+  await review.click();
+  await page.locator('#agentmcp summary').click();
+  await page.locator('#agentmcpcopy').click();
+  assert.equal(await page.evaluate(() => window.copied), 'claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles');
+  const fits = await page.locator('#agentpop').evaluate(el =>
+    el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight);
+  assert(fits, slug + ' command panel');
+  await page.keyboard.press('Escape');
+  await page.locator('#agentpop').waitFor({ state: 'hidden' });
+  assert(await (mobile ? more : button).evaluate(el => document.activeElement === el));
+  await page.evaluate(() => localStorage.removeItem('ngpt_key'));
+}
+
+async function durationOf(media) {
+  return media.evaluate(async el => {
+    if (el.readyState < 1) await new Promise((done, fail) => {
+      el.onloadedmetadata = done;
+      el.onerror = () => fail(new Error('Unreadable result'));
+      setTimeout(() => fail(new Error('No media metadata')), 15000);
+    });
+    if (el.tagName === 'VIDEO' && !el.videoWidth) throw new Error('No picture');
+    return el.duration;
+  });
+}
+
+// Exercise the same files as the editor, through the generated app's
+// file controls. Keep this allowlist separate from the UI's cost hints.
+async function checkLocal(app, slug, graph, inputs) {
+  const fox = slug === 'slice-3d';
+  const edit = edits.find(item => item.slug === slug);
+  if (fox) assert.deepEqual(Array.from(graph.nodes, n => n.type), ['mupload', 'slice-3d', 'sprite-stack-render']);
+  else assert.deepEqual(graph, edit?.graph, slug + ': unexpected local workflow');
+  const paths = fox ? { fox: 'examples/gallery/slice-3d/Fox.glb' } : edit.paths;
+  for (const [node, path] of Object.entries(paths)) {
+    const index = inputs.findIndex(input => input.nodeId === node);
+    assert.notEqual(index, -1, node);
+    if (!fox) {
+      const type = inputs[index].kind;
+      const prompt = type === 'video' ? 'Choose a video.' : 'Choose an audio file.';
+      assert.equal(await app.locator('[data-prev="in_' + index + '"]').innerText(), prompt);
+    }
+    await app.locator('#in_' + index).setInputFiles(resolve(root, '..', path));
+    if (!fox) await app.locator('[data-prev="in_' + index + '"] [src^="data:"]').waitFor();
+  }
+  assert.equal(await app.locator('[data-st^="__upsize_"]').count(), 0, slug + ' local file warning');
+  // A sprite stack can make a still or a movie. A frame sampler has
+  // several outputs. Neither should promise one image before the run.
+  if (fox || edit.kind === 'images') {
+    assert.match(await app.locator('#app-output-empty').innerText(), /Your results will appear here/);
+  }
+  const latest = app.locator('#app-output .card.nd-latest');
+  for (const expected of fox ? [0.7084, 1.1584] : [edit.expected]) {
+    if (fox) {
+      await app.locator('details.opt > summary').click();
+      const clip = app.getByLabel('Animation clip', { exact: true });
+      if (expected === 0.7084) assert.equal(await clip.inputValue(), 'Walk');
+      else await clip.fill('Run');
+      await app.locator('details.opt > summary').click();
+    }
+    await app.locator('#app-run').click();
+    await app.locator('#app-run:not(.stop)').waitFor({ timeout: 120000 });
+    assert.equal(await latest.count(), 1, slug + ': ' + await app.locator('#app-status').innerText());
+    const kind = fox ? 'video' : edit.kind;
+    if (kind === 'images') {
+      const images = latest.locator('.frames img');
+      assert.equal(await images.count(), expected);
+      assert.equal(await images.evaluateAll(async els => {
+        await Promise.all(els.map(el => el.decode()));
+        return new Set(els.filter(el => el.naturalWidth === 640 && el.naturalHeight === 360).map(el => el.src)).size;
+      }), expected);
+    } else {
+      const duration = await durationOf(latest.locator(kind));
+      assert(Math.abs(duration - expected) < 0.04, slug + ' duration ' + duration);
+    }
+    if (fox) await latest.getByRole('button', { name: /Save still/ }).waitFor();
+    assert(await latest.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), slug + ' result overflow');
+  }
+}
+
+// A paid video step receives this file directly. Show the size warning
+// before a run, then clear it as soon as the reader chooses a smaller clip.
+async function checkVideoInput(app) {
+  const preview = app.locator('#app-inputs .file-prev');
+  // A share starts with empty upload controls even if the source graph
+  // has an example photo. The reader can supply the same public files.
+  assert.equal(await preview.locator('img, video').count(), 0);
+  await app.locator('#app-inputs input[accept="image/*"]').setInputFiles(resolve(root, 'field-notes/media/01-frame.png'));
+  await preview.locator('img').evaluate(img => img.decode());
+  const file = app.locator('#app-inputs input[accept="video/*"]');
+  const warning = app.locator('[data-st^="__upsize_"]');
+  await file.setInputFiles(resolve(root, 'practice/take-summer-grok.mp4'));
+  await warning.filter({ hasText: 'over the 4 MB send limit' }).waitFor();
+  const video = preview.locator('video[src^="data:"]');
+  const original = await video.elementHandle();
+  await file.setInputFiles(resolve(root, 'field-notes/media/01-clip.mp4'));
+  await warning.waitFor({ state: 'detached' });
+  await original.waitForElementState('hidden');
+  assert(Math.abs(await durationOf(video) - 5) < 0.1, 'Missing replacement video');
+}
+
+// A suggestion is an editable draft. Focusing it must not collapse the
+// mobile controls or submit an edit to the model.
+async function checkComposer(page) {
+  const goal = page.getByRole('textbox', { name: 'Describe a change' });
+  const pick = page.locator('#cust-suggest .sugg');
+  const suggestion = await pick.getAttribute('title');
+  await pick.click();
+  assert.equal(await goal.inputValue(), suggestion);
+  assert(await goal.evaluate(el => el.offsetWidth > 0 && document.activeElement === el));
+  assert.match(await page.locator('#cust-fee').innerText(), /NanoGPT balance/);
+  await goal.press('Shift+Enter');
+  await page.keyboard.type('Keep my title.');
+  assert.equal(await goal.inputValue(), suggestion + '\nKeep my title.');
+  const handle = page.locator('#custtoggle');
+  if (await handle.isVisible()) {
+    await handle.click();
+    await goal.waitFor({ state: 'hidden' });
+    await handle.click();
+    assert.equal(await goal.inputValue(), suggestion + '\nKeep my title.');
+  }
+  await goal.fill('');
+  await page.getByRole('button', { name: 'Another idea' }).click();
+  assert.notEqual(await pick.getAttribute('title'), suggestion);
+  await page.locator('#cust-fee').waitFor({ state: 'hidden' });
+}
+
+async function checkBar(page) {
+  const saved = page.viewportSize();
+  for (const [width, height] of [[320, 680], [641, 740], [844, 390], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    const fits = await page.locator('#bar').evaluate(async bar => {
+      await document.fonts.ready;
+      return bar.querySelector('.title-wrap').clientWidth >= 60 &&
+        bar.querySelector('#langbtn-b select').clientWidth >= 38 && bar.scrollWidth <= innerWidth + 1;
+    });
+    assert(fits, 'Missing app name or controls at ' + width);
+    const more = page.locator('#barmore');
+    if (await more.isVisible()) {
+      await more.click();
+      const actions = page.locator('#baractions');
+      assert(await actions.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      await page.locator('#agentbtn').scrollIntoViewIfNeeded();
+      await more.click();
+      await actions.waitFor({ state: 'hidden' });
+    }
+  }
+  await page.setViewportSize(saved);
+}
+
+// Use the same GET-only fixture router as the editor. Only known local
+// workflows may run. For every other form, stop before touching Run.
 export async function checkPlayerGuidance({ width, cards, open }) {
-  const { appLink } = greetingTutorial();
+  const { appLink, greeting } = greetingTutorial();
+  const engine = loadEngine();
   const card = slug => cards.find(x => x.slug === slug).graph;
   const sample = (id, type) => ({ id, type, port: 'text', ptype: 'text', v: 'Hello, reader!' });
   async function shared(name, graph, samples = []) {
@@ -42,6 +254,12 @@ export async function checkPlayerGuidance({ width, cards, open }) {
       assert.equal(await app.locator('.nd-sample').count(), 0);
     }
     assert.match(await app.locator('#app-output .card.nd-earlier').textContent(), /Hello, world!/);
+    await checkCommands(page, greeting, engine.runRequirements(engine.materialize(greeting)), 'greeting');
+  }
+  {
+    const { graph } = foxTutorial();
+    const { page } = await shared('Fox', graph);
+    await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'fox-view');
   }
   {
     const { page, app } = await shared('Echo', card('custom-endpoint'), [sample('n5', 'endpoint')]);
@@ -85,18 +303,33 @@ export async function checkPlayerGuidance({ width, cards, open }) {
 
   // Exercise the editor's graph handoff, including files a reader pastes
   // directly into the builder. Don't send custom URLs to a live server.
-  const engine = loadEngine();
-  let forms = 0, blocked = 0;
-  for (const { kind, slug, graph } of [...cards, ...otherWorkflows]) {
+  let forms = 0, blocked = 0, runs = 0;
+  for (const { kind, slug, graph, copy } of [...cards, ...otherWorkflows]) {
     const page = await open(kind + '-' + slug, '/play#g=' + packed(graph));
     const app = frame(page);
     const player = engine.materialize(graph);
     const needs = engine.runRequirements(player);
     const run = app.locator('#app-run');
     const auth = app.locator('#app-auth');
+    // A long model prompt can be a poor title. Preserve the author's brief
+    // through the handoff, even in the editor-only case.
+    if (['example', 'library', 'field', 'alternate'].includes(kind)) {
+      const guide = kind === 'example' ? teaching[slug] : copy;
+      const title = slug === 'slice-3d' ? 'Sprite stack' : guide.title;
+      assert.equal(await app.locator('#app-title').innerText(), title, slug);
+      if (slug !== 'slice-3d') {
+        const note = await app.locator('.app-note-b').first().innerText();
+        assert(note.trim() && !note.startsWith(title + '\n'), slug + ' repeated title');
+        if (!needs.blocked && slug !== 'custom-endpoint') {
+          assert.equal(await app.locator('#app-tagline').innerText(), guide.task, slug);
+          assert(!note.startsWith(guide.task + '\n'), slug + ' repeated task');
+        }
+      }
+    }
     if (needs.blocked) {
       await auth.filter({ hasText: editor }).waitFor();
       assert(await run.isDisabled());
+      assert(await page.locator('#agentbtn').evaluate(el => el.hidden));
       assert.doesNotMatch(await app.locator('#app-tagline').textContent(), /\bRun\b/);
       assert.equal(await app.locator('#app-output-empty').count(), 0);
       blocked++;
@@ -123,8 +356,22 @@ export async function checkPlayerGuidance({ width, cards, open }) {
     });
     assert.equal(layout.labels.length, expected.length, slug);
     assert.deepEqual(layout.issues, [], slug + ': ' + layout.issues);
+    if (slug === 'gingerbread-train') await checkVideoInput(app);
+    if (slug === 'join-two-shots') {
+      if (width < 500) await checkBar(page);
+      await checkComposer(page);
+    }
+    if (needs.local || ['custom-endpoint', 'photo-to-video', 'product-photo-to-hero-ad'].includes(slug)) {
+      await checkCommands(page, graph, needs, slug);
+    }
+    if (needs.local) {
+      await checkLocal(app, slug, graph, engine.deriveInputs(player));
+      runs++;
+      console.log(`${width}px: played ${slug}`);
+    }
     forms++;
     if (forms % 50 === 0) console.log(`${width}px: ${forms} app forms opened`);
   }
+  assert.equal(runs, edits.length + 1);
   console.log(`${width}px: ${forms} app forms and ${blocked} editor-only notices checked`);
 }

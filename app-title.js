@@ -1,12 +1,24 @@
 // Shared by the editor naming form and the standalone builder.
+// Published examples open with a short title and task in "Start here".
+// Only use that format for an actual workflow. Ordinary sticky notes,
+// credits and longer instructions stay out of the generated page header.
+function exampleBrief(graph){
+  if(!graph.nodes.some(n=>n && n.type!=="comment")) return null;
+  const note = graph.nodes.find(n=>n?.type==="comment" && n.name==="Start here");
+  const body = note?.fields?.text;
+  if(typeof body!=="string") return null;
+  const [title, task, check] = body.trim().split(/\r?\n\r?\n/);
+  if(!title || !task || title.length>64 || /[\r\n]|^By\s/i.test(title)) return null;
+  return { title, task:check && task.length<=180 && !/[\r\n]/.test(task) ? task : "" };
+}
 function deriveTitle(graph){
-  // Sticky-note captions are author scaffolding, not the app's purpose — exclude them
-  // so a note-only graph never titles the app with a stray caption.
+  const brief = exampleBrief(graph);
+  if(brief) return brief.title;
   const nodes = graph.nodes.filter(n=> n && n.type!=="comment");
   // 1) Prompt gist — a text node first, else the first prompt-ish field on any node.
   const PF = ["text","prompt","instruction","system","description","caption"];
   let promptStr = "";
-  const txt = nodes.find(n=>n.type==="text" && ((n.fields&&n.fields.text)||"").trim());
+  const txt = nodes.find(n=>n.type==="text" && typeof n.fields?.text==="string" && n.fields.text.trim());
   if(txt){ promptStr = txt.fields.text; }
   else { for(const n of nodes){ if(!n.fields) continue;
     for(const f of PF){ const v=n.fields[f]; if(typeof v==="string" && v.trim()){ promptStr=v; break; } }
@@ -17,6 +29,7 @@ function deriveTitle(graph){
     w = w.replace(/[\s,;:.!…–—、。，-]+$/, "").replace(/(?:\s+(?:on|in|with|at|to|from|by|for|of|the|and|a|an))+$/i,"");
     if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
   }
+  if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
   // 2) Output kinds -> "<Kind> Generator", or "<A> & <B> Generator" for a mixed pipeline.
   const kinds=[...new Set(nodes.map(n=>({image:"Image",tvideo:"Video",ivideo:"Video",music:"Music",remix:"Music",
     tts:"Speech",llm:"Text",vision:"Vision"}[n.type])).filter(Boolean))];
