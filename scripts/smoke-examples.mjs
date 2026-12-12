@@ -7,7 +7,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json } from './lib/workflow-catalog.mjs';
+import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
@@ -123,7 +123,7 @@ async function exercise(width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, tips, labels, traverse, runInfo }) => {
+    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, tips, labels, traverse, runInfo, caution }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -133,6 +133,13 @@ async function exercise(width) {
       expect(graph.nodes.length === g.nodes.length && graph.links.length === g.links.length, 'graph size changed');
       expect(!area.hidden && $('egtitle').textContent === title, 'wrong guide or title');
       expect(area.scrollWidth <= area.clientWidth + 1, 'guide overflows');
+      const bounds = area.getBoundingClientRect();
+      for (const button of area.querySelectorAll('.eg-actions button:not([hidden])')) {
+        const box = button.getBoundingClientRect();
+        expect(box.top >= bounds.top && box.bottom <= bounds.bottom + 1, 'clipped action ' + button.id);
+      }
+      const extra = $('egnotice');
+      expect(extra.hidden === !caution && (!caution || (extra.offsetHeight && extra.textContent === caution)), 'wrong workflow notice');
       const notice = $('egruninfo');
       expect(notice.offsetHeight && notice.textContent === runInfo, 'wrong run guidance');
       expect($('egsample').hidden === !hasSample, 'sample button');
@@ -191,7 +198,7 @@ async function exercise(width) {
           expect(step.top >= area.getBoundingClientRect().bottom && step.top < rect.bottom - 40 &&
             step.left >= rect.left && step.right <= rect.right && scale >= .65, 'unreadable first step');
         }
-        expect(notice.hidden, 'run reminder covers the edit');
+        expect(notice.hidden && extra.hidden, 'run reminder covers the edit');
         expect(!$('egsummary').textContent.includes('undefined') && !!$('egsummary').textContent.trim(), 'empty hint');
         if (edit) expect($('egsummary').textContent === edit, 'wrong first edit');
         expect(area.scrollWidth <= area.clientWidth + 1, 'step controls overflow');
@@ -277,9 +284,11 @@ async function exercise(width) {
         expect($('egsummary').textContent === check, 'wrong result check');
         $('egfit').click();
         expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
+        expect(extra.hidden === !caution, 'missing reminder on return to overview');
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
+      caution: beforeRunning(x.copy),
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
@@ -299,6 +308,7 @@ async function exercise(width) {
       await verifyInputPreviews({ width, requests, open: async (id, href) => {
         assert.deepEqual(errors, [], label);
         label = 'preview-' + id;
+        console.log(width + 'px: checking input previews for ' + id);
         await fresh(href);
         return page;
       } });
@@ -306,6 +316,7 @@ async function exercise(width) {
       await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href) => {
         assert.deepEqual(errors, [], label);
         label = 'app-' + id;
+        console.log(width + 'px: opening shared form for ' + id);
         await fresh(href);
         return page;
       } });
@@ -605,6 +616,33 @@ async function exercise(width) {
       assert.equal(await connections.evaluate(el => el.querySelector('optgroup').label), await page.evaluate(() => t('Sends to')));
       assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(EXAMPLE_STEP_TIPS.vupload)));
       assert.ok(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), language);
+      if (phone) {
+        await page.setViewportSize({ width: 320, height: 568 });
+        assert.equal(await open('/?lang=' + language + '#library=fold-check'), true, language);
+        const overview = await page.locator('#exampleguide').evaluate(async area => {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const copy = $('egcopy'), action = $('egstart').getBoundingClientRect();
+          return !$('egnotice').hidden && action.bottom <= area.getBoundingClientRect().bottom + 1 &&
+            action.height >= 44 && copy.clientHeight > 40 &&
+            (copy.scrollHeight <= copy.clientHeight + 1 || copy.tabIndex === 0);
+        });
+        assert.ok(overview, language + ' start button and keyboard access to long reminders');
+        await page.locator('#egclose').click();
+        assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
+        await page.setViewportSize({ width: 320, height: 670 });
+        assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
+        // A sample check must describe the files the reader actually has.
+        await page.locator('#egsample').click();
+        const ready = await page.locator('#egsummary').innerText();
+        assert.equal(ready, await page.evaluate(() => t('The sample files are ready. Choose Run, then check the last step.')));
+        const untranslated = await page.evaluate(() => Object.values(EXAMPLE_LINKS)
+          .flatMap(c => [c.result, c.caution]).filter(text => text && t(text) === text));
+        if (language !== 'en') assert.deepEqual(untranslated, [], language);
+        await page.locator('#egstep').selectOption('combine');
+        assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(exampleGuide.copy.result)));
+        await page.locator('[data-id="combine"] [data-f="dedup"]').check();
+        await page.waitForFunction(() => $('egsummary').textContent === t(exampleGuide.copy.check));
+      }
       // The full toolbar can fit even when its Run label clips. Also test
       // the edges of the footer links, where GitHub used to cover Guide.
       await fresh('/?lang=' + language);
@@ -910,6 +948,9 @@ async function exercise(width) {
     const mine = await page.evaluate(() => byId('take').fields.video);
     await page.locator('#egsample').click();
     assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
+    await page.locator('#egstep').selectOption('combine');
+    const ownEdit = libraryWorkflows.find(x => x.slug === 'join-two-shots');
+    assert.equal(await page.locator('#egsummary').innerText(), ownEdit.copy.check, 'custom clip should get general instructions');
     const sample = 'examples/practice/cam-c-h3lite.mp4';
     assert.equal(await page.evaluate(() => byId('cam-c').fields.video), sample);
     // A failed request should be retryable. A late retry must never replace a

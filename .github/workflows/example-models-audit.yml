@@ -44,3 +44,20 @@ jobs:
       # No npm install: the repo has no dependencies and the script uses only Node built-ins.
       - name: Check the starter and all example models and inputs against the public catalogs
         run: node scripts/check-example-models.mjs
+      # A new short link can appear in awesome-noodles before the site
+      # publishes its JSON. Check the upstream data without running its code.
+      - name: Fetch the latest recipe catalog and graphs
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          repository: nanoodlecom/awesome-noodles
+          ref: main
+          path: recipe-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /catalog.json
+            /graphs/*.noodle-graph.json
+      - name: Check that every published short link has its current workflow
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node scripts/sync-examples.mjs --graphs recipe-source/graphs --check

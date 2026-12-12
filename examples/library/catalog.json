@@ -4,14 +4,15 @@
       "title": "Join two shots in order",
       "task": "Cut from one camera angle to another while keeping the sound from each shot.",
       "first": "take",
-      "edit": "Choose two short videos. Put the side view first and the low angle second. Leave trimming off for independent takes.",
+      "edit": "Add two short clips in the order you want them to play. Leave “trim duplicate seam frame” off for separate takes.",
       "check": "Watch the transition and listen through the second shot. The first clip sets the frame shape.",
       "practice": {
         "story": "second-angle",
         "files": {
           "take": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/cam-a-take-grok.mp4",
           "cam-c": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/cam-c-h3lite.mp4"
-        }
+        },
+        "result": "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots."
       },
       "sha256": "d986271e2973b3a538d3e8f2bfaf5435b660b87c2bb920825f5f66f35e5572a9"
     },
@@ -19,8 +20,8 @@
       "title": "Score three linked scenes",
       "task": "Join three clips and play one piece of music over the whole sequence.",
       "first": "take",
-      "edit": "Add three related clips in order, then a music file. Turn off the trim option if the clips have no repeated opening frame.",
-      "check": "Watch the seat at both cuts. The music should continue across them and replace the original audio.",
+      "edit": "Add three clips in order, then a music file. Turn off “trim duplicate seam frame” for separate takes.",
+      "check": "Watch the first frame after each cut. Listen for one continuous soundtrack in place of the original audio.",
       "practice": {
         "story": "three-seasons",
         "files": {
@@ -28,9 +29,10 @@
           "winter": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/winter-flux.mp4",
           "autumn": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/autumn-flux.mp4",
           "score": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/score-mureka-head20s.mp3"
-        }
+        },
+        "result": "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds."
       },
-      "sha256": "1bf6202f812bc9ed69cfe9213b683b378125612bd0640dff5ff872649c46ea7a"
+      "sha256": "cc130a70bd5a6c0ecda5e635021ce7619cd5668512aec6bc35b855947bf77c83"
     },
     "loop-a-soundtrack": {
       "title": "Repeat a sound under a video",
@@ -43,35 +45,38 @@
         "files": {
           "loop": "https://media.nanoodle.com/subnano/2026-11-07-rain-window-loop/2-loop-pixelcut.mp4",
           "ambience": "https://media.nanoodle.com/subnano/2026-11-07-rain-window-loop/3-rain-sfx-loop.mp3"
-        }
+        },
+        "result": "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds."
       },
       "sha256": "2baa5f46d0f0c22eab3adfc7a6e866c9480da2e7bea765d49323f5484b00229e"
     },
     "inspect-four-frames": {
       "title": "Inspect four moments in a video",
-      "task": "Pull stills at 0, 2.5, 5 and 7.5 seconds to compare different parts of a shot.",
+      "task": "Save pictures at 0, 2.5, 5 and 7.5 seconds to see how a video changes.",
       "first": "take",
-      "edit": "Choose a video longer than 7.5 seconds. Change the gap to sample a different interval.",
+      "edit": "Choose a video longer than 7.5 seconds. To compare closer moments, try a gap of 1 second.",
       "check": "Compare the four stills in order. Look for subjects that move or change shape between shots.",
       "practice": {
         "story": "lighthouse-cat",
         "files": {
           "take": "https://media.nanoodle.com/subnano/2026-11-06-multi-clip-shot-list/1-pixverse-multi-clip.mp4"
-        }
+        },
+        "result": "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order."
       },
-      "sha256": "7d6040b454944c01d612d688a05aac6ca92c9838aa17a66ed8fcbfeb23d2ef42"
+      "sha256": "09ac8e643808137e39a03aafbd8cb4e5c9f6f45ec4323e869003f94c082f2e99"
     },
     "save-a-sound-bite": {
       "title": "Save a short sound bite",
       "task": "Extract a video’s audio, then save a three-second section as a WAV file.",
       "first": "source",
-      "edit": "Choose a video with sound. Start one second in and take three seconds, then adjust the start to catch a complete phrase.",
+      "edit": "Choose a clip with speech. The last step takes three seconds of audio starting one second in.",
       "check": "Listen to the start and end for clipped words. The first second should be gone.",
       "practice": {
         "story": "second-angle",
         "files": {
           "source": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/video.mp4"
-        }
+        },
+        "result": "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train."
       },
       "sha256": "7b343bb264d887f0b3b48bce5e9c24eea5fc4dd78eee7985d82d8276011de857"
     }
@@ -262,6 +267,7 @@
       "first": "setting",
       "edit": "Change the tabletop material. Leave the obstacle and travel path for the planning step to fill in.",
       "check": "Compare the shape, color and direction just before it disappears and after it returns.",
+      "revision": "ivideo",
       "sha256": "beff615ed13b9f6ed8210ebd0797656cde7e76a786222c84324a77b2fcba2671"
     },
     "relay-drift": {
@@ -398,6 +404,7 @@
       "first": "setting",
       "edit": "Try a different room acoustic. Keep one instrument, a simultaneous three-note chord and the single note that follows.",
       "check": "Check each pitch against a reference instrument. Treat the model’s hearing as an estimate.",
+      "revision": "music",
       "sha256": "d65e0b996374c749e3536bea10b134e895a986e40e9c95e3643024c3a7c02468"
     },
     "echo-check": {
@@ -406,6 +413,7 @@
       "first": "setting",
       "edit": "Describe a longer, hard-walled space. Keep a single sharp sound so the repeats are easier to separate.",
       "check": "Listen for separate repeats and compare their spacing with the proposed delay.",
+      "revision": "music",
       "sha256": "5ed63e393357ca35a799e34103bc48fa2e90f5ac8f605e639b703b9b6186b87a"
     },
     "feeling-check": {
@@ -414,6 +422,7 @@
       "first": "setting",
       "edit": "Set the announcement in a library or school. Keep the words neutral and let the voice carry the feeling.",
       "check": "Listen before reading the script. Compare the tone with the intended emotion.",
+      "revision": "tts",
       "sha256": "d9efe9473abf37a44a5a0c5c7b91b1c51e084f2440ac7211b9f0ac8938489ef3"
     },
     "rhyme-check": {
@@ -422,6 +431,7 @@
       "first": "setting",
       "edit": "Replace the lighthouse keeper’s cat with another subject. Keep four lines so you can compare the rhyme endings.",
       "check": "Listen to each line ending. Similar spelling can hide a different sound.",
+      "revision": "tts",
       "sha256": "39ae715acbb3f69af95f21838caae6a6ac9fc6960b8da519c243eecaca59b9a0"
     },
     "sheet-music-check": {
@@ -430,6 +440,7 @@
       "first": "setting",
       "edit": "Change the paper tint. Keep the staff, clef and bar layout unchanged so you can compare the drawn notes.",
       "check": "Count the beats in each measure and check the pitches against the requested melody.",
+      "revision": "edit",
       "sha256": "8c70af6ac5da34cdfa8364446a2d4bf8d5d582c2023537d43aa84ef9bad2c05a"
     }
   },
@@ -448,6 +459,7 @@
       "first": "setting",
       "edit": "Give the poster a new paper color. Keep the four rows, four columns and heavier lines around each group of four.",
       "check": "Check that the original clues stayed put. Count each digit in every row, column and box.",
+      "revision": "edit",
       "sha256": "e23f70b4fce2395e721175d938df9dd045d23aec8cf36552e657f4983c17f4b8"
     },
     "nonogram-check": {
@@ -456,6 +468,7 @@
       "first": "setting",
       "edit": "Try a thicker outer frame around the five-by-five grid. Keep the numbers in the written clues and off the picture.",
       "check": "Count the runs of filled squares in both directions. A gap starts a new run.",
+      "revision": "edit",
       "sha256": "1a1fbbcd843e3c62c5b997ae3b1d7cf392bdf9fcb932d43352faa3b7e9137e6f"
     },
     "queens-check": {
@@ -464,6 +477,7 @@
       "first": "setting",
       "edit": "Keep the five-by-five board and change the style of the queens. Use flat, clearly separated symbols.",
       "check": "Count the queens, then trace every occupied row, column and diagonal.",
+      "revision": "edit",
       "sha256": "30bad91f9d0f6feb91263326ace5e8156e234626487b60c6daedf8a1273cc428"
     },
     "knight-check": {
@@ -472,6 +486,7 @@
       "first": "setting",
       "edit": "Try a stronger contrast between the knight and its destination squares. Keep the six-by-six board.",
       "check": "Check each marked square for a two-by-one move. Look for missing moves near the board edge.",
+      "revision": "edit",
       "sha256": "76205878d7d38a514f437d03326ffc9397a74236f0a464f98f772dbc516adde2"
     },
     "checkers-check": {
@@ -480,6 +495,7 @@
       "first": "setting",
       "edit": "Change the finish of the checkers to matte wood. Keep both sides distinct and all six rows visible.",
       "check": "Check that the landing squares are empty and each jump clears an opposing piece.",
+      "revision": "edit",
       "sha256": "93c043d9d9cf8ddf06f998c21e8550f1c16a4aa28ad371afa3b41a52d538912a"
     },
     "minesweeper-check": {
@@ -488,6 +504,7 @@
       "first": "setting",
       "edit": "Use a pale board with heavy outlines. Leave room for one readable number or symbol in each of the 25 cells.",
       "check": "Count diagonal neighbors too. Start with a corner, then try an interior square.",
+      "revision": "edit",
       "sha256": "9046655ba30235fefa6c3f1a3edc277a68753eb576dc4cb84142b04960e0a003"
     },
     "mastermind-check": {
@@ -496,6 +513,7 @@
       "first": "setting",
       "edit": "Change the frame around the board. Keep the two rows of four positions and leave the colors available for the code.",
       "check": "Count exact matches first. Use each remaining peg only once when matching colors.",
+      "revision": "edit",
       "sha256": "2631ed986ecd220ebc365a75417232a418e694915b6cc554924096e6c304e3b0"
     },
     "lights-out-check": {
@@ -504,6 +522,7 @@
       "first": "setting",
       "edit": "Try a plain background around the three panels. Keep the same lamp colors and positions in all three.",
       "check": "Trace the affected neighbors and compare the lights before and after the move.",
+      "revision": "edit",
       "sha256": "d563b3b573736e82aea6778b9c6ae6c6f5502872bef7e23369c87234449ee093"
     },
     "flow-check": {
@@ -512,6 +531,7 @@
       "first": "setting",
       "edit": "Keep the four-by-four grid. Ask for smaller endpoint dots so the routes remain visible where they join.",
       "check": "Follow each color from end to end. Watch for crossings and cells left empty.",
+      "revision": "edit",
       "sha256": "fc67ebebdf3f24a663bfba7660db4095e109137b7c92515aa2fc084c6ea11158"
     },
     "domino-check": {
@@ -520,6 +540,7 @@
       "first": "setting",
       "edit": "Make the dominoes a little wider. Keep five tiles, one row and a clear divider through each tile.",
       "check": "Read both halves of each tile. Check the touching ends and count the pieces.",
+      "revision": "edit",
       "sha256": "70605683ed38d3e8b8f5c5748b59ae6463a99b26f7b80077deb23dc55c75f53d"
     },
     "map-colouring-check": {
@@ -528,6 +549,7 @@
       "first": "setting",
       "edit": "Change the map’s outer frame. Leave the borders between the sixteen cells clear for tracing.",
       "check": "Check long borders and tiny shared edges. Distinguish a shared edge from a corner.",
+      "revision": "edit",
       "sha256": "2bd01aec6207085107a8c49d91f52cb786f011ac6ad728788434e8f34af3664a"
     },
     "jug-check": {
@@ -536,6 +558,7 @@
       "first": "setting",
       "edit": "Give the jugs a darker outline. Keep the big jug on the left and the small one on the right in all seven panels.",
       "check": "Track the volume in both jugs after each step. Check capacity and the final amount.",
+      "revision": "edit",
       "sha256": "fa8ad39d481c127783f73baea66e5ff01c9d5a1fd9333ef5c62fe1197649a477"
     },
     "hanoi-check": {
@@ -544,6 +567,7 @@
       "first": "setting",
       "edit": "Try darker pegs on a pale background. Keep all eight panels visible so you can follow each move.",
       "check": "Move one top disk at a time. Check that a larger disk never rests on a smaller one.",
+      "revision": "edit",
       "sha256": "b413c87184a9b3a86317c3e6a9bc0888a824a0c1663c8e92e5bd5296188d128e"
     },
     "river-check": {
@@ -552,7 +576,17 @@
       "first": "setting",
       "edit": "Widen the river in the illustration. Keep both bank labels and leave room to trace each trip.",
       "check": "Trace every trip in order. Check both banks after the boat leaves and after it arrives.",
+      "revision": "edit",
       "sha256": "fbb39b3b20af96a0dc90a76ad039e005be1097b145b50d2fb4a499cd267091a7"
+    },
+    "twist-check": {
+      "title": "Turn a cube and check the stickers",
+      "task": "Draw a cube after a few turns. Compare the 27 visible stickers with the expected pattern.",
+      "first": "setting",
+      "edit": "Change the desk or backdrop. Keep one cube, three faces and a clear 3 by 3 grid on each face.",
+      "check": "Check the centers first. White stays on top, green in front and red on the right. In the original run, the repair turned the top center green.",
+      "revision": "edit",
+      "sha256": "5d6b4532271b701be60de884c1d19cddff06937d5fe72d7bdca5a78d38e430ad"
     },
     "life-check": {
       "title": "Advance a grid one turn",
@@ -560,6 +594,7 @@
       "first": "setting",
       "edit": "Change both grid backgrounds to the same pale tint. Line up the two five-by-five grids cell for cell.",
       "check": "Count the eight neighbors of each cell in the original grid before applying any changes.",
+      "revision": "edit",
       "sha256": "c0fd4f23068f52667108a6e1abe7396924e4df5f651083800a81f7e9ee77079b"
     },
     "punch-check": {
@@ -568,6 +603,7 @@
       "first": "setting",
       "edit": "Choose a different paper color. Keep the hole round and both the folded and unfolded views directly overhead.",
       "check": "Undo one fold at a time and reflect each hole across the crease.",
+      "revision": "edit",
       "sha256": "28e5b080759936af39fd01136ee17fd5c2f79636b7d2dad0cd62a3dad324646c"
     },
     "cube-net-check": {
@@ -576,7 +612,17 @@
       "first": "setting",
       "edit": "Change the backdrop behind the paper. Leave space for the flat pattern on the left and the cube on the right.",
       "check": "Follow the shared edges. Check opposite faces and which way each picture points.",
+      "revision": "edit",
       "sha256": "89373480e3386f4c7d11e020e720e9f043187512b7ae823d2c9b7821c75818e2"
+    },
+    "fold-check": {
+      "title": "Fold a sheet twice and check the dots",
+      "task": "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.",
+      "first": "setting",
+      "edit": "Change the desk or background. Keep the folded square flat and all four cells visible from above.",
+      "check": "For each square, check the paper side and the dot. In the first drawing, the model counted two matches. All four squares showed the wrong side.",
+      "revision": "edit",
+      "sha256": "5072c61a58b8b061bc393695e7a0264c56a2efaf35809bae60bc92eb89e6dcc1"
     }
   },
   "Words, symbols and codes": {
@@ -586,6 +632,7 @@
       "first": "setting",
       "edit": "Try a bold, simple typeface that makes I and L distinct. Keep one letter per cell and four cells per side.",
       "check": "Read the same word across and down from each position along the first edge.",
+      "revision": "edit",
       "sha256": "c27284fcd9d5d073eecf6f87e0bfe5e5845505727b91cbb24773d664ea99d327"
     },
     "ladder-check": {
@@ -594,6 +641,7 @@
       "first": "setting",
       "edit": "Try a monospaced typeface to line up the four letters in each row. Leave space between the words.",
       "check": "Check the start and end words. Compare each adjacent pair letter by letter.",
+      "revision": "edit",
       "sha256": "d1a78470d5a595da1aec87e38bc9ba1707d98bf59a0445df50c6b382d60ef674"
     },
     "element-check": {
@@ -602,6 +650,7 @@
       "first": "setting",
       "edit": "Change the background behind the tiles. Keep the capital and lowercase letters easy to distinguish.",
       "check": "Check each symbol and its capitalization. Read the grouped letters as a word.",
+      "revision": "edit",
       "sha256": "313415de6385609e4d32b502fcd84b6508df2df7ab686ad1428a7e044b1279db"
     },
     "pigpen-check": {
@@ -610,6 +659,7 @@
       "first": "setting",
       "edit": "Use a dark sign with light strokes. Keep five symbols and make the dots easy to see inside the shapes.",
       "check": "Check open sides and dots in each symbol before reading the decoded word.",
+      "revision": "edit",
       "sha256": "ddcb214193c78a3cd870cc523005df4c445b66d123ac24a7a3ca1ef556da4dc8"
     },
     "roman-check": {
@@ -618,6 +668,7 @@
       "first": "setting",
       "edit": "Try a marble plaque with dark carved letters. Keep one line of plain capitals with space around it.",
       "check": "Convert it back to digits and check the order of any subtractive pairs.",
+      "revision": "edit",
       "sha256": "c1ba4fb0eea2f21af7ef1067d2b6453722624f5890d94bbdc3fd0c3d6629dba0"
     },
     "morse-check": {
@@ -626,6 +677,7 @@
       "first": "setting",
       "edit": "Keep four rows of signals. Ask for a larger gap between groups so the reader can tell where a letter ends.",
       "check": "Compare each group with a Morse chart. Check the spacing between letters.",
+      "revision": "edit",
       "sha256": "4c7e7a642f23f0ce0f430b4fae04f8837b0a7fbcf4b126aeba7c1e3060cbbe0b"
     },
     "hamming-check": {
@@ -634,6 +686,7 @@
       "first": "setting",
       "edit": "Change the backdrop to a neutral midtone. Keep seven discs in one row and use a clear light and dark pair.",
       "check": "Number the positions from one and recompute each parity group separately.",
+      "revision": "edit",
       "sha256": "23643723f9bf2197bdd154f813751ed6f484706ad407a074b241a568d8db361a"
     },
     "luhn-check": {
@@ -642,6 +695,7 @@
       "first": "setting",
       "edit": "Keep the eight fictional digits and the final tile in a different color. Change the border around the row.",
       "check": "Work from the right with the supplied example digits. Compare each intermediate total.",
+      "revision": "edit",
       "sha256": "a70ceddd4831f365e0b1a62fb4e35aa0ded7bb2f0318f31ea2caf9d73712e0e1"
     },
     "braille-check": {
@@ -650,6 +704,7 @@
       "first": "setting",
       "edit": "Change the plaque material and keep the raised dots large. Use this as a drawing exercise only.",
       "check": "Check the six positions in every cell against a reference. Use this as a drawing exercise only.",
+      "revision": "edit",
       "sha256": "c28ece5c90db0d1e75814e2c9c5bf91a0863f54459d85cc73405d7acb6c876ec"
     },
     "fingerspell-check": {
@@ -658,6 +713,7 @@
       "first": "setting",
       "edit": "Vary the backdrop behind the four hands. Keep all fingertips and thumbs visible. Check poses with a fluent signer.",
       "check": "Check the palm direction and thumb. Compare with a reliable sign reference.",
+      "revision": "edit",
       "sha256": "42bec741d310fdcf3c64279584892446097be9025c1f16131385c090d9630dab"
     },
     "semaphore-check": {
@@ -666,6 +722,7 @@
       "first": "setting",
       "edit": "Give the five figures more space. Keep the viewpoint fixed and leave room for both flags on each figure.",
       "check": "Check the sender’s left and right before decoding the flags.",
+      "revision": "edit",
       "sha256": "11c031bda5de62d00d7abf4d81e718255445ff1eb51079dc4d0768fcd50488f0"
     },
     "pictogram-check": {
@@ -674,6 +731,7 @@
       "first": "setting",
       "edit": "Set the scene in a train station. Leave a blank stretch of wall for the five signs.",
       "check": "Hide the brief and try to name the action from the icon alone.",
+      "revision": "edit",
       "sha256": "cdd8e1ab3ca391e456c4becae4b72780192b801a4257c4965adc68fe6587701a"
     },
     "blazon-check": {
@@ -682,6 +740,7 @@
       "first": "setting",
       "edit": "Change the color behind the shield. Keep its shape and leave all heraldic details for the description step.",
       "check": "Count each symbol. Check left and right from the bearer’s perspective.",
+      "revision": "edit",
       "sha256": "2e2de72cc72ae84238f21d1b00651a7677999f62e5e8c315ee9deacdbc7c6215"
     },
     "dewey-check": {
@@ -690,6 +749,7 @@
       "first": "setting",
       "edit": "Try a cooler light on the shelf. Leave space for six spines with large, legible call numbers.",
       "check": "Read the printed numbers from left to right. Compare the digits after the decimal point.",
+      "revision": "edit",
       "sha256": "74cc634a8b35c8964aa971a52731b6e4a46230d2ac341b6c282495bbfc968033"
     },
     "dna-check": {
@@ -698,6 +758,7 @@
       "first": "setting",
       "edit": "Give the board a new border. Keep the two rows of eight tiles aligned, with one star at the end of each row.",
       "check": "Read both rows, one tile at a time. Check that the stars are at the requested ends.",
+      "revision": "edit",
       "sha256": "f61abfcabd76f25ecfed2782b1995d0b84715a827ce0f8840a113be46a63d7ef"
     },
     "fingerprint-check": {
@@ -706,6 +767,7 @@
       "first": "setting",
       "edit": "Work from the fictional drawing. Try a lighter card and darker ink so the separate ridges are easier to follow.",
       "check": "Trace the visible loops and forks. Treat the picture as an illustration only.",
+      "revision": "edit",
       "sha256": "c7b405814d3ad28b05c81f2b5e6891c7d14c0893dce7639ccab09a9a6b43dcba"
     },
     "barcode-check": {
@@ -714,6 +776,7 @@
       "first": "setting",
       "edit": "Change the label border. Keep the bars dark on white with space on both sides.",
       "check": "Scan both pictures with a UPC-A reader. The model accepted both in the original run, but neither scanned.",
+      "revision": "edit",
       "sha256": "fbd95d944a040ed0a1c6f7ec0d5da214bfb94c49bc692fbf300204169791e054"
     }
   },
@@ -724,6 +787,7 @@
       "first": "setting",
       "edit": "Change the frame material. Keep the divider and the gaps between beads clear enough to count.",
       "check": "Read the beads touching the bar on each rod. Check carries one column at a time.",
+      "revision": "edit",
       "sha256": "47fec67b83042c3d2351245b1d3c3b16f6595453a021b0ffe7e6b80112c21fe6"
     },
     "alphametic-check": {
@@ -732,6 +796,7 @@
       "first": "setting",
       "edit": "Give the printed letters a heavier weight. Keep the two lines of the puzzle and all digit columns aligned.",
       "check": "Substitute every occurrence of each letter and check the addition column by column.",
+      "revision": "edit",
       "sha256": "0d971b0706c7ff7209dd687c1bd4c79a95169843c0252a87233c7df25a6d061d"
     },
     "sort-check": {
@@ -740,6 +805,7 @@
       "first": "setting",
       "edit": "Try a single color for the grid lines so the tiles stand out. Keep room to follow each of the four starting digits.",
       "check": "Read from left to right. Track the four digits through every swap and check the final column from top to bottom.",
+      "revision": "edit",
       "sha256": "28d85d98a013bdd9575319877ee876ba69e5423359d06a467a7f044c9536eee4"
     },
     "venn-check": {
@@ -748,6 +814,7 @@
       "first": "setting",
       "edit": "Pick a new background while keeping the two circles transparent. Leave the shared region clearly visible.",
       "check": "Name the two rules, then check the overlap and the area outside both sets.",
+      "revision": "edit",
       "sha256": "9ebbd0a2ab3aeba7b8fe863331a139b9f5309f9bc1d5708ae5cc681ffb54e4d3"
     },
     "calendar-check": {
@@ -756,6 +823,7 @@
       "first": "setting",
       "edit": "Ask for a darker header above the weekday names. Keep the seven columns evenly spaced.",
       "check": "Count forward from day one. Check the week breaks and the final date.",
+      "revision": "edit",
       "sha256": "12da4c7ffb379bb0d8ceb2395081b529e3484f04512a88ba23788111a9a43c71"
     },
     "clock-check": {
@@ -764,6 +832,7 @@
       "first": "setting",
       "edit": "Change the clock frame to pale wood. Keep one round face with two hands that differ clearly in length.",
       "check": "Check the minute hand first, then where the hour hand should fall between numbers.",
+      "revision": "edit",
       "sha256": "cdae8479ebc4dc11eeda72b7e65b88ee12abbf776ac607f4a573525ed7f871dd"
     },
     "segment-check": {
@@ -772,6 +841,7 @@
       "first": "setting",
       "edit": "Try a different panel finish. Preserve the straight-on view so every lit segment can be counted.",
       "check": "Count the lit bars for each digit. Compare the decoded time with the brief.",
+      "revision": "edit",
       "sha256": "37ff3fe688d0f5b4086481d5c115f266053e21417d4dbbd5b65e6f6ae430306d"
     },
     "fret-check": {
@@ -780,6 +850,7 @@
       "first": "setting",
       "edit": "Change the paper color. Keep the string lines, fret lines and fingertip dots visually distinct.",
       "check": "Read from low string to high. Check the tuning, open strings and muted strings.",
+      "revision": "edit",
       "sha256": "2304e6e7be43b28aee07f71f9d3d9d8ebb4d63ec14bd86941612ee425392e0c3"
     }
   },
@@ -790,6 +861,7 @@
       "first": "setting",
       "edit": "Start with the wide panel as supplied. Try a different border color while keeping the horizontal squeeze the same.",
       "check": "Compare the wide and compressed views. Try reading the letters before seeing the answer.",
+      "revision": "edit",
       "sha256": "df677492f282df278194299521b8787d8a58295427fd1fc909ac8652cfe6a1e3"
     },
     "bistable-check": {
@@ -798,6 +870,7 @@
       "first": "setting",
       "edit": "Change the background from white to a pale tint. Keep the lines the same weight so either cube face can seem closer.",
       "check": "Pick one corner as the front, then try the other reading. Look for depth cues that force a choice.",
+      "revision": "edit",
       "sha256": "a0ed7bed4c8a8dbecf7b75bbd96ad8dd50fb5e4cb878730d712fe3b24305e370"
     },
     "blend-check": {
@@ -806,6 +879,7 @@
       "first": "setting",
       "edit": "Pick a single habitat, such as a snowy forest. Let the planner choose the animal so the search stays a surprise.",
       "check": "Look without the answer first. Trace the outline and check the markings after the reveal.",
+      "revision": "edit",
       "sha256": "478be6aab591a09d71464d4617621e2a6ed40904db42c0d9856df99b71048804"
     },
     "impossible-loop-check": {
@@ -814,6 +888,7 @@
       "first": "setting",
       "edit": "Give the studio a darker floor. Leave the three corners and their overlaps to the drawing brief.",
       "check": "Follow one beam all the way around. Inspect how each corner joins its neighbors.",
+      "revision": "edit",
       "sha256": "c959220ee6e167278db8ac83de07652128f7330ed99c56a4819384100b4487b9"
     },
     "ishihara-check": {
@@ -822,6 +897,7 @@
       "first": "setting",
       "edit": "Change the paper surrounding the dots. Compare the same design in color and grayscale. Use it for art only.",
       "check": "Compare the color and grayscale versions. This is an illustration exercise only.",
+      "revision": "edit",
       "sha256": "ea368854cf839d00aace3c1dbc89f754532fa2c56c7923874b586fb87b5ce59b"
     },
     "kanizsa-check": {
@@ -830,6 +906,7 @@
       "first": "setting",
       "edit": "Try a warm white background. Leave the space between the cutout disks empty so the viewer supplies the missing edges.",
       "check": "Trace the implied edges. Check that the picture did not add a literal outline.",
+      "revision": "edit",
       "sha256": "3c48a71840ea9e37eb1d695df4d7046dc027bbf3c4c4320fcc82e565e2f26167"
     },
     "negative-space-check": {
@@ -846,6 +923,7 @@
       "first": "setting",
       "edit": "Try a smoother poster surface. Keep the ink colors and both filter instructions unchanged for comparison.",
       "check": "Read the poster before and after filtering. Check for letters that show through too soon.",
+      "revision": "edit",
       "sha256": "8d30569aa2601f1abd344f920019c51bb491b29da53e2b3c196e7eab6b68514b"
     },
     "squint-test": {
@@ -870,6 +948,7 @@
       "first": "setting",
       "edit": "Try a different paper texture. Read all six words, then name the ink color of each word separately.",
       "check": "Cover the answer and name the ink in order. Check for any text that the image misspelled.",
+      "revision": "edit",
       "sha256": "5dfed7df577584a202e3a70ba97df9d185f7ba95858065070d2899389cdf61d6"
     },
     "droste-check": {
@@ -878,6 +957,7 @@
       "first": "setting",
       "edit": "Change the wall color inside the room. Choose an easy-to-recognize detail to follow into each smaller picture.",
       "check": "Look one level deeper at a time. Count only copies that still show the requested details.",
+      "revision": "edit",
       "sha256": "268992d24edc96fe5a3f66d80293abe168a08e1dbea1bdc45b96cce6020911b9"
     }
   },
@@ -888,6 +968,7 @@
       "first": "setting",
       "edit": "Keep a single familiar object in the center. Ask for a clean edge along the cut so you can see what lies inside.",
       "check": "Trace the outside contour. Check whether each internal part sits inside the object.",
+      "revision": "edit",
       "sha256": "42e9caa1a6a6f1d9073fd8bff3abcd421709b0624a23a52e1c1fe477ca898fda"
     },
     "exploded-check": {
@@ -912,6 +993,7 @@
       "first": "setting",
       "edit": "Use the same light in both panels and change the frame around them. Keep the viewpoint fixed across the gap.",
       "check": "Separate changes caused by the transformation from accidental changes to the background.",
+      "revision": "edit",
       "sha256": "3f0efde70db5a9ffef3d41fe04272c3eefa675b9292f55e63bd7695b117e8f24"
     },
     "vanish-check": {
@@ -920,6 +1002,7 @@
       "first": "setting",
       "edit": "Change the material of the table. Keep the light direction fixed so leftover shadows are easier to spot.",
       "check": "Check the surface below it, its reflection and its shadow. Compare nearby objects too.",
+      "revision": "edit",
       "sha256": "346bb9715fc78e630768eb4adb6b11b8503ade2067f9dbd40c7ff9a2a71aadde"
     },
     "focus-check": {
@@ -928,6 +1011,7 @@
       "first": "setting",
       "edit": "Choose a different location with one row of objects stretching away from you. Keep the nearest and farthest visible.",
       "check": "Compare edge sharpness from front to back. Check that the requested object is clearest.",
+      "revision": "edit",
       "sha256": "2080922440c084065113ac30bea7d876fea6eeb653124bfbf9fc857317e24e0e"
     },
     "scale-check": {
@@ -976,6 +1060,7 @@
       "first": "setting",
       "edit": "Change the tabletop finish. Keep the background pale and clear so the outline of the combined shadow is easy to trace.",
       "check": "Compare the silhouette with the target. Trace which object could cast each part.",
+      "revision": "edit",
       "sha256": "84c5e378dee25e9485253e38965eb9610293cf51b20af5613e59addb049cd59f"
     },
     "shutter-check": {
@@ -984,6 +1069,7 @@
       "first": "setting",
       "edit": "Try a rocky gorge with fewer trees. Keep a sharp rock next to the falling water to compare still and moving detail.",
       "check": "Compare moving water with stationary rocks. Check what blurred and what stayed sharp.",
+      "revision": "edit",
       "sha256": "9e90e499bca3cbb0ac0f5702107358c8e46901b7a281af96169dfdc2738234f0"
     },
     "strobe-check": {
@@ -992,6 +1078,7 @@
       "first": "setting",
       "edit": "Leave the camera still and darken the studio background. Keep the different ball positions easy to separate.",
       "check": "Trace the centers. Compare the horizontal and vertical gaps between successive images.",
+      "revision": "edit",
       "sha256": "68dfe6c65674cf9aead82009432668a8b0d8c9c0bc1a10f2a4db20f062ea5e40"
     }
   },
@@ -1002,6 +1089,7 @@
       "first": "setting",
       "edit": "Choose a motif that crosses an edge, such as a curling stem. Leave the pattern borderless so copies can meet.",
       "check": "Repeat the tile in both directions. Follow motifs across the joins and inspect the corners.",
+      "revision": "edit",
       "sha256": "2e4c0a2d3eabc98b58b4117377bf3a8c32b204a132383ac2c19f4868980864c4"
     },
     "weave-check": {
@@ -1010,6 +1098,7 @@
       "first": "setting",
       "edit": "Try a smoother yarn with little fuzz. Keep the threads wide enough to see which one passes over each crossing.",
       "check": "Follow one thread across the fabric. Check that over and under alternate in both directions.",
+      "revision": "edit",
       "sha256": "997f012d5db21329cfdb522c54f3080e7e94ca4d74970e33ce8daf88351d60e4"
     },
     "kaleidoscope-check": {
@@ -1018,6 +1107,7 @@
       "first": "setting",
       "edit": "Try a darker background outside the medallion. Keep the center easy to locate for comparing adjacent wedges.",
       "check": "Follow one off-center detail. Check whether it flips at each boundary.",
+      "revision": "edit",
       "sha256": "c9d3d4f162977505046c11eec5b72f057f3aa4b72777d8a4757c2969764321d3"
     },
     "paint-mix-check": {
@@ -1026,6 +1116,7 @@
       "first": "setting",
       "edit": "Change the paper texture around the paint samples. Leave the swatches evenly lit and in the same four rows.",
       "check": "Read each pair of starting swatches, then compare the mixture with the chart key.",
+      "revision": "edit",
       "sha256": "d3c7aa600b4a0d9ae54bcc45e9821a309eba3fcb2ba6070810ce27aa20b02b4d"
     },
     "glow-check": {
@@ -1034,6 +1125,7 @@
       "first": "setting",
       "edit": "Make the room darker and keep a single light source. Compare the drawn colors with the written material list.",
       "check": "Match each item to its requested glow. Look for unrelated surfaces that light up too.",
+      "revision": "edit",
       "sha256": "697871d01682178cdec1a9dd920c4336ee3c320122a08859e99a14cc09e07c2f"
     },
     "thermal-check": {
@@ -1042,6 +1134,7 @@
       "first": "setting",
       "edit": "Change the worktop texture. Keep the same color scale so you can compare the model’s illustration with the brief.",
       "check": "Read the legend first. Rank the pictured colors and check the order against the brief.",
+      "revision": "edit",
       "sha256": "b14ba0781105e81d0518cfb5a5e5935cc48bb5fb40815f1d2b772079816a3802"
     },
     "settle-check": {
@@ -1050,6 +1143,7 @@
       "first": "setting",
       "edit": "Try a darker backdrop behind the clear cylinder. Keep the view level and leave room to count the layer boundaries.",
       "check": "Read the layers from the bottom up. Check the boundaries and count each layer once.",
+      "revision": "edit",
       "sha256": "c36208d925a3740a4780bf8332d3af1416413772da57656255455097f57a6a02"
     },
     "repose-check": {
@@ -1058,6 +1152,7 @@
       "first": "setting",
       "edit": "Keep the four heaps on one level bench. Choose a contrasting wall color so each slope has a clear outline.",
       "check": "Check the slope of each pile against the proposed order. Look for impossible overhangs.",
+      "revision": "edit",
       "sha256": "1e8f00dae3ad3ee8a42ad61e6c5a39c901557e75e8163c83ddd1334ca4107ca1"
     },
     "tree-ring-check": {
@@ -1066,6 +1161,7 @@
       "first": "setting",
       "edit": "Change the surface behind the tree section. Keep the view directly overhead and the center of the rings visible.",
       "check": "Trace a radius from the center outward. Check the order of narrow and wide bands.",
+      "revision": "edit",
       "sha256": "c5f8f6b8a4681efd8842c4b46f665455e82119af8ea9f39ec23571b3eb4b75c0"
     },
     "phyllotaxis-check": {
@@ -1074,6 +1170,7 @@
       "first": "setting",
       "edit": "Change the color around the sunflower. Keep the head face-on and large enough to trace individual seeds.",
       "check": "Follow the two spiral directions separately. Check where individual seeds become hard to distinguish.",
+      "revision": "edit",
       "sha256": "784f8f77e86b963aa16656d04a7fdfd6701115e06956581dfa33467e02b4fd47"
     },
     "knot-check": {
@@ -1082,6 +1179,7 @@
       "first": "setting",
       "edit": "Choose a plain background that contrasts with the rope. Keep the top view and trace the same strand through each crossing.",
       "check": "Start at one point and follow the strand. Record each over and under crossing in order.",
+      "revision": "edit",
       "sha256": "9b2ad2822f6dd0da43bedaf838c8f28e120226814b93e79a58f7f9154577867d"
     }
   },
@@ -1092,6 +1190,7 @@
       "first": "setting",
       "edit": "Ask for a plain background behind the beam. Leave the pivot and both ends fully visible for comparison.",
       "check": "Compare each weight and its distance from the pivot. Check the tilt against the totals on both sides.",
+      "revision": "edit",
       "sha256": "a9cf53393905749324bae627b3f185c6393bcf055abc5f3fe43230af43d1b0c4"
     },
     "cradle-check": {
@@ -1100,6 +1199,7 @@
       "first": "setting",
       "edit": "Try a darker background. Keep all five balls and their strings visible in both panels.",
       "check": "Count the raised balls and check the side and height of each swing.",
+      "revision": "edit",
       "sha256": "0b8c51ffd29d0f45f699e459f8bb3ddb00719e3322ff46f52260264732126d64"
     },
     "gear-check": {
@@ -1108,6 +1208,7 @@
       "first": "setting",
       "edit": "Keep both drawings at the same scale. Change the color behind the gears so you can see the teeth and position marks.",
       "check": "Trace the direction at every contact. Compare marked teeth in the two views.",
+      "revision": "edit",
       "sha256": "6c79224041d305654eef8ad640f4db9226330906872e5171b79b7a0f90ff5fbb"
     },
     "pulley-check": {
@@ -1116,6 +1217,7 @@
       "first": "setting",
       "edit": "Give the paired illustrations a plain wall. Keep the support beam at the same height in both panels.",
       "check": "Trace the continuous rope and count the strands supporting the moving part.",
+      "revision": "edit",
       "sha256": "ea1133143b34c856eebf900a5be078d197a88a33df56a3ab4cf815829db67f1a"
     },
     "spring-check": {
@@ -1124,6 +1226,7 @@
       "first": "setting",
       "edit": "Change the background behind the springs. Keep the attachment points lined up to compare their lengths.",
       "check": "Measure the change from the unloaded length. Compare loads and spring stiffness separately.",
+      "revision": "edit",
       "sha256": "a1f80ce3ca3c851d016154e3ef2387a35b4e39630fec52e8eeeb622be211a248"
     },
     "trajectory-check": {
@@ -1132,6 +1235,7 @@
       "first": "setting",
       "edit": "Try a grassy field against a pale sky. Keep the camera level and the whole path of the ball in view.",
       "check": "Check the rise, highest point and landing against the requested path.",
+      "revision": "edit",
       "sha256": "418ac4912d7f730c7c6abe07791a97bf41e0f18f45bfaef04e3303d417360810"
     },
     "cycloid-check": {
@@ -1140,6 +1244,7 @@
       "first": "setting",
       "edit": "Try a brighter wheel rim on a darker road. Leave space for the complete trail and the line where the wheel meets the ground.",
       "check": "Follow the mark through one turn and inspect where the curve meets the ground.",
+      "revision": "edit",
       "sha256": "fa8c55eedbe9e102865a12bb7694cd0feda8cc910f349cc5614842de506b2a2d"
     },
     "float-check": {
@@ -1148,6 +1253,7 @@
       "first": "setting",
       "edit": "Change the tank’s backdrop. Keep the waterline clear and the same side view for all objects.",
       "check": "Compare the submerged fractions against the specified densities and the common waterline.",
+      "revision": "edit",
       "sha256": "17f9ab441cef40ec2fefb7973b87c6114fae9635f9cbf708193e402923261adb"
     },
     "level-check": {
@@ -1156,6 +1262,7 @@
       "first": "setting",
       "edit": "Try a darker backdrop to make the liquid surfaces visible. Leave the full row of connected vessels in view.",
       "check": "Draw a horizontal line through one water surface and compare the others.",
+      "revision": "edit",
       "sha256": "2649915f6b2f6ac71fc180e5d0075f2f1e43642d1e1fbdaf8d0d851ae83ef422"
     },
     "capillary-check": {
@@ -1164,6 +1271,7 @@
       "first": "setting",
       "edit": "Give the diagram a plain background. Keep the tubes parallel so their widths and liquid heights are easy to compare.",
       "check": "Find the shared reservoir level. Compare each tube’s width and the height above it.",
+      "revision": "edit",
       "sha256": "16685e16cc5915c71e8d252a5c933869b10a6afea2bbcb5326d102d000237303"
     },
     "diffusion-check": {
@@ -1172,6 +1280,7 @@
       "first": "setting",
       "edit": "Change the bench color and keep the same framing for all four views. Compare the size and center of each illustrated stain.",
       "check": "Read the times, then compare the radii. Check the expected pattern for the supplied example.",
+      "revision": "edit",
       "sha256": "7f3adca38d1734669a17cfcb6818a50adcc714d455ca69604fb2ef3b9eebf349"
     },
     "chladni-check": {
@@ -1180,6 +1289,7 @@
       "first": "setting",
       "edit": "Pick a darker finish for the square plate. Keep the overhead view and leave the surface clear for the sand pattern.",
       "check": "Count the lines and inspect their crossings and symmetry against the plan.",
+      "revision": "edit",
       "sha256": "c77ccccb7fb04a7698b025b2c41ac1a502b4b5270a97b72ef713088bd132dacd"
     },
     "lissajous-check": {
@@ -1188,6 +1298,7 @@
       "first": "setting",
       "edit": "Change the lighting around the oscilloscope. Leave the screen face-on and the entire curve visible.",
       "check": "Trace one complete curve and count the turns along each axis.",
+      "revision": "edit",
       "sha256": "6e706f8d79436c4a46d5dc24e4d2270c9d19142787d6e9db14ab3694876704c9"
     },
     "superposition-check": {
@@ -1196,6 +1307,7 @@
       "first": "setting",
       "edit": "Keep the three panels aligned. Try stronger grid lines so you can compare the curves at the same horizontal position.",
       "check": "Pick several horizontal positions. Add the two heights at each one and check the result.",
+      "revision": "edit",
       "sha256": "e23a915e7a178d5424632c3d23077b35f8e32dd5aaf4e75e4e9c426e17a8f04c"
     },
     "circuit-check": {
@@ -1204,6 +1316,7 @@
       "first": "setting",
       "edit": "Change the illustrated board’s background. Keep all four lamp positions, switches and connections in view.",
       "check": "Follow each pictured path around the diagram. Compare open switches with the lights shown.",
+      "revision": "edit",
       "sha256": "325883691000fe881b9a210e9d3cf1e17952249420bd9224948000e0da56430c"
     },
     "resistor-check": {
@@ -1212,6 +1325,7 @@
       "first": "setting",
       "edit": "Try more even lighting across the three components. Keep their colored bands large and distinct.",
       "check": "Check the reading direction and each stripe against the color key.",
+      "revision": "edit",
       "sha256": "7e8272105444251e14e45b1a47395bc9f9949d2256e730de8dac337a8e7749b0"
     },
     "field-check": {
@@ -1220,6 +1334,7 @@
       "first": "setting",
       "edit": "Change the board’s surface and keep the overhead view. Leave space to see both ends of every compass needle.",
       "check": "Locate the poles, then compare the direction of each needle with the field diagram.",
+      "revision": "edit",
       "sha256": "c775d51d5cb09a8b34ed38111e6b30fd1b4ca628c4b886864189d1ecee35d7d8"
     },
     "falloff-check": {
@@ -1228,6 +1343,7 @@
       "first": "setting",
       "edit": "Keep the studio dark. Give the cards distinct outlines so you can compare the brightness inside each one.",
       "check": "Read the distance labels and rank the cards from lightest to darkest.",
+      "revision": "edit",
       "sha256": "6e30039073e5450f9965d798c018297e2644b4fae1c51b5ee7c0a4f36f06f6d2"
     },
     "refraction-check": {
@@ -1236,6 +1352,7 @@
       "first": "setting",
       "edit": "Change the stripe colors while keeping their widths and spacing regular. Leave the wall unobstructed in the setup.",
       "check": "Follow each line across a boundary. Compare the offset with the intended direction.",
+      "revision": "edit",
       "sha256": "ea55932206da0f3a26cb423d231d7bfc6563abe04bf10dfdf0486925226776fe"
     },
     "lens-check": {
@@ -1244,6 +1361,7 @@
       "first": "setting",
       "edit": "Try a dark surface beneath the illustrated bench. Keep the object, lens and screen lined up in the side view.",
       "check": "Check which side the image appears on, its orientation and its relative size.",
+      "revision": "edit",
       "sha256": "07fe49a60989f5e12381e7e52e8982a6d6a39f8ee2e3bd1c521b625ef477bce9"
     },
     "spectrum-check": {
@@ -1252,6 +1370,7 @@
       "first": "setting",
       "edit": "Darken the background around the prism. Leave room on the exit side to see how the colors spread out.",
       "check": "Follow the beam through both faces. Check the color order and which end bends farther.",
+      "revision": "edit",
       "sha256": "20db89b09ffee9a95808df0f014b11e692b34bd8c2ef6e1fe3884a5139c2f7a2"
     },
     "molecule-check": {
@@ -1260,6 +1379,7 @@
       "first": "setting",
       "edit": "Change the studio backdrop. Keep the color key fixed and leave gaps between the spheres so you can count the connections.",
       "check": "Count each color and trace the visible connections. Look for missing or extra bonds.",
+      "revision": "edit",
       "sha256": "50c77643914dacb2b084fa367f84d39efc576a4da697b12ade80a4e66f24a0ce"
     },
     "contour-check": {
@@ -1268,6 +1388,7 @@
       "first": "setting",
       "edit": "Give the contour lines a darker ink. Keep the overhead view and leave the space between neighboring lines clear.",
       "check": "Trace the nested lines and check where the gaps narrow. Inspect the elevation labels.",
+      "revision": "edit",
       "sha256": "cd7b0e995cd7ba2eb1e5113c896bdd7bd53f8bbbf1defc4642b8d44e09c066e1"
     },
     "constellation-check": {
@@ -1276,6 +1397,7 @@
       "first": "setting",
       "edit": "Change the night sky to a different dark blue. Preserve the six columns and five rows so you can locate each star.",
       "check": "Count the stars, then follow the connecting lines one at a time.",
+      "revision": "edit",
       "sha256": "ded07894a1d3fdeeeccf42ba47359740a0ef6961ddbe94cdee6ac247939b98cb"
     },
     "moon-phase-check": {
@@ -1284,6 +1406,7 @@
       "first": "setting",
       "edit": "Try a different treeline across the lake. Keep the glow on one side of the horizon and let the next step add the moon.",
       "check": "Locate the light source and the bright rim. Compare the phase with the brief.",
+      "revision": "edit",
       "sha256": "c27d3d36f3c01869da4d3486ca2eb7e7e77bbb10c11124e3285d590dfc272c98"
     },
     "solstice-check": {
@@ -1292,6 +1415,7 @@
       "first": "setting",
       "edit": "Change the paper color around the two views. Keep the same orientation in both panels to compare the tilted axes.",
       "check": "Check that the axes stay parallel and that the hemisphere facing the light changes.",
+      "revision": "edit",
       "sha256": "e054643439df4d418f3fc9ebeaf41a730a4c59d43047a359d861cfa4a7c00992"
     }
   }

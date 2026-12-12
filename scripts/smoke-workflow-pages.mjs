@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { samples, articles, libraryWorkflows } from './lib/workflow-catalog.mjs';
+import { samples, articles, libraryWorkflows, beforeRunning } from './lib/workflow-catalog.mjs';
 
 import { base, site, serveExamples } from './lib/static-example-page.mjs';
 
@@ -89,6 +89,12 @@ async function browse(width, scripts) {
     await visit('/examples/library/');
     const library = '.wf-card';
     assert.equal(await visible(library), libraryWorkflows.length);
+    const reminders = await page.locator(library).evaluateAll(cards => cards.map(card => [
+      card.id, card.querySelector('.wf-caution')?.textContent || '', card.querySelector('.wf-result')?.textContent || '',
+    ]));
+    assert.deepEqual(reminders, libraryWorkflows.map(({ slug, copy }) => [
+      slug, beforeRunning(copy) || '', copy.practice ? 'With the sample ' + copy.practice.result : '',
+    ]));
     assert.equal(await page.locator('#wf-filters').isVisible(), scripts);
     if (scripts) {
       const search = page.locator('#wf-search');

@@ -17,3 +17,16 @@ export const edits = libraryWorkflows.filter(w => w.copy.practice).map(w => {
   return { ...w, paths, sink, kind, expected, frames };
 });
 assert.deepEqual(Object.keys(checks).sort(), edits.map(w => w.slug).sort());
+
+// Rerun each sample with a small change. Discard one boundary frame per
+// cut only when dedup is on. Leave "how many frames" at four so the
+// shorter interval must drop the unused fourth picture on its own.
+export const changes = {
+  'join-two-shots': { set: { 'combine.dedup': true }, expected:244/24, frames:244 },
+  'score-three-scenes': { set: { 'combine.dedup': false }, expected:363/24, frames:363 },
+  'loop-a-soundtrack': { set: { 'mix.loop': false } },
+  'inspect-four-frames': { set: { 'frames.dir':'end', 'frames.stride':'60',
+    'frames.startSec':'2.5', 'frames.endSec':'7.5' }, expected:3 },
+  'save-a-sound-bite': { set: { 'short.start':'1.6', 'short.length':'4.4' }, expected:4.4 },
+};
+assert.deepEqual(Object.keys(changes).sort(), edits.map(w => w.slug).sort());

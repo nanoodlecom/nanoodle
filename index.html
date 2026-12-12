@@ -653,7 +653,12 @@
     width:min(540px,calc(100% - 24px)); max-height:45%; overflow:auto; padding:.3rem .8rem .7rem; color:var(--ink);
     background:var(--panel); border:1px solid var(--line); border-radius:1rem; box-shadow:0 6px 24px #0006;
     font-size:.84rem; line-height:1.45; touch-action:pan-y; overscroll-behavior:contain}
-  .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem}
+  /* Keep the title and Start actions in sight. Only long instructions
+     need to scroll in the overview, especially on a short phone. */
+  #exampleguide:not([hidden]):has(#egstart:not([hidden])){display:flex; flex-direction:column; max-height:max(9rem,58%)}
+  .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem; flex:none}
+  #egcopy{min-height:0; overflow:auto; overscroll-behavior:contain; user-select:text}
+  #exampleguide #egcopy:focus-visible{outline-offset:-2px}
   .eg-head strong{flex:1; min-width:0; font-size:.96rem; overflow-wrap:anywhere}
   #egsummary{color:var(--dim); overflow-wrap:anywhere}
   #exampleguide #egread{padding:0 .15rem; border:0; color:var(--ink); background:none; min-height:28px;
@@ -670,7 +675,7 @@
   #egtext h3:not(:first-child){margin-top:1.1rem}
   #egtext h3::first-letter{text-transform:uppercase}
   #egtext div{white-space:pre-wrap}
-  #egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
+  #egnotice,#egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
   .eg-actions{margin-top:.55rem}
   #exampleguide button,#egstep,#egwires{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
     border:1px solid var(--line); border-radius:.6rem; min-height:40px; min-width:40px; padding:.4rem .65rem; cursor:pointer}
@@ -1795,11 +1800,12 @@
       <select id="egwires" aria-label="Jump to a connected step" hidden></select>
       <button id="egclose" type="button" aria-label="Dismiss">×</button>
     </div>
-    <div>
+    <div id="egcopy" role="group" aria-labelledby="egtitle">
       <span id="egsummary" aria-live="polite" data-no-i18n></span>
       <button id="egread" type="button" aria-haspopup="dialog" aria-controls="egreader" hidden>Read text</button>
+      <div id="egnotice" data-no-i18n hidden></div>
+      <div id="egruninfo" data-no-i18n></div>
     </div>
-    <div id="egruninfo" data-no-i18n></div>
     <div class="eg-actions">
       <button id="egstart" type="button"></button>
       <button id="egsample" type="button" hidden>Use sample</button>
@@ -1943,6 +1949,25 @@ const I18N = {
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Este paso divide el modelo en capas. Revisa el nombre de la animación y el número de poses.",
     "Workflow step":"Paso del flujo",
     "Start with {name}":"Empezar por {name}",
+    "Exact frame selection":"Selección exacta de fotogramas",
+    "Frame stride":"Paso en fotogramas",
+    "Range start (s)":"Desde (s)",
+    "Range end (s)":"Hasta (s)",
+    "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":"Usa un MP4 H.264. Un paso de 60 toma un fotograma cada 60. Deja el paso en blanco para usar el intervalo en segundos.",
+    "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"El número de fotogramas es un máximo. Un intervalo corto puede dar menos imágenes. Si empiezas por el último fotograma, se invierte el orden.",
+    "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Escucha la frase completa sobre el tren. Termina con «kitchen table» y una breve pausa.",
+    "Looping is off. If the sound ends early, the picture continues in silence.":"La repetición está desactivada. Si el sonido termina antes, el vídeo continúa en silencio.",
+    "The sample files are ready. Choose Run, then check the last step.":"Los archivos de ejemplo están listos. Pulsa Ejecutar y revisa el último paso.",
+    "A full run requests an image edit even if the first attempt passes.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión.",
+    "A full run requests a second music track even if the first attempt passes.":"Al ejecutar todo el flujo se solicita otra pista de música aunque la primera pase la revisión.",
+    "A full run requests a second reading even if the first attempt passes.":"Al ejecutar todo el flujo se solicita otra lectura aunque la primera pase la revisión.",
+    "A full run requests a second video even if the first attempt passes.":"Al ejecutar todo el flujo se solicita otro vídeo aunque el primero pase la revisión.",
+    "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.":"«winner» puede ser de A a E u ORIGINAL. «why» explica la elección y «ranked» valora cada opción. Nada se publica automáticamente.",
+    "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots.":"El tren de juguete cruza la mesa de la cocina. Hacia el segundo 5 la cámara baja a la altura de la vía. Escucha las ruedas en ambos planos.",
+    "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds.":"El teleférico repite el viaje en verano, invierno y otoño. La música debe continuar sin cortes durante unos 15 segundos.",
+    "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds.":"Debes oír la lluvia hasta que termine la escena de la ventana. El sonido se repite poco antes del final, hacia el segundo 5.",
+    "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order.":"Busca el faro apagado, una ola que rompe, un gato en el interruptor y el haz de luz, en ese orden.",
+    "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train.":"El corte interrumpe la frase. En el último paso, usa 1,6 segundos de inicio y 4,4 de duración para oír toda la frase sobre el tren.",
     "Use sample":"Usar muestra",
     "Play video":"Reproducir vídeo",
     "Play audio":"Reproducir audio",
@@ -2877,6 +2902,25 @@ const I18N = {
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Cette étape découpe le modèle en couches. Vérifiez le nom de l’animation et le nombre de poses.",
     "Workflow step":"Étape du flux",
     "Start with {name}":"Commencer par {name}",
+    "Exact frame selection":"Sélection précise des images",
+    "Frame stride":"Pas en images",
+    "Range start (s)":"Début (s)",
+    "Range end (s)":"Fin (s)",
+    "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":"Utilisez un MP4 H.264. Un pas de 60 prend une image toutes les 60 images. Effacez le pas pour utiliser l’intervalle en secondes.",
+    "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"Le nombre d’images est un maximum. Un intervalle court peut donner moins d’images. Commencer par la dernière image inverse l’ordre.",
+    "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Écoutez la phrase entière sur le train. Elle se termine par « kitchen table » et une courte pause.",
+    "Looping is off. If the sound ends early, the picture continues in silence.":"La lecture en boucle est désactivée. Si le son s’arrête avant la fin, la vidéo continue en silence.",
+    "The sample files are ready. Choose Run, then check the last step.":"Les fichiers de l’exemple sont prêts. Cliquez sur Exécuter, puis vérifiez la dernière étape.",
+    "A full run requests an image edit even if the first attempt passes.":"Le flux complet demande une retouche même si la première image est validée.",
+    "A full run requests a second music track even if the first attempt passes.":"Le flux complet demande un second morceau même si le premier est validé.",
+    "A full run requests a second reading even if the first attempt passes.":"Le flux complet demande une seconde lecture même si la première est validée.",
+    "A full run requests a second video even if the first attempt passes.":"Le flux complet demande une seconde vidéo même si la première est validée.",
+    "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.":"« winner » peut valoir A à E ou ORIGINAL. « why » explique le choix et « ranked » justifie le classement. Aucune publication automatique.",
+    "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots.":"Le train miniature traverse la table de la cuisine. Vers 5 s, on passe au ras des rails. Écoutez les roues dans les deux plans.",
+    "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds.":"Le téléphérique refait le trajet en été, en hiver et en automne. La musique doit se poursuivre pendant les deux changements de plan, soit environ 15 s en tout.",
+    "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds.":"La pluie doit rester audible jusqu’à la fin du plan de la fenêtre. Le son reprend juste avant la fin, vers 5 s.",
+    "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order.":"Repérez le phare éteint, une vague qui se brise, le chat à l’interrupteur puis le faisceau lumineux.",
+    "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train.":"La phrase est coupée. À la dernière étape, réglez le début sur 1,6 s et la durée sur 4,4 s pour entendre toute la phrase sur le train.",
     "Use sample":"Utiliser l’exemple",
     "Play video":"Lire la vidéo",
     "Play audio":"Lire l’audio",
@@ -3811,6 +3855,25 @@ const I18N = {
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Dieser Schritt teilt das Modell in Schichten. Prüfe den Namen der Animation und die Anzahl der Posen.",
     "Workflow step":"Schritt im Workflow",
     "Start with {name}":"Mit {name} beginnen",
+    "Exact frame selection":"Exakte Bildauswahl",
+    "Frame stride":"Schrittweite in Bildern",
+    "Range start (s)":"Anfang (s)",
+    "Range end (s)":"Ende (s)",
+    "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":"Verwende eine MP4-Datei mit H.264. Bei einer Schrittweite von 60 wird jedes 60. Bild ausgewählt. Lass das Feld leer, um den Abstand in Sekunden zu verwenden.",
+    "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"Die Anzahl der Bilder ist eine Obergrenze. In einen kurzen Zeitraum passen vielleicht weniger Bilder. Beginnst du mit dem letzten Bild, kehrt sich die Reihenfolge um.",
+    "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Hör dir den ganzen Satz über den Zug an. Er endet mit „kitchen table“ und einer kurzen Pause.",
+    "Looping is off. If the sound ends early, the picture continues in silence.":"Die Wiederholung ist aus. Endet der Ton früher, läuft das Video stumm weiter.",
+    "The sample files are ready. Choose Run, then check the last step.":"Die Beispieldateien sind bereit. Wähle „Ausführen“ und prüfe dann den letzten Schritt.",
+    "A full run requests an image edit even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht.",
+    "A full run requests a second music track even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann ein zweites Musikstück an, wenn das erste die Prüfung besteht.",
+    "A full run requests a second reading even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann eine zweite Aufnahme an, wenn die erste die Prüfung besteht.",
+    "A full run requests a second video even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann ein zweites Video an, wenn das erste die Prüfung besteht.",
+    "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.":"„winner“ ist A bis E oder ORIGINAL. „why“ erklärt die Auswahl und „ranked“ bewertet jeden Vorschlag. Es wird nichts automatisch veröffentlicht.",
+    "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots.":"Die Spielzeugeisenbahn fährt über den Küchentisch. Nach etwa 5 Sekunden wechselt die Kamera auf Gleishöhe. Hör in beiden Einstellungen auf die Räder.",
+    "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds.":"Die Seilbahn fährt dieselbe Strecke im Sommer, Winter und Herbst. Die Musik sollte über beide Schnitte hinweg etwa 15 Sekunden lang spielen.",
+    "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds.":"Der Regen sollte bis zum Ende der Fensterszene zu hören sein. Nach etwa 5 Sekunden, kurz vor Schluss, beginnt er von vorn.",
+    "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order.":"Achte auf den dunklen Leuchtturm, eine brechende Welle, die Katze am Schalter und dann den Lichtstrahl.",
+    "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train.":"Der Schnitt unterbricht den Satz. Stelle im letzten Schritt den Start auf 1,6 und die Länge auf 4,4 Sekunden, um den ganzen Satz über den Zug zu hören.",
     "Use sample":"Beispiel nutzen",
     "Play video":"Video abspielen",
     "Play audio":"Audio abspielen",
@@ -4745,6 +4808,25 @@ const I18N = {
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Esta etapa divide o modelo em camadas. Verifique o nome da animação e o número de poses.",
     "Workflow step":"Etapa do fluxo",
     "Start with {name}":"Começar por {name}",
+    "Exact frame selection":"Seleção exata de quadros",
+    "Frame stride":"Passo em quadros",
+    "Range start (s)":"Início (s)",
+    "Range end (s)":"Fim (s)",
+    "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":"Use um MP4 H.264. Um passo de 60 seleciona um quadro a cada 60. Deixe o passo em branco para usar o intervalo em segundos.",
+    "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"O número de quadros é o máximo. Um intervalo curto pode gerar menos imagens. Começar pelo último quadro inverte a ordem.",
+    "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Ouça a frase completa sobre o trem. Ela termina com “kitchen table” e uma breve pausa.",
+    "Looping is off. If the sound ends early, the picture continues in silence.":"A repetição está desativada. Se o áudio terminar antes, o vídeo continuará em silêncio.",
+    "The sample files are ready. Choose Run, then check the last step.":"Os arquivos do exemplo estão prontos. Escolha Executar e confira a última etapa.",
+    "A full run requests an image edit even if the first attempt passes.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação.",
+    "A full run requests a second music track even if the first attempt passes.":"A execução completa pede uma segunda faixa de música mesmo se a primeira passar na avaliação.",
+    "A full run requests a second reading even if the first attempt passes.":"A execução completa pede uma segunda leitura mesmo se a primeira passar na avaliação.",
+    "A full run requests a second video even if the first attempt passes.":"A execução completa pede um segundo vídeo mesmo se o primeiro passar na avaliação.",
+    "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.":"“winner” pode ser de A a E ou ORIGINAL. “why” explica a escolha e “ranked” avalia cada opção. Nada é publicado automaticamente.",
+    "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots.":"O trem de brinquedo cruza a mesa da cozinha. Por volta dos 5 segundos, a câmera desce até os trilhos. Ouça as rodas nas duas tomadas.",
+    "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds.":"O teleférico repete a viagem no verão, no inverno e no outono. A música deve continuar pelos dois cortes por cerca de 15 segundos.",
+    "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds.":"A chuva deve ser ouvida até o fim da cena da janela. O som recomeça pouco antes do fim, por volta dos 5 segundos.",
+    "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order.":"Procure o farol apagado, uma onda quebrando, o gato no interruptor e o feixe de luz, nessa ordem.",
+    "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train.":"O corte interrompe a frase. Na última etapa, use 1,6 segundo para o início e 4,4 segundos para a duração para ouvir a frase inteira sobre o trem.",
     "Use sample":"Usar exemplo",
     "Play video":"Reproduzir vídeo",
     "Play audio":"Reproduzir áudio",
@@ -5679,6 +5761,25 @@ const I18N = {
     "This step cuts the model into layers. Check the animation name and the number of poses.":"モデルを層に分けます。アニメーション名とポーズの数を確認します。",
     "Workflow step":"ワークフローのステップ",
     "Start with {name}":"{name} から開始",
+    "Exact frame selection":"フレームを正確に指定",
+    "Frame stride":"フレーム間隔（コマ数）",
+    "Range start (s)":"開始（秒）",
+    "Range end (s)":"終了（秒）",
+    "Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.":"H.264 の MP4 を使います。間隔を 60 にすると 60 コマごとに 1 枚取り出します。秒数で指定するには、この欄を空にしてください。",
+    "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"指定した枚数は上限です。範囲が短いと枚数が少なくなることがあります。最後のフレームから始めると逆順になります。",
+    "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"列車についての文を最後まで聞いてください。「kitchen table」のあとに短い間があります。",
+    "Looping is off. If the sound ends early, the picture continues in silence.":"ループはオフです。音声が先に終わると、映像だけが無音で続きます。",
+    "The sample files are ready. Choose Run, then check the last step.":"サンプルの準備ができました。「実行」を選び、最後のステップで結果を確認してください。",
+    "A full run requests an image edit even if the first attempt passes.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。",
+    "A full run requests a second music track even if the first attempt passes.":"最初の曲が合格でも、全体を実行するともう1曲の生成が依頼されます。",
+    "A full run requests a second reading even if the first attempt passes.":"最初の読み上げが合格でも、全体を実行するともう一度読み上げが依頼されます。",
+    "A full run requests a second video even if the first attempt passes.":"最初の動画が合格でも、全体を実行するともう1本の動画生成が依頼されます。",
+    "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.":"「winner」はA〜EまたはORIGINALです。「why」に選んだ理由、「ranked」に各案の評価が出ます。自動で投稿されることはありません。",
+    "The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots.":"おもちゃの列車が台所のテーブルを横切ります。約5秒で線路の高さからの映像に切り替わります。両方の場面で車輪の音を聞いてください。",
+    "The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds.":"夏、冬、秋の順にロープウェイが同じ区間を進みます。2回の切り替えを通して約15秒間、音楽が途切れないか確認してください。",
+    "The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds.":"窓の場面が終わるまで雨音が続きます。終わりに近い約5秒のところで音が繰り返されます。",
+    "Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order.":"明かりの消えた灯台、砕ける波、スイッチに触れる猫、明るい光の順で写っているか確認してください。",
+    "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train.":"途中で文が切れます。最後のステップで開始を1.6秒、長さを4.4秒にすると、列車についての文を最後まで聞けます。",
     "Use sample":"サンプルを使う",
     "Play video":"動画を再生",
     "Play audio":"音声を再生",
@@ -11827,7 +11928,7 @@ const NODE_TYPES = {
       <details${hasFrameRange(n.fields) ? " open" : ""}><summary>Exact frame selection</summary>
         ${spriteNumber(n,"stride","Frame stride","",1,20000)}
         <div class="two">${spriteNumber(n,"startSec","Range start (s)","",0,86400,0.001)}${spriteNumber(n,"endSec","Range end (s)","",0,86400,0.001)}</div>
-        <div class="fhint">Stride or a range uses the source frames of an H.264 MP4. Stride takes precedence over the time gap.</div>
+        <div class="fhint">Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds.</div>
       </details>`,
     mount:(n)=>{
       const fr = n.el.querySelector('[data-f="frames"]');
@@ -23591,9 +23692,45 @@ const EXAMPLE_STEP_TIPS = {
   "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
   "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
 };
+// Give readers a check for the supplied files only while those files and
+// the original edit settings are in use. Replacing one file is enough to
+// switch back to the general instructions.
+function hasPracticeFiles(copy){
+  return copy.clips && Object.entries(copy.clips).every(([id,path])=>{
+    const n=byId(id);
+    return (n?.type==="vupload" ? n.fields.video : n?.fields.audio)===path;
+  });
+}
+function hasPracticeSettings(copy){
+  return copy.sampleFields && Object.entries(copy.sampleFields).every(([id,fields])=>{
+    const current=byId(id)?.fields;
+    if(!current) return false;
+    const names=new Set([...Object.keys(fields),...Object.keys(current)]);
+    return [...names].every(k=>String(fields[k] ?? "")===String(current[k] ?? ""));
+  });
+}
 function exampleStepTip(g, n, index){
   if(g.copy.starter) return t(g.copy.tips[n.type] || NODE_TYPES[n.type].desc);
   if(g.copy.tips && Object.hasOwn(g.copy.tips,n.id)) return t(g.copy.tips[n.id]);
+  if(g.copy.result){
+    const sample=hasPracticeFiles(g.copy);
+    if(sample && index===0) return t("The sample files are ready. Choose Run, then check the last step.");
+    if(index===g.ids.length-1){
+      if(hasPracticeSettings(g.copy)){
+        if(sample) return t(g.copy.result);
+      }else if(n.type==="vframes"){
+        return hasFrameRange(n.fields)
+          ? t("The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.")
+          : t(EXAMPLE_STEP_TIPS.vframes);
+      }else if(n.type==="trim"){
+        if(sample && g.copy.slug==="save-a-sound-bite" && Number(n.fields.start)===1.6 && Number(n.fields.length)===4.4)
+          return t("Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.");
+        return t(EXAMPLE_STEP_TIPS.trim);
+      }else if(n.type==="soundtrack" && g.copy.slug==="loop-a-soundtrack" && !mediaToggle(n.fields.loop,false)){
+        return t("Looping is off. If the sound ends early, the picture continues in silence.");
+      }
+    }
+  }
   if(index===0) return t(g.copy.edit || g.copy.task);
   if(index===g.ids.length-1) return t(g.copy.check);
   const role = n.type==="decide" ? decideMode(n.fields) : n.type;
@@ -23701,7 +23838,9 @@ function exampleStep(index, keepView=false){
   }
   g.current?.el?.classList.remove("eg-current");
   g.current = n || null;
+  $("egcopy").scrollTop=0;
   $("egstart").hidden = !!n;
+  $("egnotice").hidden = !!n || !g.copy.caution;
   $("egruninfo").hidden = !!n;
   if(!n) refreshRunGuidance(inDemoRun());
   $("egsample").hidden = !!n || !emptySamples(g.copy).length;
@@ -23713,6 +23852,7 @@ function exampleStep(index, keepView=false){
     $("egread").hidden=true;
     $("egtitle").textContent=t(g.copy.title);
     $("egsummary").textContent=t(g.copy.desc || g.copy.task);
+    $("egnotice").textContent=g.copy.caution ? t(g.copy.caution) : "";
     if(!keepView) fitView();
     return;
   }
@@ -23781,6 +23921,12 @@ function startExampleGuide(copy, fresh=true, resume=null){
   }
   exampleStep(resume?.current ? ids.indexOf(resume.current.id) : -1, !!resume);
 }
+// Only add a keyboard stop when there is actually something to scroll.
+if(typeof ResizeObserver!=="undefined") new ResizeObserver(([entry])=>{
+  const copy=entry.target;
+  if(copy.clientHeight && copy.scrollHeight>copy.clientHeight+1) copy.tabIndex=0;
+  else copy.removeAttribute("tabindex");
+}).observe($("egcopy"));
 $("egstart").onclick=()=>exampleStep(0);
 $("egstep").onchange=e=>exampleStep(exampleGuide.ids.indexOf(e.target.value));
 $("egwires").onchange=e=>{
@@ -24894,11 +25040,11 @@ const EXAMPLES = [
       {"id":"l2","from":{"node":"pick","port":"text"},"to":{"node":"m3","port":"model"}} ] } },
 ];
 const EXAMPLE_LINKS = {
-  "8ee80f5765510d0245c3b37f6318846b641d9613b2f95f93ae45aac31f19cfa3":{"kind":"library","slug":"join-two-shots","first":"take","edit":"Choose two short videos. Put the side view first and the low angle second. Leave trimming off for independent takes.","clips":{"take":"examples/practice/cam-a-take-grok.mp4","cam-c":"examples/practice/cam-c-h3lite.mp4"}},
-  "a0868cc87ae2dc63bcd0414eba2a14761951840acfb651b6a3af3d2646f6b2b6":{"kind":"library","slug":"score-three-scenes","first":"take","edit":"Add three related clips in order, then a music file. Turn off the trim option if the clips have no repeated opening frame.","clips":{"take":"examples/practice/take-summer-grok.mp4","winter":"examples/practice/winter-flux.mp4","autumn":"examples/practice/autumn-flux.mp4","score":"examples/practice/score-mureka-head20s.mp3"}},
-  "2ce1fd2e03078a90e3905c0946abd5cc41f60afb32552e4e0e9fc2e0735c85f7":{"kind":"library","slug":"loop-a-soundtrack","first":"loop","edit":"Choose a clip and a sound file. Try a sound shorter than the picture to hear the loop.","clips":{"loop":"examples/practice/2-loop-pixelcut.mp4","ambience":"examples/practice/3-rain-sfx-loop.mp3"}},
-  "a0f50227d81493ff8de3de43995bd472622cf30d664a1f712dfb6321895f3f33":{"kind":"library","slug":"inspect-four-frames","first":"take","edit":"Choose a video longer than 7.5 seconds. Change the gap to sample a different interval.","clips":{"take":"examples/practice/1-pixverse-multi-clip.mp4"}},
-  "7b43bb5247c8306a727f423b6d5bddfe848437d8a1c05f0b429d71bf6a6e362e":{"kind":"library","slug":"save-a-sound-bite","first":"source","edit":"Choose a video with sound. Start one second in and take three seconds, then adjust the start to catch a complete phrase.","clips":{"source":"examples/practice/video.mp4"}},
+  "8ee80f5765510d0245c3b37f6318846b641d9613b2f95f93ae45aac31f19cfa3":{"kind":"library","slug":"join-two-shots","first":"take","edit":"Add two short clips in the order you want them to play. Leave “trim duplicate seam frame” off for separate takes.","clips":{"take":"examples/practice/cam-a-take-grok.mp4","cam-c":"examples/practice/cam-c-h3lite.mp4"},"sampleFields":{"combine":{"dedup":false}},"result":"The toy train crosses the kitchen table. Around 5 seconds, the view drops to track level. Listen for the wheels in both shots."},
+  "39ed90dbf25dd5e043f74ca7326ef3168ee7c572b0dacac62b0c2ea05d52477b":{"kind":"library","slug":"score-three-scenes","first":"take","edit":"Add three clips in order, then a music file. Turn off “trim duplicate seam frame” for separate takes.","clips":{"take":"examples/practice/take-summer-grok.mp4","winter":"examples/practice/winter-flux.mp4","autumn":"examples/practice/autumn-flux.mp4","score":"examples/practice/score-mureka-head20s.mp3"},"sampleFields":{"combine":{"dedup":true},"final":{"loop":false}},"result":"The cable car repeats its trip in summer, winter and autumn. The music should play across both cuts for about 15 seconds."},
+  "2ce1fd2e03078a90e3905c0946abd5cc41f60afb32552e4e0e9fc2e0735c85f7":{"kind":"library","slug":"loop-a-soundtrack","first":"loop","edit":"Choose a clip and a sound file. Try a sound shorter than the picture to hear the loop.","clips":{"loop":"examples/practice/2-loop-pixelcut.mp4","ambience":"examples/practice/3-rain-sfx-loop.mp3"},"sampleFields":{"mix":{"loop":true}},"result":"The rain should last until the window scene ends. The sound repeats just before the end, around 5 seconds."},
+  "7d41dd12a491bbe5b189d596340ef2bebcc037744cb1baf7a80f2ede71ab59f8":{"kind":"library","slug":"inspect-four-frames","first":"take","edit":"Choose a video longer than 7.5 seconds. To compare closer moments, try a gap of 1 second.","clips":{"take":"examples/practice/1-pixverse-multi-clip.mp4"},"sampleFields":{"frames":{"frames":"4","gap":"2.5","dir":"start"}},"result":"Look for the dark lighthouse, a breaking wave, a cat at the switch and the bright beam, in that order."},
+  "7b43bb5247c8306a727f423b6d5bddfe848437d8a1c05f0b429d71bf6a6e362e":{"kind":"library","slug":"save-a-sound-bite","first":"source","edit":"Choose a clip with speech. The last step takes three seconds of audio starting one second in.","clips":{"source":"examples/practice/video.mp4"},"sampleFields":{"extract":{},"short":{"start":"1","length":"3"}},"result":"The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train."},
   "4074ca602c1a17f67c652d74ab6be9af6e72b759077c35ef487d93cb6b466100":{"kind":"library","slug":"restore-the-photo","first":"photo","edit":"Choose a scan with one face, visible scratches and no private information."},
   "f6d2f75c91236730c6c89a0db71dc89b0aca172eef83525c28f30162a4d96ae0":{"kind":"library","slug":"photo-to-editable-layers","first":"src","edit":"Pick a photo with separated objects. Change the layer instruction to name what you want to move."},
   "d5393285d9efed0a68811c7fc26aedd9d489a06e604f94ff93d97bb2f09cd821":{"kind":"library","slug":"edit-with-references","first":"main","edit":"Provide the portrait first, followed by the jacket, glasses and companion photos. Keep the picture numbers in the instruction in that order."},
@@ -24914,13 +25060,13 @@ const EXAMPLE_LINKS = {
   "1b2e871786467bcdb7b18e3ef87e8939812d0a0206edc334f4a7409049523cea":{"kind":"library","slug":"fridge-to-feast","first":"src","edit":"Photograph the visible ingredients. Update Constraints with the portions, time available and staples you have."},
   "ebc751531ab0e6e2846188179117906595d052d91bc267809447e6e93e62d485":{"kind":"library","slug":"menu-to-plate","first":"src","edit":"Use a sharp, evenly lit menu photo. In Dining brief, describe a price range and a flavor you like."},
   "0a2fa2c76b8f728241c47439ba7e948d994691bda38fe49e534bd82d1cf4b40c":{"kind":"library","slug":"bookshelf-next-read","first":"src","edit":"Take a straight-on picture with readable spines. Add a genre or a book you enjoyed to Reading brief."},
-  "2c6fa644803d597ead1107f48fa3205ea8c41c3c449aec3973c84d17b5bb36f5":{"kind":"library","slug":"humanize-comment","first":"draft","edit":"Replace the bookshop reply with a short draft. Give the reader’s question in Context and your preferred tone in Guidance."},
+  "2c6fa644803d597ead1107f48fa3205ea8c41c3c449aec3973c84d17b5bb36f5":{"kind":"library","slug":"humanize-comment","first":"draft","edit":"Replace the bookshop reply with a short draft. Give the reader’s question in Context and your preferred tone in Guidance.","caution":"“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically."},
   "75df73b3b77277bc4cb5b8b961e0a2c6c88d30e01497039f11f27b1f984369c5":{"kind":"library","slug":"bar-chart-audit","first":"brief","edit":"Replace Saturday with another day in the title and the brief. Keep five drinks, one unit and a common baseline."},
   "75814436782c3ca1cd6c06442198b9ddcb976078351da8435bbd4d02b2d591bf":{"kind":"library","slug":"metro-map-audit","first":"brief","edit":"Give the fictional city a theme for its station names. Keep five stops on each route and the transfer in the middle."},
   "fe9563c7492bf76355514f46836187c65c667efc6dc6e7db0f4bde92f15d2a3d":{"kind":"library","slug":"storyboard-relay","first":"first-brief","edit":"Describe the opening scene, one action for the next frame and a detail that must stay the same."},
   "cc47167bc1c8ee3120ea0b9dd067956d52680fc9315a8c9b2eb8afc9f5b804d7":{"kind":"library","slug":"clip-to-comic","first":"src","edit":"Choose a short clip with one action and a clear ending. Preview the six stills before judging the comic."},
   "d8288a952bb98e4a2dace6ebad0bb5c02846339dcc7b18d353dbbf6cf92fb4ad":{"kind":"library","slug":"act-it-out","first":"scene","edit":"Put one object in a quiet setting. Ask it to move in a single direction and leave the camera still."},
-  "8747399c8e5d06c1192f510d0cbccdf88bcce12d0eacd663c6aee60215c0d5ab":{"kind":"library","slug":"permanence-check","first":"setting","edit":"Change the tabletop material. Leave the obstacle and travel path for the planning step to fill in."},
+  "8747399c8e5d06c1192f510d0cbccdf88bcce12d0eacd663c6aee60215c0d5ab":{"kind":"library","slug":"permanence-check","first":"setting","edit":"Change the tabletop material. Leave the obstacle and travel path for the planning step to fill in.","caution":"A full run requests a second video even if the first attempt passes."},
   "63e519fe29aa5496a6c1f3972d5da316cbbf5f160db7327e3f116afe73e73210":{"kind":"library","slug":"relay-drift","first":"seed","edit":"Try a different harbor or street. Include a landmark and a small object to follow through the retellings."},
   "79d85bd6ec8ea1c405e9b8de054f9414e7f6a76ee9269ebb1100164ae59b874d":{"kind":"library","slug":"idea-to-3d-model","first":"idea","edit":"Name a single object, its material and one feature that should survive the conversion."},
   "bfa727ab2e63cd474dadeb6d78f1845c51db69bd9b0af6f44a8a943dfda6dfbb":{"kind":"library","slug":"character-to-rigged","first":"brief","edit":"Describe an original two-legged figure. Keep its arms and legs apart so you can inspect the joints."},
@@ -24936,117 +25082,119 @@ const EXAMPLE_LINKS = {
   "d9b4f998d38c1f5a01e9150badc127a4312b4e7e5f1e332c7ff2cb31e9710b2d":{"kind":"library","slug":"hear-it-paint-it","first":"script","edit":"Describe three sounds in order. Use a distinctive first sound and leave out spoken explanations."},
   "33e5a18be951cfdd7faffa1d8c72be67dfc22603f97113d1fd1c1ccaa972cdcb":{"kind":"library","slug":"paint-through-music","first":"scene","edit":"Replace the festival with a quieter scene. Choose one mood and a few objects you can check in the final picture."},
   "fb3960621c2fab247aefaf3abd6aaf2256701db14df79fda52855b2942e7a076":{"kind":"library","slug":"score-the-still","first":"scene","edit":"Change the weather around the lighthouse. Keep the framing fixed and listen for the change in mood."},
-  "61a0bcd8b2212136c183d4c726054bebb9ffeacedddca16f26e93cd654524e00":{"kind":"library","slug":"chord-check","first":"setting","edit":"Try a different room acoustic. Keep one instrument, a simultaneous three-note chord and the single note that follows."},
-  "3398f56bdc9a9fc2ce40c498cbf9ae78638eec6e8b9428569736c0c9d6955967":{"kind":"library","slug":"echo-check","first":"setting","edit":"Describe a longer, hard-walled space. Keep a single sharp sound so the repeats are easier to separate."},
-  "56384ece01a0461878f82ee736fefde09285dfd91437122ba7a8331b8e8513ea":{"kind":"library","slug":"feeling-check","first":"setting","edit":"Set the announcement in a library or school. Keep the words neutral and let the voice carry the feeling."},
-  "ab58db6899f209b9df6165fcfbadbfee8c9b8807760fd7241195ac4a9a31665e":{"kind":"library","slug":"rhyme-check","first":"setting","edit":"Replace the lighthouse keeper’s cat with another subject. Keep four lines so you can compare the rhyme endings."},
-  "6286b33ab93c63f31f8565d41893c1f765691277055b9ba9f146e56a293bcf2b":{"kind":"library","slug":"sheet-music-check","first":"setting","edit":"Change the paper tint. Keep the staff, clef and bar layout unchanged so you can compare the drawn notes."},
+  "61a0bcd8b2212136c183d4c726054bebb9ffeacedddca16f26e93cd654524e00":{"kind":"library","slug":"chord-check","first":"setting","edit":"Try a different room acoustic. Keep one instrument, a simultaneous three-note chord and the single note that follows.","caution":"A full run requests a second music track even if the first attempt passes."},
+  "3398f56bdc9a9fc2ce40c498cbf9ae78638eec6e8b9428569736c0c9d6955967":{"kind":"library","slug":"echo-check","first":"setting","edit":"Describe a longer, hard-walled space. Keep a single sharp sound so the repeats are easier to separate.","caution":"A full run requests a second music track even if the first attempt passes."},
+  "56384ece01a0461878f82ee736fefde09285dfd91437122ba7a8331b8e8513ea":{"kind":"library","slug":"feeling-check","first":"setting","edit":"Set the announcement in a library or school. Keep the words neutral and let the voice carry the feeling.","caution":"A full run requests a second reading even if the first attempt passes."},
+  "ab58db6899f209b9df6165fcfbadbfee8c9b8807760fd7241195ac4a9a31665e":{"kind":"library","slug":"rhyme-check","first":"setting","edit":"Replace the lighthouse keeper’s cat with another subject. Keep four lines so you can compare the rhyme endings.","caution":"A full run requests a second reading even if the first attempt passes."},
+  "6286b33ab93c63f31f8565d41893c1f765691277055b9ba9f146e56a293bcf2b":{"kind":"library","slug":"sheet-music-check","first":"setting","edit":"Change the paper tint. Keep the staff, clef and bar layout unchanged so you can compare the drawn notes.","caution":"A full run requests an image edit even if the first attempt passes."},
   "a1a1c9d56dddbe600182c9db8f9667af797f5895ae8bd516cab16b9266fefc9d":{"kind":"library","slug":"maze-solve-audit","first":"theme","edit":"Try a winter garden with dark hedges and snowy paths. Keep the entrance and exit markers distinct."},
-  "d4ce6050b900fa24e2d3f13eb366ce6c1ad7cbc5c81c611236601584c521882e":{"kind":"library","slug":"sudoku-check","first":"setting","edit":"Give the poster a new paper color. Keep the four rows, four columns and heavier lines around each group of four."},
-  "fcaf3ef9376efba3262b5942e9e321d7bd03884d40ec16b34c656b76eaefc2ca":{"kind":"library","slug":"nonogram-check","first":"setting","edit":"Try a thicker outer frame around the five-by-five grid. Keep the numbers in the written clues and off the picture."},
-  "c6d024a3c93ef0eb2537d03955d382e22bd9a268ae6fe26ad6cd0af2c4cb66e3":{"kind":"library","slug":"queens-check","first":"setting","edit":"Keep the five-by-five board and change the style of the queens. Use flat, clearly separated symbols."},
-  "4572c05701424db4c454b560b5856fdff3a5f6b1ca93b46c4bfc8b1f973c9ccb":{"kind":"library","slug":"knight-check","first":"setting","edit":"Try a stronger contrast between the knight and its destination squares. Keep the six-by-six board."},
-  "bf59319b74cfdf0b70fd2f915fcb30e959af88c2a7f18b309004b1aa2963d482":{"kind":"library","slug":"checkers-check","first":"setting","edit":"Change the finish of the checkers to matte wood. Keep both sides distinct and all six rows visible."},
-  "9c062d8c635c68e1d36e48b97ce36bf2a5b3c24762d96d927d2bb687fd0fde68":{"kind":"library","slug":"minesweeper-check","first":"setting","edit":"Use a pale board with heavy outlines. Leave room for one readable number or symbol in each of the 25 cells."},
-  "8ebddf659cd1ca698036054bf1da39be8577106f4fdb0402986dd06afe95a94f":{"kind":"library","slug":"mastermind-check","first":"setting","edit":"Change the frame around the board. Keep the two rows of four positions and leave the colors available for the code."},
-  "198b94ef42be611f210d37769f156bc603db89edd28447627e923f622519cae0":{"kind":"library","slug":"lights-out-check","first":"setting","edit":"Try a plain background around the three panels. Keep the same lamp colors and positions in all three."},
-  "b5eff814b87e10638ef8a92cd2c211b4925a0aba08c4ae945e71b1de6c14068f":{"kind":"library","slug":"flow-check","first":"setting","edit":"Keep the four-by-four grid. Ask for smaller endpoint dots so the routes remain visible where they join."},
-  "4221f41c385a90867044958b9a5718cf9bf3c79389c6eb7a60a3d2e8563b9ff5":{"kind":"library","slug":"domino-check","first":"setting","edit":"Make the dominoes a little wider. Keep five tiles, one row and a clear divider through each tile."},
-  "09f31f7be263f684d445cea99446e4688eaaba9b3104579d91d46639569db300":{"kind":"library","slug":"map-colouring-check","first":"setting","edit":"Change the map’s outer frame. Leave the borders between the sixteen cells clear for tracing."},
-  "461bcfcec5d51c1df690c8bb14c5b079e6023c8ea9681c34b73a2ab61112fcef":{"kind":"library","slug":"jug-check","first":"setting","edit":"Give the jugs a darker outline. Keep the big jug on the left and the small one on the right in all seven panels."},
-  "f4819d898a99b87e0e138924fe25594299cce469146af0cbf7eb54312f66a905":{"kind":"library","slug":"hanoi-check","first":"setting","edit":"Try darker pegs on a pale background. Keep all eight panels visible so you can follow each move."},
-  "7fa05ed3f2760cabbefd218b97ca82d654da93ec8c1bb955f9b0ba9de99b04ce":{"kind":"library","slug":"river-check","first":"setting","edit":"Widen the river in the illustration. Keep both bank labels and leave room to trace each trip."},
-  "8df14bbe31b25fd8e35d46772b062f1fe1bb63007073bf64fba1edb0fa6cb484":{"kind":"library","slug":"life-check","first":"setting","edit":"Change both grid backgrounds to the same pale tint. Line up the two five-by-five grids cell for cell."},
-  "0da540464c00d36076f864a0a4a0fabff6ea1dd1b47f4de6da78023fa4f30114":{"kind":"library","slug":"punch-check","first":"setting","edit":"Choose a different paper color. Keep the hole round and both the folded and unfolded views directly overhead."},
-  "01c4fba41f4770ca5a8acb213957b996e1c7e4c115ccacff74fecbc4b61dc331":{"kind":"library","slug":"cube-net-check","first":"setting","edit":"Change the backdrop behind the paper. Leave space for the flat pattern on the left and the cube on the right."},
-  "ba046d3d6f8d2026cab659fd43e9219386fb06461e2b80d33e125b2254a9ee6f":{"kind":"library","slug":"word-square-check","first":"setting","edit":"Try a bold, simple typeface that makes I and L distinct. Keep one letter per cell and four cells per side."},
-  "41d1e249d141d4a9938b96f7709a7f17e77a58cf61460d3ebb1ec6061113691c":{"kind":"library","slug":"ladder-check","first":"setting","edit":"Try a monospaced typeface to line up the four letters in each row. Leave space between the words."},
-  "4e105eca65cf2099167e975fb2dc63593755ba13ecffd6755329c76416319af0":{"kind":"library","slug":"element-check","first":"setting","edit":"Change the background behind the tiles. Keep the capital and lowercase letters easy to distinguish."},
-  "db78cfb3535a3f38d168ae001e8f6f03e5e69402dca0677c90ad2ba616163fc7":{"kind":"library","slug":"pigpen-check","first":"setting","edit":"Use a dark sign with light strokes. Keep five symbols and make the dots easy to see inside the shapes."},
-  "557c2920d1491fb284464d5cd46d6c1cd0b367199af3917f98831ad71eb3822c":{"kind":"library","slug":"roman-check","first":"setting","edit":"Try a marble plaque with dark carved letters. Keep one line of plain capitals with space around it."},
-  "a26348ed9442557e37f6cf84b9d191c2807c8e236a9b42a9a03d77a5eaf16e13":{"kind":"library","slug":"morse-check","first":"setting","edit":"Keep four rows of signals. Ask for a larger gap between groups so the reader can tell where a letter ends."},
-  "43b20d9f6d5ead96195ffaa1bafdc7ecec9e222f6c99e76903a091566d8d4409":{"kind":"library","slug":"hamming-check","first":"setting","edit":"Change the backdrop to a neutral midtone. Keep seven discs in one row and use a clear light and dark pair."},
-  "44c6f5e233987b0377360ec403bd1b187753071822b7e1024d168750005fb9f7":{"kind":"library","slug":"luhn-check","first":"setting","edit":"Keep the eight fictional digits and the final tile in a different color. Change the border around the row."},
-  "ab144f2e41a7f2e5318cdd2648bf4c608efa7a68dd62ecd3b50841d8a883b11c":{"kind":"library","slug":"braille-check","first":"setting","edit":"Change the plaque material and keep the raised dots large. Use this as a drawing exercise only."},
-  "2b25c7e19841e80d2d27f71e85c6c8905d5c2fc9055ab4d4ee466b8116c98963":{"kind":"library","slug":"fingerspell-check","first":"setting","edit":"Vary the backdrop behind the four hands. Keep all fingertips and thumbs visible. Check poses with a fluent signer."},
-  "8bac6624f04e9bd5b7db779ff6759c90e746a66ae7434f80d5f2b149a1021293":{"kind":"library","slug":"semaphore-check","first":"setting","edit":"Give the five figures more space. Keep the viewpoint fixed and leave room for both flags on each figure."},
-  "a18312092bf330e5ea9b853055443846dac08d97689f003151c0614eb00bd2a0":{"kind":"library","slug":"pictogram-check","first":"setting","edit":"Set the scene in a train station. Leave a blank stretch of wall for the five signs."},
-  "ad49b8aeecbed8b7a3014dfe652726117fc9b6aa6c55cefb5276d8857915c48c":{"kind":"library","slug":"blazon-check","first":"setting","edit":"Change the color behind the shield. Keep its shape and leave all heraldic details for the description step."},
-  "d8491b428b7cb19061d206ca75ab234a771bbe5229178788af7b34496a1450c3":{"kind":"library","slug":"dewey-check","first":"setting","edit":"Try a cooler light on the shelf. Leave space for six spines with large, legible call numbers."},
-  "931d8197823056c19c5b234ea87e43794abb015fb7452fa246c0d0dbb0c01538":{"kind":"library","slug":"dna-check","first":"setting","edit":"Give the board a new border. Keep the two rows of eight tiles aligned, with one star at the end of each row."},
-  "dc9fcc6872b1c41ee19e250e388029a1e0e13f696d027a00e8a4b67818971971":{"kind":"library","slug":"fingerprint-check","first":"setting","edit":"Work from the fictional drawing. Try a lighter card and darker ink so the separate ridges are easier to follow."},
-  "e7a1603dda9f180f1540b94a19001621176cb4a2851bd845378bfb162b9fb3b5":{"kind":"library","slug":"barcode-check","first":"setting","edit":"Change the label border. Keep the bars dark on white with space on both sides."},
-  "093ad7dc17df25abf1d7f20cb8af5247a8bdcc704848e22f5f6c747c9c837e9c":{"kind":"library","slug":"abacus-check","first":"setting","edit":"Change the frame material. Keep the divider and the gaps between beads clear enough to count."},
-  "ef6ea1d14a5437a8528ab3f9a0f1598d6b2ab671c8cbe9bcf73724cfcb88a894":{"kind":"library","slug":"alphametic-check","first":"setting","edit":"Give the printed letters a heavier weight. Keep the two lines of the puzzle and all digit columns aligned."},
-  "fc8fe847470e85a48db411c2b2a2de8b903a22f181d8e48be3b63e4cc8d140a0":{"kind":"library","slug":"sort-check","first":"setting","edit":"Try a single color for the grid lines so the tiles stand out. Keep room to follow each of the four starting digits."},
-  "48a8ce6590a92da591fee8c30bf43e563ad7d1e1b19d78c1f166ed5dafecc1b0":{"kind":"library","slug":"venn-check","first":"setting","edit":"Pick a new background while keeping the two circles transparent. Leave the shared region clearly visible."},
-  "0ed73f97e9b971e51ba8bb5d53468f77058fcc345194e948a5676b5025ee10c0":{"kind":"library","slug":"calendar-check","first":"setting","edit":"Ask for a darker header above the weekday names. Keep the seven columns evenly spaced."},
-  "f0c575c49e54c8c8d868e4c3480d43d394c84096aa08d3138ac822c585e8065b":{"kind":"library","slug":"clock-check","first":"setting","edit":"Change the clock frame to pale wood. Keep one round face with two hands that differ clearly in length."},
-  "b4ae3b857b5387ffbbc159c73bad534c5c9bd17f3534ffadb57d62cfef150441":{"kind":"library","slug":"segment-check","first":"setting","edit":"Try a different panel finish. Preserve the straight-on view so every lit segment can be counted."},
-  "9847037490ef36bd1a0dfb415338e8b34d36a0a2395186aede93310aa2ce173a":{"kind":"library","slug":"fret-check","first":"setting","edit":"Change the paper color. Keep the string lines, fret lines and fingertip dots visually distinct."},
-  "b97128fce20dd55c3b66b8d584cf68fe94baebd4b0e46f7593a81c1b33460457":{"kind":"library","slug":"anamorphosis-check","first":"setting","edit":"Start with the wide panel as supplied. Try a different border color while keeping the horizontal squeeze the same."},
-  "bf9b222f15280e79230d3a5064a42408a8194bcd5afadfc7522cbdc817b9425e":{"kind":"library","slug":"bistable-check","first":"setting","edit":"Change the background from white to a pale tint. Keep the lines the same weight so either cube face can seem closer."},
-  "37e78c748d8497bf8eb04a3062c4586a66ff6e9c21211f08e3fe824f63c2296c":{"kind":"library","slug":"blend-check","first":"setting","edit":"Pick a single habitat, such as a snowy forest. Let the planner choose the animal so the search stays a surprise."},
-  "10910a5a4334bfcb1d62692aff43615a65500bb79811af38b5ae5b6eb8bd18a0":{"kind":"library","slug":"impossible-loop-check","first":"setting","edit":"Give the studio a darker floor. Leave the three corners and their overlaps to the drawing brief."},
-  "2d2135224afbfa4bb149059d401ed5d27ee9dcc03f4eb4ad03781d490b57d323":{"kind":"library","slug":"ishihara-check","first":"setting","edit":"Change the paper surrounding the dots. Compare the same design in color and grayscale. Use it for art only."},
-  "8aa10713883951dfe3e7d524eaaac507e86bb73f5054f95e3e263a911aadf3a9":{"kind":"library","slug":"kanizsa-check","first":"setting","edit":"Try a warm white background. Leave the space between the cutout disks empty so the viewer supplies the missing edges."},
+  "d4ce6050b900fa24e2d3f13eb366ce6c1ad7cbc5c81c611236601584c521882e":{"kind":"library","slug":"sudoku-check","first":"setting","edit":"Give the poster a new paper color. Keep the four rows, four columns and heavier lines around each group of four.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "fcaf3ef9376efba3262b5942e9e321d7bd03884d40ec16b34c656b76eaefc2ca":{"kind":"library","slug":"nonogram-check","first":"setting","edit":"Try a thicker outer frame around the five-by-five grid. Keep the numbers in the written clues and off the picture.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "c6d024a3c93ef0eb2537d03955d382e22bd9a268ae6fe26ad6cd0af2c4cb66e3":{"kind":"library","slug":"queens-check","first":"setting","edit":"Keep the five-by-five board and change the style of the queens. Use flat, clearly separated symbols.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4572c05701424db4c454b560b5856fdff3a5f6b1ca93b46c4bfc8b1f973c9ccb":{"kind":"library","slug":"knight-check","first":"setting","edit":"Try a stronger contrast between the knight and its destination squares. Keep the six-by-six board.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bf59319b74cfdf0b70fd2f915fcb30e959af88c2a7f18b309004b1aa2963d482":{"kind":"library","slug":"checkers-check","first":"setting","edit":"Change the finish of the checkers to matte wood. Keep both sides distinct and all six rows visible.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9c062d8c635c68e1d36e48b97ce36bf2a5b3c24762d96d927d2bb687fd0fde68":{"kind":"library","slug":"minesweeper-check","first":"setting","edit":"Use a pale board with heavy outlines. Leave room for one readable number or symbol in each of the 25 cells.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8ebddf659cd1ca698036054bf1da39be8577106f4fdb0402986dd06afe95a94f":{"kind":"library","slug":"mastermind-check","first":"setting","edit":"Change the frame around the board. Keep the two rows of four positions and leave the colors available for the code.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "198b94ef42be611f210d37769f156bc603db89edd28447627e923f622519cae0":{"kind":"library","slug":"lights-out-check","first":"setting","edit":"Try a plain background around the three panels. Keep the same lamp colors and positions in all three.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b5eff814b87e10638ef8a92cd2c211b4925a0aba08c4ae945e71b1de6c14068f":{"kind":"library","slug":"flow-check","first":"setting","edit":"Keep the four-by-four grid. Ask for smaller endpoint dots so the routes remain visible where they join.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4221f41c385a90867044958b9a5718cf9bf3c79389c6eb7a60a3d2e8563b9ff5":{"kind":"library","slug":"domino-check","first":"setting","edit":"Make the dominoes a little wider. Keep five tiles, one row and a clear divider through each tile.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "09f31f7be263f684d445cea99446e4688eaaba9b3104579d91d46639569db300":{"kind":"library","slug":"map-colouring-check","first":"setting","edit":"Change the map’s outer frame. Leave the borders between the sixteen cells clear for tracing.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "461bcfcec5d51c1df690c8bb14c5b079e6023c8ea9681c34b73a2ab61112fcef":{"kind":"library","slug":"jug-check","first":"setting","edit":"Give the jugs a darker outline. Keep the big jug on the left and the small one on the right in all seven panels.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f4819d898a99b87e0e138924fe25594299cce469146af0cbf7eb54312f66a905":{"kind":"library","slug":"hanoi-check","first":"setting","edit":"Try darker pegs on a pale background. Keep all eight panels visible so you can follow each move.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "7fa05ed3f2760cabbefd218b97ca82d654da93ec8c1bb955f9b0ba9de99b04ce":{"kind":"library","slug":"river-check","first":"setting","edit":"Widen the river in the illustration. Keep both bank labels and leave room to trace each trip.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "458c92dcb79a9f001ec394a3c6942f356cc9c4fe2672e41137ff63145d59c70d":{"kind":"library","slug":"twist-check","first":"setting","edit":"Change the desk or backdrop. Keep one cube, three faces and a clear 3 by 3 grid on each face.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8df14bbe31b25fd8e35d46772b062f1fe1bb63007073bf64fba1edb0fa6cb484":{"kind":"library","slug":"life-check","first":"setting","edit":"Change both grid backgrounds to the same pale tint. Line up the two five-by-five grids cell for cell.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0da540464c00d36076f864a0a4a0fabff6ea1dd1b47f4de6da78023fa4f30114":{"kind":"library","slug":"punch-check","first":"setting","edit":"Choose a different paper color. Keep the hole round and both the folded and unfolded views directly overhead.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "01c4fba41f4770ca5a8acb213957b996e1c7e4c115ccacff74fecbc4b61dc331":{"kind":"library","slug":"cube-net-check","first":"setting","edit":"Change the backdrop behind the paper. Leave space for the flat pattern on the left and the cube on the right.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2ba884f4a3d202bce501f6fde7f33d8e0ceb374edfe90f0bca6e2be6e045d44e":{"kind":"library","slug":"fold-check","first":"setting","edit":"Change the desk or background. Keep the folded square flat and all four cells visible from above.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ba046d3d6f8d2026cab659fd43e9219386fb06461e2b80d33e125b2254a9ee6f":{"kind":"library","slug":"word-square-check","first":"setting","edit":"Try a bold, simple typeface that makes I and L distinct. Keep one letter per cell and four cells per side.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "41d1e249d141d4a9938b96f7709a7f17e77a58cf61460d3ebb1ec6061113691c":{"kind":"library","slug":"ladder-check","first":"setting","edit":"Try a monospaced typeface to line up the four letters in each row. Leave space between the words.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4e105eca65cf2099167e975fb2dc63593755ba13ecffd6755329c76416319af0":{"kind":"library","slug":"element-check","first":"setting","edit":"Change the background behind the tiles. Keep the capital and lowercase letters easy to distinguish.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "db78cfb3535a3f38d168ae001e8f6f03e5e69402dca0677c90ad2ba616163fc7":{"kind":"library","slug":"pigpen-check","first":"setting","edit":"Use a dark sign with light strokes. Keep five symbols and make the dots easy to see inside the shapes.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "557c2920d1491fb284464d5cd46d6c1cd0b367199af3917f98831ad71eb3822c":{"kind":"library","slug":"roman-check","first":"setting","edit":"Try a marble plaque with dark carved letters. Keep one line of plain capitals with space around it.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a26348ed9442557e37f6cf84b9d191c2807c8e236a9b42a9a03d77a5eaf16e13":{"kind":"library","slug":"morse-check","first":"setting","edit":"Keep four rows of signals. Ask for a larger gap between groups so the reader can tell where a letter ends.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "43b20d9f6d5ead96195ffaa1bafdc7ecec9e222f6c99e76903a091566d8d4409":{"kind":"library","slug":"hamming-check","first":"setting","edit":"Change the backdrop to a neutral midtone. Keep seven discs in one row and use a clear light and dark pair.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "44c6f5e233987b0377360ec403bd1b187753071822b7e1024d168750005fb9f7":{"kind":"library","slug":"luhn-check","first":"setting","edit":"Keep the eight fictional digits and the final tile in a different color. Change the border around the row.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ab144f2e41a7f2e5318cdd2648bf4c608efa7a68dd62ecd3b50841d8a883b11c":{"kind":"library","slug":"braille-check","first":"setting","edit":"Change the plaque material and keep the raised dots large. Use this as a drawing exercise only.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2b25c7e19841e80d2d27f71e85c6c8905d5c2fc9055ab4d4ee466b8116c98963":{"kind":"library","slug":"fingerspell-check","first":"setting","edit":"Vary the backdrop behind the four hands. Keep all fingertips and thumbs visible. Check poses with a fluent signer.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8bac6624f04e9bd5b7db779ff6759c90e746a66ae7434f80d5f2b149a1021293":{"kind":"library","slug":"semaphore-check","first":"setting","edit":"Give the five figures more space. Keep the viewpoint fixed and leave room for both flags on each figure.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a18312092bf330e5ea9b853055443846dac08d97689f003151c0614eb00bd2a0":{"kind":"library","slug":"pictogram-check","first":"setting","edit":"Set the scene in a train station. Leave a blank stretch of wall for the five signs.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ad49b8aeecbed8b7a3014dfe652726117fc9b6aa6c55cefb5276d8857915c48c":{"kind":"library","slug":"blazon-check","first":"setting","edit":"Change the color behind the shield. Keep its shape and leave all heraldic details for the description step.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d8491b428b7cb19061d206ca75ab234a771bbe5229178788af7b34496a1450c3":{"kind":"library","slug":"dewey-check","first":"setting","edit":"Try a cooler light on the shelf. Leave space for six spines with large, legible call numbers.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "931d8197823056c19c5b234ea87e43794abb015fb7452fa246c0d0dbb0c01538":{"kind":"library","slug":"dna-check","first":"setting","edit":"Give the board a new border. Keep the two rows of eight tiles aligned, with one star at the end of each row.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "dc9fcc6872b1c41ee19e250e388029a1e0e13f696d027a00e8a4b67818971971":{"kind":"library","slug":"fingerprint-check","first":"setting","edit":"Work from the fictional drawing. Try a lighter card and darker ink so the separate ridges are easier to follow.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "e7a1603dda9f180f1540b94a19001621176cb4a2851bd845378bfb162b9fb3b5":{"kind":"library","slug":"barcode-check","first":"setting","edit":"Change the label border. Keep the bars dark on white with space on both sides.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "093ad7dc17df25abf1d7f20cb8af5247a8bdcc704848e22f5f6c747c9c837e9c":{"kind":"library","slug":"abacus-check","first":"setting","edit":"Change the frame material. Keep the divider and the gaps between beads clear enough to count.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ef6ea1d14a5437a8528ab3f9a0f1598d6b2ab671c8cbe9bcf73724cfcb88a894":{"kind":"library","slug":"alphametic-check","first":"setting","edit":"Give the printed letters a heavier weight. Keep the two lines of the puzzle and all digit columns aligned.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "fc8fe847470e85a48db411c2b2a2de8b903a22f181d8e48be3b63e4cc8d140a0":{"kind":"library","slug":"sort-check","first":"setting","edit":"Try a single color for the grid lines so the tiles stand out. Keep room to follow each of the four starting digits.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "48a8ce6590a92da591fee8c30bf43e563ad7d1e1b19d78c1f166ed5dafecc1b0":{"kind":"library","slug":"venn-check","first":"setting","edit":"Pick a new background while keeping the two circles transparent. Leave the shared region clearly visible.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0ed73f97e9b971e51ba8bb5d53468f77058fcc345194e948a5676b5025ee10c0":{"kind":"library","slug":"calendar-check","first":"setting","edit":"Ask for a darker header above the weekday names. Keep the seven columns evenly spaced.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f0c575c49e54c8c8d868e4c3480d43d394c84096aa08d3138ac822c585e8065b":{"kind":"library","slug":"clock-check","first":"setting","edit":"Change the clock frame to pale wood. Keep one round face with two hands that differ clearly in length.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b4ae3b857b5387ffbbc159c73bad534c5c9bd17f3534ffadb57d62cfef150441":{"kind":"library","slug":"segment-check","first":"setting","edit":"Try a different panel finish. Preserve the straight-on view so every lit segment can be counted.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9847037490ef36bd1a0dfb415338e8b34d36a0a2395186aede93310aa2ce173a":{"kind":"library","slug":"fret-check","first":"setting","edit":"Change the paper color. Keep the string lines, fret lines and fingertip dots visually distinct.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b97128fce20dd55c3b66b8d584cf68fe94baebd4b0e46f7593a81c1b33460457":{"kind":"library","slug":"anamorphosis-check","first":"setting","edit":"Start with the wide panel as supplied. Try a different border color while keeping the horizontal squeeze the same.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bf9b222f15280e79230d3a5064a42408a8194bcd5afadfc7522cbdc817b9425e":{"kind":"library","slug":"bistable-check","first":"setting","edit":"Change the background from white to a pale tint. Keep the lines the same weight so either cube face can seem closer.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "37e78c748d8497bf8eb04a3062c4586a66ff6e9c21211f08e3fe824f63c2296c":{"kind":"library","slug":"blend-check","first":"setting","edit":"Pick a single habitat, such as a snowy forest. Let the planner choose the animal so the search stays a surprise.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "10910a5a4334bfcb1d62692aff43615a65500bb79811af38b5ae5b6eb8bd18a0":{"kind":"library","slug":"impossible-loop-check","first":"setting","edit":"Give the studio a darker floor. Leave the three corners and their overlaps to the drawing brief.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2d2135224afbfa4bb149059d401ed5d27ee9dcc03f4eb4ad03781d490b57d323":{"kind":"library","slug":"ishihara-check","first":"setting","edit":"Change the paper surrounding the dots. Compare the same design in color and grayscale. Use it for art only.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8aa10713883951dfe3e7d524eaaac507e86bb73f5054f95e3e263a911aadf3a9":{"kind":"library","slug":"kanizsa-check","first":"setting","edit":"Try a warm white background. Leave the space between the cutout disks empty so the viewer supplies the missing edges.","caution":"A full run requests an image edit even if the first attempt passes."},
   "6d9697a38af4735956de00114327de647371777fb082670617542a3e86664561":{"kind":"library","slug":"negative-space-check","first":"setting","edit":"Change the sky behind the silhouettes. Keep it evenly lit so the gaps read as clearly as the solid shapes."},
-  "88dd10d5fde3ce512927dd692baf9aedb9d44a6cdfbf3c88c83784c49f1fa3d7":{"kind":"library","slug":"red-reveal-check","first":"setting","edit":"Try a smoother poster surface. Keep the ink colors and both filter instructions unchanged for comparison."},
+  "88dd10d5fde3ce512927dd692baf9aedb9d44a6cdfbf3c88c83784c49f1fa3d7":{"kind":"library","slug":"red-reveal-check","first":"setting","edit":"Try a smoother poster surface. Keep the ink colors and both filter instructions unchanged for comparison.","caution":"A full run requests an image edit even if the first attempt passes."},
   "eab3fa500c8ac4c465129e50c13b81d8f3515d0fc544b87c134d133c63e06de7":{"kind":"library","slug":"squint-test","first":"surface","edit":"Swap the linen for another plain tablecloth. Look at a tiny thumbnail before opening the full image."},
   "98e75e04bb76c7aba1661229bf25037e5c040fef9a44767cc30a688ac40f91c4":{"kind":"library","slug":"stereo-check","first":"setting","edit":"Change the painted scenery behind the five pieces. Keep the sun on the backdrop and the pieces on the board."},
-  "b1a0b12d1f5774e7486203b80bf32995f335783b0b8e3d43533cf0c443cf7e44":{"kind":"library","slug":"stroop-check","first":"setting","edit":"Try a different paper texture. Read all six words, then name the ink color of each word separately."},
-  "d778196d9315cdc805410935de15864ee13898a93c68d016d97fe482950d807b":{"kind":"library","slug":"droste-check","first":"setting","edit":"Change the wall color inside the room. Choose an easy-to-recognize detail to follow into each smaller picture."},
-  "67a7cc12c85edd1ffcccb9be971db17ac0281fb66fcef76731b2c6e4844cc0ce":{"kind":"library","slug":"cutaway-check","first":"setting","edit":"Keep a single familiar object in the center. Ask for a clean edge along the cut so you can see what lies inside."},
+  "b1a0b12d1f5774e7486203b80bf32995f335783b0b8e3d43533cf0c443cf7e44":{"kind":"library","slug":"stroop-check","first":"setting","edit":"Try a different paper texture. Read all six words, then name the ink color of each word separately.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d778196d9315cdc805410935de15864ee13898a93c68d016d97fe482950d807b":{"kind":"library","slug":"droste-check","first":"setting","edit":"Change the wall color inside the room. Choose an easy-to-recognize detail to follow into each smaller picture.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "67a7cc12c85edd1ffcccb9be971db17ac0281fb66fcef76731b2c6e4844cc0ce":{"kind":"library","slug":"cutaway-check","first":"setting","edit":"Keep a single familiar object in the center. Ask for a clean edge along the cut so you can see what lies inside.","caution":"A full run requests an image edit even if the first attempt passes."},
   "ae88696d9ab2a5913b5c85633ebbfb6357e560f2add39416caa04f44efd9bced":{"kind":"library","slug":"exploded-check","first":"setting","edit":"Leave one object in the studio. Try a darker backdrop to make the gaps between its separate parts easier to see."},
   "8ca484ff9983cc29f2e26a48cecd5392e60188fead217a9605b33d3b1afd8a93":{"kind":"library","slug":"turnaround-check","first":"setting","edit":"Try a darker toy shelf. Keep all five pieces in a single row so you can compare the views from opposite sides."},
-  "b9fc7fa78d7b41b25efe94b94a5edb5813ab5a65e07a6e678fdc0db98e9fe8fa":{"kind":"library","slug":"metamorphosis-check","first":"setting","edit":"Use the same light in both panels and change the frame around them. Keep the viewpoint fixed across the gap."},
-  "dd9e01170b722d0b187091b8f951d5f6c7f66ce6f21c58ce2c7452966ac345f1":{"kind":"library","slug":"vanish-check","first":"setting","edit":"Change the material of the table. Keep the light direction fixed so leftover shadows are easier to spot."},
-  "8e737d22e317e2adfa1ab8eefeb153cca575ed3d586f1d92a78b5a0e331be7c0":{"kind":"library","slug":"focus-check","first":"setting","edit":"Choose a different location with one row of objects stretching away from you. Keep the nearest and farthest visible."},
+  "b9fc7fa78d7b41b25efe94b94a5edb5813ab5a65e07a6e678fdc0db98e9fe8fa":{"kind":"library","slug":"metamorphosis-check","first":"setting","edit":"Use the same light in both panels and change the frame around them. Keep the viewpoint fixed across the gap.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "dd9e01170b722d0b187091b8f951d5f6c7f66ce6f21c58ce2c7452966ac345f1":{"kind":"library","slug":"vanish-check","first":"setting","edit":"Change the material of the table. Keep the light direction fixed so leftover shadows are easier to spot.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8e737d22e317e2adfa1ab8eefeb153cca575ed3d586f1d92a78b5a0e331be7c0":{"kind":"library","slug":"focus-check","first":"setting","edit":"Choose a different location with one row of objects stretching away from you. Keep the nearest and farthest visible.","caution":"A full run requests an image edit even if the first attempt passes."},
   "df2ad3546aded8e39fbf7c56cc2469094283dcfcbbf861895957fcdc51a3e42c":{"kind":"library","slug":"scale-check","first":"setting","edit":"Add a clearer boundary between the studio floor and wall. Keep every object on that same baseline."},
   "d503f59ba6d451ccc3ec4133490e7e2e179ac14fb64ce065bdc7aa97bc395e72":{"kind":"library","slug":"stack-check","first":"setting","edit":"Change the tabletop color. Use a straight side view so you can see where the pieces meet."},
   "16357a67fa1645020568553d39aa7b9ede47b3cea60596b5b3a0d2618cc2e2a2":{"kind":"library","slug":"perspective-check","first":"setting","edit":"Try a straight corridor with visible floor seams. Keep the camera centered and the horizon level."},
   "cfce577bd9ec462bbaff0931708149b7dccaa6aab4dc818c97dc07ef5f26d8e1":{"kind":"library","slug":"mirror-check","first":"scene","edit":"Change one landmark along the shore. Leave all five in a row with enough still water below to see each reflection."},
   "115fa77405b87b99e04477e74519519853a23b6f9d562f86ef91ffdbca9d97a1":{"kind":"library","slug":"shadow-check","first":"scene","edit":"Change the promenade to a level path. Leave room for the shadows on both sides of the objects."},
-  "d6510560eed002f72bdf82d9f52828225f1e93583c8744242143efbeb0141392":{"kind":"library","slug":"shadow-play-check","first":"setting","edit":"Change the tabletop finish. Keep the background pale and clear so the outline of the combined shadow is easy to trace."},
-  "37cc1d428bdfa3e5083cfc2c31fcea06d05e320cf01b15da6a784201d1339f9c":{"kind":"library","slug":"shutter-check","first":"setting","edit":"Try a rocky gorge with fewer trees. Keep a sharp rock next to the falling water to compare still and moving detail."},
-  "5afa01bf848c0e86ed0cfdd3e5ab082cf6115daeae90c7e6d86f736dd1172f3f":{"kind":"library","slug":"strobe-check","first":"setting","edit":"Leave the camera still and darken the studio background. Keep the different ball positions easy to separate."},
-  "1b123f10460c8125b2541a145e6e799866f7ae102cf659cd972d6a0fc8d2325a":{"kind":"library","slug":"tile-check","first":"setting","edit":"Choose a motif that crosses an edge, such as a curling stem. Leave the pattern borderless so copies can meet."},
-  "a774dd5e78d45e0c63f9a1382cafa670ae7fe3c6278b63922ee11b9455379446":{"kind":"library","slug":"weave-check","first":"setting","edit":"Try a smoother yarn with little fuzz. Keep the threads wide enough to see which one passes over each crossing."},
-  "b44fa4aa904b9a06c7fc00d78f0173bff148b071d6f3a514b48fd770cdf59150":{"kind":"library","slug":"kaleidoscope-check","first":"setting","edit":"Try a darker background outside the medallion. Keep the center easy to locate for comparing adjacent wedges."},
-  "0a1deb5396baee6d33e480eedcfa9f77229e2860a1ea878ac063a4fa79983a0c":{"kind":"library","slug":"paint-mix-check","first":"setting","edit":"Change the paper texture around the paint samples. Leave the swatches evenly lit and in the same four rows."},
-  "8e749be02480f8c5ab512b2f8c036aea7a8cafea9e62540fd66c73382efdf322":{"kind":"library","slug":"glow-check","first":"setting","edit":"Make the room darker and keep a single light source. Compare the drawn colors with the written material list."},
-  "9291dd150e4f266509a1220402e8bb64aedac5f2c4b196379c1ff23d572b8f29":{"kind":"library","slug":"thermal-check","first":"setting","edit":"Change the worktop texture. Keep the same color scale so you can compare the model’s illustration with the brief."},
-  "868484a8ee1af993dfd0679e2cd675b22ca1e39b5536cd95b27d74e40f01833c":{"kind":"library","slug":"settle-check","first":"setting","edit":"Try a darker backdrop behind the clear cylinder. Keep the view level and leave room to count the layer boundaries."},
-  "bd746d2da4b02203fddfb8ab8c28c5862e6b975c3b6a330a992d6ef198442e3e":{"kind":"library","slug":"repose-check","first":"setting","edit":"Keep the four heaps on one level bench. Choose a contrasting wall color so each slope has a clear outline."},
-  "4b719570e55f423ea0feaaedd4562c1b58a773de69bd1f29d3544be9e389bacb":{"kind":"library","slug":"tree-ring-check","first":"setting","edit":"Change the surface behind the tree section. Keep the view directly overhead and the center of the rings visible."},
-  "87c090fe72e7cee936e8ae1f87c0cdb8956dca74b39ee42d160f65fc354c43c5":{"kind":"library","slug":"phyllotaxis-check","first":"setting","edit":"Change the color around the sunflower. Keep the head face-on and large enough to trace individual seeds."},
-  "211476752998984215933afa101916d590af522f219537d1f6ab9c7573afcd4e":{"kind":"library","slug":"knot-check","first":"setting","edit":"Choose a plain background that contrasts with the rope. Keep the top view and trace the same strand through each crossing."},
-  "c1154fb2afd299bca018ba095ec6b1cf6a911409283861cfbab05805e74fa5a3":{"kind":"library","slug":"balance-check","first":"setting","edit":"Ask for a plain background behind the beam. Leave the pivot and both ends fully visible for comparison."},
-  "4b1e0cb4293b1529990bbeee6d90970d9e6c4cac0291329e19ff65fdc5dcbe34":{"kind":"library","slug":"cradle-check","first":"setting","edit":"Try a darker background. Keep all five balls and their strings visible in both panels."},
-  "62ad22a2e8a866581d1482e969abe78b6ca5e482dcad58eb421814bf7e69ebb7":{"kind":"library","slug":"gear-check","first":"setting","edit":"Keep both drawings at the same scale. Change the color behind the gears so you can see the teeth and position marks."},
-  "86de4804d68b317e2699d4a3416eebdf47ad54a4250c8bd39bbc6d63ad11d2ed":{"kind":"library","slug":"pulley-check","first":"setting","edit":"Give the paired illustrations a plain wall. Keep the support beam at the same height in both panels."},
-  "345306f62bb2b5052537b18c6f2835cdb9bbed29d8f73fd2e79ee304f89e7388":{"kind":"library","slug":"spring-check","first":"setting","edit":"Change the background behind the springs. Keep the attachment points lined up to compare their lengths."},
-  "58e5e2f1617efd263063f65b4f8337ed187338184c7c9f664838809ff39684ec":{"kind":"library","slug":"trajectory-check","first":"setting","edit":"Try a grassy field against a pale sky. Keep the camera level and the whole path of the ball in view."},
-  "66c0c8f8d393de945c422ab5c1bc32c007b6bf0622f49adb12ba87c0e13b4b78":{"kind":"library","slug":"cycloid-check","first":"setting","edit":"Try a brighter wheel rim on a darker road. Leave space for the complete trail and the line where the wheel meets the ground."},
-  "6a7b83ba17d6717dd2971102520957fcd441cc1e02ce536767cffd3a25cfa414":{"kind":"library","slug":"float-check","first":"setting","edit":"Change the tank’s backdrop. Keep the waterline clear and the same side view for all objects."},
-  "5168c67729f620c1c98588dd7d6092338b49d5a28a6d370ead4931f5023fb87b":{"kind":"library","slug":"level-check","first":"setting","edit":"Try a darker backdrop to make the liquid surfaces visible. Leave the full row of connected vessels in view."},
-  "d146f8bda3cdd03b8b5d81707b717b4269d937c4e6a76946dd30eeb367bc614c":{"kind":"library","slug":"capillary-check","first":"setting","edit":"Give the diagram a plain background. Keep the tubes parallel so their widths and liquid heights are easy to compare."},
-  "96b98b30f887e79ec223f19dddd7211eed39e5b9a938b36439c518be7b9ccf7f":{"kind":"library","slug":"diffusion-check","first":"setting","edit":"Change the bench color and keep the same framing for all four views. Compare the size and center of each illustrated stain."},
-  "98d2799576cf955a74f03fb41efa36d93d83fe2d4d8bab4ef8002aa00b053b0b":{"kind":"library","slug":"chladni-check","first":"setting","edit":"Pick a darker finish for the square plate. Keep the overhead view and leave the surface clear for the sand pattern."},
-  "948642ebf426235a0a2f454da3c7d48b77c08ced187e4335b80d87eee38b4f73":{"kind":"library","slug":"lissajous-check","first":"setting","edit":"Change the lighting around the oscilloscope. Leave the screen face-on and the entire curve visible."},
-  "54b2a1fa4bff10c165d57ee23618d75aca1fb5c82d8cb7bbe1db7ea591b88065":{"kind":"library","slug":"superposition-check","first":"setting","edit":"Keep the three panels aligned. Try stronger grid lines so you can compare the curves at the same horizontal position."},
-  "1caf91ac73d4eaafd912cf8777d86b5566ead6910bcd08906e2699385be535cb":{"kind":"library","slug":"circuit-check","first":"setting","edit":"Change the illustrated board’s background. Keep all four lamp positions, switches and connections in view."},
-  "f507c9680c6f79e59bbdcebe7ab9649c773486c35b8f75899cb188fe4315afad":{"kind":"library","slug":"resistor-check","first":"setting","edit":"Try more even lighting across the three components. Keep their colored bands large and distinct."},
-  "8c1648d3350b48ad8f17ae5d0e2aac211f90c9b1ed9fd819bae3f9b682951de1":{"kind":"library","slug":"field-check","first":"setting","edit":"Change the board’s surface and keep the overhead view. Leave space to see both ends of every compass needle."},
-  "bf3e330253a03b53de0adb9db21f6254598caa75d0cc1a9f8c8a56eea63ec3b6":{"kind":"library","slug":"falloff-check","first":"setting","edit":"Keep the studio dark. Give the cards distinct outlines so you can compare the brightness inside each one."},
-  "911db94df7d3e4bf4d0fe5f273c7c351f93e49970a5000879e6d5e533e0950a2":{"kind":"library","slug":"refraction-check","first":"setting","edit":"Change the stripe colors while keeping their widths and spacing regular. Leave the wall unobstructed in the setup."},
-  "31627ee9fbe9802b4f7f422562cbc11868b9db6d78f29469f780622cfd95164f":{"kind":"library","slug":"lens-check","first":"setting","edit":"Try a dark surface beneath the illustrated bench. Keep the object, lens and screen lined up in the side view."},
-  "a069c396565cad6f9306197abbf4a4e866fd55e48e1595b8da8eeaa4df4b9a89":{"kind":"library","slug":"spectrum-check","first":"setting","edit":"Darken the background around the prism. Leave room on the exit side to see how the colors spread out."},
-  "32c8eb84046ab24c59d305b7a75b598f746d98ac2094fe15fe943a714f5b304c":{"kind":"library","slug":"molecule-check","first":"setting","edit":"Change the studio backdrop. Keep the color key fixed and leave gaps between the spheres so you can count the connections."},
-  "d7f87571cee5c37057ec48fb2c65a3f5db0e85fce04a08b683a4cbe8ea03bd02":{"kind":"library","slug":"contour-check","first":"setting","edit":"Give the contour lines a darker ink. Keep the overhead view and leave the space between neighboring lines clear."},
-  "b8a80fdda300d418853d79ab46a2136c5b69e9bb8a5f19477e578dbda49c620a":{"kind":"library","slug":"constellation-check","first":"setting","edit":"Change the night sky to a different dark blue. Preserve the six columns and five rows so you can locate each star."},
-  "398e8d4faecbb910ba84cfddc92588149acdcf1d9f5db9a9aa1d2e16245a14f6":{"kind":"library","slug":"moon-phase-check","first":"setting","edit":"Try a different treeline across the lake. Keep the glow on one side of the horizon and let the next step add the moon."},
-  "6a15ca5883a6bd068e19f9ac42a0d4fe25fee746de9b9387eea8772df13b399e":{"kind":"library","slug":"solstice-check","first":"setting","edit":"Change the paper color around the two views. Keep the same orientation in both panels to compare the tilted axes."},
+  "d6510560eed002f72bdf82d9f52828225f1e93583c8744242143efbeb0141392":{"kind":"library","slug":"shadow-play-check","first":"setting","edit":"Change the tabletop finish. Keep the background pale and clear so the outline of the combined shadow is easy to trace.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "37cc1d428bdfa3e5083cfc2c31fcea06d05e320cf01b15da6a784201d1339f9c":{"kind":"library","slug":"shutter-check","first":"setting","edit":"Try a rocky gorge with fewer trees. Keep a sharp rock next to the falling water to compare still and moving detail.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "5afa01bf848c0e86ed0cfdd3e5ab082cf6115daeae90c7e6d86f736dd1172f3f":{"kind":"library","slug":"strobe-check","first":"setting","edit":"Leave the camera still and darken the studio background. Keep the different ball positions easy to separate.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "1b123f10460c8125b2541a145e6e799866f7ae102cf659cd972d6a0fc8d2325a":{"kind":"library","slug":"tile-check","first":"setting","edit":"Choose a motif that crosses an edge, such as a curling stem. Leave the pattern borderless so copies can meet.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a774dd5e78d45e0c63f9a1382cafa670ae7fe3c6278b63922ee11b9455379446":{"kind":"library","slug":"weave-check","first":"setting","edit":"Try a smoother yarn with little fuzz. Keep the threads wide enough to see which one passes over each crossing.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b44fa4aa904b9a06c7fc00d78f0173bff148b071d6f3a514b48fd770cdf59150":{"kind":"library","slug":"kaleidoscope-check","first":"setting","edit":"Try a darker background outside the medallion. Keep the center easy to locate for comparing adjacent wedges.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0a1deb5396baee6d33e480eedcfa9f77229e2860a1ea878ac063a4fa79983a0c":{"kind":"library","slug":"paint-mix-check","first":"setting","edit":"Change the paper texture around the paint samples. Leave the swatches evenly lit and in the same four rows.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8e749be02480f8c5ab512b2f8c036aea7a8cafea9e62540fd66c73382efdf322":{"kind":"library","slug":"glow-check","first":"setting","edit":"Make the room darker and keep a single light source. Compare the drawn colors with the written material list.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9291dd150e4f266509a1220402e8bb64aedac5f2c4b196379c1ff23d572b8f29":{"kind":"library","slug":"thermal-check","first":"setting","edit":"Change the worktop texture. Keep the same color scale so you can compare the model’s illustration with the brief.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "868484a8ee1af993dfd0679e2cd675b22ca1e39b5536cd95b27d74e40f01833c":{"kind":"library","slug":"settle-check","first":"setting","edit":"Try a darker backdrop behind the clear cylinder. Keep the view level and leave room to count the layer boundaries.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bd746d2da4b02203fddfb8ab8c28c5862e6b975c3b6a330a992d6ef198442e3e":{"kind":"library","slug":"repose-check","first":"setting","edit":"Keep the four heaps on one level bench. Choose a contrasting wall color so each slope has a clear outline.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4b719570e55f423ea0feaaedd4562c1b58a773de69bd1f29d3544be9e389bacb":{"kind":"library","slug":"tree-ring-check","first":"setting","edit":"Change the surface behind the tree section. Keep the view directly overhead and the center of the rings visible.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "87c090fe72e7cee936e8ae1f87c0cdb8956dca74b39ee42d160f65fc354c43c5":{"kind":"library","slug":"phyllotaxis-check","first":"setting","edit":"Change the color around the sunflower. Keep the head face-on and large enough to trace individual seeds.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "211476752998984215933afa101916d590af522f219537d1f6ab9c7573afcd4e":{"kind":"library","slug":"knot-check","first":"setting","edit":"Choose a plain background that contrasts with the rope. Keep the top view and trace the same strand through each crossing.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "c1154fb2afd299bca018ba095ec6b1cf6a911409283861cfbab05805e74fa5a3":{"kind":"library","slug":"balance-check","first":"setting","edit":"Ask for a plain background behind the beam. Leave the pivot and both ends fully visible for comparison.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4b1e0cb4293b1529990bbeee6d90970d9e6c4cac0291329e19ff65fdc5dcbe34":{"kind":"library","slug":"cradle-check","first":"setting","edit":"Try a darker background. Keep all five balls and their strings visible in both panels.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "62ad22a2e8a866581d1482e969abe78b6ca5e482dcad58eb421814bf7e69ebb7":{"kind":"library","slug":"gear-check","first":"setting","edit":"Keep both drawings at the same scale. Change the color behind the gears so you can see the teeth and position marks.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "86de4804d68b317e2699d4a3416eebdf47ad54a4250c8bd39bbc6d63ad11d2ed":{"kind":"library","slug":"pulley-check","first":"setting","edit":"Give the paired illustrations a plain wall. Keep the support beam at the same height in both panels.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "345306f62bb2b5052537b18c6f2835cdb9bbed29d8f73fd2e79ee304f89e7388":{"kind":"library","slug":"spring-check","first":"setting","edit":"Change the background behind the springs. Keep the attachment points lined up to compare their lengths.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "58e5e2f1617efd263063f65b4f8337ed187338184c7c9f664838809ff39684ec":{"kind":"library","slug":"trajectory-check","first":"setting","edit":"Try a grassy field against a pale sky. Keep the camera level and the whole path of the ball in view.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "66c0c8f8d393de945c422ab5c1bc32c007b6bf0622f49adb12ba87c0e13b4b78":{"kind":"library","slug":"cycloid-check","first":"setting","edit":"Try a brighter wheel rim on a darker road. Leave space for the complete trail and the line where the wheel meets the ground.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6a7b83ba17d6717dd2971102520957fcd441cc1e02ce536767cffd3a25cfa414":{"kind":"library","slug":"float-check","first":"setting","edit":"Change the tank’s backdrop. Keep the waterline clear and the same side view for all objects.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "5168c67729f620c1c98588dd7d6092338b49d5a28a6d370ead4931f5023fb87b":{"kind":"library","slug":"level-check","first":"setting","edit":"Try a darker backdrop to make the liquid surfaces visible. Leave the full row of connected vessels in view.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d146f8bda3cdd03b8b5d81707b717b4269d937c4e6a76946dd30eeb367bc614c":{"kind":"library","slug":"capillary-check","first":"setting","edit":"Give the diagram a plain background. Keep the tubes parallel so their widths and liquid heights are easy to compare.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "96b98b30f887e79ec223f19dddd7211eed39e5b9a938b36439c518be7b9ccf7f":{"kind":"library","slug":"diffusion-check","first":"setting","edit":"Change the bench color and keep the same framing for all four views. Compare the size and center of each illustrated stain.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "98d2799576cf955a74f03fb41efa36d93d83fe2d4d8bab4ef8002aa00b053b0b":{"kind":"library","slug":"chladni-check","first":"setting","edit":"Pick a darker finish for the square plate. Keep the overhead view and leave the surface clear for the sand pattern.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "948642ebf426235a0a2f454da3c7d48b77c08ced187e4335b80d87eee38b4f73":{"kind":"library","slug":"lissajous-check","first":"setting","edit":"Change the lighting around the oscilloscope. Leave the screen face-on and the entire curve visible.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "54b2a1fa4bff10c165d57ee23618d75aca1fb5c82d8cb7bbe1db7ea591b88065":{"kind":"library","slug":"superposition-check","first":"setting","edit":"Keep the three panels aligned. Try stronger grid lines so you can compare the curves at the same horizontal position.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "1caf91ac73d4eaafd912cf8777d86b5566ead6910bcd08906e2699385be535cb":{"kind":"library","slug":"circuit-check","first":"setting","edit":"Change the illustrated board’s background. Keep all four lamp positions, switches and connections in view.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f507c9680c6f79e59bbdcebe7ab9649c773486c35b8f75899cb188fe4315afad":{"kind":"library","slug":"resistor-check","first":"setting","edit":"Try more even lighting across the three components. Keep their colored bands large and distinct.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8c1648d3350b48ad8f17ae5d0e2aac211f90c9b1ed9fd819bae3f9b682951de1":{"kind":"library","slug":"field-check","first":"setting","edit":"Change the board’s surface and keep the overhead view. Leave space to see both ends of every compass needle.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bf3e330253a03b53de0adb9db21f6254598caa75d0cc1a9f8c8a56eea63ec3b6":{"kind":"library","slug":"falloff-check","first":"setting","edit":"Keep the studio dark. Give the cards distinct outlines so you can compare the brightness inside each one.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "911db94df7d3e4bf4d0fe5f273c7c351f93e49970a5000879e6d5e533e0950a2":{"kind":"library","slug":"refraction-check","first":"setting","edit":"Change the stripe colors while keeping their widths and spacing regular. Leave the wall unobstructed in the setup.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "31627ee9fbe9802b4f7f422562cbc11868b9db6d78f29469f780622cfd95164f":{"kind":"library","slug":"lens-check","first":"setting","edit":"Try a dark surface beneath the illustrated bench. Keep the object, lens and screen lined up in the side view.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a069c396565cad6f9306197abbf4a4e866fd55e48e1595b8da8eeaa4df4b9a89":{"kind":"library","slug":"spectrum-check","first":"setting","edit":"Darken the background around the prism. Leave room on the exit side to see how the colors spread out.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "32c8eb84046ab24c59d305b7a75b598f746d98ac2094fe15fe943a714f5b304c":{"kind":"library","slug":"molecule-check","first":"setting","edit":"Change the studio backdrop. Keep the color key fixed and leave gaps between the spheres so you can count the connections.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d7f87571cee5c37057ec48fb2c65a3f5db0e85fce04a08b683a4cbe8ea03bd02":{"kind":"library","slug":"contour-check","first":"setting","edit":"Give the contour lines a darker ink. Keep the overhead view and leave the space between neighboring lines clear.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b8a80fdda300d418853d79ab46a2136c5b69e9bb8a5f19477e578dbda49c620a":{"kind":"library","slug":"constellation-check","first":"setting","edit":"Change the night sky to a different dark blue. Preserve the six columns and five rows so you can locate each star.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "398e8d4faecbb910ba84cfddc92588149acdcf1d9f5db9a9aa1d2e16245a14f6":{"kind":"library","slug":"moon-phase-check","first":"setting","edit":"Try a different treeline across the lake. Keep the glow on one side of the horizon and let the next step add the moon.","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6a15ca5883a6bd068e19f9ac42a0d4fe25fee746de9b9387eea8772df13b399e":{"kind":"library","slug":"solstice-check","first":"setting","edit":"Change the paper color around the two views. Keep the same orientation in both panels to compare the tilted axes.","caution":"A full run requests an image edit even if the first attempt passes."},
   "04138f6175f363f8c2f94ae57c8c0bab26c52e1068b9c2d85fdc1d0d11b679bc":{"kind":"field","slug":"gingerbread-train","first":"frame","edit":"Change the material in both the image edit and the video prompt. For a new clip, replace the still and set its time."},
   "305757ed61ab2bac40effb6255d806d73e5a7a6ab9eece02475ea640a80b7fa9":{"kind":"field","slug":"glass-prequel","first":"clip","edit":"Keep the clip. Change the action in the prompt and leave the extension set to the start."},
   "609ea6f6d02b61750288e742206c7d3a4c495d8ba0780a0f19742b0f535cdfaa":{"kind":"field","slug":"fox-compositing","first":"comp","edit":"Play the supplied composite first. Replace it with a clip in which the lighting visibly differs."},

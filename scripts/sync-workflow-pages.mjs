@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, articles, libraryWorkflows, alternates, samples } from './lib/workflow-catalog.mjs';
+import { root, articles, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
 const check = process.argv.includes('--check');
 const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const key = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -43,6 +43,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
   const directions = c.edit;
+  const caution = beforeRunning(c);
   const files = practice && Object.entries(practice.files).map(([id, link]) => {
     const node = graph.nodes.find(n => n.id === id);
     assert(node && /^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9/-]+[\w.-]+$/.test(link), slug + ' practice file');
@@ -55,8 +56,9 @@ function recipe({ slug, copy: c, graph, href, file }) {
   <h3>${esc(c.title)}</h3>
   <p>${esc(c.task)}</p>
   <p class="wf-hint"><b>Start with ${esc(start.name)}</b> ${esc(directions)}</p>
-  <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${c.caution ? `\n  <p class="wf-hint">${esc(c.caution)}</p>` : ''}
-${practice ? '  <p class="wf-hint"><b>Choose Use sample in the editor</b> or download the files. ' + files + '</p>' : ''}
+  <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${caution ? `\n  <p class="wf-hint wf-caution">${esc(caution)}</p>` : ''}
+${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(practice.result) +
+    '</p>\n  <p class="wf-hint">Choose <b>Use sample</b> in the editor or download the files. ' + files + '</p>' : ''}
   <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
