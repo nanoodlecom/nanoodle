@@ -218,7 +218,21 @@
   /* create-app popup (play.html in a modal iframe over the editor) */
   #appnamedialog{ color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:.8rem;
     width:min(22rem,calc(100vw - 2rem)); padding:1.2rem; }
-  #appnamedialog::backdrop{ background:#0009 }
+  #appnamedialog::backdrop, #linkproblem::backdrop{ background:#0009 }
+  #linkproblem{box-sizing:border-box;width:min(27rem,calc(100% - 1.5rem));max-height:90vh;max-height:90dvh;
+    color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.8rem;
+    padding:1.25rem;line-height:1.5;overflow-wrap:anywhere}
+  #linkproblem h2{font-size:1.15rem;line-height:1.3;margin:0}
+  #linkproblem p{margin:.8rem 0}
+  #linkproblem a{color:var(--accent);text-underline-offset:.17em}
+  #linkproblem code{display:block;margin-top:.6rem}
+  #linkproblem code:empty{display:none}
+  #linkproblem .actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end;
+    border-top:1px solid var(--line);padding-top:.85rem;margin-top:1rem}
+  #linkproblem .actions a{margin-right:auto;display:flex;align-items:center;min-height:44px}
+  #linkrecipe{display:block;font-weight:600;padding:.5rem 0}
+  #linkproblem button{min-height:44px;white-space:normal}
+  #linkproblem [hidden]{display:none}
   #appnameform{ display:grid; gap:.75rem }
   #appnameform label{ font-weight:600 }
   #appnameform input{ width:100%; min-width:0; font-size:1rem }
@@ -1700,6 +1714,20 @@
 </div>
 
 <!-- Create-app popup: play.html embedded over the editor -->
+<dialog id="linkproblem" aria-labelledby="linktitle" aria-describedby="linkreason linkdetail">
+  <h2 id="linktitle">Couldn’t open the workflow link</h2>
+  <code id="linkdetail" data-no-i18n></code>
+  <p id="linkreason" data-no-i18n></p>
+  <p id="linktip" hidden>
+    <a id="linkrecipe" target="_blank" rel="noopener noreferrer">Look for the recipe on GitHub</a>
+    <span>If you find it, choose “Portable link” near the top.</span>
+  </p>
+  <div class="actions">
+    <a id="linklist" target="_blank" rel="noopener noreferrer" data-no-i18n></a>
+    <button type="button" id="linkclose" autofocus>Close</button>
+    <button type="button" id="linkretry" class="primary" hidden>Try again</button>
+  </div>
+</dialog>
 <dialog id="egreader" aria-labelledby="egreadtitle">
   <div class="eg-head">
     <h2 id="egreadtitle" data-no-i18n></h2>
@@ -2004,6 +2032,15 @@ const I18N = {
     "Try a different search or filter.":"Prueba otra búsqueda u otro filtro.",
     "Return to earlier work from the workspace menu.":"Vuelve a tu trabajo anterior desde el menú de espacios de trabajo.",
     "Couldn’t load this example. Check the link and try again.":"No se pudo cargar este ejemplo. Comprueba el enlace e inténtalo de nuevo.",
+    "Couldn’t open the workflow link":"No se pudo abrir el enlace al flujo",
+    "Look for the recipe on GitHub":"Buscar la receta en GitHub",
+    "If you find it, choose “Portable link” near the top.":"Si la encuentras, elige «Portable link» en la parte superior.",
+    "This example isn’t listed in this version of the editor. Check the link or choose another example.":"Este ejemplo no figura en esta versión del editor. Comprueba el enlace o elige otro ejemplo.",
+    "The download failed. Check your connection and try again.":"La descarga falló. Comprueba tu conexión y vuelve a intentarlo.",
+    "The file doesn’t match this version of the editor. Open the example again from the list below.":"El archivo no coincide con esta versión del editor. Abre el ejemplo de nuevo desde la lista de abajo.",
+    "The link may be incomplete. Ask for the full link or the workflow JSON file.":"Puede que el enlace esté incompleto. Pide el enlace completo o el archivo JSON del flujo.",
+    "Try again":"Reintentar",
+    "Trying again…":"Reintentando…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Abre los ejemplos gratis. Al ejecutar un modelo se envían tus datos al proveedor y se puede consumir saldo de NanoGPT.",
     "The proposed edit could not be applied safely. Try a smaller change.":"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",
     "Undo":"Deshacer",
@@ -2969,6 +3006,15 @@ const I18N = {
     "Try a different search or filter.":"Essayez une autre recherche ou un autre filtre.",
     "Return to earlier work from the workspace menu.":"Retrouvez votre travail dans le menu des espaces de travail.",
     "Couldn’t load this example. Check the link and try again.":"Impossible de charger cet exemple. Vérifiez le lien et réessayez.",
+    "Couldn’t open the workflow link":"Impossible d’ouvrir le lien du flux",
+    "Look for the recipe on GitHub":"Chercher la recette sur GitHub",
+    "If you find it, choose “Portable link” near the top.":"Si vous la trouvez, choisissez « Portable link » en haut de la page.",
+    "This example isn’t listed in this version of the editor. Check the link or choose another example.":"Cet exemple ne figure pas dans cette version de l’éditeur. Vérifiez le lien ou choisissez un autre exemple.",
+    "The download failed. Check your connection and try again.":"Le téléchargement a échoué. Vérifiez votre connexion et réessayez.",
+    "The file doesn’t match this version of the editor. Open the example again from the list below.":"Le fichier ne correspond pas à cette version de l’éditeur. Rouvrez l’exemple depuis la liste ci-dessous.",
+    "The link may be incomplete. Ask for the full link or the workflow JSON file.":"Le lien est peut-être incomplet. Demandez le lien complet ou le fichier JSON du flux.",
+    "Try again":"Réessayer",
+    "Trying again…":"Nouvel essai…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"L’exploration est gratuite. L’exécution d’un modèle envoie vos données au fournisseur et peut débiter votre solde NanoGPT.",
     "The proposed edit could not be applied safely. Try a smaller change.":"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",
     "Undo":"Annuler",
@@ -3934,6 +3980,15 @@ const I18N = {
     "Try a different search or filter.":"Versuche eine andere Suche oder einen anderen Filter.",
     "Return to earlier work from the workspace menu.":"Über das Arbeitsbereichsmenü kannst du zu früheren Arbeiten zurückkehren.",
     "Couldn’t load this example. Check the link and try again.":"Das Beispiel konnte nicht geladen werden. Prüfe den Link und versuche es erneut.",
+    "Couldn’t open the workflow link":"Der Workflow-Link ließ sich nicht öffnen",
+    "Look for the recipe on GitHub":"Anleitung auf GitHub suchen",
+    "If you find it, choose “Portable link” near the top.":"Wenn du sie findest, wähle oben „Portable link“.",
+    "This example isn’t listed in this version of the editor. Check the link or choose another example.":"Diese Version des Editors kennt das Beispiel noch nicht. Prüfe den Link oder wähle ein anderes Beispiel.",
+    "The download failed. Check your connection and try again.":"Der Download ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
+    "The file doesn’t match this version of the editor. Open the example again from the list below.":"Die Datei passt nicht zu dieser Version des Editors. Öffne das Beispiel erneut über die Liste unten.",
+    "The link may be incomplete. Ask for the full link or the workflow JSON file.":"Der Link ist möglicherweise unvollständig. Bitte um den vollständigen Link oder die JSON-Datei des Workflows.",
+    "Try again":"Erneut versuchen",
+    "Trying again…":"Neuer Versuch…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Das Öffnen ist kostenlos. Beim Ausführen eines Modells werden deine Eingaben an den Anbieter gesendet und es kann NanoGPT-Guthaben verbraucht werden.",
     "The proposed edit could not be applied safely. Try a smaller change.":"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",
     "Undo":"Rückgängig",
@@ -4899,6 +4954,15 @@ const I18N = {
     "Try a different search or filter.":"Tente outra pesquisa ou outro filtro.",
     "Return to earlier work from the workspace menu.":"Volte ao trabalho anterior pelo menu de espaços de trabalho.",
     "Couldn’t load this example. Check the link and try again.":"Não foi possível carregar este exemplo. Verifique o link e tente novamente.",
+    "Couldn’t open the workflow link":"Não foi possível abrir o link do fluxo",
+    "Look for the recipe on GitHub":"Procurar a receita no GitHub",
+    "If you find it, choose “Portable link” near the top.":"Se encontrar a receita, escolha “Portable link” no topo da página.",
+    "This example isn’t listed in this version of the editor. Check the link or choose another example.":"Este exemplo não está listado nesta versão do editor. Confira o link ou escolha outro exemplo.",
+    "The download failed. Check your connection and try again.":"O download falhou. Verifique sua conexão e tente de novo.",
+    "The file doesn’t match this version of the editor. Open the example again from the list below.":"O arquivo não corresponde a esta versão do editor. Abra o exemplo de novo pela lista abaixo.",
+    "The link may be incomplete. Ask for the full link or the workflow JSON file.":"O link pode estar incompleto. Peça o link completo ou o arquivo JSON do fluxo.",
+    "Try again":"Tentar novamente",
+    "Trying again…":"Tentando de novo…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Explore os exemplos gratuitamente. Executar um modelo envia seus dados ao provedor e pode consumir saldo do NanoGPT.",
     "The proposed edit could not be applied safely. Try a smaller change.":"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",
     "Undo":"Desfazer",
@@ -5864,6 +5928,15 @@ const I18N = {
     "Try a different search or filter.":"検索語や絞り込み条件を変えてみてください。",
     "Return to earlier work from the workspace menu.":"ワークスペースメニューから以前の作業に戻れます。",
     "Couldn’t load this example. Check the link and try again.":"例を読み込めませんでした。リンクを確認してもう一度お試しください。",
+    "Couldn’t open the workflow link":"ワークフローのリンクを開けませんでした",
+    "Look for the recipe on GitHub":"GitHub でレシピを探す",
+    "If you find it, choose “Portable link” near the top.":"レシピが見つかったら、ページ上部の「Portable link」を選んでください。",
+    "This example isn’t listed in this version of the editor. Check the link or choose another example.":"このバージョンのエディターには、この例がありません。リンクを確認するか、別の例を選んでください。",
+    "The download failed. Check your connection and try again.":"ダウンロードできませんでした。接続を確認して、もう一度お試しください。",
+    "The file doesn’t match this version of the editor. Open the example again from the list below.":"ファイルがこのバージョンのエディターと一致しません。下の一覧から例を開き直してください。",
+    "The link may be incomplete. Ask for the full link or the workflow JSON file.":"リンクの一部が欠けている可能性があります。送信者に完全なリンクか、ワークフローの JSON ファイルを依頼してください。",
+    "Try again":"再試行",
+    "Trying again…":"再試行中…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"閲覧は無料です。モデルを実行すると入力内容がプロバイダーに送られ、NanoGPTの残高が消費される場合があります。",
     "The proposed edit could not be applied safely. Try a smaller change.":"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。",
     "Undo":"元に戻す",
@@ -23130,7 +23203,10 @@ function onWorkspaceHash(){
   if(typeof loadFromHash!=="function") return false;
   return loadFromHash();
 }
-try{ addEventListener("hashchange", ()=>{ try{ onWorkspaceHash(); }catch(_){} }); }catch(_){}
+try{ addEventListener("hashchange", ()=>{
+  try{ if($("linkproblem")?.open) $("linkproblem").close(); }catch(_){}
+  try{ onWorkspaceHash(); }catch(_){}
+}); }catch(_){}
 try{ addEventListener("storage", e=>{
   if(e.key===WS_INDEX_KEY && !wsValues && !wsRestorePending) renderWorkspaces();
 }); }catch(_){}
@@ -23182,26 +23258,89 @@ async function exampleDigest(text){
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
 }
-async function namedExample(h){
+function exampleAddress(h){
   const [,kind,slug] = h.match(/^#(example|library|field)=([a-z0-9]+(?:-[a-z0-9]+)*)$/) || [];
-  if(!slug || slug.length>96) throw new Error("Unknown workflow");
+  return slug && slug.length<=96 ? {kind,slug} : null;
+}
+async function namedExample(h){
+  const address=exampleAddress(h);
+  if(!address) return {problem:"unknown"};
+  const {kind,slug}=address;
   if(kind==="example"){
     const card=EXAMPLES.find(e=>e.slug===slug);
-    if(!card) throw new Error("Unknown example");
-    return { copy:card, json:JSON.stringify(card.graph) };
+    return card ? { copy:card, json:JSON.stringify(card.graph) } : {problem:"unknown"};
   }
   // Resolve only known slugs. One same-origin request is enough. The editor
   // already has an offline index for the portable links and file picker.
   const match=Object.entries(EXAMPLE_LINKS).find(([,r])=>r.kind===kind && r.slug===slug);
-  if(!match) throw new Error("Unknown workflow");
+  if(!match) return {problem:"unknown"};
   const path=kind==="library" ? "examples/library/" : "examples/field-notes/";
   const reply=await fetch(path+slug+".json",{signal:AbortSignal.timeout(15000),mode:"same-origin",redirect:"error",credentials:"omit"});
-  if(!reply.ok) throw new Error("Workflow unavailable");
+  if(!reply.ok) return {problem:"download"};
   const json=await reply.text();
-  const data=JSON.parse(json);
-  if(await exampleDigest(JSON.stringify(data))!==match[0]) throw new Error("Inconsistent workflow files");
-  return {copy:exampleCopy(match[1],data),json};
+  try{
+    const data=JSON.parse(json);
+    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[1],data),json};
+  }catch(_){}
+  return {problem:"mismatch"};
 }
+
+// An old bookmark or a shortened paste can leave an unrelated starter or
+// saved tab behind the message. Keep the explanation until it is dismissed.
+// Never put a portable payload or an invalid fragment in the page or a URL.
+function explainWorkflowLink(h,problem,detail){
+  const dialog=$("linkproblem"), retry=$("linkretry"), list=$("linklist"), recipe=$("linkrecipe");
+  const kind=h.match(/^#(library|field|example)=/)?.[1];
+  const slug=exampleAddress(h)?.slug;
+  const reasons={
+    unknown:"This example isn’t listed in this version of the editor. Check the link or choose another example.",
+    download:"The download failed. Check your connection and try again.",
+    mismatch:"The file doesn’t match this version of the editor. Open the example again from the list below.",
+    incomplete:"The link may be incomplete. Ask for the full link or the workflow JSON file."
+  };
+  $("linkreason").textContent=t(reasons[problem]);
+  $("linkdetail").textContent=detail || slug || "";
+  list.href=kind==="library" ? "/examples/library/" : kind==="field" ? "/guide/field-notes/" : "/guide/examples/";
+  list.textContent=t(kind==="library" ? "Workflow library" : kind==="field" ? "Field notes" : "All examples");
+  // A new recipe can be available before the editor has its reviewed copy.
+  // Only an explicit click opens GitHub. Never import an unchecked graph.
+  $("linktip").hidden=kind!=="library" || !slug;
+  if(kind==="library" && slug) recipe.href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/"+slug+".md";
+  else recipe.removeAttribute("href");
+  const dismiss=()=>{
+    if(location.hash===h) try{ history.replaceState(history.state,"",location.pathname+location.search); }catch(_){}
+    dialog.close();
+  };
+  $("linkclose").onclick=dismiss;
+  dialog.oncancel=e=>{ e.preventDefault(); dismiss(); };
+  dialog.onkeydown=e=>e.stopPropagation();
+  dialog.onclose=()=>{
+    // Don’t retain a long private fragment in these handlers after dismissal.
+    if(dialog.open) return;
+    retry.onclick=$("linkclose").onclick=dialog.oncancel=dialog.onclose=dialog.onkeydown=null;
+    recipe.removeAttribute("href");
+    $("linkdetail").textContent="";
+  };
+  retry.hidden=problem!=="download";
+  retry.disabled=false;
+  retry.textContent=t("Try again");
+  retry.onclick=async function retryDownload(){
+    if(location.hash!==h) return;
+    retry.disabled=true;
+    retry.textContent=t("Trying again…");
+    try{ await onWorkspaceHash(); }
+    finally{
+      // A second failure can already have replaced this dialog's content.
+      if(dialog.open && retry.onclick===retryDownload){
+        if(location.hash!==h) dialog.close();
+        else { retry.disabled=false; retry.textContent=t("Try again"); }
+      }
+    }
+  };
+  if(!dialog.open) dialog.showModal();
+  else (retry.hidden ? $("linkclose") : retry).focus();
+}
+
 function exampleCopy(record,data){
   const card=EXAMPLES.find(e=>e.slug===record.slug);
   if(record.kind){
@@ -23227,41 +23366,46 @@ async function linkedExample(data){
 async function loadFromHash(){
   const storage = typeof workspaceStorage==="object" ? workspaceStorage : localStorage;
   const h = location.hash; let json=null, ga=false, example=null;
+  const before = typeof bootGeneration==="function" ? bootGeneration() : 0;
+  const canvas = graph;
+  const stale = ()=> location.hash!==h || graph!==canvas || (typeof bootGeneration==="function" && bootGeneration()!==before);
+  const reject = (problem, detail)=>{
+    if(stale()) return false;
+    if(typeof explainWorkflowLink==="function" && typeof $==="function" && $("linkproblem")?.showModal)
+      explainWorkflowLink(h,problem,detail);
+    else if(typeof toast==="function") toast(detail || "Couldn’t load this example. Check the link and try again.","err");
+    return false;
+  };
   if(/^#(library|field|example)=/.test(h)){
-    const before = typeof bootGeneration==="function" ? bootGeneration() : 0;
-    const canvas = graph;
-    try{
-      const loaded=await namedExample(h);
-      if(location.hash!==h || graph!==canvas || (typeof bootGeneration==="function" && bootGeneration()!==before)) return false;
-      if(typeof workspaceBusy==="function" && workspaceBusy()){
-        flash("can’t change the workflow while running — Stop first");
-        return false;
-      }
-      json=loaded.json;
-      example=loaded.copy;
-    }catch(_){
-      if(location.hash===h) toast(t("Couldn’t load this example. Check the link and try again."),"err");
+    let loaded;
+    try{ loaded=await namedExample(h); }
+    catch(_){ return reject("download"); }
+    if(stale()) return false;
+    if(typeof workspaceBusy==="function" && workspaceBusy()){
+      flash("can’t change the workflow while running — Stop first");
       return false;
     }
+    if(loaded.problem) return reject(loaded.problem);
+    json=loaded.json;
+    example=loaded.copy;
   }
   try{
     if(h.startsWith("#ga=")){ ga=true; const tag=h.slice(4);
       json = tag[0]==="u" ? new TextDecoder().decode(b64urlToBytes(tag.slice(1))) : await gunzip(b64urlToBytes(tag)); }
     else if(h.startsWith("#g=")) json = await gunzip(b64urlToBytes(h.slice(3)));
     else if(h.startsWith("#j=")) json = new TextDecoder().decode(b64urlToBytes(h.slice(3)));
-  }catch{ /* bad link */ }
-  if(!json) return false;
+  }catch{ return reject("incomplete"); }
+  if(!json) return /^#(g|ga|j)=/.test(h) ? reject("incomplete") : false;
   let incoming = null;
-  try{ incoming = JSON.parse(json); }catch{ return false; }
+  try{ incoming = JSON.parse(json); }catch{ return reject("incomplete"); }
   const graphData = ga ? incoming && incoming.graph : incoming;
   // Validate before parking the previous canvas or adding a workspace tab.
   const malformed = malformedNodeRecordError(graphData?.nodes);
-  if(malformed){ toast(malformed.message, "err"); return false; }
-  if(!graphPayloadOk(graphData)) return false;
+  if(malformed) return reject("incomplete",malformed.message);
+  if(!graphPayloadOk(graphData)) return reject("incomplete");
   if(!ga && !example && typeof linkedExample==="function"){
-    const canvas = graph;
     try{ example=await linkedExample(graphData); }catch(_){}
-    if(location.hash!==h || graph!==canvas || (typeof workspaceBusy==="function" && workspaceBusy())) return false;
+    if(stale() || (typeof workspaceBusy==="function" && workspaceBusy())) return false;
   }
   // Older public links carried a filename and size without an IndexedDB key.
   // Keep the label, but stop those stubs falling back to this browser's node-ID records.
@@ -25875,7 +26019,7 @@ $("signout").onclick = ()=> setKey(null);
         const ra = sessionStorage.getItem(RESUME_APPID_KEY); if(ra) setPendingApp(ra, sessionStorage.getItem(RESUME_APPTITLE_KEY) || null);   // keep the edit-workflow link across login
       } }catch(_){}
   try{ sessionStorage.removeItem(RESUME_APPID_KEY); sessionStorage.removeItem(RESUME_APPTITLE_KEY); }catch(_){}
-  if(!restored && location.hash.length > 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
+  if(!restored && location.hash.length >= 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
     if(restored) fitView(hintPad());   // always frame the sharer's graph for THIS screen — the visitor hasn't positioned it (same as loadDefault); hintPad() reserves the first-run banner if it's up
   }
   if(!restored && (restored = load())){                          // else last local graph...

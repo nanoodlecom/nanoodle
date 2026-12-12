@@ -639,6 +639,12 @@ async function exercise(browser, width) {
             [title, task, caution, edit, check].every(text => LANG === 'en' || t(text) !== text);
         });
         assert.ok(mosaic, language + ' mosaic instructions and reminder');
+        assert.equal(await open('/?lang=' + language + '#library=missing-recipe'), false);
+        const usable = await page.locator('#linkproblem').evaluate(box =>
+          box.open && box.scrollWidth <= box.clientWidth + 1 && $('linkrecipe').offsetWidth > 0 &&
+          $('linkclose').offsetHeight >= 44 && (LANG === 'en' || !box.innerText.includes('Look for the recipe')));
+        assert.ok(usable, language + ' recovery at 320px');
+        await page.locator('#linkclose').click();
         await page.setViewportSize({ width: 320, height: 670 });
         assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
         const lesson = page.locator('#eglesson');
@@ -791,23 +797,98 @@ async function exercise(browser, width) {
     label = 'unchanged';
     const snapshot = () => page.evaluate(() => JSON.stringify([readWorkspaces(), serializeGraph()]));
     const before = await snapshot();
+    const issue = () => page.locator('#linkproblem');
+    const closeProblem = async () => {
+      await page.locator('#linkclose').click();
+      await issue().waitFor({ state: 'hidden' });
+      assert.equal(new URL(page.url()).hash, '');
+    };
     const calls = requests.length;
-    for (const fragment of ['#library=../private', '#example=missing', '#field=some%2Fpath']) assert.equal(await open('/' + fragment), false);
+    for (const fragment of ['#library=../private', '#example=missing', '#field=some%2Fpath',
+      '#library=' + 'a'.repeat(97), '#g=truncated', '#j=broken', '#ga=truncated']) {
+      assert.equal(await open('/' + fragment), false);
+      assert.ok(await issue().isVisible(), fragment);
+      assert.ok(await page.locator('#linktip').isHidden());
+      assert.equal(await page.locator('#linkrecipe').getAttribute('href'), null);
+      assert.doesNotMatch(await issue().innerText(), /private|truncated|broken|%2Fpath/);
+      await closeProblem();
+    }
     assert.equal(requests.length, calls, 'rejected route tried to load a file');
     tamper = true;
     const url = '/#library=restore-the-photo';
     assert.equal(await open(url), false, 'accepted a mismatched graph digest');
+    assert.match(await page.locator('#linkreason').textContent(), /doesn’t match/);
+    assert.ok(await page.locator('#linkretry').isHidden());
+    await closeProblem();
     tamper = false;
     assert.equal(before, await snapshot(), 'failed import replaced work');
+
+    // Cancellation after a network error must protect this tab even if
+    // the second download eventually succeeds.
+    label = 'retry example';
+    const pattern = '**/library/restore-the-photo.json';
+    const offline = route => route.abort('internetdisconnected');
+    const retryLink = page.locator('#linkretry');
+    await page.route(pattern, offline);
+    assert.equal(await open(url), false);
+    assert.ok(await retryLink.isVisible());
+    assert.match(await page.locator('#linkreason').textContent(), /download failed/);
+    await retryLink.click();
+    await retryLink.filter({ hasText: 'Try again' }).waitFor();
+    await page.unroute(pattern, offline);
     let release;
     delay = new Promise(resolve => { release = resolve; });
-    const pending = page.waitForRequest('**/library/restore-the-photo.json');
-    const slow = open(url);
+    const pending = page.waitForRequest(pattern);
+    await retryLink.click();
     await pending;
+    assert.ok(await retryLink.isDisabled());
+    await closeProblem();
+    release();
+    await page.waitForFunction(() => !wsHashImport);
+    assert.equal(await snapshot(), before, 'dismissed retry replaced work');
+
+    delay = new Promise(resolve => { release = resolve; });
+    const waiting = page.waitForRequest(pattern);
+    const slow = open(url);
+    await waiting;
     await page.evaluate(() => history.replaceState({}, '', '/'));
     release();
     assert.equal(await slow, false, 'slow route replaced a newer selection');
     assert.equal(await snapshot(), before);
+    delay = null;
+    await page.route(pattern, offline);
+    assert.equal(await open(url), false);
+    await page.unroute(pattern, offline);
+    await retryLink.click();
+    await issue().waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'restore-the-photo');
+    assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), JSON.parse(before)[0].tabs.length + 1);
+
+    // On a first visit, a starter can appear behind the error. Keep an
+    // explanation and an explicit path to the recipe. No automatic fetch.
+    label = 'unpublished recipe';
+    const unpublished = 'puzzle-before-publication';
+    await fresh('/#library=' + unpublished);
+    assert.ok(await issue().isVisible());
+    assert.equal(await page.locator('#linkdetail').textContent(), unpublished);
+    assert.equal(await page.locator('#linkrecipe').getAttribute('href'),
+      'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + unpublished + '.md');
+    assert.match(await page.locator('#linktip').innerText(), /Portable link/);
+    assert.equal(await page.locator('#linklist').getAttribute('href'), '/examples/library/');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'linkclose');
+    assert.ok(!requests.some(p => p.includes(unpublished)), 'unknown link requested a file');
+    await page.keyboard.press('Escape');
+    await issue().waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).hash, '');
+
+    // A clipped paste can be just the prefix. Navigating to a good link
+    // should close the message and open the requested example.
+    label = 'incomplete share';
+    await fresh('/#g=');
+    assert.match(await issue().innerText(), /incomplete/);
+    await page.evaluate(() => { location.hash = '#example=photo-to-video'; });
+    await issue().waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'photo-to-video');
     assert.deepEqual(errors, []);
     label = 'media';
     // Exercise the actual scheduler and payload builders with local stand-ins
