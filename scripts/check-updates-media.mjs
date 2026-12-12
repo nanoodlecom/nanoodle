@@ -19,6 +19,7 @@
 //     (media.audio, AAC, ≤ 1.5 MB, with WebVTT captions — scripts/make-update-clip.mjs);
 //  4. the poster's real pixel size matches media.w × media.h (no layout shift);
 //  5. no orphans: every file in updates-media/ is referenced by some entry.
+//  6. the public comparison clip is playable from its Subnano article.
 //
 // Recipe (from a PR's docs/media/<feature>.gif or raw recording):
 //   ffmpeg -i in.gif -an -vf "fps=12,scale='min(720,iw)':-2:flags=lanczos,format=yuv420p" \
@@ -144,6 +145,30 @@ if (existsSync(join(root, DIR))) {
   for (const f of readdirSync(join(root, DIR))) {
     if (!referenced.has(`${DIR}/${f}`)) fail(`${DIR}/${f} is not referenced by any update or article (orphans still deploy) — attach it or delete it`);
   }
+}
+
+// Subnano embeds this file in a cross-site <video>. An HTTP 200 with a
+// same-origin resource policy still fails to play. Cloudflare applies these
+// rules in order, so the exception must detach the wildcard's value first.
+const comparison = "updates-media/same-workflow-different-input.mp4";
+if (!referenced.has(comparison)) fail(`Subnano still embeds ${comparison}`);
+const policies = [];
+let route;
+for (const line of readFileSync(join(root, "_headers"), "utf8").split(/\r?\n/)) {
+  if (!line.trim() || line.trim().startsWith("#")) continue;
+  if (!/^\s/.test(line)) route = line.trim();
+  else if (/^!?\s*cross-origin-resource-policy\b/i.test(line.trim())) {
+    policies.push([route, line.trim().toLowerCase().replace(/\s+/g, " ").replace(/: */g, ": ")]);
+  }
+}
+const policy = "cross-origin-resource-policy";
+const expected = [
+  ["/*", policy + ": same-origin"],
+  ["/" + comparison, "! " + policy],
+  ["/" + comparison, policy + ": cross-origin"],
+];
+if (JSON.stringify(policies) !== JSON.stringify(expected)) {
+  fail(`Keep the default same-origin policy and allow the exact Subnano clip only. Found ${JSON.stringify(policies)}`);
 }
 
 // The renderers must keep reading the field (a silent drop would hide every clip).

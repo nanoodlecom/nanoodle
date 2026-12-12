@@ -40,6 +40,12 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
 
+# Subnano embeds this public gallery comparison as a video. Keep the
+# same-origin default for the editor, graphs and all other assets.
+/updates-media/same-workflow-different-input.mp4
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+
 # Editor (index.html, served at / plus the /app and /editor rewrites). It runs only first-party
 # code over DECLARATIVE graphs — never untrusted JS — so connect-src may include https:. That lets
 # a media node's "save" button fetch generated music/video bytes back off the provider CDN and

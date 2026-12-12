@@ -2,7 +2,7 @@
 // Post-deploy smoke gate: a fresh headless browser against the LIVE site (or any base URL).
 //   1. (when a sha is given) wait until /sw.js carries CACHE = "nanoodle-<sha7>" AND the editor
 //      HTML carries <meta name="nanoodle-build" content="<sha7>"> (both stamped by stamp-sw.mjs)
-//      On main pushes, also compare the served play page and browser engine with the checkout.
+//      On main pushes, also compare the served player, engine and public Subnano clip with the checkout.
 //   2. load the editor; prove the page's own build marker; fail on any warning/error banner or
 //      toast, and on any console error / uncaught page error
 //   3. open a new workspace, rename it (which saves it), reload, re-prove the build marker,
@@ -110,6 +110,18 @@ try {
     throw new Error(`timed out after ${waitS}s; live has ${last}`);
   });
 
+  if (verifyEngine && base === "https://nanoodle.com") {
+    await step("Subnano comparison video allows embedding", async () => {
+      const path = "/updates-media/same-workflow-different-input.mp4";
+      const clip = await fetchLive(base + path);
+      const policy = clip.headers.get("cross-origin-resource-policy");
+      if (policy !== "cross-origin") throw new Error(`${path} has resource policy ${policy}`);
+      if (!clip.headers.get("content-type")?.startsWith("video/mp4")) throw new Error(`${path} is not a video`);
+      const expected = await readFile(new URL(".." + path, import.meta.url));
+      if (sha256(new Uint8Array(await clip.arrayBuffer())) !== sha256(expected)) throw new Error(`Wrong copy of ${path}`);
+      return "MP4 matches the checkout and can play on the article page";
+    });
+  }
   browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM || undefined });
   const context = await browser.newContext(); // fresh: no storage, no cookies, no service worker
   context.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
