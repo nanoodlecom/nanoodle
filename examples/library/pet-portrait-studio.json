@@ -1,0 +1,316 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 50,
+      "fields": {
+        "text": "Paint a pet portrait\n\nTurn a pet photo into a painting and compare the animal’s distinctive markings.\n\nStart with Pet photo. Check which ear, paw or side has each marking. Compare with the original photo."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "src",
+      "type": "upload",
+      "x": 40,
+      "y": 440,
+      "fields": {
+        "image": ""
+      },
+      "w": 240,
+      "name": "Pet photo"
+    },
+    {
+      "id": "prefs",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "A dignified formal portrait to hang over the fireplace: rich colour, painterly and flattering, but honest - it must still be recognisably this exact pet, markings and all. No other animals, no people, no text."
+      },
+      "w": 300,
+      "name": "Portrait brief"
+    },
+    {
+      "id": "identify",
+      "type": "vision",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the identity clerk in a pet-portrait pipeline. Look at this pet photo and write an IDENTITY CARD in this exact shape: a first line 'Animal:' with the species and your best breed or type guess; then a numbered list of 5 to 8 identity marks - the features that make this animal recognisable as itself: coat base colour and pattern, every distinctive marking with its side and position on the body, face shape, ear shape and carriage, eye colour, nose colour, and any collar or tag. Then a last line 'Temperament:' with two or three words for the mood the pose and expression suggest. List ONLY what you can actually see; if you are unsure of a mark, give your best guess and mark it '(?)'. No portrait suggestions, no redesign ideas."
+      },
+      "w": 260,
+      "name": "Describe the pet",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 860,
+      "y": 430,
+      "fields": {
+        "sep": "\n\n"
+      },
+      "w": 200,
+      "name": "Request and markings"
+    },
+    {
+      "id": "historian",
+      "type": "llm",
+      "x": 1200,
+      "y": 200,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an art historian planning a formal painted portrait of a pet. The input gives a portrait brief first, then the pet's identity card: an animal line, a numbered list of identity marks, and a temperament line. Write ONE portrait plan in this exact shape: a title line naming ONE specific historical painting style or period, chosen because it suits this animal's temperament (say why in a few words on the same line); a 'Keep exactly:' line that repeats every numbered identity mark, shortened if needed but never dropped or altered; then a 'Composition:' list of 3 to 5 choices - pose and head angle kept from the photo, backdrop, lighting, and at most one costume detail or prop, which must not cover the face, ears or any listed marking. No change of species, coat, eye colour or markings is allowed. Output the plan only, no preamble."
+      },
+      "w": 280,
+      "name": "Choose a painting style",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "brief",
+      "type": "llm",
+      "x": 1600,
+      "y": 200,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You write ONE edit instruction for an image editor, from a pet portrait plan. The editor receives the original pet photo. Your instruction must: start with 'Keep exactly:' followed by the plan's identity marks in compressed form; then name the painting style and the composition choices concretely (backdrop, lighting, the one costume detail or prop if the plan has one, never covering a listed marking); end with 'Painted portrait, same pet, no other animals, no people, no text.' Keep it under 110 words. Output the instruction only, no preamble."
+      },
+      "w": 280,
+      "name": "Write the edit",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "edit",
+      "x": 2000,
+      "y": 340,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 260,
+      "name": "Paint the portrait"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 2400,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The text is a pet's identity card: a numbered list of the markings and features that make this animal recognisable. The image is a painted portrait that claims to be that same pet. Which verdict fits? 'same pet, painted' means the animal in the portrait carries the listed identity marks - coat pattern, distinctive markings on the correct sides, ear and face shape, eye colour - and is clearly a painting. 'markings drifted' means it is plausibly the same animal and clearly painted, but one or two listed marks moved, changed colour or vanished. 'different animal' means the portrait's animal contradicts the card on species, coat pattern or several marks. 'still a photo' means the likeness is fine but the result still looks like a photograph, not a painting. Judge the identity marks, not the painting's beauty.",
+        "options": "same pet, painted\nmarkings drifted\ndifferent animal\nstill a photo"
+      },
+      "w": 280,
+      "name": "Rate the portrait",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "look",
+      "type": "vision",
+      "x": 2400,
+      "y": 690,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the portrait reader in a pet-portrait pipeline. Look at this painted portrait of an animal and list ONLY the identity marks you can actually see, one per line: coat base colour and pattern, every distinctive marking with its side and position, face shape, ear shape and carriage, eye colour, nose colour, and any collar or costume detail. Do not guess at anything hidden or cropped out - if you are unsure of a mark, give your best guess and mark it '(?)'. Do not compare it to any other picture; just report what is visibly there."
+      },
+      "w": 260,
+      "name": "Describe the painting",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 2800,
+      "y": 430,
+      "fields": {
+        "sep": "\n\nPORTRAIT READ-BACK:\n"
+      },
+      "w": 200,
+      "name": "Before and after"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 3140,
+      "y": 200,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a likeness auditor. The input gives a pet's identity card - an animal line, a numbered list of identity marks, and a temperament line - then the marker 'PORTRAIT READ-BACK:' and a reader's inventory of the marks visible in the painted portrait. Compare the two, numbered mark by numbered mark. Output one line per numbered identity mark, in card order, starting 'KEPT - ' if a matching mark is visible in the portrait, 'CHANGED - ' if the mark is there but its colour, side or shape differs, or 'LOST - ' if it cannot be found, followed by the mark's short name. Ignore the animal and temperament lines. End with one line 'Summary: X of Y identity marks kept.' Judge by the read-back text only, not by what a portrait ought to show. Output the audit only, no preamble."
+      },
+      "w": 280,
+      "name": "Compare the markings",
+      "sizes": {
+        "system": 150
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "src",
+        "port": "image"
+      },
+      "to": {
+        "node": "identify",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "prefs",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "identify",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "historian",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "historian",
+        "port": "text"
+      },
+      "to": {
+        "node": "brief",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "src",
+        "port": "image"
+      },
+      "to": {
+        "node": "paint",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "identify",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "look",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "identify",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "look",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 13,
+  "lid": 14,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.362
+  }
+}

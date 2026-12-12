@@ -1,0 +1,53 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Give a song a different arrangement\n\nChange a quiet guitar song into a synth-pop cover and compare the vocals.\n\nListen for lost words and changes in the beat. Compare the starts of matching lines."
+      }
+    },
+    {
+      "id": "song",
+      "type": "aupload",
+      "x": 40,
+      "y": 430,
+      "w": 320,
+      "name": "Your song · quiet acoustic folk (66 s)",
+      "fields": {
+        "audio": "examples/field-notes/media/09-song.mp3"
+      }
+    },
+    {
+      "id": "cover",
+      "type": "remix",
+      "x": 460,
+      "y": 160,
+      "w": 400,
+      "name": "Cover · MiniMax Music Cover · 80s synth-pop",
+      "fields": {
+        "model": "minimax/music-cover",
+        "prompt": "1980s synth-pop band: punchy drum machine, analog synth bass, shimmering synth pads and arpeggios, a bright male lead vocal, big gated-reverb snare, upbeat, polished radio mix."
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "song",
+        "port": "audio"
+      },
+      "to": {
+        "node": "cover",
+        "port": "audio"
+      }
+    }
+  ]
+}

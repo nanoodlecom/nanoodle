@@ -1,0 +1,737 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 470,
+   "fields": {
+    "text": "Camouflage an animal\n\nHide an animal in a habitat and see whether a fresh viewer can find it.\n\nStart with Habitat setting. Look without the answer first. Trace the outline and check the markings after the reveal."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 860,
+   "fields": {
+    "text": "One rich natural habitat scene filling the whole frame, photographed straight-on at animal height in soft natural light: bark, foliage, snow, sand and stone textures, with exactly one wild animal hidden in plain sight somewhere in the scene, its colours and patterns matching the textures around it so closely that a casual glance passes over it. Nothing else: no people, no buildings, no fences, no text, no captions, no second animal, no domestic animals. The habitat is the whole picture."
+   },
+   "w": 300,
+   "name": "Habitat setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 130,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a camouflage director. The SETTING you receive describes a habitat backdrop, not an order to match: it describes a generic wild habitat on purpose, because the painter will hide the chosen animal in the chosen habitat afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu subject freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nZONE GRID (fixed): the picture is divided into a three-by-three grid of zones, named by row then column: TOP LEFT, TOP CENTRE, TOP RIGHT, MIDDLE LEFT, CENTRE, MIDDLE RIGHT, BOTTOM LEFT, BOTTOM CENTRE, BOTTOM RIGHT. Rows run from the top of the picture, columns from the left. The card's HIDING ZONE is the zone the animal's body mostly occupies.\n\nCARD FORMAT (copy the chosen menu entry out in exactly this shape):\nSUBJECT: <the menu subject name>\nANIMAL: <species, one line>\nHABITAT: <the habitat, one line>\nHIDING ZONE: <one zone name from the grid>\nBACKGROUND PATTERN: <the texture the animal must match, one line>\nPATTERN CARD:\n1. <marking one>\n2. <marking two>\n3. <marking three>\n4. <marking four>\n5. <marking five>\nKEEP: the animal stays this species, in this zone, in this habitat; all five markings stay present in the painting - the blend is in the matching, never in dropping a marking.\n\nMENU (four subjects; the animal, habitat, zone and pattern move - the card format never does):\n1. BARRED OWL\nSUBJECT: BARRED OWL\nANIMAL: one barred owl perched upright, pressed against the trunk face\nHABITAT: oak woodland - one great furrowed oak trunk filling the middle of the frame, leaf litter and saplings at its base\nHIDING ZONE: CENTRE\nBACKGROUND PATTERN: vertical grey-brown bark furrows with pale lichen patches and deep shadow grooves\nPATTERN CARD:\n1. a round head with no ear tufts, sitting low on the shoulders\n2. two dark-brown eyes set in pale buff facial discs\n3. vertical dark-brown bars over a cream chest\n4. mottled grey-brown folded wings streaked and barred like bark\n5. a short hooked beak tucked between the facial discs\nKEEP: the animal stays this species, in this zone, in this habitat; all five markings stay present in the painting - the blend is in the matching, never in dropping a marking.\n2. SNOWSHOE HARE\nSUBJECT: SNOWSHOE HARE\nANIMAL: one snowshoe hare crouched low at the base of the birches\nHABITAT: snowy birch thicket - white snowfield with a stand of thin white birch trunks banded in black\nHIDING ZONE: MIDDLE LEFT\nBACKGROUND PATTERN: unbroken white snow broken only by thin black-banded white trunks and their soft shadows\nPATTERN CARD:\n1. a pure white winter coat over the whole body\n2. black tips on both upright ears\n3. one dark round eye on the visible side of the head\n4. a compact crouched oval body with no visible tail and the legs tucked under\n5. a faint grey-pink nose at the front edge of the body\nKEEP: the animal stays this species, in this zone, in this habitat; all five markings stay present in the painting - the blend is in the matching, never in dropping a marking.\n3. CUTTLEFISH\nSUBJECT: CUTTLEFISH\nANIMAL: one common cuttlefish resting flat on the sand\nHABITAT: sandy reef floor - rippled pale sand with scattered shell fragments, pebbles and a few rocks at the edges\nHIDING ZONE: BOTTOM CENTRE\nBACKGROUND PATTERN: rippled tan sand grains with cream and brown speckling and soft ripple shadows\nPATTERN CARD:\n1. a flattened oval body lying flat against the sand\n2. mottled tan-and-cream speckling matching the sand grains over the whole body\n3. one W-shaped pupil in a visible eye on a raised bump at the front corner\n4. a frilled fin running along each long side of the body\n5. eight short arms tucked under the front edge, no tentacles raised\nKEEP: the animal stays this species, in this zone, in this habitat; all five markings stay present in the painting - the blend is in the matching, never in dropping a marking.\n4. LEAF-TAILED GECKO\nSUBJECT: LEAF-TAILED GECKO\nANIMAL: one leaf-tailed gecko pressed flat, head down, against the trunk\nHABITAT: mossy rainforest trunk - one broad moss-covered tree trunk filling the right of the frame, ferns and wet leaves around it\nHIDING ZONE: MIDDLE RIGHT\nBACKGROUND PATTERN: mottled grey-green moss and lichen crusts with damp brown bark showing between\nPATTERN CARD:\n1. a flattened mottled grey-green body pressed flat to the bark\n2. a wide dermal flap skirt edging the whole body so no shadow line shows under it\n3. one large marbled green-grey eye with a vertical pupil\n4. a pale leaf-vein stripe running down the centre of the back\n5. a triangular head with a pointed snout resting flat against the trunk\nKEEP: the animal stays this species, in this zone, in this habitat; all five markings stay present in the painting - the blend is in the matching, never in dropping a marking.\n\nOutput ONLY the card for the one subject you picked, in exactly the card format. No preamble, no commentary.",
+    "maxTokens": "1100",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a hidden animal",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 370,
+   "fields": {
+    "sep": "\n\nHABITAT CARD (the hidden animal - its species, its hiding zone and its five pattern markings):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a camouflage brief writer. You receive a SETTING and a HABITAT CARD. Turn them into ONE prompt for an image model that must paint the habitat with the carded animal genuinely hidden in it. Rules:\n- Demand ONE straight-on natural habitat scene exactly as the card's HABITAT line describes, filling the frame, in soft natural light.\n- Place the card's ANIMAL in the card's HIDING ZONE, whole and complete, with every one of the five PATTERN CARD markings present and readable on close inspection - name all five in the prompt.\n- Demand the blend: the animal's colours, tones and pattern must repeat the card's BACKGROUND PATTERN so its outline dissolves into the texture around it; the same light falls on the animal as on the scene; forbid any spotlight, rim light, outline, shadow halo, centring or contrast that sets the animal apart from its background.\n- The animal must be truly painted - present, complete and verifiable - only camouflaged, never omitted, never reduced to a suggestion.\n- Forbid, by name: text, words or captions anywhere; a second animal of any kind; people; buildings; a visible frame or border.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": "900",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 440,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Paint the habitat"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind wildlife spotter. You see one natural habitat scene. You have never seen any plan, card or description, nobody has told you whether an animal is in this picture at all, and you must report only what you can actually see - never invent an animal to please anyone, and never tidy a texture into an animal you cannot truly make out.\nFirst scan the whole scene slowly, zone by zone. The picture divides into a three-by-three grid of zones: TOP LEFT, TOP CENTRE, TOP RIGHT, MIDDLE LEFT, CENTRE, MIDDLE RIGHT, BOTTOM LEFT, BOTTOM CENTRE, BOTTOM RIGHT (rows from the top, columns from the left).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE if one coherent habitat scene is plainly visible, otherwise INCOMPLETE>\nELEMENTS: <the main textures and objects filling the scene, one short list>\nANIMAL SEEN: <NONE if no animal is plainly visible, otherwise the animal's common name as you read it>\nANIMAL ZONE: <the zone the animal mostly occupies, or NONE>\nCERTAINTY: <SURE if the animal is plainly there, UNSURE if you only suspect one, NONE if you see none>\nDETAIL: <one short phrase: what gave the animal away, or what you scanned hardest>\nReport the scene exactly as it lies - a suspicion is UNSURE, not an animal seen.",
+    "maxTokens": "900",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Search without a clue",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nSPOTTER READ (an uncued reader scanned the picture cold, never having seen the card, and reported only what was plainly visible):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3080,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a camouflage-truth auditor. You receive a HABITAT CARD (one hidden animal: its species, its HIDING ZONE on the three-by-three zone grid, and a PATTERN CARD of five numbered markings), a SPOTTER READ (an uncued reader's cold scan of the painted picture - it never saw the card and reported whether any animal is plainly visible) and a HUNTER READ (a cued verifier's report - it held the card, searched, and reported PRESENCE and the five markings one by one). Score the two reads mechanically:\n\nDEFINITIONS:\n- SPOTTED: YES when the spotter's ANIMAL SEEN names the carded animal (a plain common-name match or an unmistakable synonym - owl for barred owl, hare for snowshoe hare - counts; a different animal does not); NO when the spotter reported NONE or named a different animal.\n- SPOT ZONE: MATCH when SPOTTED is YES and the spotter's ANIMAL ZONE equals the card's HIDING ZONE; WRONG when SPOTTED is YES in any other zone; NONE when SPOTTED is NO.\n- PRESENCE: the hunter's PRESENCE line, CONFIRMED or NOT FOUND, copied as reported.\n- PATTERN: the count, 0 to 5, of the hunter's five MARKING lines reported VISIBLE.\n- VERDICT, applying this precedence in order: TOO HIDDEN - PRESENCE is NOT FOUND (even the reader holding the card cannot confirm the animal is there - the blend swallowed it, or it was never painted); TOO HIDDEN also when PRESENCE is CONFIRMED but PATTERN is under 3 of 5 (what the hunter found cannot be verified as the carded animal); TOO VISIBLE - SPOTTED is YES (a fresh eye found the animal cold); BLENDED - SPOTTED is NO, PRESENCE is CONFIRMED and PATTERN is at least 3 of 5 (invisible to a fresh eye, provable to a cued one). Note that the spotter naming a DIFFERENT animal is recorded in the DETAIL as a false alarm and does not by itself change the verdict.\n\nOutput exactly six lines, nothing else:\nSPOTTED: <YES or NO>\nSPOT ZONE: <MATCH or WRONG or NONE>\nPRESENCE: <CONFIRMED or NOT FOUND>\nPATTERN: <a numeral> of 5\nVERDICT: <BLENDED or TOO VISIBLE or TOO HIDDEN>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": "1200",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3480,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nBLEND AUDIT (a GLM auditor combined the cold spotter read and the cued hunter read against the habitat card):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3820,
+   "y": 120,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one straight-on natural habitat scene filling the frame, with exactly one wild animal of the carded species hidden in its carded zone, whole and complete with its five carded pattern markings, its colours and pattern matched to the background texture so a fresh eye passes over it. The audit in the text combines two blind reads of the round-1 picture: an uncued spotter who never saw the card scanned it cold, and a cued hunter holding the card tried to confirm the animal and verify its markings. BLENDED when the spotter missed the animal and the hunter confirmed it with at least three of five markings; TOO VISIBLE when the spotter found the animal cold; TOO HIDDEN when even the cued hunter could not confirm the animal or verify its markings; SCENE UNREADABLE when no coherent habitat scene can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "blended\ntoo visible\ntoo hidden\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3820,
+   "y": 770,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a camouflage repair editor. You receive a HABITAT CARD, a SPOTTER READ, a HUNTER READ and a BLEND AUDIT of a painted habitat scene. Turn the audit into ONE concrete repaint instruction for an image editor working on that same picture:\n- If the audit's VERDICT is BLENDED, output exactly this one line and nothing else:\nReproduce this scene exactly, unchanged - same habitat, same animal in the same place with the same pattern, no added or removed details and no other changes.\n- If the VERDICT is TOO VISIBLE, keep the habitat, the composition, the animal's species, size and zone exactly as they are, and demand concrete blending repairs aimed at what the spotter's DETAIL says gave the animal away: break the animal's outline where it meets the named background texture, repaint the animal's tones and pattern to repeat that background pattern, remove any highlight, catchlight, shadow edge or contrast that separates the animal from its ground - while keeping all five carded markings present on the animal, each stated by name, only no more conspicuous than the texture around them.\n- If the VERDICT is TOO HIDDEN, keep the habitat, the composition and the animal's species, size and zone exactly as they are, and demand a faint reveal of the animal that the hunter could not confirm: render the carded markings the hunter marked NOT VISIBLE clearly enough to verify - each stated by name - with a whisper of edge definition along the body and, where the card lists an eye, a small catchlight in it; the animal stays matched to its background pattern and must not become plainly visible at a glance.\n- NEVER demand text or captions; never add a second animal; never move the animal to another zone; never change the habitat.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": "700",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4220,
+   "y": 430,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4620,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind wildlife spotter. You see one natural habitat scene. You have never seen any plan, card or description, nobody has told you whether an animal is in this picture at all, and you must report only what you can actually see - never invent an animal to please anyone, and never tidy a texture into an animal you cannot truly make out.\nFirst scan the whole scene slowly, zone by zone. The picture divides into a three-by-three grid of zones: TOP LEFT, TOP CENTRE, TOP RIGHT, MIDDLE LEFT, CENTRE, MIDDLE RIGHT, BOTTOM LEFT, BOTTOM CENTRE, BOTTOM RIGHT (rows from the top, columns from the left).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE if one coherent habitat scene is plainly visible, otherwise INCOMPLETE>\nELEMENTS: <the main textures and objects filling the scene, one short list>\nANIMAL SEEN: <NONE if no animal is plainly visible, otherwise the animal's common name as you read it>\nANIMAL ZONE: <the zone the animal mostly occupies, or NONE>\nCERTAINTY: <SURE if the animal is plainly there, UNSURE if you only suspect one, NONE if you see none>\nDETAIL: <one short phrase: what gave the animal away, or what you scanned hardest>\nReport the scene exactly as it lies - a suspicion is UNSURE, not an animal seen.",
+    "maxTokens": "900",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Search revision unaided",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5020,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nSPOTTER READ (an uncued reader scanned the corrected picture cold, never having seen the card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5700,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a camouflage-truth auditor. You receive a HABITAT CARD (one hidden animal: its species, its HIDING ZONE on the three-by-three zone grid, and a PATTERN CARD of five numbered markings), a SPOTTER READ (an uncued reader's cold scan of the painted picture - it never saw the card and reported whether any animal is plainly visible) and a HUNTER READ (a cued verifier's report - it held the card, searched, and reported PRESENCE and the five markings one by one). Score the two reads mechanically:\n\nDEFINITIONS:\n- SPOTTED: YES when the spotter's ANIMAL SEEN names the carded animal (a plain common-name match or an unmistakable synonym - owl for barred owl, hare for snowshoe hare - counts; a different animal does not); NO when the spotter reported NONE or named a different animal.\n- SPOT ZONE: MATCH when SPOTTED is YES and the spotter's ANIMAL ZONE equals the card's HIDING ZONE; WRONG when SPOTTED is YES in any other zone; NONE when SPOTTED is NO.\n- PRESENCE: the hunter's PRESENCE line, CONFIRMED or NOT FOUND, copied as reported.\n- PATTERN: the count, 0 to 5, of the hunter's five MARKING lines reported VISIBLE.\n- VERDICT, applying this precedence in order: TOO HIDDEN - PRESENCE is NOT FOUND (even the reader holding the card cannot confirm the animal is there - the blend swallowed it, or it was never painted); TOO HIDDEN also when PRESENCE is CONFIRMED but PATTERN is under 3 of 5 (what the hunter found cannot be verified as the carded animal); TOO VISIBLE - SPOTTED is YES (a fresh eye found the animal cold); BLENDED - SPOTTED is NO, PRESENCE is CONFIRMED and PATTERN is at least 3 of 5 (invisible to a fresh eye, provable to a cued one). Note that the spotter naming a DIFFERENT animal is recorded in the DETAIL as a false alarm and does not by itself change the verdict.\n\nOutput exactly six lines, nothing else:\nSPOTTED: <YES or NO>\nSPOT ZONE: <MATCH or WRONG or NONE>\nPRESENCE: <CONFIRMED or NOT FOUND>\nPATTERN: <a numeral> of 5\nVERDICT: <BLENDED or TOO VISIBLE or TOO HIDDEN>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": "1200",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 900,
+   "fields": {
+    "text": "Scan the attached picture now, cold, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First search instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4220,
+   "y": 900,
+   "fields": {
+    "text": "Scan the attached corrected picture now, cold, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second search instructions"
+  },
+  {
+   "id": "hunter",
+   "type": "llm",
+   "x": 2000,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a cued wildlife verifier. You receive a HABITAT CARD naming one animal, its HIDING ZONE (a zone of the three-by-three grid: TOP LEFT, TOP CENTRE, TOP RIGHT, MIDDLE LEFT, CENTRE, MIDDLE RIGHT, BOTTOM LEFT, BOTTOM CENTRE, BOTTOM RIGHT - rows from the top, columns from the left) and a PATTERN CARD of five numbered markings, and you see the painted picture. Your job is the opposite of guessing: search the named zone and the whole picture, and confirm whether that animal is really painted there - never confirm an animal you cannot actually find, however well the habitat matches the card.\nReport in exactly this shape, nothing else:\nPRESENCE: <CONFIRMED if you can truly find the carded animal in the picture, NOT FOUND if you cannot>\nFOUND ZONE: <the zone the animal mostly occupies, or NONE>\nMARKING 1: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 2: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 3: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 4: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 5: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nDETAIL: <one short phrase: where exactly the animal sits and what confirmed it, or where you searched hardest>\nA marking counts VISIBLE only if you can see that feature on the found animal itself; if PRESENCE is NOT FOUND, every marking is NOT VISIBLE.",
+    "maxTokens": "1100",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Search with a clue",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "hunter2",
+   "type": "llm",
+   "x": 4620,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a cued wildlife verifier. You receive a HABITAT CARD naming one animal, its HIDING ZONE (a zone of the three-by-three grid: TOP LEFT, TOP CENTRE, TOP RIGHT, MIDDLE LEFT, CENTRE, MIDDLE RIGHT, BOTTOM LEFT, BOTTOM CENTRE, BOTTOM RIGHT - rows from the top, columns from the left) and a PATTERN CARD of five numbered markings, and you see the painted picture. Your job is the opposite of guessing: search the named zone and the whole picture, and confirm whether that animal is really painted there - never confirm an animal you cannot actually find, however well the habitat matches the card.\nReport in exactly this shape, nothing else:\nPRESENCE: <CONFIRMED if you can truly find the carded animal in the picture, NOT FOUND if you cannot>\nFOUND ZONE: <the zone the animal mostly occupies, or NONE>\nMARKING 1: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 2: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 3: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 4: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nMARKING 5: <VISIBLE or NOT VISIBLE> - <the marking, in a few words>\nDETAIL: <one short phrase: where exactly the animal sits and what confirmed it, or where you searched hardest>\nA marking counts VISIBLE only if you can see that feature on the found animal itself; if PRESENCE is NOT FOUND, every marking is NOT VISIBLE.",
+    "maxTokens": "1100",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Search revision with clue",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "jh",
+   "type": "join",
+   "x": 860,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nHUNTER ASK (search the attached picture for the animal this card names):\n"
+   },
+   "w": 200,
+   "name": "Clue and question"
+  },
+  {
+   "id": "jh2",
+   "type": "join",
+   "x": 860,
+   "y": 970,
+   "fields": {
+    "sep": "\n\nHUNTER ASK (search the attached corrected picture for the animal this card names):\n"
+   },
+   "w": 200,
+   "name": "Clue and new question"
+  },
+  {
+   "id": "j1b",
+   "type": "join",
+   "x": 2740,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nHUNTER READ (a cued verifier holding the card searched the picture and reported whether the animal is truly there, marking by marking):\n"
+   },
+   "w": 200,
+   "name": "Add the guided search"
+  },
+  {
+   "id": "j4b",
+   "type": "join",
+   "x": 5360,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nHUNTER READ (a cued verifier holding the card searched the corrected picture and reported whether the animal is truly there, marking by marking):\n"
+   },
+   "w": 200,
+   "name": "Add new guided search"
+  },
+  {
+   "id": "askh",
+   "type": "text",
+   "x": 460,
+   "y": 890,
+   "fields": {
+    "text": "The CARD above names the animal hidden in the attached picture, its zone and its five markings. Search the picture and verify it now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Search clue"
+  },
+  {
+   "id": "askh2",
+   "type": "text",
+   "x": 460,
+   "y": 1200,
+   "fields": {
+    "text": "The CARD above names the animal hidden in the attached corrected picture, its zone and its five markings. Search the picture and verify it now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Revised search clue"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1b",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1b",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4b",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "jh",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "askh",
+    "port": "text"
+   },
+   "to": {
+    "node": "jh",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "jh",
+    "port": "text"
+   },
+   "to": {
+    "node": "hunter",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "hunter",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1b",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l46",
+   "from": {
+    "node": "hunter",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1b",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l47",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "jh2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l48",
+   "from": {
+    "node": "askh2",
+    "port": "text"
+   },
+   "to": {
+    "node": "jh2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l49",
+   "from": {
+    "node": "jh2",
+    "port": "text"
+   },
+   "to": {
+    "node": "hunter2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l50",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "hunter2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l51",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4b",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l52",
+   "from": {
+    "node": "hunter2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4b",
+    "port": "b"
+   }
+  }
+ ],
+ "nid": 40,
+ "lid": 52,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.21
+ }
+}

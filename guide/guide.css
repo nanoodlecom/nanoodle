@@ -181,3 +181,35 @@ h2.group{ font-size:1.05rem; color:var(--dim); font-weight:700; letter-spacing:.
 @media (max-width:600px){
   .media.comparison,.media.sequence{ grid-template-columns:1fr; }
 }
+
+/* The guide CSP allows only external, same-origin styles. */
+.langrow{font-size:.85rem;color:var(--dim);margin:0 0 1.2rem}
+.wrap{overflow-wrap:anywhere}
+.lede.compact{margin-bottom:1rem}
+.lede.compact+.cta{margin:1rem 0 0}
+.next.topics{margin:1.25rem 0 .7rem}
+.next.topics a{display:inline-flex;align-items:center;min-height:42px;font-size:.9rem;padding:.4rem .9rem}
+section.walkthrough{padding-top:1.35rem}
+.walkthrough h2{margin:1.65rem 0 .65rem;line-height:1.25}
+.walkthrough h2:first-child{margin-top:0}
+.walkthrough li{padding-left:.25rem}
+.walkthrough li::marker{color:var(--cyan);font-weight:750}
+.walkthrough details:not(.alternate){border-top:1px solid var(--line)}
+.walkthrough summary{min-height:44px;cursor:pointer;padding:.7rem 0;font-weight:600;color:var(--nano-color-accent-ink)}
+.walkthrough details p{margin:.3rem 0 1rem}
+.walkthrough .media figure{margin:0;min-width:0}
+.walkthrough .media.comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+.walkthrough .media.comparison figure:only-child,.walkthrough .media.comparison figure:last-child:nth-child(odd){grid-column:1/-1}
+.walkthrough .media.comparison figure:last-child:nth-child(odd) img{aspect-ratio:auto}
+.walkthrough .media.comparison figure:has(blockquote){grid-column:1/-1}
+.walkthrough .media.comparison figure:has(blockquote) figcaption{margin-top:0}
+.walkthrough .media.comparison figure:has(details) summary{padding-bottom:.4rem}
+@media(max-width:600px){
+  .walkthrough .media.comparison{grid-template-columns:1fr}
+  .walkthrough .media.comparison img{aspect-ratio:auto}
+  .alternate-summary{gap:.65rem}
+  .alternate-summary>img{width:70px}
+  .walkthrough .cta a{white-space:normal}
+  .cta a,.next a{min-height:44px;display:inline-flex;align-items:center}
+  .media figure{margin:0}
+}

@@ -38,8 +38,7 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-    <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Custom endpoint</span></nav>
+      <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Custom endpoint</span></nav>
 
   <main>
     <h1>Custom <span class="grad">endpoint</span></h1>
@@ -48,6 +47,17 @@
     proxies it, and never sends your NanoGPT key.</p>
 
     <section>
+      <h2>Try a public echo service</h2>
+      <p><a href="/#example=custom-endpoint">Open the test workflow</a>. It sends a fictional
+      receipt to <code>httpbingo.org</code> when you run it. Keep the sample text and leave
+      Authorization blank. This is a public service. Never send secrets or personal details.</p>
+      <ol>
+        <li>Choose <code>/post</code> in <strong>Path</strong> and select <strong>Run</strong>.</li>
+        <li>Compare the returned data with <strong>Receipt</strong>. Look for the borrowed umbrella.</li>
+        <li>Switch to <code>/anything</code> and run again. Check which path received the same receipt.</li>
+      </ol>
+      <p>To keep the test on your computer, skip the public example and set up the local server below.</p>
+
       <h2>What the node does</h2>
       <p>Add <strong>Custom endpoint</strong> from the Text group. Set the URL and a
       mode (<code>chat</code>, <code>image</code>, <code>video</code>, <code>audio</code>,
@@ -70,62 +80,98 @@
       blocks the call, the node names CORS or Chrome local-network permission
       when it can tell.</p>
 
-      <h2>A 20-line localhost chat server</h2>
+      <h2>Run a local echo server</h2>
+      <p>Pick one of the two servers. Leave it running while testing and press Ctrl+C to stop it.
+      Both servers listen only on this computer. They accept browser requests from
+      Nanoodle and echo the last message. Use fictional text and leave Authorization blank.
+      The examples limit the request body to 64 KiB.</p>
+      <h3>JavaScript</h3>
+      <p>Save as <code>server.mjs</code> and run <code>node server.mjs</code>.</p>
 <pre><code>// node server.mjs  →  http://127.0.0.1:8787/v1/chat/completions
 import http from "node:http";
 const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type,authorization",
+  "Access-Control-Allow-Origin": "https://nanoodle.com",
+  "Access-Control-Allow-Headers": "content-type",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
 };
 http.createServer((req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
   if (req.method !== "POST") { res.writeHead(404, cors); return res.end(); }
-  let b = ""; req.on("data", c => b += c);
-  req.on("end", () => {
-    const j = JSON.parse(b || "{}");
-    const last = (j.messages || []).at(-1);
-    const text = typeof last?.content === "string" ? last.content : "ok";
-    res.writeHead(200, { ...cors, "Content-Type": "application/json" });
-    res.end(JSON.stringify({ choices: [{ message: { content: "echo: " + text } }] }));
+  let size = 0;
+  const chunks = [];
+  req.on("data", chunk =&gt; {
+    size += chunk.length;
+    if (size &lt;= 65536) chunks.push(chunk);
+  });
+  req.on("end", () =&gt; {
+    if (size &gt; 65536) { res.writeHead(413, cors); return res.end(); }
+    try {
+      const { messages } = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const text = Array.isArray(messages) ? messages.at(-1)?.content : null;
+      if (typeof text !== "string") throw new Error("Missing text");
+      res.writeHead(200, { ...cors, "Content-Type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ message: { content: "echo: " + text } }] }));
+    } catch {
+      res.writeHead(400, cors);
+      res.end("Send a messages array ending in a text message.");
+    }
   });
 }).listen(8787, "127.0.0.1");
 </code></pre>
-      <p>Python (same contract):</p>
-<pre><code># python3 -m pip is not required — stdlib only
+      <h3>Python</h3>
+      <p>Save as <code>server.py</code> and run <code>python3 server.py</code>.</p>
+<pre><code>import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
-class H(BaseHTTPRequestHandler):
-    def _cors(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "content-type,authorization")
+
+
+class Echo(BaseHTTPRequestHandler):
+    def reply(self, status, body=None):
+        self.send_response(status)
+        self.send_header("Access-Control-Allow-Origin", "https://nanoodle.com")
+        self.send_header("Access-Control-Allow-Headers", "content-type")
         self.send_header("Access-Control-Allow-Methods", "POST,OPTIONS")
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        if body is not None:
+            self.wfile.write(json.dumps(body).encode())
+
     def do_OPTIONS(self):
-        self.send_response(204); self._cors(); self.end_headers()
+        self.reply(204)
+
     def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        j = json.loads(self.rfile.read(n) or b"{}")
-        last = (j.get("messages") or [{}])[-1]
-        text = last.get("content") if isinstance(last.get("content"), str) else "ok"
-        body = json.dumps({"choices":[{"message":{"content":"echo: "+str(text)}}]}).encode()
-        self.send_response(200); self._cors()
-        self.send_header("Content-Type", "application/json"); self.end_headers()
-        self.wfile.write(body)
-HTTPServer(("127.0.0.1", 8787), H).serve_forever()
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 &lt;= size &lt;= 65536:
+                return self.reply(413)
+            messages = json.loads(self.rfile.read(size))["messages"]
+            if not isinstance(messages, list):
+                raise ValueError()
+            text = messages[-1]["content"]
+            if not isinstance(text, str):
+                raise ValueError()
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+            return self.reply(400, {"error": "Send a messages array ending in a text message."})
+        self.reply(200, {"choices": [{"message": {"content": "echo: " + text}}]})
+
+
+HTTPServer(("127.0.0.1", 8787), Echo).serve_forever()
 </code></pre>
-      <p>In the editor: URL <code>http://127.0.0.1:8787/v1/chat/completions</code>,
-      mode <code>chat</code>, wire a Text node into prompt, Run. The downstream
-      text port should light up with <code>echo: …</code>. Chrome may prompt once
-      for local-network access — that is the browser, not these servers.</p>
+      <h3>Check the reply</h3>
+      <p>In a new workflow, add a <strong>Custom endpoint</strong> step. Set its URL to
+      <code>http://127.0.0.1:8787/v1/chat/completions</code> and its mode to <code>chat</code>.
+      Enter <samp>umbrella</samp> as the prompt. Choose <strong>Run</strong> and look for
+      <samp>echo: umbrella</samp>. If no reply appears, check that the server is running
+      and the browser has permission to reach it.</p>
 
       <nav class="next">
         <a href="/guide/">← Guide</a>
-        <a href="/guide/examples/">Steal a noodle</a>
+        <a href="/guide/examples/">Worked examples</a>
         <a href="/guide/graph-format">The workflow file format</a>
         <a href="/guide/self-hosting">Self-hosting</a>
       </nav>
     </section>
   </main>
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>

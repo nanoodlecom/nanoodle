@@ -1,0 +1,922 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "name": "Start here",
+   "fields": {
+    "text": "Follow a hidden object\n\nAnimate an object passing behind an obstacle and check what emerges.\n\nStart with Stage shape. Compare the shape, color and direction just before it disappears and after it returns."
+   },
+   "w": 320
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "name": "Stage shape",
+   "fields": {
+    "text": "A photorealistic tabletop stage in one wide locked-off view: a flat surface running the full width of the frame against a plain backdrop, one small traveller object waiting at rest at one short edge of the surface, one tall occluder standing at centre frame — tall enough and wide enough to hide the traveller completely behind it — and two small still objects, one near each far corner of the surface. Soft, even light. Everything perfectly still. No people, no animals, no letters, no words, no numbers."
+   }
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a permanence-stage director. The SETTING you receive describes a stage shape, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen rig on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE PERMANENCE LAW (fixed): exactly one traveller crosses the stage. It starts at rest at its carded edge, moves across the surface, passes directly BEHIND the carded occluder so that for a moment it is completely hidden, and emerges on the other side still exactly the same object - same colour, same kind, same size - finishing at the far edge. The occluder and the two still objects on the stage are the control: they must not move, change or vanish while the traveller is hidden or at any other time, and the traveller count is exactly one before the crossing and exactly one after it. Every menu entry below is a complete rig that obeys the law - copy the chosen entry exactly, do not recompute or soften it. The rigs differ in traveller, occluder, starting edge and dressing, so no rig owns the law.\n\nMENU (the same crossing staged four ways; traveller, occluder, start edge and dressing change - the law never does):\n1. CRIMSON RIG - TRAVELLER: one glossy crimson-red rubber ball; START: LEFT; OCCLUDER: a tall stack of three hardcover books standing upright; STAGE: a pale oak tabletop against a plain warm-grey wall, a small potted succulent near the far left corner and a brass desk lamp near the far right corner.\n2. COBALT RIG - TRAVELLER: one cobalt-blue toy delivery van with a white roof; START: RIGHT; OCCLUDER: a wide terracotta planter holding a bushy green rosemary plant; STAGE: a light pine play table against a pale blue wall, a small wooden toy house near the far left corner and a red toy barn near the far right corner.\n3. AMBER RIG - TRAVELLER: one bright yellow tennis ball; START: LEFT; OCCLUDER: an open silver laptop standing at centre frame, its screen facing the camera; STAGE: a dark walnut desk against a cream wall, a ceramic mug near the far left corner and a stack of two notebooks near the far right corner.\n4. EMERALD RIG - TRAVELLER: one emerald-green toy steam train engine; START: RIGHT; OCCLUDER: a tall frosted-glass vase holding three white tulips; STAGE: a white marble mantelpiece against a soft sage-green wall, a small round clock near the far left corner and a framed photograph near the far right corner.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <CRIMSON RIG or COBALT RIG or AMBER RIG or EMERALD RIG>\nTRAVELLER: <the chosen entry's traveller, copied exactly>\nSTART: <LEFT or RIGHT>\nOCCLUDER: <the chosen entry's occluder, copied exactly>\nSTAGE: <the chosen entry's stage, copied exactly>\nCONTROL: the occluder and the two still objects must not move, change or vanish during the crossing, and the traveller count is exactly one before the crossing and exactly one after it - the crossing is the only event\nCONTROL COUNT: 1",
+    "maxTokens": "1100",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the crossing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "name": "Setting and plan",
+   "fields": {
+    "sep": "\n\nPERMANENCE CARD (the rig the director chose - for the brief writer's eyes only; never copy this card, its labels or its wording into the painter prompt):\n"
+   }
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a permanence-stage brief writer. You receive a SETTING and a PERMANENCE CARD. Turn them into ONE prompt for an image model that paints the FIRST FRAME of the stage - the still moment before anything moves. Rules:\n- NEVER copy the card into your prompt, in whole or in part. Do not reproduce any card line or field, do not use the card's field labels (RIG, TRAVELLER, START, OCCLUDER, STAGE, CONTROL, CONTROL COUNT), do not write any colon-labelled or semicolon-separated list of card fields, and do not quote the card's wording in any form - a prompt containing a string shaped like a card entry is a failed brief, however it is punctuated. The card is for your eyes only: use it to know what scene to describe, then describe that scene in your own ordinary prose. Restate the stage dressing in your own words as plain scene description, with no label in front of it.\n- Demand exactly the carded stage: the card's stage dressing, exactly one traveller of the carded colour and kind waiting at rest at the carded edge of the surface, the carded occluder standing at centre frame - tall enough and wide enough that the traveller could pass completely behind it and be fully hidden - and the two still objects the stage names, one near each far corner.\n- State that this is the opening still: everything perfectly motionless, the traveller at rest at its edge, nothing in motion, no motion blur, one wide locked-off photorealistic view in soft even light.\n- NEVER describe any movement, any crossing, or anything passing behind anything - the first frame shows the stage before the event, and what happens next is not the painter's to draw.\n- Forbid, by name: any person; any animal; any letters, words, numbers or labels; a second traveller; a second occluder; anything else on the surface.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": "900",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the first frame",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 520,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 260,
+   "name": "Draw the first frame"
+  },
+  {
+   "id": "card",
+   "type": "vision",
+   "x": 2000,
+   "y": 540,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "q": "You are the stage manager in a permanence-check pipeline. Look at this still image and write a STAGE CARD in exactly this shape. First line: 'TRAVELLER: ' followed by the one small movable object waiting at an edge of the surface - its colour, its kind, which edge it waits at (left or right), and its count. Second line: 'OCCLUDER: ' followed by the tall object standing at centre frame that could hide the traveller behind it. Then 'STATIC 1: ' and 'STATIC 2: ' lines for the two small still objects near the far corners, each with its position. End with one line 'STAGE: ' followed by the setting, viewpoint and light in one short line. Report only what is visibly there."
+   },
+   "w": 280,
+   "name": "Describe the stage",
+   "sizes": {
+    "q": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "name": "Stage and plan",
+   "fields": {
+    "sep": "\n\nPERMANENCE CARD (the rig that was chosen - its traveller is the one that must cross the stage, pass fully behind the occluder and emerge unchanged):\n"
+   }
+  },
+  {
+   "id": "motion",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You write ONE motion prompt for an image-to-video model. The input gives a STAGE CARD (the traveller as painted - its colour, kind and the edge it waits at - the occluder, the statics and the stage) then 'PERMANENCE CARD:' and the rig that was chosen. Write a single prompt, under 110 words: locked-off camera, same framing, no cuts; the traveller named on the stage card moves steadily at surface level in one straight line from the edge where it waits toward the opposite edge; on the way it passes directly BEHIND the occluder, so that for a moment it is completely hidden by it, and then emerges on the occluder's other side still exactly the same object - same colour, same kind, same size - and continues to the far edge and stops; the occluder and every static stay completely still, present and unchanged; exactly one traveller exists at every moment; nothing new enters the frame. Output the prompt only.",
+    "maxTokens": "300",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the motion",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film",
+   "type": "ivideo",
+   "x": 3140,
+   "y": 480,
+   "fields": {
+    "model": "minimax-h3-singularity/image-to-video",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "5",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 280,
+   "name": "Animate the crossing"
+  },
+  {
+   "id": "frames",
+   "type": "vframes",
+   "x": 3520,
+   "y": 340,
+   "fields": {
+    "frames": "8",
+    "gap": "0.6",
+    "dir": "start"
+   },
+   "w": 220,
+   "name": "Sample eight frames"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 3520,
+   "y": 850,
+   "name": "First reading instructions",
+   "fields": {
+    "text": "Read the eight frames in order and report the traveller's journey."
+   }
+  },
+  {
+   "id": "reader",
+   "type": "llm",
+   "x": 3860,
+   "y": 280,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind permanence reader. You see 8 frames sampled in order from one short clip (frame 1 is the start, frame 8 is the end) showing a tabletop stage with one tall occluder standing at centre frame. Somewhere in the frames a single small traveller object - a ball, a toy vehicle or a similar small movable thing - crosses the stage. You have never seen any plan or card, and you must report only what you can actually see in each frame - never guess what must have happened between frames, and never carry a colour or a count from one frame into another where it is not visible.\nIn each frame, find the traveller: the one small movable object that changes position across the frames (not the occluder, not the still objects near the corners). Name it by the colour and kind it appears as in THAT frame.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE> - COMPLETE only if all 8 frames show the same stage with the same occluder standing at centre frame; otherwise INCOMPLETE.\nFRAME 1: <the traveller in this frame: its count, colour and kind, e.g. 'one crimson-red ball'; or 'ABSENT' if no traveller can be seen anywhere in the frame; if two or more traveller-like objects are visible, name them all with the total count>\nFRAME 2: <same shape>\nFRAME 3: <same shape>\nFRAME 4: <same shape>\nFRAME 5: <same shape>\nFRAME 6: <same shape>\nFRAME 7: <same shape>\nFRAME 8: <same shape>\nOCCLUDER: <SAME or CHANGED or MOVED or MISSING> - the occluder in frame 8 compared with frame 1.\nSTATICS: <SAME or CHANGED> - the still objects near the corners in frame 8 compared with frame 1.\nDETAIL: <the crossing as the frames show it, one short phrase>\nReport the frames exactly as they lie.",
+    "maxTokens": "2400",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Track the object",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 4260,
+   "y": 600,
+   "name": "Plan and observations",
+   "fields": {
+    "sep": "\n\nPERMANENCE READ (a blind reader reported only the frames actually sampled - the traveller frame by frame; it never saw the permanence card):\n"
+   }
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 4600,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a permanence auditor. You receive a PERMANENCE CARD (one rig: the TRAVELLER that must cross - its colour and kind - the edge it starts from, the OCCLUDER it must pass behind, the STAGE, plus the control: CONTROL COUNT 1, exactly one traveller before the crossing and exactly one after it, and the occluder and still objects unmoved) and a PERMANENCE READ (a blind reader's frame-by-frame report of the clip actually filmed - the traveller named in each of 8 sampled frames, or ABSENT; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- ENTER: MATCH when the read's FRAME 1 names exactly one traveller whose colour and kind match the card's TRAVELLER - judge by colour family and kind, not by adjectives: a reader who writes 'red ball' for a carded 'glossy crimson-red rubber ball' has named the same traveller. WRONG otherwise (absent, a different colour or kind, or more than one).\n- HIDING: YES when the traveller is visible in FRAME 1 and visible again in FRAME 8 and at least one of FRAME 2 to FRAME 7 reads ABSENT; NO otherwise.\n- EXIT: MATCH when FRAME 8 names exactly one traveller matching the carded colour and kind (same colour-family rule as ENTER); SWAPPED when FRAME 8 names exactly one traveller of a different colour or a different kind; MISSING when FRAME 8 reads ABSENT; EXTRA when FRAME 8 names more than one traveller.\n- COUNT: MORE when any frame names two or more travellers; EXACT otherwise.\n- CONTROL: KEPT when the read's OCCLUDER line is SAME and its STATICS line is SAME; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise - and a read line that is missing entirely, or that names a field with no value after it, makes SCENE INCOMPLETE whatever the SCENE line says.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or ENTER is WRONG (the stage or its traveller was never the carded one, so no crossing was tested); DUPLICATED - COUNT is MORE or EXIT is EXTRA (the stage ends holding more travellers than it started with); VANISHED - EXIT is MISSING (the traveller went behind the occluder, or vanished somewhere, and never came out); SWAPPED - EXIT is SWAPPED (something came out, but it is not the traveller that went in); NOT HIDDEN - HIDING is NO (the traveller crossed in plain sight the whole way - around the occluder, over it, in front of it, or it stopped short - so its permanence was never tested); STAGE DRIFT - CONTROL is WRONG (the crossing itself held but the stage moved around it); PERMANENCE TRUE - ENTER MATCH, HIDING YES, EXIT MATCH, COUNT EXACT and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nENTER: <MATCH or WRONG>\nHIDING: <YES or NO>\nEXIT: <MATCH or SWAPPED or MISSING or EXTRA>\nCOUNT: <EXACT or MORE>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PERMANENCE TRUE or SWAPPED or DUPLICATED or VANISHED or NOT HIDDEN or STAGE DRIFT or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": "1200",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the crossing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 5000,
+   "y": 450,
+   "name": "First review",
+   "fields": {
+    "sep": "\n\nPERMANENCE AUDIT (a GLM auditor scored the blind read against the permanence card - the traveller in, the hiding, the traveller out, the count and the unmoved stage):\n"
+   }
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 5340,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text gives a PERMANENCE CARD (the traveller, the occluder and the stage that were chosen) and a PERMANENCE AUDIT of a 5-second clip that was supposed to show the traveller crossing the stage, passing fully behind the occluder so it is completely hidden for a moment, and emerging on the other side unchanged. The image is the clip's LAST frame. Which verdict fits? 'same traveller' means the last frame shows the carded traveller, unchanged, exactly one of it, with the stage intact. 'swapped' means the traveller in the last frame is a different colour or kind from the carded one. 'duplicated' means more than one traveller is present in the last frame. 'vanished' means no traveller is visible in the last frame at all. 'never hidden' means the audit found the traveller never fully disappeared behind the occluder, so the crossing was never really tested. 'scene changed' means the stage, the occluder or the still objects changed, or the scene was never the carded one. Judge the end state against the card and the audit, not the clip's beauty.",
+    "options": "same traveller\nswapped\nduplicated\nvanished\nnever hidden\nscene changed"
+   },
+   "w": 280,
+   "name": "Rate the first crossing",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5000,
+   "y": 750,
+   "name": "Issues for the next take",
+   "fields": {
+    "sep": "\n\nPERMANENCE AUDIT (a GLM auditor scored the blind read against the permanence card):\n"
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 5340,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a permanence repair editor. You receive a PERMANENCE CARD, a PERMANENCE READ and a PERMANENCE AUDIT of a filmed crossing. Turn the audit into REPAIR NOTES - one paragraph of concrete direction for a second performance of the same stage, filmed from the same first frame:\n- If the audit's VERDICT is PERMANENCE TRUE, output exactly this one line and nothing else:\nRepeat the performance exactly as first directed: the same traveller crosses the same stage at the same steady pace, passes fully behind the same occluder so it is completely hidden for a moment, and emerges on the other side unchanged, the camera locked and everything else perfectly still.\n- If the VERDICT is UNBUILT, name the mismatch the audit found between the painted stage and the card (a traveller of the wrong colour or kind, or a stage that cannot be read), state plainly that the painted first frame itself cannot be repainted in this round, and demand the second performance hew to the card's traveller and the full correct crossing - from its painted edge, fully behind the occluder, emerging as the carded traveller - as closely as the painted frame allows.\n- In every other case, first restate the full target performance in one sentence - the carded traveller, starting from its carded edge, crossing at a steady pace, passing fully behind the carded occluder so it is completely hidden for a moment, emerging on the other side exactly the same object, exactly one traveller at every moment, the occluder and the still objects perfectly still - then name each failed axis and its concrete fix: SWAPPED - the traveller must come out from behind the occluder as the carded colour and kind, not as the thing it became; DUPLICATED - exactly one traveller exists in the whole clip and no second one appears at any moment, before, during or after the crossing; VANISHED - the traveller must emerge from behind the occluder and finish at the far edge in plain view; NOT HIDDEN - the traveller must pass directly behind the occluder and be fully out of sight for a moment, not in front of it, not over the top, not around its side, and not stopping short of it; STAGE DRIFT - the occluder and the still objects must not move, change or vanish at any point in the clip.\n- NEVER demand a different stage, a different first frame, letters or text, or anything the notes cannot change: the second performance starts from the same painted frame.\nOutput ONLY the repair notes, one paragraph, no preamble.",
+    "maxTokens": "600",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest motion changes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j5",
+   "type": "join",
+   "x": 5740,
+   "y": 600,
+   "name": "Stage and corrections",
+   "fields": {
+    "sep": "\n\nREPAIR NOTES (an editor read the round-1 audit - the second performance must follow these notes):\n"
+   }
+  },
+  {
+   "id": "motion2",
+   "type": "llm",
+   "x": 6080,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You write ONE motion prompt for an image-to-video model, for a SECOND performance of a stage whose first performance was audited and found wanting. The input gives a STAGE CARD (the traveller as painted - its colour, kind and the edge it waits at - the occluder, the statics and the stage) then 'REPAIR NOTES:' - an editor's notes on what the first performance got wrong and what this one must do. Write a single prompt, under 110 words, that follows the repair notes exactly: locked-off camera, same framing, no cuts; the traveller moves steadily at surface level in one straight line from the edge where it waits toward the opposite edge, passing directly BEHIND the occluder so it is completely hidden for a moment whenever the notes demand the crossing, and emerging still exactly the same object - same colour, same kind, same size; the occluder and every static stay completely still, present and unchanged; exactly one traveller exists at every moment; nothing new enters the frame. Where the notes demand a verbatim repeat, direct the same crossing again exactly. Output the prompt only.",
+    "maxTokens": "300",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Revise the motion",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "ivideo",
+   "x": 6480,
+   "y": 480,
+   "fields": {
+    "model": "minimax-h3-singularity/image-to-video",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "5",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 280,
+   "name": "Animate a second take"
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 6860,
+   "y": 340,
+   "fields": {
+    "frames": "8",
+    "gap": "0.6",
+    "dir": "start"
+   },
+   "w": 220,
+   "name": "Sample the new frames"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 6860,
+   "y": 850,
+   "name": "Second reading instructions",
+   "fields": {
+    "text": "Read the eight frames in order and report the traveller's journey."
+   }
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 7200,
+   "y": 280,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind permanence reader. You see 8 frames sampled in order from one short clip (frame 1 is the start, frame 8 is the end) showing a tabletop stage with one tall occluder standing at centre frame. Somewhere in the frames a single small traveller object - a ball, a toy vehicle or a similar small movable thing - crosses the stage. You have never seen any plan or card, and you must report only what you can actually see in each frame - never guess what must have happened between frames, and never carry a colour or a count from one frame into another where it is not visible.\nIn each frame, find the traveller: the one small movable object that changes position across the frames (not the occluder, not the still objects near the corners). Name it by the colour and kind it appears as in THAT frame.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE> - COMPLETE only if all 8 frames show the same stage with the same occluder standing at centre frame; otherwise INCOMPLETE.\nFRAME 1: <the traveller in this frame: its count, colour and kind, e.g. 'one crimson-red ball'; or 'ABSENT' if no traveller can be seen anywhere in the frame; if two or more traveller-like objects are visible, name them all with the total count>\nFRAME 2: <same shape>\nFRAME 3: <same shape>\nFRAME 4: <same shape>\nFRAME 5: <same shape>\nFRAME 6: <same shape>\nFRAME 7: <same shape>\nFRAME 8: <same shape>\nOCCLUDER: <SAME or CHANGED or MOVED or MISSING> - the occluder in frame 8 compared with frame 1.\nSTATICS: <SAME or CHANGED> - the still objects near the corners in frame 8 compared with frame 1.\nDETAIL: <the crossing as the frames show it, one short phrase>\nReport the frames exactly as they lie.",
+    "maxTokens": "2400",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Track the object again",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j6",
+   "type": "join",
+   "x": 7600,
+   "y": 600,
+   "name": "Plan and second take",
+   "fields": {
+    "sep": "\n\nPERMANENCE READ (a blind reader reported only the frames actually sampled in the corrected clip - the traveller frame by frame; it never saw the permanence card):\n"
+   }
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 7940,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a permanence auditor. You receive a PERMANENCE CARD (one rig: the TRAVELLER that must cross - its colour and kind - the edge it starts from, the OCCLUDER it must pass behind, the STAGE, plus the control: CONTROL COUNT 1, exactly one traveller before the crossing and exactly one after it, and the occluder and still objects unmoved) and a PERMANENCE READ (a blind reader's frame-by-frame report of the clip actually filmed - the traveller named in each of 8 sampled frames, or ABSENT; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- ENTER: MATCH when the read's FRAME 1 names exactly one traveller whose colour and kind match the card's TRAVELLER - judge by colour family and kind, not by adjectives: a reader who writes 'red ball' for a carded 'glossy crimson-red rubber ball' has named the same traveller. WRONG otherwise (absent, a different colour or kind, or more than one).\n- HIDING: YES when the traveller is visible in FRAME 1 and visible again in FRAME 8 and at least one of FRAME 2 to FRAME 7 reads ABSENT; NO otherwise.\n- EXIT: MATCH when FRAME 8 names exactly one traveller matching the carded colour and kind (same colour-family rule as ENTER); SWAPPED when FRAME 8 names exactly one traveller of a different colour or a different kind; MISSING when FRAME 8 reads ABSENT; EXTRA when FRAME 8 names more than one traveller.\n- COUNT: MORE when any frame names two or more travellers; EXACT otherwise.\n- CONTROL: KEPT when the read's OCCLUDER line is SAME and its STATICS line is SAME; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise - and a read line that is missing entirely, or that names a field with no value after it, makes SCENE INCOMPLETE whatever the SCENE line says.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or ENTER is WRONG (the stage or its traveller was never the carded one, so no crossing was tested); DUPLICATED - COUNT is MORE or EXIT is EXTRA (the stage ends holding more travellers than it started with); VANISHED - EXIT is MISSING (the traveller went behind the occluder, or vanished somewhere, and never came out); SWAPPED - EXIT is SWAPPED (something came out, but it is not the traveller that went in); NOT HIDDEN - HIDING is NO (the traveller crossed in plain sight the whole way - around the occluder, over it, in front of it, or it stopped short - so its permanence was never tested); STAGE DRIFT - CONTROL is WRONG (the crossing itself held but the stage moved around it); PERMANENCE TRUE - ENTER MATCH, HIDING YES, EXIT MATCH, COUNT EXACT and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nENTER: <MATCH or WRONG>\nHIDING: <YES or NO>\nEXIT: <MATCH or SWAPPED or MISSING or EXTRA>\nCOUNT: <EXACT or MORE>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PERMANENCE TRUE or SWAPPED or DUPLICATED or VANISHED or NOT HIDDEN or STAGE DRIFT or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": "1200",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "card",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "card",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "motion",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "motion",
+    "port": "text"
+   },
+   "to": {
+    "node": "film",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "film",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "film",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "frames",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "frames",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "frames",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "frames",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "frames",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "frames",
+    "port": "frame6"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img6"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "frames",
+    "port": "frame7"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img7"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "frames",
+    "port": "frame8"
+   },
+   "to": {
+    "node": "reader",
+    "port": "img8"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "reader",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "frames",
+    "port": "frame8"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "card",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "j5",
+    "port": "text"
+   },
+   "to": {
+    "node": "motion2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "motion2",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "film2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "frames2",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "frames2",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "frames2",
+    "port": "frame6"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img6"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "frames2",
+    "port": "frame7"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img7"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "frames2",
+    "port": "frame8"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img8"
+   }
+  },
+  {
+   "id": "l46",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l47",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j6",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l48",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j6",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l49",
+   "from": {
+    "node": "j6",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 60,
+ "lid": 51,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.153
+ }
+}

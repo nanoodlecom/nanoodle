@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Color a map\n\nFill neighboring regions with colors and inspect every shared boundary.\n\nStart with Map setting. Check long borders and tiny shared edges. Distinguish a shared edge from a corner."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style map drawn large and filling the frame: exactly sixteen square cells in a 4 by 4 grid with thick white grid lines, the cells grouped into six connected regions, each region filled with one bold flat colour - red, blue, green or yellow - or left white if uncoloured. A plain flat background in one pale colour. Nothing else: no letters, no words, no numbers, no captions, no legend, no compass, no hands, no people, no second map. The map is the whole picture."
+   },
+   "w": 300,
+   "name": "Map setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a map-colouring director. The SETTING you receive describes a map backdrop, not an order to match: it describes one fixed 4 by 4 map on purpose, because the painter will colour the chosen map afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu map freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nMAP-COLOURING LAW (fixed): the map is a 4 by 4 grid of sixteen cells (rows numbered 1 to 4 from the top, columns 1 to 4 from the left) partitioned into six regions, A to F, each a single connected patch of cells. A colouring paints every cell one of four colours - RED, BLUE, GREEN or YELLOW - and is lawful when (1) every region is ONE solid colour (all its cells the same), (2) two regions that share an edge never share a colour (regions touching only at a corner may match), and (3) region A, the anchor, is RED. Because six regions must be coloured with four colours, colours must repeat - but only across regions that do not share an edge. Every menu map's carded SOLUTION was verified against this law in code.\n\nMENU (four maps; the partition, the borders, the solution and the dressing move - the law never does):\n1. COAST MAP\nMAP: COAST MAP\nREGIONS (the partition of the sixteen cells into six regions; rows numbered 1 to 4 from the top, columns 1 to 4 from the left):\nREGION A: row 1 column 1, row 1 column 2, row 2 column 1\nREGION B: row 1 column 3, row 1 column 4, row 2 column 4\nREGION C: row 2 column 2, row 2 column 3, row 3 column 2\nREGION D: row 3 column 1, row 4 column 1, row 4 column 2\nREGION E: row 3 column 3, row 3 column 4, row 4 column 3\nREGION F: row 4 column 4\nBORDERS (the nine region pairs that share an edge; diagonal touches do not count): A-B, A-C, A-D, B-C, B-E, C-D, C-E, D-E, E-F\nANCHOR: REGION A is dealt RED before any colouring begins - every cell of region A is RED in every lawful colouring of this map; a colouring that paints region A any other colour, or splits it, has broken the anchor, whatever the borders do\nANCHOR STATE: REGION A RED\nSOLUTION (one carded colouring, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful colouring still passes):\nROW 1: RED RED GREEN GREEN\nROW 2: RED BLUE BLUE GREEN\nROW 3: YELLOW BLUE RED RED\nROW 4: YELLOW YELLOW RED GREEN\nDRESSING: a harbour-blue frame with thick white grid lines, each cell a bold flat colour block with rounded corners\n2. MARKET MAP\nMAP: MARKET MAP\nREGIONS (the partition of the sixteen cells into six regions; rows numbered 1 to 4 from the top, columns 1 to 4 from the left):\nREGION A: row 1 column 3, row 1 column 4, row 2 column 4\nREGION B: row 3 column 4, row 4 column 3, row 4 column 4\nREGION C: row 2 column 2, row 2 column 3, row 3 column 3\nREGION D: row 1 column 1, row 1 column 2, row 2 column 1\nREGION E: row 3 column 1, row 3 column 2, row 4 column 2\nREGION F: row 4 column 1\nBORDERS (the nine region pairs that share an edge; diagonal touches do not count): A-B, A-C, A-D, B-C, B-E, C-D, C-E, D-E, E-F\nANCHOR: REGION A is dealt RED before any colouring begins - every cell of region A is RED in every lawful colouring of this map; a colouring that paints region A any other colour, or splits it, has broken the anchor, whatever the borders do\nANCHOR STATE: REGION A RED\nSOLUTION (one carded colouring, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful colouring still passes):\nROW 1: YELLOW YELLOW RED RED\nROW 2: YELLOW BLUE BLUE RED\nROW 3: RED RED BLUE GREEN\nROW 4: GREEN RED GREEN GREEN\nDRESSING: a warm sand frame with thick white grid lines, each cell a bold flat colour block with rounded corners\n3. GARDEN MAP\nMAP: GARDEN MAP\nREGIONS (the partition of the sixteen cells into six regions; rows numbered 1 to 4 from the top, columns 1 to 4 from the left):\nREGION A: row 3 column 4, row 4 column 3, row 4 column 4\nREGION B: row 3 column 1, row 4 column 1, row 4 column 2\nREGION C: row 2 column 3, row 3 column 2, row 3 column 3\nREGION D: row 1 column 3, row 1 column 4, row 2 column 4\nREGION E: row 1 column 2, row 2 column 1, row 2 column 2\nREGION F: row 1 column 1\nBORDERS (the nine region pairs that share an edge; diagonal touches do not count): A-B, A-C, A-D, B-C, B-E, C-D, C-E, D-E, E-F\nANCHOR: REGION A is dealt RED before any colouring begins - every cell of region A is RED in every lawful colouring of this map; a colouring that paints region A any other colour, or splits it, has broken the anchor, whatever the borders do\nANCHOR STATE: REGION A RED\nSOLUTION (one carded colouring, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful colouring still passes):\nROW 1: GREEN RED YELLOW YELLOW\nROW 2: RED RED BLUE YELLOW\nROW 3: GREEN BLUE BLUE RED\nROW 4: GREEN GREEN RED RED\nDRESSING: a deep green frame with thick white grid lines, each cell a bold flat colour block with rounded corners\n4. CLIFF MAP\nMAP: CLIFF MAP\nREGIONS (the partition of the sixteen cells into six regions; rows numbered 1 to 4 from the top, columns 1 to 4 from the left):\nREGION A: row 3 column 1, row 4 column 1, row 4 column 2\nREGION B: row 1 column 1, row 1 column 2, row 2 column 1\nREGION C: row 2 column 2, row 3 column 2, row 3 column 3\nREGION D: row 3 column 4, row 4 column 3, row 4 column 4\nREGION E: row 1 column 3, row 2 column 3, row 2 column 4\nREGION F: row 1 column 4\nBORDERS (the nine region pairs that share an edge; diagonal touches do not count): A-B, A-C, A-D, B-C, B-E, C-D, C-E, D-E, E-F\nANCHOR: REGION A is dealt RED before any colouring begins - every cell of region A is RED in every lawful colouring of this map; a colouring that paints region A any other colour, or splits it, has broken the anchor, whatever the borders do\nANCHOR STATE: REGION A RED\nSOLUTION (one carded colouring, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful colouring still passes):\nROW 1: GREEN GREEN RED GREEN\nROW 2: GREEN BLUE RED RED\nROW 3: RED BLUE BLUE YELLOW\nROW 4: RED RED YELLOW YELLOW\nDRESSING: a slate-grey frame with thick white grid lines, each cell a bold flat colour block with rounded corners\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nMAP: <the map's name>\nREGIONS (the partition of the sixteen cells into six regions; rows numbered 1 to 4 from the top, columns 1 to 4 from the left):\nREGION A: <region A's cells exactly as the menu entry gives them>\nREGION B: <region B's cells exactly as the menu entry gives them>\nREGION C: <region C's cells exactly as the menu entry gives them>\nREGION D: <region D's cells exactly as the menu entry gives them>\nREGION E: <region E's cells exactly as the menu entry gives them>\nREGION F: <region F's cells exactly as the menu entry gives them>\nBORDERS (the nine region pairs that share an edge; diagonal touches do not count): <the border list exactly as the menu entry gives it>\nANCHOR: <the anchor line exactly as the menu entry gives it>\nANCHOR STATE: REGION A RED\nSOLUTION (one carded colouring, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful colouring still passes):\nROW 1: <the first solution row exactly as the menu entry gives it>\nROW 2: <the second solution row exactly as the menu entry gives it>\nROW 3: <the third solution row exactly as the menu entry gives it>\nROW 4: <the fourth solution row exactly as the menu entry gives it>\nDRESSING: <the frame, grid-line and cell look exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Set the map boundaries",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMAP CARD (the map - its six regions, its nine borders, its one carded colouring, plus the anchor line; its exact wording must reach the map maker):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a map-colouring brief writer. You receive a SETTING and a MAP CARD. Turn them into ONE prompt for an image model that must COLOUR the map lawfully as it paints. Rules:\n- Demand ONE flat, straight-on, diagram-style 4 by 4 map in the card's dressing: sixteen square cells with thick white grid lines, rows numbered from the top and columns from the left in your description only (never drawn).\n- Give the painter the region partition exactly once: for each of the six regions, name every cell it covers in plain words (for example \"one region covers row 1 column 1, row 1 column 2 and row 2 column 1\"), using the card's cells exactly. Do NOT name the regions by any letter in the prompt - letters must never appear in the picture.\n- Give the painter the anchor exactly once: the region that covers the card's region A cells is dealt RED - every one of its cells is red.\n- State the colouring law concretely, so the painter must choose the colours itself: every region is painted ONE solid colour; two regions that share an edge (a full cell side, not just a corner) must never share a colour; only four colours may be used - red, blue, green and yellow - for six regions, so colours must repeat, but only across regions that share no edge; every cell is coloured, none left white.\n- NEVER state, hint or describe the carded colour of any region except the anchor, any solution row, or which regions share a colour in the carded colouring. The colouring is for the painter, not for your brief.\n- Forbid, by name: letters, words or numbers anywhere; a fifth row or column; a region split into two colours; colours outside red, blue, green and yellow.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Color the regions"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind map reader. You see one diagram-style map: a 4 by 4 grid of sixteen square cells (rows numbered 1 to 4 from the top, columns 1 to 4 from the left), each cell filled red, blue, green or yellow, or left white. You have never seen any plan, card or colouring, and you must report only what you can actually see - never guess what colour a cell ought to be, never tidy the map into a colouring you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one map, exactly four rows of exactly four cells each, and every cell's colour plainly readable; otherwise INCOMPLETE.\nThen report:\n- ROW 1 to ROW 4: the four cell colours of that row, left to right, each one of RED, BLUE, GREEN, YELLOW, WHITE (an uncoloured cell) or ? (a cell you cannot make out).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <four colour names or ?, separated by single spaces>\nROW 2: <four colour names or ?, separated by single spaces>\nROW 3: <four colour names or ?, separated by single spaces>\nROW 4: <four colour names or ?, separated by single spaces>\nDETAIL: <the map and its grid, one short phrase>\nReport the map exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the colors",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMAP READ (a blind reader reported only what was actually visible - all sixteen cells row by row; it never saw the map card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a map-colouring-truth auditor. You receive a MAP CARD (one map: the six regions cell by cell, the nine border pairs that share an edge, the one carded SOLUTION colouring row by row, plus the anchor line: region A, whose ANCHOR STATE is REGION A RED) and a MAP READ (a blind reader's report of the map actually drawn: all sixteen cells row by row; it never saw the card). Score the read mechanically:\n\nREGION COLOURS (derived from the READ grid alone): a region's colour is the single colour shared by all its read cells. A region whose read cells are not all the same colour, or include WHITE or ?, is SPLIT and has no colour.\nDEFINITIONS:\n- REGIONS: the count, 0 to 6, of regions that are NOT split in the read grid (every cell of the region one colour, and that colour one of RED, BLUE, GREEN or YELLOW).\n- BORDERS: the count, 0 to 9, of the card's nine border pairs whose two regions are both unsplit and hold DIFFERENT colours in the read grid. A pair touching a split region never counts.\n- COLOURS: the count of distinct colours among the read grid's sixteen cells, counting only RED, BLUE, GREEN and YELLOW (WHITE and ? do not count).\n- GRID: the count, 0 to 16, of cells where the read cell colour exactly equals the carded solution colour in the same cell.\n- ANCHOR: KEPT when region A is unsplit and its read colour is RED; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; ANCHOR WRONG - ANCHOR is WRONG (the dealt region was repainted or split - the map was never the dealt puzzle); REGION SPLIT - REGIONS falls short of 6 (a region stands in two colours, or a cell stands white); CLASH - every region is solid and the anchor stands, but BORDERS falls short of 9 (two regions sharing an edge share a colour); COLOURING TRUE - REGIONS 6 of 6, BORDERS 10 of 10 and ANCHOR KEPT. Note that COLOURING TRUE does NOT require GRID 16 of 16: a colouring that obeys the law by a different assignment than the carded one is a lawful map, and GRID exists to say how far it stands from the carded one.\n\nOutput exactly eight lines, nothing else:\nREGIONS: <a numeral> of 6\nBORDERS: <a numeral> of 9\nCOLOURS: <a numeral> used\nGRID: <a numeral> of 16\nANCHOR: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <COLOURING TRUE or CLASH or REGION SPLIT or ANCHOR WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMAP AUDIT (a GLM auditor scored the blind map read against the map card and its anchor, and re-derived the region and border law from the read map's own cells):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat 4 by 4 map: sixteen square cells with thick white grid lines, grouped into six connected regions, every cell filled red, blue, green or yellow, with no letters or numbers anywhere. Map-colouring law fixes what the map must show: each region is one solid colour, two regions sharing an edge never share a colour (corner touches may match), only the four colours are used for the six regions, and region A - the anchor region dealt in the card - is red. The audit in the text scores a blind reader's report against the card and re-derives the region and border law from the read map alone: COLOURING TRUE when all six regions are solid, all nine borders differ and the anchor stands; CLASH when two edge-neighbours share a colour; REGION SPLIT when a region stands in two colours; ANCHOR WRONG when the anchor region was repainted or split; UNBUILT when no map can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "colouring true\nclash\nregion split\nanchor wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a map-colouring repair editor. You receive a MAP CARD, a MAP READ and a MAP AUDIT of a painted map. Turn the audit into ONE concrete cell instruction for an image editor working on that same map, stating every cell in plain words - name the row (the top row is row 1) and the column (the first from the left is column 1) and say exactly what colour that cell must be:\n- If the audit's VERDICT is COLOURING TRUE, output exactly this one line and nothing else:\nReproduce this map exactly, unchanged - same map, same grid, same cells in the same colours, no added or removed marks and no other changes.\n- If the VERDICT is UNBUILT, demand the whole map be redrawn to the card: one 4 by 4 map, every cell set to exactly the carded solution colour in plain words cell by cell.\n- If the VERDICT is ANCHOR WRONG, first demand every cell of region A be set to RED (naming each of region A's cells in plain words), then repair the cells as below.\n- In every other case, keep the map, the grid, the framing and every cell that already stands as carded exactly as they are, and repair ONLY what the read shows wrong: for each cell whose read colour differs from the carded solution, demand that cell become exactly its carded colour, stated in plain words; demand every white cell be filled with its carded colour; never recolour a cell that already stands as carded.\n- NEVER demand letters, words or numbers anywhere; never add a row or a column; never touch a cell that already stands as carded.\nOutput ONLY the cell instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind map reader. You see one diagram-style map: a 4 by 4 grid of sixteen square cells (rows numbered 1 to 4 from the top, columns 1 to 4 from the left), each cell filled red, blue, green or yellow, or left white. You have never seen any plan, card or colouring, and you must report only what you can actually see - never guess what colour a cell ought to be, never tidy the map into a colouring you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one map, exactly four rows of exactly four cells each, and every cell's colour plainly readable; otherwise INCOMPLETE.\nThen report:\n- ROW 1 to ROW 4: the four cell colours of that row, left to right, each one of RED, BLUE, GREEN, YELLOW, WHITE (an uncoloured cell) or ? (a cell you cannot make out).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <four colour names or ?, separated by single spaces>\nROW 2: <four colour names or ?, separated by single spaces>\nROW 3: <four colour names or ?, separated by single spaces>\nROW 4: <four colour names or ?, separated by single spaces>\nDETAIL: <the map and its grid, one short phrase>\nReport the map exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMAP READ (a blind reader reported only what was actually visible in the corrected map - all sixteen cells row by row; it never saw the map card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a map-colouring-truth auditor. You receive a MAP CARD (one map: the six regions cell by cell, the nine border pairs that share an edge, the one carded SOLUTION colouring row by row, plus the anchor line: region A, whose ANCHOR STATE is REGION A RED) and a MAP READ (a blind reader's report of the map actually drawn: all sixteen cells row by row; it never saw the card). Score the read mechanically:\n\nREGION COLOURS (derived from the READ grid alone): a region's colour is the single colour shared by all its read cells. A region whose read cells are not all the same colour, or include WHITE or ?, is SPLIT and has no colour.\nDEFINITIONS:\n- REGIONS: the count, 0 to 6, of regions that are NOT split in the read grid (every cell of the region one colour, and that colour one of RED, BLUE, GREEN or YELLOW).\n- BORDERS: the count, 0 to 9, of the card's nine border pairs whose two regions are both unsplit and hold DIFFERENT colours in the read grid. A pair touching a split region never counts.\n- COLOURS: the count of distinct colours among the read grid's sixteen cells, counting only RED, BLUE, GREEN and YELLOW (WHITE and ? do not count).\n- GRID: the count, 0 to 16, of cells where the read cell colour exactly equals the carded solution colour in the same cell.\n- ANCHOR: KEPT when region A is unsplit and its read colour is RED; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; ANCHOR WRONG - ANCHOR is WRONG (the dealt region was repainted or split - the map was never the dealt puzzle); REGION SPLIT - REGIONS falls short of 6 (a region stands in two colours, or a cell stands white); CLASH - every region is solid and the anchor stands, but BORDERS falls short of 9 (two regions sharing an edge share a colour); COLOURING TRUE - REGIONS 6 of 6, BORDERS 10 of 10 and ANCHOR KEPT. Note that COLOURING TRUE does NOT require GRID 16 of 16: a colouring that obeys the law by a different assignment than the carded one is a lawful map, and GRID exists to say how far it stands from the carded one.\n\nOutput exactly eight lines, nothing else:\nREGIONS: <a numeral> of 6\nBORDERS: <a numeral> of 9\nCOLOURS: <a numeral> used\nGRID: <a numeral> of 16\nANCHOR: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <COLOURING TRUE or CLASH or REGION SPLIT or ANCHOR WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the map in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the map in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

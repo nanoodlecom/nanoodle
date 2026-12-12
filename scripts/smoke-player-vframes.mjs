@@ -66,18 +66,34 @@ async function replay(app, root) {
 
 export async function verifyPlayerVframes(browser, { origin, root }) {
   const requestedPosts = [];
-  const player = await browser.newContext({locale:"en-US",serviceWorkers:"block"});
-  const standalone = await browser.newContext({locale:"en-US",serviceWorkers:"block",offline:true});
+  // Avoid the serviceWorkers:block shim. It accesses navigator.serviceWorker
+  // inside the opaque preview, where Chromium raises a SecurityError.
+  const player = await browser.newContext({locale:"en-US"});
+  const standalone = await browser.newContext({locale:"en-US",offline:true});
+  const errors = [];
+  const observe = page => page.on("pageerror", error => errors.push(error.message));
+  let release;
+  const tools = new Promise(resolve => { release = resolve; });
   const dir = await mkdtemp(join(tmpdir(),"nanoodle-player-vframes-"));
   try {
-    await player.route("**/*", route=>{
+    await player.route("**/*", async route=>{
       const request = route.request();
       if (request.method()==="POST") requestedPosts.push(new URL(request.url()).pathname);
-      return new URL(request.url()).origin===origin && request.method()==="GET" ? route.continue() : route.abort();
+      const url = new URL(request.url());
+      if (url.origin!==origin || request.method()!=="GET") return route.abort();
+      if (url.pathname === "/sw.js") return route.fulfill({contentType:"text/javascript",body:"// test only"});
+      if (url.pathname === "/vendor/rotoscope-player.js") await tools;
+      return route.continue();
     });
     const page = await player.newPage();
-    await page.goto(origin+"/play#g="+gzipSync(JSON.stringify(savedGraph())).toString("base64url"));
+    observe(page);
+    await page.goto(origin+"/play#g="+gzipSync(JSON.stringify(savedGraph())).toString("base64url"), {waitUntil:"domcontentloaded"});
+    const loading = page.locator("#local-tools-status");
+    await loading.waitFor({state:"visible"});
+    assert.equal(await page.locator("#appframe").getAttribute("srcdoc"), null, "no competing empty preview");
+    release();
     await replay(page.frameLocator("#appframe"),root);
+    await loading.waitFor({state:"hidden"});
 
     const [download] = await Promise.all([
       page.waitForEvent("download",{timeout:15000}),
@@ -86,11 +102,14 @@ export async function verifyPlayerVframes(browser, { origin, root }) {
     const exported = join(dir,"exact-frames.html");
     await download.saveAs(exported);
     const exportedPage = await standalone.newPage();
+    observe(exportedPage);
     await exportedPage.goto(pathToFileURL(exported).href);
     await replay(exportedPage,root);
     assert.deepEqual(requestedPosts,[]);
+    assert.deepEqual(errors,[]);
     console.log("✓ player and offline export replay exact CFR stride and VFR reverse ranges");
   } finally {
+    release();
     await Promise.all([player.close(),standalone.close()]);
     await rm(dir,{recursive:true,force:true});
   }

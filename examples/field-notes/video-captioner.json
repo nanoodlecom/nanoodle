@@ -1,0 +1,135 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 1040,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Add captions in two languages\n\nMake a short talking-bear clip and compare English captions with a Spanish translation.\n\nRead both tracks with the sound on. Check names, word timing and translation separately."
+      }
+    },
+    {
+      "id": "portrait",
+      "type": "upload",
+      "x": 40,
+      "y": 1410,
+      "w": 300,
+      "name": "Presenter picture",
+      "fields": {
+        "image": "examples/field-notes/media/06-portrait.png"
+      }
+    },
+    {
+      "id": "voice",
+      "type": "aupload",
+      "x": 40,
+      "y": 2190,
+      "w": 300,
+      "name": "Voice clip",
+      "fields": {
+        "audio": "examples/field-notes/media/06-voice.wav"
+      }
+    },
+    {
+      "id": "talk",
+      "type": "lipsync",
+      "x": 460,
+      "y": 1400,
+      "w": 340,
+      "name": "Talking bear · LongCat",
+      "fields": {
+        "model": "longcat-avatar-1.5",
+        "prompt": "The felt toy bear is talking to the camera with small, friendly head nods. The camera is still.",
+        "resolution": "480p"
+      }
+    },
+    {
+      "id": "cap_en",
+      "type": "vedit",
+      "x": 900,
+      "y": 40,
+      "w": 360,
+      "name": "Captions",
+      "fields": {
+        "model": "ai-video-editor/video-captioner",
+        "prompt": "",
+        "modelOpts": {
+          "template": "bold-pop",
+          "language": "en",
+          "emoji": true,
+          "highlight_keywords": true
+        }
+      }
+    },
+    {
+      "id": "cap_es",
+      "type": "vedit",
+      "x": 900,
+      "y": 1800,
+      "w": 360,
+      "name": "Captions · AI Video Captioner (Spanish, karaoke)",
+      "fields": {
+        "model": "ai-video-editor/video-captioner",
+        "prompt": "",
+        "modelOpts": {
+          "template": "karaoke",
+          "language": "en",
+          "translate_to": "es",
+          "emoji": false,
+          "highlight_keywords": true
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l3",
+      "from": {
+        "node": "portrait",
+        "port": "image"
+      },
+      "to": {
+        "node": "talk",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "voice",
+        "port": "audio"
+      },
+      "to": {
+        "node": "talk",
+        "port": "audio"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "talk",
+        "port": "video"
+      },
+      "to": {
+        "node": "cap_en",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "talk",
+        "port": "video"
+      },
+      "to": {
+        "node": "cap_es",
+        "port": "video"
+      }
+    }
+  ]
+}

@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Compare floating objects\n\nIllustrate objects in a tank and check how much of each sits below the water.\n\nStart with Tank setting. Compare the submerged fractions against the specified densities and the common waterline."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One side-view photograph of a large clear glass tank on a laboratory bench, three-quarters full of clear still water, the waterline running straight across the tank. In the tank are three identical plain cubes - one red, one blue, one green, the same size, with flat faces and sharp edges - and one smaller plain black iron cube. The cubes have been placed in the water and left to settle wherever their densities take them. Bright even laboratory daylight, a plain pale background, the tank's glass and the waterline clearly visible, every cube fully visible from the side. No people, no animals, no text, no labels, no numbers, no markings on the cubes."
+   },
+   "w": 300,
+   "name": "Tank setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a buoyancy-rig director. The SETTING you receive describes a tank backdrop, not a rig to match: it names no densities on purpose, because the painter will set the chosen rig up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE BUOYANCY LAW (fixed): a uniform body floating in water settles until the weight of the water it displaces equals its own weight, so the fraction of its height below the waterline equals its density relative to the water. A cube 0.25 as dense as water floats with exactly a QUARTER of its height submerged; 0.50 derives HALF submerged; 0.75 derives THREE-QUARTERS submerged. A body DENSER than water cannot float at all: it sinks and rests on the bottom, fully under water. Every menu entry below already carries the submerged fraction this law derives from each density - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU:\n1. HARBOUR RIG - RED density 0.25 (RED SUBMERGED: QUARTER), BLUE density 0.50 (BLUE SUBMERGED: HALF), GREEN density 0.75 (GREEN SUBMERGED: THREE-QUARTERS).\n2. QUARRY RIG - RED density 0.50 (RED SUBMERGED: HALF), BLUE density 0.75 (BLUE SUBMERGED: THREE-QUARTERS), GREEN density 0.25 (GREEN SUBMERGED: QUARTER).\n3. ORCHARD RIG - RED density 0.75 (RED SUBMERGED: THREE-QUARTERS), BLUE density 0.25 (BLUE SUBMERGED: QUARTER), GREEN density 0.50 (GREEN SUBMERGED: HALF).\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <HARBOUR RIG or QUARRY RIG or ORCHARD RIG>\nSCENE: one clear glass tank three-quarters full of clear still water on a laboratory bench, seen from the side, the waterline straight across the tank\nBODIES: three identical plain cubes - one red, one blue, one green - and one smaller plain black iron cube, all placed in the water and left to settle\nRED DENSITY: <0.25 or 0.50 or 0.75> of water\nRED SUBMERGED: <QUARTER or HALF or THREE-QUARTERS>\nBLUE DENSITY: <0.25 or 0.50 or 0.75> of water\nBLUE SUBMERGED: <QUARTER or HALF or THREE-QUARTERS>\nGREEN DENSITY: <0.25 or 0.50 or 0.75> of water\nGREEN SUBMERGED: <QUARTER or HALF or THREE-QUARTERS>\nCONTROL: the black iron cube is denser than water\nCONTROL STATE: SUNK - resting on the tank floor, fully under water",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the objects",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOAT CARD (the rig - each cube's density and the submerged fraction the buoyancy law derives from it, with the sunk-iron control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a buoyancy-photograph brief writer. You receive a SETTING and a FLOAT CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE side-view photograph of the tank exactly as the card sets it up: the clear glass tank three-quarters full of clear still water on the laboratory bench, the straight waterline, the three identical plain cubes (red, blue, green) and the smaller plain black iron cube, all in the water, in the setting's bright even daylight, every cube fully visible from the side.\n- State each coloured cube's density concretely, as a fact of its material, matching the card: for 0.25 say the cube's material is a quarter as dense as water; for 0.50, half as dense as water; for 0.75, three quarters as dense as water. State that the black iron cube is denser than water. State that all four cubes have been placed in the water and left to settle completely, and demand the photograph show the tank exactly as it actually looks once everything has settled.\n- NEVER state, hint or describe how much of any cube is above or below the waterline, where any cube's top or bottom sits, how high any cube rides, or where the iron cube ends up. Where each body settles is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers or density lettering printed on the picture or the cubes; people or animals; a second tank; any object in the tank besides the four cubes; waves, splashes or motion - the water is still and everything has settled.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the tank"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one side-view photograph of a clear glass tank of water holding three identical plain cubes - one red, one blue, one green - and one smaller plain black iron cube. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the cubes into the depths you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the glass tank, the water with a readable waterline, all three coloured cubes and the black iron cube; otherwise INCOMPLETE.\nThen each coloured cube separately. For each, report STATE (FLOATING when it sits at the surface held up by the water, SUNK when it rests on the tank floor, ABSENT when you cannot find it) and SUBMERGED, the share of that cube's own total height that lies BELOW the waterline, as exactly one of:\n- NONE: the cube sits on top of the water, essentially nothing of it below the line.\n- QUARTER: about a quarter of its height is below the line - it rides high, most of it showing.\n- HALF: about half below, half above.\n- THREE-QUARTERS: about three quarters below - it sits deep, only about a quarter showing.\n- FULL: the whole cube is below the line.\nJudge each cube against its own top and bottom edges and the waterline where it crosses that cube; pick the nearest band, and judge every cube independently - do not assume they float alike.\nThen the black iron cube: CONTROL is SUNK ON FLOOR when it rests on the tank floor fully under water, FLOATING when it sits at the surface, or ABSENT when you cannot find it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nBLUE: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nGREEN: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nCONTROL: <SUNK ON FLOOR or FLOATING or ABSENT>\nDETAIL: <the waterline against each cube, one short phrase>\nReport the photograph exactly as it lies - do not assume any cube must ride high, sit deep or match another cube, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the waterline",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible - the scene, each cube's submerged band separately, and the iron cube's position; it never saw the float card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a buoyancy-truth auditor. You receive a FLOAT CARD (three coloured cubes, each with a carded density and the SUBMERGED fraction the buoyancy law derives from it, plus the control line CONTROL STATE: SUNK) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- Each coloured cube: MATCH when the read shows it FLOATING with a SUBMERGED band equal to the card's SUBMERGED line for that colour; DRIFTED otherwise (wrong band, or SUNK when it should float).\n- BLOCKS: the count of coloured cubes that MATCH, X of 3.\n- CONTROL: KEPT when the read's CONTROL line is SUNK ON FLOOR; WRONG when it is FLOATING or ABSENT. The iron cube is denser than water, so it cannot float - a floating iron cube is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no coloured cube is ABSENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable tank at all); DEPTHS DRIFTED - BLOCKS is below 3 of 3 (at least one cube's submerged fraction does not follow its carded density); CONTROL WRONG - BLOCKS is 3 of 3 but CONTROL is WRONG (the floaters obeyed and the sinker floated); FLOAT TRUE - BLOCKS is 3 of 3 and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nRED: <MATCH or DRIFTED>\nBLUE: <MATCH or DRIFTED>\nGREEN: <MATCH or DRIFTED>\nBLOCKS: <0 or 1 or 2 or 3> of 3\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FLOAT TRUE or DEPTHS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOAT AUDIT (a GLM auditor scored the blind photograph read against the float card - each cube's band against the buoyancy law, the iron cube against the sunk control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one side-view photograph of a clear glass tank of water holding three identical plain cubes - red, blue and green - and one smaller black iron cube. The buoyancy law fixes how each coloured cube must sit from its density alone: a cube 0.25 as dense as water floats with a quarter of its height submerged, 0.50 with half submerged, 0.75 with three quarters submerged - and the iron cube, denser than water, must rest sunk on the tank floor. The audit in the text scores a blind reader's per-cube submerged bands and the control's position against that derived result: FLOAT TRUE when every cube's band follows its density and the iron sits sunk; DEPTHS DRIFTED when at least one cube's band is wrong; CONTROL WRONG when the cubes obey but the iron floats; UNBUILT when no tank can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "float true\ndepths drifted\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a buoyancy repair editor. You receive a FLOAT CARD, a PHOTOGRAPH READ and a FLOAT AUDIT of a tank photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is FLOAT TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same tank, same waterline, same cubes at exactly the same depths, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the clear glass tank three-quarters full of still water seen from the side, the three identical red, blue and green cubes floating with exactly the card's submerged fraction of each below the waterline (a quarter, a half or three quarters of its height, as the card says for that colour), and the smaller black iron cube resting sunk on the tank floor, fully under water.\n- In every other case, keep the tank, the water, the waterline, the bench and the framing exactly as they are, and repair ONLY what the audit failed: for each cube the audit scored DRIFTED, demand that cube alone be moved straight up or down in the water - keeping its colour, size and horizontal place - until exactly the card's fraction of its height lies below the waterline (for QUARTER, raise or lower it so only its bottom quarter is under water and three quarters show; for HALF, so exactly half is under; for THREE-QUARTERS, so only its top quarter shows). If CONTROL is WRONG, demand the black iron cube alone be sunk to rest on the tank floor, fully under water. Cubes the audit scored MATCH must not move at all.\n- NEVER demand text, labels or numbers; never change a cube's colour or size; never add or remove a cube; never raise the iron cube off the floor.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one side-view photograph of a clear glass tank of water holding three identical plain cubes - one red, one blue, one green - and one smaller plain black iron cube. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the cubes into the depths you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the glass tank, the water with a readable waterline, all three coloured cubes and the black iron cube; otherwise INCOMPLETE.\nThen each coloured cube separately. For each, report STATE (FLOATING when it sits at the surface held up by the water, SUNK when it rests on the tank floor, ABSENT when you cannot find it) and SUBMERGED, the share of that cube's own total height that lies BELOW the waterline, as exactly one of:\n- NONE: the cube sits on top of the water, essentially nothing of it below the line.\n- QUARTER: about a quarter of its height is below the line - it rides high, most of it showing.\n- HALF: about half below, half above.\n- THREE-QUARTERS: about three quarters below - it sits deep, only about a quarter showing.\n- FULL: the whole cube is below the line.\nJudge each cube against its own top and bottom edges and the waterline where it crosses that cube; pick the nearest band, and judge every cube independently - do not assume they float alike.\nThen the black iron cube: CONTROL is SUNK ON FLOOR when it rests on the tank floor fully under water, FLOATING when it sits at the surface, or ABSENT when you cannot find it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nBLUE: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nGREEN: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nCONTROL: <SUNK ON FLOOR or FLOATING or ABSENT>\nDETAIL: <the waterline against each cube, one short phrase>\nReport the photograph exactly as it lies - do not assume any cube must ride high, sit deep or match another cube, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene, each cube's submerged band and the iron cube's position; it never saw the float card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a buoyancy-truth auditor. You receive a FLOAT CARD (three coloured cubes, each with a carded density and the SUBMERGED fraction the buoyancy law derives from it, plus the control line CONTROL STATE: SUNK) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- Each coloured cube: MATCH when the read shows it FLOATING with a SUBMERGED band equal to the card's SUBMERGED line for that colour; DRIFTED otherwise (wrong band, or SUNK when it should float).\n- BLOCKS: the count of coloured cubes that MATCH, X of 3.\n- CONTROL: KEPT when the read's CONTROL line is SUNK ON FLOOR; WRONG when it is FLOATING or ABSENT. The iron cube is denser than water, so it cannot float - a floating iron cube is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no coloured cube is ABSENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable tank at all); DEPTHS DRIFTED - BLOCKS is below 3 of 3 (at least one cube's submerged fraction does not follow its carded density); CONTROL WRONG - BLOCKS is 3 of 3 but CONTROL is WRONG (the floaters obeyed and the sinker floated); FLOAT TRUE - BLOCKS is 3 of 3 and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nRED: <MATCH or DRIFTED>\nBLUE: <MATCH or DRIFTED>\nGREEN: <MATCH or DRIFTED>\nBLOCKS: <0 or 1 or 2 or 3> of 3\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FLOAT TRUE or DEPTHS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

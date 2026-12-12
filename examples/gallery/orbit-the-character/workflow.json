@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -120,
-      "w": 500,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "One still → MiniMax H3 Max Multi Angle orbits 90° so you see the same subject from new sides. Seed + still rules → Join → GLM writes Muse prompt → Muse 1:1 → H3 Multi Angle (orbit-right 90°, 480p, 5s). Swap the seed; keep SFW physical toys/paper. Inspired by ComfyUI multi-angle character workflows.",
+        "text": "Orbit a character\n\nCreate a character portrait and move the camera around it.\n\nStart with Character seed. Follow that detail as the camera moves. Watch for flipped sides or changing proportions.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "n1",
       "type": "text",
       "x": 40,
-      "y": 100,
+      "y": 410,
       "w": 300,
       "name": "Character seed",
       "fields": {
@@ -27,7 +28,7 @@
       "id": "n1b",
       "type": "text",
       "x": 40,
-      "y": 420,
+      "y": 720,
       "w": 300,
       "name": "Still rules",
       "fields": {
@@ -37,8 +38,8 @@
     {
       "id": "n2j",
       "type": "join",
-      "x": 400,
-      "y": 240,
+      "x": 460,
+      "y": 390,
       "w": 240,
       "name": "Still brief",
       "fields": {
@@ -48,10 +49,12 @@
     {
       "id": "n2",
       "type": "llm",
-      "x": 720,
-      "y": 200,
+      "x": 800,
+      "y": 160,
       "w": 300,
-      "sizes": { "system": 80 },
+      "sizes": {
+        "system": 80
+      },
       "name": "Still prompt",
       "fields": {
         "model": "z-ai/glm-5.3-flash",
@@ -63,10 +66,12 @@
     {
       "id": "n3",
       "type": "image",
-      "x": 1100,
-      "y": 160,
+      "x": 1200,
+      "y": 310,
       "w": 280,
-      "sizes": { "prompt": 0 },
+      "sizes": {
+        "prompt": 0
+      },
       "name": "Character still",
       "fields": {
         "model": "meta/muse-image/text-to-image",
@@ -77,8 +82,8 @@
     {
       "id": "n4",
       "type": "ivideo",
-      "x": 1100,
-      "y": 480,
+      "x": 1600,
+      "y": 50,
       "w": 300,
       "name": "Orbit 90°",
       "fields": {
@@ -94,10 +99,60 @@
     }
   ],
   "links": [
-    { "id": "l1", "from": { "node": "n1b", "port": "text" }, "to": { "node": "n2j", "port": "a" } },
-    { "id": "l2", "from": { "node": "n1", "port": "text" }, "to": { "node": "n2j", "port": "b" } },
-    { "id": "l3", "from": { "node": "n2j", "port": "text" }, "to": { "node": "n2", "port": "prompt" } },
-    { "id": "l4", "from": { "node": "n2", "port": "text" }, "to": { "node": "n3", "port": "prompt" } },
-    { "id": "l5", "from": { "node": "n3", "port": "image" }, "to": { "node": "n4", "port": "image" } }
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1b",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2j",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2j",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2j",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    }
   ]
 }

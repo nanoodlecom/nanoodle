@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Write a song and make its cover art\n\nPair an original song about Nanoodle with a separately generated illustration.\n\nCompare the lyrics with the intended message and read any lettering on the artwork."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "song",
+      "type": "music",
+      "x": 40,
+      "y": 430,
+      "w": 360,
+      "name": "Song · MiniMax Music 2.6",
+      "fields": {
+        "model": "Minimax-Music-2.6",
+        "duration": "30",
+        "response_format": "mp3",
+        "prompt": "Bright catchy indie synth-pop, 120 bpm, clear cheerful lead vocal, warm analog bass, light handclaps, short hooky chorus, radio-jingle energy but a real finished song, family-friendly, no spoken-word outro, no rap.",
+        "lyrics": "[Verse]\nOne command and the tools appear\nYour agent knows which flow to pick\nA picture, a film, a little song\nA model you can hold and spin\n\n[Chorus]\nCall the noodles, let them run\nPictures, films and sound\nFrom a chat the workflow starts\nAnd the finished file comes around\n\n[Verse 2]\nThirteen flows are waiting there\nSing, or make a photo move\nAn idea becomes a tiny world\nOpen the graph and make it yours\n\n[Tag]\nM C P, nanoodle.com\nOne line and the agent gets it done"
+      }
+    },
+    {
+      "id": "poster",
+      "type": "image",
+      "x": 40,
+      "y": 1140,
+      "w": 360,
+      "name": "Poster · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1536x1536",
+        "variations": "1",
+        "prompt": "Abstract top-down view of a dark navy editor canvas with a faint dotted grid. Soft glowing noodles of light in cyan, periwinkle, magenta-pink and mint connect rounded luminous nodes like a gentle circuit. Clean cinematic product photo, soft bloom, square composition. No letters, no numbers, no words, no logos, no UI chrome, no people, no faces, no hands, no animals. Family-friendly, no text of any kind."
+      }
+    }
+  ],
+  "links": []
+}

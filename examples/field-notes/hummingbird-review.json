@@ -1,0 +1,480 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 150,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Check a hummingbird video before revising it\n\nSample a clip, ask a reviewer to find mistakes and let a decision control the revision.\n\nRead the critique, then inspect the original and any revision. A model can miss a defect or introduce a new one."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "brief",
+      "type": "text",
+      "x": 40,
+      "y": 560,
+      "w": 340,
+      "name": "Brief",
+      "fields": {
+        "text": "A brass clockwork hummingbird with visible spinning gears and transparent emerald-green glass wings sips from a clear glass tulip inside a Victorian greenhouse, rain running down the glass panes behind it, soft morning light, macro close-up."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 480,
+      "y": 280,
+      "w": 320,
+      "name": "Take · PixVerse V6 Max",
+      "fields": {
+        "model": "pixverse-v6-max",
+        "duration": "5",
+        "resolution": "540p",
+        "aspect": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "f-before",
+      "type": "vframes",
+      "x": 900,
+      "y": 280,
+      "w": 240,
+      "name": "5 frames of the take",
+      "fields": {
+        "frames": "5",
+        "gap": "1.1",
+        "dir": "start"
+      }
+    },
+    {
+      "id": "critic",
+      "type": "llm",
+      "x": 1240,
+      "y": 120,
+      "w": 360,
+      "name": "Critic · Elorian Glimpse",
+      "fields": {
+        "model": "elorian/glimpse",
+        "reasoningEffort": "default",
+        "maxTokens": "16000",
+        "system": "You are a strict visual QA critic for generated video. The images are five frames, in order, from one 5-second clip. The user message is the brief the clip was meant to follow. Find the two most visible ways the clip fails the brief that an editor could fix by changing appearance: materials, colours, missing or wrong objects, wrong background, lighting, visual glitches. Never ask to change timing, motion or the camera move. Reply with exactly two numbered lines, each an edit instruction under 30 words that says what is wrong and what it should look like. If the clip already matches the brief closely, reply exactly: NO PROBLEMS. Be quick: do not deliberate at length or second-guess; pick the most obvious points and answer.",
+        "prompt": "",
+        "temperature": "0.3"
+      }
+    },
+    {
+      "id": "gate",
+      "type": "decide",
+      "x": 1700,
+      "y": 40,
+      "w": 300,
+      "name": "Gate · anything to fix? (d3 Mini)",
+      "fields": {
+        "model": "vllm-sr/decision-small",
+        "mode": "yesno",
+        "gate": true,
+        "question": "Does this text ask for at least one change to the video?"
+      }
+    },
+    {
+      "id": "j-order",
+      "type": "join",
+      "x": 2100,
+      "y": 360,
+      "w": 260,
+      "name": "Critique + gate verdict",
+      "fields": {
+        "sep": "\\n\\nQA gate, real problem found: "
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 2460,
+      "y": 130,
+      "w": 340,
+      "name": "Edit writer · GLM 5.3 Flash",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "400",
+        "system": "Turn this QA critique into ONE instruction for an AI video editor. Apply both fixes. Then say to keep the subject, its motion, the camera, framing and timing exactly the same. Plain sentences, under 70 words, no numbering, no preamble.",
+        "prompt": "",
+        "temperature": "0.4"
+      }
+    },
+    {
+      "id": "fix",
+      "type": "vedit",
+      "x": 2900,
+      "y": 140,
+      "w": 320,
+      "name": "Fix · Wan 3.0 Video Edit",
+      "fields": {
+        "model": "alibaba/wan-3.0/video-edit",
+        "resolution": "480p",
+        "duration": "5",
+        "modelOpts": {
+          "generate_audio": false
+        },
+        "prompt": ""
+      }
+    },
+    {
+      "id": "f-after",
+      "type": "vframes",
+      "x": 3320,
+      "y": 280,
+      "w": 240,
+      "name": "5 frames of the fix",
+      "fields": {
+        "frames": "5",
+        "gap": "1.1",
+        "dir": "start"
+      }
+    },
+    {
+      "id": "j-review",
+      "type": "join",
+      "x": 1700,
+      "y": 670,
+      "w": 260,
+      "name": "Brief + critique",
+      "fields": {
+        "sep": "\\n\\nRequested fixes:\\n"
+      }
+    },
+    {
+      "id": "review",
+      "type": "llm",
+      "x": 3660,
+      "y": 60,
+      "w": 360,
+      "name": "Re-review · Elorian Glimpse",
+      "fields": {
+        "model": "elorian/glimpse",
+        "reasoningEffort": "default",
+        "maxTokens": "12000",
+        "system": "You are re-checking an AI video edit. Images 1-5 are frames from the ORIGINAL clip; images 6-10 are the same moments from the EDITED clip. The user message has the brief and the fixes that were requested. For each requested fix write one line: FIXED, PARTLY or NOT FIXED, with a short reason. Then one line starting 'New problem:' naming anything the edit broke, or 'none'. Then one line starting 'Verdict:' saying whether the edit is closer to the brief. Be quick: do not deliberate at length or second-guess; pick the most obvious points and answer.",
+        "prompt": "",
+        "temperature": "0.3"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "f-before",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "critic",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "f-before",
+        "port": "frame1"
+      },
+      "to": {
+        "node": "critic",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "f-before",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "critic",
+        "port": "img2"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "f-before",
+        "port": "frame3"
+      },
+      "to": {
+        "node": "critic",
+        "port": "img3"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "f-before",
+        "port": "frame4"
+      },
+      "to": {
+        "node": "critic",
+        "port": "img4"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "f-before",
+        "port": "frame5"
+      },
+      "to": {
+        "node": "critic",
+        "port": "img5"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "critic",
+        "port": "text"
+      },
+      "to": {
+        "node": "gate",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "critic",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-order",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "gate",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-order",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "j-order",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "fix",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "fix",
+        "port": "video"
+      },
+      "to": {
+        "node": "f-after",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-review",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "critic",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-review",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j-review",
+        "port": "text"
+      },
+      "to": {
+        "node": "review",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "f-before",
+        "port": "frame1"
+      },
+      "to": {
+        "node": "review",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "f-before",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "review",
+        "port": "img2"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "f-before",
+        "port": "frame3"
+      },
+      "to": {
+        "node": "review",
+        "port": "img3"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "f-before",
+        "port": "frame4"
+      },
+      "to": {
+        "node": "review",
+        "port": "img4"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "f-before",
+        "port": "frame5"
+      },
+      "to": {
+        "node": "review",
+        "port": "img5"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "f-after",
+        "port": "frame1"
+      },
+      "to": {
+        "node": "review",
+        "port": "img6"
+      }
+    },
+    {
+      "id": "l25",
+      "from": {
+        "node": "f-after",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "review",
+        "port": "img7"
+      }
+    },
+    {
+      "id": "l26",
+      "from": {
+        "node": "f-after",
+        "port": "frame3"
+      },
+      "to": {
+        "node": "review",
+        "port": "img8"
+      }
+    },
+    {
+      "id": "l27",
+      "from": {
+        "node": "f-after",
+        "port": "frame4"
+      },
+      "to": {
+        "node": "review",
+        "port": "img9"
+      }
+    },
+    {
+      "id": "l28",
+      "from": {
+        "node": "f-after",
+        "port": "frame5"
+      },
+      "to": {
+        "node": "review",
+        "port": "img10"
+      }
+    }
+  ]
+}

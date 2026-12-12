@@ -1,0 +1,212 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "fields": {
+        "text": "Break a rotating robot into parts\n\nBuild a small robot, separate the mesh and compare intact and exploded renders.\n\nPause both turns at the same point. Check which parts the segmenter fused or split incorrectly.",
+        "color": "yellow"
+      },
+      "x": 40,
+      "y": 460,
+      "name": "Start here",
+      "w": 320
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "name": "Robot brief",
+      "fields": {
+        "text": "Full-body chibi steampunk robot game character, chunky proportions, polished copper and teal enamel armor, round glass dome head with one glowing amber eye, backpack boiler with two brass smokestacks, one wrench arm and one claw arm, standing upright facing slightly to the side, single character centered on a plain light gray background, vibrant stylized game art, clean bold silhouette, dramatic studio lighting, no text, no ground shadow"
+      },
+      "x": 40,
+      "y": 850,
+      "w": 300
+    },
+    {
+      "id": "concept",
+      "type": "image",
+      "name": "Seedream 5.5",
+      "fields": {
+        "model": "bytedance/seedream-v5.5",
+        "size": "1k",
+        "variations": "1"
+      },
+      "x": 460,
+      "y": 580,
+      "w": 300
+    },
+    {
+      "id": "mesh",
+      "type": "model3d",
+      "name": "Tripo 2.5",
+      "fields": {
+        "model": "tripo3d/v2.5",
+        "prompt": ""
+      },
+      "x": 900,
+      "y": 270,
+      "w": 300
+    },
+    {
+      "id": "parts",
+      "type": "model3d",
+      "name": "Tripo Segment",
+      "fields": {
+        "model": "tripo3d/segment",
+        "prompt": ""
+      },
+      "x": 1300,
+      "y": 490,
+      "w": 300
+    },
+    {
+      "id": "turn",
+      "type": "render3d",
+      "name": "Turntable",
+      "fields": {
+        "mode": "video",
+        "azimuth": "200",
+        "elevation": "8",
+        "distance": "1.9",
+        "width": "1184",
+        "height": "880",
+        "background": "dark",
+        "explode": "0",
+        "turntable": "345",
+        "duration": "2",
+        "fps": "12"
+      },
+      "x": 1300,
+      "y": 40,
+      "w": 300
+    },
+    {
+      "id": "explode",
+      "type": "render3d",
+      "name": "Explode cut",
+      "fields": {
+        "mode": "video",
+        "azimuth": "200",
+        "elevation": "8",
+        "distance": "2.0",
+        "width": "1184",
+        "height": "880",
+        "background": "dark",
+        "explode": "0.4",
+        "turntable": "345",
+        "duration": "2",
+        "fps": "12"
+      },
+      "x": 1700,
+      "y": 1080,
+      "w": 300
+    },
+    {
+      "id": "turn-frames",
+      "type": "vframes",
+      "name": "Turntable frames",
+      "fields": {
+        "frames": "24",
+        "dir": "start",
+        "stride": "1"
+      },
+      "x": 1700,
+      "y": 90,
+      "w": 300
+    },
+    {
+      "id": "explode-frames",
+      "type": "vframes",
+      "name": "Explode frames",
+      "fields": {
+        "frames": "24",
+        "dir": "start",
+        "stride": "1"
+      },
+      "x": 2100,
+      "y": 320,
+      "w": 300
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "mesh",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "mesh",
+        "port": "model"
+      },
+      "to": {
+        "node": "parts",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "mesh",
+        "port": "model"
+      },
+      "to": {
+        "node": "turn",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "parts",
+        "port": "model"
+      },
+      "to": {
+        "node": "explode",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "turn",
+        "port": "video"
+      },
+      "to": {
+        "node": "turn-frames",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "explode",
+        "port": "video"
+      },
+      "to": {
+        "node": "explode-frames",
+        "port": "video"
+      }
+    }
+  ]
+}

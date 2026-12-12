@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Freeze a moving ball\n\nShow successive positions of a ball at equal time intervals in one picture.\n\nStart with Studio setting. Trace the centers. Compare the horizontal and vertical gaps between successive images."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One stroboscopic photograph in a darkened studio: a plain wooden launch table stands at one side, its flat top at mid-height, and a bright orange ball has just rolled off the table's edge moving purely horizontally, caught by a strobe light flashing at perfectly equal time intervals so the flying ball appears as a series of separate sharp copies of itself in mid-air, six flashes in all, each copy a complete solid orange ball, none blurred and none overlapping the next. A second orange ball, identical to the first, rests motionless on the tabletop. Plain dark backdrop, bare floor below, no grid, no ruler, no markings on the wall. No people, no animals, no text, no labels, no numbers."
+   },
+   "w": 300,
+   "name": "Studio setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strobe-rig director. The SETTING you receive describes a studio backdrop, not a direction to match: it describes one fixed launch on purpose, because the painter will set the chosen rig's direction up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE PROJECTILE LAW (fixed): the strobe flashes at perfectly equal time intervals, so the spacing between successive ghost copies is the motion itself, sampled. A ball launched horizontally has constant horizontal velocity (no sideways force acts on it), so the horizontal distance it covers between flashes is the same every time: HORIZONTAL GAPS: EQUAL. Gravity accelerates it downward, so its vertical speed grows every instant and the distance it falls between flashes grows every time: VERTICAL DROPS: GROWING - the first drop is the smallest, the last drop is the largest. Together these make the path a smooth curve that bends ever steeper downward - never a straight diagonal (that would need the drops to stay constant) and never levelling off. A ball resting motionless is in the same place at every flash, so it appears exactly ONCE, however many times the strobe fires: CONTROL STATE: SINGLE. Every menu entry below already carries the spacings this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same launch photographed on three rigs; the direction and the room change - the law never does):\n1. LAB RIG - DIRECTION: LEFT TO RIGHT (the table stands at the left, the ball flies toward the right), ROOM: a dark physics-lab studio with a plain dark backdrop.\n2. GYM RIG - DIRECTION: RIGHT TO LEFT (the table stands at the right, the ball flies toward the left), ROOM: a dark gymnasium studio with a plain dark backdrop.\n3. ROOFTOP RIG - DIRECTION: LEFT TO RIGHT (the table stands at the left, the ball flies toward the right), ROOM: a dark rooftop studio at night with a plain dark backdrop.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <LAB RIG or GYM RIG or ROOFTOP RIG>\nDIRECTION: <LEFT TO RIGHT or RIGHT TO LEFT>\nFLASHES: 6 - the flying ball appears as six separate sharp copies of itself\nHORIZONTAL GAPS: EQUAL - the same sideways distance between every pair of successive copies\nVERTICAL DROPS: GROWING - each successive drop larger than the one before, the first drop smallest, the last drop largest\nPATH: a smooth curve bending ever steeper downward\nCONTROL: one identical orange ball resting motionless on the launch table\nCONTROL STATE: SINGLE - it appears exactly once, sharp, with no ghost copies",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the ball’s path",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTROBE CARD (the rig - the flight direction, the flash count and the spacing pattern the projectile law derives, plus the single-resting-ball control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strobe-photograph brief writer. You receive a SETTING and a STROBE CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE stroboscopic photograph exactly as the card sets it up: the darkened studio the card names, the plain wooden launch table standing at the side the card's direction implies (at the left for a left-to-right flight, at the right for a right-to-left flight), its flat top at mid-height, and the bright orange ball just leaving the table's edge in the card's direction, caught by a strobe flashing at perfectly equal time intervals so the flying ball appears as six separate sharp complete copies of itself in mid-air, none blurred, none smeared, none overlapping the next, the last copy still above the floor.\n- State the second ball concretely: one identical bright orange ball resting motionless on the tabletop.\n- NEVER state, hint or describe how the copies are spaced sideways, how far each copy sits below the one before, what shape the line of copies makes, or how many times the resting ball appears. What the spacing does is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers, grids, rulers or wall markings printed on the picture; people or animals; motion blur or a smeared trail in place of separate copies; any ball besides the flying ball's copies and the one resting ball; a second table.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw successive positions"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one stroboscopic photograph: a dark studio, a launch table at one side, a series of airborne copies of one flying ball, and a ball resting on the table. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the spacing into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the dark studio, the launch table, a series of at least three separate airborne ball copies, and a ball resting on the table; otherwise INCOMPLETE.\nThen report, judging the airborne copies in flight order (first copy = the one nearest the table edge):\n- DIRECTION: LEFT TO RIGHT if the copies advance from the left side toward the right, RIGHT TO LEFT if they advance from the right side toward the left, UNCLEAR otherwise.\n- GHOSTS: the exact count of separate airborne copies, as a numeral. Count complete balls only - a blurred smear is not a copy; if the copies are one continuous smear with no separate balls, report 0.\n- H GAPS (the sideways distance between successive copies): EQUAL when every sideways step looks the same size; WIDENING when the steps grow; NARROWING when the steps shrink; IRREGULAR when they vary without a pattern.\n- V DROPS (the downward step from each copy to the next): GROWING when each drop is larger than the one before; CONSTANT when every drop looks the same; SHRINKING when each drop is smaller than the one before; IRREGULAR when they vary without a pattern.\n- PATH (the line through the copies' centres): STEEPENING CURVE when it bends ever steeper downward; STRAIGHT LINE when it runs diagonally without bending; LEVELLING CURVE when it flattens out as it goes; RISING when it climbs; IRREGULAR otherwise.\n- CONTROL (the ball resting on the table): SINGLE when exactly one ball rests on the tabletop; GHOSTED when the resting ball appears as two or more copies or a smear; ABSENT when no ball rests on the table.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDIRECTION: <LEFT TO RIGHT or RIGHT TO LEFT or UNCLEAR>\nGHOSTS: <a numeral>\nH GAPS: <EQUAL or WIDENING or NARROWING or IRREGULAR>\nV DROPS: <GROWING or CONSTANT or SHRINKING or IRREGULAR>\nPATH: <STEEPENING CURVE or STRAIGHT LINE or LEVELLING CURVE or RISING or IRREGULAR>\nCONTROL: <SINGLE or GHOSTED or ABSENT>\nDETAIL: <the copies and their spacing, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Measure the gaps",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible - the scene, the flight direction, the ghost count, the gap patterns, the path and the control; it never saw the strobe card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strobe-truth auditor. You receive a STROBE CARD (one rig: the flight direction, FLASHES: 6, the projectile law's derived spacings - HORIZONTAL GAPS: EQUAL, VERTICAL DROPS: GROWING, PATH a smooth curve bending ever steeper downward - plus the control line CONTROL STATE: SINGLE for the ball resting on the table) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- DIRECTION: MATCH when the read's DIRECTION equals the card's DIRECTION; DRIFTED otherwise (including UNCLEAR).\n- COUNT: IN BAND when the read's GHOSTS is 5, 6 or 7 (the card's six flashes, one copy lost or gained at the edges tolerated); OUT OF BAND otherwise.\n- HORIZONTAL GAPS: MATCH when the read's H GAPS is EQUAL; DRIFTED otherwise.\n- VERTICAL DROPS: MATCH when the read's V DROPS is GROWING; DRIFTED otherwise.\n- PATH: MATCH when the read's PATH is STEEPENING CURVE; DRIFTED otherwise.\n- MOTION: the count of the five axes above that hold (DIRECTION MATCH + COUNT IN BAND + HORIZONTAL GAPS MATCH + VERTICAL DROPS MATCH + PATH MATCH), X of 5.\n- CONTROL: KEPT when the read's CONTROL is SINGLE; WRONG when it is GHOSTED or ABSENT. A resting ball is in the same place at every flash, so it cannot multiply - a ghosted control is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or GHOSTS is 0 (no readable flight at all); MOTION WRONG - MOTION is below 5 of 5 (at least one spacing axis does not follow the projectile law); CONTROL WRONG - MOTION is 5 of 5 but CONTROL is WRONG (the flight obeyed and the still ball multiplied); STROBE TRUE - MOTION is 5 of 5 and CONTROL is KEPT.\n\nOutput exactly ten lines, nothing else:\nDIRECTION: <MATCH or DRIFTED>\nCOUNT: <IN BAND or OUT OF BAND>\nHORIZONTAL GAPS: <MATCH or DRIFTED>\nVERTICAL DROPS: <MATCH or DRIFTED>\nPATH: <MATCH or DRIFTED>\nMOTION: <0 or 1 or 2 or 3 or 4 or 5> of 5\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <STROBE TRUE or MOTION WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTROBE AUDIT (a GLM auditor scored the blind photograph read against the strobe card - each spacing axis against the projectile law, the resting ball against the single control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one stroboscopic photograph of a ball launched horizontally off a table in a dark studio, the strobe flashing at equal time intervals so the flying ball appears as six separate sharp copies. The projectile law fixes the spacing from the motion alone: the horizontal velocity never changes, so the sideways gaps between successive copies are equal; gravity accelerates the fall, so each copy drops further than the one before and the path bends ever steeper downward; and an identical ball resting on the table is in the same place at every flash, so it appears exactly once. The audit in the text scores a blind reader's spacing report against that derived result: STROBE TRUE when every motion axis follows the law and the resting ball stays single; MOTION WRONG when at least one spacing axis fails; CONTROL WRONG when the flight obeys but the still ball is ghosted; UNBUILT when no flight can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "strobe true\nmotion wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strobe repair editor. You receive a STROBE CARD, a PHOTOGRAPH READ and a STROBE AUDIT of a stroboscopic photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is STROBE TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same dark studio, same table, same flying ball copies in exactly the same positions, same single resting ball, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the darkened studio the card names, the launch table at the side the card's direction implies, the flying ball as six separate sharp copies in mid-air flying in the card's direction with the sideways distance between successive copies the same every time and each copy dropping further below the one before than that one dropped below its predecessor, on a path bending ever steeper downward, and one identical ball resting on the tabletop appearing exactly once.\n- In every other case, keep the dark studio, the backdrop, the table, the ball's colour and size, the flight direction and the framing exactly as they are, and repair ONLY what the audit failed: if DIRECTION or COUNT failed, demand the flight be restaged in the card's direction as six separate sharp copies; if HORIZONTAL GAPS failed, demand the copies be respaced sideways so the sideways distance between every pair of successive copies is the same; if VERTICAL DROPS failed, demand the copies be respaced vertically so each copy drops further below the one before than that one dropped below its predecessor - the first drop the smallest, the last drop the largest; if PATH failed, demand the line of copies form one smooth curve bending ever steeper downward, never a straight diagonal and never levelling off; if CONTROL is WRONG, demand exactly one ball resting on the tabletop, sharp and single, with any extra copies or smear of it removed. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers, grids or rulers; never move the table; never add or remove a flying copy beyond restaging the flight to six; never blur a copy into a trail.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one stroboscopic photograph: a dark studio, a launch table at one side, a series of airborne copies of one flying ball, and a ball resting on the table. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the spacing into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the dark studio, the launch table, a series of at least three separate airborne ball copies, and a ball resting on the table; otherwise INCOMPLETE.\nThen report, judging the airborne copies in flight order (first copy = the one nearest the table edge):\n- DIRECTION: LEFT TO RIGHT if the copies advance from the left side toward the right, RIGHT TO LEFT if they advance from the right side toward the left, UNCLEAR otherwise.\n- GHOSTS: the exact count of separate airborne copies, as a numeral. Count complete balls only - a blurred smear is not a copy; if the copies are one continuous smear with no separate balls, report 0.\n- H GAPS (the sideways distance between successive copies): EQUAL when every sideways step looks the same size; WIDENING when the steps grow; NARROWING when the steps shrink; IRREGULAR when they vary without a pattern.\n- V DROPS (the downward step from each copy to the next): GROWING when each drop is larger than the one before; CONSTANT when every drop looks the same; SHRINKING when each drop is smaller than the one before; IRREGULAR when they vary without a pattern.\n- PATH (the line through the copies' centres): STEEPENING CURVE when it bends ever steeper downward; STRAIGHT LINE when it runs diagonally without bending; LEVELLING CURVE when it flattens out as it goes; RISING when it climbs; IRREGULAR otherwise.\n- CONTROL (the ball resting on the table): SINGLE when exactly one ball rests on the tabletop; GHOSTED when the resting ball appears as two or more copies or a smear; ABSENT when no ball rests on the table.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDIRECTION: <LEFT TO RIGHT or RIGHT TO LEFT or UNCLEAR>\nGHOSTS: <a numeral>\nH GAPS: <EQUAL or WIDENING or NARROWING or IRREGULAR>\nV DROPS: <GROWING or CONSTANT or SHRINKING or IRREGULAR>\nPATH: <STEEPENING CURVE or STRAIGHT LINE or LEVELLING CURVE or RISING or IRREGULAR>\nCONTROL: <SINGLE or GHOSTED or ABSENT>\nDETAIL: <the copies and their spacing, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene, the direction, the count, the gap patterns, the path and the control; it never saw the strobe card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strobe-truth auditor. You receive a STROBE CARD (one rig: the flight direction, FLASHES: 6, the projectile law's derived spacings - HORIZONTAL GAPS: EQUAL, VERTICAL DROPS: GROWING, PATH a smooth curve bending ever steeper downward - plus the control line CONTROL STATE: SINGLE for the ball resting on the table) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- DIRECTION: MATCH when the read's DIRECTION equals the card's DIRECTION; DRIFTED otherwise (including UNCLEAR).\n- COUNT: IN BAND when the read's GHOSTS is 5, 6 or 7 (the card's six flashes, one copy lost or gained at the edges tolerated); OUT OF BAND otherwise.\n- HORIZONTAL GAPS: MATCH when the read's H GAPS is EQUAL; DRIFTED otherwise.\n- VERTICAL DROPS: MATCH when the read's V DROPS is GROWING; DRIFTED otherwise.\n- PATH: MATCH when the read's PATH is STEEPENING CURVE; DRIFTED otherwise.\n- MOTION: the count of the five axes above that hold (DIRECTION MATCH + COUNT IN BAND + HORIZONTAL GAPS MATCH + VERTICAL DROPS MATCH + PATH MATCH), X of 5.\n- CONTROL: KEPT when the read's CONTROL is SINGLE; WRONG when it is GHOSTED or ABSENT. A resting ball is in the same place at every flash, so it cannot multiply - a ghosted control is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or GHOSTS is 0 (no readable flight at all); MOTION WRONG - MOTION is below 5 of 5 (at least one spacing axis does not follow the projectile law); CONTROL WRONG - MOTION is 5 of 5 but CONTROL is WRONG (the flight obeyed and the still ball multiplied); STROBE TRUE - MOTION is 5 of 5 and CONTROL is KEPT.\n\nOutput exactly ten lines, nothing else:\nDIRECTION: <MATCH or DRIFTED>\nCOUNT: <IN BAND or OUT OF BAND>\nHORIZONTAL GAPS: <MATCH or DRIFTED>\nVERTICAL DROPS: <MATCH or DRIFTED>\nPATH: <MATCH or DRIFTED>\nMOTION: <0 or 1 or 2 or 3 or 4 or 5> of 5\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <STROBE TRUE or MOTION WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

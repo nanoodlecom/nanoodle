@@ -1,0 +1,122 @@
+{
+ "v": 1,
+ "lid": 10,
+ "nid": 10,
+ "nodes": [
+  {
+   "id": "note",
+   "type": "comment",
+   "name": "Start here",
+   "fields": {
+    "text": "Separate a photo into layers\n\nTurn one picture into PNG layers you can move independently.\n\nStart with Photo. Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject."
+   },
+   "x": 40,
+   "y": 40,
+   "w": 320
+  },
+  {
+   "id": "src",
+   "type": "upload",
+   "name": "Photo",
+   "fields": {
+    "image": ""
+   },
+   "x": 40,
+   "y": 390,
+   "w": 320
+  },
+  {
+   "id": "how",
+   "type": "text",
+   "name": "Layer instruction",
+   "fields": {
+    "text": "Separate this image into editable layers: background, main subject, and any other distinct elements, each isolated on transparency."
+   },
+   "x": 40,
+   "y": 740,
+   "w": 340
+  },
+  {
+   "id": "survey",
+   "type": "vision",
+   "name": "Survey — what will separate",
+   "fields": {
+    "model": "google/gemini-3.1-flash-lite",
+    "q": "List the distinct visual elements in this image that could be separated into layers: the background, the main subject, and any supporting elements (props, furniture, text). For each, one short phrase. Then one line: which element is most likely to resist clean separation, and why. 60 words maximum."
+   },
+   "x": 480,
+   "y": 110,
+   "w": 340
+  },
+  {
+   "id": "layers",
+   "type": "edit",
+   "name": "Separate the layers",
+   "fields": {
+    "model": "bytedance/seedream/v5/flash/layerize",
+    "size": "auto_1K"
+   },
+   "x": 480,
+   "y": 510,
+   "w": 340
+  },
+  {
+   "id": "guide",
+   "type": "llm",
+   "name": "Guide — your layer stack",
+   "fields": {
+    "model": "z-ai/glm-4.6",
+    "system": "You write the guide for a workflow that separates one photo into editable layers with Seedream 5.0 Flash Layerize ($0.027 flat). You are told what a vision model saw in the photo. Write 120-180 words in three headed sections. WHAT YOU GOT: a layer stack — a clean base plate with every element lifted out and the holes inpainted, the background, and each foreground element as its own transparent PNG, named, with a bounding box; stack them at their coordinates and the original rebuilds exactly. WHAT TO DO WITH THEM: pull one element onto a new backdrop, drop the subject into a design, re-time a product shot without reshooting; name one concrete move that fits THIS photo's elements. THE HONEST EDGES: some photos refuse outright (the run errors and you are NOT charged — try a cleaner, sharper image); the alpha edges are soft photographic cutouts, not vector-crisp; text and fine hair separate worst; the base plate behind an element is regenerated inpaint, so it is plausible, not the original pixels; the model re-segments the photo on every run, so layer names and boundaries shift between runs and a rebuild lands close to the original, not pixel-perfect; if the photo arrives as a remote URL the run can refuse intermittently (never charged) — an inlined image lands first try. Refer to layers by the survey's element names — never invent file names, layer counts or bounding boxes. No hype, no exclamation marks."
+   },
+   "x": 920,
+   "y": 170,
+   "w": 360
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "src",
+    "port": "image"
+   },
+   "to": {
+    "node": "survey",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "src",
+    "port": "image"
+   },
+   "to": {
+    "node": "layers",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "how",
+    "port": "text"
+   },
+   "to": {
+    "node": "layers",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "survey",
+    "port": "text"
+   },
+   "to": {
+    "node": "guide",
+    "port": "prompt"
+   }
+  }
+ ]
+}

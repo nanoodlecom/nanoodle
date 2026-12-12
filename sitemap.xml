@@ -98,6 +98,18 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://nanoodle.com/guide/field-notes/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nanoodle.com/examples/library/</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://nanoodle.com/guide/examples/</loc>
     <lastmod>2026-10-05</lastmod>
     <changefreq>monthly</changefreq>

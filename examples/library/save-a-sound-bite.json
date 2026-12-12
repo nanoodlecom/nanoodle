@@ -1,0 +1,73 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Save a short sound bite\n\nExtract a video’s audio, then save a three-second section as a WAV file.\n\nStart with Video with sound. Listen to the start and end for clipped words. The first second should be gone."
+      },
+      "x": 40,
+      "y": 90,
+      "w": 320
+    },
+    {
+      "id": "source",
+      "type": "vupload",
+      "fields": {},
+      "name": "Video with sound",
+      "x": 428,
+      "y": 55,
+      "w": 284
+    },
+    {
+      "id": "extract",
+      "type": "extractaudio",
+      "fields": {},
+      "name": "Full audio",
+      "x": 822,
+      "y": 55,
+      "w": 284
+    },
+    {
+      "id": "short",
+      "type": "trim",
+      "fields": {
+        "start": "1",
+        "length": "3"
+      },
+      "name": "Three-second clip",
+      "x": 1216,
+      "y": 55,
+      "w": 284
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "source",
+        "port": "video"
+      },
+      "to": {
+        "node": "extract",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "extract",
+        "port": "audio"
+      },
+      "to": {
+        "node": "short",
+        "port": "audio"
+      }
+    }
+  ],
+  "lid": 3,
+  "nid": 5
+}

@@ -1,0 +1,181 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "text": "By u/yuppienetwork1996\n\nPass a photo through two rounds of description and redrawing. The updated version uses Nano Banana 2 and Muse.\n\nCompare the first photo and final picture. Where did that detail change or disappear?",
+        "color": "yellow"
+      },
+      "w": 320,
+      "x": 40,
+      "y": 60
+    },
+    {
+      "id": "n1",
+      "type": "upload",
+      "x": 40,
+      "y": 450,
+      "fields": {
+        "image": ""
+      },
+      "w": 340,
+      "name": "Starting photo"
+    },
+    {
+      "id": "n3",
+      "type": "resize",
+      "x": 480,
+      "y": 270,
+      "fields": {
+        "mode": "exact",
+        "height": "480",
+        "width": "480"
+      },
+      "w": 340,
+      "name": "Resize for the first reader"
+    },
+    {
+      "id": "n4",
+      "type": "llm",
+      "x": 920,
+      "y": 40,
+      "fields": {
+        "model": "google/gemini-flash-lite-latest",
+        "system": "",
+        "prompt": "Do you see this image? I need you to output a string of text that can near perfectly describe this image to another LLM. Do any means necessary to describe using text as much detail to let the next LLM know what your input was. Pretend that the text you output will feed directly into Nano Banana AI",
+        "showThinking": true,
+        "format": "Text"
+      },
+      "w": 340,
+      "name": "Describe the original"
+    },
+    {
+      "id": "n6",
+      "type": "image",
+      "x": 1360,
+      "y": 190,
+      "fields": {
+        "model": "nano-banana-2",
+        "size": "1k",
+        "variations": "1",
+        "seed": "0"
+      },
+      "w": 340,
+      "name": "Draw the description"
+    },
+    {
+      "id": "n7",
+      "type": "llm",
+      "x": 2240,
+      "y": 40,
+      "fields": {
+        "model": "openai/gpt-5.4-nano",
+        "prompt": "Do you see this image? I need you to output a string of text that can near perfectly describe this image to another LLM. Do any means necessary to describe using text as much detail to let the next LLM know what your input was. Pretend that the text you output will feed directly into Reve-2"
+      },
+      "w": 340,
+      "name": "Describe the new drawing"
+    },
+    {
+      "id": "n9",
+      "type": "image",
+      "x": 2680,
+      "y": 190,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 340,
+      "name": "Draw the second description"
+    },
+    {
+      "id": "n10",
+      "type": "resize",
+      "x": 1800,
+      "y": 270,
+      "fields": {
+        "width": "1024"
+      },
+      "w": 340,
+      "name": "Resize for the second reader"
+    }
+  ],
+  "links": [
+    {
+      "id": "l2",
+      "from": {
+        "node": "n1",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "n4",
+        "port": "text"
+      },
+      "to": {
+        "node": "n6",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "n6",
+        "port": "image"
+      },
+      "to": {
+        "node": "n10",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "n10",
+        "port": "image"
+      },
+      "to": {
+        "node": "n7",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "n7",
+        "port": "text"
+      },
+      "to": {
+        "node": "n9",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 13,
+  "lid": 14,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.41
+  }
+}

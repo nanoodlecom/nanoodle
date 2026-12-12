@@ -1,28 +1,21 @@
 #!/usr/bin/env node
-// Offline guard for the Combine node's lossless mp4 remux (MP4CAT). Extracts the SHIPPED remuxer
-// straight out of BOTH engines — index.html (editor) and play.html's RUNTIME_JS (exported app) — runs
-// each on two tiny committed fixtures, and asserts the output timeline is exact. The two engines drift
-// (PR #119 shipped the remux to the editor first; the exported app long lagged on the old real-time
-// recorder), so both copies are checked in lockstep. Pure Node — no browser, no ffmpeg, no network, no
-// API spend (see the pre-commit "no API spend" rule). Catches the whole duration/track/seam regression
-// class the old real-time recorder could never be tested for.
+// Run the editor bundle and the copy shipped inside offline apps on the same
+// local clips. Also guard against a hand-written parser creeping back in.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-// Pull the MP4CAT IIFE (from "const MP4CAT = (()=>{" to its closing "})();") out of a source file and
-// evaluate it. play.html carries the same block inside a String.raw RUNTIME_JS template — the raw text
-// is identical, so the same extraction + eval works for both.
 function extractMP4CAT(file) {
-  const html = readFileSync(join(root, file), "utf8");
-  const start = html.indexOf("const MP4CAT = (()=>{");
-  if (start < 0) throw new Error("check-combine: MP4CAT block not found in " + file);
-  const end = html.indexOf("})();", start);
-  if (end < 0) throw new Error("check-combine: MP4CAT block not terminated in " + file);
-  const block = html.slice(start, end + "})();".length);
-  return new Function(block + "\nreturn MP4CAT;")();
+  const page = readFileSync(join(root, file), "utf8");
+  const bundle = /<script id="njs-engine"[^>]*>([\s\S]+?)<\/script>/;
+  const source = file === "index.html"
+    ? readFileSync(join(root, "vendor/njs-engine.js"), "utf8") : page.match(bundle)?.[1];
+  const hand = page.replace(bundle, "");
+  if (!source || !hand.includes("combineBrowserVideos(") || !hand.includes("MP4CAT")
+      || hand.includes("function parseMp4(")) throw new Error("check-combine: wrong MP4 source in " + file);
+  return new Function("window", source + "\nreturn window.NanoodleEngine.MP4CAT;")({});
 }
 
 const A = new Uint8Array(readFileSync(join(root, "scripts/fixtures/clipA.mp4")));
@@ -63,7 +56,11 @@ function runEngine(label, MP4CAT) {
   ok(voD.samples.length === va.samples.length + vb.samples.length - 1, "dedup drops exactly one video sample");
   ok(aoD.samples.length === ao.samples.length, "dedup leaves audio untouched");
 
-  // mismatched inputs must NOT remux (gate returns false) so the dispatcher falls back safely.
+  const indexed = MP4CAT.parseMp4(A, true).tracks;
+  ok(indexed.length === 1 && indexed[0].kind === "video" && indexed[0].samples.length === va.samples.length,
+    "indexed reads use the same video samples");
+  const C = new Uint8Array(readFileSync(join(root, "scripts/fixtures/clipC.mp4")));
+  ok(!MP4CAT.mp4ParamsMatch([A,C]), "different sizes and audio settings require decoding");
   ok(MP4CAT.mp4ParamsMatch([A, A, B]) === true, "3-clip matching set passes the gate");
 
   return out;

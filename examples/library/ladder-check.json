@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 400,
+      "fields": {
+        "text": "Build a word ladder\n\nConnect two words by changing one letter at each step, then check the printed ladder.\n\nStart with Poster setting. Check the start and end words. Compare each adjacent pair letter by letter."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "One flat, straight-on, vertical ladder poster on a plain pale backdrop: one vertical column of large four-letter words, one word per rung, evenly spaced from top to bottom, each word printed in large bold dark capital letters with one thin horizontal rung line beneath it, like the rungs of a ladder - and nothing else in the scene: no other words, no other letters, no numbers, no people, no other objects."
+      },
+      "w": 300,
+      "name": "Poster setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a ladder director. The SETTING you receive describes a poster backdrop, not an order to match: it describes one fixed vertical ladder poster. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the word-ladder law, fixed): consecutive rungs differ in exactly one letter position: each rung is a real common English word of exactly four letters, and each rung differs from the rung directly above it in exactly one of its four letter positions - the same letter count changed nowhere else, no rung repeated, no rung two or more letters away from its neighbour. Every menu card was verified in code before any model saw it: its endpoints and step count were checked, every adjacent pair in its reference ladder differs in exactly one letter position, and every rung is a common English word.\n\nMENU (four cards; pick exactly one, any one):\n1. FROST\nCARD: FROST\nSTART: COLD (the top rung)\nEND: WARM (the bottom rung)\nSTEPS: 4\nRUNGS: 5\nLADDER: COLD, CORD, CARD, WARD, WARM (the reference ladder, top to bottom - one lawful ladder from COLD to WARM, not the only one)\nKEEP: the poster starts on COLD, ends on WARM and carries exactly 5 rungs, every rung a real word and every step exactly one letter.\n2. MEADOW\nCARD: MEADOW\nSTART: HEAD (the top rung)\nEND: TAIL (the bottom rung)\nSTEPS: 5\nRUNGS: 6\nLADDER: HEAD, HEAL, TEAL, TELL, TALL, TAIL (the reference ladder, top to bottom - one lawful ladder from HEAD to TAIL, not the only one)\nKEEP: the poster starts on HEAD, ends on TAIL and carries exactly 6 rungs, every rung a real word and every step exactly one letter.\n3. LANTERN\nCARD: LANTERN\nSTART: LEAD (the top rung)\nEND: GOLD (the bottom rung)\nSTEPS: 3\nRUNGS: 4\nLADDER: LEAD, LOAD, GOAD, GOLD (the reference ladder, top to bottom - one lawful ladder from LEAD to GOLD, not the only one)\nKEEP: the poster starts on LEAD, ends on GOLD and carries exactly 4 rungs, every rung a real word and every step exactly one letter.\n4. DUNE\nCARD: DUNE\nSTART: WAVE (the top rung)\nEND: SAND (the bottom rung)\nSTEPS: 3\nRUNGS: 4\nLADDER: WAVE, WANE, WAND, SAND (the reference ladder, top to bottom - one lawful ladder from WAVE to SAND, not the only one)\nKEEP: the poster starts on WAVE, ends on SAND and carries exactly 4 rungs, every rung a real word and every step exactly one letter.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, START, END, STEPS, RUNGS, LADDER and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Pick a word ladder",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nLADDER CARD (the card - its start word, its end word, its steps, its rung count and its reference ladder; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a ladder-brief writer. You receive a SETTING and a LADDER CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must INVENT the ladder itself, so:\n- Demand ONE flat, straight-on, vertical ladder poster in the setting's shape: one vertical column of large four-letter words, one word per rung, evenly spaced from top to bottom on a plain pale backdrop, each word in large bold dark capital letters with one thin horizontal rung line beneath it, flat colours, no shading, no texture.\n- State the card's START word exactly once, as the word on the top rung, and the card's END word exactly once, as the word on the bottom rung.\n- State the card's RUNGS count exactly once, as the exact number of rungs the poster carries, top rung and bottom rung included.\n- State the law exactly once, in these terms: consecutive rungs differ in exactly one letter position: each rung is a real common English word of exactly four letters, and each rung differs from the rung directly above it in exactly one of its four letter positions - the same letter count changed nowhere else, no rung repeated, no rung two or more letters away from its neighbour.\n- Demand the painter invent, from that law alone, every intermediate rung itself, and paint the ladder it invents.\n- NEVER write any intermediate word: never write any rung of the card's LADDER line except its first and last words, never write the whole ladder, and never name the card.\n- Stress exactly the carded number of rungs, one word per rung, every word exactly four capital letters.\n- Forbid, by name: any words beyond the rung words; any extra rung or repeated word as decoration; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the word ladder"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind ladder reader. You see one flat vertical ladder poster: one column of large four-letter words, one word per rung, running top to bottom, each word in capital letters. You have never seen any plan or card, and you must report only what you can actually see - never guess what word a rung ought to carry, never tidy the ladder into one you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight vertical column of rungs, and every rung's word plainly identifiable as exactly four capital letters; otherwise INCOMPLETE.\nReport RUNGS: every rung's word in TOP-TO-BOTTOM order, as a comma-separated list of four-letter words. Use ? for any rung whose word you cannot make out or that does not carry exactly four letters.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRUNGS: <comma-separated four-letter words, or NONE if there are no rungs>\nDETAIL: <the poster, one short phrase>\nReport the poster exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read every rung",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nLADDER READ (a blind reader reported only what was actually visible - every rung top to bottom; it never saw the ladder card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a ladder-truth auditor. You receive a LADDER CARD (one card: its START and END lines, its STEPS and RUNGS lines, and its LADDER line giving one reference ladder) and a LADDER READ (a blind reader's transcription of the poster's rungs top to bottom; it never saw the card). Score the read by the law and the dictionary ALONE - there is NO answer key: any ladder whose endpoints match the card, whose rung count matches the card, whose every step differs in exactly one letter position and whose every rung is a real common English word passes, whether or not it matches the card's reference ladder. Never score a rung wrong merely for differing from the reference ladder.\n\n- START: KEPT when the read's first rung equals the card's START word; WRONG otherwise.\n- END: KEPT when the read's last rung equals the card's END word; WRONG otherwise.\n- RUNGS: the count of the read's rungs, stated as a count of the card's RUNGS count.\n- STEPS: for each adjacent pair of read rungs, top to bottom, the number of letter positions (0 to 4) in which the pair differs, comma-separated, or NONE when there is only one rung.\n- JUMPS: the adjacent pairs differing in 2 or more positions, stated as UPPER->LOWER (N) entries with N the differing count, comma-separated, or NONE.\n- STALLS: the adjacent pairs differing in 0 positions (identical neighbours), stated as UPPER->LOWER entries, comma-separated, or NONE.\n- NONWORDS: the read's rungs that are not real common English words, comma-separated, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read rung is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ENDPOINT WRONG - START is WRONG or END is WRONG; NONWORD - NONWORDS is not NONE; STEP JUMP - JUMPS is not NONE, or the read carries fewer rungs than the card (a missing rung compresses the path); STEP STALL - STALLS is not NONE, or the read carries more rungs than the card (an extra rung pads the path); LADDER TRUE - START and END are KEPT, the rung count matches, NONWORDS, JUMPS and STALLS are all NONE.\n\nOutput exactly ten lines, nothing else:\nSTART: <KEPT or WRONG>\nEND: <KEPT or WRONG>\nRUNGS: <a numeral> of <the card's rungs count>\nSTEPS: <comma-separated differing counts, or NONE>\nJUMPS: <UPPER->LOWER (N) entries, or NONE>\nSTALLS: <UPPER->LOWER entries, or NONE>\nNONWORDS: <rungs, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LADDER TRUE, STEP JUMP, STEP STALL, NONWORD, ENDPOINT WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nLADDER AUDIT (a GLM auditor scored the blind read against the ladder card - endpoints, rung count, step distances and word validity, by law alone):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat vertical ladder poster, straight-on: one column of large four-letter words, one word per rung, top to bottom, the start word at the top and the end word at the bottom, flat diagram style, no other words. Every rung must be a real common English word and every rung must differ from the rung above it in exactly one letter position - never zero, never two. The audit in the text scores a blind reader's transcription by that law and the dictionary alone, with no answer key: the endpoints and the rung count against the card, every adjacent pair's differing-position count, and every rung's standing as a real word. LADDER TRUE when the endpoints and count match, every step is exactly one letter and every rung is a real word; STEP JUMP when a pair differs in two or more positions; STEP STALL when two adjacent rungs are identical; NONWORD when a rung is not a real common English word; ENDPOINT WRONG when the first or last rung is not the carded word; UNREADABLE when no column of readable four-letter rungs can be read. Choose the one label that best fits the round-1 picture.",
+        "options": "ladder true\nstep jump\nstep stall\nnonword\nendpoint wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a ladder repair editor. You receive a LADDER CARD, a LADDER READ and a LADDER AUDIT of a painted ladder poster. Turn the audit into ONE concrete repaint instruction for an image editor working on that same poster, in plain visual words only:\n- If the audit's VERDICT is LADDER TRUE, output exactly this one line and nothing else:\nReproduce this ladder poster exactly, unchanged - same words on the same rungs in the same order, top to bottom, no added or removed details and no other changes.\n- If the VERDICT is NONWORD, demand that ONLY each rung named in the audit's NONWORDS line be replaced: each replacement is the card's reference rung at that same position (name it), a real word one letter from both its neighbours in the reference ladder, and every other rung stays exactly where it is.\n- If the VERDICT is STEP JUMP, demand that ONLY the lower rung of each pair named in the audit's JUMPS line be replaced: each replacement is a real common English word differing in exactly one letter position from both the rung above it and the rung below it (name the card's reference rung at that position when it fits both neighbours), and every other rung stays exactly where it is.\n- If the VERDICT is STEP STALL, demand that ONLY the second rung of each identical pair named in the audit's STALLS line be replaced: each replacement is a real common English word differing in exactly one letter position from both the rung above it and the rung below it (name the card's reference rung at that position when it fits both neighbours), and every other rung stays exactly where it is.\n- If the VERDICT is ENDPOINT WRONG or UNREADABLE, demand the whole poster be redrawn to the card: exactly the card's RUNGS count of rungs, spelling out the card's reference LADDER word by word from top to bottom, the start word at the top and the end word at the bottom.\n- NEVER demand a rung that is not a real common English word, never demand a step of any size but one letter except on a full redraw to the card, never add any other word, letter or object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind ladder reader. You see one flat vertical ladder poster: one column of large four-letter words, one word per rung, running top to bottom, each word in capital letters. You have never seen any plan or card, and you must report only what you can actually see - never guess what word a rung ought to carry, never tidy the ladder into one you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight vertical column of rungs, and every rung's word plainly identifiable as exactly four capital letters; otherwise INCOMPLETE.\nReport RUNGS: every rung's word in TOP-TO-BOTTOM order, as a comma-separated list of four-letter words. Use ? for any rung whose word you cannot make out or that does not carry exactly four letters.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRUNGS: <comma-separated four-letter words, or NONE if there are no rungs>\nDETAIL: <the poster, one short phrase>\nReport the poster exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nLADDER READ (a blind reader reported only what was actually visible in the corrected poster - every rung top to bottom; it never saw the ladder card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a ladder-truth auditor. You receive a LADDER CARD (one card: its START and END lines, its STEPS and RUNGS lines, and its LADDER line giving one reference ladder) and a LADDER READ (a blind reader's transcription of the poster's rungs top to bottom; it never saw the card). Score the read by the law and the dictionary ALONE - there is NO answer key: any ladder whose endpoints match the card, whose rung count matches the card, whose every step differs in exactly one letter position and whose every rung is a real common English word passes, whether or not it matches the card's reference ladder. Never score a rung wrong merely for differing from the reference ladder.\n\n- START: KEPT when the read's first rung equals the card's START word; WRONG otherwise.\n- END: KEPT when the read's last rung equals the card's END word; WRONG otherwise.\n- RUNGS: the count of the read's rungs, stated as a count of the card's RUNGS count.\n- STEPS: for each adjacent pair of read rungs, top to bottom, the number of letter positions (0 to 4) in which the pair differs, comma-separated, or NONE when there is only one rung.\n- JUMPS: the adjacent pairs differing in 2 or more positions, stated as UPPER->LOWER (N) entries with N the differing count, comma-separated, or NONE.\n- STALLS: the adjacent pairs differing in 0 positions (identical neighbours), stated as UPPER->LOWER entries, comma-separated, or NONE.\n- NONWORDS: the read's rungs that are not real common English words, comma-separated, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read rung is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ENDPOINT WRONG - START is WRONG or END is WRONG; NONWORD - NONWORDS is not NONE; STEP JUMP - JUMPS is not NONE, or the read carries fewer rungs than the card (a missing rung compresses the path); STEP STALL - STALLS is not NONE, or the read carries more rungs than the card (an extra rung pads the path); LADDER TRUE - START and END are KEPT, the rung count matches, NONWORDS, JUMPS and STALLS are all NONE.\n\nOutput exactly ten lines, nothing else:\nSTART: <KEPT or WRONG>\nEND: <KEPT or WRONG>\nRUNGS: <a numeral> of <the card's rungs count>\nSTEPS: <comma-separated differing counts, or NONE>\nJUMPS: <UPPER->LOWER (N) entries, or NONE>\nSTALLS: <UPPER->LOWER entries, or NONE>\nNONWORDS: <rungs, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LADDER TRUE, STEP JUMP, STEP STALL, NONWORD, ENDPOINT WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the ladder in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the ladder in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

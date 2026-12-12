@@ -1,0 +1,158 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Orbit a handmade mug\n\nUse a generated view of a mug to explore how a moving camera reveals hidden details.\n\nFollow the handle and rim as the viewpoint changes. Compare inferred details with the real product.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "x": 40,
+      "y": 430,
+      "w": 300,
+      "name": "Mug description",
+      "fields": {
+        "text": "A handmade stoneware mug with a single curved handle on the right. Show the rim, foot and complete handle in a three-quarter front view."
+      }
+    },
+    {
+      "id": "n1b",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 300,
+      "name": "Still rules",
+      "fields": {
+        "text": "Write one studio product photography prompt for Muse from the description above. Preserve the mug design. Show the entire mug centered, with margin on all sides. Use a plain background, soft light and no letters, people or hands. Return only the prompt."
+      }
+    },
+    {
+      "id": "n2j",
+      "type": "join",
+      "x": 460,
+      "y": 400,
+      "w": 240,
+      "name": "Still brief",
+      "fields": {
+        "sep": "\n\n"
+      }
+    },
+    {
+      "id": "n2",
+      "type": "llm",
+      "x": 800,
+      "y": 170,
+      "w": 300,
+      "sizes": {
+        "system": 80
+      },
+      "name": "Still prompt",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "300",
+        "system": "Follow the still-rules block exactly. Output ONLY the Muse still prompt."
+      }
+    },
+    {
+      "id": "n3",
+      "type": "image",
+      "x": 1200,
+      "y": 320,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Mug still",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "n4",
+      "type": "ivideo",
+      "x": 1600,
+      "y": 60,
+      "w": 300,
+      "name": "Orbit 90°",
+      "fields": {
+        "model": "minimax/h3-max/multi-angle/image-to-video",
+        "prompt": "Keep the whole mug centered. Move the camera smoothly around the mug to the right by 90 degrees. Keep the handle, rim, glaze and foot the same shape.",
+        "resolution": "480p",
+        "duration": "5",
+        "modelOpts": {
+          "camera_motion": "orbit-right"
+        },
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1b",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2j",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2j",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2j",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    }
+  ]
+}

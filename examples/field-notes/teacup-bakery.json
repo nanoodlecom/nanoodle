@@ -1,0 +1,149 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Add sound to a tiny bakery\n\nAnimate a clockwork bakery inside a teacup and add sound effects.\n\nListen for the moment the mechanism moves. Check the scale of the cup and bakery.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "name": "World",
+      "x": 40,
+      "y": 390,
+      "w": 300,
+      "fields": {
+        "text": "A tiny working bakery inside a white porcelain teacup on a kitchen counter. Include a red-brick oven glowing orange, a brass mixer with exposed gears, tiny stacked loaves and a crooked copper chimney. A single warm macro photograph with the cup fully in view."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "text",
+      "name": "Motion",
+      "x": 40,
+      "y": 700,
+      "w": 300,
+      "fields": {
+        "text": "Keep the camera locked on the teacup for five seconds. Turn the gears of the brass mixer slowly. Let a wisp of steam rise from the copper chimney. Keep the oven glowing and the loaves and cup still."
+      }
+    },
+    {
+      "id": "n3",
+      "type": "image",
+      "name": "Build the miniature",
+      "x": 460,
+      "y": 300,
+      "w": 300,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "n4",
+      "type": "ivideo",
+      "name": "Silent take",
+      "x": 860,
+      "y": 80,
+      "w": 300,
+      "fields": {
+        "model": "wan-video-image-to-video",
+        "resolution": "480p",
+        "duration": "5",
+        "aspect": "16:9"
+      }
+    },
+    {
+      "id": "n5",
+      "type": "vedit",
+      "name": "Film with foley",
+      "x": 1260,
+      "y": 320,
+      "w": 300,
+      "fields": {
+        "model": "mirelo-ai/sfx1.6/video-to-video",
+        "prompt": "",
+        "duration": "5"
+      }
+    },
+    {
+      "id": "n6",
+      "type": "resize",
+      "name": "First frame",
+      "x": 860,
+      "y": 600,
+      "w": 300,
+      "fields": {
+        "mode": "fit",
+        "width": "1280",
+        "height": "720"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n4",
+        "port": "video"
+      },
+      "to": {
+        "node": "n5",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n6",
+        "port": "image"
+      }
+    }
+  ]
+}

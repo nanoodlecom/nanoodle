@@ -1,0 +1,208 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 620,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Redraw a valley using its depth map\n\nKeep a bridge in place while changing one landscape into four different worlds.\n\nCompare the bridge ends and skyline across the redraws. A depth map constrains shape but leaves color and texture open."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 1030,
+      "w": 380,
+      "name": "Scene",
+      "fields": {
+        "text": "Wide landscape photo, eye level from a riverbank: an old stone arch bridge crosses a calm river in the foreground, a small cluster of stone cottages with slate roofs on the far bank, pine forest climbing the hills behind, a tall mountain peak in the distance under a clear summer sky. Sharp detail from near to far. No people, no animals, no text."
+      }
+    },
+    {
+      "id": "picture",
+      "type": "image",
+      "x": 520,
+      "y": 750,
+      "w": 300,
+      "name": "Picture · Iris-Z Small",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "variations": "1",
+        "modelOpts": {
+          "iris_mode": "text-to-image",
+          "num_inference_steps": 30
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "type": "edit",
+      "x": 920,
+      "y": 750,
+      "w": 300,
+      "name": "Depth map · Iris-Z Small (estimate)",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "prompt": "estimate the depth of this picture",
+        "modelOpts": {
+          "iris_mode": "depth-estimation",
+          "depth_resolution": "1024",
+          "depth_steps": 4,
+          "ensemble_size": 1
+        }
+      }
+    },
+    {
+      "id": "w-winter",
+      "type": "edit",
+      "x": 1320,
+      "y": 40,
+      "w": 340,
+      "name": "World 1",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "prompt": "The same place in deep winter at dusk: thick fresh snow on the bridge, roofs and pine trees, the river dark and partly frozen, warm yellow light glowing in every cottage window, soft snowfall, blue twilight sky. Photoreal. No people, no animals, no text.",
+        "modelOpts": {
+          "iris_mode": "depth-to-image",
+          "depth_format": "colorized",
+          "depth_resolution": "1024",
+          "num_inference_steps": 30
+        }
+      }
+    },
+    {
+      "id": "w-autumn",
+      "type": "edit",
+      "x": 1320,
+      "y": 510,
+      "w": 340,
+      "name": "World 2",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "prompt": "The same place in autumn at golden hour: the hillside forest blazing red, orange and gold, fallen leaves on the bridge, low warm sunlight, mist rising off the river, the mountain glowing pink. Photoreal. No people, no animals, no text.",
+        "modelOpts": {
+          "iris_mode": "depth-to-image",
+          "depth_format": "colorized",
+          "depth_resolution": "1024",
+          "num_inference_steps": 30
+        }
+      }
+    },
+    {
+      "id": "w-paper",
+      "type": "edit",
+      "x": 1320,
+      "y": 980,
+      "w": 340,
+      "name": "World 3",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "prompt": "The same scene built as a handmade papercraft diorama: folded and layered coloured card, paper trees, a cut-paper bridge and cottages, a crinkled blue paper river, soft studio light, visible paper edges and texture. No people, no animals, no text.",
+        "modelOpts": {
+          "iris_mode": "depth-to-image",
+          "depth_format": "colorized",
+          "depth_resolution": "1024",
+          "num_inference_steps": 30
+        }
+      }
+    },
+    {
+      "id": "w-alien",
+      "type": "edit",
+      "x": 1320,
+      "y": 1450,
+      "w": 340,
+      "name": "World 4",
+      "fields": {
+        "model": "speridlabs/iris-z/small",
+        "size": "square_hd",
+        "prompt": "The same landscape on an alien planet: the bridge and cottages carved from glowing turquoise crystal, the forest replaced by tall violet mushroom-like plants, a river of shimmering pink liquid, a ringed gas giant and two moons in a dusky orange sky. No people, no creatures, no text.",
+        "modelOpts": {
+          "iris_mode": "depth-to-image",
+          "depth_format": "colorized",
+          "depth_resolution": "1024",
+          "num_inference_steps": 30
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "picture",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "depth",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "depth",
+        "port": "image"
+      },
+      "to": {
+        "node": "w-winter",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "depth",
+        "port": "image"
+      },
+      "to": {
+        "node": "w-autumn",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "depth",
+        "port": "image"
+      },
+      "to": {
+        "node": "w-paper",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "depth",
+        "port": "image"
+      },
+      "to": {
+        "node": "w-alien",
+        "port": "image"
+      }
+    }
+  ]
+}

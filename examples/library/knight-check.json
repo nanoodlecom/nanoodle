@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 400,
+      "fields": {
+        "text": "Find a knight’s moves\n\nDraw a board showing the squares a chess knight can reach in one move.\n\nStart with Board setting. Check each marked square for a two-by-one move. Look for missing moves near the board edge."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "One flat, straight-on, diagram-style board drawn large and filling the frame: exactly thirty-six squares in a 6 by 6 grid with thin grid lines, alternating pale cream and sage-green squares inside one thin dark frame, the column letters A, B, C, D, E, F printed small and dark along the top edge above their columns, the row numbers 1, 2, 3, 4, 5, 6 printed small and dark along the left edge beside their rows, row 1 at the top and row 6 at the bottom - and nothing else on the board: no words, no other letters or numbers, no people, no scenery."
+      },
+      "w": 300,
+      "name": "Board setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a board director. The SETTING you receive describes a board backdrop, not an order to match: it describes one fixed labelled 6 by 6 board. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the knight's move, fixed): a knight moves in an L: exactly two squares in one straight direction (up, down, left or right) and then exactly one square to the side, at a right angle - equivalently, from its square it can land on any square whose column differs by 1 and whose row differs by 2, or whose column differs by 2 and whose row differs by 1, provided that square is on the board. Every menu card was verified in code before any model saw it: its reach set was enumerated from its knight square under this law and matched against the card.\n\nMENU (four cards; pick exactly one, any one):\n1. COPPER\nCARD: COPPER\nKNIGHT: C3 (one black knight token stands on this square)\nREACH COUNT: 8\nREACH: A2, A4, B1, B5, D1, D5, E2, E4 (every square one knight move from C3, and no other square)\nKEEP: the knight stays on C3 and gold stars stand exactly on A2, A4, B1, B5, D1, D5, E2, E4 - 8 stars, no more, no fewer.\n2. VELVET\nCARD: VELVET\nKNIGHT: D2 (one black knight token stands on this square)\nREACH COUNT: 6\nREACH: B1, B3, C4, E4, F1, F3 (every square one knight move from D2, and no other square)\nKEEP: the knight stays on D2 and gold stars stand exactly on B1, B3, C4, E4, F1, F3 - 6 stars, no more, no fewer.\n3. HARBOUR\nCARD: HARBOUR\nKNIGHT: B2 (one black knight token stands on this square)\nREACH COUNT: 4\nREACH: A4, C4, D1, D3 (every square one knight move from B2, and no other square)\nKEEP: the knight stays on B2 and gold stars stand exactly on A4, C4, D1, D3 - 4 stars, no more, no fewer.\n4. EMBER\nCARD: EMBER\nKNIGHT: A2 (one black knight token stands on this square)\nREACH COUNT: 3\nREACH: B4, C1, C3 (every square one knight move from A2, and no other square)\nKEEP: the knight stays on A2 and gold stars stand exactly on B4, C1, C3 - 3 stars, no more, no fewer.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, KNIGHT, REACH COUNT, REACH and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose a starting square",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nBOARD CARD (the card - its knight square, its reach count and its full reach list; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a board-brief writer. You receive a SETTING and a BOARD CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must ENUMERATE the knight's reachable squares itself, so:\n- Demand ONE flat, straight-on, diagram-style board in the setting's shape: exactly thirty-six squares in a 6 by 6 grid, thin grid lines, alternating pale cream and sage-green squares inside one thin dark frame, the column letters A to F printed small and dark along the top edge above their columns, the row numbers 1 to 6 printed small and dark along the left edge beside their rows, row 1 at the top, row 6 at the bottom, flat colours, no shading, no texture.\n- State the card's KNIGHT square exactly once: one black knight token - a simple flat horse-head medallion - stands on that square, and no other piece stands anywhere.\n- State the law exactly once, in these terms: a knight moves in an L: exactly two squares in one straight direction (up, down, left or right) and then exactly one square to the side, at a right angle - equivalently, from its square it can land on any square whose column differs by 1 and whose row differs by 2, or whose column differs by 2 and whose row differs by 1, provided that square is on the board.\n- Demand the painter work out, from that law alone, every square the knight can reach, and place one large gold star, centred, on each reachable square - and on no other square.\n- NEVER write the card's REACH list, never write the REACH COUNT or any count of stars, and never name the card.\n- Stress exactly one knight token and stars only on reachable squares.\n- Forbid, by name: any other piece or token; any words beyond the edge labels; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Mark the possible moves"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind board reader. You see one flat diagram board: a labelled 6 by 6 grid, columns A to F left to right along the top edge, rows 1 to 6 top to bottom along the left edge, row 1 at the top. On it stand one black knight token (a horse-head medallion) and some gold stars. You have never seen any plan or card, and you must report only what you can actually see - never guess what square a token ought to stand on, never tidy the board into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight 6 by 6 grid with its edge labels, exactly one knight token, and every star's square plainly identifiable; otherwise INCOMPLETE.\nReport KNIGHT: the labelled square the knight token stands on (its column letter then its row number, like C3), or NONE if there is no knight token or more than one.\nReport STARS: every square carrying a gold star, as a comma-separated list of labelled squares in reading order (row by row from the top, left to right within a row), or NONE if there are no stars. Use ? for any star whose square you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nKNIGHT: <a labelled square, or NONE>\nSTARS: <comma-separated labelled squares, or NONE>\nDETAIL: <the board, one short phrase>\nReport the board exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the marked squares",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nBOARD READ (a blind reader reported only what was actually visible - the knight's square and every star's square; it never saw the board card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a knight-truth auditor. You receive a BOARD CARD (one card: its KNIGHT line giving the knight's square, its REACH COUNT line and its REACH line listing every square one knight move from the knight) and a BOARD READ (a blind reader's report of the board actually drawn: its scene, the knight's square and every star's square; it never saw the card). Score the read mechanically:\n\n- KNIGHT: KEPT when the read's KNIGHT line equals the card's knight square; WRONG otherwise.\n- DERIVED: re-derive the reach set from the READ's knight square alone, under the law - every square whose column differs by 1 and row by 2, or column by 2 and row by 1, that lies on the 6 by 6 board. DERIVED COUNT is the size of that set.\n- REACH: the count of the read's stars that stand on squares in the card's REACH list, stated as a count of the card's REACH COUNT.\n- MISSING: the squares in the card's REACH list carrying no star in the read, comma-separated, or NONE.\n- ILLEGAL: the read's stars standing on squares NOT in the card's REACH list, each classified by its offset from the card's knight square - ADJACENT when the column and row each differ by at most 1, STRAIGHT-TWO when one differs by 2 and the other by 0, DIAGONAL-TWO when both differ by 2, FAR otherwise - stated as square (CLASS) entries, comma-separated, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, the read's KNIGHT line is a labelled square and no read star is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ANCHOR WRONG - KNIGHT is WRONG (a knight on the wrong square explains its own stars); ILLEGAL TOKEN - ILLEGAL is not NONE; REACH INCOMPLETE - ILLEGAL is NONE and MISSING is not NONE; REACH TRUE - KNIGHT is KEPT, ILLEGAL is NONE and MISSING is NONE.\n\nOutput exactly nine lines, nothing else:\nKNIGHT: <KEPT or WRONG>\nDERIVED COUNT: <a numeral>\nREACH: <a numeral> of <the card's reach count>\nMISSING: <labelled squares, or NONE>\nILLEGAL: <square (CLASS) entries, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <REACH TRUE, ILLEGAL TOKEN, REACH INCOMPLETE, ANCHOR WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>\nCOUNT NOTE: <the derived set size from the read knight, one short phrase>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nBOARD AUDIT (a GLM auditor scored the blind read against the board card - knight, re-derived reach set, missing and illegal stars):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat diagram board, straight-on: exactly thirty-six squares in a 6 by 6 grid with column letters A to F along the top and row numbers 1 to 6 along the left, row 1 at the top, one black knight token on the carded square, and one gold star on every square a knight can reach from there - a knight moves in an L, two squares straight and one to the side, so the reachable squares are exactly those differing by 1 in one axis and 2 in the other - and on no other square. The audit in the text scores a blind reader's report three ways: the knight's square against the card, the reach set re-derived from the read knight's square alone, and the stars actually drawn against that set, with every illegal star classified by its offset (adjacent, straight-two, diagonal-two or far). REACH TRUE when the knight is kept and the star set equals the reach set exactly; ILLEGAL TOKEN when a star stands on an unreachable square; REACH INCOMPLETE when no star is illegal but a reachable square carries none; ANCHOR WRONG when the knight stands on the wrong square; UNREADABLE when no labelled board with one knight can be read. Choose the one label that best fits the round-1 picture.",
+        "options": "reach true\nillegal token\nreach incomplete\nanchor wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a board repair editor. You receive a BOARD CARD, a BOARD READ and a BOARD AUDIT of a painted board. Turn the audit into ONE concrete repaint instruction for an image editor working on that same board, in plain visual words only:\n- If the audit's VERDICT is REACH TRUE, output exactly this one line and nothing else:\nReproduce this board exactly, unchanged - same thirty-six squares with the same labels, the knight token on the same square and every gold star on the same square, no added or removed details and no other changes.\n- If the VERDICT is ILLEGAL TOKEN, demand that ONLY the illegal stars named in the audit's ILLEGAL line be removed, that a gold star be added on any square named in the audit's MISSING line, and that the knight token and every other star stay exactly where they are.\n- If the VERDICT is REACH INCOMPLETE, demand that ONLY a gold star be added on each square named in the audit's MISSING line, and that the knight token and every existing star stay exactly where they are.\n- If the VERDICT is ANCHOR WRONG or UNREADABLE, demand the whole board be redrawn to the card: exactly thirty-six labelled squares, the knight token on the card's KNIGHT square, and one gold star on each square in the card's REACH list and no other square.\n- NEVER demand a star on any square outside the card's REACH list, never move the knight except on a full redraw, never add any other piece, word or object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind board reader. You see one flat diagram board: a labelled 6 by 6 grid, columns A to F left to right along the top edge, rows 1 to 6 top to bottom along the left edge, row 1 at the top. On it stand one black knight token (a horse-head medallion) and some gold stars. You have never seen any plan or card, and you must report only what you can actually see - never guess what square a token ought to stand on, never tidy the board into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight 6 by 6 grid with its edge labels, exactly one knight token, and every star's square plainly identifiable; otherwise INCOMPLETE.\nReport KNIGHT: the labelled square the knight token stands on (its column letter then its row number, like C3), or NONE if there is no knight token or more than one.\nReport STARS: every square carrying a gold star, as a comma-separated list of labelled squares in reading order (row by row from the top, left to right within a row), or NONE if there are no stars. Use ? for any star whose square you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nKNIGHT: <a labelled square, or NONE>\nSTARS: <comma-separated labelled squares, or NONE>\nDETAIL: <the board, one short phrase>\nReport the board exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nBOARD READ (a blind reader reported only what was actually visible in the corrected board - the knight's square and every star's square; it never saw the board card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a knight-truth auditor. You receive a BOARD CARD (one card: its KNIGHT line giving the knight's square, its REACH COUNT line and its REACH line listing every square one knight move from the knight) and a BOARD READ (a blind reader's report of the board actually drawn: its scene, the knight's square and every star's square; it never saw the card). Score the read mechanically:\n\n- KNIGHT: KEPT when the read's KNIGHT line equals the card's knight square; WRONG otherwise.\n- DERIVED: re-derive the reach set from the READ's knight square alone, under the law - every square whose column differs by 1 and row by 2, or column by 2 and row by 1, that lies on the 6 by 6 board. DERIVED COUNT is the size of that set.\n- REACH: the count of the read's stars that stand on squares in the card's REACH list, stated as a count of the card's REACH COUNT.\n- MISSING: the squares in the card's REACH list carrying no star in the read, comma-separated, or NONE.\n- ILLEGAL: the read's stars standing on squares NOT in the card's REACH list, each classified by its offset from the card's knight square - ADJACENT when the column and row each differ by at most 1, STRAIGHT-TWO when one differs by 2 and the other by 0, DIAGONAL-TWO when both differ by 2, FAR otherwise - stated as square (CLASS) entries, comma-separated, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, the read's KNIGHT line is a labelled square and no read star is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ANCHOR WRONG - KNIGHT is WRONG (a knight on the wrong square explains its own stars); ILLEGAL TOKEN - ILLEGAL is not NONE; REACH INCOMPLETE - ILLEGAL is NONE and MISSING is not NONE; REACH TRUE - KNIGHT is KEPT, ILLEGAL is NONE and MISSING is NONE.\n\nOutput exactly nine lines, nothing else:\nKNIGHT: <KEPT or WRONG>\nDERIVED COUNT: <a numeral>\nREACH: <a numeral> of <the card's reach count>\nMISSING: <labelled squares, or NONE>\nILLEGAL: <square (CLASS) entries, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <REACH TRUE, ILLEGAL TOKEN, REACH INCOMPLETE, ANCHOR WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>\nCOUNT NOTE: <the derived set size from the read knight, one short phrase>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the board in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the board in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

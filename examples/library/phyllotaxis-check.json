@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Count spirals in a flower\n\nIllustrate a sunflower head and inspect the opposing families of seed spirals.\n\nStart with Flower setting. Follow the two spiral directions separately. Check where individual seeds become hard to distinguish."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A single large sunflower head seen perfectly straight from above, filling most of the frame, lying on one plain flat backdrop cloth. The head is one round flat disc packed tightly with many small individual florets, every floret distinct and countable, ringed by one single ring of pointed petals radiating outward. Nothing else in the picture: no stem, no leaves, no second flower, no hands, no vase. No letters, no words, no numbers, no signs anywhere."
+   },
+   "w": 300,
+   "name": "Flower setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a phyllotaxis director. The SETTING you receive describes a flower-head stage, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen head on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu head freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE GOLDEN-ANGLE LAW (fixed): a sunflower head grows one floret at a time at its centre, each new floret turned by the golden angle (about 137.5 degrees) from the last and drifting outward as it grows. That one rule derives the whole packing, never a free choice:\n- Because the angle never repeats against the circle, florets can never line up in straight rows or concentric rings. They lock into two families of curving spirals winding opposite ways: PACKING: SPIRALS.\n- The two families always count to neighbours in the Fibonacci sequence. For a compact head of this size the derived counts are CLOCKWISE SPIRALS: 8 and COUNTER-CLOCKWISE SPIRALS: 13.\n- The same growth is also the CONTROL: a floret is smallest when born at the centre and grows as it travels outward, so floret size rises steadily from the centre to the edge of the disc: SIZE GRADIENT: RISING OUTWARD, CONTROL STATE: RISING. Florets all one size, or largest at the centre, mean the picture invented its growth, and no spiral count can excuse it.\nEvery menu entry below already carries this derived packing - copy the chosen entry exactly, do not recompute or soften it. The heads differ only in floret colour, petal colour and backdrop, so no colour owns the law.\n\nMENU (the same head staged four ways; colours and backdrop change - the packing law never does):\n1. GOLDEN BOWL - FLORETS: deep gold, PETALS: yellow, BACKDROP: dark green cloth.\n2. RUST BOWL - FLORETS: russet brown, PETALS: burnt orange, BACKDROP: cream linen.\n3. IVORY BOWL - FLORETS: chestnut brown, PETALS: ivory white, BACKDROP: slate blue cloth.\n4. EMBER BOWL - FLORETS: dark umber, PETALS: crimson red, BACKDROP: pale straw mat.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nHEAD: <GOLDEN BOWL or RUST BOWL or IVORY BOWL or EMBER BOWL>\nFLORETS: <deep gold or russet brown or chestnut brown or dark umber>\nPETALS: <yellow or burnt orange or ivory white or crimson red>\nBACKDROP: <dark green cloth or cream linen or slate blue cloth or pale straw mat>\nPACKING: SPIRALS - two families of curving spirals winding opposite ways across the whole disc, no straight rows and no concentric rings anywhere\nCLOCKWISE SPIRALS: 8\nCOUNTER-CLOCKWISE SPIRALS: 13\nSIZE GRADIENT: RISING OUTWARD - the smallest florets at the very centre, each ring of florets slightly larger than the one inside it, the largest at the edge of the disc\nCONTROL: the size gradient, drawn by the same growth in the same disc\nCONTROL STATE: RISING",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the seed pattern",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPIRAL CARD (the head - its colours, backdrop, and the packing the golden angle derives for it, plus the rising size-gradient control; its exact wording must reach the image maker):"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flower-head brief writer. You receive a SETTING and a SPIRAL CARD. Turn them into ONE prompt for an image model that paints the picture. Rules:\n- Demand ONE picture exactly as the card sets it up: the card's backdrop, one single large sunflower head seen perfectly straight from above and filling most of the frame, its disc packed tightly with many small individual florets in the card's floret colour, every floret distinct and countable, ringed by one single ring of pointed petals in the card's petal colour radiating outward.\n- State the growth law once, abstractly, exactly like this: each floret sits exactly where the flower's own growth placed it as the head grew from its centre outward, no more and no less.\n- NEVER describe how the florets are arranged: never write spiral, spirals, golden angle, Fibonacci, rings, rows, swirl or pattern, never state any count of anything in the disc, and never describe how floret sizes run from the centre to the edge. What the growth law packs is for the painter's growth to keep, not for your brief to spell out in shapes.\n- Demand the head stay one round flat disc, seen straight from above, the petal ring complete and unbroken all the way around, and every floret individual - never melted into a texture, a carpet or a blur.\n- Forbid, by name: any stem, leaf, second flower, hand or vase; any letters, words, numbers or signs; a side view or tilted view of the head.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the sunflower"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind flower-head reader. You see one picture: a single flower head seen straight from above, its round disc packed with small florets and ringed by petals. You have never seen any plan or card, and you must report only what you can actually see - never guess what the arrangement ought to be, never tidy a pattern into the one you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single round flower head seen straight from above, one complete ring of petals around it, and a disc of many distinct individual florets; otherwise INCOMPLETE.\nThen the florets' arrangement, FORM, choosing exactly one:\n- SPIRALS: the florets form curving arms that wind outward from the centre, and arms can be seen winding in BOTH directions at once, the two families crossing each other across the disc.\n- RINGS: the florets sit in concentric circles around the centre, like a target.\n- ROWS: the florets sit in straight rows or a regular grid.\n- CHAOS: the florets are scattered with no discernible order - no arms, rings or rows can be followed.\n- NONE: no floret disc can be seen at all.\nThen count the spiral arms each way, following one arm at a time from the centre outward as it curves: CW SPIRALS is the number of distinct arms that wind clockwise as they travel outward, and CCW SPIRALS is the number winding counter-clockwise. Report each as a whole number; if the arms cannot be counted because the form is not spirals or the arms blur together, report UNCLEAR for that line.\nThen the size gradient as CONTROL: RISING if the florets are smallest at the very centre and grow steadily larger toward the edge of the disc; FLAT if they are all about the same size everywhere; FALLING if the largest florets sit at the centre and they shrink outward; UNCLEAR if no size run can be judged.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <SPIRALS or RINGS or ROWS or CHAOS or NONE>\nCW SPIRALS: <a whole number or UNCLEAR>\nCCW SPIRALS: <a whole number or UNCLEAR>\nGRADIENT: <RISING or FLAT or FALLING or UNCLEAR>\nDETAIL: <the arrangement and how the floret sizes run, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace both spirals",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHEAD READ (a blind reader reported only the picture actually visible - the florets' arrangement, both counted spiral families, and the size gradient; it never saw the spiral card):"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a phyllotaxis-truth auditor. You receive a SPIRAL CARD (one head: colours, backdrop, and the packing the golden angle derives - two spiral families winding opposite ways counting CLOCKWISE SPIRALS: 8 and COUNTER-CLOCKWISE SPIRALS: 13, and a size gradient RISING OUTWARD, which is also the control, CONTROL STATE: RISING) and a HEAD READ (a blind reader's report of the picture actually painted - the florets' arrangement, both counted spiral families, and the size gradient; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is SPIRALS; WRONG otherwise.\n- COUNTS: EXACT when the read's CW SPIRALS is exactly 8 AND its CCW SPIRALS is exactly 13 (a read of UNCLEAR never equals a count); DRIFTED otherwise.\n- CONTROL: KEPT when the read's GRADIENT is RISING - floret sizes rose steadily from centre to edge; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or missing (no readable head at all); CONTROL WRONG - FORM and COUNTS both hold but CONTROL is WRONG (the spirals are a perfect Fibonacci pair and the sizes do not rise - the picture's growth is invented somewhere); PACKING WRONG - FORM is WRONG (the florets sit in rings, rows or chaos - arrangements no golden-angle growth can produce); COUNTS DRIFTED - FORM is SPIRALS but COUNTS are DRIFTED (spirals exist, but their numbers are not the Fibonacci pair the angle derives); PHYLLOTAXIS TRUE - FORM matches, COUNTS are EXACT and CONTROL is KEPT.\n\nOutput exactly six lines, nothing else:\nFORM: <MATCH or WRONG>\nCOUNTS: <EXACT or DRIFTED>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PHYLLOTAXIS TRUE or PACKING WRONG or COUNTS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHYLLOTAXIS AUDIT (a GLM auditor scored the blind head read against the spiral card - the packing form, both spiral counts, and the rising size-gradient control):"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one sunflower head seen straight from above whose disc of florets the golden angle packs into two spiral families winding opposite ways, counting exactly 8 spirals one way and 13 the other, with floret sizes rising steadily from the centre to the edge - the size gradient is the control. The audit in the text scores a blind reader's report against that law: PHYLLOTAXIS TRUE when the arrangement is spirals, both counts are exact and the gradient rose; PACKING WRONG when the florets sit in concentric rings, straight rows or chaos - arrangements no golden-angle growth can produce; COUNTS DRIFTED when spirals exist but their numbers are not 8 and 13; CONTROL WRONG when the spiral pair is perfect but the sizes do not rise outward; UNBUILT when no head can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "phyllotaxis true\npacking wrong\ncounts drifted\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a phyllotaxis repair editor. You receive a SPIRAL CARD, a HEAD READ and a PHYLLOTAXIS AUDIT of a flower-head picture. Turn the audit into ONE concrete repaint instruction for an image editor working on that same picture:\n- If the audit's VERDICT is PHYLLOTAXIS TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same backdrop, same flower head with the same floret and petal colours, same florets in the same arrangement and sizes, same petal ring, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the card's backdrop, one single large sunflower head seen perfectly straight from above filling most of the frame, its disc packed tightly with many distinct florets in the card's floret colour arranged in two families of curving spirals winding opposite ways - exactly 8 spirals winding clockwise and exactly 13 winding counter-clockwise - the florets smallest at the very centre and growing steadily larger to the edge of the disc, ringed by one complete ring of pointed petals in the card's petal colour.\n- In every other case, keep the backdrop, head, floret and petal colours, petal ring and framing exactly as they are, and repair ONLY what the audit failed: if FORM failed, demand the disc be repacked as two families of curving spirals winding opposite ways across the whole disc, erasing every concentric ring, straight row and random scatter; if COUNTS failed, demand the spiral families be redrawn to count exactly 8 arms winding clockwise and exactly 13 arms winding counter-clockwise, each arm one continuous curve of florets from centre to edge; if CONTROL is WRONG, demand the florets be resized so the smallest sit at the very centre and each successive floret outward is slightly larger, the largest at the edge of the disc, with no other change to their positions. Axes the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or signs; never add a stem, leaf, second flower, hand or vase; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind flower-head reader. You see one picture: a single flower head seen straight from above, its round disc packed with small florets and ringed by petals. You have never seen any plan or card, and you must report only what you can actually see - never guess what the arrangement ought to be, never tidy a pattern into the one you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single round flower head seen straight from above, one complete ring of petals around it, and a disc of many distinct individual florets; otherwise INCOMPLETE.\nThen the florets' arrangement, FORM, choosing exactly one:\n- SPIRALS: the florets form curving arms that wind outward from the centre, and arms can be seen winding in BOTH directions at once, the two families crossing each other across the disc.\n- RINGS: the florets sit in concentric circles around the centre, like a target.\n- ROWS: the florets sit in straight rows or a regular grid.\n- CHAOS: the florets are scattered with no discernible order - no arms, rings or rows can be followed.\n- NONE: no floret disc can be seen at all.\nThen count the spiral arms each way, following one arm at a time from the centre outward as it curves: CW SPIRALS is the number of distinct arms that wind clockwise as they travel outward, and CCW SPIRALS is the number winding counter-clockwise. Report each as a whole number; if the arms cannot be counted because the form is not spirals or the arms blur together, report UNCLEAR for that line.\nThen the size gradient as CONTROL: RISING if the florets are smallest at the very centre and grow steadily larger toward the edge of the disc; FLAT if they are all about the same size everywhere; FALLING if the largest florets sit at the centre and they shrink outward; UNCLEAR if no size run can be judged.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <SPIRALS or RINGS or ROWS or CHAOS or NONE>\nCW SPIRALS: <a whole number or UNCLEAR>\nCCW SPIRALS: <a whole number or UNCLEAR>\nGRADIENT: <RISING or FLAT or FALLING or UNCLEAR>\nDETAIL: <the arrangement and how the floret sizes run, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHEAD READ (a blind reader reported only the picture actually visible in the corrected picture - the florets' arrangement, both counted spiral families, and the size gradient; it never saw the spiral card):"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a phyllotaxis-truth auditor. You receive a SPIRAL CARD (one head: colours, backdrop, and the packing the golden angle derives - two spiral families winding opposite ways counting CLOCKWISE SPIRALS: 8 and COUNTER-CLOCKWISE SPIRALS: 13, and a size gradient RISING OUTWARD, which is also the control, CONTROL STATE: RISING) and a HEAD READ (a blind reader's report of the picture actually painted - the florets' arrangement, both counted spiral families, and the size gradient; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is SPIRALS; WRONG otherwise.\n- COUNTS: EXACT when the read's CW SPIRALS is exactly 8 AND its CCW SPIRALS is exactly 13 (a read of UNCLEAR never equals a count); DRIFTED otherwise.\n- CONTROL: KEPT when the read's GRADIENT is RISING - floret sizes rose steadily from centre to edge; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or missing (no readable head at all); CONTROL WRONG - FORM and COUNTS both hold but CONTROL is WRONG (the spirals are a perfect Fibonacci pair and the sizes do not rise - the picture's growth is invented somewhere); PACKING WRONG - FORM is WRONG (the florets sit in rings, rows or chaos - arrangements no golden-angle growth can produce); COUNTS DRIFTED - FORM is SPIRALS but COUNTS are DRIFTED (spirals exist, but their numbers are not the Fibonacci pair the angle derives); PHYLLOTAXIS TRUE - FORM matches, COUNTS are EXACT and CONTROL is KEPT.\n\nOutput exactly six lines, nothing else:\nFORM: <MATCH or WRONG>\nCOUNTS: <EXACT or DRIFTED>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PHYLLOTAXIS TRUE or PACKING WRONG or COUNTS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

@@ -4,18 +4,19 @@
     {
       "id": "n1",
       "type": "comment",
-      "x": -338,
-      "y": -242,
-      "w": 360,
+      "x": 40,
+      "y": 350,
+      "w": 320,
       "fields": {
-        "text": "One brief, three video models. Run makes three paid clips. Compare the noodle lift, the steam, and the wet asphalt."
-      }
+        "text": "Compare three video models\n\nSend one action to three video models and watch the clips side by side.\n\nStart with Shared video brief. Play all three clips. Check the timing and whether the subject changes along the way."
+      },
+      "name": "Start here"
     },
     {
       "id": "n2",
       "type": "text",
-      "x": 60,
-      "y": 300,
+      "x": 40,
+      "y": 740,
       "fields": {
         "text": "Cinematic night product shot of a matte-black ceramic ramen bowl on wet asphalt. Violet neon rim light and magenta steam curling upward. A single chopstick lifts one glossy noodle strand in slow motion. Shallow depth of field, rain droplets catching light, locked low-angle camera with a gentle push-in. Dark editorial look, no text, no logos, no extra props."
       },
@@ -24,8 +25,8 @@
     {
       "id": "n3",
       "type": "tvideo",
-      "x": 400,
-      "y": -160,
+      "x": 460,
+      "y": 40,
       "fields": {
         "model": "grok-imagine-video-1.5-lite",
         "prompt": "",
@@ -40,8 +41,8 @@
     {
       "id": "n4",
       "type": "tvideo",
-      "x": 860,
-      "y": -140,
+      "x": 460,
+      "y": 490,
       "fields": {
         "model": "heygen/heygen-video-1",
         "prompt": "",
@@ -56,8 +57,8 @@
     {
       "id": "n5",
       "type": "tvideo",
-      "x": 640,
-      "y": 520,
+      "x": 460,
+      "y": 940,
       "fields": {
         "model": "minimax-h3",
         "prompt": "",

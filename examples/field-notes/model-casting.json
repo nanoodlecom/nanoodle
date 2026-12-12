@@ -1,0 +1,527 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 760,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Let the story choose a model for each shot\n\nPlan three shots and let a decision node pick a video model for each one.\n\nRead each choice and compare the clips. Check subject continuity across the cuts."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "story",
+      "type": "text",
+      "x": 40,
+      "y": 1150,
+      "w": 320,
+      "name": "Story idea",
+      "fields": {
+        "text": "After closing time at an empty night market, a paper-lantern fish slips off its stall, darts between the hanging lanterns, then rises over the rooftops and swims up to join the stars."
+      }
+    },
+    {
+      "id": "look",
+      "type": "text",
+      "x": 900,
+      "y": 1660,
+      "w": 320,
+      "name": "Look bible (joined in front of every shot)",
+      "fields": {
+        "text": "Look: a hand-painted gouache storybook at night, deep indigo and teal shadows, warm amber lantern light, soft painted brush texture, 16:9 film framing. The hero is a small red-orange paper-lantern fish with ribbed paper folds, a flowing tissue-paper tail and a warm candle glow inside. No people, no faces, no text, no logos."
+      }
+    },
+    {
+      "id": "plan",
+      "type": "llm",
+      "x": 460,
+      "y": 1060,
+      "w": 340,
+      "name": "Director · shot plan",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "800",
+        "system": "You are a film director planning a 15-second animated short from the user's story. Write exactly three numbered lines, one per 5-second shot, in story order. Each line is one sentence: the framing, what moves, and what the camera does. Make the three shots genuinely different kinds of shot, the way a real director would vary them. Keep the same single hero in every shot. No people, no dialogue, no on-screen text. Output only the three lines.",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "shot1",
+      "type": "llm",
+      "x": 900,
+      "y": 160,
+      "w": 320,
+      "name": "Shot 1 · prompt",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "600",
+        "system": "From the numbered shot plan, return ONLY shot 1, rewritten as a self-contained text-to-video prompt of 40 to 70 words. Describe the hero fully again (a small red-orange paper-lantern fish with ribbed paper folds, a flowing tissue-paper tail and a warm candle glow inside) so the shot stands alone. Say the framing, the motion and the camera move. No people, no faces, no text, no numbering, no preamble.",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "pick1",
+      "type": "decide",
+      "x": 1320,
+      "y": 40,
+      "w": 300,
+      "name": "Shot 1 · which model?",
+      "fields": {
+        "model": "cloudflare/clef",
+        "mode": "choose",
+        "question": "Which video model should film this shot? Pick the one whose strength fits the shot best. grok-imagine-video-1.5-lite: fast action, quick darting motion, energetic beats. kandinsky6-lite: soft, dreamy, painterly moments of magic and wonder (glows, sparkles, gentle transformations). minimax/h3-max-turbo: complex camera moves such as cranes, orbits, rising fly-throughs and big reveals. pruna-ai/p-video-2-pro/text-to-video: calm, slow, atmospheric wide establishing shots with still air and drifting light.",
+        "options": "grok-imagine-video-1.5-lite\nkandinsky6-lite\nminimax/h3-max-turbo\npruna-ai/p-video-2-pro/text-to-video"
+      }
+    },
+    {
+      "id": "join1",
+      "type": "join",
+      "x": 1320,
+      "y": 670,
+      "w": 240,
+      "name": "Look + shot 1",
+      "fields": {
+        "sep": "\\n\\n"
+      }
+    },
+    {
+      "id": "vid1",
+      "type": "tvideo",
+      "x": 1720,
+      "y": 760,
+      "w": 300,
+      "name": "Shot 1 · model chosen by Decide",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "shot2",
+      "type": "llm",
+      "x": 900,
+      "y": 910,
+      "w": 320,
+      "name": "Shot 2 · prompt",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "600",
+        "system": "From the numbered shot plan, return ONLY shot 2, rewritten as a self-contained text-to-video prompt of 40 to 70 words. Describe the hero fully again (a small red-orange paper-lantern fish with ribbed paper folds, a flowing tissue-paper tail and a warm candle glow inside) so the shot stands alone. Say the framing, the motion and the camera move. No people, no faces, no text, no numbering, no preamble.",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "pick2",
+      "type": "decide",
+      "x": 1320,
+      "y": 970,
+      "w": 300,
+      "name": "Shot 2 · which model?",
+      "fields": {
+        "model": "cloudflare/clef",
+        "mode": "choose",
+        "question": "Which video model should film this shot? Pick the one whose strength fits the shot best. grok-imagine-video-1.5-lite: fast action, quick darting motion, energetic beats. kandinsky6-lite: soft, dreamy, painterly moments of magic and wonder (glows, sparkles, gentle transformations). minimax/h3-max-turbo: complex camera moves such as cranes, orbits, rising fly-throughs and big reveals. pruna-ai/p-video-2-pro/text-to-video: calm, slow, atmospheric wide establishing shots with still air and drifting light.",
+        "options": "grok-imagine-video-1.5-lite\nkandinsky6-lite\nminimax/h3-max-turbo\npruna-ai/p-video-2-pro/text-to-video"
+      }
+    },
+    {
+      "id": "join2",
+      "type": "join",
+      "x": 1320,
+      "y": 1600,
+      "w": 240,
+      "name": "Look + shot 2",
+      "fields": {
+        "sep": "\\n\\n"
+      }
+    },
+    {
+      "id": "vid2",
+      "type": "tvideo",
+      "x": 1720,
+      "y": 1210,
+      "w": 300,
+      "name": "Shot 2 · model chosen by Decide",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "shot3",
+      "type": "llm",
+      "x": 900,
+      "y": 1970,
+      "w": 320,
+      "name": "Shot 3 · prompt",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "600",
+        "system": "From the numbered shot plan, return ONLY shot 3, rewritten as a self-contained text-to-video prompt of 40 to 70 words. Describe the hero fully again (a small red-orange paper-lantern fish with ribbed paper folds, a flowing tissue-paper tail and a warm candle glow inside) so the shot stands alone. Say the framing, the motion and the camera move. No people, no faces, no text, no numbering, no preamble.",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "pick3",
+      "type": "decide",
+      "x": 1320,
+      "y": 1900,
+      "w": 300,
+      "name": "Shot 3 · which model?",
+      "fields": {
+        "model": "cloudflare/clef",
+        "mode": "choose",
+        "question": "Which video model should film this shot? Pick the one whose strength fits the shot best. grok-imagine-video-1.5-lite: fast action, quick darting motion, energetic beats. kandinsky6-lite: soft, dreamy, painterly moments of magic and wonder (glows, sparkles, gentle transformations). minimax/h3-max-turbo: complex camera moves such as cranes, orbits, rising fly-throughs and big reveals. pruna-ai/p-video-2-pro/text-to-video: calm, slow, atmospheric wide establishing shots with still air and drifting light.",
+        "options": "grok-imagine-video-1.5-lite\nkandinsky6-lite\nminimax/h3-max-turbo\npruna-ai/p-video-2-pro/text-to-video"
+      }
+    },
+    {
+      "id": "join3",
+      "type": "join",
+      "x": 1320,
+      "y": 2530,
+      "w": 240,
+      "name": "Look + shot 3",
+      "fields": {
+        "sep": "\\n\\n"
+      }
+    },
+    {
+      "id": "vid3",
+      "type": "tvideo",
+      "x": 1720,
+      "y": 1660,
+      "w": 300,
+      "name": "Shot 3 · model chosen by Decide",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "cut",
+      "type": "combine",
+      "x": 2120,
+      "y": 1270,
+      "w": 240,
+      "name": "Combine · 3 shots",
+      "fields": {
+        "dedup": false
+      }
+    },
+    {
+      "id": "score",
+      "type": "music",
+      "x": 40,
+      "y": 1460,
+      "w": 300,
+      "name": "Score · Mureka BGM",
+      "fields": {
+        "model": "mureka-ai/mureka-v7.6/generate-bgm",
+        "instrumental": true,
+        "response_format": "mp3",
+        "prompt": "Gentle wonder-filled instrumental lullaby: music box, celesta and soft pizzicato strings, a playful quick middle, then a slow rising swell with warm pads, magical night-time storybook mood."
+      }
+    },
+    {
+      "id": "final",
+      "type": "soundtrack",
+      "x": 2460,
+      "y": 1290,
+      "w": 260,
+      "name": "Film · score over all shots",
+      "fields": {
+        "loop": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "story",
+        "port": "text"
+      },
+      "to": {
+        "node": "plan",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "plan",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "shot1",
+        "port": "text"
+      },
+      "to": {
+        "node": "pick1",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "look",
+        "port": "text"
+      },
+      "to": {
+        "node": "join1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "shot1",
+        "port": "text"
+      },
+      "to": {
+        "node": "join1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "join1",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "pick1",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid1",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "plan",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "shot2",
+        "port": "text"
+      },
+      "to": {
+        "node": "pick2",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "look",
+        "port": "text"
+      },
+      "to": {
+        "node": "join2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "shot2",
+        "port": "text"
+      },
+      "to": {
+        "node": "join2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "join2",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "pick2",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid2",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "plan",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "shot3",
+        "port": "text"
+      },
+      "to": {
+        "node": "pick3",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "look",
+        "port": "text"
+      },
+      "to": {
+        "node": "join3",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "shot3",
+        "port": "text"
+      },
+      "to": {
+        "node": "join3",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "join3",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "pick3",
+        "port": "text"
+      },
+      "to": {
+        "node": "vid3",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "vid1",
+        "port": "video"
+      },
+      "to": {
+        "node": "cut",
+        "port": "vid1"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "vid2",
+        "port": "video"
+      },
+      "to": {
+        "node": "cut",
+        "port": "vid2"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "vid3",
+        "port": "video"
+      },
+      "to": {
+        "node": "cut",
+        "port": "vid3"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "cut",
+        "port": "video"
+      },
+      "to": {
+        "node": "final",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "score",
+        "port": "audio"
+      },
+      "to": {
+        "node": "final",
+        "port": "audio"
+      }
+    }
+  ]
+}

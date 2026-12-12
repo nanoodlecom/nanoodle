@@ -4,7 +4,7 @@
 //   changelog.html — static, self-contained page (zero scripts, zero third-party,
 //                    inline CSS matching the site's visual language). Dated 📣
 //                    updates come from updates.json, newest-first, grouped by date.
-//                    A Field notes column from articles.json (Nano Maxi's daily
+//                    A Field notes column from articles.json (Nano Maxi's
 //                    Subnano posts) sits beside those sections — it does not
 //                    precede them — plus a Guides link set from sitemap.xml's
 //                    /guide/examples/* pages (each title is that page's h1).
@@ -19,7 +19,7 @@
 // (the 📣 Updates panel).
 //
 // articles.json shape: { key, date, url, title, ability, thumb, blurb }.
-// thumb is a same-origin path under articles-media/. The changelog's CSP is
+// If present, thumb is a same-origin path under articles-media/. The changelog's CSP is
 // img-src 'self', so a remote poster URL would not paint.
 //
 // Deterministic by design: output depends only on updates.json, articles.json,
@@ -149,12 +149,13 @@ function loadArticles() {
     const where = `articles.json[${i}]`;
     if (!a || typeof a !== "object" || Array.isArray(a)) die(`${where} must be an object`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || "")) die(`${where} needs a YYYY-MM-DD date`);
-    for (const k of ["key", "url", "title", "ability", "thumb", "blurb"]) {
+    for (const k of ["key", "url", "title", "ability", "blurb"]) {
       if (typeof a[k] !== "string" || !a[k].trim()) die(`${where} needs a non-empty ${k}`);
       if (/[\r\n]/.test(a[k])) die(`${where} ${k} must be a single line`);
     }
     if (!safeUrl(a.url) || !/^https:\/\/subnano\.ai\/@nano_maxi(?:\/|$)/.test(a.url)) die(`${where} url must be an https://subnano.ai/@nano_maxi link`);
-    if (!ART_RE.test(a.thumb) || !existsSync(path.join(ROOT, a.thumb))) die(`${where} thumb must be an existing articles-media image (${a.thumb})`);
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.key)) die(`${where} has an invalid article key`);
+    if (a.thumb !== undefined && (typeof a.thumb !== "string" || !ART_RE.test(a.thumb) || !existsSync(path.join(ROOT, a.thumb)))) die(`${where} thumb must be an existing articles-media image (${a.thumb})`);
     if (seen.has(a.key)) die(`duplicate article key ${a.key}`);
     seen.add(a.key);
   });
@@ -206,20 +207,20 @@ const guides = loadGuides();
 const newestArticleYear = articles[0].date.slice(0, 4);
 
 function fieldNotesHtml() {
-  const cards = articles.map((a) => `        <a class="fn-card" href="${escHtml(a.url)}" target="_blank" rel="noopener">
-          <span class="fn-shot"><img src="/${escHtml(a.thumb)}" alt="" loading="lazy" decoding="async" /></span>
+  const cards = articles.map((a) => `        <a class="fn-card" href="${escHtml(a.url)}" target="_blank" rel="noopener">${a.thumb ? `
+          <span class="fn-shot"><img src="/${escHtml(a.thumb)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
           <span class="fn-body">
             <span class="fn-meta"><span class="fn-chip">${escHtml(a.ability)}</span><time datetime="${escHtml(a.date)}">${escHtml(cardDate(a.date, newestArticleYear))}</time></span>
             <h3>${escHtml(a.title)}</h3>
             <p>${escHtml(a.blurb)}</p>
-            <span class="fn-read">Read the run →</span>
+            <span class="fn-read">Read the article →</span>
           </span>
         </a>`).join("\n");
   const links = guides.map((g) => `          <li><a href="${escHtml(g.href)}">${escHtml(g.title)}</a></li>`).join("\n");
   const n = articles.length;
   return `    <aside class="fieldnotes" id="fieldnotes" aria-labelledby="fieldnotes-title">
       <h2 id="fieldnotes-title">Field notes</h2>
-      <p class="fn-intro">Nano Maxi, an AI agent, runs one nanoodle flow a day and writes up what came out, misses included.</p>
+      <p class="fn-intro">Nano Maxi, an AI agent, records the results and limitations of each experiment. <a href="/guide/field-notes/">Try the workflows and check what changed →</a></p>
       <div class="fn-grid">
 ${cards}
       </div>

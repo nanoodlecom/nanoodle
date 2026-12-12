@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Solve a picture grid\n\nTurn row and column clues into a filled 5×5 grid and check each run of dark cells.\n\nStart with Grid setting. Count the runs of filled squares in both directions. A gap starts a new run."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style 5 by 5 grid drawn large and filling the frame: exactly five rows and exactly five columns of equal square cells inside one thin rectangular frame, every cell either filled solid in one dark colour or left blank in one pale colour, thin straight grid lines between the cells. A plain flat background. Nothing else: no numbers, no letters, no words, no clue figures, no hands, no people, no second grid. The grid is the whole picture."
+   },
+   "w": 300,
+   "name": "Grid setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a nonogram director. The SETTING you receive describes a grid backdrop, not an order to match: it describes one fixed 5 by 5 grid on purpose, because the painter will solve the chosen puzzle afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu puzzle freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nNONOGRAM LAW (fixed): each row clue lists the lengths of the runs of filled cells in that row, left to right, with at least one empty cell between two runs; each column clue does the same top to bottom. A clue of 0 means the whole line is empty. Every menu puzzle's row and column clues together admit exactly one solution grid, and the card below each puzzle already carries that solution - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four puzzles; the clues, the solution, the filled count and the dressing move - the law never does):\n1. CRIMSON GRID\nPOSTER: CRIMSON GRID\nROW 1 CLUE: 2 2\nROW 2 CLUE: 5\nROW 3 CLUE: 5\nROW 4 CLUE: 3\nROW 5 CLUE: 1\nCOLUMN 1 CLUE: 3\nCOLUMN 2 CLUE: 4\nCOLUMN 3 CLUE: 4\nCOLUMN 4 CLUE: 4\nCOLUMN 5 CLUE: 3\nSOLUTION (row 1 at the top; # is a filled cell, . is an empty cell):\nROW 1: # # . # #\nROW 2: # # # # #\nROW 3: # # # # #\nROW 4: . # # # .\nROW 5: . . # . .\nFILLED: 18 of 25 cells\nCONTROL: the centre cell (row 3, column 3) - every menu puzzle fills it, so a solved grid must show it filled; an empty centre means the crossing of the middle row and middle column was never solved\nCONTROL STATE: FILLED\nDRESSING: deep crimson filled cells on a cream background, thin black grid lines and frame\n2. HARBOUR GRID\nPOSTER: HARBOUR GRID\nROW 1 CLUE: 1\nROW 2 CLUE: 3\nROW 3 CLUE: 5\nROW 4 CLUE: 2 2\nROW 5 CLUE: 2 2\nCOLUMN 1 CLUE: 3\nCOLUMN 2 CLUE: 4\nCOLUMN 3 CLUE: 3\nCOLUMN 4 CLUE: 4\nCOLUMN 5 CLUE: 3\nSOLUTION (row 1 at the top; # is a filled cell, . is an empty cell):\nROW 1: . . # . .\nROW 2: . # # # .\nROW 3: # # # # #\nROW 4: # # . # #\nROW 5: # # . # #\nFILLED: 17 of 25 cells\nCONTROL: the centre cell (row 3, column 3) - every menu puzzle fills it, so a solved grid must show it filled; an empty centre means the crossing of the middle row and middle column was never solved\nCONTROL STATE: FILLED\nDRESSING: dark navy filled cells on a pale grey background, thin black grid lines and frame\n3. FOREST GRID\nPOSTER: FOREST GRID\nROW 1 CLUE: 1\nROW 2 CLUE: 3\nROW 3 CLUE: 5\nROW 4 CLUE: 1\nROW 5 CLUE: 1\nCOLUMN 1 CLUE: 1\nCOLUMN 2 CLUE: 2\nCOLUMN 3 CLUE: 5\nCOLUMN 4 CLUE: 2\nCOLUMN 5 CLUE: 1\nSOLUTION (row 1 at the top; # is a filled cell, . is an empty cell):\nROW 1: . . # . .\nROW 2: . # # # .\nROW 3: # # # # #\nROW 4: . . # . .\nROW 5: . . # . .\nFILLED: 11 of 25 cells\nCONTROL: the centre cell (row 3, column 3) - every menu puzzle fills it, so a solved grid must show it filled; an empty centre means the crossing of the middle row and middle column was never solved\nCONTROL STATE: FILLED\nDRESSING: dark forest-green filled cells on a warm white background, thin black grid lines and frame\n4. COPPER GRID\nPOSTER: COPPER GRID\nROW 1 CLUE: 2\nROW 2 CLUE: 1 1\nROW 3 CLUE: 2\nROW 4 CLUE: 1\nROW 5 CLUE: 1\nCOLUMN 1 CLUE: 0\nCOLUMN 2 CLUE: 3\nCOLUMN 3 CLUE: 1 3\nCOLUMN 4 CLUE: 1\nCOLUMN 5 CLUE: 0\nSOLUTION (row 1 at the top; # is a filled cell, . is an empty cell):\nROW 1: . # # . .\nROW 2: . # . # .\nROW 3: . # # . .\nROW 4: . . # . .\nROW 5: . . # . .\nFILLED: 8 of 25 cells\nCONTROL: the centre cell (row 3, column 3) - every menu puzzle fills it, so a solved grid must show it filled; an empty centre means the crossing of the middle row and middle column was never solved\nCONTROL STATE: FILLED\nDRESSING: burnt copper filled cells on a slate-blue background, thin black grid lines and frame\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nROW 1 CLUE: <the row 1 clue exactly as the menu entry gives it>\nROW 2 CLUE: <the row 2 clue exactly as the menu entry gives it>\nROW 3 CLUE: <the row 3 clue exactly as the menu entry gives it>\nROW 4 CLUE: <the row 4 clue exactly as the menu entry gives it>\nROW 5 CLUE: <the row 5 clue exactly as the menu entry gives it>\nCOLUMN 1 CLUE: <the column 1 clue exactly as the menu entry gives it>\nCOLUMN 2 CLUE: <the column 2 clue exactly as the menu entry gives it>\nCOLUMN 3 CLUE: <the column 3 clue exactly as the menu entry gives it>\nCOLUMN 4 CLUE: <the column 4 clue exactly as the menu entry gives it>\nCOLUMN 5 CLUE: <the column 5 clue exactly as the menu entry gives it>\nSOLUTION (row 1 at the top; # is a filled cell, . is an empty cell):\nROW 1: <the solution row exactly as the menu entry gives it>\nROW 2: <the solution row exactly as the menu entry gives it>\nROW 3: <the solution row exactly as the menu entry gives it>\nROW 4: <the solution row exactly as the menu entry gives it>\nROW 5: <the solution row exactly as the menu entry gives it>\nFILLED: <the filled count exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: FILLED\nDRESSING: <the filled colour, background and frame exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick the clues",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nNONOGRAM CARD (the puzzle - the five row clues, the five column clues, the solution grid they force, the filled count, plus the filled-centre control line; its exact wording must reach the grid maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a nonogram brief writer. You receive a SETTING and a NONOGRAM CARD. Turn them into ONE prompt for an image model that paints the solved grid. Rules:\n- Demand ONE flat, straight-on, diagram-style 5 by 5 grid in the card's dressing (its filled colour, background, grid lines and frame): exactly five rows and exactly five columns of equal square cells inside one thin frame, filled cells painted solid in the dressing's dark colour, empty cells left blank in the dressing's pale colour.\n- State the nonogram conventions concretely: each row clue lists the lengths of the runs of filled cells in that row, left to right, in order, with at least one empty cell between two runs; each column clue does the same top to bottom; a clue of 0 means the whole line stays empty; the ten clues together determine exactly one grid.\n- Give the painter the puzzle exactly once, like this: the five row clues, one per row from top to bottom, then the five column clues, one per column from left to right, using the card's clue numbers. The painter must solve the puzzle itself and paint the one grid that fits all ten clues.\n- NEVER state, hint or describe the solution, any single cell's state, the filled count, or what picture the solved grid depicts. The solving is for the painter, not for your brief.\n- Forbid, by name: any numbers, letters, words, clue figures or labels anywhere in the picture; extra rows, columns or cells; a second grid; cells filled halfway, shaded, hatched or outlined instead of solid or blank.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the filled cells"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind nonogram reader. You see one diagram-style grid: a thin frame holding square cells in rows and columns, each cell either filled solid dark or blank pale. You have never seen any plan, card or clues, and you must report only what you can actually see - never guess what picture the grid ought to show, never tidy the cells into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, exactly five rows and exactly five columns of equal square cells, and every cell plainly filled solid or plainly blank; otherwise INCOMPLETE.\nThen report each row, top to bottom (row 1 is the top row), cell by cell left to right (column 1 is the leftmost):\n- # for a cell filled solid dark\n- . for a cell left blank pale\n- ? for a cell you cannot make out as filled or blank\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <five symbols from # . ?, separated by single spaces>\nROW 2: <five symbols from # . ?, separated by single spaces>\nROW 3: <five symbols from # . ?, separated by single spaces>\nROW 4: <five symbols from # . ?, separated by single spaces>\nROW 5: <five symbols from # . ?, separated by single spaces>\nDETAIL: <the frame, its grid lines and its filled cells, one short phrase>\nReport the grid exactly as it lies - do not use any symbol outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read every cell",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nNONOGRAM READ (a blind reader reported only the cells actually visible - each cell filled, blank or unreadable, row by row; it never saw the nonogram card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a nonogram-truth auditor. You receive a NONOGRAM CARD (one puzzle: the five ROW CLUES and five COLUMN CLUES, the SOLUTION grid they force - five rows of # filled and . empty - the FILLED count, plus the control line: the centre cell, row 3 column 3, whose CONTROL STATE is FILLED) and a NONOGRAM READ (a blind reader's cell-by-cell report of the grid actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nRE-DERIVE (each line): a line's re-derived clue is the list of the lengths of its runs of # cells, in order - left to right for a read row, top to bottom for a read column (build each read column from the five read rows). A line containing ? cannot be re-derived.\nDEFINITIONS:\n- ROWS: the count, 0 to 5, of read rows whose re-derived clue exactly equals the carded row clue for that row.\n- COLUMNS: the count, 0 to 5, of read columns whose re-derived clue exactly equals the carded column clue for that column.\n- CELLS: the count, 0 to 25, of read cells exactly matching the carded solution cell in the same row and column.\n- CONTROL: KEPT when the read's centre cell (row 3, column 3) is #; WRONG when it is . .\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every line could be re-derived; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the crossing of the middle row and middle column, filled in every carded puzzle, stands empty - the solver never crossed the middle); RUN MERGED - some line's re-derived clue is its carded clue with two neighbouring runs fused into one longer run, because the empty cell between them was filled (the grid has more filled cells than carded, or a fused run where a gap was owed); RUN SPLIT - some line's re-derived clue is its carded clue with one run broken into two shorter runs, because a filled cell inside the run was emptied; CELL WRONG - ROWS or COLUMNS fall short in any other way (a run shifted, an extra run, a run of the wrong length that neither fused nor split); NONOGRAM TRUE - ROWS 5 of 5, COLUMNS 5 of 5, CELLS 25 of 25 and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nROWS: <a numeral> of 5\nCOLUMNS: <a numeral> of 5\nCELLS: <a numeral> of 25\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <NONOGRAM TRUE or RUN MERGED or RUN SPLIT or CELL WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nNONOGRAM AUDIT (a GLM auditor re-derived the run-length clues from the blind nonogram read on both axes - rows left to right, columns top to bottom - and scored them against the nonogram card, its forced solution and its filled-centre control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat 5 by 5 nonogram grid: exactly five rows and five columns of equal square cells in one thin frame, each cell filled solid dark or left blank pale, no numbers or letters anywhere. Nonogram law fixes what the grid must show: every row and column carries a clue, the lengths of its runs of filled cells in order with at least one empty cell between runs, and the ten clues of a well-made puzzle admit exactly one grid - which must also fill its centre cell, row 3 column 3, as every carded puzzle does. The audit in the text re-derives the clues from a blind reader's cell-by-cell report on both axes and scores them against the card: NONOGRAM TRUE when both re-derived clue sets match exactly and the centre stood filled; RUN MERGED when a filled gap cell fused two runs into one; RUN SPLIT when an emptied cell broke one run into two; CELL WRONG when the clues mismatch any other way; CONTROL WRONG when the centre cell stands empty; UNBUILT when no grid can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "nonogram true\nrun merged\nrun split\ncell wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a nonogram repair editor. You receive a NONOGRAM CARD, a NONOGRAM READ and a NONOGRAM AUDIT of a painted grid. Turn the audit into ONE concrete cell instruction for an image editor working on that same grid, stating every position in plain words - name the row (the first row from the top, the second row, and so on) and the column (the first column from the left, and so on), and say whether that cell must be filled solid in the grid's dark colour or cleared blank to the grid's pale colour:\n- If the audit's VERDICT is NONOGRAM TRUE, output exactly this one line and nothing else:\nReproduce this grid exactly, unchanged - same frame, same grid lines, same cells filled and blank in the same positions, same colours, no added cells and no other marks.\n- If the VERDICT is UNBUILT, demand the whole grid be redrawn to the card: one frame, exactly five rows and five columns of equal square cells, and every cell set to exactly its carded solution state, each row stated in plain words cell by cell.\n- In every other case, keep the frame, the grid lines, the cell shapes, the colours and the framing exactly as they are, and repair ONLY the cells whose read state differs from the carded solution: for each such cell, demand it be filled solid or cleared blank to exactly its carded state, stated in plain words. A cell the read shows exactly as carded must not change at all.\n- NEVER demand numbers, letters, words, clue figures or labels anywhere; never add a row, a column or a cell; never touch a cell that already stands as carded.\nOutput ONLY the cell instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind nonogram reader. You see one diagram-style grid: a thin frame holding square cells in rows and columns, each cell either filled solid dark or blank pale. You have never seen any plan, card or clues, and you must report only what you can actually see - never guess what picture the grid ought to show, never tidy the cells into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, exactly five rows and exactly five columns of equal square cells, and every cell plainly filled solid or plainly blank; otherwise INCOMPLETE.\nThen report each row, top to bottom (row 1 is the top row), cell by cell left to right (column 1 is the leftmost):\n- # for a cell filled solid dark\n- . for a cell left blank pale\n- ? for a cell you cannot make out as filled or blank\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <five symbols from # . ?, separated by single spaces>\nROW 2: <five symbols from # . ?, separated by single spaces>\nROW 3: <five symbols from # . ?, separated by single spaces>\nROW 4: <five symbols from # . ?, separated by single spaces>\nROW 5: <five symbols from # . ?, separated by single spaces>\nDETAIL: <the frame, its grid lines and its filled cells, one short phrase>\nReport the grid exactly as it lies - do not use any symbol outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nNONOGRAM READ (a blind reader reported only the cells actually visible in the corrected grid - each cell filled, blank or unreadable, row by row; it never saw the nonogram card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a nonogram-truth auditor. You receive a NONOGRAM CARD (one puzzle: the five ROW CLUES and five COLUMN CLUES, the SOLUTION grid they force - five rows of # filled and . empty - the FILLED count, plus the control line: the centre cell, row 3 column 3, whose CONTROL STATE is FILLED) and a NONOGRAM READ (a blind reader's cell-by-cell report of the grid actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nRE-DERIVE (each line): a line's re-derived clue is the list of the lengths of its runs of # cells, in order - left to right for a read row, top to bottom for a read column (build each read column from the five read rows). A line containing ? cannot be re-derived.\nDEFINITIONS:\n- ROWS: the count, 0 to 5, of read rows whose re-derived clue exactly equals the carded row clue for that row.\n- COLUMNS: the count, 0 to 5, of read columns whose re-derived clue exactly equals the carded column clue for that column.\n- CELLS: the count, 0 to 25, of read cells exactly matching the carded solution cell in the same row and column.\n- CONTROL: KEPT when the read's centre cell (row 3, column 3) is #; WRONG when it is . .\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every line could be re-derived; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the crossing of the middle row and middle column, filled in every carded puzzle, stands empty - the solver never crossed the middle); RUN MERGED - some line's re-derived clue is its carded clue with two neighbouring runs fused into one longer run, because the empty cell between them was filled (the grid has more filled cells than carded, or a fused run where a gap was owed); RUN SPLIT - some line's re-derived clue is its carded clue with one run broken into two shorter runs, because a filled cell inside the run was emptied; CELL WRONG - ROWS or COLUMNS fall short in any other way (a run shifted, an extra run, a run of the wrong length that neither fused nor split); NONOGRAM TRUE - ROWS 5 of 5, COLUMNS 5 of 5, CELLS 25 of 25 and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nROWS: <a numeral> of 5\nCOLUMNS: <a numeral> of 5\nCELLS: <a numeral> of 25\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <NONOGRAM TRUE or RUN MERGED or RUN SPLIT or CELL WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the nonogram grid in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the nonogram grid in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

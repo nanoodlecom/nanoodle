@@ -1,0 +1,157 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Finish a pencil animation\n\nTurn a rough penguin drawing into a movement test and then a finished skating clip.\n\nCompare the path of the skater’s feet across the two takes. Watch for a changed silhouette."
+      }
+    },
+    {
+      "id": "t-sketch",
+      "type": "text",
+      "x": 40,
+      "y": 410,
+      "w": 360,
+      "name": "Key drawing prompt",
+      "fields": {
+        "text": "A rough pencil sketch on plain white animation paper, a single key drawing for a cartoon: a chubby little penguin wearing a knitted scarf and ice skates, gliding on one foot across a frozen pond, arms out for balance. A simple horizon line and three loosely sketched pine trees far behind. Loose graphite lines with visible construction lines, quick light hatching, no colour at all. The penguin is small-to-medium size in the centre of the frame with plenty of empty paper around it, 16:9 landscape. No text, no letters, no signature, no people."
+      }
+    },
+    {
+      "id": "sketch",
+      "type": "image",
+      "x": 520,
+      "y": 460,
+      "w": 280,
+      "name": "Seedream 5.5 · pencil key drawing",
+      "fields": {
+        "model": "bytedance/seedream-v5.5",
+        "size": "1k",
+        "variations": "1",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "t-anim",
+      "type": "text",
+      "x": 40,
+      "y": 720,
+      "w": 360,
+      "name": "Line-test motion prompt",
+      "fields": {
+        "text": "Rough pencil line-test animation on white paper, hand-drawn and slightly jittery like a classic animator's pencil test, a few frames per drawing. The little penguin skates from the left side of the frame to the right, spins around once on one foot, wobbles with its flippers flailing, then slips and sits down hard on the ice with a bump. It stays a black-and-white graphite drawing on white paper the whole time: no colour, no shading, no paper turning. The camera is locked off and does not move."
+      }
+    },
+    {
+      "id": "linetest",
+      "type": "ivideo",
+      "x": 920,
+      "y": 250,
+      "w": 280,
+      "name": "Mischief-1 · pencil line test",
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "720p",
+        "duration": "5",
+        "modelOpts": {
+          "prompt_processing": "original"
+        }
+      }
+    },
+    {
+      "id": "t-film",
+      "type": "text",
+      "x": 40,
+      "y": 1030,
+      "w": 380,
+      "name": "Finished-shot prompt (@Video1)",
+      "fields": {
+        "text": "@Video1 is a rough black-and-white pencil line-test animation of a little penguin ice-skating, drawn on white paper. Turn @Video1 into the finished shot. Follow its motion, timing, poses, the penguin's position in the frame and the locked-off camera exactly, moment by moment, but render it as a polished full-colour 3D animated film shot with soft, warm lighting: a chubby little penguin with glossy black-and-white feathers, a small orange beak and orange feet, a red knitted scarf and silver ice skates, on a frozen blue pond at sunset, snowy pine trees and a soft pink-and-gold sky behind, a little snow in the air. No pencil lines, no paper texture, no sketch look. Sound: the scrape and swish of skate blades on ice, a whoosh on the spin, a soft bump when the penguin sits down on the ice, a surprised little penguin squawk, light wind. No people, no voices with words, no text, no logos, no music."
+      }
+    },
+    {
+      "id": "film",
+      "type": "vedit",
+      "x": 1300,
+      "y": 270,
+      "w": 280,
+      "name": "MAGI-2 · @Video1 → finished shot",
+      "fields": {
+        "model": "sand-ai/magi-2",
+        "prompt": "",
+        "duration": "5",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "t-sketch",
+        "port": "text"
+      },
+      "to": {
+        "node": "sketch",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "sketch",
+        "port": "image"
+      },
+      "to": {
+        "node": "linetest",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "t-anim",
+        "port": "text"
+      },
+      "to": {
+        "node": "linetest",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "linetest",
+        "port": "video"
+      },
+      "to": {
+        "node": "film",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "t-film",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "prompt"
+      }
+    }
+  ]
+}

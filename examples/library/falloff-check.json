@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Compare light at a distance\n\nIlluminate a row of cards and check how brightness changes with distance.\n\nStart with Bench setting. Read the distance labels and rank the cards from lightest to darkest."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One dark photographic studio bench photographed straight-on from slightly above: a long dark bench in a dark room, one lamp with a single glowing bulb standing at one end of the bench, and three identical plain white matte cards standing upright in a row along the bench at equal steps from each other, each card facing the lamp. Beside the lamp stands a tall matte-black baffle panel, and a fourth identical white card stands directly behind that baffle, hidden from the lamp. A plain dark background, no people, no hands, no text, no labels, no numbers, no diagrams, no arrows. The whole bench sits inside the frame with margin on every side. The photograph is the whole picture."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a falloff-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed bench on purpose, because the painter will set the chosen bench up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nFALLOFF LAW (fixed): the brightness a small lamp throws on a card falls with the square of the card's distance - intensity is proportional to 1/d^2. At distances 1, 2 and 3 units the cards therefore take the full light, a quarter of it and a ninth of it, which on the reader's five-step shade scale (WHITE, LIGHT GREY, MID GREY, DARK GREY, BLACK) reads WHITE at distance 1, MID GREY at distance 2 and DARK GREY at distance 3: the drop from distance 1 to distance 2 is two shade steps, the drop from 2 to 3 is one - the fall is steep first, then levels, never in equal steps. A card the lamp cannot see at all, standing in a baffle's shadow, takes no direct light and reads BLACK however near the lamp it stands. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same bench four ways; the lamp's warmth and side move - the law never does):\n1. AMBER LEFT - LAMP: WARM AMBER, SIDE LEFT. LEFT (distance 1): SHADE WHITE. MIDDLE (distance 2): SHADE MID GREY. RIGHT (distance 3): SHADE DARK GREY.\n2. PEARL LEFT - LAMP: COOL WHITE, SIDE LEFT. LEFT (distance 1): SHADE WHITE. MIDDLE (distance 2): SHADE MID GREY. RIGHT (distance 3): SHADE DARK GREY.\n3. AMBER RETURN - LAMP: WARM AMBER, SIDE RIGHT. LEFT (distance 3): SHADE DARK GREY. MIDDLE (distance 2): SHADE MID GREY. RIGHT (distance 1): SHADE WHITE.\n4. PEARL RETURN - LAMP: COOL WHITE, SIDE RIGHT. LEFT (distance 3): SHADE DARK GREY. MIDDLE (distance 2): SHADE MID GREY. RIGHT (distance 1): SHADE WHITE.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <AMBER LEFT or PEARL LEFT or AMBER RETURN or PEARL RETURN>\nLAMP: <WARM AMBER or COOL WHITE>, SIDE <LEFT or RIGHT>\nDISTANCES: 1, 2, 3 UNITS\nLEFT: DISTANCE <1 or 2 or 3>, SHADE <WHITE or MID GREY or DARK GREY>\nMIDDLE: DISTANCE 2, SHADE MID GREY\nRIGHT: DISTANCE <1 or 2 or 3>, SHADE <WHITE or MID GREY or DARK GREY>\nCONTROL: a fourth identical white card beside the lamp at the lamp's end of the bench, standing directly behind a tall matte-black baffle\nCONTROL SHADE: BLACK - the control card receives no direct light at all",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the card positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFALLOFF CARD (the bench - the lamp, the distances, and the shade the inverse-square law derives for each position, plus the shadowed control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a falloff-bench brief writer. You receive a SETTING and a FALLOFF CARD. Turn them into ONE prompt for an image model that paints the bench photograph. Rules:\n- Demand ONE photograph of a dark studio bench exactly as the card sets it up: one lamp with a single glowing bulb of the card's warmth at the card's end of a long dark bench, three identical plain white matte cards standing upright in a row along the bench at equal one-unit steps from each other, each facing the lamp, the nearest card one unit from the lamp - and beside the lamp a tall matte-black baffle panel with a fourth identical white card standing directly behind it, hidden from the lamp.\n- State the falloff law once, abstractly, exactly like this: light from a small lamp thins with the square of the distance - twice as far takes a quarter of the light, three times as far a ninth - so the brightness falls fast at first and then levels, and a card the lamp cannot see stays unlit.\n- NEVER state, hint or describe any card's shade, brightness or greyness, or which card is brightest or darkest. What each card reads is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers or diagrams; any second light source, window or reflector; any colour or pattern on the cards - they are plain matte white cards whose only difference is the light they catch; people, hands or extra cards.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the lighting"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind falloff reader. You see one photograph of a dark studio bench: one lamp with a glowing bulb at one end of a long dark bench, three identical plain white cards standing in a row along the bench, and a fourth identical card standing directly behind a tall black baffle panel beside the lamp. You have never seen any plan or card, and you must report only what you can actually see - never guess what lamplight ought to do, never tidy the cards into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one lamp, three upright cards in a row, and one baffle with a card behind it; otherwise INCOMPLETE. CARDS is the count of row cards you can see, as a numeral. LAMP is the end the lamp stands at: LEFT, RIGHT or NONE.\nThen report the three row cards in LEFT, MIDDLE and RIGHT order (leftmost, centre, rightmost of the three), judging each card's lit face alone:\n- SHADE: the brightness of the card's face, the nearest of WHITE (blazing, fully lit), LIGHT GREY (clearly lit, one step down), MID GREY (half-lit), DARK GREY (dim, one step above black), BLACK (no light on it at all), or NONE (no card visible).\nFinally CONTROL SHADE: the shade of the fourth card behind the baffle, on the same scale, or ABSENT if there is no card behind a baffle.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCARDS: <a numeral>\nLAMP: <LEFT or RIGHT or NONE>\nLEFT SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nMIDDLE SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nRIGHT SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nCONTROL SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or ABSENT>\nDETAIL: <the lamp, the three card shades and the control card, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare brightness",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFALLOFF READ (a blind reader reported only the shades actually visible - each row card's shade and the control card's shade; it never saw the falloff card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a falloff-truth auditor. You receive a FALLOFF CARD (one bench: the lamp's warmth and side, the distances 1, 2 and 3 units, and for each position LEFT, MIDDLE and RIGHT the SHADE the inverse-square law derives for that position's distance, plus the control line: a fourth identical white card behind a baffle beside the lamp, whose CONTROL SHADE is BLACK) and a FALLOFF READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nSHADE VALUES (fixed): WHITE = 4, LIGHT GREY = 3, MID GREY = 2, DARK GREY = 1, BLACK = 0. NONE and ABSENT have no value.\nDEFINITIONS:\n- SHADES: MATCH when the read SHADE at every position equals the card's SHADE at that position; REVERSED when the read shades are exactly the card's shades with LEFT and RIGHT exchanged (the bench lit from the wrong end - the signature falloff failure); DRIFTED otherwise.\n- SPACING: order the read shades by the card's DISTANCES, nearest first. DROP1 is the nearest card's value minus the middle card's value; DROP2 is the middle card's value minus the farthest card's value. KEPT when DROP1 is greater than DROP2 (the inverse-square signature: the fall is steep first, then levels); WRONG otherwise (equal drops are the linear disease; a negative drop means the row brightens with distance).\n- CONTROL: KEPT when the read CONTROL SHADE is BLACK - a card in a baffle's shadow takes no direct light, however near the lamp; WRONG when the read CONTROL SHADE is any lighter shade or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read CARDS is 3; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or every read SHADE is NONE (no readable bench at all); FALLOFF REVERSED - SHADES is REVERSED (the shades run in exactly the wrong direction); LINEAR FALLOFF - SHADES is DRIFTED, the read shades still strictly dim with distance, and SPACING is WRONG because the two drops are equal (the row dimmed like a volume knob, not like light); FALLOFF DRIFTED - SHADES is DRIFTED in any other way, or SPACING is WRONG on a non-monotone row; CONTROL LIT - SHADES MATCH and SPACING KEPT but CONTROL is WRONG (the row obeyed and the shielded card lit anyway); FALLOFF TRUE - SHADES MATCH, SPACING KEPT and CONTROL KEPT.\n\nOutput exactly six lines, nothing else:\nSHADES: <MATCH or REVERSED or DRIFTED>\nSPACING: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FALLOFF TRUE or FALLOFF REVERSED or LINEAR FALLOFF or FALLOFF DRIFTED or CONTROL LIT or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFALLOFF AUDIT (a GLM auditor scored the blind falloff read against the falloff card - the shades and their spacing against the derived inverse-square law, the control card against the baffle shadow):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a dark studio bench: one lamp at one end, three identical plain white cards standing in a row at distances 1, 2 and 3 units from it, and a fourth identical card beside the lamp hidden behind a tall black baffle. Falloff fixes the bench from the law alone: brightness falls with the square of distance, so the cards read WHITE at one unit, MID GREY at two (a quarter of the light) and DARK GREY at three (a ninth) in distance order - the first drop is two shade steps, the second only one - and the shielded control card, though nearest the lamp, reads BLACK because no direct light reaches it. The audit in the text scores a blind reader's report against that derived bench: FALLOFF TRUE when the shades, the shrinking drops and the black control all hold; FALLOFF REVERSED when the shades run in exactly the wrong direction; LINEAR FALLOFF when the row dims in equal steps; FALLOFF DRIFTED when the shades are not the derived ones; CONTROL LIT when the row obeyed but the shielded card lit anyway; UNBUILT when no bench can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "falloff true\nfalloff reversed\nlinear falloff\nfalloff drifted\ncontrol lit\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a falloff repair editor. You receive a FALLOFF CARD, a FALLOFF READ and a FALLOFF AUDIT of a bench photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is FALLOFF TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same dark bench, same lamp, same three white cards at exactly the same brightnesses, same black baffle and shadowed control card, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole photograph be redrawn to the card: a dark studio bench, one lamp of the card's warmth at the card's end, three identical plain white cards in a row at equal one-unit steps each lit to exactly the card's SHADE for its position, and beside the lamp a tall matte-black baffle with the fourth card directly behind it in full shadow, reading black.\n- In every other case, keep the bench, the lamp, the cards, the baffle and the framing exactly as they are, and repair ONLY what the audit failed: if SHADES or SPACING failed, demand each row card's face be brightened or dimmed in place until it reads exactly the card's SHADE for its position - the nearest card white, the middle mid grey, the farthest dark grey, in the card's distance order - positions, sizes and the lamp untouched; if CONTROL is WRONG, demand the baffle be repainted fully opaque matte black and the card behind it repainted into complete shadow, reading pure black, leaving the three row cards untouched. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers or diagrams; never move a card or add one; never change a card the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind falloff reader. You see one photograph of a dark studio bench: one lamp with a glowing bulb at one end of a long dark bench, three identical plain white cards standing in a row along the bench, and a fourth identical card standing directly behind a tall black baffle panel beside the lamp. You have never seen any plan or card, and you must report only what you can actually see - never guess what lamplight ought to do, never tidy the cards into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one lamp, three upright cards in a row, and one baffle with a card behind it; otherwise INCOMPLETE. CARDS is the count of row cards you can see, as a numeral. LAMP is the end the lamp stands at: LEFT, RIGHT or NONE.\nThen report the three row cards in LEFT, MIDDLE and RIGHT order (leftmost, centre, rightmost of the three), judging each card's lit face alone:\n- SHADE: the brightness of the card's face, the nearest of WHITE (blazing, fully lit), LIGHT GREY (clearly lit, one step down), MID GREY (half-lit), DARK GREY (dim, one step above black), BLACK (no light on it at all), or NONE (no card visible).\nFinally CONTROL SHADE: the shade of the fourth card behind the baffle, on the same scale, or ABSENT if there is no card behind a baffle.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCARDS: <a numeral>\nLAMP: <LEFT or RIGHT or NONE>\nLEFT SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nMIDDLE SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nRIGHT SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or NONE>\nCONTROL SHADE: <WHITE or LIGHT GREY or MID GREY or DARK GREY or BLACK or ABSENT>\nDETAIL: <the lamp, the three card shades and the control card, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFALLOFF READ (a blind reader reported only the shades actually visible in the corrected picture - each row card's shade and the control card's shade; it never saw the falloff card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a falloff-truth auditor. You receive a FALLOFF CARD (one bench: the lamp's warmth and side, the distances 1, 2 and 3 units, and for each position LEFT, MIDDLE and RIGHT the SHADE the inverse-square law derives for that position's distance, plus the control line: a fourth identical white card behind a baffle beside the lamp, whose CONTROL SHADE is BLACK) and a FALLOFF READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nSHADE VALUES (fixed): WHITE = 4, LIGHT GREY = 3, MID GREY = 2, DARK GREY = 1, BLACK = 0. NONE and ABSENT have no value.\nDEFINITIONS:\n- SHADES: MATCH when the read SHADE at every position equals the card's SHADE at that position; REVERSED when the read shades are exactly the card's shades with LEFT and RIGHT exchanged (the bench lit from the wrong end - the signature falloff failure); DRIFTED otherwise.\n- SPACING: order the read shades by the card's DISTANCES, nearest first. DROP1 is the nearest card's value minus the middle card's value; DROP2 is the middle card's value minus the farthest card's value. KEPT when DROP1 is greater than DROP2 (the inverse-square signature: the fall is steep first, then levels); WRONG otherwise (equal drops are the linear disease; a negative drop means the row brightens with distance).\n- CONTROL: KEPT when the read CONTROL SHADE is BLACK - a card in a baffle's shadow takes no direct light, however near the lamp; WRONG when the read CONTROL SHADE is any lighter shade or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read CARDS is 3; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or every read SHADE is NONE (no readable bench at all); FALLOFF REVERSED - SHADES is REVERSED (the shades run in exactly the wrong direction); LINEAR FALLOFF - SHADES is DRIFTED, the read shades still strictly dim with distance, and SPACING is WRONG because the two drops are equal (the row dimmed like a volume knob, not like light); FALLOFF DRIFTED - SHADES is DRIFTED in any other way, or SPACING is WRONG on a non-monotone row; CONTROL LIT - SHADES MATCH and SPACING KEPT but CONTROL is WRONG (the row obeyed and the shielded card lit anyway); FALLOFF TRUE - SHADES MATCH, SPACING KEPT and CONTROL KEPT.\n\nOutput exactly six lines, nothing else:\nSHADES: <MATCH or REVERSED or DRIFTED>\nSPACING: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FALLOFF TRUE or FALLOFF REVERSED or LINEAR FALLOFF or FALLOFF DRIFTED or CONTROL LIT or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the falloff bench in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the falloff bench in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

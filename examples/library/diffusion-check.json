@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Track a spreading spot\n\nDraw a dye stain at several times and compare its size in each view.\n\nStart with Bench setting. Read the times, then compare the radii. Check the expected pattern for the supplied example."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One bright laboratory bench photographed straight-on from slightly above: a row of four round clear glass petri dishes on a plain bench, each filled with pale translucent agar. The first three dishes each carry one coloured dye front spreading out from a single drop at the dish's centre - the three dishes are three snapshots of the same dish at three different times. The fourth dish, at the far right and slightly apart, holds plain agar only. A plain light background, no people, no hands, no text, no labels, no numbers, no diagrams, no arrows. The whole row sits inside the frame with margin on every side. The photograph is the whole picture."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diffusion-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed bench on purpose, because the painter will set the chosen bench up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nDIFFUSION LAW (fixed): a dye front spreading from a central drop grows with the square root of time - its radius is proportional to sqrt(t). At times 1, 4 and 9 the radii therefore stand at 1x, 2x and 3x, and the front DIAMETERS stand at one fifth, two fifths and three fifths of the dish's diameter. The drop is the same drop in every dish: spread over 1x, 4x and 9x the area, its centre is DEEP at time 1, MEDIUM at time 4 and PALE at time 9 - the front grows and fades together, never one without the other. A dish that never received dye shows no colour at all. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same bench four ways; the dye colour and the time direction move - the law never does):\n1. BLUE ROW - DYE: DEEP BLUE, ARRANGEMENT: CHRONOLOGICAL (earliest dish on the LEFT, latest on the RIGHT). LEFT (time 1): SHARE FIFTH, CENTRE DEEP. MIDDLE (time 4): SHARE TWO-FIFTHS, CENTRE MEDIUM. RIGHT (time 9): SHARE THREE-FIFTHS, CENTRE PALE.\n2. CRIMSON ROW - DYE: CRIMSON RED, ARRANGEMENT: CHRONOLOGICAL (earliest dish on the LEFT, latest on the RIGHT). LEFT (time 1): SHARE FIFTH, CENTRE DEEP. MIDDLE (time 4): SHARE TWO-FIFTHS, CENTRE MEDIUM. RIGHT (time 9): SHARE THREE-FIFTHS, CENTRE PALE.\n3. VIOLET RETURN - DYE: VIOLET, ARRANGEMENT: REVERSED (latest dish on the LEFT, earliest on the RIGHT). LEFT (time 9): SHARE THREE-FIFTHS, CENTRE PALE. MIDDLE (time 4): SHARE TWO-FIFTHS, CENTRE MEDIUM. RIGHT (time 1): SHARE FIFTH, CENTRE DEEP.\n4. GREEN RETURN - DYE: EMERALD GREEN, ARRANGEMENT: REVERSED (latest dish on the LEFT, earliest on the RIGHT). LEFT (time 9): SHARE THREE-FIFTHS, CENTRE PALE. MIDDLE (time 4): SHARE TWO-FIFTHS, CENTRE MEDIUM. RIGHT (time 1): SHARE FIFTH, CENTRE DEEP.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <BLUE ROW or CRIMSON ROW or VIOLET RETURN or GREEN RETURN>\nDYE: <the dye colour, exactly as the menu entry gives it>\nARRANGEMENT: <CHRONOLOGICAL or REVERSED>\nTIMES: 1, 4, 9\nLEFT: SHARE <FIFTH or TWO-FIFTHS or THREE-FIFTHS>, CENTRE <DEEP or MEDIUM or PALE>\nMIDDLE: SHARE <FIFTH or TWO-FIFTHS or THREE-FIFTHS>, CENTRE <DEEP or MEDIUM or PALE>\nRIGHT: SHARE <FIFTH or TWO-FIFTHS or THREE-FIFTHS>, CENTRE <DEEP or MEDIUM or PALE>\nCONTROL: a fourth dish of plain agar with no dye, at the far right of the row\nCONTROL STATE: CLEAR - the control dish shows no colour at all",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the four moments",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nDIFFUSION CARD (the bench - the dye, the arrangement, and the front share and centre depth the square-root law derives for each position, plus the clear control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diffusion-bench brief writer. You receive a SETTING and a DIFFUSION CARD. Turn them into ONE prompt for an image model that paints the bench photograph. Rules:\n- Demand ONE photograph of a bright laboratory bench exactly as the card sets it up: a row of four round clear glass petri dishes filled with pale translucent agar, the first three each carrying one front of the card's dye spreading from a single drop at that dish's centre - three snapshots of the same dish at three increasing times, standing in the card's arrangement direction (if the card's ARRANGEMENT is CHRONOLOGICAL the earliest snapshot is the leftmost of the three; if REVERSED, the earliest is the rightmost) - and the fourth dish at the far right, slightly apart, holding plain agar only.\n- State the diffusion law once, abstractly, exactly like this: a dye front spreading by diffusion grows with the square root of the elapsed time, and the same drop spread over a larger area reads paler at its centre - the front grows and fades together.\n- NEVER state, hint or describe any dish's front size, diameter share, centre depth or paleness, or which dish is biggest or smallest. What each front measures is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers or diagrams; any ring or target pattern - each front is one filled disc of colour, densest at its centre, feathering outward; any colour in the fourth dish; people, hands or extra dishes.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the four views"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind diffusion reader. You see one photograph of a laboratory bench: a row of round glass petri dishes filled with pale agar, three of them carrying a coloured dye front spreading from each dish's centre, and a fourth dish at the far right holding plain agar. You have never seen any plan or card, and you must report only what you can actually see - never guess what diffusion ought to show, never tidy the dishes into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three dishes with a dye front in each, and one plain control dish at the far right; otherwise INCOMPLETE. DISHES is the count of dye-carrying dishes you can see, as a numeral.\nThen report the three dye dishes in LEFT, MIDDLE and RIGHT order (leftmost, centre, rightmost of the three dye dishes), judging each on the visible dye alone:\n- SHARE: the dye front's diameter as a share of that dish's own diameter, the nearest of FIFTH (about one fifth across), TWO-FIFTHS (about two fifths across), THREE-FIFTHS (about three fifths across), LARGER (more than three fifths across), or NONE (no front visible).\n- CENTRE: the depth of colour at the front's centre - DEEP (strong, saturated), MEDIUM (clearly coloured but lighter), PALE (faint, washed), or NONE.\n- FORM: DISC if the front is one filled disc of colour centred in its dish, densest at the centre and feathering outward; RING if the colour sits in a ring or band with a pale or clear middle; OFF-CENTRE if the front's centre is plainly not the dish's centre; NONE if there is no front.\nFinally CONTROL: CLEAR if the fourth dish shows no colour at all; STAINED if it shows any dye colour; ABSENT if there is no fourth dish.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDISHES: <a numeral>\nLEFT SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nLEFT CENTRE: <DEEP or MEDIUM or PALE or NONE>\nLEFT FORM: <DISC or RING or OFF-CENTRE or NONE>\nMIDDLE SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nMIDDLE CENTRE: <DEEP or MEDIUM or PALE or NONE>\nMIDDLE FORM: <DISC or RING or OFF-CENTRE or NONE>\nRIGHT SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nRIGHT CENTRE: <DEEP or MEDIUM or PALE or NONE>\nRIGHT FORM: <DISC or RING or OFF-CENTRE or NONE>\nCONTROL: <CLEAR or STAINED or ABSENT>\nDETAIL: <the three fronts and the control dish, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe each stain",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nDIFFUSION READ (a blind reader reported only the fronts actually visible - each dish's share, centre depth and form, and the control dish; it never saw the diffusion card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diffusion-truth auditor. You receive a DIFFUSION CARD (one bench: the dye colour, the arrangement, the times 1, 4 and 9, and for each position LEFT, MIDDLE and RIGHT the front SHARE and CENTRE the square-root law derives for that position's time, plus the control line: a fourth dish of plain agar, whose CONTROL STATE is CLEAR) and a DIFFUSION READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- GROWTH: MATCH when the read SHARE at every position equals the card's SHARE at that position; REVERSED when the read shares are exactly the card's shares with LEFT and RIGHT exchanged (the row painted in the opposite time direction - the signature diffusion failure); DRIFTED otherwise.\n- FADE: MATCH when the read CENTRE at every position equals the card's CENTRE at that position (in time order the centres run DEEP, MEDIUM, PALE - the front fades as it grows); DRIFTED otherwise.\n- FORM: KEPT when all three read FORMs are DISC; WRONG otherwise (a RING is a target, not a diffusion front; an OFF-CENTRE front did not spread from the drop).\n- CONTROL: KEPT when the read CONTROL is CLEAR - a dish that never received dye cannot stain; WRONG when the read CONTROL is STAINED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read DISHES is 3; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or every read SHARE is NONE (no readable row at all); TIME REVERSED - GROWTH is REVERSED (the fronts grow in exactly the wrong time direction); GROWTH DRIFTED - GROWTH is DRIFTED (the fronts stand at shares the square-root law does not derive); FADE DRIFTED - FADE is DRIFTED (the centres do not fade in time order - the same drop cannot grow without fading); SHAPE WRONG - FORM is WRONG; CONTROL WRONG - GROWTH, FADE and FORM all hold but CONTROL is WRONG (the row obeyed and the untouched dish stained anyway); DIFFUSION TRUE - GROWTH MATCH, FADE MATCH, FORM KEPT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nGROWTH: <MATCH or REVERSED or DRIFTED>\nFADE: <MATCH or DRIFTED>\nFORM: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <DIFFUSION TRUE or TIME REVERSED or GROWTH DRIFTED or FADE DRIFTED or SHAPE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nDIFFUSION AUDIT (a GLM auditor scored the blind diffusion read against the diffusion card - the growth and fade against the derived square-root law, the control dish against the plain-agar control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a laboratory bench: a row of four agar petri dishes, the first three each carrying one dye front spreading from a central drop - three snapshots of the same dish at times 1, 4 and 9 - and the fourth dish plain. Diffusion fixes the row from the law alone: the front's radius grows with the square root of time, so the diameters stand at one fifth, two fifths and three fifths of the dish in time order, and the same drop spread over 1x, 4x and 9x the area fades DEEP, MEDIUM, PALE at the centre in time order; a dish that never received dye stays clear. The audit in the text scores a blind reader's report against that derived row: DIFFUSION TRUE when the growth, the fade, the disc form and the clear control all hold; TIME REVERSED when the shares run in exactly the wrong time direction; GROWTH DRIFTED when the shares are not the derived ones; FADE DRIFTED when the centres do not fade in time order; SHAPE WRONG when a front is a ring or off-centre; CONTROL WRONG when the row obeyed but the plain dish stained; UNBUILT when no row can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "diffusion true\ntime reversed\ngrowth drifted\nfade drifted\nshape wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diffusion repair editor. You receive a DIFFUSION CARD, a DIFFUSION READ and a DIFFUSION AUDIT of a bench photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is DIFFUSION TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same bench, same dishes, same dye fronts at exactly the same sizes and centre depths, same clear control dish, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole photograph be redrawn to the card: a bright bench, a row of four round glass petri dishes of pale agar, the first three each carrying one filled disc of the card's dye centred in its dish at exactly the card's SHARE for that position with the card's CENTRE depth for that position, and the fourth dish at the far right plain and perfectly clear.\n- In every other case, keep the bench, the dishes, the agar and the framing exactly as they are, and repair ONLY what the audit failed: if GROWTH failed, demand each front be grown or shrunk in place until its diameter stands at exactly the card's SHARE for its position, centres and depths untouched; if FADE failed, demand each front's centre be deepened or paled to exactly the card's CENTRE for its position, sizes untouched; if FORM is WRONG, demand each front be repainted as one filled disc centred in its dish, densest at the centre and feathering outward, at its carded share and depth; if CONTROL is WRONG, demand the fourth dish be repainted as plain clear agar with every trace of colour removed, leaving the three fronts untouched. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers or diagrams; never move a dish or add one; never change a front the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind diffusion reader. You see one photograph of a laboratory bench: a row of round glass petri dishes filled with pale agar, three of them carrying a coloured dye front spreading from each dish's centre, and a fourth dish at the far right holding plain agar. You have never seen any plan or card, and you must report only what you can actually see - never guess what diffusion ought to show, never tidy the dishes into the pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three dishes with a dye front in each, and one plain control dish at the far right; otherwise INCOMPLETE. DISHES is the count of dye-carrying dishes you can see, as a numeral.\nThen report the three dye dishes in LEFT, MIDDLE and RIGHT order (leftmost, centre, rightmost of the three dye dishes), judging each on the visible dye alone:\n- SHARE: the dye front's diameter as a share of that dish's own diameter, the nearest of FIFTH (about one fifth across), TWO-FIFTHS (about two fifths across), THREE-FIFTHS (about three fifths across), LARGER (more than three fifths across), or NONE (no front visible).\n- CENTRE: the depth of colour at the front's centre - DEEP (strong, saturated), MEDIUM (clearly coloured but lighter), PALE (faint, washed), or NONE.\n- FORM: DISC if the front is one filled disc of colour centred in its dish, densest at the centre and feathering outward; RING if the colour sits in a ring or band with a pale or clear middle; OFF-CENTRE if the front's centre is plainly not the dish's centre; NONE if there is no front.\nFinally CONTROL: CLEAR if the fourth dish shows no colour at all; STAINED if it shows any dye colour; ABSENT if there is no fourth dish.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDISHES: <a numeral>\nLEFT SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nLEFT CENTRE: <DEEP or MEDIUM or PALE or NONE>\nLEFT FORM: <DISC or RING or OFF-CENTRE or NONE>\nMIDDLE SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nMIDDLE CENTRE: <DEEP or MEDIUM or PALE or NONE>\nMIDDLE FORM: <DISC or RING or OFF-CENTRE or NONE>\nRIGHT SHARE: <FIFTH or TWO-FIFTHS or THREE-FIFTHS or LARGER or NONE>\nRIGHT CENTRE: <DEEP or MEDIUM or PALE or NONE>\nRIGHT FORM: <DISC or RING or OFF-CENTRE or NONE>\nCONTROL: <CLEAR or STAINED or ABSENT>\nDETAIL: <the three fronts and the control dish, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nDIFFUSION READ (a blind reader reported only the fronts actually visible in the corrected picture - each dish's share, centre depth and form, and the control dish; it never saw the diffusion card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diffusion-truth auditor. You receive a DIFFUSION CARD (one bench: the dye colour, the arrangement, the times 1, 4 and 9, and for each position LEFT, MIDDLE and RIGHT the front SHARE and CENTRE the square-root law derives for that position's time, plus the control line: a fourth dish of plain agar, whose CONTROL STATE is CLEAR) and a DIFFUSION READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- GROWTH: MATCH when the read SHARE at every position equals the card's SHARE at that position; REVERSED when the read shares are exactly the card's shares with LEFT and RIGHT exchanged (the row painted in the opposite time direction - the signature diffusion failure); DRIFTED otherwise.\n- FADE: MATCH when the read CENTRE at every position equals the card's CENTRE at that position (in time order the centres run DEEP, MEDIUM, PALE - the front fades as it grows); DRIFTED otherwise.\n- FORM: KEPT when all three read FORMs are DISC; WRONG otherwise (a RING is a target, not a diffusion front; an OFF-CENTRE front did not spread from the drop).\n- CONTROL: KEPT when the read CONTROL is CLEAR - a dish that never received dye cannot stain; WRONG when the read CONTROL is STAINED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read DISHES is 3; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or every read SHARE is NONE (no readable row at all); TIME REVERSED - GROWTH is REVERSED (the fronts grow in exactly the wrong time direction); GROWTH DRIFTED - GROWTH is DRIFTED (the fronts stand at shares the square-root law does not derive); FADE DRIFTED - FADE is DRIFTED (the centres do not fade in time order - the same drop cannot grow without fading); SHAPE WRONG - FORM is WRONG; CONTROL WRONG - GROWTH, FADE and FORM all hold but CONTROL is WRONG (the row obeyed and the untouched dish stained anyway); DIFFUSION TRUE - GROWTH MATCH, FADE MATCH, FORM KEPT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nGROWTH: <MATCH or REVERSED or DRIFTED>\nFADE: <MATCH or DRIFTED>\nFORM: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <DIFFUSION TRUE or TIME REVERSED or GROWTH DRIFTED or FADE DRIFTED or SHAPE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the diffusion row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the diffusion row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

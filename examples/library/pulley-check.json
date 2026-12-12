@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Trace a pulley system\n\nIllustrate a hoist and compare the movement of the rope and the load.\n\nStart with Hoist setting. Trace the continuous rope and count the strands supporting the moving part."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A tall workshop hoist bay seen straight-on, shown as TWO side-by-side panels of the same bay divided by one thin vertical line - the LEFT panel BEFORE a pull, the RIGHT panel AFTER it: one heavy beam across the top of each panel, one rope-and-pulley tackle hanging from the beam in the middle of each panel with one load hanging from its moving block, and behind everything one tall board ruled into wide equal horizontal bands running the full height of the bay, like a giant ruler with no numbers. At the right side of each panel the rope's free end hangs straight down with one bright red marker ball tied to it. No people, no hands. No letters, no words, no numbers, no labels anywhere - the board carries plain bands only."
+   },
+   "w": 300,
+   "name": "Hoist setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a hoist-rig director. The SETTING you receive describes a bay backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen rig on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE ROPE-CONSERVATION LAW (fixed): one continuous rope runs through the tackle. The moving block that carries the load is held up by STRANDS supporting rope segments. When the free end is hauled down by PULL bands (one band = one stripe of the board behind the rig), every supporting segment shortens equally, so the load rises RISE = PULL / STRANDS bands - derived, never a free choice:\n- STRANDS: the number of vertical rope segments holding up the moving block and its load, not counting the free end that hangs down at the side with the red marker ball.\n- PULL: how many bands the red marker ball on the free end moves DOWN from the BEFORE panel to the AFTER panel. The marker's move is the CONTROL: it is the input the rise is derived from, hauled in the same picture pair, and a marker that travelled some other distance means the picture's hoist is invented, whatever the load did.\n- RISE: PULL / STRANDS, always a whole number of bands on every menu rig.\nEvery menu entry below already carries its derived rise - copy the chosen entry exactly, do not recompute or soften it. The rigs differ in strand count, load and dressing, so no load owns the law.\n\nMENU (the same bay staged four ways; strand count, load and dressing change - the rope law never does):\n1. TIMBER RIG - STRANDS: 1, PULL: 4, RISE: 4, LOAD: a grey stone block, DRESSING: oak beam with black iron pulley wheels and a pale plaster banded board.\n2. HARBOUR RIG - STRANDS: 2, PULL: 4, RISE: 2, LOAD: a plain wooden crate, DRESSING: tarred ship-timber beam with brass pulley wheels and a whitewashed banded board.\n3. BARN RIG - STRANDS: 3, PULL: 6, RISE: 2, LOAD: a round oak barrel, DRESSING: rough pine beam with black iron pulley wheels and a warm grey banded board.\n4. QUARRY RIG - STRANDS: 4, PULL: 4, RISE: 1, LOAD: a white marble slab, DRESSING: grey steel beam with steel pulley wheels and a cool grey banded board.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <TIMBER RIG or HARBOUR RIG or BARN RIG or QUARRY RIG>\nSTRANDS: <1 or 2 or 3 or 4>\nPULL: <4 or 4 or 6 or 4>\nRISE: <4 or 2 or 2 or 1>\nLOAD: <a grey stone block or a plain wooden crate or a round oak barrel or a white marble slab>\nDRESSING: <oak beam with black iron pulley wheels and a pale plaster banded board or tarred ship-timber beam with brass pulley wheels and a whitewashed banded board or rough pine beam with black iron pulley wheels and a warm grey banded board or grey steel beam with steel pulley wheels and a cool grey banded board>\nCONTROL: the red marker ball on the rope's free end, hauled down in the same picture pair - its move is the input the rise is derived from\nCONTROL MOVE: DOWN <4 or 4 or 6 or 4> BANDS",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the rope layout",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHOIST CARD (the rig - its supporting strand count, the pull, and the rise rope conservation derives for it, plus the marker-ball control; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a hoist-scene brief writer. You receive a SETTING and a HOIST CARD. Turn them into ONE prompt for an image model that paints the picture. Rules:\n- Demand ONE picture exactly as the card sets it up: two side-by-side panels of the same hoist bay divided by one thin vertical line, the left panel BEFORE a pull and the right panel AFTER it, the card's dressing throughout - beam, pulley wheels, banded board ruled into wide equal horizontal bands running the bay's full height - the card's load hanging from the tackle's moving block in both panels, and at the right side of each panel the rope's free end hanging straight down with one bright red marker ball tied to it.\n- State the rope law once, abstractly, exactly like this: one continuous rope runs through the tackle, and the length hauled in at its free end is shared equally among the rope segments that hold the moving block, so the load moves by the hauled length divided by the number of those segments.\n- NEVER state any number: never say how many rope segments hold the moving block, never say how far the marker ball travels between the panels, never say how far the load rises, and never describe the rigging's threading. What the rope allows is for the painter's rigging to keep, not for your brief to spell out in numbers.\n- Demand the two panels show the SAME rig, same beam, same board, same load and same camera, differing only in the rope's free end and the load's height; demand the bands stay wide, equal and plainly countable behind both the marker ball's path and the load.\n- Forbid, by name: any person or hand; any letters, words, numbers, labels or stencils; a second load or a second marker ball in a panel; rope that ends in mid-air or merges into the beam.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the two states"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind hoist reader. You see one picture: two side-by-side panels of the same hoist bay, left BEFORE a pull and right AFTER it, each with a beam, a rope-and-pulley tackle, a hanging load, a tall board ruled into wide equal horizontal bands behind everything, and at the right side a rope free end with one bright red marker ball. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hoist ought to do, never tidy the rigging into the tackle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible in BOTH panels - the beam and tackle, the load, the banded board, and the free end with its red marker ball; otherwise INCOMPLETE.\nThen STRANDS: in one panel (use the left), count the separate vertical rope segments that hold up the moving pulley block the load hangs from - every distinct vertical run of rope between the beam's fixed block and the moving block, including a segment anchored at the beam or at the moving block, but NOT counting the free end that hangs down at the right side carrying the red marker ball. Report 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen PULL: compare the red marker ball's height between the panels against the board's bands. Count how many whole bands LOWER the ball sits in the right panel than in the left - one band is one stripe of the board; judge by which band the ball's centre sits in. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it moved seven or more bands, or if it plainly moved UP say UP.\nThen RISE: compare the load's BOTTOM edge between the panels against the board's bands. Count how many whole bands HIGHER the load's bottom sits in the right panel than in the left. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it rose seven or more bands, or if it plainly sank say DOWN.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRANDS: <1 or 2 or 3 or 4 or 5 or MORE>\nPULL: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or UP>\nRISE: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or DOWN>\nDETAIL: <the rigging and the two moves, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the displacements",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHOIST READ (a blind reader reported only the picture actually visible - the counted supporting strands, the marker ball's measured move and the load's measured rise in bands; it never saw the hoist card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rope-truth auditor. You receive a HOIST CARD (one rig: its supporting STRANDS count, its PULL in bands, and the RISE the rope-conservation law derives, PULL / STRANDS, plus the free end's red marker ball whose carded move, CONTROL MOVE: DOWN PULL BANDS, is the control) and a HOIST READ (a blind reader's report of the picture actually painted - the counted supporting strands, the marker ball's measured move in bands, and the load's measured rise in bands; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- STRANDS: EXACT when the read's STRANDS equals the card's STRANDS exactly (a read of MORE never equals a card number); WRONG otherwise.\n- PULL: KEPT when the read's PULL equals the card's PULL exactly - the marker ball hauled exactly the carded distance, the input the rise is derived from; WRONG otherwise (UP or MORE is always WRONG).\n- RISE: EXACT when the read's RISE equals the card's RISE exactly; WRONG otherwise (DOWN or MORE is always WRONG).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, the tackle, the load, the board or the marker cannot be read); CONTROL WRONG - STRANDS and RISE both hold but PULL is WRONG (the load rose the derived amount off some other pull than the carded one - the picture's input is invented); RIG WRONG - STRANDS is WRONG (the tackle as painted is some other rig than the card's, whatever it hoisted); ADVANTAGE DRIFTED - STRANDS is EXACT and PULL is KEPT but RISE is WRONG (the right rig hauled the right pull and the load still moved by a different amount - most often the full pull, the 1:1 stereotype, as if the strands shared nothing); PULLEY TRUE - STRANDS is EXACT, PULL is KEPT and RISE is EXACT.\n\nOutput exactly six lines, nothing else:\nSTRANDS: <EXACT or WRONG>\nPULL: <KEPT or WRONG>\nRISE: <EXACT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PULLEY TRUE or ADVANTAGE DRIFTED or RIG WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nROPE AUDIT (a GLM auditor scored the blind hoist read against the hoist card - the strand count, the marker ball's move as control, and the derived rise):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be a two-panel hoist diptych: the same rope-and-pulley tackle in a BEFORE and an AFTER panel against a board ruled into equal bands, one continuous rope whose free end carries a red marker ball, the moving block held by a definite number of supporting strands, so rope conservation fixes the hoist: the load rises by the hauled pull divided by the strand count. The audit in the text scores a blind reader's report against that law: PULLEY TRUE when the strands are exact, the marker ball moved exactly the carded pull, and the load rose exactly the derived rise; ADVANTAGE DRIFTED when the right rig and pull still hoisted the wrong amount; RIG WRONG when the painted tackle has some other strand count; CONTROL WRONG when the load rose the derived amount but the marker's measured move was not the carded pull; UNBUILT when a panel cannot be read. Choose the one label that best fits the round-1 picture.",
+    "options": "pulley true\nadvantage drifted\nrig wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a hoist repair editor. You receive a HOIST CARD, a HOIST READ and a ROPE AUDIT of a two-panel hoist picture. Turn the audit into ONE concrete repaint instruction for an image editor working on that same picture:\n- If the audit's VERDICT is PULLEY TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same two panels, same beam, tackle, load, banded board and red marker ball in the same places, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the card's dressing and load, two side-by-side panels of the same bay, a tackle whose moving block is held by exactly the card's STRANDS supporting rope segments, the free end's red marker ball sitting exactly the card's PULL bands lower in the right panel than in the left, and the load's bottom exactly the card's RISE bands higher in the right panel than in the left, the banded board plain behind both moves.\n- In every other case, keep both panels, the beam, board, load, dressing and framing exactly as they are, and repair ONLY what the audit failed: if STRANDS failed, demand the tackle be re-threaded so the moving block is held by exactly the card's STRANDS separate vertical rope segments, the free end still hanging clear at the right side with its red ball; if PULL failed, demand the red marker ball in the right panel be moved to sit exactly the card's PULL bands lower than in the left panel, the left panel's ball untouched; if RISE failed, demand the load in the right panel be raised so its bottom sits exactly the card's RISE bands higher than in the left panel, the left panel's load untouched, the rope re-threaded to reach it. Axes the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or labels; never add a person, a second load or a second marker ball; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind hoist reader. You see one picture: two side-by-side panels of the same hoist bay, left BEFORE a pull and right AFTER it, each with a beam, a rope-and-pulley tackle, a hanging load, a tall board ruled into wide equal horizontal bands behind everything, and at the right side a rope free end with one bright red marker ball. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hoist ought to do, never tidy the rigging into the tackle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible in BOTH panels - the beam and tackle, the load, the banded board, and the free end with its red marker ball; otherwise INCOMPLETE.\nThen STRANDS: in one panel (use the left), count the separate vertical rope segments that hold up the moving pulley block the load hangs from - every distinct vertical run of rope between the beam's fixed block and the moving block, including a segment anchored at the beam or at the moving block, but NOT counting the free end that hangs down at the right side carrying the red marker ball. Report 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen PULL: compare the red marker ball's height between the panels against the board's bands. Count how many whole bands LOWER the ball sits in the right panel than in the left - one band is one stripe of the board; judge by which band the ball's centre sits in. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it moved seven or more bands, or if it plainly moved UP say UP.\nThen RISE: compare the load's BOTTOM edge between the panels against the board's bands. Count how many whole bands HIGHER the load's bottom sits in the right panel than in the left. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it rose seven or more bands, or if it plainly sank say DOWN.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRANDS: <1 or 2 or 3 or 4 or 5 or MORE>\nPULL: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or UP>\nRISE: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or DOWN>\nDETAIL: <the rigging and the two moves, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHOIST READ (a blind reader reported only the picture actually visible in the corrected picture - the counted supporting strands, the marker ball's measured move and the load's measured rise in bands; it never saw the hoist card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rope-truth auditor. You receive a HOIST CARD (one rig: its supporting STRANDS count, its PULL in bands, and the RISE the rope-conservation law derives, PULL / STRANDS, plus the free end's red marker ball whose carded move, CONTROL MOVE: DOWN PULL BANDS, is the control) and a HOIST READ (a blind reader's report of the picture actually painted - the counted supporting strands, the marker ball's measured move in bands, and the load's measured rise in bands; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- STRANDS: EXACT when the read's STRANDS equals the card's STRANDS exactly (a read of MORE never equals a card number); WRONG otherwise.\n- PULL: KEPT when the read's PULL equals the card's PULL exactly - the marker ball hauled exactly the carded distance, the input the rise is derived from; WRONG otherwise (UP or MORE is always WRONG).\n- RISE: EXACT when the read's RISE equals the card's RISE exactly; WRONG otherwise (DOWN or MORE is always WRONG).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, the tackle, the load, the board or the marker cannot be read); CONTROL WRONG - STRANDS and RISE both hold but PULL is WRONG (the load rose the derived amount off some other pull than the carded one - the picture's input is invented); RIG WRONG - STRANDS is WRONG (the tackle as painted is some other rig than the card's, whatever it hoisted); ADVANTAGE DRIFTED - STRANDS is EXACT and PULL is KEPT but RISE is WRONG (the right rig hauled the right pull and the load still moved by a different amount - most often the full pull, the 1:1 stereotype, as if the strands shared nothing); PULLEY TRUE - STRANDS is EXACT, PULL is KEPT and RISE is EXACT.\n\nOutput exactly six lines, nothing else:\nSTRANDS: <EXACT or WRONG>\nPULL: <KEPT or WRONG>\nRISE: <EXACT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <PULLEY TRUE or ADVANTAGE DRIFTED or RIG WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

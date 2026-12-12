@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "graph": {
+    "v": 1,
+    "nodes": [
+      {
+        "id": "n67",
+        "type": "upload",
+        "x": 40,
+        "y": 120,
+        "fields": {
+          "image": ""
+        },
+        "name": "Photo",
+        "w": 340
+      },
+      {
+        "id": "n81",
+        "type": "edit",
+        "x": 480,
+        "y": 40,
+        "fields": {
+          "model": "meta/muse-image/edit",
+          "size": "1:1",
+          "prompt": "Change image to style of pixelated gameboy monochrome black and white 8-bit",
+          "seed": ""
+        },
+        "w": 340,
+        "name": "Monochrome pixel art"
+      }
+    ],
+    "links": [
+      {
+        "id": "l75",
+        "from": {
+          "node": "n67",
+          "port": "image"
+        },
+        "to": {
+          "node": "n81",
+          "port": "image"
+        }
+      }
+    ],
+    "nid": 84,
+    "lid": 78,
+    "view": {
+      "panX": 20,
+      "panY": 20,
+      "scale": 1
+    }
+  },
+  "name": "RetroHandheldVision"
+}

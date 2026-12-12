@@ -1,0 +1,91 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 80,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Turn a wide train clip into vertical video\n\nExpand a landscape shot into a phone frame while keeping the train visible.\n\nCompare the original edges with the new top and bottom. Look for bends in the tracks."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 470,
+      "w": 360,
+      "name": "Wide shot (16:9)",
+      "fields": {
+        "text": "A wide, locked-off shot of a detailed model-railway diorama on a wooden table, seen from the side at track level. A small red toy steam locomotive pulling two green carriages chugs along the track from the left edge of the frame to the right edge, puffing little white steam clouds. On the left a tiny village station with a clock and a bench, in the middle a little stone bridge over a blue painted stream with tiny trees, on the right a white windmill with turning sails. Warm afternoon window light, shallow depth of field, miniature tilt-shift look. Sound of the toy train chugging and clicking over the rails, a tiny whistle. Static camera. No people, no text, no logos."
+      }
+    },
+    {
+      "id": "wide",
+      "type": "tvideo",
+      "x": 500,
+      "y": 40,
+      "w": 320,
+      "name": "Wide take",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "duration": "6",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "static"
+        },
+        "loras": [],
+        "fps": "24"
+      }
+    },
+    {
+      "id": "vertical",
+      "type": "vedit",
+      "x": 920,
+      "y": 120,
+      "w": 340,
+      "name": "Make it vertical",
+      "fields": {
+        "model": "lightricks/ltx-2.5/upscale",
+        "prompt": "",
+        "resolution": "720p",
+        "modelOpts": {
+          "anchor": "center",
+          "mode": "reframe"
+        },
+        "aspect": "9:16"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "wide",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "wide",
+        "port": "video"
+      },
+      "to": {
+        "node": "vertical",
+        "port": "video"
+      }
+    }
+  ]
+}

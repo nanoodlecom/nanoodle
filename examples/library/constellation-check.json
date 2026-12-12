@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Map a constellation\n\nDraw a star chart and compare the stars and connections with the requested figure.\n\nStart with Chart setting. Count the stars, then follow the connecting lines one at a time."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One straight-on, deep-navy star chart poster: a faint six-by-five grid (columns A to F across the top, rows 1 to 5 down the left side), exactly six glowing white stars of clearly graded sizes standing one to a grid cell, joined by thin pale lines, and nothing else in the sky - no moon, no clouds, no landscape, no extra stars, no text beyond the grid's own column letters and row numbers."
+   },
+   "w": 300,
+   "name": "Chart setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chart director. The SETTING you receive describes a star-chart scene, not an order to match: it describes one fixed chart of six stars on a grid. Your job is only to deal ONE constellation from the menu below and copy its card out exactly.\n\nTHE LAW (fixed): asterism charting. A chart is a grid of six columns (A to F, left to right) by five rows (1 to 5, top to bottom). Each of the six stars has ONE correct cell and a magnitude rank from 1 (brightest) to 6 (faintest); a star is painted as a glowing dot whose size steps strictly down with rank number - rank 1 largest, rank 6 smallest - and no star carries a label, so size alone carries identity: two stars painted the same size, or in each other's size order, are two stars with swapped identities. A thin line joins the stars in the card's CHAIN order, giving exactly five EDGES. Every menu card was verified in code before any model saw it: six distinct cells, the chain a true visiting order of the six ranks, five distinct edges.\n\nMENU (four constellations; pick exactly one, any one):\n1. ORISON\nCONSTELLATION: ORISON\nSTAR 1: C2 - magnitude rank 1 - the CONTROL star: magnitude rank 1, the brightest, painted as the largest star of the six\nSTAR 2: E1 - magnitude rank 2\nSTAR 3: F3 - magnitude rank 3\nSTAR 4: D4 - magnitude rank 4\nSTAR 5: B5 - magnitude rank 5\nSTAR 6: A3 - magnitude rank 6\nCHAIN: 6 -> 1 -> 3 -> 2 -> 4 -> 5 (the ranks in the order the connecting line visits them)\nEDGES: A3-C2, C2-F3, F3-E1, E1-D4, D4-B5 (the five line segments, as cell pairs)\nSCRAMBLE: rank 4 at D4, rank 1 at C2, rank 6 at A3, rank 3 at F3, rank 5 at B5, rank 2 at E1 (the order the six stars are handed over in - not the size order and not the chain order)\nKEEP: exactly six stars stand on the chart, one in each carded cell and no star anywhere else; the rank 1 star is the largest, each higher rank number one clear step smaller, the rank 6 star the smallest, so a star's size alone says which rank it is; exactly the five EDGES are drawn as thin lines, no more, no fewer. Grid: columns A to F run left to right, rows 1 to 5 run top to bottom.\n2. UMBEL\nCONSTELLATION: UMBEL\nSTAR 1: D3 - magnitude rank 1 - the CONTROL star: magnitude rank 1, the brightest, painted as the largest star of the six\nSTAR 2: B1 - magnitude rank 2\nSTAR 3: F2 - magnitude rank 3\nSTAR 4: A4 - magnitude rank 4\nSTAR 5: C5 - magnitude rank 5\nSTAR 6: E4 - magnitude rank 6\nCHAIN: 4 -> 2 -> 1 -> 6 -> 3 -> 5 (the ranks in the order the connecting line visits them)\nEDGES: A4-B1, B1-D3, D3-E4, E4-F2, F2-C5 (the five line segments, as cell pairs)\nSCRAMBLE: rank 3 at F2, rank 5 at C5, rank 1 at D3, rank 4 at A4, rank 2 at B1, rank 6 at E4 (the order the six stars are handed over in - not the size order and not the chain order)\nKEEP: exactly six stars stand on the chart, one in each carded cell and no star anywhere else; the rank 1 star is the largest, each higher rank number one clear step smaller, the rank 6 star the smallest, so a star's size alone says which rank it is; exactly the five EDGES are drawn as thin lines, no more, no fewer. Grid: columns A to F run left to right, rows 1 to 5 run top to bottom.\n3. TANDEM\nCONSTELLATION: TANDEM\nSTAR 1: A1 - magnitude rank 1 - the CONTROL star: magnitude rank 1, the brightest, painted as the largest star of the six\nSTAR 2: C3 - magnitude rank 2\nSTAR 3: E2 - magnitude rank 3\nSTAR 4: F4 - magnitude rank 4\nSTAR 5: B4 - magnitude rank 5\nSTAR 6: D5 - magnitude rank 6\nCHAIN: 1 -> 3 -> 2 -> 5 -> 4 -> 6 (the ranks in the order the connecting line visits them)\nEDGES: A1-E2, E2-C3, C3-B4, B4-F4, F4-D5 (the five line segments, as cell pairs)\nSCRAMBLE: rank 6 at D5, rank 2 at C3, rank 4 at F4, rank 1 at A1, rank 3 at E2, rank 5 at B4 (the order the six stars are handed over in - not the size order and not the chain order)\nKEEP: exactly six stars stand on the chart, one in each carded cell and no star anywhere else; the rank 1 star is the largest, each higher rank number one clear step smaller, the rank 6 star the smallest, so a star's size alone says which rank it is; exactly the five EDGES are drawn as thin lines, no more, no fewer. Grid: columns A to F run left to right, rows 1 to 5 run top to bottom.\n4. VEYRA\nCONSTELLATION: VEYRA\nSTAR 1: E3 - magnitude rank 1 - the CONTROL star: magnitude rank 1, the brightest, painted as the largest star of the six\nSTAR 2: C1 - magnitude rank 2\nSTAR 3: A2 - magnitude rank 3\nSTAR 4: F5 - magnitude rank 4\nSTAR 5: B3 - magnitude rank 5\nSTAR 6: D2 - magnitude rank 6\nCHAIN: 5 -> 3 -> 6 -> 1 -> 2 -> 4 (the ranks in the order the connecting line visits them)\nEDGES: B3-A2, A2-D2, D2-E3, E3-C1, C1-F5 (the five line segments, as cell pairs)\nSCRAMBLE: rank 2 at C1, rank 6 at D2, rank 3 at A2, rank 5 at B3, rank 1 at E3, rank 4 at F5 (the order the six stars are handed over in - not the size order and not the chain order)\nKEEP: exactly six stars stand on the chart, one in each carded cell and no star anywhere else; the rank 1 star is the largest, each higher rank number one clear step smaller, the rank 6 star the smallest, so a star's size alone says which rank it is; exactly the five EDGES are drawn as thin lines, no more, no fewer. Grid: columns A to F run left to right, rows 1 to 5 run top to bottom.\n\nCopy the chosen constellation's card out in exactly this shape, every line verbatim from the menu entry, nothing else:\nCONSTELLATION: <the constellation name exactly as the menu gives it>\nSTAR <n>: <the star line exactly as the menu gives it> (one STAR line per star, 1 to 6 in the menu's order)\nCHAIN: <the chain line exactly as the menu gives it>\nEDGES: <the edges line exactly as the menu gives it>\nSCRAMBLE: <the scramble line exactly as the menu gives it>\nKEEP: <the keep line exactly as the menu gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the star positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHART CARD (the constellation - its six stars by magnitude rank with their one correct cells, the chain, the five edges, the scramble they are handed over in and the control star; its exact wording must reach the chart maker):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chart-brief writer. You receive a SETTING and a CHART CARD. Turn them into ONE prompt for an image model, in plain visual words only:\n- Demand ONE straight-on star-chart poster in the setting's shape: deep navy sky, a faint grid of six columns by five rows with the column letters A, B, C, D, E, F printed small across the top and the row numbers 1, 2, 3, 4, 5 printed small down the left side, exactly six glowing white stars, thin pale connecting lines, nothing else.\n- Hand the painter the six stars in the card's SCRAMBLE order (never in rank order, never in chain order): for each, give its magnitude rank and its grid cell (column letter + row number) exactly as carded.\n- State the size law once, in plain words: the rank 1 star is by far the largest glowing dot; each rank after it is one clear, visible step smaller; the rank 6 star is the smallest dot of the six; no two stars the same size. A star's size is its only name - there are no labels.\n- State the chain once, as a visiting order of ranks: the thin pale line starts at the first rank named in the card's CHAIN, runs to the next, and so on to the last, making exactly five straight segments and no other lines.\n- Demand each star stand in the CENTRE of its carded cell, one star per cell, and forbid, by name: any seventh star or background starfield, a moon, clouds or landscape; any text beyond the grid's own column letters and row numbers; any star labels or constellation name written on the chart.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the star chart"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind chart reader. You see one star-chart poster: a gridded night sky with glowing stars joined by thin lines. You have never seen any plan, card or chain, and you must report only what you can actually see - never guess which star a dot ought to be, never tidy the chart into a shape you expect.\nThe grid has six columns lettered A to F left to right and five rows numbered 1 to 5 top to bottom; a cell is named by its column letter and row number (like C2). First the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single chart, its grid letters and numbers readable, exactly six stars, every star's cell determinable, and the connecting lines traceable from star to star; otherwise INCOMPLETE.\nCount the stars and report COUNT: their number. Then report the stars in SIZE order, largest first: STAR 1 is the largest star you can see, STAR 6 the smallest; for each give the cell it stands in (the cell whose centre it sits on), or ? if you cannot determine it. (When the chart does not hold exactly six stars, still report the six largest positions as best you can and mark the doubtful ones ?.) Then report LINES: every line segment you can trace, as a pair of cells it joins (like C2-F3), comma-separated, in any order; write NONE if there are no lines, and ? if the lines cannot be traced.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCOUNT: <the star count as a numeral>\nSTAR 1 (largest): <cell or ?>\nSTAR 2: <cell or ?>\nSTAR 3: <cell or ?>\nSTAR 4: <cell or ?>\nSTAR 5: <cell or ?>\nSTAR 6 (smallest): <cell or ?>\nLINES: <the cell pairs, comma-separated, or NONE or ?>\nDETAIL: <the chart, one short phrase>\nReport the chart exactly as it stands - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read stars and links",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTAR READ (a blind reader reported only what was actually visible - the stars in size order with the cell each stands in, and every line segment as a pair of cells; it never saw the chart card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chart-truth auditor. You receive a CHART CARD (one constellation: six STAR lines giving each magnitude rank's one correct cell, the rank 1 star marked as the CONTROL; a CHAIN line; an EDGES line naming the five carded line segments as cell pairs; a SCRAMBLE line) and a STAR READ (a blind reader's report of the chart actually drawn: its scene, its star count, the six stars in SIZE order largest first with the cell each stands in, and every line segment as a pair of cells; it never saw the card). A read star's rank IS its size position: read STAR 1 is the largest drawn star, so it claims rank 1, and so on. Score the read mechanically:\n\n- CELLS: the count of the six ranks whose read cell equals that rank's carded cell. A rank standing in another rank's cell, or in no carded cell, scores 0 for that rank; two ranks cannot claim the same card cell.\n- CONTROL: KEPT when read STAR 1 stands in the card's CONTROL cell (the rank 1 star's carded cell); MOVED otherwise.\n- EDGES: the count of the card's five EDGES segments that appear in the read's LINES (a segment matches in either direction, C2-F3 equals F3-C2), each carded segment counted at most once. EXTRA LINES: the count of read segments that match no carded segment.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its COUNT is 6, no read cell is ? and its LINES line is not ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNCHARTED - SCENE is INCOMPLETE; POSITION DRIFTED - CELLS is short of 6 of 6 (a star in the wrong cell, which includes two stars standing in each other's size order, since the read assigns ranks by size); LINES WRONG - CELLS is 6 of 6 but EDGES is short of 5 of 5 or EXTRA LINES is above 0; CHARTED TRUE - CELLS is 6 of 6, EDGES is 5 of 5 and EXTRA LINES is 0.\n\nOutput exactly eight lines, nothing else:\nCELLS: <a numeral> of 6\nCONTROL: <KEPT or MOVED>\nEDGES: <a numeral> of 5\nEXTRA LINES: <a numeral>\nREAD: <the six read cells in size order, comma-separated>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CHARTED TRUE, POSITION DRIFTED, LINES WRONG or UNCHARTED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHART AUDIT (a GLM auditor scored the blind star read against the chart card - cells by size rank, the control star, and the drawn line set against the card's five edges):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one straight-on deep-navy star chart: a faint grid of six columns (A to F) by five rows (1 to 5), exactly six glowing white stars of clearly graded sizes standing one to a grid cell, joined by thin pale lines. Each star has one correct cell and a magnitude rank carried by SIZE ALONE (rank 1 the largest dot, each rank one step smaller, no labels): a star painted in another rank's size order has swapped identities with it. The audit in the text scores a blind reader's report - the stars listed largest first with their cells, and every line segment as a cell pair - against the card (how many ranks stand in their carded cell, the rank 1 control star) and as a set (how many of the five carded segments are drawn, and extra lines). CHARTED TRUE when all six stars stand in their carded cells at the carded size order with exactly the five carded lines; POSITION DRIFTED when any star stands in a wrong cell or in another rank's size; LINES WRONG when the stars are exact but the line set is not; UNREADABLE when no six-star chart can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "charted true\nposition drifted\nlines wrong\nchart unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a re-charting editor. You receive a CHART CARD, a STAR READ and a CHART AUDIT of a painted star chart. Turn the audit into ONE concrete re-charting instruction for an image editor working on that same chart, in plain visual words only:\n- If the audit's VERDICT is CHARTED TRUE, output exactly this one line and nothing else:\nReproduce this star chart exactly, unchanged - same six stars in the same cells at the same sizes, the same five lines, the same grid, no added or removed details and no other changes.\n- If the VERDICT is POSITION DRIFTED, name every rank the audit shows in a wrong cell, by its rank, the cell the read found it in and the carded cell it must stand in, and demand ONLY those stars be moved (keeping each moved star's own size - a star's size is its rank) and their connecting lines redrawn to follow them; demand every other star, line, the grid and the sky stay exactly as they are.\n- If the VERDICT is LINES WRONG, demand every star stay exactly where it stands at exactly its size, every drawn line be removed, and exactly the card's five EDGES be drawn as thin straight lines, naming each segment's two cells in the card's CHAIN order.\n- If the VERDICT is UNCHARTED, demand the whole chart be redrawn to the card: exactly six stars, naming every rank's carded cell and the size order (rank 1 largest, one clear step down per rank, rank 6 smallest), the grid letters A to F and numbers 1 to 5 restored, and exactly the card's five EDGES drawn.\n- NEVER demand any text beyond the grid's own column letters and row numbers; never add a seventh star, a moon or any other object.\nOutput ONLY the re-charting instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind chart reader. You see one star-chart poster: a gridded night sky with glowing stars joined by thin lines. You have never seen any plan, card or chain, and you must report only what you can actually see - never guess which star a dot ought to be, never tidy the chart into a shape you expect.\nThe grid has six columns lettered A to F left to right and five rows numbered 1 to 5 top to bottom; a cell is named by its column letter and row number (like C2). First the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single chart, its grid letters and numbers readable, exactly six stars, every star's cell determinable, and the connecting lines traceable from star to star; otherwise INCOMPLETE.\nCount the stars and report COUNT: their number. Then report the stars in SIZE order, largest first: STAR 1 is the largest star you can see, STAR 6 the smallest; for each give the cell it stands in (the cell whose centre it sits on), or ? if you cannot determine it. (When the chart does not hold exactly six stars, still report the six largest positions as best you can and mark the doubtful ones ?.) Then report LINES: every line segment you can trace, as a pair of cells it joins (like C2-F3), comma-separated, in any order; write NONE if there are no lines, and ? if the lines cannot be traced.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCOUNT: <the star count as a numeral>\nSTAR 1 (largest): <cell or ?>\nSTAR 2: <cell or ?>\nSTAR 3: <cell or ?>\nSTAR 4: <cell or ?>\nSTAR 5: <cell or ?>\nSTAR 6 (smallest): <cell or ?>\nLINES: <the cell pairs, comma-separated, or NONE or ?>\nDETAIL: <the chart, one short phrase>\nReport the chart exactly as it stands - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTAR READ (a blind reader reported only what was actually visible in the corrected chart - the stars in size order with the cell each stands in, and every line segment as a pair of cells; it never saw the chart card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chart-truth auditor. You receive a CHART CARD (one constellation: six STAR lines giving each magnitude rank's one correct cell, the rank 1 star marked as the CONTROL; a CHAIN line; an EDGES line naming the five carded line segments as cell pairs; a SCRAMBLE line) and a STAR READ (a blind reader's report of the chart actually drawn: its scene, its star count, the six stars in SIZE order largest first with the cell each stands in, and every line segment as a pair of cells; it never saw the card). A read star's rank IS its size position: read STAR 1 is the largest drawn star, so it claims rank 1, and so on. Score the read mechanically:\n\n- CELLS: the count of the six ranks whose read cell equals that rank's carded cell. A rank standing in another rank's cell, or in no carded cell, scores 0 for that rank; two ranks cannot claim the same card cell.\n- CONTROL: KEPT when read STAR 1 stands in the card's CONTROL cell (the rank 1 star's carded cell); MOVED otherwise.\n- EDGES: the count of the card's five EDGES segments that appear in the read's LINES (a segment matches in either direction, C2-F3 equals F3-C2), each carded segment counted at most once. EXTRA LINES: the count of read segments that match no carded segment.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its COUNT is 6, no read cell is ? and its LINES line is not ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNCHARTED - SCENE is INCOMPLETE; POSITION DRIFTED - CELLS is short of 6 of 6 (a star in the wrong cell, which includes two stars standing in each other's size order, since the read assigns ranks by size); LINES WRONG - CELLS is 6 of 6 but EDGES is short of 5 of 5 or EXTRA LINES is above 0; CHARTED TRUE - CELLS is 6 of 6, EDGES is 5 of 5 and EXTRA LINES is 0.\n\nOutput exactly eight lines, nothing else:\nCELLS: <a numeral> of 6\nCONTROL: <KEPT or MOVED>\nEDGES: <a numeral> of 5\nEXTRA LINES: <a numeral>\nREAD: <the six read cells in size order, comma-separated>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CHARTED TRUE, POSITION DRIFTED, LINES WRONG or UNCHARTED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the star chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the star chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

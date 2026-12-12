@@ -15,13 +15,14 @@ const read = f => readFileSync(join(ROOT, f), 'utf8');
 const updates = JSON.parse(read('updates.json'));
 const samples = JSON.parse(read('examples/gallery/samples.json'));
 const gallery = read('examples/gallery/index.html');
+const cards = JSON.parse(read('examples/cards.json'));
 const galleryScript = read('examples/gallery/gallery.js');
 const editor = read('index.html');
 
 // id → { title, kind } for every gallery example and alternate run.
 const targets = new Map();
 for (const s of samples) {
-  targets.set(s.slug, { title: s.title, kind: 'section' });
+  targets.set(s.slug, { title: cards[s.slug].title, kind: 'section' });
   for (const a of s.alternates || []) targets.set(s.slug + '--' + a.id, { title: a.title, kind: 'alternate', slug: s.slug });
 }
 const decode = v => v.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');

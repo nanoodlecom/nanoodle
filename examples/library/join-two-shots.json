@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Join two shots in order\n\nCut from one camera angle to another while keeping the sound from each shot.\n\nStart with First shot. Watch the transition and listen through the second shot. The first clip sets the frame shape."
+      },
+      "x": 40,
+      "y": 90,
+      "w": 320
+    },
+    {
+      "id": "take",
+      "type": "vupload",
+      "fields": {},
+      "name": "First shot",
+      "x": 428,
+      "y": 60,
+      "w": 284
+    },
+    {
+      "id": "cam-c",
+      "type": "vupload",
+      "fields": {},
+      "name": "Second shot",
+      "x": 428,
+      "y": 490,
+      "w": 284
+    },
+    {
+      "id": "combine",
+      "type": "combine",
+      "x": 832,
+      "y": 245,
+      "w": 284,
+      "name": "Both shots",
+      "fields": {
+        "dedup": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l13",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid1"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "cam-c",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid2"
+      }
+    }
+  ],
+  "lid": 3,
+  "nid": 5
+}

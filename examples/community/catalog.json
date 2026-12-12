@@ -1,0 +1,16 @@
+{
+  "ai-telephone": {
+    "title": "AI Telephone Game",
+    "first": "n1",
+    "task": "Pass a photo through two rounds of description and redrawing. The updated version uses Nano Banana 2 and Muse.",
+    "edit": "Use a photo with one distinctive detail. Both readers describe the picture they receive.",
+    "check": "Compare the first photo and final picture. Where did that detail change or disappear?"
+  },
+  "retro-handheld": {
+    "title": "RetroHandheldVision",
+    "first": "n67",
+    "task": "Turn a photo into monochrome pixel art. The updated version uses Muse Edit.",
+    "edit": "Choose a photo with a clear silhouette.",
+    "check": "Check whether the shape still reads at a small size."
+  }
+}

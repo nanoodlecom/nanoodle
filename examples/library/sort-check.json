@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 410,
+      "fields": {
+        "text": "Trace a sorting network\n\nDraw a sequence of pairwise comparisons that sorts four digits.\n\nStart with Chart setting. Read from left to right. Track the four digits through every swap and check the final column from top to bottom."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 780,
+      "fields": {
+        "text": "One flat, straight-on sorting chart on a plain pale backdrop: exactly one square grid of tiles, exactly 4 columns by 4 rows, thin dark lines between the tiles, each tile carrying exactly one large digit, the four columns standing side by side with the same tile size throughout, each distinct digit keeping one consistent tile colour in every column, and nothing else in the scene. No words, no letters, no digits anywhere except the sixteen tile digits, no people, no other objects."
+      },
+      "w": 300,
+      "name": "Chart setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Sort director. The SETTING you receive describes a chart backdrop, not an order to match: it describes one fixed 4 by 4 tile chart. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the sorting-network law, fixed): step 1 compares track 1 with track 2 and track 3 with track 4 at the same time: in each compared pair, if the upper digit is larger than the lower digit the two swap places, otherwise both stay; step 2 compares track 1 with track 3 and track 2 with track 4 in exactly the same way, working on the column step 1 produced; step 3 compares track 2 with track 3 in exactly the same way, working on the column step 2 produced; a digit is never created, lost, duplicated or changed - digits only swap places within a compared pair or stay where they are. Every menu card was computed in code before any model saw it: its TRACE was derived from its INPUT by this law, step by step, and its swap counts were tallied from that derivation.\n\nMENU (four cards; pick exactly one, any one):\n1. KESTREL\nCARD: KESTREL\nINPUT: 8 5 6 3 (the four digits on tracks 1 to 4, top track first)\nTRACE: 8 5 6 3 -> 5 8 3 6 -> 3 6 5 8 -> 3 5 6 8 (the input column, then the column after step 1, after step 2 and the final column - the unique lawful trace of this input through the network)\nSWAPS: STEP 1: 2, STEP 2: 2, STEP 3: 1, TOTAL 5 (the exchanges the network performs on this input)\nFINAL: 3 5 6 8 (the input's digits sorted smallest to largest, top track to bottom track)\nPICTURE: the 8 starts on the top track and sinks two tracks by the final column, while the 3 climbs from the bottom track to the top.\nKEEP: the chart carries this input exactly in its first column and exactly its lawful trace in the three later columns.\n2. BADGER\nCARD: BADGER\nINPUT: 9 4 7 2 (the four digits on tracks 1 to 4, top track first)\nTRACE: 9 4 7 2 -> 4 9 2 7 -> 2 7 4 9 -> 2 4 7 9 (the input column, then the column after step 1, after step 2 and the final column - the unique lawful trace of this input through the network)\nSWAPS: STEP 1: 2, STEP 2: 2, STEP 3: 1, TOTAL 5 (the exchanges the network performs on this input)\nFINAL: 2 4 7 9 (the input's digits sorted smallest to largest, top track to bottom track)\nPICTURE: the 2 climbs from the bottom track all the way to the top, and the 9 sinks from the top track to the bottom.\nKEEP: the chart carries this input exactly in its first column and exactly its lawful trace in the three later columns.\n3. FALCON\nCARD: FALCON\nINPUT: 9 6 4 7 (the four digits on tracks 1 to 4, top track first)\nTRACE: 9 6 4 7 -> 6 9 4 7 -> 4 7 6 9 -> 4 6 7 9 (the input column, then the column after step 1, after step 2 and the final column - the unique lawful trace of this input through the network)\nSWAPS: STEP 1: 1, STEP 2: 2, STEP 3: 1, TOTAL 4 (the exchanges the network performs on this input)\nFINAL: 4 6 7 9 (the input's digits sorted smallest to largest, top track to bottom track)\nPICTURE: the 4 climbs two tracks to the top while the 9 sinks two tracks to the bottom, and the 6 and 7 trade places only in the last step.\nKEEP: the chart carries this input exactly in its first column and exactly its lawful trace in the three later columns.\n4. OTTER\nCARD: OTTER\nINPUT: 9 7 5 8 (the four digits on tracks 1 to 4, top track first)\nTRACE: 9 7 5 8 -> 7 9 5 8 -> 5 8 7 9 -> 5 7 8 9 (the input column, then the column after step 1, after step 2 and the final column - the unique lawful trace of this input through the network)\nSWAPS: STEP 1: 1, STEP 2: 2, STEP 3: 1, TOTAL 4 (the exchanges the network performs on this input)\nFINAL: 5 7 8 9 (the input's digits sorted smallest to largest, top track to bottom track)\nPICTURE: the 5 climbs from the third track to the top, the 9 sinks from the top track to the bottom, and the 8 barely moves, settling one track up.\nKEEP: the chart carries this input exactly in its first column and exactly its lawful trace in the three later columns.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, INPUT, TRACE, SWAPS, FINAL, PICTURE and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose four digits",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nSORT CARD (the card - its input column, its computed trace and its swap counts; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Sort-brief writer. You receive a SETTING and a SORT CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must RUN the network itself, so:\n- Demand ONE flat, straight-on sorting chart in the setting's shape: exactly one square grid of tiles, exactly 4 columns by 4 rows on a plain pale backdrop, thin dark lines between tiles, each tile carrying exactly one large digit, each distinct digit keeping one consistent tile colour in every column.\n- State the card's INPUT exactly once, as the whole of the first (leftmost) column: four digits, top track first, written as four digits separated by spaces.\n- State the network law exactly once, in these terms: step 1 compares track 1 with track 2 and track 3 with track 4 at the same time: in each compared pair, if the upper digit is larger than the lower digit the two swap places, otherwise both stay; step 2 compares track 1 with track 3 and track 2 with track 4 in exactly the same way, working on the column step 1 produced; step 3 compares track 2 with track 3 in exactly the same way, working on the column step 2 produced; a digit is never created, lost, duplicated or changed - digits only swap places within a compared pair or stay where they are.\n- Demand the second column be the result of applying step 1 to the input column, the third column the result of applying step 2 to the second column, and the fourth column the result of applying step 3 to the third column, each computed by the painter itself, in the same flat tile style.\n- NEVER write the card's TRACE or any later column, never write the final sorted order or any part of it, and never name the card.\n- Stress exactly sixteen tiles in four columns of four, every digit large, centred and unambiguous, the same digit in the same tile colour everywhere.\n- Forbid, by name: any words or letters anywhere; any digits except the sixteen tile digits; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the sorting steps"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Sort reader. You see one flat sorting chart: one square grid of tiles, 4 columns by 4 rows, each tile carrying one large digit. You have never seen any plan or card, and you must report only what you can actually see - never guess what a digit ought to be, never tidy a column into a sorted order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one grid of exactly 4 columns by 4 rows of tiles, every tile carrying exactly one plainly readable digit; otherwise INCOMPLETE.\nReport INPUT: the FIRST (leftmost) column, four digits top to bottom, separated by single spaces, using ? for any digit you cannot make out.\nReport STEP 1: the SECOND column in exactly the same shape. Report STEP 2: the THIRD column in exactly the same shape. Report FINAL: the FOURTH column in exactly the same shape.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nINPUT: <the first column, or NONE if there is no first column>\nSTEP 1: <the second column, or NONE>\nSTEP 2: <the third column, or NONE>\nFINAL: <the fourth column, or NONE>\nDETAIL: <the chart, one short phrase>\nReport the chart exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read every tile",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nSORT READ (a blind reader reported only what was actually visible - all four columns exactly as painted; it never saw the sort card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Sort-truth auditor. You receive a SORT CARD (one card: its INPUT line, its TRACE line giving the unique lawful trace of that input through the network, its SWAPS line and its FINAL line) and a SORT READ (a blind reader's transcription of the chart's four columns; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ columns - there is no answer key beyond the law: derive each expected column from the READ previous column yourself (step 1 compares tracks 1-2 and 3-4, swapping a pair only when the upper digit is larger; step 2 compares tracks 1-3 and 2-4 on the result of step 1; step 3 compares tracks 2-3 on the result of step 2) and score each read column against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- INPUT: KEPT when the read's INPUT is exactly the card's INPUT, digit for digit, all 4 digits; WRONG otherwise.\n- DERIVED 1: the column you derive from the READ input by step 1, four digits separated by spaces, or NONE when it cannot be derived.\n- DERIVED 2: the column you derive from the READ step 1 column by step 2, or NONE. DERIVED 3: the column you derive from the READ step 2 column by step 3, or NONE.\n- STEP 1: the number of digits, out of 4, where the read's STEP 1 column equals DERIVED 1. STEP 2 and STEP 3 likewise against DERIVED 2 and DERIVED 3.\n- MATCHES: the total of the three step scores, out of 12.\n- PERMUTATION: KEPT when every read column holds exactly the read input's four digits, each once, in some order; BROKEN when any column invents, loses or duplicates a digit.\n- SORTED: YES when the read's FINAL column rises strictly from top to bottom (each digit smaller than the one below it); NO otherwise.\n- ERRORS: every cell where a read column differs from its DERIVED column, named as STEP <step> TRACK <track> with tracks counted 1 to 4 from the top, comma-separated; NONE when there are no differing cells.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read column contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; INPUT WRONG - INPUT is WRONG; NETWORK WRONG - MATCHES is fewer than 12 or PERMUTATION is BROKEN; SORT TRUE - INPUT is KEPT, MATCHES is 12 of 12 and PERMUTATION is KEPT.\n\nOutput exactly fourteen lines, nothing else:\nINPUT: <KEPT or WRONG>\nDERIVED 1: <the derived column, or NONE>\nDERIVED 2: <the derived column, or NONE>\nDERIVED 3: <the derived column, or NONE>\nSTEP 1: <n> of 4\nSTEP 2: <n> of 4\nSTEP 3: <n> of 4\nMATCHES: <n> of 12\nPERMUTATION: <KEPT or BROKEN>\nSORTED: <YES or NO>\nERRORS: <cells comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SORT TRUE, NETWORK WRONG, INPUT WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nSORT AUDIT (a GLM auditor scored the blind read against the sort card - input fidelity, then each column re-derived from the read previous column by the network alone):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat sorting chart, straight-on: exactly one square grid of tiles, exactly 4 columns by 4 rows, each tile carrying exactly one large digit, each distinct digit in one consistent tile colour, no words or letters. The first column is an unsorted input; each later column must be the previous column run through one step of a fixed sorting network: step 1 compares tracks 1-2 and 3-4, step 2 compares tracks 1-3 and 2-4, step 3 compares tracks 2-3, a compared pair swapping only when the upper digit is larger. The audit in the text scores a blind reader's transcription of all four columns: the input against the card, then each later column against the column the auditor re-derives from the read previous column by that step's comparators alone, plus whether every column keeps exactly the input's four digits and whether the final column rises. SORT TRUE when the input is the card's, every one of the 12 later cells matches the step-by-step derivation and the digits are conserved; NETWORK WRONG when the input is right but at least one step breaks the law or a digit is invented, lost or duplicated; INPUT WRONG when the first column is not the card's input; UNREADABLE when the chart cannot be read digit by digit. Choose the one label that best fits the round-1 picture.",
+        "options": "sort true\nnetwork wrong\ninput wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Sort repair editor. You receive a SORT CARD, a SORT READ and a SORT AUDIT of a painted sorting chart. Turn the audit into ONE concrete repaint instruction for an image editor working on that same chart, in plain visual words only:\n- If the audit's VERDICT is SORT TRUE, output exactly this one line and nothing else:\nReproduce this sorting chart exactly, unchanged - same four columns in the same places, no added or removed details and no other changes.\n- If the VERDICT is NETWORK WRONG, demand that the input column stay exactly as painted, digit for digit, and that ONLY the three later columns be repainted: the new second, third and fourth columns are the card's TRACE columns after the input, named column by column as four digits each, top track first, sitting in the same grid.\n- If the VERDICT is INPUT WRONG or UNREADABLE, demand the whole chart be redrawn to the card: the first column spelling out the card's INPUT digits exactly, top to bottom, and the later columns the card's TRACE columns after the input exactly, column by column.\n- NEVER demand a column that breaks the network law against its previous column; never add any word, letter or extra digit.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Sort reader. You see one flat sorting chart: one square grid of tiles, 4 columns by 4 rows, each tile carrying one large digit. You have never seen any plan or card, and you must report only what you can actually see - never guess what a digit ought to be, never tidy a column into a sorted order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one grid of exactly 4 columns by 4 rows of tiles, every tile carrying exactly one plainly readable digit; otherwise INCOMPLETE.\nReport INPUT: the FIRST (leftmost) column, four digits top to bottom, separated by single spaces, using ? for any digit you cannot make out.\nReport STEP 1: the SECOND column in exactly the same shape. Report STEP 2: the THIRD column in exactly the same shape. Report FINAL: the FOURTH column in exactly the same shape.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nINPUT: <the first column, or NONE if there is no first column>\nSTEP 1: <the second column, or NONE>\nSTEP 2: <the third column, or NONE>\nFINAL: <the fourth column, or NONE>\nDETAIL: <the chart, one short phrase>\nReport the chart exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nSORT READ (a blind reader reported only what was actually visible in the corrected chart - all four columns exactly as painted; it never saw the sort card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Sort-truth auditor. You receive a SORT CARD (one card: its INPUT line, its TRACE line giving the unique lawful trace of that input through the network, its SWAPS line and its FINAL line) and a SORT READ (a blind reader's transcription of the chart's four columns; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ columns - there is no answer key beyond the law: derive each expected column from the READ previous column yourself (step 1 compares tracks 1-2 and 3-4, swapping a pair only when the upper digit is larger; step 2 compares tracks 1-3 and 2-4 on the result of step 1; step 3 compares tracks 2-3 on the result of step 2) and score each read column against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- INPUT: KEPT when the read's INPUT is exactly the card's INPUT, digit for digit, all 4 digits; WRONG otherwise.\n- DERIVED 1: the column you derive from the READ input by step 1, four digits separated by spaces, or NONE when it cannot be derived.\n- DERIVED 2: the column you derive from the READ step 1 column by step 2, or NONE. DERIVED 3: the column you derive from the READ step 2 column by step 3, or NONE.\n- STEP 1: the number of digits, out of 4, where the read's STEP 1 column equals DERIVED 1. STEP 2 and STEP 3 likewise against DERIVED 2 and DERIVED 3.\n- MATCHES: the total of the three step scores, out of 12.\n- PERMUTATION: KEPT when every read column holds exactly the read input's four digits, each once, in some order; BROKEN when any column invents, loses or duplicates a digit.\n- SORTED: YES when the read's FINAL column rises strictly from top to bottom (each digit smaller than the one below it); NO otherwise.\n- ERRORS: every cell where a read column differs from its DERIVED column, named as STEP <step> TRACK <track> with tracks counted 1 to 4 from the top, comma-separated; NONE when there are no differing cells.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read column contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; INPUT WRONG - INPUT is WRONG; NETWORK WRONG - MATCHES is fewer than 12 or PERMUTATION is BROKEN; SORT TRUE - INPUT is KEPT, MATCHES is 12 of 12 and PERMUTATION is KEPT.\n\nOutput exactly fourteen lines, nothing else:\nINPUT: <KEPT or WRONG>\nDERIVED 1: <the derived column, or NONE>\nDERIVED 2: <the derived column, or NONE>\nDERIVED 3: <the derived column, or NONE>\nSTEP 1: <n> of 4\nSTEP 2: <n> of 4\nSTEP 3: <n> of 4\nMATCHES: <n> of 12\nPERMUTATION: <KEPT or BROKEN>\nSORTED: <YES or NO>\nERRORS: <cells comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SORT TRUE, NETWORK WRONG, INPUT WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the sorting chart in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the sorting chart in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

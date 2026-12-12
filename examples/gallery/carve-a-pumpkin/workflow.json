@@ -5,18 +5,19 @@
    "id": "c-intent",
    "type": "comment",
    "x": 40,
-   "y": -170,
-   "w": 760,
+   "y": 40,
+   "w": 320,
    "fields": {
-    "text": "Carve a design into a pumpkin, then play the carving. Muse draws a flat black stencil, Nano Banana Edit carves that exact stencil into a pumpkin on a dusk porch, and Muse Edit takes the carving back out to get a clean plate of the same shot. MiniMax H3 Max Turbo gets the clean pumpkin on its image port and the carved one on its end-frame port, so the clip starts uncarved and ends lit. Swap the stencil prompt for your own design, or the pumpkin for a wall, a cake or a wooden sign. Inspired by @jp_costa's ComfyUI pumpkin-carving workflow (https://x.com/jp_costa/status/2115525910254530758).",
+    "text": "Animate a pumpkin carving\n\nDesign a stencil and use two stills to animate the carving.\n\nStart with Stencil · prompt. Compare the final carving with the stencil. Watch for changes to the pumpkin itself.",
     "color": "yellow"
-   }
+   },
+   "name": "Start here"
   },
   {
    "id": "p-design",
    "type": "text",
    "x": 40,
-   "y": 60,
+   "y": 410,
    "w": 320,
    "name": "Stencil · prompt",
    "fields": {
@@ -26,8 +27,8 @@
   {
    "id": "design",
    "type": "image",
-   "x": 400,
-   "y": 40,
+   "x": 460,
+   "y": 620,
    "w": 280,
    "sizes": {
     "prompt": 0
@@ -43,7 +44,7 @@
    "id": "p-carve",
    "type": "text",
    "x": 40,
-   "y": 400,
+   "y": 1030,
    "w": 320,
    "name": "Carve · instruction",
    "fields": {
@@ -53,8 +54,8 @@
   {
    "id": "carved",
    "type": "edit",
-   "x": 400,
-   "y": 400,
+   "x": 860,
+   "y": 610,
    "w": 280,
    "sizes": {
     "prompt": 0
@@ -71,7 +72,7 @@
    "id": "p-clean",
    "type": "text",
    "x": 40,
-   "y": 740,
+   "y": 1340,
    "w": 320,
    "name": "Clean plate · instruction",
    "fields": {
@@ -81,8 +82,8 @@
   {
    "id": "clean",
    "type": "edit",
-   "x": 400,
-   "y": 740,
+   "x": 1260,
+   "y": 610,
    "w": 280,
    "sizes": {
     "prompt": 0
@@ -97,8 +98,8 @@
   {
    "id": "p-move",
    "type": "text",
-   "x": 760,
-   "y": 60,
+   "x": 40,
+   "y": 720,
    "w": 320,
    "name": "Carving · motion prompt",
    "fields": {
@@ -108,8 +109,8 @@
   {
    "id": "clip",
    "type": "ivideo",
-   "x": 760,
-   "y": 400,
+   "x": 1660,
+   "y": 550,
    "w": 300,
    "name": "Uncarved → carved · H3 Max Turbo (start + end frame)",
    "fields": {

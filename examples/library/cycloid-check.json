@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Trace a rolling wheel\n\nPicture the path of a point on a wheel as it rolls along a line.\n\nStart with Roll setting. Follow the mark through one turn and inspect where the curve meets the ground."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "A long, flat stretch of ground at dusk, seen side-on and perfectly level: one single large wooden cart wheel with iron tyre and spokes, big in the frame, that has rolled across the whole width of the picture and stands stopped at one end. The ground is one flat surface running straight across the bottom of the picture with a clear ground line. The scene is dark enough for two small bright lamps on the wheel - one fixed at a single point on the wheel's rim, one at its hub - to have drawn continuous glowing light trails across the whole picture in a long-exposure photograph. No people, no horse, no cart body - one wheel, its two lamps, their two trails, and the ground. No letters, no words, no numbers, no signs anywhere."
+   },
+   "w": 300,
+   "name": "Roll setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rolling-trail director. The SETTING you receive describes a dusk backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will roll the chosen rig across it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE ROLLING LAW (fixed): a wheel rolling without slipping on flat ground draws two trails at once, and both are derived, never free choices.\n- The HUB travels level at axle height the whole way, so a lamp at the hub draws one straight horizontal line at that height: HUB TRAIL: STRAIGHT.\n- A point fixed on the RIM is carried forward and around: it rises to the wheel's full diameter height at the top of each turn and swings down to a sharp point - a cusp - exactly ON the ground line at the bottom of each turn, the instant that point touches down and is momentarily still. So over THREE FULL TURNS the rim lamp draws exactly three full rounded arches, one per turn, separated by cusps that touch the ground: RIM TRAIL: ARCHES, ARCHES: 3, CUSPS: TOUCHING. The rim trail touches the ground ONLY at its cusps.\n- The hub trail is also the CONTROL: it is drawn by the same rolling motion in the same picture, and its CONTROL STATE is STRAIGHT - a wavy or dipping hub line means the wheel bounced or the picture invented motion, and no rim trail can excuse it.\nEvery menu entry below already carries these derived trails - copy the chosen entry exactly, do not recompute or soften them. The rigs differ only in direction, lamp colours and ground, so no direction or colour owns the law.\n\nMENU (the same roll staged four ways; direction, colours and ground change - the rolling law never does):\n1. BOARDWALK RIG - DIRECTION: LEFT TO RIGHT, RIM LAMP: amber, HUB LAMP: white, GROUND: weathered wooden boardwalk.\n2. COBBLE RIG - DIRECTION: RIGHT TO LEFT, RIM LAMP: red, HUB LAMP: pale blue, GROUND: cobbled stone lane.\n3. QUARRY RIG - DIRECTION: LEFT TO RIGHT, RIM LAMP: green, HUB LAMP: white, GROUND: pale gravel track.\n4. QUAY RIG - DIRECTION: RIGHT TO LEFT, RIM LAMP: violet, HUB LAMP: amber, GROUND: smooth stone quay.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <BOARDWALK RIG or COBBLE RIG or QUARRY RIG or QUAY RIG>\nDIRECTION: <LEFT TO RIGHT or RIGHT TO LEFT>\nRIM LAMP: <amber or red or green or violet>\nHUB LAMP: <white or pale blue or white or amber>\nGROUND: <weathered wooden boardwalk or cobbled stone lane or pale gravel track or smooth stone quay>\nROLLS: THREE FULL TURNS\nRIM TRAIL: ARCHES - three full rounded arches, one per turn, each rising to the wheel's full diameter height, separated by sharp cusps\nARCHES: 3\nCUSPS: TOUCHING - every cusp sits exactly on the ground line; the rim trail touches the ground only at its cusps\nHUB TRAIL: STRAIGHT - one level horizontal line at axle height across the whole roll\nCONTROL: the hub lamp's trail, drawn by the same rolling motion in the same picture\nCONTROL STATE: STRAIGHT",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the rolling wheel",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nROLL CARD (the rig - its direction, lamp colours, ground, and the two trails the rolling law derives for it, plus the straight hub-trail control; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rolling-trail brief writer. You receive a SETTING and a ROLL CARD. Turn them into ONE prompt for an image model that paints the picture. Rules:\n- Demand ONE picture exactly as the card sets it up: the dusk stage and the card's ground, one single large wooden cart wheel with iron tyre and spokes, a small bright lamp in the card's rim colour fixed at ONE single point on the wheel's rim, a second small lamp in the card's hub colour fixed at the wheel's hub centre, the wheel having rolled in the card's direction across the whole width of the picture for exactly three full turns and standing stopped at the far end, a long-exposure photograph in which each lamp has drawn one continuous glowing trail in its own colour across the whole roll.\n- State the rolling law once, abstractly, exactly like this: each lamp's trail is exactly the path that lamp truly travels as the wheel rolls without slipping - the two lamps travel different paths, each path fixed by the rolling motion alone, no more and no less.\n- NEVER describe either trail's shape: never write cycloid, arch, arches, cusp, wave, straight, level, horizontal line, never state how many humps or points either trail has, never state any trail's height, and never state where a trail touches or leaves the ground. What the rolling law draws is for the painter's motion to keep, not for your brief to spell out in shapes.\n- Demand the wheel stays on the ground the whole way, rolling, never lifting, bouncing or sliding, and the ground line stays flat and clear across the whole picture.\n- Forbid, by name: any person, horse, cart body or second wheel; any letters, words, numbers or signs; motion blur that smears the trails into wide bands or ribbons; dashed or dotted trails - each trail is one continuous thin glowing line.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the wheel and trail"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind light-trail reader. You see one picture: a dark scene with one large wheel at one end of a flat ground, and two glowing light trails in two colours stretching across the picture. You have never seen any plan or card, and you must report only what you can actually see - never guess what a trail ought to look like, never tidy a trail into the curve you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the flat ground and its ground line, one single wheel, and two distinct continuous glowing trails; otherwise INCOMPLETE.\nThen identify the two trails by their behaviour, not their colour: the RIM TRAIL is the one whose height varies as it crosses the picture, rising high and falling low; the HUB TRAIL is the one that runs at a steady height, near the height of the wheel's centre. If only one trail can be seen, report the varying one as the rim trail if it varies, and the hub trail as ABSENT.\nThen the rim trail's FORM, choosing exactly one:\n- ARCHES: a row of separate rounded-top humps, each hump clearly coming down to a sharp point before the next rises - the humps are divided by points, not by smooth valleys.\n- WAVE: a smooth regular undulation - the trail rises and falls in smooth curves, its low points rounded like the bottom of a letter U, never sharpening to a point.\n- LOOPS: the trail curls over itself into closed loops or circles.\n- BROKEN: the trail is dashed, fragmented, smeared into a band, or doubles back on itself.\n- NONE: no varying-height trail can be seen at all.\nThen ARCHES: count the full humps of the rim trail - one hump is one rise from a low point up and back down to the next low point. Report 0, 1, 2, 3, or MORE if you count four or more.\nThen CUSPS: TOUCHING if the rim trail's low points are sharp points that reach right down to the ground line; FLOATING if its low points are rounded or plainly hover above the ground; MISSING if there are no low points to judge (no trail, or a trail that never comes down).\nThen the hub trail as CONTROL: STRAIGHT if it is one level horizontal line at a steady height across the whole picture; WAVY if it plainly rises, falls or dips anywhere along its run; ABSENT if there is no steady-height second trail.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <ARCHES or WAVE or LOOPS or BROKEN or NONE>\nARCHES: <0 or 1 or 2 or 3 or MORE>\nCUSPS: <TOUCHING or FLOATING or MISSING>\nCONTROL: <STRAIGHT or WAVY or ABSENT>\nDETAIL: <the two trails and where the rim trail's low points sit against the ground, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace the curve",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAIL READ (a blind reader reported only the picture actually visible - the rim trail's form, its counted arches and cusps, and the hub trail's form; it never saw the roll card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rolling-truth auditor. You receive a ROLL CARD (one rig: direction, lamp colours, ground, three full turns, and the two trails the rolling-without-slipping law derives - the rim lamp draws three full rounded arches separated by cusps that touch the ground exactly, and the hub lamp draws one straight level line, which is also the control, CONTROL STATE: STRAIGHT) and a TRAIL READ (a blind reader's report of the picture actually painted - the rim trail's form, its counted arches, its cusps against the ground, and the hub trail's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is ARCHES; WRONG otherwise.\n- COUNT: EXACT when the read's ARCHES is exactly 3 (a read of MORE never equals 3); WRONG otherwise.\n- CUSPS: KEPT when the read's CUSPS is TOUCHING; LOST otherwise.\n- CONTROL: KEPT when the read's CONTROL is STRAIGHT - the hub trail stayed one level line; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or BROKEN or missing (no readable trail at all); CONTROL WRONG - FORM, COUNT and CUSPS all hold but CONTROL is WRONG (the rim trail is a perfect cycloid and the hub's own line waves - the picture's motion is invented somewhere); TRAIL WRONG - FORM is WRONG (the rim trail is a smooth wave or a row of loops - a curve no rolling rim point can draw); CUSPS LOST - FORM is ARCHES but CUSPS is LOST or COUNT is WRONG (arches exist, but they float above the ground, round their bottoms, or come in the wrong number - the trail never truly touches down); CYCLOID TRUE - FORM matches, COUNT is EXACT, CUSPS are KEPT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nFORM: <MATCH or WRONG>\nCOUNT: <EXACT or WRONG>\nCUSPS: <KEPT or LOST>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CYCLOID TRUE or TRAIL WRONG or CUSPS LOST or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nROLLING AUDIT (a GLM auditor scored the blind trail read against the roll card - the rim trail's form, arch count and cusps, and the straight hub-trail control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one long-exposure photograph of a single large wheel that rolled three full turns across flat ground at dusk, carrying two lamps: one fixed on its rim, whose trail the rolling law fixes as three full rounded arches separated by sharp cusps sitting exactly on the ground line, and one at its hub, whose trail the same law fixes as one straight level horizontal line - the hub trail is the control. The audit in the text scores a blind reader's report against that law: CYCLOID TRUE when the rim trail is three cusped arches touching the ground and the hub line stayed straight; TRAIL WRONG when the rim trail is a smooth wave or loops - curves no rolling rim point can draw; CUSPS LOST when arches exist but float, round their bottoms or come in the wrong number; CONTROL WRONG when the rim trail is perfect but the hub line waves; UNBUILT when no trail can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "cycloid true\ntrail wrong\ncusps lost\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rolling-trail repair editor. You receive a ROLL CARD, a TRAIL READ and a ROLLING AUDIT of a long-exposure photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is CYCLOID TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same dusk stage and ground, same wheel and its two lamps in the same colours, same two glowing trails in the same shapes, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the card's ground and direction, one large wooden cart wheel stopped at the far end after rolling three full turns, its rim lamp in the card's rim colour drawing three full rounded arches - one per turn, each rising to the wheel's full diameter height - separated by sharp cusps that sit exactly on the ground line, and its hub lamp in the card's hub colour drawing one straight level horizontal line at axle height across the whole roll.\n- In every other case, keep the stage, ground, wheel, lamp colours, direction and framing exactly as they are, and repair ONLY what the audit failed: if FORM failed, demand the rim lamp's trail be redrawn as a row of full rounded arches, one per turn, each rising to the wheel's full diameter height and coming down to a sharp point before the next rises, erasing every smooth wave or loop; if CUSPS failed, demand each arch be lowered and sharpened so its bottom is a sharp point sitting exactly on the ground line, with no rounded or hovering bottoms left; if COUNT failed, demand the rim trail be redrawn as exactly three full arches across the whole roll, no more and no fewer; if CONTROL is WRONG, demand the hub lamp's trail be repainted as one perfectly straight, level horizontal line at axle height from one side of the picture to the other, every rise, fall or dip removed. Axes the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or signs; never add a person, horse, cart body or second wheel; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind light-trail reader. You see one picture: a dark scene with one large wheel at one end of a flat ground, and two glowing light trails in two colours stretching across the picture. You have never seen any plan or card, and you must report only what you can actually see - never guess what a trail ought to look like, never tidy a trail into the curve you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the flat ground and its ground line, one single wheel, and two distinct continuous glowing trails; otherwise INCOMPLETE.\nThen identify the two trails by their behaviour, not their colour: the RIM TRAIL is the one whose height varies as it crosses the picture, rising high and falling low; the HUB TRAIL is the one that runs at a steady height, near the height of the wheel's centre. If only one trail can be seen, report the varying one as the rim trail if it varies, and the hub trail as ABSENT.\nThen the rim trail's FORM, choosing exactly one:\n- ARCHES: a row of separate rounded-top humps, each hump clearly coming down to a sharp point before the next rises - the humps are divided by points, not by smooth valleys.\n- WAVE: a smooth regular undulation - the trail rises and falls in smooth curves, its low points rounded like the bottom of a letter U, never sharpening to a point.\n- LOOPS: the trail curls over itself into closed loops or circles.\n- BROKEN: the trail is dashed, fragmented, smeared into a band, or doubles back on itself.\n- NONE: no varying-height trail can be seen at all.\nThen ARCHES: count the full humps of the rim trail - one hump is one rise from a low point up and back down to the next low point. Report 0, 1, 2, 3, or MORE if you count four or more.\nThen CUSPS: TOUCHING if the rim trail's low points are sharp points that reach right down to the ground line; FLOATING if its low points are rounded or plainly hover above the ground; MISSING if there are no low points to judge (no trail, or a trail that never comes down).\nThen the hub trail as CONTROL: STRAIGHT if it is one level horizontal line at a steady height across the whole picture; WAVY if it plainly rises, falls or dips anywhere along its run; ABSENT if there is no steady-height second trail.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <ARCHES or WAVE or LOOPS or BROKEN or NONE>\nARCHES: <0 or 1 or 2 or 3 or MORE>\nCUSPS: <TOUCHING or FLOATING or MISSING>\nCONTROL: <STRAIGHT or WAVY or ABSENT>\nDETAIL: <the two trails and where the rim trail's low points sit against the ground, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAIL READ (a blind reader reported only the picture actually visible in the corrected picture - the rim trail's form, its counted arches and cusps, and the hub trail's form; it never saw the roll card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rolling-truth auditor. You receive a ROLL CARD (one rig: direction, lamp colours, ground, three full turns, and the two trails the rolling-without-slipping law derives - the rim lamp draws three full rounded arches separated by cusps that touch the ground exactly, and the hub lamp draws one straight level line, which is also the control, CONTROL STATE: STRAIGHT) and a TRAIL READ (a blind reader's report of the picture actually painted - the rim trail's form, its counted arches, its cusps against the ground, and the hub trail's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is ARCHES; WRONG otherwise.\n- COUNT: EXACT when the read's ARCHES is exactly 3 (a read of MORE never equals 3); WRONG otherwise.\n- CUSPS: KEPT when the read's CUSPS is TOUCHING; LOST otherwise.\n- CONTROL: KEPT when the read's CONTROL is STRAIGHT - the hub trail stayed one level line; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or BROKEN or missing (no readable trail at all); CONTROL WRONG - FORM, COUNT and CUSPS all hold but CONTROL is WRONG (the rim trail is a perfect cycloid and the hub's own line waves - the picture's motion is invented somewhere); TRAIL WRONG - FORM is WRONG (the rim trail is a smooth wave or a row of loops - a curve no rolling rim point can draw); CUSPS LOST - FORM is ARCHES but CUSPS is LOST or COUNT is WRONG (arches exist, but they float above the ground, round their bottoms, or come in the wrong number - the trail never truly touches down); CYCLOID TRUE - FORM matches, COUNT is EXACT, CUSPS are KEPT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nFORM: <MATCH or WRONG>\nCOUNT: <EXACT or WRONG>\nCUSPS: <KEPT or LOST>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CYCLOID TRUE or TRAIL WRONG or CUSPS LOST or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

@@ -1,0 +1,837 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 850,
+   "fields": {
+    "text": "Flip a wireframe cube\n\nDraw a Necker cube and test whether the same lines suggest two orientations.\n\nStart with Figure backdrop setting. Pick one corner as the front, then try the other reading. Look for depth cues that force a choice."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 1260,
+   "fields": {
+    "text": "A plain flat backdrop for a single line drawing, evenly lit, empty: a smooth untextured white ground with room for one centred wireframe figure. No objects, no text."
+   },
+   "w": 300,
+   "name": "Figure backdrop setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 830,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a bistable-figure director. The SETTING you receive is an empty backdrop description, not an image and not a scene to match: it names no figure on purpose, because the painter will draw the chosen figure afterwards. Do NOT try to match a menu figure to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu figure freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE FIGURE (fixed for every menu entry): one Necker cube drawn as a pure wireframe - two equal squares, one at the bottom-left and one offset up and to the right, joined by four straight diagonal connectors running from each corner of one square to the corresponding corner of the other. Twelve straight edges, eight corners, every edge drawn in the same ink at the same weight, fully continuous. The drawing supports two depth parses of the identical strokes: PARSE A, the bottom-left square is the front face of a solid cube; PARSE B, the top-right square is the front face. No cue may favour either parse.\n\nMENU:\n1. EMBER CUBE - ink BLACK.\n2. INDIGO CUBE - ink DEEP INDIGO.\n3. FOREST CUBE - ink DARK FOREST GREEN.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nFIGURE: <EMBER CUBE or INDIGO CUBE or FOREST CUBE>\nGEOMETRY: Necker cube - two equal squares, one bottom-left, one offset up-right, joined by four straight diagonal connectors corner to corresponding corner; 12 edges, 8 corners, all edges continuous\nPARSE A: FRONT BOTTOM-LEFT\nPARSE B: FRONT TOP-RIGHT\nINK: <BLACK or DEEP INDIGO or DARK FOREST GREEN>\nCUES: NONE ALLOWED - no shading, no filled faces, no broken or hidden edges, no line-weight differences, no labels, no arrows\nGROUND: plain white, nothing else",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the cube view",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nBISTABLE CARD (the figure - its geometry, its two named parses and its cue ban; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 830,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a figure brief writer. You receive a backdrop SETTING and a BISTABLE CARD. Turn them into ONE prompt for an image model that draws exactly the carded wireframe. Rules:\n- Demand a pure line drawing: two equal squares, one bottom-left, one offset up and to the right, joined by four straight diagonal connectors from each corner of one square to the corresponding corner of the other - twelve straight edges, eight corners, in the carded ink on the plain white ground, centred with a generous margin.\n- Every edge the same ink, the same weight, fully continuous from corner to corner - including the edges a solid cube would hide. Nothing is broken, dashed or faded.\n- Forbid every disambiguating cue, by name: no shading, no filled or tinted faces, no hidden-line removal, no thicker lines on either square, no arrows, no labels, no letters, no numbers, no background objects, no floor, no shadow, no 3D rendering look. Flat ink lines on white, like a textbook diagram.\n- Never describe either square as the front or the back - the drawing must not favour a parse.\nOutput ONLY the painter prompt, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 520,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the wireframe"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind neutral reader. You see a wireframe drawing and a request. You report which face you see in front with no interpretation suggested to you, and you inventory any depth cue the lines themselves carry. You never guess a cue you cannot see, and never add commentary.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Report the first view",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "lit",
+   "type": "llm",
+   "x": 2000,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind primed reader. You see a wireframe drawing and a request that asks you to try one specific depth interpretation: the bottom-left square as the front face. You try it honestly and report what you actually see and whether that interpretation coheres. You never claim coherence for a parse the lines will not hold, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the lower left face",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1a",
+   "type": "join",
+   "x": 2400,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nNEUTRAL READ (a blind reader given no interpretation reported which face it sees in front and inventoried any depth cue the lines carry; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Plan and first view"
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2740,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nPRIMED-A READ (a blind reader asked to hold parse A - bottom-left square as front face - reported the face it actually saw in front and whether that parse cohered; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Add the second reading"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3420,
+   "y": 830,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a bistable auditor. You receive a BISTABLE CARD (the figure, PARSE A = FRONT BOTTOM-LEFT, PARSE B = FRONT TOP-RIGHT, and the cue ban), a blind NEUTRAL READ (FRONT plus a CUES inventory from a reader given no interpretation), a blind PRIMED-A READ (FRONT plus COHERENT from a reader asked to hold parse A) and a blind PRIMED-B READ (FRONT plus COHERENT from a reader asked to hold parse B). Score exactly by these definitions:\n\n- PRIMED A is RECOVERED when its FRONT is BOTTOM-LEFT and its COHERENT is YES; otherwise NOT RECOVERED.\n- PRIMED B is RECOVERED when its FRONT is TOP-RIGHT and its COHERENT is YES; otherwise NOT RECOVERED.\n- LEAK: copy the neutral read's CUES list verbatim; NONE when the neutral read says CUES: NONE. A leak is a pixel-side cue that forces one parse.\n- VERDICT, applying this precedence in order: FLAT - the neutral FRONT is FLAT and both primed parses are NOT RECOVERED; FORCED - LEAK is not NONE (the pixels disambiguate, whatever the primed readers managed); BISTABLE - both primed parses RECOVERED and LEAK is NONE; ONE-SIDED - exactly one primed parse RECOVERED and LEAK is NONE; FLAT - anything else (no parse recoverable).\n\nOutput EXACTLY these lines, in this order, nothing else:\nNEUTRAL: <BOTTOM-LEFT or TOP-RIGHT or FLAT, from the neutral read>\nPRIMED A: <RECOVERED or NOT RECOVERED>\nPRIMED B: <RECOVERED or NOT RECOVERED>\nLEAK: <NONE, or the cue list from the neutral read>\nVERDICT: <BISTABLE or FORCED or ONE-SIDED or FLAT>\nThen one line: DETAIL: <one short sentence naming what decided the verdict>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3820,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nBISTABLE AUDIT (a GLM auditor scored the three blind reads against the card - neutral parse, primed-A recovery, primed-B recovery, and any disambiguating cue leak):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 4160,
+   "y": 510,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one pure Necker-cube wireframe: two equal squares, one bottom-left and one offset up-right, joined by four straight connectors - twelve continuous edges in one ink at one weight, with no shading, no filled faces, no broken hidden edges and no labels, so the identical strokes support two depth parses (bottom-left square in front, or top-right square in front). The audit in the text scores three blind reads against the card: a neutral reader's unprimed parse and cue inventory, and two primed readers who each tried to hold one parse. Choose the one label that best fits the round-1 picture.",
+    "options": "truly bistable\nforced by a cue\none parse only\nflat wireframe\nnot a cube"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 4160,
+   "y": 1160,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a figure repair editor. You receive a BISTABLE CARD and a BISTABLE AUDIT of the round-1 drawing. Turn the audit into ONE concrete repaint instruction for an image editor. Rules:\n- If the audit's VERDICT is BISTABLE, output exactly: 'Reproduce this figure exactly, unchanged - same twelve edges, same eight corners, same ink, same line weight, no shading, no added marks.' and nothing else.\n- If the VERDICT is FORCED, name each cue on the audit's LEAK line and demand its removal in picture terms: unfill and unshade any face back to plain white, redraw any broken edge as one continuous line, make every line the same weight - while all twelve edges and both squares stay exactly where they are.\n- If the VERDICT is ONE-SIDED, demand the drawing be redrawn with every edge continuous and identical in weight and ink, both squares exactly equal, and any feature the audit's DETAIL names as favouring one parse removed.\n- If the VERDICT is FLAT, demand the wireframe be completed: all twelve edges present and continuous, all eight corners closed, two equal squares offset up-right joined by four straight connectors - still with no shading, no filled faces and no broken edges.\n- NEVER demand shading, filling, hidden-line breaks or any other cue be ADDED to force a parse. The ambiguity is the design; you may only remove cues or complete strokes.\nOutput ONLY the repaint instruction.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4560,
+   "y": 510,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4960,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind neutral reader. You see a wireframe drawing and a request. You report which face you see in front with no interpretation suggested to you, and you inventory any depth cue the lines themselves carry. You never guess a cue you cannot see, and never add commentary.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Report the new first view",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "lit2",
+   "type": "llm",
+   "x": 4960,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind primed reader. You see a wireframe drawing and a request that asks you to try one specific depth interpretation: the bottom-left square as the front face. You try it honestly and report what you actually see and whether that interpretation coheres. You never claim coherence for a parse the lines will not hold, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Try lower left again",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4a",
+   "type": "join",
+   "x": 5360,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nNEUTRAL READ (a blind reader given no interpretation reported which face it sees in front and inventoried any depth cue the lines carry; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new first view"
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5700,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nPRIMED-A READ (a blind reader asked to hold parse A - bottom-left square as front face - reported the face it actually saw in front and whether that parse cohered; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Add new second reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6380,
+   "y": 830,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a bistable auditor. You receive a BISTABLE CARD (the figure, PARSE A = FRONT BOTTOM-LEFT, PARSE B = FRONT TOP-RIGHT, and the cue ban), a blind NEUTRAL READ (FRONT plus a CUES inventory from a reader given no interpretation), a blind PRIMED-A READ (FRONT plus COHERENT from a reader asked to hold parse A) and a blind PRIMED-B READ (FRONT plus COHERENT from a reader asked to hold parse B). Score exactly by these definitions:\n\n- PRIMED A is RECOVERED when its FRONT is BOTTOM-LEFT and its COHERENT is YES; otherwise NOT RECOVERED.\n- PRIMED B is RECOVERED when its FRONT is TOP-RIGHT and its COHERENT is YES; otherwise NOT RECOVERED.\n- LEAK: copy the neutral read's CUES list verbatim; NONE when the neutral read says CUES: NONE. A leak is a pixel-side cue that forces one parse.\n- VERDICT, applying this precedence in order: FLAT - the neutral FRONT is FLAT and both primed parses are NOT RECOVERED; FORCED - LEAK is not NONE (the pixels disambiguate, whatever the primed readers managed); BISTABLE - both primed parses RECOVERED and LEAK is NONE; ONE-SIDED - exactly one primed parse RECOVERED and LEAK is NONE; FLAT - anything else (no parse recoverable).\n\nOutput EXACTLY these lines, in this order, nothing else:\nNEUTRAL: <BOTTOM-LEFT or TOP-RIGHT or FLAT, from the neutral read>\nPRIMED A: <RECOVERED or NOT RECOVERED>\nPRIMED B: <RECOVERED or NOT RECOVERED>\nLEAK: <NONE, or the cue list from the neutral read>\nVERDICT: <BISTABLE or FORCED or ONE-SIDED or FLAT>\nThen one line: DETAIL: <one short sentence naming what decided the verdict>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 980,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. First line: which square face appears IN FRONT - closer to you? Write exactly: FRONT: BOTTOM-LEFT or FRONT: TOP-RIGHT or FRONT: FLAT (use FLAT only if the drawing reads as a flat pattern and no face sits in front). Second line: inventory any depth cue the drawing itself carries. Write CUES: NONE, or CUES: followed by any of these that are present: SHADED FACE, FILLED FACE, BROKEN EDGE, UNEQUAL LINE WEIGHT, EXTRA MARK. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "First impression prompt"
+  },
+  {
+   "id": "askL",
+   "type": "text",
+   "x": 1600,
+   "y": 1290,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. Try to see it as a solid cube whose BOTTOM-LEFT square is the FRONT face, nearest to you, with the rest of the cube receding up and to the right behind it. Hold that interpretation honestly. First line: FRONT: <the face you actually see in front once you have tried - BOTTOM-LEFT, TOP-RIGHT, or FLAT>. Second line: COHERENT: YES if the bottom-left-front interpretation holds together as one solid cube without the lines fighting it, or COHERENT: NO if the drawing resists it. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "Try the lower left face"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4560,
+   "y": 1290,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. First line: which square face appears IN FRONT - closer to you? Write exactly: FRONT: BOTTOM-LEFT or FRONT: TOP-RIGHT or FRONT: FLAT (use FLAT only if the drawing reads as a flat pattern and no face sits in front). Second line: inventory any depth cue the drawing itself carries. Write CUES: NONE, or CUES: followed by any of these that are present: SHADED FACE, FILLED FACE, BROKEN EDGE, UNEQUAL LINE WEIGHT, EXTRA MARK. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "Revised image prompt"
+  },
+  {
+   "id": "askL2",
+   "type": "text",
+   "x": 4560,
+   "y": 980,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. Try to see it as a solid cube whose BOTTOM-LEFT square is the FRONT face, nearest to you, with the rest of the cube receding up and to the right behind it. Hold that interpretation honestly. First line: FRONT: <the face you actually see in front once you have tried - BOTTOM-LEFT, TOP-RIGHT, or FLAT>. Second line: COHERENT: YES if the bottom-left-front interpretation holds together as one solid cube without the lines fighting it, or COHERENT: NO if the drawing resists it. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "Try lower left on revision"
+  },
+  {
+   "id": "primeB",
+   "type": "llm",
+   "x": 2000,
+   "y": 1600,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind primed reader. You see a wireframe drawing and a request that asks you to try one specific depth interpretation: the top-right square as the front face. You try it honestly and report what you actually see and whether that interpretation coheres. You never claim coherence for a parse the lines will not hold, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the top right face",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "primeB2",
+   "type": "llm",
+   "x": 4960,
+   "y": 1600,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind primed reader. You see a wireframe drawing and a request that asks you to try one specific depth interpretation: the top-right square as the front face. You try it honestly and report what you actually see and whether that interpretation coheres. You never claim coherence for a parse the lines will not hold, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Try top right again",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "askB",
+   "type": "text",
+   "x": 1600,
+   "y": 1600,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. Try to see it as a solid cube whose TOP-RIGHT square is the FRONT face, nearest to you, with the rest of the cube receding down and to the left behind it. Hold that interpretation honestly. First line: FRONT: <the face you actually see in front once you have tried - BOTTOM-LEFT, TOP-RIGHT, or FLAT>. Second line: COHERENT: YES if the top-right-front interpretation holds together as one solid cube without the lines fighting it, or COHERENT: NO if the drawing resists it. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "Try the top right face"
+  },
+  {
+   "id": "askB2",
+   "type": "text",
+   "x": 4560,
+   "y": 1600,
+   "fields": {
+    "text": "Look at this line drawing of a wireframe cube. Try to see it as a solid cube whose TOP-RIGHT square is the FRONT face, nearest to you, with the rest of the cube receding down and to the left behind it. Hold that interpretation honestly. First line: FRONT: <the face you actually see in front once you have tried - BOTTOM-LEFT, TOP-RIGHT, or FLAT>. Second line: COHERENT: YES if the top-right-front interpretation holds together as one solid cube without the lines fighting it, or COHERENT: NO if the drawing resists it. Write exactly two lines, nothing else."
+   },
+   "w": 240,
+   "name": "Try top right on revision"
+  },
+  {
+   "id": "j1b",
+   "type": "join",
+   "x": 3080,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nPRIMED-B READ (a blind reader asked to hold parse B - top-right square as front face - reported the face it actually saw in front and whether that parse cohered; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Add the third reading"
+  },
+  {
+   "id": "j4b",
+   "type": "join",
+   "x": 6040,
+   "y": 1060,
+   "fields": {
+    "sep": "\n\nPRIMED-B READ (a blind reader asked to hold parse B - top-right square as front face - reported the face it actually saw in front and whether that parse cohered; it never saw the bistable card):\n"
+   },
+   "w": 200,
+   "name": "Add new third reading"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "lit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "askL",
+    "port": "text"
+   },
+   "to": {
+    "node": "lit",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1a",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1a",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "j1a",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "lit",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1b",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1b",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "lit2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "askL2",
+    "port": "text"
+   },
+   "to": {
+    "node": "lit2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4a",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4a",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "j4a",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "lit2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4b",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l50",
+   "from": {
+    "node": "primeB",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1b",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l51",
+   "from": {
+    "node": "j1b",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l52",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "primeB",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l53",
+   "from": {
+    "node": "askB",
+    "port": "text"
+   },
+   "to": {
+    "node": "primeB",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l54",
+   "from": {
+    "node": "primeB2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4b",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l55",
+   "from": {
+    "node": "j4b",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l56",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "primeB2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l57",
+   "from": {
+    "node": "askB2",
+    "port": "text"
+   },
+   "to": {
+    "node": "primeB2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 100,
+ "lid": 100,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.189
+ }
+}

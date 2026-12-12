@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Compare two levels of image detail\n\nUpscale a model harbor twice with different creativity settings.\n\nZoom to the same windows and signs in both images. Distinguish sharper edges from details the model added."
+      }
+    },
+    {
+      "id": "pic",
+      "type": "upload",
+      "x": 40,
+      "y": 430,
+      "w": 300,
+      "name": "Your 1K picture",
+      "fields": {
+        "image": "examples/field-notes/media/07-pic.png"
+      }
+    },
+    {
+      "id": "sr8k_c2",
+      "type": "edit",
+      "x": 460,
+      "y": 160,
+      "w": 380,
+      "name": "Kandinsky SR 2.0 · 8K · creativity 2",
+      "fields": {
+        "model": "kandinsky/image-sr-2.0",
+        "size": "8k",
+        "prompt": "Upscale this picture to 8K. Keep the composition, colours and every object exactly as they are; only add fine, true-to-the-picture detail.",
+        "modelOpts": {
+          "creativity": 2,
+          "output_format": "jpeg"
+        }
+      }
+    },
+    {
+      "id": "sr8k_c6",
+      "type": "edit",
+      "x": 460,
+      "y": 630,
+      "w": 380,
+      "name": "Kandinsky SR 2.0 · 8K · creativity 6",
+      "fields": {
+        "model": "kandinsky/image-sr-2.0",
+        "size": "8k",
+        "prompt": "Upscale this picture to 8K. Keep the composition, colours and every object exactly as they are; only add fine, true-to-the-picture detail.",
+        "modelOpts": {
+          "creativity": 6,
+          "output_format": "jpeg"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "pic",
+        "port": "image"
+      },
+      "to": {
+        "node": "sr8k_c2",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "pic",
+        "port": "image"
+      },
+      "to": {
+        "node": "sr8k_c6",
+        "port": "image"
+      }
+    }
+  ]
+}

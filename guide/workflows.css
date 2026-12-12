@@ -1,0 +1,53 @@
+/* Additional layout shared by the two workflow directories. */
+.wf-page{max-width:74rem;overflow-wrap:anywhere}
+.wf-page [hidden]{display:none!important}
+.wf-page .lede{margin: .65rem 0 1.2rem;max-width:72ch}
+.wf-page .callout{line-height:1.55;font-size:.95rem}
+.wf-page :is(section,article){scroll-margin-top:1.3rem}
+.wf-page :is(h2,h3){margin:0;line-height:1.25}
+.wf-page h3{font-size:1.18rem}
+.wf-page .wf-links,.wf-jumps,.wf-heading,#wf-filters{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1rem}
+.wf-page .wf-links{font-size:.9rem}
+.wf-page nav.wf-links{margin-top:1rem}
+.wf-heading{justify-content:space-between;margin-bottom:1rem}
+.wf-heading a{font-size:.85rem}
+.wf-jumps{gap:.5rem;margin:1.2rem 0}
+.wf-jumps a,.wf-card .wf-open,#wf-filters :is(input,button,select){display:inline-flex;align-items:center;box-sizing:border-box;min-height:44px;
+  padding:.5rem .8rem;background:var(--panel);color:var(--ink);border-radius:.6rem;border:1px solid var(--line);font:inherit}
+.wf-jumps a{font-size:.89rem;gap:.65rem;min-height:40px}
+.wf-jumps a span{font-variant-numeric:tabular-nums;color:var(--dim)}
+.wf-jumps a:is(:hover,:focus-visible),#wf-filters button:hover{border-color:var(--accent);text-decoration:none}
+#wf-filters{align-items:end}
+#wf-filters label{display:grid;gap:.2rem;max-width:100%;color:var(--dim)}
+#wf-filters label:first-child{flex:1 1 18rem}
+#wf-filters input,#wf-filters select{width:100%;min-width:0}
+#wf-filters button{cursor:pointer}
+#wf-count{margin:.7rem 0;color:var(--cyan)}
+.wf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem;align-items:stretch}
+.wf-card{background:var(--panel);border:1px solid var(--line);border-radius:1rem;display:flex;flex-direction:column;min-width:0;padding:1.25rem;gap:.65rem;line-height:1.5}
+.wf-card:target{border-color:var(--accent);outline:1px solid var(--accent)}
+.wf-card p{margin:0;font-size:.95rem}
+.wf-card .wf-hint{font-size:.9rem}
+.wf-card b{color:var(--ink);margin-right:.4rem}
+.wf-card .wf-hint b{display:block;color:var(--cyan);font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.1rem}
+.wf-heading a,.wf-links a{display:inline-flex;align-items:center;min-height:38px}
+.wf-card .wf-open{background:var(--accent);font-weight:700;color:var(--nano-color-on-accent,#111528);border:0}
+.wf-card .wf-open:hover{filter:brightness(1.15);text-decoration:none}
+.wf-card details{font-size:.9rem;margin:.2rem 0}
+.wf-card details p{font-size:.9rem;margin:.55rem 0}
+.wf-card summary{cursor:pointer;color:var(--nano-color-accent-ink)}
+.wf-card .wf-links{margin-top:auto;padding-top:.6rem;border-top:1px solid var(--line)}
+.wf-meta,.wf-card time{color:var(--dim);font-size:.85rem;display:flex;gap:.85rem}
+.wf-meta span:first-child{color:var(--cyan)}
+.wf-note{display:flex;align-items:center;gap:1rem}
+.wf-note time{margin-bottom:.4rem}
+.wf-note img{width:clamp(5rem,20vw,7rem);height:auto;aspect-ratio:1;object-fit:cover;border-radius:.65rem}
+@media(max-width:540px){
+  .wf-page{padding:1rem}
+  .wf-page .wf-links{gap:.3rem .8rem}
+  .wf-card{padding:1rem}
+  .wf-note{gap:.7rem}
+  .wf-card h3{font-size:1.09rem}
+  .wf-jumps a,.wf-card a{min-height:44px}
+  .wf-card summary{padding:.5rem 0}
+}

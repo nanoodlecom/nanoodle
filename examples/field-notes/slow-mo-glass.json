@@ -1,0 +1,153 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Slow down a falling glass\n\nStretch a short take to four times its length and add a separate sound effect.\n\nStep through the splash and listen for the impact. Look for smeared edges between generated frames."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "moment",
+      "type": "text",
+      "x": 40,
+      "y": 430,
+      "w": 360,
+      "name": "The moment (real speed)",
+      "fields": {
+        "text": "A full glass of water slides off the edge of a wooden kitchen table and smashes on a pale tiled floor; water bursts outward in a crown of droplets and the glass breaks into sparkling shards. Real-time speed, one continuous shot, static camera, low angle near the floor, bright morning window light, shallow depth of field, no people, no hands, no text."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 500,
+      "y": 60,
+      "w": 320,
+      "name": "Real-speed take · Grok Imagine 1.5 Lite 480p 4 s",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "4",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "slowmo",
+      "type": "vedit",
+      "x": 920,
+      "y": 220,
+      "w": 340,
+      "name": "4x slow motion",
+      "fields": {
+        "model": "topaz/video/frame-interpolation",
+        "prompt": "",
+        "modelOpts": {
+          "algorithm": "Apollo",
+          "slowmo": "4"
+        },
+        "fps": "30"
+      }
+    },
+    {
+      "id": "sfxbrief",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 360,
+      "name": "Sound design brief",
+      "fields": {
+        "text": "Cinematic slow-motion sound design for a glass of water falling and smashing on a tiled floor: a low airy whoosh as it falls, then a deep slowed-down shatter with a long ringing glass tail, heavy slowed water splash, tinkling shards settling, big soft reverb. No music, no voices."
+      }
+    },
+    {
+      "id": "sfx",
+      "type": "music",
+      "x": 500,
+      "y": 510,
+      "w": 320,
+      "name": "Slow-mo sound",
+      "fields": {
+        "model": "elevenlabs/sound-effects/v3",
+        "duration": "16"
+      }
+    },
+    {
+      "id": "final",
+      "type": "soundtrack",
+      "x": 1360,
+      "y": 400,
+      "w": 280,
+      "name": "Slow-mo shot with sound",
+      "fields": {
+        "loop": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "moment",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "slowmo",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "sfxbrief",
+        "port": "text"
+      },
+      "to": {
+        "node": "sfx",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "slowmo",
+        "port": "video"
+      },
+      "to": {
+        "node": "final",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "sfx",
+        "port": "audio"
+      },
+      "to": {
+        "node": "final",
+        "port": "audio"
+      }
+    }
+  ]
+}

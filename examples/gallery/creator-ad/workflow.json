@@ -5,21 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -260,
-      "w": 760,
-      "sizes": {
-        "text": 190
-      },
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Turn a product into a vertical creator-style ad. Muse paints a stand-in product shot and an invented creator in her kitchen; Muse Edit puts that exact product in her hand in a 9:16 selfie frame. GLM writes a short first-person script from your product brief (only claims from the brief), MiniMax Speech reads it, and LongCat Avatar 1.5 makes her say it while holding the product. Swap the product Image for a 📷 Image input with your own product photo and rewrite the brief. LongCat bills by the length of the voice (about $0.04 per second at 480p), so keep the script near 10 seconds. Inspired by @teddarling's AI Creator Lab for ComfyUI (https://x.com/teddarling/status/2116187911850701017).",
+        "text": "Make a presenter ad\n\nCreate a product and presenter, write the pitch and animate the delivery.\n\nStart with Product · stand-in. Check the spoken claims, product label and hands throughout the clip.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "p-product",
       "type": "text",
       "x": 40,
-      "y": 60,
+      "y": 430,
       "w": 300,
       "fields": {
         "text": "Product photo of a small handmade terracotta self-watering herb pot: a round matte clay pot with a fresh basil plant, sitting inside a slightly larger glazed sage-green ceramic water reservoir with a tiny round water-level window on the front. Centered on a plain off-white background, soft even studio light, the whole product visible. No text, no letters, no logos, no labels, no people."
@@ -29,8 +27,8 @@
     {
       "id": "product",
       "type": "image",
-      "x": 380,
-      "y": 40,
+      "x": 460,
+      "y": 180,
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -42,7 +40,7 @@
       "id": "p-creator",
       "type": "text",
       "x": 40,
-      "y": 480,
+      "y": 1360,
       "w": 300,
       "fields": {
         "text": "A fictional friendly woman in her late twenties with shoulder-length curly dark hair, wearing a plain mustard-yellow knit sweater, filming a casual vertical selfie video in her bright small apartment kitchen with a sunny windowsill and a few plants behind her. Chest-up, front-facing, eyes to camera, warm natural smile with lips closed, face and mouth fully visible, natural window light, phone-camera look. No glasses, no hat, no jewelry, no text, no logos."
@@ -52,8 +50,8 @@
     {
       "id": "creator",
       "type": "image",
-      "x": 380,
-      "y": 460,
+      "x": 460,
+      "y": 640,
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "9:16",
@@ -64,8 +62,8 @@
     {
       "id": "p-mix",
       "type": "text",
-      "x": 760,
-      "y": 40,
+      "x": 40,
+      "y": 740,
       "w": 320,
       "fields": {
         "text": "Make one vertical selfie-video frame from the two images. Image 1 is the creator: keep this exact woman, same face, curly hair, mustard sweater, kitchen and window light, same chest-up framing, eyes to camera, mouth relaxed and fully visible. Image 2 is the product: she holds exactly one of this herb pot in one hand at chest height beside her shoulder, showing it to the camera, with the same terracotta pot, basil plant, sage-green reservoir and small round water-level window. The pot must not cover her face, chin or mouth. One person, one product, no other copies, no text, no logos, no stickers."
@@ -75,8 +73,8 @@
     {
       "id": "mix",
       "type": "edit",
-      "x": 760,
-      "y": 400,
+      "x": 900,
+      "y": 450,
       "fields": {
         "model": "meta/muse-image/edit",
         "size": "9:16",
@@ -88,7 +86,7 @@
       "id": "p-brief",
       "type": "text",
       "x": 40,
-      "y": 900,
+      "y": 1670,
       "w": 300,
       "fields": {
         "text": "Product: a small terracotta self-watering herb pot. The clay pot sits in a ceramic water reservoir, so the basil drinks on its own; a little window shows when to refill, about once every two weeks."
@@ -98,8 +96,8 @@
     {
       "id": "script",
       "type": "llm",
-      "x": 380,
-      "y": 880,
+      "x": 460,
+      "y": 1100,
       "w": 340,
       "fields": {
         "model": "z-ai/glm-5.3-flash",
@@ -111,8 +109,8 @@
     {
       "id": "voice",
       "type": "tts",
-      "x": 760,
-      "y": 940,
+      "x": 900,
+      "y": 920,
       "fields": {
         "model": "Minimax-Speech-2.8-HD",
         "voice": "Lively_Girl",
@@ -123,8 +121,8 @@
     {
       "id": "p-delivery",
       "type": "text",
-      "x": 1140,
-      "y": 40,
+      "x": 40,
+      "y": 1050,
       "w": 300,
       "fields": {
         "text": "Casual, upbeat selfie-video delivery, like talking to a friend. Natural blinks, small nods and head movements, a warm smile between sentences. She keeps holding the herb pot steady beside her shoulder; the pot, the basil and her hand stay the same. Face and mouth stay visible, eyes toward the camera, handheld phone framing with only slight natural sway. No cuts, no extra people, no text."
@@ -134,8 +132,8 @@
     {
       "id": "ad",
       "type": "lipsync",
-      "x": 1140,
-      "y": 400,
+      "x": 1340,
+      "y": 790,
       "fields": {
         "model": "longcat-avatar-1.5",
         "resolution": "480p"

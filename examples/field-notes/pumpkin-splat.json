@@ -1,0 +1,112 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 790,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Compare a 3D point cloud with a mesh\n\nBuild two 3D versions of a pumpkin in a hat from one picture.\n\nRotate both. Compare the outline, the hidden side and how the viewer handles gaps."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "object",
+      "type": "text",
+      "x": 40,
+      "y": 1160,
+      "w": 340,
+      "name": "Object",
+      "fields": {
+        "text": "A carved Halloween jack-o'-lantern pumpkin wearing a slouchy hand-knitted purple wool witch hat with thick fuzzy yarn and a little pom-pom, a few curled dried orange oak leaves tucked at its base, warm candle glow inside the carved triangle eyes and toothy grin, deep ribbed orange skin and a twisted green stem poking through the hat. One single object, centred, whole object in frame with margin, three-quarter view from slightly above, plain pure white background, soft even studio light, no shadow, no text."
+      }
+    },
+    {
+      "id": "picture",
+      "type": "image",
+      "x": 480,
+      "y": 900,
+      "w": 300,
+      "name": "Picture · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "splat",
+      "type": "model3d",
+      "x": 880,
+      "y": 40,
+      "w": 360,
+      "name": "Gaussian splat · Sperid Labs Idol",
+      "fields": {
+        "model": "speridlabs/idol",
+        "prompt": "",
+        "modelOpts": {
+          "image_type": "synthetic",
+          "num_gaussians": 262144,
+          "num_inference_steps": 50,
+          "guidance_scale": 3
+        }
+      }
+    },
+    {
+      "id": "mesh",
+      "type": "model3d",
+      "x": 880,
+      "y": 1130,
+      "w": 360,
+      "name": "Mesh · TRELLIS.2 512",
+      "fields": {
+        "model": "wavespeed-ai/trellis-2/image-to-3d",
+        "prompt": "",
+        "modelOpts": {
+          "resolution": "512",
+          "texture_size": 1024,
+          "target_face_count": 100000,
+          "remove_background": true
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "object",
+        "port": "text"
+      },
+      "to": {
+        "node": "picture",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "splat",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "mesh",
+        "port": "image"
+      }
+    }
+  ]
+}

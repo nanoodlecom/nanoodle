@@ -1,0 +1,391 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 90,
+      "fields": {
+        "text": "Read a picture at two sizes\n\nDesign a scene that shows one shape up close and another from a distance.\n\nStart with Surface. Compare the full picture with the small preview. Name each shape before checking the prompt."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "surface",
+      "type": "text",
+      "x": 40,
+      "y": 480,
+      "fields": {
+        "text": "A flat pale linen tablecloth seen straight from above, filling the whole square picture edge to edge, in bright even daylight."
+      },
+      "w": 300,
+      "name": "Surface"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 60,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a mosaic director. Given a SURFACE, design a SCALE CARD for a top-down flat-lay picture that reads at two distances. Pick a FAR SHAPE from exactly this list: heart, five-pointed star, crescent moon, diamond, circle, triangle. Pick a MATERIAL: one kind of small, uniform object that can be scattered in a dense carpet (for example coffee beans, rosebuds, buttons, pebbles, bottle caps, acorns, seashells, dried beans). Pick a SHAPE COLOUR: a dark, saturated colour the material can plausibly be (the objects forming the shape are this colour). Pick a FILL COLOUR: a pale colour of the same material (the objects everywhere else are this colour, so the dark shape stands out against a pale field of the same objects). Output exactly this shape and nothing else:\nFAR SHAPE: <one shape from the list>\nSHAPE COLOUR: <dark colour>\nMATERIAL: <the small objects, plural>\nFILL COLOUR: <pale colour>\nSURFACE: <the surface given, in a few words>",
+        "maxTokens": "400",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose the hidden shape",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 290,
+      "fields": {
+        "sep": "\n\nSCALE CARD (the far shape, the material and its two colours; its exact wording must reach the painter):\n"
+      },
+      "w": 200,
+      "name": "Surface and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 60,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You turn a SCALE CARD into ONE prompt for an AI image generator. The input gives a SURFACE first, then 'SCALE CARD' with a FAR SHAPE, a SHAPE COLOUR, a MATERIAL (small uniform objects) and a FILL COLOUR. Write the prompt so the generator paints: a square picture seen straight from above (top-down flat lay, no perspective, no hands, no people); the surface filling the whole frame; a dense, even carpet of the small objects covering the whole surface with no bare patches and no other objects; the objects in the SHAPE COLOUR arranged to form one single large, clean, centred FAR SHAPE occupying about two thirds of the picture's width, its edges sharp and its interior completely filled with the dark objects; the objects in the FILL COLOUR filling every other part of the carpet evenly. Every object is small relative to the shape (the shape is made of many objects, like a mosaic). End with: 'Photorealistic top-down flat lay, even daylight, exactly two colours of one material, no text, no letters, no numbers, no other objects.' Output the prompt only.",
+        "maxTokens": "600",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Describe the arrangement",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 210,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the scene"
+    },
+    {
+      "id": "closereader",
+      "type": "vision",
+      "x": 2000,
+      "y": 40,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the close reader in a squint-test pipeline. You see the full-resolution picture. Look CLOSELY at the individual small objects, not at any overall pattern. Report only what the objects themselves are. Output exactly this shape and nothing else:\nMATERIAL SEEN: <the small objects you see, plural, or 'none'>\nDARK COLOUR SEEN: <the darker colour some objects have>\nFILL COLOUR SEEN: <the paler colour the other objects have>\nCOVERAGE: <dense and even, patchy, or sparse>\nARRANGEMENT NOTED: <in plain words, what the dark objects seem to be doing or forming, or 'no pattern noticed'>"
+      },
+      "w": 280,
+      "name": "Read it up close",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "shrink",
+      "type": "resize",
+      "x": 2000,
+      "y": 460,
+      "fields": {
+        "mode": "fit",
+        "width": "64",
+        "height": "64"
+      },
+      "w": 280,
+      "name": "Make a thumbnail"
+    },
+    {
+      "id": "farreader",
+      "type": "vision",
+      "x": 2400,
+      "y": 380,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the far reader in a squint-test pipeline. This is a tiny, heavily downscaled version of a picture - the view from far away, squinting. Individual small objects should be impossible to make out; only large shapes and colour masses survive. Name the one big shape, if any, that the dark colour mass forms. Output exactly this shape and nothing else:\nSHAPE SEEN: <one shape name, or 'no clear shape'>\nSHAPE COLOUR SEEN: <the dark colour of the shape>\nBACKGROUND SEEN: <the pale colour around it>\nOBJECTS SEEN: <any individual small objects you can still make out, or 'none'>"
+      },
+      "w": 280,
+      "name": "Read the thumbnail",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 80,
+      "fields": {
+        "sep": "\n\nCLOSE CARD (a blind close reader inventoried the full-resolution picture; it never saw the scale card):\n"
+      },
+      "w": 200,
+      "name": "Plan and close view"
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 2800,
+      "y": 290,
+      "fields": {
+        "sep": "\n\nFAR CARD (a blind far reader named what survives in the tiny downscaled view; it never saw the scale card):\n"
+      },
+      "w": 200,
+      "name": "Add the distant view"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 3140,
+      "y": 60,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a scale auditor. The input gives a SCALE CARD (FAR SHAPE, SHAPE COLOUR, MATERIAL, FILL COLOUR), then 'CLOSE CARD' with a close reader's inventory of the rendered picture at full resolution, then 'FAR CARD' with a far reader's report on a tiny downscaled version of the same picture. Do these checks in order and output exactly these lines:\n1. 'FAR: MATCH' if SHAPE SEEN names the card's FAR SHAPE (wording may vary, the shape must be the same), 'FAR: WRONG SHAPE - seen <shape>' if it names a different shape, or 'FAR: NO SHAPE' if it says no clear shape.\n2. 'CLOSE: X of 3' - one point each for: MATERIAL SEEN matches the card's MATERIAL; DARK COLOUR SEEN matches SHAPE COLOUR; FILL COLOUR SEEN matches FILL COLOUR (near colour names count). Then 'DRIFTED: ' followed by each failing item, comma-separated, or 'none'.\n3. 'SEPARATION: CLEAN' if the far reader's OBJECTS SEEN is 'none' (from far away the individual objects vanished), otherwise 'SEPARATION: LEAKED - far reader still saw <the objects named>'.\n4. 'Summary: far <match/wrong shape/no shape>, close <X> of 3, separation <clean/leaked>.'\nIf any card is incomplete, still output all four lines with your best judgement and say 'incomplete card' in the Summary. Never output nothing. Compare only the texts; do not invent readings. Output the audit only.",
+        "maxTokens": "1200",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare the readings",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j3",
+      "type": "join",
+      "x": 3540,
+      "y": 290,
+      "fields": {
+        "sep": "\n\nSCALE AUDIT:\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3880,
+      "y": 110,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should read at two distances: up close it is a carpet of small objects in two colours, and from far away (a tiny downscaled view) those same objects merge into one big planned shape, with the individual objects no longer make-out-able. The text gives the SCALE CARD, a blind CLOSE CARD read at full resolution, a blind FAR CARD read from the downscaled view, and a SCALE AUDIT scoring them. Which verdict fits? 'both distances read' means the far shape matches the plan and the close reading keeps the material and both colours (separation clean or leaked does not change this). 'far shape lost' means the close reading is sound but the far reader saw the wrong shape or no shape. 'close detail lost' means the far shape matches but the close reading drifted on the material or colours. 'neither distance reads' means both readings failed. Judge the two readings, not the picture's beauty.",
+        "options": "both distances read\nfar shape lost\nclose detail lost\nneither distance reads"
+      },
+      "w": 280,
+      "name": "Rate the illusion",
+      "sizes": {
+        "question": 130
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "surface",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "surface",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "closereader",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "shrink",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "shrink",
+        "port": "image"
+      },
+      "to": {
+        "node": "farreader",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "closereader",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "farreader",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j3",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    }
+  ],
+  "nid": 30,
+  "lid": 31,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.3
+  }
+}

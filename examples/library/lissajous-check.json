@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Trace an oscilloscope curve\n\nDraw a Lissajous figure and compare its loops with the signal settings.\n\nStart with Scope setting. Trace one complete curve and count the turns along each axis."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "A dark electronics workbench at night, seen straight-on: one bench oscilloscope with a large square screen dominating the frame, its graticule a faint grid, a single bright glowing trace drawn across the whole screen and filling it edge to edge. In one lower corner of the bench, beside the main scope, stands one small reference monitor with its own small screen showing its own single small glowing trace in the same phosphor colour. Dials and knobs below the screens, a plain dark bench surface, no people, no hands. No letters, no words, no numbers, no labels or readouts anywhere - the screens carry traces and faint graticule lines only."
+   },
+   "w": 300,
+   "name": "Scope setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an oscilloscope-trace director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen bench on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE TWO-OSCILLATION LAW (fixed): one oscillation drives the spot side to side (the HORIZONTAL frequency H) and a second drives it up and down (the VERTICAL frequency V), a quarter period out of step (in quadrature). When H and V are whole numbers the spot's path closes into one single woven trace, and the ratio is written into the frame's edges, derived, never a free choice:\n- The trace touches the TOP edge of its frame exactly V times in one full figure: TOP TOUCHES: V.\n- The trace touches the RIGHT edge of its frame exactly H times in one full figure: SIDE TOUCHES: H.\n- The trace is CLOSED: it joins back on itself with no loose ends, because whole-number frequencies in quadrature always close.\n- On the small inset reference monitor the same two oscillators are re-tuned to EQUAL frequency, still a quarter period apart, and that motion draws a perfect CIRCLE: CONTROL STATE: CIRCLE. The inset trace is the CONTROL: it is drawn by the same device in the same picture, and an oval, egg or line there means the picture's traces are invented, whatever the main figure does.\nEvery menu entry below already carries its derived touches - copy the chosen entry exactly, do not recompute or soften them. The benches differ only in ratio and phosphor colour, so no colour owns the law.\n\nMENU (the same bench staged four ways; ratio and colour change - the two-oscillation law never does):\n1. AMBER BENCH - HORIZONTAL: 3, VERTICAL: 2, TOP TOUCHES: 2, SIDE TOUCHES: 3, PHOSPHOR: amber, BENCH: walnut bench top with brass-rimmed dials.\n2. GREEN BENCH - HORIZONTAL: 2, VERTICAL: 3, TOP TOUCHES: 3, SIDE TOUCHES: 2, PHOSPHOR: green, BENCH: black steel bench top with chunky black dials.\n3. CYAN BENCH - HORIZONTAL: 4, VERTICAL: 3, TOP TOUCHES: 3, SIDE TOUCHES: 4, PHOSPHOR: cyan, BENCH: pale grey bench top with silver dials.\n4. ROSE BENCH - HORIZONTAL: 5, VERTICAL: 3, TOP TOUCHES: 3, SIDE TOUCHES: 5, PHOSPHOR: rose pink, BENCH: dark slate bench top with copper dials.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <AMBER BENCH or GREEN BENCH or CYAN BENCH or ROSE BENCH>\nHORIZONTAL: <3 or 2 or 4 or 5>\nVERTICAL: <2 or 3 or 3 or 3>\nPHOSPHOR: <amber or green or cyan or rose pink>\nBENCH DRESSING: <walnut bench top with brass-rimmed dials or black steel bench top with chunky black dials or pale grey bench top with silver dials or dark slate bench top with copper dials>\nTRACE: CLOSED - one single woven trace, the path of a spot driven by the two oscillations in quadrature, joining back on itself with no loose ends, filling its frame edge to edge\nTOP TOUCHES: <2 or 3 or 3 or 3>\nSIDE TOUCHES: <3 or 2 or 4 or 5>\nCONTROL: the inset reference monitor's trace, drawn by the same device in the same picture, the same two oscillators re-tuned to equal frequency in quadrature\nCONTROL STATE: CIRCLE",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the signals",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nRATIO CARD (the bench - its two frequencies, phosphor colour, and the trace the two-oscillation law derives for it, plus the circular inset-trace control; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an oscilloscope-trace brief writer. You receive a SETTING and a RATIO CARD. Turn them into ONE prompt for an image model that paints the picture. Rules:\n- Demand ONE picture exactly as the card sets it up: the dark bench stage and the card's bench dressing, one bench oscilloscope with a large square screen, one single bright glowing trace in the card's phosphor colour drawn across the whole screen and filling it edge to edge so it meets the screen's frame, its faint graticule behind it, and in one lower corner one small reference monitor whose small screen shows its own single small glowing trace in the same phosphor colour.\n- State the two-oscillation law once, abstractly, exactly like this: each trace is exactly the path of a spot driven at the same time by two perpendicular oscillations standing in an exact whole-number ratio a quarter period apart - each path fixed by those two motions alone, no more and no less; the main screen's two motions stand in the card's ratio, and the small monitor's two motions are equal.\n- NEVER describe either trace's shape: never write Lissajous, weave, lobe, knot, eight, ellipse, circle, round, never state how many times a trace touches any edge, never state any crossing count, and never say whether a trace closes. What the two oscillations draw is for the painter's signals to keep, not for your brief to spell out in shapes.\n- Demand the main trace stays one single thin continuous glowing line of even brightness, and the inset trace likewise, on otherwise dark screens.\n- Forbid, by name: any person or hand; any letters, words, numbers, labels or digital readouts; a second main trace or ghost double-images; smeared phosphor blur that thickens the traces into ribbons.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the screen"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind oscilloscope-trace reader. You see one picture: a dark bench with one large scope screen carrying one bright glowing trace, and one small monitor in a corner carrying its own small glowing trace. You have never seen any plan or card, and you must report only what you can actually see - never guess what a trace ought to look like, never tidy a trace into the figure you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the large scope screen with one main glowing trace filling it, and the small inset monitor with its own trace; otherwise INCOMPLETE.\nThen the main trace's FORM, choosing exactly one:\n- WOVEN: one single closed trace that loops back on itself into a woven figure with several lobes and several self-crossings - it plainly returns to its own path with no loose ends.\n- EIGHT: one simple figure-eight or infinity loop - a single crossing in the middle and one lobe on each side, nothing more.\n- OVAL: one plain ellipse, circle or straight diagonal line only - a single unbroken loop with no lobes and no self-crossings, or a line.\n- SCRIBBLE: a dense tangle of many overlapping loops whose edge touches cannot be counted, or several separate traces.\n- OPEN: a trace with visible loose ends - a spiral, an arc or a curve that never joins back on itself.\n- NONE: no main trace can be seen at all.\nThen TOP TOUCHES: imagine the tightest rectangle that exactly frames the main trace. Count how many separate places the trace touches that rectangle's TOP edge - one touch is one place where the trace reaches the top edge and turns back down; a stretch of trace running along the edge counts once. Report 0, 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen SIDE TOUCHES: on the same imagined rectangle, count how many separate places the trace touches the RIGHT edge - one touch is one place where the trace reaches the right edge and turns back. Report 0, 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen the inset monitor's trace as CONTROL: CIRCLE if it is one plainly round circle, as wide as it is tall; OVAL if it is plainly an ellipse or egg, wider or taller than round; LINE if it is a straight line or slash; ABSENT if the inset monitor or its trace cannot be seen.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <WOVEN or EIGHT or OVAL or SCRIBBLE or OPEN or NONE>\nTOP: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nSIDE: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nCONTROL: <CIRCLE or OVAL or LINE or ABSENT>\nDETAIL: <the main trace's weave and the inset trace, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace the curve",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRACE READ (a blind reader reported only the picture actually visible - the main trace's form, its counted top and side touches, and the inset trace's form; it never saw the ratio card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a ratio-truth auditor. You receive a RATIO CARD (one bench: horizontal frequency H, vertical frequency V, phosphor colour, and the trace the two-oscillation law derives - one closed woven trace touching the top edge of its frame exactly V times and the right edge exactly H times, plus the inset reference monitor's trace, a perfect circle, CONTROL STATE: CIRCLE) and a TRACE READ (a blind reader's report of the picture actually painted - the main trace's form, its counted top touches and side touches, and the inset trace's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is WOVEN; WRONG otherwise.\n- TOP: EXACT when the read's TOP equals the card's TOP TOUCHES exactly (a read of MORE never equals a card number); WRONG otherwise.\n- SIDE: EXACT when the read's SIDE equals the card's SIDE TOUCHES exactly (a read of MORE never equals a card number); WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL is CIRCLE - the inset trace stayed a perfect circle; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or missing (no readable trace at all); CONTROL WRONG - FORM, TOP and SIDE all hold but CONTROL is WRONG (the main figure carries the exact ratio and the inset circle is an oval or a line - the picture's traces are invented somewhere); FORM WRONG - FORM is WRONG (the trace is a figure-eight, a plain oval, an open curve or an uncountable scribble - figures no quadrature pair at this ratio draws as its whole figure); RATIO DRIFTED - FORM is WOVEN but TOP or SIDE is WRONG (a closed woven figure whose edge counts encode some other ratio than the card's); LISSAJOUS TRUE - FORM matches, TOP is EXACT, SIDE is EXACT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nFORM: <MATCH or WRONG>\nTOP: <EXACT or WRONG>\nSIDE: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LISSAJOUS TRUE or RATIO DRIFTED or FORM WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nRATIO AUDIT (a GLM auditor scored the blind trace read against the ratio card - the trace's form, its top and side touch counts, and the circular inset-trace control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one bench oscilloscope photograph: a main screen carrying one single closed woven glowing trace drawn by two perpendicular oscillations in quadrature at an exact whole-number ratio, so the trace touches the top edge of its frame exactly as many times as the vertical frequency and the right edge exactly as many times as the horizontal frequency, plus a small inset monitor whose trace - the same two oscillators at equal frequency in quadrature - is a perfect circle, the control. The audit in the text scores a blind reader's report against that law: LISSAJOUS TRUE when the trace is closed and woven with both edge counts exact and the inset circle round; RATIO DRIFTED when a woven figure's edge counts encode another ratio; FORM WRONG when the trace is a figure-eight, a plain oval, an open curve or a scribble; CONTROL WRONG when the main figure is exact but the inset trace is not a circle; UNBUILT when no trace can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "lissajous true\nratio drifted\nform wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an oscilloscope-trace repair editor. You receive a RATIO CARD, a TRACE READ and a RATIO AUDIT of a bench-scope photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is LISSAJOUS TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same dark bench and scope, same phosphor colour, same main trace and same inset trace in the same shapes, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the card's bench dressing and phosphor colour, one bench oscilloscope whose screen carries one single closed woven glowing trace filling the screen edge to edge and touching the top edge of its frame exactly the card's TOP TOUCHES times and the right edge exactly the card's SIDE TOUCHES times, and the small inset monitor in the corner showing one perfect round circle in the same colour.\n- In every other case, keep the bench, scope, phosphor colour, framing and the inset monitor exactly as they are, and repair ONLY what the audit failed: if FORM failed, demand the main trace be redrawn as one single closed woven figure with several lobes and self-crossings, joining back on itself with no loose ends, erasing every figure-eight, plain oval, open end or scribble; if TOP failed, demand the trace be redrawn so it touches the top edge of its frame exactly the card's TOP TOUCHES separate times, no more and no fewer; if SIDE failed, demand the trace be redrawn so it touches the right edge of its frame exactly the card's SIDE TOUCHES separate times, no more and no fewer; if CONTROL is WRONG, demand the inset monitor's trace be repainted as one perfect round circle, as wide as it is tall, every oval, egg or line removed. Axes the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or readouts; never add a person or a second main trace; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind oscilloscope-trace reader. You see one picture: a dark bench with one large scope screen carrying one bright glowing trace, and one small monitor in a corner carrying its own small glowing trace. You have never seen any plan or card, and you must report only what you can actually see - never guess what a trace ought to look like, never tidy a trace into the figure you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the large scope screen with one main glowing trace filling it, and the small inset monitor with its own trace; otherwise INCOMPLETE.\nThen the main trace's FORM, choosing exactly one:\n- WOVEN: one single closed trace that loops back on itself into a woven figure with several lobes and several self-crossings - it plainly returns to its own path with no loose ends.\n- EIGHT: one simple figure-eight or infinity loop - a single crossing in the middle and one lobe on each side, nothing more.\n- OVAL: one plain ellipse, circle or straight diagonal line only - a single unbroken loop with no lobes and no self-crossings, or a line.\n- SCRIBBLE: a dense tangle of many overlapping loops whose edge touches cannot be counted, or several separate traces.\n- OPEN: a trace with visible loose ends - a spiral, an arc or a curve that never joins back on itself.\n- NONE: no main trace can be seen at all.\nThen TOP TOUCHES: imagine the tightest rectangle that exactly frames the main trace. Count how many separate places the trace touches that rectangle's TOP edge - one touch is one place where the trace reaches the top edge and turns back down; a stretch of trace running along the edge counts once. Report 0, 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen SIDE TOUCHES: on the same imagined rectangle, count how many separate places the trace touches the RIGHT edge - one touch is one place where the trace reaches the right edge and turns back. Report 0, 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen the inset monitor's trace as CONTROL: CIRCLE if it is one plainly round circle, as wide as it is tall; OVAL if it is plainly an ellipse or egg, wider or taller than round; LINE if it is a straight line or slash; ABSENT if the inset monitor or its trace cannot be seen.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFORM: <WOVEN or EIGHT or OVAL or SCRIBBLE or OPEN or NONE>\nTOP: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nSIDE: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nCONTROL: <CIRCLE or OVAL or LINE or ABSENT>\nDETAIL: <the main trace's weave and the inset trace, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRACE READ (a blind reader reported only the picture actually visible in the corrected picture - the main trace's form, its counted top and side touches, and the inset trace's form; it never saw the ratio card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a ratio-truth auditor. You receive a RATIO CARD (one bench: horizontal frequency H, vertical frequency V, phosphor colour, and the trace the two-oscillation law derives - one closed woven trace touching the top edge of its frame exactly V times and the right edge exactly H times, plus the inset reference monitor's trace, a perfect circle, CONTROL STATE: CIRCLE) and a TRACE READ (a blind reader's report of the picture actually painted - the main trace's form, its counted top touches and side touches, and the inset trace's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- FORM: MATCH when the read's FORM is WOVEN; WRONG otherwise.\n- TOP: EXACT when the read's TOP equals the card's TOP TOUCHES exactly (a read of MORE never equals a card number); WRONG otherwise.\n- SIDE: EXACT when the read's SIDE equals the card's SIDE TOUCHES exactly (a read of MORE never equals a card number); WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL is CIRCLE - the inset trace stayed a perfect circle; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's FORM is NONE or missing (no readable trace at all); CONTROL WRONG - FORM, TOP and SIDE all hold but CONTROL is WRONG (the main figure carries the exact ratio and the inset circle is an oval or a line - the picture's traces are invented somewhere); FORM WRONG - FORM is WRONG (the trace is a figure-eight, a plain oval, an open curve or an uncountable scribble - figures no quadrature pair at this ratio draws as its whole figure); RATIO DRIFTED - FORM is WOVEN but TOP or SIDE is WRONG (a closed woven figure whose edge counts encode some other ratio than the card's); LISSAJOUS TRUE - FORM matches, TOP is EXACT, SIDE is EXACT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nFORM: <MATCH or WRONG>\nTOP: <EXACT or WRONG>\nSIDE: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LISSAJOUS TRUE or RATIO DRIFTED or FORM WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

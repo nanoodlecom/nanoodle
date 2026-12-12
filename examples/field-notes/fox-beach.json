@@ -1,0 +1,116 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Replace a video background and inspect the edges\n\nCompare a fox on a new beach background with a separate black-and-white mask of its outline.\n\nWatch the fur against light and dark areas. Listen for the original voice in the background replacement."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "clip",
+      "type": "vupload",
+      "x": 40,
+      "y": 450,
+      "w": 320,
+      "name": "Any clip (talking fox, 6.6 s, 624²)",
+      "fields": {
+        "video": "examples/field-notes/media/11-clip.mp4"
+      }
+    },
+    {
+      "id": "bg",
+      "type": "upload",
+      "name": "Beach background",
+      "fields": {
+        "image": "examples/field-notes/media/11-background.png"
+      },
+      "w": 300,
+      "x": 40,
+      "y": 1160
+    },
+    {
+      "id": "clip-clean",
+      "type": "vupload",
+      "x": 40,
+      "y": 1940,
+      "w": 320,
+      "name": "Same clip, plain MP4 for AlphaGen",
+      "fields": {
+        "video": "examples/field-notes/media/11-clip-clean.mp4"
+      }
+    },
+    {
+      "id": "swap",
+      "type": "vedit",
+      "x": 460,
+      "y": 780,
+      "w": 360,
+      "name": "Cut out + new background",
+      "fields": {
+        "model": "video-background-remover-pro",
+        "prompt": "",
+        "resolution": "480p",
+        "modelOpts": {
+          "output_format": "mp4"
+        }
+      }
+    },
+    {
+      "id": "alpha",
+      "type": "vedit",
+      "x": 460,
+      "y": 1360,
+      "w": 360,
+      "name": "Matte + alpha cutout · LTX-2.5 AlphaGen",
+      "fields": {
+        "model": "lightricks/ltx-2.5/upscale",
+        "prompt": "",
+        "modelOpts": {
+          "mode": "alpha-gen"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "clip",
+        "port": "video"
+      },
+      "to": {
+        "node": "swap",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "clip-clean",
+        "port": "video"
+      },
+      "to": {
+        "node": "alpha",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "bg",
+        "port": "image"
+      },
+      "to": {
+        "node": "swap",
+        "port": "background"
+      }
+    }
+  ]
+}

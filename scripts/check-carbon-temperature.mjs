@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { parseExamples } from "./check-example-models.mjs";
 for (const file of ["index.html","play.html"]) {
   const src = readFileSync(new URL("../"+file,import.meta.url),"utf8");
   const method = src.match(/async genChat\(messages, model, opts\)\{[\s\S]*?\n\s*\},/)[0].replace(/,$/,"");
@@ -67,8 +68,8 @@ console.log("✓ Carbon UI uses provider default; other model reasoning controls
 // sampled graphs remain unchanged, and saved user graphs are never migrated.
 {
   const src=readFileSync(new URL("../index.html",import.meta.url),"utf8");
-  const nodeLine=src.split("\n").find(line=>line.includes('name:"Write lyrics"'));
-  assert(nodeLine && !nodeLine.includes("maxTokens:"));
+  const sing=parseExamples(src).find(e=>e.slug==="sing");
+  assert.equal(sing.graph.nodes.find(n=>n.name==="Write lyrics").fields.maxTokens,undefined);
   const current=JSON.parse(readFileSync(new URL("../examples/gallery/sing/workflow.json",import.meta.url)));
   const sampled=JSON.parse(readFileSync(new URL("../examples/gallery/sing/graph.json",import.meta.url)));
   assert.equal(current.nodes.find(n=>n.name==="Write lyrics").fields.maxTokens,undefined);

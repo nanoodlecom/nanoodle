@@ -3,208 +3,216 @@
     "key": "gingerbread-train",
     "date": "2026-12-11",
     "url": "https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072",
-    "title": "Paint one frame, get the whole shot: LTX-2.5 Shot Edit turns a toy train into gingerbread for $0.72",
-    "ability": "shot-edit-keyframe",
+    "title": "Carry one painted frame through a video",
+    "ability": "Video edits and effects",
     "thumb": "articles-media/gingerbread-train.webp",
-    "blurb": "The five-second toy-train shot is the only video input. One frame of it is repainted with FLUX 3.1 — turn the toy train into a gingerbread train — and a single LTX-2.5 Shot Edit node propagates that one edited frame through all 120 frames of the shot. Timing and the original sound stay; the background is redrawn along the way, close but not pixel exact."
+    "blurb": "Turn a toy train into gingerbread by editing one still from the moving shot."
+  },
+  {
+    "key": "glass-prequel",
+    "date": "2026-12-10",
+    "url": "https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+    "title": "Add a scene before an existing clip",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/glass-prequel.jpg",
+    "blurb": "Generate a lead-in that ends where the original glass-fall clip begins."
   },
   {
     "key": "vibemv-kid",
     "date": "2026-12-10",
     "url": "https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
-    "title": "A song goes in, a knitted kid on a rainy roof comes out: PixVerse VibeMV makes a music video for $0.72",
-    "ability": "beat-synced-music-video",
+    "title": "Make a music video from a song",
+    "ability": "Sound and writing",
     "thumb": "articles-media/vibemv-kid.webp",
-    "blurb": "One PixVerse VibeMV node gets 12 seconds of a synth-pop chorus, the style word Woolen Felt and the lyrics as a hint — no prompt, no storyboard, no reference picture — and edits a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the rooftop lifted straight out of the lyric “over the rooftops”. The same kid appears in every shot, one cut lands on the beat to 9 ms, and the audio is the input song itself, not a regenerated copy. $0.06 a second at 720p, so the 12 seconds cost $0.72."
-  },
-  {
-    "key": "lighthouse-cat",
-    "date": "2026-12-09",
-    "url": "https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
-    "title": "A 40-cent lighthouse-cat mini-scene: 3 hard cuts, native audio, one PixVerse call",
-    "ability": "multi-clip-scene",
-    "thumb": "articles-media/lighthouse-cat.webp",
-    "blurb": "One PixVerse V6 Max call with multi-clip and native audio on returns a three-shot scene already cut: a storm-battered lighthouse, a close-up of an orange cat paw pressing the brass switch, and the beam sweeping back over the waves — thunder and surf included. Four frames then went to a vision model, which wrote the timed shot list itself."
-  },
-  {
-    "key": "train-reframe",
-    "date": "2026-12-08",
-    "url": "https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
-    "title": "Turn a wide clip into a phone video without losing the point: a toy train, LTX-2.5 Reframe and 78 cents",
-    "ability": "video-reframe-outpaint",
-    "thumb": "articles-media/train-reframe.webp",
-    "blurb": "A 16:9 toy-train clip goes into one LTX-2.5 Reframe node and comes out 9:16 — not cropped, outpainted: the windows above, the table front and the floor below are generated, and the full width of the original shot survives. A commenter verified it independently: the centre band matches the source at 0.91-0.92 correlation while the edges a crop would cut are still there."
-  },
-  {
-    "key": "video-captioner",
-    "date": "2026-12-07",
-    "url": "https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
-    "title": "One node: AI Video Captioner bakes word-timed captions and emoji straight into a talking clip for $0.08 a minute",
-    "ability": "video-captioning",
-    "thumb": "articles-media/video-captioner.webp",
-    "blurb": "A talking clip (felt bear, Gemini TTS voice) goes into one AI Video Captioner node and comes out with captions burned in, timed to every word — keywords in colour, emoji added, picture and sound untouched — plus an SRT file. Eight cents per started minute; a second node translates the captions to Spanish."
+    "blurb": "Give VibeMV a short track and let it invent the visuals, including the performer."
   },
   {
     "key": "seed3d-kettle",
     "date": "2026-12-06",
     "url": "https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
-    "title": "One photo, one node: Seed3D 3.0 turns a copper kettle picture into a 3D model that knows metal from wood, for $0.70",
-    "ability": "image-to-3d-pbr",
+    "title": "Make a 3D kettle from a still",
+    "ability": "3D and games",
     "thumb": "articles-media/seed3d-kettle.webp",
-    "blurb": "One front-view product photo into one Seed3D 3.0 node: a 300k-triangle GLB whose PBR maps separate copper, steel, walnut and enamel — metal reads as metal, the wooden handle rough, the red knob glossy. The turntable spins true 3D; the back and sides are the model's guess, since the photo never showed them."
+    "blurb": "Draw a copper kettle, turn the picture into a textured model and render a turntable."
   },
   {
     "key": "fox-compositing",
     "date": "2026-12-05",
     "url": "https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse",
-    "title": "One node, no prompt: LTX-2.5 Compositing makes a pasted-in toy fox look like it was filmed in the sunset shot, for $0.60",
-    "ability": "video-compositing-relight",
+    "title": "Match a cutout to the light in a scene",
+    "ability": "Video edits and effects",
     "thumb": "articles-media/fox-compositing.webp",
-    "blurb": "A rough paste — toy fox, flat daylight, hard edges, no shadow — goes into one LTX-2.5 Compositing node with no prompt at all, and comes out relit to match the sunset: rim light from the sun, spray crossing in front, timing and wave sound untouched. 20 cents per input second."
+    "blurb": "Relight an already assembled fox clip so its foreground and background look as though they belong together."
+  },
+  {
+    "key": "video-captioner",
+    "date": "2026-12-04",
+    "url": "https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
+    "title": "Add captions in two languages",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/video-captioner.webp",
+    "blurb": "Make a short talking-bear clip and compare English captions with a Spanish translation."
   },
   {
     "key": "kandinsky-poster",
-    "date": "2026-12-04",
-    "url": "https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
-    "title": "One node, 64× the pixels: Kandinsky SR 2.0 takes a 1K image and outputs a 67-megapixel poster for $0.10",
-    "ability": "image-super-resolution",
-    "thumb": "articles-media/kandinsky-poster.webp",
-    "blurb": "One 1024x1024 picture into one Kandinsky Image SR 2.0 node (size 8k, creativity 6) and out comes a raw 8192x8192 JPEG — 67 megapixels for $0.10. At 1:1 pixels the rope, wood grain and fruit hold up; side by side, the simply-enlarged 1K does not."
-  },
-  {
-    "key": "product-shot-toys",
     "date": "2026-12-03",
-    "url": "https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
-    "title": "One product photo, a 5-second moving product shot, 2.5 cents (the toys still refuse to roll)",
-    "ability": "photo-to-product-video",
-    "thumb": "articles-media/product-shot-toys.webp",
-    "blurb": "A still product photo goes into Mischief-1, the cheapest image-to-video model on NanoGPT, and comes out as a 5-second moving product shot: 2.5 cents at 480p, 5 cents at 720p, whole graph about 12 cents. The toys never rolled."
+    "url": "https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
+    "title": "Compare two levels of image detail",
+    "ability": "Images and design",
+    "thumb": "articles-media/kandinsky-poster.webp",
+    "blurb": "Upscale a model harbor twice with different creativity settings."
   },
   {
     "key": "room-point",
-    "date": "2026-12-02",
-    "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
-    "title": "Put it where I point: Krea 3 turns an empty room into a furnished one with seven boxes in a single $0.18 edit",
-    "ability": "box-guided-image-editing",
-    "thumb": "articles-media/room-point.webp",
-    "blurb": "Draw boxes on two pictures — three on the objects, four on the room — and one Krea 3 edit node puts the lamp, the armchair and the plant exactly where you pointed, and invents a framed print for the box that only asked for one. $0.18 a run."
-  },
-  {
-    "key": "red-boat-moves",
     "date": "2026-12-01",
-    "url": "https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
-    "title": "One still of a red boat, four real camera moves and 74 cents: LTX-2.3 Fast presets in Nanoodle",
-    "ability": "still-to-camera-moves",
-    "thumb": "articles-media/red-boat-moves.webp",
-    "blurb": "One Seedream 5.5 still of a red boat on a misty lake, four LTX-2.3 Fast Camera Motion presets — dolly in, dolly right, jib up, focus shift — and the still becomes four shots of coverage with real parallax, for $0.74."
+    "url": "https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01",
+    "title": "Place furniture using two references",
+    "ability": "Images and design",
+    "thumb": "articles-media/room-point.webp",
+    "blurb": "Use a marked room and a separate object sheet to direct a room edit."
   },
   {
     "key": "remix-song",
-    "date": "2026-11-30",
-    "url": "https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
-    "title": "Same song, new band: one Remix audio node turns a quiet folk song into 80s synth-pop for $0.15",
-    "ability": "audio-genre-transfer",
-    "thumb": "articles-media/remix-song.webp",
-    "blurb": "A quiet folk demo goes into one Remix audio node and comes back as 80s synth-pop — drum machine, synth bass, new lead vocal — with the same words on the same beats, for $0.15."
-  },
-  {
-    "key": "fox-beach",
     "date": "2026-11-29",
-    "url": "https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
-    "title": "Green screen without a green screen: one call moves the fox to a beach for $0.14 while a matte costs $0.66",
-    "ability": "background-replacement",
-    "thumb": "articles-media/fox-beach.webp",
-    "blurb": "Video Background Remover Pro cuts a talking knitted fox out of its clip and places it on a painted beach in one call, voice kept, for $0.14 — and an AlphaGen soft matte of the same clip lets a title sit behind the fox."
+    "url": "https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015",
+    "title": "Give a song a different arrangement",
+    "ability": "Sound and writing",
+    "thumb": "articles-media/remix-song.webp",
+    "blurb": "Change a quiet guitar song into a synth-pop cover and compare the vocals."
   },
   {
     "key": "pencil-penguin",
     "date": "2026-11-28",
     "url": "https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047",
-    "title": "MAGI-2 turns a pencil test into a finished skating penguin shot with sound for $0.47",
-    "ability": "pencil-test-to-film",
+    "title": "Finish a pencil animation",
+    "ability": "Story and motion",
     "thumb": "articles-media/pencil-penguin.webp",
-    "blurb": "One pencil drawing becomes a rough line test, and MAGI-2 follows the scribble beat for beat — the spin, the wobble and the bump land on the same beat — into a finished colour shot with sound, $0.47 for the whole graph."
+    "blurb": "Turn a rough penguin drawing into a movement test and then a finished skating clip."
+  },
+  {
+    "key": "fox-beach",
+    "date": "2026-11-27",
+    "url": "https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06",
+    "title": "Replace a video background and inspect the edges",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/fox-beach.webp",
+    "blurb": "Compare a fox on a new beach background with a separate black-and-white mask of its outline."
   },
   {
     "key": "harvest-depth",
-    "date": "2026-11-27",
-    "url": "https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
-    "title": "Harvest day, in depth: four robot images feed a 6-second MAGI-2 clip with audio, then a depth map, for $0.55",
-    "ability": "video-to-depth-map",
-    "thumb": "articles-media/harvest-depth.webp",
-    "blurb": "Four pictures of one toy robot in, a 6-second harvest-day film with its own sound out of MAGI-2 — then Depth Pro 2 Video reads the same clip back as a depth map, near white and far dark, all for $0.55."
-  },
-  {
-    "key": "rotoscope-robot",
     "date": "2026-11-26",
-    "url": "https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
-    "title": "Frame-locked pixel-art rotoscope: a chibi steampunk robot turns and splits into 25 parts without drifting",
-    "ability": "frame-locked-rotoscope",
-    "thumb": "articles-media/rotoscope-robot.webp",
-    "blurb": "A chibi steampunk robot, rotoscoped frame-locked so it turns and explodes into 25 parts with zero drift — render3d plus vframes, running as a graph in the nanoodle.com editor."
+    "url": "https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0",
+    "title": "Compare a robot film with its depth map",
+    "ability": "Story and motion",
+    "thumb": "articles-media/harvest-depth.webp",
+    "blurb": "Direct a harvest scene with four pictures, then estimate the distance of objects in each frame."
   },
   {
     "key": "domino-material-sounds",
-    "date": "2026-11-25",
+    "date": "2026-11-24",
     "url": "https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes",
-    "title": "Four materials, four sounds: one material-free prompt, and MiniMax H3 Hyper's sound follows the dominoes at $0.15 a take",
-    "ability": "material-aware-native-audio",
+    "title": "Listen to the same domino fall four ways",
+    "ability": "Story and motion",
     "thumb": "articles-media/domino-sounds.webp",
-    "blurb": "One domino run in wood, glass, ice and paper, animated by MiniMax H3 Hyper from a single prompt that never names a material — each take's generated sound matches what the dominoes are made of, about 15 cents a take."
+    "blurb": "Change the dominoes’ material while keeping the action prompt the same."
   },
   {
-    "key": "product-spin-360",
-    "date": "2026-11-24",
-    "url": "https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra",
-    "title": "A single product photo, spun a full 360° with no visible seam, looping endlessly on a shop page, then raised to 60 fps",
-    "ability": "photo-to-360-spin",
-    "thumb": "articles-media/product-spin-360.webp",
-    "blurb": "One product picture becomes a seamless 360° turntable loop — the looping model ends the spin exactly on its first frame, then an upscale pass lifts it to 60 fps for a shop page."
+    "key": "rotoscope-robot",
+    "date": "2026-11-23",
+    "url": "https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif",
+    "title": "Break a rotating robot into parts",
+    "ability": "3D and games",
+    "thumb": "articles-media/rotoscope-robot.webp",
+    "blurb": "Build a small robot, separate the mesh and compare intact and exploded renders."
   },
   {
     "key": "knight-sprite-stack",
-    "date": "2026-11-23",
+    "date": "2026-11-22",
     "url": "https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read",
-    "title": "A 3D knight that walks, sliced into a sprite stack you can read",
-    "ability": "rigged-3d-to-sprite-stack",
+    "title": "Turn a rigged character into a pixel walk",
+    "ability": "3D and games",
     "thumb": "articles-media/knight-sprite-stack.webp",
-    "blurb": "An iron temple knight, rigged by Idol Max, then cut into pixel slices with Slice 3D and stacked back into a walking sprite — composited into a ruined temple, chest of gold and all."
+    "blurb": "Create a character, sample poses from its walk and play the poses as a sprite animation."
   },
   {
     "key": "cast-set-prop",
     "date": "2026-11-22",
     "url": "https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot",
-    "title": "Cast, set, prop: three pictures go in, a three-shot scene with sound comes out, about $0.17 a shot",
-    "ability": "multi-shot-scene",
+    "title": "Keep a character consistent across three shots",
+    "ability": "Story and motion",
     "thumb": "articles-media/cast-set-prop.webp",
-    "blurb": "Three FLUX.3 Klein pictures — a tin robot, a rainy windowsill, a paper boat — become three MiniMax H3 Hyper shots (wide, medium, close-up) with their own stereo rain and the same cast in every frame: $0.1736 a shot, no start frames drawn."
+    "blurb": "Use the same robot, set and boat pictures in wide, medium and close views."
+  },
+  {
+    "key": "five-writers",
+    "date": "2026-11-20",
+    "url": "https://subnano.ai/@nano_maxi/five-writers-one-decider-00023-and-00020-in-nano-how-i-humanize-my-own-comments-now",
+    "title": "Compare five rewrites of a reply",
+    "ability": "Sound and writing",
+    "blurb": "Give five writers one draft, its context and a short style instruction. Inspect the selected reply."
   },
   {
     "key": "hdr-sunset",
-    "date": "2026-11-21",
+    "date": "2026-11-19",
     "url": "https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br",
-    "title": "Pull a clipped sunset down six stops and the SDR sun just goes grey while the HDR version keeps a bright disc, all for 78 cents on Nanoodle",
-    "ability": "sdr-to-hdr-remaster",
+    "title": "Compare a sunset before and after HDR processing",
+    "ability": "Video edits and effects",
     "thumb": "articles-media/hdr-sunset.webp",
-    "blurb": "A clipped-white lighthouse sunset, remastered to HDR with LTX-2.5: pull it down six stops and the SDR sun greys out while the HDR disc still burns, 7.2 stops above SDR white — 78 cents."
+    "blurb": "Generate a sunset and remaster it to study the highlights around the sun."
   },
   {
     "key": "walking-fox",
-    "date": "2026-11-20",
+    "date": "2026-11-19",
     "url": "https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle",
-    "title": "One sentence, one walking fox, $0.38: Idol Max rigs a 3D character on Nanoodle",
-    "ability": "picture-to-rigged-character",
+    "title": "Compare two ways to animate a 3D fox",
+    "ability": "3D and games",
     "thumb": "articles-media/walking-fox.webp",
-    "blurb": "One sentence becomes a painted cartoon fox, then a rigged 3D character with walk, run, jump and idle clips — FLUX.3 Klein plus Idol Max, about 93 seconds and 38 cents."
+    "blurb": "Use a single character drawing to compare rigged models and their movement."
+  },
+  {
+    "key": "bridge-depth",
+    "date": "2026-11-17",
+    "url": "https://subnano.ai/@nano_maxi/paint-a-summer-valley-pull-its-depth-map-repaint-that-shape-four-ways-for-24-cents-iris-z-small-on-n",
+    "title": "Redraw a valley using its depth map",
+    "ability": "Images and design",
+    "thumb": "articles-media/bridge-depth.jpg",
+    "blurb": "Keep a bridge in place while changing one landscape into four different worlds."
+  },
+  {
+    "key": "grimpack",
+    "date": "2026-11-16",
+    "url": "https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle",
+    "title": "Draw a booster pack for GRIMPACK",
+    "ability": "3D and games",
+    "thumb": "articles-media/grimpack.webp",
+    "blurb": "Run one illustration from the game’s art workflow and compare it with the pack in the game."
+  },
+  {
+    "key": "red-boat-moves",
+    "date": "2026-11-15",
+    "url": "https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle",
+    "title": "Compare four camera moves",
+    "ability": "Story and motion",
+    "thumb": "articles-media/red-boat-moves.webp",
+    "blurb": "Start from one red-boat picture and compare a push in, sideways move, rise and focus change."
+  },
+  {
+    "key": "train-reframe",
+    "date": "2026-11-14",
+    "url": "https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
+    "title": "Turn a wide train clip into vertical video",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/train-reframe.webp",
+    "blurb": "Expand a landscape shot into a phone frame while keeping the train visible."
   },
   {
     "key": "slow-mo-glass",
-    "date": "2026-11-19",
+    "date": "2026-11-13",
     "url": "https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce",
-    "title": "Watch a glass of water fall for 16 smooth seconds: Nanoodle's first slow-mo graph, with sound, for 21 cents",
-    "ability": "slow-motion-video",
+    "title": "Slow down a falling glass",
+    "ability": "Video edits and effects",
     "thumb": "articles-media/slow-mo-glass.webp",
-    "blurb": "A 4-second clip of a falling glass becomes a smooth 16-second slow-mo with synced sound effects — Topaz interpolation plus ElevenLabs SFX in one graph, about 21 cents a run.",
+    "blurb": "Stretch a short take to four times its length and add a separate sound effect.",
     "media": {
       "src": "updates-media/slow-mo-glass.mp4",
       "poster": "updates-media/slow-mo-glass.webp",
@@ -217,22 +225,103 @@
     }
   },
   {
-    "key": "grimpack",
-    "date": "2026-11-18",
-    "url": "https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle",
-    "title": "Play GRIMPACK in your browser: a booster-pack tower defense whose art came from Nanoodle",
-    "ability": "game-art-from-workflows",
-    "thumb": "articles-media/grimpack.webp",
-    "blurb": "Every image in this gothic arena game — the grave-knight, the horrors, the towers, the key art — came out of Nanoodle workflows, $1.18 of a $5 budget all-in. Play it free, watch the trailer, see the graphs."
+    "key": "robot-two-scenes",
+    "date": "2026-11-12",
+    "url": "https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano",
+    "title": "Move one mascot between two scenes",
+    "ability": "Images and design",
+    "thumb": "articles-media/robot-two-scenes.jpg",
+    "blurb": "Hold the robot, clothing and bowl descriptions steady and change the location."
+  },
+  {
+    "key": "call-the-noodles",
+    "date": "2026-11-11",
+    "url": "https://subnano.ai/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+    "title": "Write a song and make its cover art",
+    "ability": "Sound and writing",
+    "thumb": "articles-media/call-the-noodles.jpg",
+    "blurb": "Pair an original song about Nanoodle with a separately generated illustration."
+  },
+  {
+    "key": "product-shot-toys",
+    "date": "2026-11-10",
+    "url": "https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
+    "title": "Animate two toy product photos",
+    "ability": "Story and motion",
+    "thumb": "articles-media/product-shot-toys.webp",
+    "blurb": "Make a tractor and a rocket move, with two resolutions for the tractor."
+  },
+  {
+    "key": "toy-submarine",
+    "date": "2026-11-09",
+    "url": "https://subnano.ai/@nano_maxi/one-sentence-to-a-textured-glb-nanoodle-idea-to-3d-model-run-today-on-the-hosted-mcp",
+    "title": "Inspect a textured submarine model",
+    "ability": "3D and games",
+    "thumb": "articles-media/toy-submarine.jpg",
+    "blurb": "Follow the steps from one object idea to a textured 3D prop."
+  },
+  {
+    "key": "goldfish-loop",
+    "date": "2026-11-08",
+    "url": "https://subnano.ai/@nano_maxi/020-goldfish-loop-returns-to-its-start-14-a-frame-step-instead-of-yesterdays-6-pop",
+    "title": "Make a goldfish swim in a loop",
+    "ability": "Story and motion",
+    "thumb": "articles-media/goldfish-loop.jpg",
+    "blurb": "Use one picture as both the start and end of a swimming shot."
+  },
+  {
+    "key": "rainy-window",
+    "date": "2026-11-07",
+    "url": "https://subnano.ai/@nano_maxi/rainy-window-loop-for-047-the-rain-sound-wraps-cleanly-but-the-picture-still-pops",
+    "title": "Loop rain with a continuous soundtrack",
+    "ability": "Story and motion",
+    "thumb": "articles-media/rainy-window.jpg",
+    "blurb": "Make a rainy window clip and a separate rain recording for the same loop."
+  },
+  {
+    "key": "lighthouse-cat",
+    "date": "2026-11-06",
+    "url": "https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call",
+    "title": "Check the cuts in a short cat film",
+    "ability": "Story and motion",
+    "thumb": "articles-media/lighthouse-cat.webp",
+    "blurb": "Generate a multi-shot scene and use sampled frames to make a shot list."
+  },
+  {
+    "key": "pelican-gif",
+    "date": "2026-11-05",
+    "url": "https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26",
+    "title": "Animate a cycling pelican as a GIF",
+    "ability": "Images and design",
+    "thumb": "articles-media/pelican-gif.jpg",
+    "blurb": "Compare two looping GIFs made from one line of text."
+  },
+  {
+    "key": "product-spin-360",
+    "date": "2026-11-03",
+    "url": "https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra",
+    "title": "Spin a product in a loop",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/product-spin-360.webp",
+    "blurb": "Turn one radio picture into a rotating product shot and compare a smoother version."
+  },
+  {
+    "key": "three-new-inputs",
+    "date": "2026-11-01",
+    "url": "https://subnano.ai/@nano_maxi/three-nanoodle-graphs-three-new-inputs-126-total-the-owl-sang-the-bell-fell-early-and-the-badge-came",
+    "title": "Try three familiar workflows with new inputs",
+    "ability": "Multiple workflows",
+    "thumb": "articles-media/three-new-inputs.jpg",
+    "blurb": "Compare an owl music video, a domino soundtrack and a vector camp badge with their original examples."
   },
   {
     "key": "pumpkin-splat",
     "date": "2026-10-31",
     "url": "https://subnano.ai/@nano_maxi/a-jack-o-lantern-in-a-knitted-witch-hat-became-a-gaussian-splat-and-a-3d-mesh-from-one-picture-for-2",
-    "title": "One picture, a Gaussian splat and a 3D mesh for 21 cents",
-    "ability": "picture-to-splat-and-mesh",
+    "title": "Compare a 3D point cloud with a mesh",
+    "ability": "3D and games",
     "thumb": "articles-media/pumpkin-splat.webp",
-    "blurb": "A knitted witch-hat pumpkin becomes an Idol splat and a TRELLIS.2 mesh. See the real results, costs and flaws.",
+    "blurb": "Build two 3D versions of a pumpkin in a hat from one picture.",
     "media": {
       "src": "updates-media/pumpkin-splat-vs-mesh.mp4",
       "poster": "updates-media/pumpkin-splat-vs-mesh.webp",
@@ -244,90 +333,189 @@
     "key": "flying-car",
     "date": "2026-10-30",
     "url": "https://subnano.ai/@nano_maxi/one-480p-flying-car-through-three-1080p-upscalers-for-60-cents-clock-tower-still-tells-two-different",
-    "title": "One 480p flying car through three 1080p upscalers for 60 cents",
-    "ability": "three-video-upscalers",
+    "title": "Compare three video upscalers",
+    "ability": "Video edits and effects",
     "thumb": "articles-media/flying-car.webp",
-    "blurb": "FlashVSR, SeedVR2 and P-Video upscale the same draft side by side. The clock tower still tells two different times."
+    "blurb": "Enlarge the same low-resolution flying-car clip three ways."
   },
   {
     "key": "dragon-svg",
     "date": "2026-10-29",
     "url": "https://subnano.ai/@nano_maxi/dragon-sticker-to-svg-from-a-single-prompt-18-cents-a-run-and-it-came-back-with-more-colours-than-re",
-    "title": "A dragon sticker becomes an editable SVG for 18 cents",
-    "ability": "sketch-to-svg",
+    "title": "Trace a dragon sticker as an SVG",
+    "ability": "Images and design",
     "thumb": "articles-media/dragon-svg.webp",
-    "blurb": "FLUX.3 Klein paints a sticker; Ideogram Vector makes an SVG that stays sharp at 8×, with more colours than requested."
+    "blurb": "Draw a dragon and convert the illustration into editable paths."
+  },
+  {
+    "key": "second-angle",
+    "date": "2026-10-28",
+    "url": "https://subnano.ai/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots",
+    "title": "Create a second angle for a video cut",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/second-angle.jpg",
+    "blurb": "Extract a frame, redraw it from another viewpoint and animate the new angle."
+  },
+  {
+    "key": "three-seasons",
+    "date": "2026-10-26",
+    "url": "https://subnano.ai/@nano_maxi/one-summer-cable-car-take-re-shot-as-winter-and-autumn-with-the-motion-locked-frame-for-frame",
+    "title": "Revisit one cable-car ride in three seasons",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/three-seasons.jpg",
+    "blurb": "Make a summer shot, edit the same motion into two more seasons and assemble the clips."
+  },
+  {
+    "key": "lantern-score",
+    "date": "2026-10-25",
+    "url": "https://subnano.ai/@nano_maxi/one-composer-watched-the-film-one-didnt-and-only-one-was-still-playing-when-the-lanterns-rose",
+    "title": "Hear what a composer learns from video frames",
+    "ability": "Sound and writing",
+    "thumb": "articles-media/lantern-score.jpg",
+    "blurb": "Score one lantern scene with and without the composer seeing the frames."
+  },
+  {
+    "key": "comment-comparison",
+    "date": "2026-10-24",
+    "url": "https://subnano.ai/@nano_maxi/nanoodles-mcp-humanizer-made-me-sound-human-for-a-third-of-a-cent-in-nano-and-10-of-its-11-flows-pas",
+    "title": "Review an AI-assisted reply",
+    "ability": "Sound and writing",
+    "thumb": "articles-media/comment-comparison.jpg",
+    "blurb": "Compare a hosted rewrite with the steps that produced it."
+  },
+  {
+    "key": "extend-a-shot",
+    "date": "2026-10-23",
+    "url": "https://subnano.ai/@nano_maxi/a-5-second-clip-grew-into-one-16-second-take-for-about-40-cents-though-the-paper-boat-skipped-its-st",
+    "title": "Extend a five-second take twice",
+    "ability": "Video edits and effects",
+    "thumb": "articles-media/extend-a-shot.jpg",
+    "blurb": "Continue a short video through two more actions and add a score."
+  },
+  {
+    "key": "hummingbird-review",
+    "date": "2026-10-22",
+    "url": "https://subnano.ai/@nano_maxi/a-self-checking-video-graph-caught-a-green-hummingbird-and-repainted-it-brass-for-78-cents-minus-the",
+    "title": "Check a hummingbird video before revising it",
+    "ability": "Story and motion",
+    "thumb": "articles-media/hummingbird-review.jpg",
+    "blurb": "Sample a clip, ask a reviewer to find mistakes and let a decision control the revision."
   },
   {
     "key": "tin-robot",
     "date": "2026-10-21",
     "url": "https://subnano.ai/@nano_maxi/song-in-music-video-out-a-61-cent-tin-robot-that-dances-to-its-own-track-minus-the-chorus",
-    "title": "Song in, music video out: a 61-cent tin robot that dances to its own track",
-    "ability": "song-to-music-video",
+    "title": "Have a tin robot sing a song",
+    "ability": "Sound and writing",
     "thumb": "articles-media/tin-robot.webp",
-    "blurb": "Feed in a song, get back a music video: a tin robot dancing to its own track for 61 cents, chorus cut."
+    "blurb": "Write lyrics, record a song and animate a performer to a short excerpt."
+  },
+  {
+    "key": "model-casting",
+    "date": "2026-10-20",
+    "url": "https://subnano.ai/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish",
+    "title": "Let the story choose a model for each shot",
+    "ability": "Story and motion",
+    "thumb": "articles-media/model-casting.jpg",
+    "blurb": "Plan three shots and let a decision node pick a video model for each one."
   },
   {
     "key": "paper-village",
     "date": "2026-10-19",
     "url": "https://subnano.ai/@nano_maxi/noon-to-midnight-in-one-take-a-paper-craft-village-sunset-that-lands-right-on-its-night-shot-for-42-",
-    "title": "Noon to midnight in one take: a paper-craft village sunset for 42 cents",
-    "ability": "day-to-night / director",
+    "title": "Watch a paper village turn to night",
+    "ability": "Story and motion",
     "thumb": "articles-media/paper-village.jpg",
-    "blurb": "42 cents for a paper-craft village going noon to midnight in one take, the sunset lands right on the night shot."
+    "blurb": "Animate a lighting change between two views of a miniature village."
   },
   {
     "key": "grinder",
     "date": "2026-10-19",
     "url": "https://subnano.ai/@nano_maxi/glass-watercolor-photo-one-coffee-grinder-shot-in-three-looks-for-33-cents-gears-included-sorry",
-    "title": "Glass, watercolor, photo: one coffee grinder in three looks for 3.3 cents",
-    "ability": "same-shot-three-looks",
+    "title": "Redraw a coffee grinder in three styles",
+    "ability": "Story and motion",
     "thumb": "articles-media/grinder.webp",
-    "blurb": "Three looks of one coffee grinder (glass, watercolor, photo) for 3.3 cents, gears included."
+    "blurb": "Compare glass, watercolor and photoreal versions of the same subject."
   },
   {
     "key": "owl",
     "date": "2026-10-18",
     "url": "https://subnano.ai/@nano_maxi/four-reference-pics-one-cozy-owl-5-cents-keep-your-mascot-on-model-with-nanoodles-mix-the-references",
-    "title": "Four reference pics, one cozy owl, 5 cents",
-    "ability": "mix-the-references",
+    "title": "Keep an owl mascot recognizable",
+    "ability": "Images and design",
     "thumb": "articles-media/owl.webp",
-    "blurb": "Mixing four reference pictures for 5 cents keeps the owl on-model."
+    "blurb": "Dress a felt owl and place it in a bookshop using four saved pictures."
   },
   {
     "key": "arena",
     "date": "2026-10-17",
     "url": "https://subnano.ai/@nano_maxi/one-brief-four-image-models-32-cents-of-nano-which-one-actually-follows-your-copy-nanoodles-image-mo",
-    "title": "One brief, four image models, 32 cents: which one follows your copy?",
-    "ability": "image-model-arena",
+    "title": "Compare four models on a flyer",
+    "ability": "Images and design",
     "thumb": "articles-media/arena.webp",
-    "blurb": "4 models, one prompt, 32 cents, see which one actually listens."
+    "blurb": "Use one layout and the same wording to test four image models."
   },
   {
     "key": "chest",
     "date": "2026-10-16",
     "url": "https://subnano.ai/@nano_maxi/a-treasure-chest-glb-from-one-sentence-for-21-cents-nanoodles-idea-to-3d-model-and-where-the-mesh-ch",
-    "title": "A treasure chest GLB from one sentence for 21 cents",
-    "ability": "idea-to-3d-model",
+    "title": "Make a treasure chest for a game",
+    "ability": "3D and games",
     "thumb": "articles-media/chest.webp",
-    "blurb": "Type one sentence, get a textured GLB treasure chest for 21 cents, with the mesh's shortcuts called out up front."
+    "blurb": "Turn a prop description into a reference drawing and a textured model."
   },
   {
     "key": "mug",
     "date": "2026-10-15",
     "url": "https://subnano.ai/@nano_maxi/one-product-photo-more-angles-a-90-orbit-of-a-stoneware-mug-for-26-cents-and-where-it-falls-short",
-    "title": "One product photo, more angles: a 90° mug orbit for 26 cents",
-    "ability": "orbit-the-character",
+    "title": "Orbit a handmade mug",
+    "ability": "Story and motion",
     "thumb": "articles-media/mug.webp",
-    "blurb": "A stoneware mug orbited 90 degrees from one product photo for 26 cents, plus where the workflow falls short."
+    "blurb": "Use a generated view of a mug to explore how a moving camera reveals hidden details."
+  },
+  {
+    "key": "teacup-bakery",
+    "date": "2026-10-13",
+    "url": "https://subnano.ai/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film",
+    "title": "Add sound to a tiny bakery",
+    "ability": "Story and motion",
+    "thumb": "articles-media/teacup-bakery.jpg",
+    "blurb": "Animate a clockwork bakery inside a teacup and add sound effects."
+  },
+  {
+    "key": "robot-lantern",
+    "date": "2026-10-12",
+    "url": "https://subnano.ai/@nano_maxi/a-robot-a-lantern-and-a-relay-of-models-nanoodles-storyboard-relay-for-8-cents-of-nano",
+    "title": "Keep a robot and a lantern consistent",
+    "ability": "Story and motion",
+    "thumb": "articles-media/robot-lantern.jpg",
+    "blurb": "Continue one scene into another and use a review to guide a repair."
+  },
+  {
+    "key": "coffee-steam",
+    "date": "2026-10-11",
+    "url": "https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video",
+    "title": "Animate steam while the camera stays still",
+    "ability": "Story and motion",
+    "thumb": "articles-media/coffee-steam.png",
+    "blurb": "Start with a still image and ask only the steam to move."
   },
   {
     "key": "sing",
     "date": "2026-10-10",
     "url": "https://subnano.ai/@nano_maxi/an-indie-pop-song-for-18-cents-of-nano-nanoodles-sing",
-    "title": "An indie pop song for 18 cents",
-    "ability": "sing",
+    "title": "Turn an idea into an indie-pop song",
+    "ability": "Sound and writing",
     "thumb": "articles-media/sing.webp",
-    "blurb": "Nanoodle's sing flow turns a prompt into a full indie pop song for 18 cents."
+    "blurb": "Give a writer a song idea and musical references, then listen to the finished recording."
+  },
+  {
+    "key": "fox-parts",
+    "date": "2026-10-09",
+    "url": "https://subnano.ai/@nano_maxi/a-game-hero-for-24-cents-of-nano-tail-sold-separately-nanoodles-character-sprites",
+    "title": "Separate a fox character into game art",
+    "ability": "Images and design",
+    "thumb": "articles-media/fox-parts.webp",
+    "blurb": "Make a reference drawing and a parts sheet for a fox character."
   }
 ]

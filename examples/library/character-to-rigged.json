@@ -1,0 +1,178 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 80,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Make a rigged character\n\nTurn a character brief into a picture and a 3D model with a skeleton.\n\nStart with Character brief. Check the joints and skin weights in a 3D viewer. Watch how the limbs bend."
+      }
+    },
+    {
+      "id": "brief",
+      "type": "text",
+      "x": 40,
+      "y": 470,
+      "w": 320,
+      "name": "Character brief",
+      "fields": {
+        "text": "A cheerful robot gardener with a round watering-can belly, brass trowel hands, a wide sun hat and big friendly eyes."
+      }
+    },
+    {
+      "id": "concept",
+      "type": "llm",
+      "x": 460,
+      "y": 210,
+      "w": 320,
+      "sizes": {
+        "system": 120
+      },
+      "name": "Design the character",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "400",
+        "system": "You write the SUBJECT part of an image prompt for a rig-ready character reference of ONE humanoid character from the user's brief. Describe only the character: overall build and proportions, head, torso, arms, hands, legs and feet, materials, colors, small surface details. The character must be humanoid with two arms and two legs, every part solid and connected (no floating pieces, no thin wires, nothing held in the hands). Do not mention pose, background, lighting, camera, or text - the pose and framing rules are added separately. Family-friendly. 40 to 70 words, one paragraph, plain sentences. Output only the description."
+      }
+    },
+    {
+      "id": "style",
+      "type": "text",
+      "x": 40,
+      "y": 780,
+      "w": 320,
+      "name": "Rig-ready reference rules",
+      "fields": {
+        "text": "Full-body character reference, the character standing in a strict T-pose with both arms stretched straight out to the sides at shoulder height and palms down, legs straight and slightly apart, the whole body fully in frame and centered with margin on all sides, straight-on front view, plain seamless white background, soft even studio light, no props, no text, no other characters."
+      }
+    },
+    {
+      "id": "j-prompt",
+      "type": "join",
+      "x": 880,
+      "y": 440,
+      "w": 240,
+      "name": "Pose and appearance",
+      "fields": {
+        "sep": "\\n\\n"
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1220,
+      "y": 360,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Draw the character",
+      "fields": {
+        "model": "nano-banana"
+      }
+    },
+    {
+      "id": "statue",
+      "type": "model3d",
+      "x": 1620,
+      "y": 40,
+      "w": 440,
+      "name": "Build a 3D model",
+      "fields": {
+        "model": "tripo3d/v2.5",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "rig",
+      "type": "model3d",
+      "x": 2160,
+      "y": 40,
+      "w": 440,
+      "name": "Add a skeleton",
+      "fields": {
+        "model": "hyper3d/rigging",
+        "modelOpts": {
+          "bone_template": "human",
+          "geometry_file_format": "glb"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "concept",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-prompt",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "style",
+        "port": "text"
+      },
+      "to": {
+        "node": "j-prompt",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "j-prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "statue",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "statue",
+        "port": "model"
+      },
+      "to": {
+        "node": "rig",
+        "port": "model"
+      }
+    }
+  ],
+  "nid": 9,
+  "lid": 7
+}

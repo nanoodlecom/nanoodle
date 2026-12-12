@@ -5,20 +5,21 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -170,
-      "w": 720,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Mix four references into one picture. Each reference is its own node: who (the character), what they wear, what they hold, and where they stand. FLUX.3 Klein Edit gets them in port order and the instruction names each one by number: image 1, image 2, image 3, image 4. Swap any reference Image node for a \ud83d\udcf7 Image input to use your own photos. Inspired by the multi-reference workflows ComfyUI showed for Krea 3 and FLUX.3 Klein (https://x.com/ComfyUI/status/2110840667337642330).",
+        "text": "Combine four visual references\n\nCreate a character, outfit, prop and setting separately, then combine them.\n\nStart with Who · character. Find each reference in the final picture. Look for details that migrated between them.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "p1",
       "type": "text",
       "x": 40,
-      "y": 60,
+      "y": 430,
       "w": 300,
-      "name": "Who \u00b7 character",
+      "name": "Who · character",
       "fields": {
         "text": "A small paper-craft fox mascot made of folded orange paper with a white paper chest and tail tip, a black paper nose and two round black eyes, standing upright on its hind legs and facing the camera, full body, centered, plain light grey studio backdrop, soft even light, crisp paper folds, no clothing, no text, family-friendly."
       }
@@ -26,13 +27,13 @@
     {
       "id": "r1",
       "type": "image",
-      "x": 380,
-      "y": 40,
+      "x": 480,
+      "y": 90,
       "w": 260,
       "sizes": {
         "prompt": 0
       },
-      "name": "1 \u00b7 Character",
+      "name": "1 · Character",
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -43,9 +44,9 @@
       "id": "p2",
       "type": "text",
       "x": 40,
-      "y": 380,
+      "y": 1050,
       "w": 300,
-      "name": "What they wear \u00b7 outfit",
+      "name": "What they wear · outfit",
       "fields": {
         "text": "Product photo of a tiny yellow knitted raincoat with a pointed hood and three round wooden toggle buttons down the front, laid flat and centered on a plain off-white background, soft even studio light, visible chunky knit texture, empty garment with no wearer, no mannequin, no text."
       }
@@ -53,13 +54,13 @@
     {
       "id": "r2",
       "type": "image",
-      "x": 380,
-      "y": 360,
+      "x": 480,
+      "y": 550,
       "w": 260,
       "sizes": {
         "prompt": 0
       },
-      "name": "2 \u00b7 Outfit",
+      "name": "2 · Outfit",
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -70,9 +71,9 @@
       "id": "p3",
       "type": "text",
       "x": 40,
-      "y": 700,
+      "y": 1360,
       "w": 300,
-      "name": "What they hold \u00b7 prop",
+      "name": "What they hold · prop",
       "fields": {
         "text": "Product photo of a small round red paper lantern with a thin bamboo carrying handle, glowing warm from inside, centered on a plain off-white background, soft studio light, no text, no people."
       }
@@ -80,13 +81,13 @@
     {
       "id": "r3",
       "type": "image",
-      "x": 380,
-      "y": 680,
+      "x": 480,
+      "y": 1010,
       "w": 260,
       "sizes": {
         "prompt": 0
       },
-      "name": "3 \u00b7 Prop",
+      "name": "3 · Prop",
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -97,9 +98,9 @@
       "id": "p4",
       "type": "text",
       "x": 40,
-      "y": 1020,
+      "y": 1670,
       "w": 300,
-      "name": "Where \u00b7 place",
+      "name": "Where · place",
       "fields": {
         "text": "A paper-craft harbor at blue-hour dusk: a short wooden pier made of cardboard planks in the foreground, layered blue paper waves, two small folded paper boats, and a striped paper lighthouse on a rock in the background with its light on, wide eye-level view, empty pier with no characters, no text."
       }
@@ -107,13 +108,13 @@
     {
       "id": "r4",
       "type": "image",
-      "x": 380,
-      "y": 1000,
+      "x": 480,
+      "y": 1470,
       "w": 260,
       "sizes": {
         "prompt": 0
       },
-      "name": "4 \u00b7 Place",
+      "name": "4 · Place",
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -123,8 +124,8 @@
     {
       "id": "mixp",
       "type": "text",
-      "x": 720,
-      "y": 60,
+      "x": 40,
+      "y": 740,
       "w": 340,
       "name": "Mix instruction (names each image)",
       "fields": {
@@ -134,13 +135,13 @@
     {
       "id": "mix",
       "type": "edit",
-      "x": 720,
-      "y": 420,
+      "x": 880,
+      "y": 770,
       "w": 340,
       "sizes": {
         "prompt": 0
       },
-      "name": "Mix \u00b7 FLUX.3 Klein Edit",
+      "name": "Mix · FLUX.3 Klein Edit",
       "fields": {
         "model": "blackforestlabs/flux-3/klein/edit-image",
         "size": "1024x1024",

@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Swap the character, keep the performance — nanoodle</title>
-<meta name="description" content="Recast a clip: keep someone&#39;s dance, gesture or walk, the camera move and the location, but have a different character perform it, from just one picture of that character. Reported saved run: $0.447." />
+<title>Change the performer — nanoodle</title>
+<meta name="description" content="Create a dance clip and replace its performer while keeping the movement. Reported saved run: $0.447." />
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
-<meta property="og:title" content="Swap the character, keep the performance — nanoodle" />
-<meta property="og:description" content="Recast a clip: keep someone&#39;s dance, gesture or walk, the camera move and the location, but have a different character perform it, from just one picture of that character. Reported saved run: $0.447." />
+<meta property="og:title" content="Change the performer — nanoodle" />
+<meta property="og:description" content="Create a dance clip and replace its performer while keeping the movement. Reported saved run: $0.447." />
 <meta property="og:url" content="https://nanoodle.com/guide/examples/swap-the-character" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Swap the character, keep the performance — nanoodle" />
-<meta name="twitter:description" content="Recast a clip: keep someone&#39;s dance, gesture or walk, the camera move and the location, but have a different character perform it, from just one picture of that character. Reported saved run: $0.447." />
+<meta name="twitter:title" content="Change the performer — nanoodle" />
+<meta name="twitter:description" content="Create a dance clip and replace its performer while keeping the movement. Reported saved run: $0.447." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -38,55 +38,66 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-<p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Steal a noodle</a> / <span>Swap the character, keep the performance</span></nav>
+  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Workflow guides</a> / <span>Change the performer</span></nav>
 
   <main>
-    <h1><span class="grad">Swap the character, keep the performance</span></h1>
-    <p class="lede">Recast a clip: keep someone&#39;s dance, gesture or walk, the camera move and the location, but have a different character perform it, from just one picture of that character.</p>
+    <h1><span class="grad">Change the performer</span></h1>
+    <p class="lede compact">Create a dance clip and replace its performer while keeping the movement.</p>
+    <div class="cta">
+      <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA9VXTW8bNxC9-1c86NQCK8WW81XdigRFCjRNgRTooe1htJzVsuKSW3LWshLkd-WeX1YMdy1bsuWu3UORi6BdkjOPj_MeZz-eAJOLyQJnhf7zwXCaLPD7CQB8zL_AxJrJApNyar2wl0lx9V62LeeR0DR7A5eTBZ6e7h63-4-byQLn8-vnyrIzmvYqoYbmS9HQr2ryK4bUjJZjFWLD8Q__h38VmYRBMORLRulsC_IGkVtHJcNKul6ATW0dY83cWr_KwZpwwYp5psHeC0XBxkqN1xou4stntDE0rczwKjQtxR6CpkkgyQ-JGo2jUdIMP4WwRhUiyow4wXqIbaxfFaiYJaOryZs02_EEpc6FqBvdsnNhMxlGPu3I8dRkjnuMNUfu5wwzDs6onaaSPd8-osznraCHu73_BM8fd4TKzAJJts5-YIPz1yBvGxI2qJiki4zKuqZACpUghs4bNkg1tZwKNCSixNN26uya9ZmjJZcKbCg2WAVn2E_r0EU4u6qlQEtJ2CFTmwqs2ItjGG6lRqiQsc7wXolagJAacjp7uXScJHiGhI1H-rvTYycZUiCnyEVC6OdVofNC1u9Spjq0VQxeUj7uJFHrLcNKM_zo-yJiLxyRRIsBGsf6C31nUFKUELwu1JLJtR0LEBz59Rbb0PkVGvI9jB2lV8vaGNoQxQafClSdc1uULkjNRquR0HRJKJppX2uIZH0ZSDTBKjJ7rL0VLJm85QJL1zH-YvJpUJZB8kxrjmmGNwybkHSRJsIymC2qGBrUTAYSlAtOA9BWJUn5aFHbpkBF5ZUSS2o4UgGKTUJkR5dslPVa41vDaYbfrGE0bGzXaFjRYd4yHF-wm-HnAK21Aj7AhVVI-Z_uO6Ll0Dqe7XR1j3aOKMc2tOKj0klinVMBve0SH8jn-b5-5gcWOH95v36aYNhpqoaFnjRd4mnG8kQ3O5Uw3UcGTJL9kLGdPV98d_P9BUVLuSzy6Bgy2qk65Fgf-aV32mzFXz6jCZpsjKe8eOS18P96ygzvPKMMXqzvQpf6osyl7gPKTsX-6660kVzYuC3aLtX9vaByMtFWahNwVtSeJGQ1OK6kX7znAeoW23RDatajitTwAnkqt71YsvCs4ULFnThhGdSvVFq1XdW9K7VWJd2rMfiSC83sUVlvM8LB45Y2C5Qk2pI07UaNkaK5Idse6pUPIrVRYSrpbpuTSb-TaxvEyoXNvmYfrFQT7QXHO6R6YQ2H-8szdwpfPuPNOd7SJX7t4jLg6cvTdr9OXx6I9-nZQaGejhWv1cK8fFKfTxu6nIrmu6nNQSQLTG6-jZyC61RFOrIHD5iYLtLV2LObAy5Eyv3bn6MkXtZ0B4t3S_xn3mhrE6mU0R3D2emzr1HeR1uGd3t39RUZ2kO0rks1qnAJCVssY-hWtagYna246O961UDXRk2I4CGbAMerhIyRtFtNwRfDjan7CjH3vhU7QdXlPqCMTA2W7AZ5Nd2HDy7f1VSu-5ktbZJOrVxXVVttfYWnYtuWDYSsK4aGZ9mJBK_3qE735nZ_oN2A7jSVFKsZfti_55li0h3m5vb2NW9l1C2vfXq-5YuhL2JTgFZkfZLMa7YVZUOPbrqKtEWSztiAJZVrE0P78P5glMncLY4j3cAtdfx7O_Di9CtqB9KG2ttkXLCxd1jF-w1li_2NPOazOb7vtYtvho-zb_eJOZsfMHP-4pFeuyE_nc-ng1f8V5fNYd-1sp9tGNAFw3Ymu7FPI6z4BPgzf2s769dHv7Xd2TVHqrb9DfsBwOHXnm40RNmZ-K2PSQl3BzoaZuBtRIW4-RjERxP1xTsa8EEHcDTQfYDPx1G81wc_muHjgB9A8dNxiPec69GIj0V5AN5nY_AeZ6bv5sYX8U2POhrmPrzPx-A9xssDK_gY2rvqVz3j5NPJP9AH3AetEwAA">Open workflow →</a>
+      <a class="secondary" href="#result">See saved result</a>
+    </div>
+    <p class="howto-note">Opening is free. Generation uses your balance. Reported saved run: $0.447 on 2026-10-27.</p>
 
-    <section>
-      <p class="meta-row">A cartoon dancer&#39;s routine re-performed by a plush fox, same plaza, same camera move · 2026-10-27 · Reported saved run: $0.447. <code>meta/muse-image/text-to-image</code> · <code>minimax/h3-max-turbo</code> · <code>wan-22-animate</code></p>
-      <p>The Video edit node grows a &lt;em&gt;character&lt;/em&gt; image port when you pick an image+video model like Wan 2.2 Animate. Wire the performance clip into &lt;em&gt;video&lt;/em&gt; and the character still into &lt;em&gt;character&lt;/em&gt;, and set the model&#39;s mode to &lt;em&gt;replace&lt;/em&gt; so the character is placed into the original scene. (&lt;em&gt;animate&lt;/em&gt; mode instead moves your still, with its own background.)</p>
-
-      <h2>Saved result</h2>
-      <div class="media sequence">
-          <figure><a href="/examples/gallery/swap-the-character/plaza.webp"><img src="/examples/gallery/swap-the-character/plaza.webp" alt="1. Dancer still: Muse 16:9 · reported $0.011 — Swap the character, keep the performance" loading="lazy" /></a><figcaption>1. Dancer still: Muse 16:9 · reported $0.011 · <a href="/examples/gallery/swap-the-character/plaza.webp" download>Download</a></figcaption></figure>
-          <figure><video controls playsinline preload="none" poster="/examples/gallery/swap-the-character/preview.webp" aria-label="2. Performance clip: H3 Max Turbo, 480p 5 s · reported $0.125 — Swap the character, keep the performance"><source src="/examples/gallery/swap-the-character/dancer.mp4" type="video/mp4"></video><figcaption>2. Performance clip: H3 Max Turbo, 480p 5 s · reported $0.125 · <a href="/examples/gallery/swap-the-character/dancer.mp4" download>Download</a></figcaption></figure>
-          <figure><a href="/examples/gallery/swap-the-character/fox.webp"><img src="/examples/gallery/swap-the-character/fox.webp" alt="3. New character: Muse 16:9 · reported $0.011 — Swap the character, keep the performance" loading="lazy" /></a><figcaption>3. New character: Muse 16:9 · reported $0.011 · <a href="/examples/gallery/swap-the-character/fox.webp" download>Download</a></figcaption></figure>
-          <figure><video controls playsinline preload="none" poster="/examples/gallery/swap-the-character/preview.webp" aria-label="4. Same performance by the fox: Wan 2.2 Animate, replace, 480p · reported $0.30 — Swap the character, keep the performance"><source src="/examples/gallery/swap-the-character/fox-dance.mp4" type="video/mp4"></video><figcaption>4. Same performance by the fox: Wan 2.2 Animate, replace, 480p · reported $0.30 · <a href="/examples/gallery/swap-the-character/fox-dance.mp4" download>Download</a></figcaption></figure>
-        </div>
-
-      <div class="callout"><p>The first nodes just make a performance clip to swap into. Muse paints an invented cartoon street dancer (mustard raincoat, green beanie, jeans, red sneakers) in a pastel cobblestone plaza with a fountain and string lights, and MiniMax H3 Max Turbo (480p, 5 s) animates him: a slow push-in while he steps side to side, throws his arms up, spins once and bows. A second Muse still shows the new character, a plush felt fox with a knitted mustard scarf, on a plain backdrop at the same 16:9. The Video edit node sends the clip and the fox to Wan 2.2 Animate in replace mode. The fox takes over the whole performance: the side steps, the raised arms, the spin and the bow land on the same beats. The plaza, the fountain, the string lights, the camera push-in and the clip&#39;s sound all stay as they were. Compare the two clips side by side. Flaws: the fox is not a small plush toy any more. Wan stretches it to the dancer&#39;s human height and limb length, so it reads as a person in a fox mascot suit, with long thin legs and black boots. The fluffy tail almost disappears; only a white tip shows briefly from behind. The back view during the spin smears, and the bow ends with the head buried and the paws over the face rather than a clear bow. The result is 832×464 at 30 fps, a little smaller than the 832×480 source. It billed 6 s ($0.30) for the 5.18 s source clip. To use your own footage, delete the dancer nodes and wire a 📹 Video input into the Video edit node; to use your own character, wire a 📷 Image input into its character port. Keep the clip and the character image the same aspect ratio. Every still and sampled video frame was checked and is SFW (invented cartoon characters, fully clothed; no real people, text or logos). Inspired by @ComfyUI&#39;s OPENjutsu post (https://x.com/ComfyUI/status/2114843030364795231). No media from that post is used.</p></div>
-
-
-
+    <section class="walkthrough">
       <h2>Make it yours</h2>
       <ol class="input-list">
-        <li>Open the graph — save first if the canvas already has your work. Undo brings yours back.</li>
-        <li>Change the performer in <em>Dancer · prompt</em> and the dance in <em>Performance · motion prompt</em>, or delete those nodes and wire a 📹 Video input with your own clip into Video edit. Describe a different character in <em>New character · prompt</em>, or wire a 📷 Image input into the character port. Use a full-body character on a plain background, at the same aspect ratio as the clip, with the pose roughly matching the performer's first frame.</li>
-        <li>Check the editor estimate, then run with your NanoGPT key. Two Muse stills at $0.011 each + H3 Max Turbo 480p 5 s for $0.125 + Wan 2.2 Animate replace at 480p for $0.30 (it billed 6 s at $0.05/s for the 5.18 s clip) = $0.447. With your own clip and character image only the swap is paid: about $0.05 per second at 480p.</li>
-        <li>Play the two clips side by side and step through the spin: the moves and camera should match beat for beat. Check whether the character kept its proportions and details (here the fox grows to the dancer's height and loses most of its tail), and look at fast turns for smearing.</li>
+        <li>Select <em>“Start with Dancer”</em>. Describe a fictional dancer, the movement and a distinct replacement character.</li>
+
+        <li>Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. Prices and results can change.</li>
+        <li>Compare the clips at the same moments. Look for changes in timing, feet and hands.</li>
       </ol>
 
+      <h2 id="result">Saved result</h2>
+      <p>The fox hits the same steps, spin, and bow while the plaza and camera move hold. It takes on the dancer’s proportions, and its tail almost disappears.</p>
+      <div class="media sequence">
+          <figure><a href="/examples/gallery/swap-the-character/plaza.webp"><img src="/examples/gallery/swap-the-character/plaza.webp" alt="1. Dancer still: Muse 16:9 · reported $0.011 — Change the performer" loading="lazy" /></a><figcaption>1. Dancer still: Muse 16:9 · reported $0.011 · <a href="/examples/gallery/swap-the-character/plaza.webp" download>Download</a></figcaption></figure>
+          <figure><video controls playsinline preload="none" poster="/examples/gallery/swap-the-character/dancer-poster.webp" aria-label="2. Performance clip: H3 Max Turbo, 480p 5 s · reported $0.125 — Change the performer"><source src="/examples/gallery/swap-the-character/dancer.mp4" type="video/mp4"></video><figcaption>2. Performance clip: H3 Max Turbo, 480p 5 s · reported $0.125 · <a href="/examples/gallery/swap-the-character/dancer.mp4" download>Download</a></figcaption></figure>
+          <figure><a href="/examples/gallery/swap-the-character/fox.webp"><img src="/examples/gallery/swap-the-character/fox.webp" alt="3. New character: Muse 16:9 · reported $0.011 — Change the performer" loading="lazy" /></a><figcaption>3. New character: Muse 16:9 · reported $0.011 · <a href="/examples/gallery/swap-the-character/fox.webp" download>Download</a></figcaption></figure>
+          <figure><video controls playsinline preload="none" poster="/examples/gallery/swap-the-character/fox-dance-poster.webp" aria-label="4. Same performance by the fox: Wan 2.2 Animate, replace, 480p · reported $0.30 — Change the performer"><source src="/examples/gallery/swap-the-character/fox-dance.mp4" type="video/mp4"></video><figcaption>4. Same performance by the fox: Wan 2.2 Animate, replace, 480p · reported $0.30 · <a href="/examples/gallery/swap-the-character/fox-dance.mp4" download>Download</a></figcaption></figure>
+        </div>
 
-      <div class="cta">
-        <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA9VYTXIbxxXe8xRfYWOragCSAEVLyCapOCmrYkuushIvUl48zLzBtNDTPel-QxB0aZsDxAfwMVjZ6ig5QY6Qej0jEkMS9FBZaUMC3T3vb77ve6_x8xEwuZgscZrpJ-cLjpMl_n4EAD-nv8DEFJMlJvnUOGEnk-zjuuwaTju-rgcbl5Mlzk5uvu4mS0xPX94ubNXj6YvbhdKwLdTzR59qnS9Frf-wpQZSMfKKAuXCIcOGuVtrOJQ-1ORynuFtxShNiIKUCN61UVDThkF4jrh_GLk1Db4kfNdGRhRjLXwJcjDugp1wgZyCeO9Q6PmA__zzX_hmge_oEm_bsPIZzl6cNM9ArsA9M3C8vY1X_TS2jRVKf_msi_NvpmAPLkwXLCK7ImLlpYJ4_EgO89kcf3CmJmEYh8CNpZxR-4KXKffSX0JowxH-gkNa6mL9IqL2FxwzbCtjuSuUpSvKujpSzYHSkRS9rkXfugJRaDfDWw_NZufbAL91qVQZCrYsvOelL7Ja2JqgNf7vr7_8u0_MuKYVGCd-L9PfaWpD07ev9NbGNV7VtOZ9G0biXjkbH2SGvygGuoJpAlQzKDacCwKJ8TO8crExgQusdvj9H31d7v766ouIN9__6fW7VmKLxkdZohJp4vL4-HKW-_q4P3cchaSNx_PT07MXZ4uTxcni_Oyrl8_ni9MbmEORb31QkO7YWr-d9Dvv0__32UM0aqYxZ8f3WZTwfrPqqE6rX3e1_nCNJvi6eZxkZ0OKLebjGPat95slouysueICi69BHe4KlEzSBqWVrTNEXwqCQoULxIoaxVhNIson2k2t2bB-52DIKvwo1Fh7W7CbVvrOrVlXkqGhKGyRqhczrNmJZRTcSKX0SbHO8IPWaQlCrMnq6dXKchTvGKLgif9oSTEjvQskF1sjlT6TzpW-dULG3biMlW_K4J10wI0SjFt3YUVFTEcQFYCgbFBOqp17ohAlMEvPhAwES26zU2C7NWpyXRg3Jf34WBO8gtd4FzOUrbU75NZLxYVSnFC3USgU0w5OCGRc7knUwTowO2ycEayYnOEMK9sy3jG5LhmFenRMGw5xhm8YJiLqQ-oIK1_sUAZfo2IqlImx8hz7QBuVFkqvFpWpM5SUa2Vu9SIDhToisKVLLrTqldo3BccZfjQFo-bCtLWaFd3mHcPyBdsZXnso1jI4D-vXPqZPmndAw76xPBtDnQPEMaoWB5nTifKH6yTRd9kzpM98SJ_5bzQoVWKrnmoWOq7byNMUyrHmOhU_HQYGTKK5SqGdni9f7q9fUDCUUJF2x8mI6vdYFfl-r_N9uEbt1dkYRVmcf46SMsMbx8i9E-Na38YOkwnpziNvletvbzthtH5rd2jaWHFMRHQFimBKVQlYI6pO4hMZLJfSPTyQgNQ64x7TjEMZqOYl0lFuOq4k3pmCM-V25L7jJ2ZVZl11otQYZXRHRu9yTm3boTTOpAh7iVuZxE-SYHJSt1vVRQrFHmv7oaiXQcQmaJhadLu7bf77Koi19dshZZ9M1CKYCw4PMPVCZ4HH4ZkGsw_Xg1krjVpDnH51_ih3FydjuWsUl5fH1WJa0-VU1N0-NXuOLDHZXw0cvW2VRLoziA6YFG2aQNLe8_0N6wOl-fqnUQzXiWcsw18PBs5x48L5i8-R3AfnhTeDRv2xFjpA3AzfEL_DKvh2XYlS0ZqSs67RKwPaJqhDeAfZelheR6QYSe8O0busb5ealw_k1oySraBs0xCQB6YaK7Y9uer26sqmRk35pjvZ0Dbq0dK2ZbnTAV14KqZpuICQsVk_7axaEe-0ierxdMe4MxzoKKCZxpxCOcOfh02eKUTNsFSNut_jjYxq8Tp3pxaf9UMRFxloTcZFSXVNoqLV0Fc3XQfaIUpbGI8V5Zsi-Obpw8EoiXmYGwdGgXvk-O1Z4Pz8MxoG4paa-8W40DvX_WKk-_SH63t3zC_7G-azYWFOT--OBCefKLVbctP5fNprxf8rssnsm0aG3voNfaBPZ3Kz936EEh8BP6WfQqxxm4M_hdjbS-BE2TZM2PUB3L3paaI-yI2GH90JayL-YUMHzfR1G4EQOx8T8UFHHXhHB3yn_x809FjAi3ElHkzBn1zhwwE_ocRn4yIeKNcnR3zIyhPifT4m3sOV6Wa58SDe16iDZh6L93xMvIfq8kQEH4r2IfyqZhy9P_ofAQXl4EwVAAA">Open this noodle →</a>
-        <a class="secondary" href="/examples/gallery/#swap-the-character">See the reviewed run</a>
-      </div>
-      <p class="howto-note"><a href="/examples/gallery/swap-the-character/workflow.json" download>Download workflow</a>
-        · <a href="/examples/gallery/swap-the-character/graph.json" download>Original sampled graph</a>
-        · <a href="https://mcp.nanoodle.com/#swap-the-character">Explore MCP tools</a>
-        · <a href="https://github.com/nanoodlecom/awesome-noodles">awesome-noodles</a></p>
+
+
+      <h2>How it works</h2>
+      <p>The workflow generates a dance clip and a second character. Wan 2.2 Animate gives the movement in the clip to the new character. Keep the width and height ratio of the two inputs the same.</p>
+      <div class="callout"><p>Choose a full-body view and leave room for the feet. Check the hands and face during the fastest turn. To try your own files, keep the performance clip and replacement image at the same aspect ratio.</p></div>
+
+
+      <details class="run-note"><summary>Starting text</summary><p><em>Dancer · prompt</em></p><blockquote class="sample">Look: stylized 3D animated feature film, soft rounded shapes, matte clay-like materials, warm golden-hour light, pastel colors, gentle depth of field. Scene: a small cobblestone town square at golden hour with a stone fountain, pastel shopfronts and string lights. In the center stands one invented cartoon street dancer, a lanky young man with stylized cartoon proportions, fully clothed in a mustard-yellow raincoat, a green knit beanie, blue jeans and red sneakers. He is seen full body from head to shoes with space around him, facing the camera, arms relaxed at his sides. Wide medium shot at eye level. No text, no logos, no other people.</blockquote>
+<p><em>Performance · motion prompt</em></p><blockquote class="sample">Look: stylized 3D animated feature film, soft rounded shapes, matte clay-like materials, warm golden-hour light, pastel colors. One continuous shot with no cuts. The camera slowly pushes in and drifts a little to the left. The street dancer stays full body in frame: he steps side to side, raises both arms high and spins around once, then finishes with a big theatrical bow toward the camera. The fountain sprays softly and the string lights glow. No text, no other people.</blockquote>
+<p><em>New character · prompt</em></p><blockquote class="sample">Look: stylized 3D animated feature film, soft rounded shapes, matte clay-like materials, warm golden-hour light, pastel colors, gentle depth of field. One invented character: a plush fox toy brought to life, standing upright on two legs like a person, with soft orange felt fur, a cream belly and muzzle, black felt paws, a fluffy white-tipped tail, small button eyes, and a mustard-yellow knitted scarf. Full body from ears to feet with space around it, facing the camera, arms relaxed at its sides, centered, against a plain soft warm-gray studio backdrop. Wide medium shot at eye level. No text, no logos.</blockquote></details>
+      <details class="run-note">
+        <summary>Saved cost, models and run notes</summary>
+        <p>The two stills and original dance cost $0.147 together. The swap was billed for six seconds and added $0.30.</p>
+        <p class="meta-row"><code>meta/muse-image/text-to-image</code> · <code>minimax/h3-max-turbo</code> · <code>wan-22-animate</code></p>
+
+        <details><summary>Original observations</summary><p class="howto-note">These notes describe one run. Automated reviews can miss mistakes.</p>
+          <blockquote class="sample">The first nodes just make a performance clip to swap into. Muse paints an invented cartoon street dancer (mustard raincoat, green beanie, jeans, red sneakers) in a pastel cobblestone plaza with a fountain and string lights, and MiniMax H3 Max Turbo (480p, 5 s) animates him: a slow push-in while he steps side to side, throws his arms up, spins once and bows. A second Muse still shows the new character, a plush felt fox with a knitted mustard scarf, on a plain backdrop at the same 16:9. The Video edit node sends the clip and the fox to Wan 2.2 Animate in replace mode. The fox takes over the whole performance: the side steps, the raised arms, the spin and the bow land on the same beats. The plaza, the fountain, the string lights, the camera push-in and the clip&#39;s sound all stay as they were. Compare the two clips side by side. Flaws: the fox is not a small plush toy any more. Wan stretches it to the dancer&#39;s human height and limb length, so it reads as a person in a fox mascot suit, with long thin legs and black boots. The fluffy tail almost disappears; only a white tip shows briefly from behind. The back view during the spin smears, and the bow ends with the head buried and the paws over the face rather than a clear bow. The result is 832×464 at 30 fps, a little smaller than the 832×480 source. It billed 6 s ($0.30) for the 5.18 s source clip. To use your own footage, delete the dancer nodes and wire a 📹 Video input into the Video edit node; to use your own character, wire a 📷 Image input into its character port. Keep the clip and the character image the same aspect ratio. Every still and sampled video frame was checked and is SFW (invented cartoon characters, fully clothed; no real people, text or logos). Inspired by @ComfyUI&#39;s OPENjutsu post (https://x.com/ComfyUI/status/2114843030364795231). No media from that post is used.</blockquote>
+        </details>
+      </details>
+      <h2>Files and links</h2>
+      <p><a href="/examples/gallery/swap-the-character/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/swap-the-character/graph.json" download>Original sampled graph</a></p>
       <nav class="next">
         <a href="/guide/examples/">← All examples</a>
-        <a href="/guide/examples/one-prompt-looping-gif">One prompt, one looping GIF</a>
-        <a href="/guide/examples/radio-play">Radio play: two voices, one Speech node →</a>
+        <a href="/guide/examples/add-snow-to-a-clip">Add snow to a clip</a>
+        <a href="/guide/examples/carve-a-pumpkin">Animate a pumpkin carving →</a>
         <a href="/examples/gallery/#swap-the-character">Reviewed run</a>
       </nav>
     </section>
   </main>
 
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
     <span>· No analytics · Your key stays on your device</span>

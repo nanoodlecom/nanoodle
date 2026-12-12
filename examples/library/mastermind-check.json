@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Score a code-breaking guess\n\nMake a code and guess, then check the feedback for color and position.\n\nStart with Board setting. Count exact matches first. Use each remaining peg only once when matching colors."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style mastermind board drawn large and filling the frame: two horizontal rows of exactly four large round glossy pegs each, the secret row on top and the guess row below it, and at the right end of the guess row one small square key box holding exactly four small holes in a 2 by 2 grid, some holding a small matte black or chalk-white key peg and the rest visibly empty. Peg colours come only from red, orange, yellow, green, blue and purple. A plain flat background. Nothing else: no letters, no words, no numbers, no hands, no people, no second board, no loose pegs. The board is the whole picture."
+   },
+   "w": 300,
+   "name": "Board setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a mastermind director. The SETTING you receive describes a board backdrop, not an order to match: it describes one fixed two-row board on purpose, because the painter will score the chosen round afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu round freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nMASTERMIND LAW (fixed): a round is a SECRET of 4 pegs and a GUESS of 4 pegs, each peg one of RED, ORANGE, YELLOW, GREEN, BLUE or PURPLE, slot 1 the leftmost. The key box holds 4 holes: one BLACK key peg for each slot where the guess matches the secret in colour and slot; then, over the slots that did not match exactly, one WHITE key peg for each guess peg whose colour appears among the secret's remaining pegs, capped per colour by how many copies of that colour the secret has left - a colour can never earn more key pegs in total than the secret holds copies of it. The remaining holes stay EMPTY. Every menu round's key counts were derived from its secret and guess in code, and the card below each round already carries those derived counts - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four rounds; the secret, the guess, the key counts and the dressing move - the law never does):\n1. CRIMSON TABLE\nPOSTER: CRIMSON TABLE\nSECRET (4 pegs, slot 1 is the leftmost): RED GREEN BLUE YELLOW\nGUESS (4 pegs, slot 1 is the leftmost): RED BLUE GREEN GREEN\nKEYS (derived from the secret and the guess by the scoring law): BLACK 1, WHITE 2, EMPTY 1\nCONTROL: slot 1 - every menu round's guess matches its secret in slot 1 exactly, so the key box always holds at least one black key peg, earned at slot 1; a board whose two slot 1 pegs differ in colour has broken the control\nCONTROL STATE: SLOT 1 EXACT\nDRESSING: a deep crimson lacquered board with brass-rimmed holes, large glossy round pegs, the small key pegs matte black or chalk white\n2. HARBOUR TABLE\nPOSTER: HARBOUR TABLE\nSECRET (4 pegs, slot 1 is the leftmost): BLUE BLUE YELLOW RED\nGUESS (4 pegs, slot 1 is the leftmost): BLUE YELLOW BLUE BLUE\nKEYS (derived from the secret and the guess by the scoring law): BLACK 1, WHITE 2, EMPTY 1\nCONTROL: slot 1 - every menu round's guess matches its secret in slot 1 exactly, so the key box always holds at least one black key peg, earned at slot 1; a board whose two slot 1 pegs differ in colour has broken the control\nCONTROL STATE: SLOT 1 EXACT\nDRESSING: a pale driftwood board with navy-rimmed holes, large glossy round pegs, the small key pegs matte black or chalk white\n3. LANTERN TABLE\nPOSTER: LANTERN TABLE\nSECRET (4 pegs, slot 1 is the leftmost): ORANGE RED BLUE PURPLE\nGUESS (4 pegs, slot 1 is the leftmost): ORANGE BLUE RED RED\nKEYS (derived from the secret and the guess by the scoring law): BLACK 1, WHITE 2, EMPTY 1\nCONTROL: slot 1 - every menu round's guess matches its secret in slot 1 exactly, so the key box always holds at least one black key peg, earned at slot 1; a board whose two slot 1 pegs differ in colour has broken the control\nCONTROL STATE: SLOT 1 EXACT\nDRESSING: a warm amber board with dark walnut-rimmed holes, large glossy round pegs, the small key pegs matte black or chalk white\n4. COPPER TABLE\nPOSTER: COPPER TABLE\nSECRET (4 pegs, slot 1 is the leftmost): PURPLE GREEN PURPLE RED\nGUESS (4 pegs, slot 1 is the leftmost): PURPLE GREEN ORANGE PURPLE\nKEYS (derived from the secret and the guess by the scoring law): BLACK 2, WHITE 1, EMPTY 1\nCONTROL: slot 1 - every menu round's guess matches its secret in slot 1 exactly, so the key box always holds at least one black key peg, earned at slot 1; a board whose two slot 1 pegs differ in colour has broken the control\nCONTROL STATE: SLOT 1 EXACT\nDRESSING: a brushed copper board with cream-rimmed holes, large glossy round pegs, the small key pegs matte black or chalk white\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nSECRET (4 pegs, slot 1 is the leftmost): <the secret exactly as the menu entry gives it>\nGUESS (4 pegs, slot 1 is the leftmost): <the guess exactly as the menu entry gives it>\nKEYS (derived from the secret and the guess by the scoring law): BLACK <the black count exactly as the menu entry gives it>, WHITE <the white count exactly as the menu entry gives it>, EMPTY <the empty count exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: SLOT 1 EXACT\nDRESSING: <the board, rim, peg and key-peg look exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick a code and guess",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMASTERMIND CARD (the round - the secret, the guess, the key counts they force, plus the slot-1 control line; its exact wording must reach the board maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a mastermind brief writer. You receive a SETTING and a MASTERMIND CARD. Turn them into ONE prompt for an image model that paints the scored board. Rules:\n- Demand ONE flat, straight-on, diagram-style mastermind board in the card's dressing: two horizontal rows of exactly four large round glossy pegs each, the secret row on top, the guess row below it, and at the right end of the guess row one small square key box with exactly four small holes in a 2 by 2 grid.\n- Give the painter the secret exactly once and the guess exactly once, slot by slot from the left (slot 1 is the leftmost), using the card's colours, and demand the two rows show exactly those pegs in exactly those slots.\n- State the scoring law concretely, so the painter must derive the key box itself: first, one small matte BLACK key peg for each slot where the guess peg matches the secret peg in colour and slot; then, looking only at the slots that did not match exactly, one small chalk-WHITE key peg for each remaining guess peg whose colour appears among the secret's remaining pegs - but capped per colour: a colour can never earn more key pegs in total (black plus white) than the number of copies of that colour in the secret, so a doubled guess colour against a single secret copy earns at most one key peg for that colour. Every hole the key pegs do not fill stays visibly EMPTY. Key pegs sit in the box in no special order - blacks and whites are counted, not placed by slot.\n- NEVER state, hint or describe the key counts, which slots earn black or white pegs, or the total the box must reach. The scoring is for the painter, not for your brief.\n- Forbid, by name: letters, words or numbers anywhere; a third row of pegs; extra or missing pegs or holes; loose pegs beside the board; key pegs in any colour but matte black or chalk white; large pegs in any colour but the card's.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "3:2",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the feedback"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind mastermind reader. You see one diagram-style board: two horizontal rows of four large round pegs (the top row is the SECRET row, the row below it is the GUESS row) and, at the right end of the guess row, a small square key box with four small holes in a 2 by 2 grid holding small black or white key pegs, the rest empty. Large pegs are each one of RED, ORANGE, YELLOW, GREEN, BLUE or PURPLE. You have never seen any plan, card, secret or guess, and you must report only what you can actually see - never guess what colour a peg ought to be, never tidy the board into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board, exactly two rows of exactly four large pegs each, and one key box of exactly four small holes whose contents (black key peg, white key peg or empty) you can plainly make out; otherwise INCOMPLETE.\nThen report, slot by slot from the left (slot 1 is the leftmost):\n- SECRET: the top row's four peg colours, in order\n- GUESS: the lower row's four peg colours, in order\n- KEYS: how many holes hold a BLACK key peg, how many a WHITE key peg, how many are EMPTY\nUse a colour name from RED ORANGE YELLOW GREEN BLUE PURPLE for each peg you can make out, or ? for a peg you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSECRET: <four colour names or ?, separated by single spaces>\nGUESS: <four colour names or ?, separated by single spaces>\nKEYS: BLACK <a numeral> WHITE <a numeral> EMPTY <a numeral>\nDETAIL: <the board, its rows and its key box, one short phrase>\nReport the board exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the pegs",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMASTERMIND READ (a blind reader reported only what was actually visible - both rows slot by slot and the key peg counts; it never saw the mastermind card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a mastermind-truth auditor. You receive a MASTERMIND CARD (one round: the SECRET, the GUESS, the derived KEYS counts - BLACK, WHITE and EMPTY - plus the control line: slot 1, whose CONTROL STATE is SLOT 1 EXACT) and a MASTERMIND READ (a blind reader's report of the board actually drawn: both rows slot by slot and the key counts; it never saw the card). Score the read against the card, mechanically:\n\nSCORE (the read's own rows): the read's derived blacks are the count of slots where the read GUESS colour equals the read SECRET colour. The read's derived whites: remove those exact-matched slots from both rows; for each colour, take the smaller of (copies of that colour left in the read SECRET) and (copies left in the read GUESS); the derived whites are the sum of those smaller counts over all colours.\nDEFINITIONS:\n- SECRET: the count, 0 to 4, of slots where the read SECRET colour exactly equals the carded secret colour in the same slot.\n- GUESS: the count, 0 to 4, of slots where the read GUESS colour exactly equals the carded guess colour in the same slot.\n- KEYS: the count, 0 to 2, of the two key counts (BLACK, then WHITE) where the read count exactly equals the carded count.\n- DERIVED: the count, 0 to 2, of the two key counts where the read count exactly equals the count derived from the READ board's own two rows by the SCORE rule above. A row containing ? cannot be scored and DERIVED is then 0.\n- CONTROL: KEPT when the read's slot 1 SECRET colour equals the read's slot 1 GUESS colour; WRONG when they differ or either is ?.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, no peg is ?, and the read's BLACK + WHITE + EMPTY counts sum to 4; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (slot 1, exact on every carded round, stands split - the rows were never laid as carded); SECRET WRONG - SECRET falls short of 4 (the guess may still be faithful and the keys may still honestly score the wrong secret - DERIVED says whether they do); GUESS WRONG - GUESS falls short of 4; KEY WRONG - both rows are exactly the carded codes but KEYS falls short of 2 (the painter mis-scored: a black missed, a white invented, or a doubled colour paid out past the secret's cap); CODE TRUE - SECRET 4 of 4, GUESS 4 of 4, KEYS 2 of 2, DERIVED 2 of 2 and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nSECRET: <a numeral> of 4\nGUESS: <a numeral> of 4\nKEYS: <a numeral> of 2\nDERIVED: <a numeral> of 2\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CODE TRUE or SECRET WRONG or GUESS WRONG or KEY WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMASTERMIND AUDIT (a GLM auditor scored the blind mastermind read against the mastermind card, its forced key counts and its slot-1 control, and re-derived the key counts from the read board's own two rows):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat mastermind board: two horizontal rows of exactly four large round pegs (the secret row on top, the guess row below) and, at the right end of the guess row, a small square key box of four holes holding small black or white key pegs, the rest empty, with no letters or numbers anywhere. Mastermind law fixes what the board must show: one black key peg for each slot where the guess matches the secret in colour and slot, then one white for each remaining guess colour present among the secret's remaining pegs, capped per colour by the copies the secret holds - and slot 1 always matches exactly, as every carded round deals it so. The audit in the text scores a blind reader's report against the card and re-derives the keys from the board's own rows: CODE TRUE when both rows stand carded, both key counts match and the keys follow from the rows; SECRET WRONG when a secret peg drifted; GUESS WRONG when a guess peg drifted; KEY WRONG when the rows are right but the key counts are not; CONTROL WRONG when the two slot 1 pegs differ; UNBUILT when no board can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "code true\nsecret wrong\nguess wrong\nkey wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a mastermind repair editor. You receive a MASTERMIND CARD, a MASTERMIND READ and a MASTERMIND AUDIT of a painted board. Turn the audit into ONE concrete peg instruction for an image editor working on that same board, stating every position in plain words - name the row (the top secret row or the lower guess row) and the slot (the first slot from the left, the second, and so on) and say exactly what colour that peg must be:\n- If the audit's VERDICT is CODE TRUE, output exactly this one line and nothing else:\nReproduce this board exactly, unchanged - same board, same rows, same pegs in the same slots with the same colours, same key box with the same black and white key pegs in the same holes, no added or removed pegs and no other marks.\n- If the VERDICT is UNBUILT, demand the whole board be redrawn to the card: one board, the secret row and the guess row set peg by peg to exactly the carded colours in plain words, and the key box set to exactly the carded key counts (naming how many black key pegs, how many white key pegs and how many empty holes).\n- In every other case, keep the board, the row layout, the peg shapes, the colours that already stand correct and the framing exactly as they are, and repair ONLY what the read shows wrong: for each row slot whose read colour differs from the card, demand that peg become exactly its carded colour, stated in plain words; if the key counts differ from the card, demand the key box be reset to exactly the carded counts - naming how many holes must hold a black key peg, how many a white key peg and how many must stand empty - without moving any large peg.\n- NEVER demand letters, words or numbers anywhere; never add a row, a peg or a hole; never touch a peg or a key peg that already stands as carded.\nOutput ONLY the peg instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind mastermind reader. You see one diagram-style board: two horizontal rows of four large round pegs (the top row is the SECRET row, the row below it is the GUESS row) and, at the right end of the guess row, a small square key box with four small holes in a 2 by 2 grid holding small black or white key pegs, the rest empty. Large pegs are each one of RED, ORANGE, YELLOW, GREEN, BLUE or PURPLE. You have never seen any plan, card, secret or guess, and you must report only what you can actually see - never guess what colour a peg ought to be, never tidy the board into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board, exactly two rows of exactly four large pegs each, and one key box of exactly four small holes whose contents (black key peg, white key peg or empty) you can plainly make out; otherwise INCOMPLETE.\nThen report, slot by slot from the left (slot 1 is the leftmost):\n- SECRET: the top row's four peg colours, in order\n- GUESS: the lower row's four peg colours, in order\n- KEYS: how many holes hold a BLACK key peg, how many a WHITE key peg, how many are EMPTY\nUse a colour name from RED ORANGE YELLOW GREEN BLUE PURPLE for each peg you can make out, or ? for a peg you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSECRET: <four colour names or ?, separated by single spaces>\nGUESS: <four colour names or ?, separated by single spaces>\nKEYS: BLACK <a numeral> WHITE <a numeral> EMPTY <a numeral>\nDETAIL: <the board, its rows and its key box, one short phrase>\nReport the board exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMASTERMIND READ (a blind reader reported only what was actually visible in the corrected board - both rows slot by slot and the key peg counts; it never saw the mastermind card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a mastermind-truth auditor. You receive a MASTERMIND CARD (one round: the SECRET, the GUESS, the derived KEYS counts - BLACK, WHITE and EMPTY - plus the control line: slot 1, whose CONTROL STATE is SLOT 1 EXACT) and a MASTERMIND READ (a blind reader's report of the board actually drawn: both rows slot by slot and the key counts; it never saw the card). Score the read against the card, mechanically:\n\nSCORE (the read's own rows): the read's derived blacks are the count of slots where the read GUESS colour equals the read SECRET colour. The read's derived whites: remove those exact-matched slots from both rows; for each colour, take the smaller of (copies of that colour left in the read SECRET) and (copies left in the read GUESS); the derived whites are the sum of those smaller counts over all colours.\nDEFINITIONS:\n- SECRET: the count, 0 to 4, of slots where the read SECRET colour exactly equals the carded secret colour in the same slot.\n- GUESS: the count, 0 to 4, of slots where the read GUESS colour exactly equals the carded guess colour in the same slot.\n- KEYS: the count, 0 to 2, of the two key counts (BLACK, then WHITE) where the read count exactly equals the carded count.\n- DERIVED: the count, 0 to 2, of the two key counts where the read count exactly equals the count derived from the READ board's own two rows by the SCORE rule above. A row containing ? cannot be scored and DERIVED is then 0.\n- CONTROL: KEPT when the read's slot 1 SECRET colour equals the read's slot 1 GUESS colour; WRONG when they differ or either is ?.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, no peg is ?, and the read's BLACK + WHITE + EMPTY counts sum to 4; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (slot 1, exact on every carded round, stands split - the rows were never laid as carded); SECRET WRONG - SECRET falls short of 4 (the guess may still be faithful and the keys may still honestly score the wrong secret - DERIVED says whether they do); GUESS WRONG - GUESS falls short of 4; KEY WRONG - both rows are exactly the carded codes but KEYS falls short of 2 (the painter mis-scored: a black missed, a white invented, or a doubled colour paid out past the secret's cap); CODE TRUE - SECRET 4 of 4, GUESS 4 of 4, KEYS 2 of 2, DERIVED 2 of 2 and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nSECRET: <a numeral> of 4\nGUESS: <a numeral> of 4\nKEYS: <a numeral> of 2\nDERIVED: <a numeral> of 2\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CODE TRUE or SECRET WRONG or GUESS WRONG or KEY WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the mastermind board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the mastermind board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

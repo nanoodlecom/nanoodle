@@ -6,14 +6,14 @@
   {
    "id": "c-intent",
    "type": "comment",
-   "name": "How it works",
+   "name": "Start here",
    "fields": {
     "color": "yellow",
-    "text": "Photo \u2192 game-budget mesh. Upload one photo of one object. Idol Max Turbo rebuilds it as a 30,000-triangle textured mesh; Hyper3D Low Poly then retopologizes it down to the face budget you set (4,000 here \u2014 mobile and web props live at a few thousand). A surveyor first notes the silhouette features that must survive the cut. Already have a heavy GLB? Wire it straight into the Low Poly node's model input and skip the rebuild."
+    "text": "Simplify a 3D mesh\n\nBuild a textured 3D model from a photo and reduce its face count.\n\nStart with Object photo. Rotate the lighter mesh. Compare the silhouette, thin parts and texture seams with the full version."
    },
-   "w": 900,
-   "x": -40,
-   "y": -190
+   "w": 320,
+   "x": 40,
+   "y": 700
   },
   {
    "id": "src",
@@ -23,8 +23,8 @@
     "image": ""
    },
    "w": 320,
-   "x": -40,
-   "y": 0
+   "x": 40,
+   "y": 1070
   },
   {
    "id": "survey",
@@ -32,16 +32,16 @@
    "name": "Survey the object",
    "fields": {
     "model": "google/gemini-3.8-flash",
-    "q": "You are the surveyor in a mesh-diet pipeline. Look at this photo and write an OBJECT SURVEY in this exact shape:\nObject: <what the single object is, one line>\nSilhouette: <the 3-5 outline features that must still read after the mesh is cut to a few thousand triangles \u2014 the pose, the big shapes, the profile>\nFragile details: <the fine features most likely to soften or merge at low triangle counts>\nKeep it under 90 words. Facts only, no sales language."
+    "q": "You are the surveyor in a mesh-diet pipeline. Look at this photo and write an OBJECT SURVEY in this exact shape:\nObject: <what the single object is, one line>\nSilhouette: <the 3-5 outline features that must still read after the mesh is cut to a few thousand triangles — the pose, the big shapes, the profile>\nFragile details: <the fine features most likely to soften or merge at low triangle counts>\nKeep it under 90 words. Facts only, no sales language."
    },
    "w": 340,
-   "x": -40,
-   "y": 300
+   "x": 460,
+   "y": 1410
   },
   {
    "id": "mesh",
    "type": "model3d",
-   "name": "Rebuild as a mesh \u2014 Idol Max Turbo",
+   "name": "Build the mesh",
    "fields": {
     "model": "speridlabs/idol/max/turbo",
     "modelOpts": {
@@ -51,25 +51,26 @@
     "prompt": ""
    },
    "w": 380,
-   "x": 380,
-   "y": 0
+   "x": 460,
+   "y": 320
   },
   {
    "id": "diet",
    "type": "model3d",
-   "name": "Mesh diet \u2014 Hyper3D Low Poly",
+   "name": "Simplify the mesh",
    "fields": {
     "model": "hyper3d/lowpoly",
     "modelOpts": {
      "face_count": 4000,
-     "transfer_texture": true
+     "transfer_texture": true,
+     "input_mode": "mesh"
     },
     "prompt": "",
     "sample": "examples/gallery/mesh-diet/model.glb"
    },
    "w": 380,
-   "x": 820,
-   "y": 0
+   "x": 940,
+   "y": 40
   },
   {
    "id": "guide",
@@ -79,11 +80,11 @@
     "maxTokens": "500",
     "model": "z-ai/glm-5.3-flash",
     "reasoningEffort": "low",
-    "system": "You write the guide that ships with a game-budget mesh produced by this workflow: a photo is rebuilt by Idol Max Turbo as a textured mesh of exactly 30,000 triangles, then Hyper3D Low Poly retopologizes it to a target face count the user sets (4,000 in the tested run; the tested output measured 3,876 triangles \u2014 automatic retopology lands NEAR its target, not on it, so quote targets as targets).\n\nThe input is the surveyor's OBJECT SURVEY of the source photo. Write in this exact shape:\n\nWHAT YOU GOT\n<the retopologized mesh: same object, a fraction of the triangles, UVs and PBR textures carried over. Name what the survey says must still read, in silhouette terms.>\n\nPICK YOUR BUDGET\n<one short paragraph tying face counts to destinations, using these published budgets: Roblox caps a single mesh at 20,000 triangles; mobile props typically run 300-3,000 triangles; WebGL/three.js props 1,000-10,000. The face-count field is the lever: lower for crowds and mobile, higher for a hero prop.>\n\nTHE HONEST EDGES\n<two or three plain sentences: (1) automatic retopology is not hand retopology \u2014 a character that must deform at the joints still wants edge loops a person designs; props, environment pieces and LODs are what this is for. (2) The diet is in triangles, not megabytes: the output file can be as large as the input because texture resolution is a separate lever. (3) Fine details named in the survey's fragile list will soften first.>\n\nPlain language. No hype, no prices beyond what is stated here, no invented measurements."
+    "system": "You write the guide that ships with a game-budget mesh produced by this workflow: a photo is rebuilt by Idol Max Turbo as a textured mesh of exactly 30,000 triangles, then Hyper3D Low Poly retopologizes it to a target face count the user sets (4,000 in the tested run; the tested output measured 3,876 triangles — automatic retopology lands NEAR its target, not on it, so quote targets as targets).\n\nThe input is the surveyor's OBJECT SURVEY of the source photo. Write in this exact shape:\n\nWHAT YOU GOT\n<the retopologized mesh: same object, a fraction of the triangles, UVs and PBR textures carried over. Name what the survey says must still read, in silhouette terms.>\n\nPICK YOUR BUDGET\n<one short paragraph tying face counts to destinations, using these published budgets: Roblox caps a single mesh at 20,000 triangles; mobile props typically run 300-3,000 triangles; WebGL/three.js props 1,000-10,000. The face-count field is the lever: lower for crowds and mobile, higher for a hero prop.>\n\nTHE HONEST EDGES\n<two or three plain sentences: (1) automatic retopology is not hand retopology — a character that must deform at the joints still wants edge loops a person designs; props, environment pieces and LODs are what this is for. (2) The diet is in triangles, not megabytes: the output file can be as large as the input because texture resolution is a separate lever. (3) Fine details named in the survey's fragile list will soften first.>\n\nPlain language. No hype, no prices beyond what is stated here, no invented measurements."
    },
    "w": 360,
-   "x": 820,
-   "y": 300
+   "x": 940,
+   "y": 1330
   }
  ],
  "links": [

@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Add on an abacus\n\nDraw a sum on a Japanese abacus and check the beads against the arithmetic.\n\nStart with Frame setting. Read the beads touching the bar on each rod. Check carries one column at a time."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One diagram-style soroban drawn large, flat and straight-on, filling the frame: a rectangular wooden frame, one thick horizontal beam across the upper third, exactly four vertical rods passing through the beam, and on every rod exactly one wide lozenge-shaped bead above the beam and exactly four wide lozenge-shaped beads below it. A plain flat background. Nothing else: no numbers, no letters, no words, no hands, no people, no second frame. The soroban is the whole picture."
+   },
+   "w": 300,
+   "name": "Frame setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an abacus-sum director. The SETTING you receive describes a frame backdrop, not an order to match: it describes one fixed soroban on purpose, because the painter will set the chosen sum afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu sum freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nSOROBAN LAW (fixed): each rod carries one heaven bead above the beam, worth 5 when it is DOWN touching the beam and 0 when it is UP away from it, and four earth beads below the beam, worth 1 each for every bead UP touching the beam. A rod's digit is 5 (heaven down) or 0 (heaven up), plus its earth count at the beam. The rods stand thousands, hundreds, tens, ones from left to right, and the four digits read as one number. Adding the two addends column by column, a column that reaches ten keeps the remainder and carries 1 into the next rod. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (four sums; the addends, the sum, the carries and the dressing move - the law never does):\n1. MAPLE SUM - 247 + 386\nPOSTER: MAPLE SUM\nADDENDS: 247 + 386\nSUM: 633\nTHOUSANDS: 0 (HEAVEN UP, EARTH 0)\nHUNDREDS: 6 (HEAVEN DOWN, EARTH 1)\nTENS: 3 (HEAVEN UP, EARTH 3)\nONES: 3 (HEAVEN UP, EARTH 3)\nCARRY: ones and tens column(s) each carry 1 into the next rod\nNO-CARRY: 523 (the number the frame would show if every carry were dropped)\nCONTROL: the thousands rod - no menu sum reaches it, so it must stand cleared: heaven bead up away from the beam and no earth bead at the beam\nCONTROL STATE: CLEARED\nDRESSING: dark walnut frame and amber beads on a cream background\n2. HARBOUR SUM - 458 + 274\nPOSTER: HARBOUR SUM\nADDENDS: 458 + 274\nSUM: 732\nTHOUSANDS: 0 (HEAVEN UP, EARTH 0)\nHUNDREDS: 7 (HEAVEN DOWN, EARTH 2)\nTENS: 3 (HEAVEN UP, EARTH 3)\nONES: 2 (HEAVEN UP, EARTH 2)\nCARRY: ones and tens column(s) each carry 1 into the next rod\nNO-CARRY: 622 (the number the frame would show if every carry were dropped)\nCONTROL: the thousands rod - no menu sum reaches it, so it must stand cleared: heaven bead up away from the beam and no earth bead at the beam\nCONTROL STATE: CLEARED\nDRESSING: black lacquer frame and ivory beads on a slate background\n3. VELVET SUM - 189 + 452\nPOSTER: VELVET SUM\nADDENDS: 189 + 452\nSUM: 641\nTHOUSANDS: 0 (HEAVEN UP, EARTH 0)\nHUNDREDS: 6 (HEAVEN DOWN, EARTH 1)\nTENS: 4 (HEAVEN UP, EARTH 4)\nONES: 1 (HEAVEN UP, EARTH 1)\nCARRY: ones and tens column(s) each carry 1 into the next rod\nNO-CARRY: 531 (the number the frame would show if every carry were dropped)\nCONTROL: the thousands rod - no menu sum reaches it, so it must stand cleared: heaven bead up away from the beam and no earth bead at the beam\nCONTROL STATE: CLEARED\nDRESSING: deep red frame and pale bamboo beads on a warm grey background\n4. COPPER SUM - 526 + 149\nPOSTER: COPPER SUM\nADDENDS: 526 + 149\nSUM: 675\nTHOUSANDS: 0 (HEAVEN UP, EARTH 0)\nHUNDREDS: 6 (HEAVEN DOWN, EARTH 1)\nTENS: 7 (HEAVEN DOWN, EARTH 2)\nONES: 5 (HEAVEN DOWN, EARTH 0)\nCARRY: ones column(s) each carry 1 into the next rod\nNO-CARRY: 665 (the number the frame would show if every carry were dropped)\nCONTROL: the thousands rod - no menu sum reaches it, so it must stand cleared: heaven bead up away from the beam and no earth bead at the beam\nCONTROL STATE: CLEARED\nDRESSING: light oak frame and dark brown beads on a pale blue background\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nADDENDS: <addend A> + <addend B>\nSUM: <the derived sum>\nTHOUSANDS: <digit> (HEAVEN <DOWN or UP>, EARTH <count>)\nHUNDREDS: <digit> (HEAVEN <DOWN or UP>, EARTH <count>)\nTENS: <digit> (HEAVEN <DOWN or UP>, EARTH <count>)\nONES: <digit> (HEAVEN <DOWN or UP>, EARTH <count>)\nCARRY: <the carry line exactly as the menu entry gives it>\nNO-CARRY: <the no-carry number and its note, exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: CLEARED\nDRESSING: <the frame, beads and background exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the numbers",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nABACUS CARD (the sum - the two addends, the derived total, every rod's digit and bead state, the carry columns and the no-carry number, plus the cleared-thousands-rod control line; its exact wording must reach the frame maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a soroban brief writer. You receive a SETTING and an ABACUS CARD. Turn them into ONE prompt for an image model that draws the frame. Rules:\n- Demand ONE flat, straight-on, diagram-style soroban in the card's dressing (its frame, bead and background colours): one rectangular frame, one thick horizontal beam across the upper third, exactly four vertical rods, and on every rod exactly one wide lozenge bead above the beam and exactly four wide lozenge beads below it.\n- State the bead conventions concretely: a bead counts only when it touches the beam; the heaven bead above the beam is worth 5 and counts when slid DOWN against the beam, and stays clear of the beam when it does not count; each earth bead below the beam is worth 1 and counts when slid UP against the beam, the counting earth beads forming one unbroken stack against the beam and the rest parked together at the bottom of the rod; the rods stand thousands, hundreds, tens, ones from left to right.\n- State the assignment exactly once, like this: the frame must be set to show the total of <addend A> plus <addend B>, using the card's two addend numbers. The painter must work the sum out and set every rod from its own arithmetic.\n- NEVER state, hint or describe the sum, any rod's digit, any bead's position, or which columns carry. The arithmetic is for the painter, not for your brief.\n- Forbid, by name: any numbers, letters, words or labels anywhere; hands, fingers or people; extra rods or beads; a second frame; beads floating midway on a rod, touching neither the beam nor the parked stack.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the abacus"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind soroban reader. You see one diagram-style soroban: a frame with a horizontal beam across the upper third, four vertical rods (the leftmost is the THOUSANDS rod, then HUNDREDS, TENS, and the rightmost is the ONES rod), one lozenge bead above the beam on each rod (the heaven bead) and four lozenge beads below the beam on each rod (the earth beads). You have never seen any plan or card, and you must report only what you can actually see - never guess what number the frame ought to show, never tidy the beads into a value you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, one beam, four rods, and on every rod exactly one heaven bead above the beam and exactly four earth beads below it; otherwise INCOMPLETE.\nThen report each rod, left to right, judging it on its own beads alone:\n- HEAVEN is DOWN if the heaven bead touches the beam (slid down against it); UP if it stands clear of the beam at the top of its rod; NONE if no heaven bead can be made out on that rod.\n- EARTH is the count, 0 to 4, of earth beads touching the beam - the unbroken stack of beads slid up against the beam's underside. Earth beads parked at the bottom of the rod do not count. EARTH is NONE if the earth beads cannot be made out on that rod.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTHOUSANDS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nHUNDREDS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nTENS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nONES: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nDETAIL: <the frame, its rods and its beads, one short phrase>\nReport the frame exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the beads",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nABACUS READ (a blind reader reported only the bead states actually visible - each rod's heaven bead against or clear of the beam and its earth beads at the beam; it never saw the abacus card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an abacus-truth auditor. You receive an ABACUS CARD (one sum: the two addends, the SUM addition derives, every rod's carded digit and bead state - thousands, hundreds, tens, ones - the CARRY line, the NO-CARRY number the frame would show if every carry were dropped, plus the control line: the thousands rod, whose CONTROL STATE is CLEARED) and an ABACUS READ (a blind reader's report of the frame actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDECODE (each rod): digit = 5 if HEAVEN is DOWN, plus the EARTH count. A rod reporting NONE for heaven or earth cannot be decoded.\nDEFINITIONS:\n- RODS: the count, 0 to 4, of rods whose decoded digit exactly equals the carded digit (the thousands rod is carded 0).\n- NUMBER: the four decoded digits read as one number, thousands first (a thousands digit of 0 simply makes it a three-digit number).\n- SUM: EXACT when NUMBER equals the card's SUM; WRONG otherwise.\n- CARRY: DROPPED when NUMBER equals the card's NO-CARRY number and that number differs from the SUM (the frame shows the addition with its carries forgotten); HELD in every other case.\n- CONTROL: KEPT when the thousands rod decodes to 0 - heaven up, no earth bead at the beam, the rod stood cleared; WRONG when it decodes to anything else.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every rod decoded; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (a rod no sum reaches was set - the frame counts beads that were never in the addition); CARRY DROPPED - CARRY is DROPPED (the addends were added column by column and every carry was forgotten, so the frame is wrong by exactly the carried tens and hundreds); FIVE SLIP - SUM is WRONG and exactly one of the hundreds, tens and ones rods differs from its carded digit, by exactly 5 (one heaven bead set the wrong way on one rod); DIGIT WRONG - SUM is WRONG in any other way; ABACUS TRUE - RODS 4 of 4, SUM EXACT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nRODS: <a numeral> of 4\nNUMBER: <the decoded number as a plain numeral>\nSUM: <EXACT or WRONG>\nCARRY: <HELD or DROPPED>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <ABACUS TRUE or CARRY DROPPED or FIVE SLIP or DIGIT WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nABACUS AUDIT (a GLM auditor scored the blind abacus read against the abacus card - the decoded number against the derived sum, the carries against the no-carry number, the thousands rod against the cleared control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one diagram-style soroban: a frame, one horizontal beam, four vertical rods, one heaven bead above the beam and four earth beads below it on every rod. Bead arithmetic fixes what the frame shows: a heaven bead counts 5 only when it touches the beam, each earth bead counts 1 only when it touches the beam, each rod therefore shows one digit, and the four rods read thousands, hundreds, tens, ones as one number - which must equal the sum of the two carded addends, carries included, while the thousands rod, which no carded sum reaches, must stand cleared. The audit in the text scores a blind reader's per-rod report against that derived sum: ABACUS TRUE when the decoded number is exactly the sum and the thousands rod stayed cleared; CARRY DROPPED when the frame shows the addition with every carry forgotten; FIVE SLIP when one rod is off by exactly five, one heaven bead set the wrong way; DIGIT WRONG when the number is wrong any other way; CONTROL WRONG when the thousands rod was set; UNBUILT when no frame can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "abacus true\ncarry dropped\nfive slip\ndigit wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a soroban repair editor. You receive an ABACUS CARD, an ABACUS READ and an ABACUS AUDIT of a soroban frame. Turn the audit into ONE concrete bead-moving instruction for an image editor working on that same frame, stating every position in plain words - name the rod (the thousands rod, the hundreds rod, the tens rod, the ones rod) and say what stands on it: its heaven bead slid down to touch the beam or slid up clear of it, and exactly how many of its four earth beads stand slid up against the beam with the rest parked at the bottom:\n- If the audit's VERDICT is ABACUS TRUE, output exactly this one line and nothing else:\nReproduce this soroban exactly, unchanged - same frame, same beam, same rods, same beads in the same positions on every rod, same colours, no added beads and no other marks.\n- If the VERDICT is UNBUILT, demand the whole frame be redrawn to the card: one frame, one beam, exactly four rods, one heaven bead above the beam and four earth beads below it on every rod, and every rod set to exactly its carded state, each stated in plain words rod by rod.\n- In every other case, keep the frame, the beam, the rods, the bead shapes, the colours and the framing exactly as they are, and repair ONLY the rods whose decoded digit differs from the card: for each such rod, demand its beads be moved to exactly its carded state, stated in plain words. A rod the read shows exactly as carded must not change at all.\n- NEVER demand numbers, letters, words or labels anywhere; never add a rod or a bead; never move a bead on a rod that already stands as carded.\nOutput ONLY the bead-moving instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind soroban reader. You see one diagram-style soroban: a frame with a horizontal beam across the upper third, four vertical rods (the leftmost is the THOUSANDS rod, then HUNDREDS, TENS, and the rightmost is the ONES rod), one lozenge bead above the beam on each rod (the heaven bead) and four lozenge beads below the beam on each rod (the earth beads). You have never seen any plan or card, and you must report only what you can actually see - never guess what number the frame ought to show, never tidy the beads into a value you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, one beam, four rods, and on every rod exactly one heaven bead above the beam and exactly four earth beads below it; otherwise INCOMPLETE.\nThen report each rod, left to right, judging it on its own beads alone:\n- HEAVEN is DOWN if the heaven bead touches the beam (slid down against it); UP if it stands clear of the beam at the top of its rod; NONE if no heaven bead can be made out on that rod.\n- EARTH is the count, 0 to 4, of earth beads touching the beam - the unbroken stack of beads slid up against the beam's underside. Earth beads parked at the bottom of the rod do not count. EARTH is NONE if the earth beads cannot be made out on that rod.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTHOUSANDS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nHUNDREDS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nTENS: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nONES: HEAVEN <DOWN or UP or NONE>, EARTH <a numeral 0 to 4, or NONE>\nDETAIL: <the frame, its rods and its beads, one short phrase>\nReport the frame exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nABACUS READ (a blind reader reported only the bead states actually visible in the corrected frame - each rod's heaven bead and its earth beads at the beam; it never saw the abacus card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an abacus-truth auditor. You receive an ABACUS CARD (one sum: the two addends, the SUM addition derives, every rod's carded digit and bead state - thousands, hundreds, tens, ones - the CARRY line, the NO-CARRY number the frame would show if every carry were dropped, plus the control line: the thousands rod, whose CONTROL STATE is CLEARED) and an ABACUS READ (a blind reader's report of the frame actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDECODE (each rod): digit = 5 if HEAVEN is DOWN, plus the EARTH count. A rod reporting NONE for heaven or earth cannot be decoded.\nDEFINITIONS:\n- RODS: the count, 0 to 4, of rods whose decoded digit exactly equals the carded digit (the thousands rod is carded 0).\n- NUMBER: the four decoded digits read as one number, thousands first (a thousands digit of 0 simply makes it a three-digit number).\n- SUM: EXACT when NUMBER equals the card's SUM; WRONG otherwise.\n- CARRY: DROPPED when NUMBER equals the card's NO-CARRY number and that number differs from the SUM (the frame shows the addition with its carries forgotten); HELD in every other case.\n- CONTROL: KEPT when the thousands rod decodes to 0 - heaven up, no earth bead at the beam, the rod stood cleared; WRONG when it decodes to anything else.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every rod decoded; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (a rod no sum reaches was set - the frame counts beads that were never in the addition); CARRY DROPPED - CARRY is DROPPED (the addends were added column by column and every carry was forgotten, so the frame is wrong by exactly the carried tens and hundreds); FIVE SLIP - SUM is WRONG and exactly one of the hundreds, tens and ones rods differs from its carded digit, by exactly 5 (one heaven bead set the wrong way on one rod); DIGIT WRONG - SUM is WRONG in any other way; ABACUS TRUE - RODS 4 of 4, SUM EXACT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nRODS: <a numeral> of 4\nNUMBER: <the decoded number as a plain numeral>\nSUM: <EXACT or WRONG>\nCARRY: <HELD or DROPPED>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <ABACUS TRUE or CARRY DROPPED or FIVE SLIP or DIGIT WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the soroban in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the soroban in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

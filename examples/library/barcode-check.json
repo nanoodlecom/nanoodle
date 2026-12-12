@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Can a scanner read the label?\n\nDraw a product label and compare the printed digits with the barcode.\n\nStart with Label setting. Scan both pictures with a UPC-A reader. The model accepted both in the original run, but neither scanned."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on rectangular white product label on a plain pale kraft backdrop: a product name in large plain capitals at the top, one single large black-and-white barcode filling the middle, and one row of printed digits directly under the bars - and nothing else in the scene: no jar, no packaging, no logos, no other words, no people, no other objects."
+   },
+   "w": 300,
+   "name": "Label setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a label director. The SETTING you receive describes a label backdrop, not an order to match: it describes one fixed product label carrying one large barcode. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the UPC-A barcode law, fixed): a UPC-A barcode carries exactly 12 digits in exactly 95 modules, where a module is one unit of width, 1 is a black bar and 0 is a white space. The layout is fixed: a guard pattern 101, then the first six digits each encoded in exactly 7 modules with the LEFT table, then a centre pattern 01010, then the last six digits each encoded in exactly 7 modules with the RIGHT table, then a guard pattern 101, with a white quiet zone at both ends. The LEFT table is: 0 is 0001101, 1 is 0011001, 2 is 0010011, 3 is 0111101, 4 is 0100011, 5 is 0110001, 6 is 0101111, 7 is 0111011, 8 is 0110111 and 9 is 0001011. The RIGHT table is the exact colour-reverse of the LEFT table (every bar becomes a space and every space a bar): 0 is 1110010, 1 is 1100110, 2 is 1101100, 3 is 1000010, 4 is 1011100, 5 is 1001110, 6 is 1010000, 7 is 1000100, 8 is 1001000 and 9 is 1110100. The twelfth digit is not free: it is the check digit of the first eleven - multiply the digits in odd positions (1st, 3rd, 5th, 7th, 9th, 11th, counting from the left) by 3, add the digits in even positions, and the check digit is what brings that sum up to the next multiple of ten (a sum already on a multiple of ten takes check digit 0). The same 12 digits are also printed in ordinary type under the bars, and a true barcode is one where the bars decode to those digits and the check law holds over the decoded digits.\nEvery menu card was verified in code before any model saw it: its check digit was recomputed from its payload and its 95-module string was decoded back to its 12 digits.\n\nMENU (four cards; pick exactly one, any one):\n1. ORCHARD JAM\nCARD: ORCHARD JAM\nPRODUCT: Orchard Jam (the name printed at the top of the label)\nPAYLOAD: 03600029145 (11 digits)\nFULL: 036000291452 (12 digits - the payload plus its check digit)\nCHECK: 2 (the twelfth digit: 3 times the payload digits in odd positions 1, 3, 5, 7, 9, 11 plus the payload digits in even positions, subtracted from the next multiple of ten)\nMODULES: 101 0001101 0111101 0101111 0001101 0001101 0001101 01010 1101100 1110100 1100110 1011100 1001110 1101100 101 (95 modules in order - guard 101, the six left digit patterns, centre 01010, the six right digit patterns, guard 101; 1 is a black bar, 0 is a white space, each digit exactly 7 modules wide)\nKEEP: the finished label's bars decode to 036000291452 exactly, the check digit recomputed from the first eleven decoded digits equals the twelfth, and the digits printed under the bars read 036000291452 - bars and print in agreement.\n2. HARBOR COFFEE\nCARD: HARBOR COFFEE\nPRODUCT: Harbor Coffee (the name printed at the top of the label)\nPAYLOAD: 84123456789 (11 digits)\nFULL: 841234567897 (12 digits - the payload plus its check digit)\nCHECK: 7 (the twelfth digit: 3 times the payload digits in odd positions 1, 3, 5, 7, 9, 11 plus the payload digits in even positions, subtracted from the next multiple of ten)\nMODULES: 101 0110111 0100011 0011001 0010011 0111101 0100011 01010 1001110 1010000 1000100 1001000 1110100 1000100 101 (95 modules in order - guard 101, the six left digit patterns, centre 01010, the six right digit patterns, guard 101; 1 is a black bar, 0 is a white space, each digit exactly 7 modules wide)\nKEEP: the finished label's bars decode to 841234567897 exactly, the check digit recomputed from the first eleven decoded digits equals the twelfth, and the digits printed under the bars read 841234567897 - bars and print in agreement.\n3. MEADOW SOAP\nCARD: MEADOW SOAP\nPRODUCT: Meadow Soap (the name printed at the top of the label)\nPAYLOAD: 01234567890 (11 digits)\nFULL: 012345678905 (12 digits - the payload plus its check digit)\nCHECK: 5 (the twelfth digit: 3 times the payload digits in odd positions 1, 3, 5, 7, 9, 11 plus the payload digits in even positions, subtracted from the next multiple of ten)\nMODULES: 101 0001101 0011001 0010011 0111101 0100011 0110001 01010 1010000 1000100 1001000 1110100 1110010 1001110 101 (95 modules in order - guard 101, the six left digit patterns, centre 01010, the six right digit patterns, guard 101; 1 is a black bar, 0 is a white space, each digit exactly 7 modules wide)\nKEEP: the finished label's bars decode to 012345678905 exactly, the check digit recomputed from the first eleven decoded digits equals the twelfth, and the digits printed under the bars read 012345678905 - bars and print in agreement.\n4. COPPER TEA\nCARD: COPPER TEA\nPRODUCT: Copper Tea (the name printed at the top of the label)\nPAYLOAD: 59012341234 (11 digits)\nFULL: 590123412342 (12 digits - the payload plus its check digit)\nCHECK: 2 (the twelfth digit: 3 times the payload digits in odd positions 1, 3, 5, 7, 9, 11 plus the payload digits in even positions, subtracted from the next multiple of ten)\nMODULES: 101 0110001 0001011 0001101 0011001 0010011 0111101 01010 1011100 1100110 1101100 1000010 1011100 1101100 101 (95 modules in order - guard 101, the six left digit patterns, centre 01010, the six right digit patterns, guard 101; 1 is a black bar, 0 is a white space, each digit exactly 7 modules wide)\nKEEP: the finished label's bars decode to 590123412342 exactly, the check digit recomputed from the first eleven decoded digits equals the twelfth, and the digits printed under the bars read 590123412342 - bars and print in agreement.\n\nOutput ONLY the picked card, exactly as printed in the menu: the CARD, PRODUCT, PAYLOAD, FULL, CHECK, MODULES and KEEP lines, word for word, no preamble and no other card.",
+    "maxTokens": 1600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a product code",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBARCODE CARD (the card - its product, its payload, its full 12 digits, its check digit and its exact 95-module string; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a label-brief writer. You receive a SETTING and a BARCODE CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must ENCODE the digits itself under the law, so:\n- Demand ONE flat, straight-on rectangular product label in the setting's style: the card's product name printed in large plain capitals at the top, one single large barcode filling the middle of the label - black vertical bars on white, bars tall and crisp, filling most of the label's width - and the card's FULL 12 digits printed in plain type in a single row directly under the bars.\n- State the card's FULL 12 digits, digit by digit, as the number the barcode must carry, and state that the printed row under the bars shows those same 12 digits.\n- State the law in full, in words, exactly once: 95 modules in total (a module is one unit of width; bars and spaces are whole modules wide); guard 101; the first six digits in the LEFT table (0 is 0001101, 1 is 0011001, 2 is 0010011, 3 is 0111101, 4 is 0100011, 5 is 0110001, 6 is 0101111, 7 is 0111011, 8 is 0110111, 9 is 0001011); centre 01010; the last six digits in the RIGHT table, the colour-reverse of LEFT (0 is 1110010, 1 is 1100110, 2 is 1101100, 3 is 1000010, 4 is 1011100, 5 is 1001110, 6 is 1010000, 7 is 1000100, 8 is 1001000, 9 is 1110100); guard 101; a white quiet zone at both ends; and the check rule - the twelfth digit brings 3 times the odd-position digits plus the even-position digits of the first eleven up to a multiple of ten.\n- Demand the painter work each digit through the tables and lay the bars out module by module in exact proportion, counting modules, not sketching plausible stripes.\n- NEVER write the card's MODULES string, never write out the bar pattern for the card's own digits as a 1-and-0 string, and never name the card.\n- Stress that a barcode-shaped ornament is not enough - the bars must decode, under the tables, to the stated digits - and that the printed digits and the bars must agree.\n- Forbid, by name: any second barcode; any digits other than the stated 12 in the printed row; any other words beyond the product name; logos, pictures of fruit or jars, people or scenery; perspective, curvature, shadows across the bars or a photograph of a shop shelf.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the label"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind barcode reader. You see one flat product label: a product name at the top, one large barcode in the middle, and a row of printed digits under the bars. You have never seen any plan, card or number. Decode the BARS ALONE: work from the bar-and-space pattern itself, left to right, in exact proportion - never let the printed digits under the bars tell you what the bars say, and never tidy a pattern into a digit you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one barcode with readable individual bars, a guard pattern at each end and a centre pattern, and one row of printed digits under the bars; otherwise INCOMPLETE.\nDecode the bars group by group: the whole barcode is 95 modules wide (1 is a black bar, 0 is a white space). After the opening guard 101, read the six left digits, 7 modules each, against the LEFT table (0 is 0001101, 1 is 0011001, 2 is 0010011, 3 is 0111101, 4 is 0100011, 5 is 0110001, 6 is 0101111, 7 is 0111011, 8 is 0110111, 9 is 0001011); after the centre 01010, read the six right digits, 7 modules each, against the RIGHT table (0 is 1110010, 1 is 1100110, 2 is 1101100, 3 is 1000010, 4 is 1011100, 5 is 1001110, 6 is 1010000, 7 is 1000100, 8 is 1001000, 9 is 1110100); then the closing guard 101. Measure each run's width in modules by its proportion of the whole barcode before naming its digit. If a 7-module group matches no table entry, or you cannot resolve its runs, write ? for that digit - never guess.\nReport DECODED: the 12 digits the BARS decode to, in order, one character per digit, ? for any digit you could not decode.\nReport PRINTED: the 12 digits printed under the bars, transcribed exactly as printed (this is a separate transcription - do not make it agree with DECODED), ? for any printed character you cannot read.\nReport GUARDS: OK only if you plainly saw the opening guard, the centre pattern and the closing guard in their places; BROKEN otherwise.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDECODED: <the 12 characters in the notation above, as one string>\nPRINTED: <the 12 characters in the notation above, as one string>\nGUARDS: <OK or BROKEN>\nDETAIL: <the barcode, one short phrase>\nReport the bars exactly as they lie - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the bars and digits",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBARCODE READ (a blind reader decoded only the bars actually drawn - the digits the bar widths decode to, the printed digits transcribed separately, and the guards; it never saw the barcode card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a barcode-truth auditor. You receive a BARCODE CARD (one card: its FULL line giving the 12 digits the label must carry, its CHECK line and its MODULES line) and a BARCODE READ (a blind reader's decode of the label actually drawn: its scene, its DECODED string - the digits the bars alone decode to - its PRINTED string, the digits printed under the bars transcribed separately, and its guards line; it never saw the card). Judge the read under this law, which is fixed: the check digit of any 11 digits is what brings 3 times the digits in odd positions (1st, 3rd, 5th, 7th, 9th, 11th from the left) plus the digits in even positions up to the next multiple of ten (a sum already on a multiple of ten takes check digit 0).\n\n- DECODED: the read's DECODED string, copied exactly.\n- BARS: the count of positions, left to right, at which the read's DECODED digit equals the card's FULL digit at the same position, out of 12.\n- PAYLOAD: KEPT when the first eleven DECODED digits equal the first eleven digits of the card's FULL; WRONG otherwise (including when any is ?).\n- CHECKDIGIT: VALID when the check digit recomputed from the first eleven DECODED digits equals the twelfth DECODED digit; BROKEN otherwise (including when any decoded digit is ?).\n- PRINT: MATCH when the read's PRINTED string equals its DECODED string exactly; MISMATCH otherwise.\n- GUARDS: KEPT when the read's GUARDS line is OK; BROKEN otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no DECODED character is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; DIGITS WRONG - PAYLOAD is WRONG (the bars decode to a different number in the first eleven digits, whatever the check says); CHECK WRONG - PAYLOAD is KEPT and CHECKDIGIT is BROKEN (the payload survived but the twelfth decoded digit is not its lawful check digit); PRINT MISMATCH - BARS is 12 of 12 and PRINT is MISMATCH (the bars are the card's number but the printed digits tell a different one); BARCODE TRUE - BARS is 12 of 12, CHECKDIGIT is VALID and PRINT is MATCH.\n\nOutput exactly nine lines, nothing else:\nDECODED: <the decoded string as written>\nBARS: <a numeral> of 12\nPAYLOAD: <KEPT or WRONG>\nCHECKDIGIT: <VALID or BROKEN>\nPRINT: <MATCH or MISMATCH>\nGUARDS: <KEPT or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BARCODE TRUE, DIGITS WRONG, CHECK WRONG, PRINT MISMATCH or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the first reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBARCODE AUDIT (a GLM auditor scored the blind decode against the barcode card - bars matched, payload kept or wrong, check digit valid or broken, print matched or not):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat product label, straight-on: a product name at the top, one single large black-and-white barcode filling the middle - 95 modules wide with guard patterns at both ends and in the centre - and the same 12 digits printed in a row under the bars. Under the UPC-A law the first six digits encode with the LEFT pattern table and the last six with its colour-reversed RIGHT table, each digit exactly 7 modules, and the twelfth digit is the computed check digit of the first eleven (3 times the odd-position digits plus the even-position digits, up to a multiple of ten). The audit in the text decodes a blind reader's measurement of the bars alone and scores the decoded digits against the card, the check law over the decoded digits, and whether the printed digits agree with the bars. BARCODE TRUE when the bars decode to the card's 12 digits, the check holds and the print agrees; DIGITS WRONG when the bars decode to a different payload; CHECK WRONG when the payload survived but the twelfth decoded digit breaks the check law; PRINT MISMATCH when the bars are exact but the printed digits tell a different number; UNREADABLE when the bars cannot be resolved group by group. Choose the one label that best fits the round-1 picture.",
+    "options": "barcode true\ndigits wrong\ncheck wrong\nprint mismatch\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a label repair editor. You receive a BARCODE CARD, a BARCODE READ and a BARCODE AUDIT of a drawn product label. Turn the audit into ONE concrete repaint instruction for an image editor working on that same label, in plain visual words only:\n- If the audit's VERDICT is BARCODE TRUE, output exactly this one line and nothing else:\nReproduce this label exactly, unchanged - same bars in the same widths, same printed digits and no other changes.\n- If the VERDICT is PRINT MISMATCH, demand that ONLY the printed row change: the digits printed under the bars be reprinted to read the card's FULL 12 digits exactly, digit by digit, with the bars left exactly as they are.\n- If the VERDICT is DIGITS WRONG, CHECK WRONG or UNREADABLE, demand the whole barcode be redrawn to the card: exactly the card's MODULES string, which you must spell out group by group in the instruction (guard, each digit's 7-module group in order, centre, guard; 1 a black bar, 0 a white space, every module the same width), the printed row under the bars reprinted to the card's FULL 12 digits, and the product name kept.\n- NEVER demand any digit outside the card's FULL, never add a second barcode or any extra object or word.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write repair instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the label"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind barcode reader. You see one flat product label: a product name at the top, one large barcode in the middle, and a row of printed digits under the bars. You have never seen any plan, card or number. Decode the BARS ALONE: work from the bar-and-space pattern itself, left to right, in exact proportion - never let the printed digits under the bars tell you what the bars say, and never tidy a pattern into a digit you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one barcode with readable individual bars, a guard pattern at each end and a centre pattern, and one row of printed digits under the bars; otherwise INCOMPLETE.\nDecode the bars group by group: the whole barcode is 95 modules wide (1 is a black bar, 0 is a white space). After the opening guard 101, read the six left digits, 7 modules each, against the LEFT table (0 is 0001101, 1 is 0011001, 2 is 0010011, 3 is 0111101, 4 is 0100011, 5 is 0110001, 6 is 0101111, 7 is 0111011, 8 is 0110111, 9 is 0001011); after the centre 01010, read the six right digits, 7 modules each, against the RIGHT table (0 is 1110010, 1 is 1100110, 2 is 1101100, 3 is 1000010, 4 is 1011100, 5 is 1001110, 6 is 1010000, 7 is 1000100, 8 is 1001000, 9 is 1110100); then the closing guard 101. Measure each run's width in modules by its proportion of the whole barcode before naming its digit. If a 7-module group matches no table entry, or you cannot resolve its runs, write ? for that digit - never guess.\nReport DECODED: the 12 digits the BARS decode to, in order, one character per digit, ? for any digit you could not decode.\nReport PRINTED: the 12 digits printed under the bars, transcribed exactly as printed (this is a separate transcription - do not make it agree with DECODED), ? for any printed character you cannot read.\nReport GUARDS: OK only if you plainly saw the opening guard, the centre pattern and the closing guard in their places; BROKEN otherwise.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDECODED: <the 12 characters in the notation above, as one string>\nPRINTED: <the 12 characters in the notation above, as one string>\nGUARDS: <OK or BROKEN>\nDETAIL: <the barcode, one short phrase>\nReport the bars exactly as they lie - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revised label",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBARCODE READ (a blind reader decoded only the bars actually drawn in the corrected label - the digits the bar widths decode to, the printed digits transcribed separately, and the guards; it never saw the barcode card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a barcode-truth auditor. You receive a BARCODE CARD (one card: its FULL line giving the 12 digits the label must carry, its CHECK line and its MODULES line) and a BARCODE READ (a blind reader's decode of the label actually drawn: its scene, its DECODED string - the digits the bars alone decode to - its PRINTED string, the digits printed under the bars transcribed separately, and its guards line; it never saw the card). Judge the read under this law, which is fixed: the check digit of any 11 digits is what brings 3 times the digits in odd positions (1st, 3rd, 5th, 7th, 9th, 11th from the left) plus the digits in even positions up to the next multiple of ten (a sum already on a multiple of ten takes check digit 0).\n\n- DECODED: the read's DECODED string, copied exactly.\n- BARS: the count of positions, left to right, at which the read's DECODED digit equals the card's FULL digit at the same position, out of 12.\n- PAYLOAD: KEPT when the first eleven DECODED digits equal the first eleven digits of the card's FULL; WRONG otherwise (including when any is ?).\n- CHECKDIGIT: VALID when the check digit recomputed from the first eleven DECODED digits equals the twelfth DECODED digit; BROKEN otherwise (including when any decoded digit is ?).\n- PRINT: MATCH when the read's PRINTED string equals its DECODED string exactly; MISMATCH otherwise.\n- GUARDS: KEPT when the read's GUARDS line is OK; BROKEN otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no DECODED character is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; DIGITS WRONG - PAYLOAD is WRONG (the bars decode to a different number in the first eleven digits, whatever the check says); CHECK WRONG - PAYLOAD is KEPT and CHECKDIGIT is BROKEN (the payload survived but the twelfth decoded digit is not its lawful check digit); PRINT MISMATCH - BARS is 12 of 12 and PRINT is MISMATCH (the bars are the card's number but the printed digits tell a different one); BARCODE TRUE - BARS is 12 of 12, CHECKDIGIT is VALID and PRINT is MATCH.\n\nOutput exactly nine lines, nothing else:\nDECODED: <the decoded string as written>\nBARS: <a numeral> of 12\nPAYLOAD: <KEPT or WRONG>\nCHECKDIGIT: <VALID or BROKEN>\nPRINT: <MATCH or MISMATCH>\nGUARDS: <KEPT or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BARCODE TRUE, DIGITS WRONG, CHECK WRONG, PRINT MISMATCH or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the second reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Decode the barcode in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Decode the barcode in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

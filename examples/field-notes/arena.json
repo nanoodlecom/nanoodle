@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "comment",
+      "x": 40,
+      "y": 630,
+      "fields": {
+        "text": "Compare four models on a flyer\n\nUse one layout and the same wording to test four image models.\n\nCheck punctuation and spelling before judging the design. Zoom out to compare legibility."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "n2",
+      "type": "text",
+      "x": 40,
+      "y": 980,
+      "fields": {
+        "text": "Create a square flyer for a neighborhood seed swap. Exact heading: SEED SWAP. Exact footer: SUNDAY 2 PM AT THE LIBRARY. Exactly five seed packets standing in one row on a wooden table, each clearly labeled: TOMATO, BASIL, SUNFLOWER, PEA, CARROT, with a matching small illustration on each packet. Flat friendly illustration style, warm colors, no people."
+      },
+      "name": "Shared test brief",
+      "w": 300
+    },
+    {
+      "id": "n3",
+      "type": "image",
+      "x": 460,
+      "y": 40,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 1",
+      "w": 300
+    },
+    {
+      "id": "n4",
+      "type": "image",
+      "x": 460,
+      "y": 500,
+      "fields": {
+        "model": "openai/gpt-image-2.5/flare/text-to-image",
+        "size": "1k",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 2",
+      "w": 300
+    },
+    {
+      "id": "n5",
+      "type": "image",
+      "x": 460,
+      "y": 960,
+      "fields": {
+        "model": "xai/grok-imagine-image/v2.0/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 3",
+      "w": 300
+    },
+    {
+      "id": "n6",
+      "type": "image",
+      "x": 460,
+      "y": 1420,
+      "fields": {
+        "model": "recraft-v4",
+        "size": "1024x1024",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Contender 4",
+      "w": 300
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n6",
+        "port": "prompt"
+      }
+    }
+  ]
+}

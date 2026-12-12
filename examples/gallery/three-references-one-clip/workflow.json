@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -200,
-      "w": 1000,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Three references, one clip. Make (or drop in) one still per thing you want in the shot: a character, a prop and a place. MiniMax H3 Reference-to-Video takes all three on the Text→Video node's ref1/ref2/ref3 ports and films one shot that keeps each of them: same character design, same prop, same location. The prompt names them as image 1, image 2 and image 3. This is the video version of Mix the references (which only makes a still). Swap any Image node for a 📷 Image input to use your own references. Inspired by @ComfyUI's FastH3 OmniRef multi-reference video post (https://x.com/ComfyUI/status/2112645504769413283) and @OrctonAI's reference-character tests (https://x.com/OrctonAI/status/2112955932216791381).",
+        "text": "Film three references together\n\nMake a character, prop and location, then use all three in one clip.\n\nStart with Ref 1 · character. Track the prop and character through the whole clip. Check that the setting holds.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "p-hero",
       "type": "text",
       "x": 40,
-      "y": 60,
+      "y": 430,
       "w": 320,
       "name": "Ref 1 · character",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "hero",
       "type": "image",
-      "x": 400,
-      "y": 40,
+      "x": 480,
+      "y": 170,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -43,7 +44,7 @@
       "id": "p-prop",
       "type": "text",
       "x": 40,
-      "y": 480,
+      "y": 1050,
       "w": 320,
       "name": "Ref 2 · prop",
       "fields": {
@@ -53,8 +54,8 @@
     {
       "id": "prop",
       "type": "image",
-      "x": 400,
-      "y": 460,
+      "x": 480,
+      "y": 630,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -70,7 +71,7 @@
       "id": "p-place",
       "type": "text",
       "x": 40,
-      "y": 900,
+      "y": 1360,
       "w": 320,
       "name": "Ref 3 · place",
       "fields": {
@@ -80,8 +81,8 @@
     {
       "id": "place",
       "type": "image",
-      "x": 400,
-      "y": 880,
+      "x": 480,
+      "y": 1090,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -96,8 +97,8 @@
     {
       "id": "p-shot",
       "type": "text",
-      "x": 760,
-      "y": 60,
+      "x": 40,
+      "y": 740,
       "w": 340,
       "name": "Shot · look + action",
       "fields": {
@@ -107,8 +108,8 @@
     {
       "id": "clip",
       "type": "tvideo",
-      "x": 760,
-      "y": 460,
+      "x": 880,
+      "y": 600,
       "w": 320,
       "name": "One clip · H3 Reference-to-Video",
       "fields": {

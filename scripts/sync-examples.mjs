@@ -1,171 +1,223 @@
 #!/usr/bin/env node
-// Keep the 📚 Examples gallery equal to github.com/nanoodlecom/awesome-noodles.
-//
-// The gallery used to be a hand-maintained list beside that repo, and it drifted both ways:
-// noodles were added there and never landed here, and four entries lived on here after being
-// removed there. This makes the repo the source of truth mechanically — one card per
-// graphs/*.noodle-graph.json, plus the editor-only teaching cards listed in
-// LOCAL_ONLY_EXAMPLE_SLUGS (not MCP tools, not gallery files), plus GALLERY_SAVED_EXAMPLE_SLUGS:
-// cards with no awesome-noodles graph whose source of truth is the saved run's
-// examples/gallery/<slug>/graph.json (what the gallery page, samples.json's sha256 and the guide
-// use). They sync and --check VERBATIM from that file, like an upstream graph.
-//
-//   node scripts/sync-examples.mjs --check     verify parity, touch nothing (the guard)
-//   node scripts/sync-examples.mjs             rewrite index.html's EXAMPLES array in place
-//
-// --graphs <dir> overrides the default sibling checkout (../awesome-noodles/graphs). With no
-// checkout present both modes exit 0 and say so — a contributor without the sibling repo is not
-// blocked, exactly like check-js-parity's missing-package skip.
-//
-// What each card keeps across a sync, keyed by `slug` (= the graph's filename stem, which is also
-// its mcp.nanoodle.com tool id): em, title, desc, thumb. Those are gallery presentation and are
-// authored here. Everything under `graph` comes from the file, VERBATIM — including fields.model.
-//
-// Pinned model ids are the point, not an accident. They are what makes an example the thing
-// awesome-noodles tuned: the arena genuinely races four different models instead of four copies
-// of whichever is newest, image/edit models support their specific reference inputs, and video
-// and audio models support the presets the workflows were reviewed with. The cost
-// is that ids age (NanoGPT renames and retires them); a retired id trips the drifted-model
-// preflight, which refuses to send and tells the user the creator needs to update — annoying, but
-// it never charges for a dead call. Re-run this script after an upstream refresh to clear it, and
-// see scripts/check-example-models.mjs for the monthly catalog audit that catches it first.
-//
-// Only two things are dropped, both meaningless in this context: nid/lid (applyGraphData rebuilds
-// the id counters) and view (loadExample fits the view). x/y/w/sizes are rounded to whole pixels
-// for legibility — deterministic and applied to both sides of --check, so it can't mask drift.
-//
-// Offline, no API spend.
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
-import { resolve, dirname, join, basename } from "node:path";
+// The editor shelf is a selection with saved results, plus two teaching
+// workflows. The larger community library is fetched one graph at a time.
+//   node scripts/sync-examples.mjs                       rebuild the inline cards
+//   node scripts/sync-examples.mjs --check               offline parity check
+//   node scripts/sync-examples.mjs --graphs ../awesome-noodles/graphs [--check]
+// The last form explicitly imports (or compares) an upstream snapshot. No
+// implicit network access or dependency on a sibling checkout during CI.
+import assert from "node:assert/strict";
+import { buildRecipes } from "../vendor/next-action/recipe.mjs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const IDX = join(ROOT, "index.html");
-const argv = process.argv.slice(2);
-const CHECK = argv.includes("--check");
-const gi = argv.indexOf("--graphs");
-const GRAPHS = gi >= 0 ? argv[gi + 1] : join(ROOT, "..", "awesome-noodles", "graphs");
-
-// Editor-only teaching cards. They live in EXAMPLES so a visitor can open them,
-// but they are not awesome-noodles graphs and not mcp.nanoodle.com tools.
-// Keep this list in sync with index.html's LOCAL_ONLY_EXAMPLE_SLUGS.
-// scripts/check-example-results.mjs compares the two and requires teaching cards
-// to hide "See result" instead of linking examples/gallery/#<slug>.
+const EX = join(ROOT, "examples");
+const LIB = join(EX, "library");
 const LOCAL_ONLY_EXAMPLE_SLUGS = new Set(["custom-endpoint", "product-shot-to-3d"]);
-// Saved-run examples synced from examples/gallery/<slug>/graph.json (see the header).
-const GALLERY_SAVED_EXAMPLE_SLUGS = new Set(["creator-ad", "slice-3d"]);
-
-if (!existsSync(GRAPHS)) {
-  console.log(`sync-examples: SKIP — no awesome-noodles checkout at ${GRAPHS}`);
-  process.exit(0);
+const check = process.argv.includes("--check");
+const arg = process.argv.indexOf("--graphs");
+const upstream = arg === -1 ? null : resolve(process.argv[arg + 1]);
+const read = file => readFileSync(file, "utf8");
+const json = file => JSON.parse(read(file));
+const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+const validSlug = name => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name);
+const files = {};
+function sync(file, text) {
+  if (existsSync(file) && read(file) === text) return;
+  assert(!check, file + " is stale. Run scripts/sync-examples.mjs with the same inputs.");
+  files[file] = text;
 }
 
-const j = (v) => JSON.stringify(v);
-const bare = (o) =>
-  "{" + Object.entries(o).map(([k, v]) => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : j(k)}:${j(v)}`).join(",") + "}";
-
-function portNode(n) {
-  const sizes = {};
-  for (const [k, v] of Object.entries(n.sizes || {})) if (v) sizes[k] = Math.round(v);
-
-  const parts = [`id:${j(n.id)}`, `type:${j(n.type)}`, `x:${Math.round(n.x)}`, `y:${Math.round(n.y)}`];
-  if (n.w != null) parts.push(`w:${Math.round(n.w)}`);
-  if (Object.keys(sizes).length) parts.push(`sizes:${bare(sizes)}`);
-  parts.push(`fields:${bare(n.fields || {})}`);
-  if (n.name) parts.push(`name:${j(n.name)}`);
-  return `{${parts.join(",")}}`;
+function checkGraph(slug, graph, copy) {
+  assert(validSlug(slug) && graph.v === 1 && graph.nodes.length && Array.isArray(graph.links), slug);
+  // This article pairs two independent works. Neither uses the other as input.
+  if (slug === "call-the-noodles") {
+    assert.deepEqual(graph.nodes.filter(n => n.type !== "comment").map(n => n.type), ["music", "image"]);
+    assert.equal(graph.links.length, 0);
+  } else assert(graph.links.length, slug + " has no wires");
+  const ids = new Set();
+  for (const node of graph.nodes) {
+    assert(node.id && !ids.has(node.id), slug + " has duplicate node ids");
+    assert(Number.isFinite(node.x) && Number.isFinite(node.y), slug + " has an unplaced node");
+    ids.add(node.id);
+  }
+  for (const l of graph.links) {
+    assert(ids.has(l.from.node) && ids.has(l.to.node) && l.from.port && l.to.port, slug + " has a dangling link");
+  }
+  assert(ids.has(copy.first) && copy.title && copy.task && copy.check, slug + " needs readable instructions");
 }
 
-// ---- read the current array's presentation layer (slug → em/title/desc/thumb) --------------
-const src = readFileSync(IDX, "utf8");
+// Comment copy, layout and a preview of an earlier result can differ. Public
+// input names, models, prompts, settings and wires must match in shared tasks.
+function behavior(graph) {
+  return {
+    nodes: graph.nodes.filter(n => n.type !== "comment").map(({ id, type, name, fields }) => {
+      const { sample, ...rest } = fields || {};
+      return { id, type, name, fields: rest };
+    }),
+    links: graph.links.map(({ from, to }) => ({ from, to })),
+  };
+}
+
+// Index the graph itself, independent of JSON indentation and gzip version.
+// This lets a downloaded file or portable link get its walkthrough offline.
+// Avoid embedding a second copy of every library and article description.
+const exampleLinks = {};
+function register(graph, record) {
+  const key = sha(JSON.stringify(graph));
+  const prior = exampleLinks[key];
+  if (prior) assert.equal(prior.slug, record.slug, "Ambiguous example " + record.slug);
+  if (!prior?.kind) exampleLinks[key] = record;
+}
+function registerGuide(graph, slug, copy, kind) {
+  const { title, task, first, edit, check } = copy;
+  assert(edit?.trim() && ![title, task, check].some(s => /\n/.test(s)), slug + " needs a first edit and three short lines");
+  const step = graph.nodes.find(n => n.id === first);
+  const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
+  const prefix = kind === "library" ? "Start with " + step.name + ". " : "";
+  assert.equal(note?.fields.text, [title, task, prefix + check].join("\n\n"), slug + " Start here note differs from catalog");
+  let clips;
+  if (copy.practice) {
+    assert(kind === "library");
+    clips = Object.fromEntries(Object.entries(copy.practice.files).map(([id, url]) => {
+      const input = graph.nodes.find(n => n.id === id);
+      const name = url.split("/").at(-1);
+      assert(/^[a-z0-9-]+\.(mp3|mp4)$/.test(name) && input?.type === (name.endsWith(".mp3") ? "aupload" : "vupload"));
+      return [id, "examples/practice/" + name];
+    }));
+  }
+  register(graph, { kind, slug, first, edit, clips });
+}
+
+const library = new Map();
+const source = json(upstream ? join(upstream, "../catalog.json") : join(LIB, "catalog.json"));
+for (const items of Object.values(source)) {
+  for (const [slug, copy] of Object.entries(items)) {
+    assert(validSlug(slug) && !library.has(slug), "Invalid or duplicate library slug " + slug);
+    const file = join(LIB, slug + ".json");
+    const bytes = read(upstream ? join(upstream, slug + ".noodle-graph.json") : file);
+    const graph = JSON.parse(bytes);
+    checkGraph(slug, graph, copy);
+    library.set(slug, graph);
+    registerGuide(graph, slug, copy, 'library');
+    if (upstream) {
+      copy.sha256 = sha(bytes);
+      sync(file, bytes);
+    } else {
+      assert.equal(sha(bytes), copy.sha256, slug + " differs from the reviewed awesome-noodles copy");
+    }
+  }
+}
+if (upstream) {
+  const expected = [...library.keys()].map(slug => slug + ".noodle-graph.json").sort();
+  assert.deepEqual(readdirSync(upstream).filter(name => name.endsWith(".json")).sort(), expected);
+  sync(join(LIB, "catalog.json"), JSON.stringify(source, null, 2) + "\n");
+}
+if (existsSync(LIB)) {
+  for (const name of readdirSync(LIB).filter(name => name.endsWith(".json") && name !== "catalog.json")) {
+    assert(library.has(name.slice(0, -5)), "Review obsolete library file before removing it: " + name);
+  }
+}
+
+const samples = json(join(EX, "gallery", "samples.json"));
+const bySlug = new Map(samples.map(s => [s.slug, s]));
+const cards = json(join(EX, "cards.json"));
+assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOCAL_ONLY_EXAMPLE_SLUGS].sort());
+const built = [], recipes = [];
+for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
+  for (const [slug, copy] of Object.entries(items)) {
+    if (!copy.sha256) continue;
+    assert(validSlug(slug), slug);
+    const bytes = read(join(EX, "field-notes", slug + ".json"));
+    assert.equal(sha(bytes), copy.sha256, slug + " article graph hash");
+    const graph = JSON.parse(bytes);
+    checkGraph(slug, graph, copy);
+    registerGuide(graph, slug, copy, "field");
+  }
+}
+let shared = 0;
+for (const [slug, copy] of Object.entries(cards)) {
+  const { em, title, task, first, thumb, edit, check: inspect } = copy;
+  assert(validSlug(slug) && edit, slug);
+  const teaching = LOCAL_ONLY_EXAMPLE_SLUGS.has(slug);
+  const sample = bySlug.get(slug);
+  const path = teaching ? join(EX, "teaching", slug + ".json") : join(EX, "gallery", sample.workflow);
+  const bytes = read(path);
+  if (sample) assert.equal(sha(bytes), sample.workflowSha256, slug + " current graph hash");
+  const graph = JSON.parse(bytes);
+  checkGraph(slug, graph, copy);
+  if (teaching) register(graph, { slug });
+  if (library.has(slug)) {
+    assert.deepEqual(behavior(graph), behavior(library.get(slug)), slug + " disagrees with the reviewed library workflow");
+    shared++;
+  }
+  if (sample) {
+    recipes.push({ slug, title, graph });
+    register(graph, { slug });
+    for (const alt of sample.alternates || []) {
+      const hash = sha(read(join(EX, "gallery", alt.graph)));
+      assert.equal(hash, alt.graphSha256);
+      const current = read(join(EX, "gallery", alt.workflow));
+      assert.equal(sha(current), alt.workflowSha256);
+      checkGraph(slug, JSON.parse(current), copy);
+      register(JSON.parse(read(join(EX, "gallery", alt.graph))), { slug, title: alt.title });
+      register(JSON.parse(current), { slug, title: alt.title });
+    }
+  }
+  const photos = {};
+  for (const input of sample?.inputs || []) {
+    if (!input.src) continue;
+    const node = graph.nodes.find(n => n.type === "upload" && n.name === input.label);
+    assert(node && !photos[node.id], slug + " cannot match the saved photo " + input.label);
+    const path = "examples/gallery/" + input.src;
+    assert(!path.includes("..") && existsSync(join(ROOT, path)), path);
+    photos[node.id] = path;
+  }
+  // Do not allow a literal </script> in a user-editable prompt to close the
+  // enclosing script. Keep one node per line to make prompt changes reviewable.
+  const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
+  const { nodes, links, ...rest } = graph;
+  const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
+  const parts = Object.entries(rest).map(([k,v]) => j(k) + ":" + j(v));
+  const array = items => "[\n      " + items.map(j).join(",\n      ") + " ]";
+  built.push(` { ${props.join(", ")},
+   thumb:${j(thumb)}, first:${j(first)}, edit:${j(edit)}, check:${j(inspect)}, photos:${j(photos)},
+   graph:{${parts.join(",")},nodes:${array(nodes)},links:${array(links)} } },`);
+}
+// Suggestions in the add menu use the same names and steps as the chooser.
+sync(join(ROOT, "vendor/next-action/corpus/recipes.json"), JSON.stringify(buildRecipes(recipes), null, 2) + "\n");
+const file = join(ROOT, "index.html");
+let src = read(file);
+// Keep the community builders' bylines in the shelf. The new models and links
+// come from readable files, including the play app's wrapper and display name.
+for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json")))) {
+  const bytes = read(join(EX, "community", slug + ".json"));
+  const data = JSON.parse(bytes);
+  checkGraph(slug, data.graph || data, copy);
+  const url = (data.graph ? "play#a=" : "#g=") + gzipSync(bytes).toString("base64url");
+  if (!data.graph) register(data, { ...copy, slug });
+  const entry = src.indexOf('title:' + JSON.stringify(copy.title) + ', by:', src.indexOf("const COMMUNITY_NOODLES"));
+  const begin = src.indexOf("blurb:", entry);
+  const end = src.indexOf('" }', src.indexOf("link:", begin));
+  assert(entry > 0 && begin > entry && end > begin && end - entry < 10000, "Community link " + slug);
+  src = src.slice(0, begin) + 'blurb:' + JSON.stringify(copy.task).replaceAll("<", "\\u003c") +
+    ',\n      link:"https://nanoodle.com/' + url + src.slice(end);
+}
+const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
+register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });
 const start = src.indexOf("const EXAMPLES = [");
 const end = src.indexOf("\n];", start);
-if (start < 0 || end < 0) { console.error("✗ EXAMPLES array not found in index.html"); process.exit(1); }
-const current = src.slice(start, end + 3);
-
-const cards = new Map();
-const order = [];
-for (const m of current.matchAll(
-  /\{ em:"([^"]*)", slug:"([^"]*)", title:"([^"]*)", desc:"([^"]*)",\s*\n\s*thumb:"([^"]*)"/g
-)) {
-  cards.set(m[2], { em: m[1], slug: m[2], title: m[3], desc: m[4], thumb: m[5] });
-  order.push(m[2]);
+const after = src.slice(end + 3).replace(/^\nconst EXAMPLE_LINKS = \{[\s\S]*?\n?\};\n/, "\n");
+const links = Object.entries(exampleLinks).map(([key, record]) =>
+  "  " + JSON.stringify(key) + ":" + JSON.stringify(record).replaceAll("<", "\\u003c") + ",").join("\n");
+assert(start >= 0 && end > start, "Missing EXAMPLES declaration");
+sync(file, src.slice(0, start) + "const EXAMPLES = [\n" + built.join("\n") + "\n];\nconst EXAMPLE_LINKS = {\n" + links + "\n};" + after);
+for (const [file, text] of Object.entries(files)) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
 }
-if (!cards.size) { console.error("✗ could not parse any example cards — has the entry shape changed?"); process.exit(1); }
-
-// ---- reconcile against the repo -------------------------------------------------------------
-const slugs = readdirSync(GRAPHS)
-  .filter((f) => f.endsWith(".noodle-graph.json"))
-  .map((f) => basename(f, ".noodle-graph.json"))
-  .sort();
-
-// Gallery-saved examples: no upstream graph, but a saved run's graph.json in examples/gallery/<slug>/.
-const galleryGraph = (slug) => join(ROOT, "examples", "gallery", slug, "graph.json");
-const gallerySaved = new Set([...GALLERY_SAVED_EXAMPLE_SLUGS].filter((s) => !slugs.includes(s)));
-for (const s of GALLERY_SAVED_EXAMPLE_SLUGS) {
-  if (!existsSync(galleryGraph(s))) { console.error(`✗ gallery-saved example ${s} has no examples/gallery/${s}/graph.json`); process.exit(1); }
-  if (slugs.includes(s)) { console.error(`✗ ${s} is in awesome-noodles — drop it from GALLERY_SAVED_EXAMPLE_SLUGS and re-run so it syncs from upstream`); process.exit(1); }
-}
-const missing = slugs.filter((s) => !cards.has(s));           // in the repo, no card here
-const extra = order.filter((s) => !slugs.includes(s) && !LOCAL_ONLY_EXAMPLE_SLUGS.has(s) && !gallerySaved.has(s));
-const promoted = slugs.filter((s) => LOCAL_ONLY_EXAMPLE_SLUGS.has(s));
-if (promoted.length) {
-  for (const s of promoted)
-    console.error(`✗ ${s} is in awesome-noodles — drop it from LOCAL_ONLY_EXAMPLE_SLUGS and re-run so it syncs like every other card`);
-  process.exit(1);
-}
-if (missing.length || extra.length) {
-  for (const s of missing)
-    console.error(`✗ ${s} is in awesome-noodles but has no gallery card — add { em, slug:"${s}", title, desc, thumb } to EXAMPLES, then re-run`);
-  for (const s of extra)
-    console.error(`✗ ${s} has a gallery card but is gone from awesome-noodles — delete its entry (and its i18n keys), then re-run`);
-  process.exit(1);
-}
-
-function existingCardSource(block, slug) {
-  const found = [];
-  const re = / \{ em:"[^"]*", slug:"([^"]*)"/g;
-  let m;
-  while ((m = re.exec(block))) found.push({ slug: m[1], start: m.index });
-  for (let i = 0; i < found.length; i++) {
-    if (found[i].slug !== slug) continue;
-    const end = i + 1 < found.length ? found[i + 1].start : block.lastIndexOf("\n];");
-    return block.slice(found[i].start, end).replace(/\n$/, "");
-  }
-  return null;
-}
-
-// Keep the authored order; it is the README's Image → Video → Audio grouping, not alphabetical.
-const built = order.map((slug) => {
-  if (LOCAL_ONLY_EXAMPLE_SLUGS.has(slug)) {
-    const card = existingCardSource(current, slug);
-    if (!card) {
-      console.error(`✗ local-only example ${slug} is declared but has no EXAMPLES card`);
-      process.exit(1);
-    }
-    return card;
-  }
-  const c = cards.get(slug);
-  const g = JSON.parse(readFileSync(gallerySaved.has(slug) ? galleryGraph(slug) : join(GRAPHS, `${slug}.noodle-graph.json`), "utf8"));
-  const nodes = g.nodes.map(portNode).map((s, i) => (i ? "           " : "") + s).join(",\n");
-  const links = g.links
-    .map((l) => `{id:${j(l.id)},from:{node:${j(l.from.node)},port:${j(l.from.port)}},to:{node:${j(l.to.node)},port:${j(l.to.port)}}}`)
-    .map((s, i) => (i ? "           " : "") + s).join(",\n");
-  return ` { em:${j(c.em)}, slug:${j(c.slug)}, title:${j(c.title)}, desc:${j(c.desc)},
-   thumb:"${c.thumb}",
-   graph:{ v:1,
-   nodes:[ ${nodes} ],
-   links:[ ${links} ] } },`;
-});
-const next = "const EXAMPLES = [\n" + built.join("\n") + "\n];";
-
-if (next === current) {
-  console.log(`✓ examples gallery matches awesome-noodles (${slugs.length} noodles) + ${gallerySaved.size} gallery-saved`);
-  process.exit(0);
-}
-if (CHECK) {
-  console.error("✗ examples gallery has drifted from awesome-noodles — run: node scripts/sync-examples.mjs");
-  process.exit(1);
-}
-writeFileSync(IDX, src.slice(0, start) + next + src.slice(end + 3));
-console.log(`✓ examples gallery rewritten from awesome-noodles (${slugs.length} noodles)`);
+console.log(`Checked ${samples.length} saved workflows, ${LOCAL_ONLY_EXAMPLE_SLUGS.size} lessons and ${library.size} library graphs (${shared} shared)`);

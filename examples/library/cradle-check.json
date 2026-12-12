@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Follow a Newton’s cradle\n\nPicture a row of swinging balls and check the motion at the opposite end.\n\nStart with Cradle poster setting. Count the raised balls and check the side and height of each swing."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A Newton's cradle desk toy photographed straight-on, in TWO panels stacked vertically showing the same apparatus twice: a polished metal frame with one horizontal top bar, FIVE identical chrome balls in a row, each ball hanging from the top bar by two thin strings so the balls touch in one straight resting line. The TOP panel is the release instant; the BOTTOM panel is the instant just after the strike. Plain backdrop, no people, no hands. No letters, no words, no numbers, no labels anywhere."
+   },
+   "w": 300,
+   "name": "Cradle poster setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cradle-bench director. The SETTING you receive describes a poster backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen bench on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE TRANSFER LAW (fixed): the poster carries two panels of the same five-ball cradle. In the TOP panel (the release instant), IN balls are raised together on the ENTRY SIDE, held out at an angle clear of the row, about to swing in; the other balls hang at rest in the row, strings vertical, balls touching. The raised balls swing in and strike the row. In the BOTTOM panel (the instant just after the strike), the striking balls have given up their motion and hang at rest in the row, and exactly OUT balls have swung out on the FAR side - the side opposite the entry side - raised to about the same height the striking balls fell from; every ball between hangs at rest, strings vertical, balls touching. The law: OUT always equals IN exactly - one in one out, two in two out, three in three out - and the total number of balls is five in EACH panel, because it is the same apparatus twice. Every menu entry below already carries its derived OUT - copy the chosen entry exactly, do not recompute or soften it. The benches differ in entry side, count and dressing, so no bench owns the law.\n\nMENU (the same apparatus staged four ways; entry side, count and dressing change - the transfer law never does):\n1. BRASS BENCH - ENTRY SIDE: LEFT, IN: 1, OUT: 1, TOTAL: 5, DRESSING: brass frame on a dark walnut base against a deep green wall.\n2. LAB BENCH - ENTRY SIDE: LEFT, IN: 2, OUT: 2, TOTAL: 5, DRESSING: matte black steel frame on a slate bench against a pale grey wall.\n3. TRIO BENCH - ENTRY SIDE: LEFT, IN: 3, OUT: 3, TOTAL: 5, DRESSING: bright chrome frame on a white base against a deep blue wall.\n4. RETURN BENCH - ENTRY SIDE: RIGHT, IN: 2, OUT: 2, TOTAL: 5, DRESSING: pale oak frame and base against a warm cream wall.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <BRASS BENCH or LAB BENCH or TRIO BENCH or RETURN BENCH>\nENTRY SIDE: <LEFT or LEFT or LEFT or RIGHT>\nIN: <1 or 2 or 3 or 2>\nOUT: <1 or 2 or 3 or 2>\nTOTAL: 5\nDRESSING: <brass frame on a dark walnut base against a deep green wall or matte black steel frame on a slate bench against a pale grey wall or bright chrome frame on a white base against a deep blue wall or pale oak frame and base against a warm cream wall>\nCONTROL: the same apparatus drawn twice - the total number of balls must read exactly 5 in the top panel and exactly 5 in the bottom panel, the count every other count in the picture is read against\nCONTROL TOTAL: 5",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the release",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCRADLE CARD (the bench the director chose - for the brief writer's eyes only; never copy this card, its labels or its counts into the painter prompt):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cradle-poster brief writer. You receive a SETTING and a CRADLE CARD. Turn them into ONE prompt for an image model that paints the poster. Rules:\n- NEVER copy the card into your prompt, in whole or in part. Do not reproduce any card line or field, do not use the card's field labels (BENCH, ENTRY SIDE, IN, OUT, TOTAL, DRESSING, CONTROL, CONTROL TOTAL), do not write any colon-labelled or semicolon-separated list of card fields, and do not quote the card's wording in any form - a prompt containing a string shaped like a card entry is a failed brief, however it is punctuated. The card is for your eyes only: use it to know what scene to describe, then describe that scene in your own ordinary prose. Restate the dressing in your own words as plain scene description, with no label in front of it.\n- Demand ONE poster exactly as the card sets it up: two panels stacked vertically showing the same cradle in the card's dressing - one horizontal top bar, five identical chrome balls in a row, each hanging from the bar by two thin strings, the balls touching in one straight resting line when at rest. The top panel is the release instant: a group of balls at one end of the row is raised together, swung out clear of the row and held at an angle, strings taut and slanted, while every other ball hangs at rest in the row. The bottom panel is the instant just after the strike: the balls that swung in now hang at rest in the row, a group of balls at the opposite end of the row has swung out and hangs raised in the air at about the height the first group fell from, and every ball in between hangs at rest in the row, strings vertical, balls touching.\n- State the transfer law once, abstractly, exactly like this: the number of balls that swing out on the far side after the strike is exactly the number of balls that swung in, and every other ball hangs at rest.\n- NEVER state any number of balls - not the total, not how many are raised in either panel, not how many hang - and never say which side either raised group stands on. What the transfer demands is for the painter's hand to keep, not for your brief to spell out.\n- Demand both panels show the identical frame, bar, strings and backdrop, the same ball size and spacing, aligned so the row in the top panel stands directly above the row in the bottom panel; demand every hanging ball's strings hang perfectly vertical and every raised ball be clearly separated from the row, swung out at a clear angle.\n- Forbid, by name: any person or hand; any letters, words, numbers or labels; extra balls or missing balls; balls swinging in the middle of the row; motion blur; a second cradle.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw both moments"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind cradle reader. You see one poster: two panels stacked vertically, each showing the same Newton's cradle - a horizontal top bar with identical balls hanging from it by thin strings in a row. The top panel is a release instant, the bottom panel an instant just after a strike. You have never seen any plan or card, and you must report only what you can actually see - never guess what the counts ought to be, never tidy the row into the cradle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - two stacked panels, each with one top bar and one row of hanging balls; otherwise INCOMPLETE.\nDefinitions, applied the same way in both panels: a ball is RAISED if it is swung out clear of the resting row, displaced sideways and upward, its strings slanted at a clear angle; a ball is HANGING if it sits in the resting row with its strings vertical, touching its neighbours. A raised group stands on a SIDE: LEFT if the raised balls are at the left end of the row, RIGHT if at the right end, NONE if no ball is raised.\n- TOP RAISED: the number of raised balls in the top panel (0 to 5).\n- TOP SIDE: the side the top panel's raised group stands on.\n- TOP HANGING: the number of hanging balls in the top panel.\n- BOTTOM RAISED: the number of raised balls in the bottom panel (0 to 5).\n- BOTTOM SIDE: the side the bottom panel's raised group stands on.\n- BOTTOM HANGING: the number of hanging balls in the bottom panel.\n- TOP TOTAL: every ball in the top panel, raised and hanging together.\n- BOTTOM TOTAL: every ball in the bottom panel, raised and hanging together.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP RAISED: <0 or 1 or 2 or 3 or 4 or 5>\nTOP SIDE: <LEFT or RIGHT or NONE>\nTOP HANGING: <0 or 1 or 2 or 3 or 4 or 5>\nBOTTOM RAISED: <0 or 1 or 2 or 3 or 4 or 5>\nBOTTOM SIDE: <LEFT or RIGHT or NONE>\nBOTTOM HANGING: <0 or 1 or 2 or 3 or 4 or 5>\nTOP TOTAL: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nBOTTOM TOTAL: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nDETAIL: <the two panels, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Locate the raised balls",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCRADLE READ (a blind reader reported only the poster actually visible - the raised, hanging and total counts and the raised groups' sides in both panels; it never saw the cradle card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cradle transfer auditor. You receive a CRADLE CARD (one bench: the entry side, the number of balls swung in (IN), the number that must swing out on the far side (OUT) exactly as the transfer law derives it - out always equals in - the other balls in the after panel hanging at rest, plus the apparatus total carded at exactly 5 balls in EACH panel, CONTROL TOTAL: 5, the count every other count is read against) and a CRADLE READ (a blind reader's report of the poster actually painted - the raised, hanging and total counts and the raised groups' sides in both panels; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- IN: EXACT when the read's TOP RAISED equals the card's IN AND the read's TOP SIDE equals the card's ENTRY SIDE AND the read's TOP HANGING equals the card's TOTAL minus the card's IN; WRONG otherwise.\n- OUT: EXACT when the read's BOTTOM RAISED equals the card's OUT AND the read's BOTTOM SIDE is the side OPPOSITE the card's ENTRY SIDE (entry LEFT means out side RIGHT, entry RIGHT means out side LEFT) AND the read's BOTTOM HANGING equals the card's TOTAL minus the card's OUT; WRONG otherwise.\n- CONTROL: KEPT when the read's TOP TOTAL equals 5 AND the read's BOTTOM TOTAL equals 5; WRONG otherwise (a read of MORE never equals 5).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, the bar or the row cannot be read); CONTROL WRONG - IN and OUT both hold but CONTROL is WRONG (the transfer is right and the apparatus itself gained or lost a ball between panels, so no count in it can be trusted at face value); SOURCE WRONG - IN is WRONG (the release panel shows some other strike than the card's - a different count in, or raised on the wrong side, whatever the after panel did); TRANSFER DRIFTED - IN is EXACT but OUT is WRONG (the right strike went in and the row answered wrongly - most often the whole row swinging out together as one block, or a single ball out whatever came in, or middle balls swinging); TRANSFER TRUE - IN EXACT, OUT EXACT and CONTROL KEPT.\n\nOutput exactly six lines, nothing else:\nIN: <EXACT or WRONG>\nOUT: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TRANSFER TRUE or TRANSFER DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRANSFER AUDIT (a GLM auditor scored the blind cradle read against the cradle card - the strike in, the transfer out, and the five-ball apparatus control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The poster should carry two stacked panels of the same five-ball Newton's cradle: the top panel the release instant, with a definite number of balls raised together on the entry side and every other ball hanging at rest; the bottom panel the instant just after the strike, with the striking balls hanging at rest and exactly as many balls swung out on the far side - out equals in, the transfer law - every other ball hanging at rest, and exactly five balls in each panel. The audit in the text scores a blind reader's report against that law: TRANSFER TRUE when the release is exact, the out count equals the in count on the far side with all other balls hanging, and both panels total five; TRANSFER DRIFTED when the right strike went in but the row answered wrongly; SOURCE WRONG when the release panel shows some other strike than the card's; CONTROL WRONG when the transfer is right but a panel's total is not five; UNBUILT when a panel cannot be read. Choose the one label that best fits the round-1 poster.",
+    "options": "transfer true\ntransfer drifted\nsource wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cradle repair editor. You receive a CRADLE CARD, a CRADLE READ and a TRANSFER AUDIT of a two-panel Newton's cradle poster. Turn the audit into ONE concrete repaint instruction for an image editor working on that same poster:\n- If the audit's VERDICT is TRANSFER TRUE, output exactly this one line and nothing else:\nReproduce this poster exactly, unchanged - same two panels, same frame and bar, same balls and strings in the same places, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole poster be rebuilt to the card: the card's dressing, two stacked panels of the identical five-ball cradle, the top panel showing exactly the card's IN balls raised together on the card's ENTRY SIDE with every other ball hanging at rest, the bottom panel showing the striking balls hanging at rest and exactly the card's OUT balls swung out on the far side with every other ball hanging at rest.\n- In every other case, keep the poster's dressing, frame, bar, backdrop and framing exactly as they are, and repair ONLY what the audit failed: if IN failed, demand the top panel be redrawn with exactly the card's IN balls raised together on the card's ENTRY SIDE, swung out clear of the row at a clear angle, and every other ball hanging at rest with vertical strings; if OUT failed, demand the bottom panel be redrawn with exactly the card's OUT balls swung out on the side opposite the card's ENTRY SIDE and every other ball - including the balls that struck - hanging at rest in the row with vertical strings, touching their neighbours, none swinging; if CONTROL failed, demand exactly five balls in each panel, no more and no fewer, keeping the raised and hanging arrangement the audit scored as holding. A panel the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or labels; never add a ball or a panel; never change a panel the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind cradle reader. You see one poster: two panels stacked vertically, each showing the same Newton's cradle - a horizontal top bar with identical balls hanging from it by thin strings in a row. The top panel is a release instant, the bottom panel an instant just after a strike. You have never seen any plan or card, and you must report only what you can actually see - never guess what the counts ought to be, never tidy the row into the cradle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - two stacked panels, each with one top bar and one row of hanging balls; otherwise INCOMPLETE.\nDefinitions, applied the same way in both panels: a ball is RAISED if it is swung out clear of the resting row, displaced sideways and upward, its strings slanted at a clear angle; a ball is HANGING if it sits in the resting row with its strings vertical, touching its neighbours. A raised group stands on a SIDE: LEFT if the raised balls are at the left end of the row, RIGHT if at the right end, NONE if no ball is raised.\n- TOP RAISED: the number of raised balls in the top panel (0 to 5).\n- TOP SIDE: the side the top panel's raised group stands on.\n- TOP HANGING: the number of hanging balls in the top panel.\n- BOTTOM RAISED: the number of raised balls in the bottom panel (0 to 5).\n- BOTTOM SIDE: the side the bottom panel's raised group stands on.\n- BOTTOM HANGING: the number of hanging balls in the bottom panel.\n- TOP TOTAL: every ball in the top panel, raised and hanging together.\n- BOTTOM TOTAL: every ball in the bottom panel, raised and hanging together.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP RAISED: <0 or 1 or 2 or 3 or 4 or 5>\nTOP SIDE: <LEFT or RIGHT or NONE>\nTOP HANGING: <0 or 1 or 2 or 3 or 4 or 5>\nBOTTOM RAISED: <0 or 1 or 2 or 3 or 4 or 5>\nBOTTOM SIDE: <LEFT or RIGHT or NONE>\nBOTTOM HANGING: <0 or 1 or 2 or 3 or 4 or 5>\nTOP TOTAL: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nBOTTOM TOTAL: <0 or 1 or 2 or 3 or 4 or 5 or MORE>\nDETAIL: <the two panels, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCRADLE READ (a blind reader reported only the poster actually visible in the corrected poster - the raised, hanging and total counts and the raised groups' sides in both panels; it never saw the cradle card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cradle transfer auditor. You receive a CRADLE CARD (one bench: the entry side, the number of balls swung in (IN), the number that must swing out on the far side (OUT) exactly as the transfer law derives it - out always equals in - the other balls in the after panel hanging at rest, plus the apparatus total carded at exactly 5 balls in EACH panel, CONTROL TOTAL: 5, the count every other count is read against) and a CRADLE READ (a blind reader's report of the poster actually painted - the raised, hanging and total counts and the raised groups' sides in both panels; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- IN: EXACT when the read's TOP RAISED equals the card's IN AND the read's TOP SIDE equals the card's ENTRY SIDE AND the read's TOP HANGING equals the card's TOTAL minus the card's IN; WRONG otherwise.\n- OUT: EXACT when the read's BOTTOM RAISED equals the card's OUT AND the read's BOTTOM SIDE is the side OPPOSITE the card's ENTRY SIDE (entry LEFT means out side RIGHT, entry RIGHT means out side LEFT) AND the read's BOTTOM HANGING equals the card's TOTAL minus the card's OUT; WRONG otherwise.\n- CONTROL: KEPT when the read's TOP TOTAL equals 5 AND the read's BOTTOM TOTAL equals 5; WRONG otherwise (a read of MORE never equals 5).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, the bar or the row cannot be read); CONTROL WRONG - IN and OUT both hold but CONTROL is WRONG (the transfer is right and the apparatus itself gained or lost a ball between panels, so no count in it can be trusted at face value); SOURCE WRONG - IN is WRONG (the release panel shows some other strike than the card's - a different count in, or raised on the wrong side, whatever the after panel did); TRANSFER DRIFTED - IN is EXACT but OUT is WRONG (the right strike went in and the row answered wrongly - most often the whole row swinging out together as one block, or a single ball out whatever came in, or middle balls swinging); TRANSFER TRUE - IN EXACT, OUT EXACT and CONTROL KEPT.\n\nOutput exactly six lines, nothing else:\nIN: <EXACT or WRONG>\nOUT: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TRANSFER TRUE or TRANSFER DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

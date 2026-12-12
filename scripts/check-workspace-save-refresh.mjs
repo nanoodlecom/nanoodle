@@ -91,6 +91,11 @@ function page(local,session,disk){
       stashResult(id){workspaceResults.set(id,new Map([["n1 text",{out:{text:"PAID RESULT"}}]]));},
       read:key=>workspaceStorage.getItem(key),
       set:(key,value)=>workspaceStorage.setItem(key,value),
+      watchNotices(){
+        const controls = {};
+        $ = id => id.startsWith("wspersistence") ? controls[id] ??= {} : null;
+        return controls;
+      },
       pending:()=>saveT!==null,
       failSerialization(value){serializeFailure=value;},
       hash(value){if(value!==undefined)location.hash=value;return location.hash;},
@@ -489,8 +494,12 @@ await check("live retry checks edits made while IndexedDB was opening",async()=>
   const disk={record:{v:1,values,generation:"base"},failOpen:true};
   const p=page(local,session,disk);await p.boot();await p.settleWorkspaceStorage();
   disk.failOpen=false;disk.holdRead=true;
+  const controls=p.watchNotices();
   const retry=p.initWorkspaceStorage();await turns();
   p.edit("EDIT WHILE RETRY IS OPENING");
+  assert.match(controls["wspersistence-text"].textContent,/could not be restored/);
+  assert.equal(controls["wspersistence-save"].hidden,false);
+  assert.equal(controls["wspersistence-retry"].disabled,true);
   disk.heldReads.shift()();await retry;await p.settleWorkspaceStorage();
   const d=tabIndex(p);
   assert.equal(d.tabs.length,3);

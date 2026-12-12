@@ -1,0 +1,134 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Score three linked scenes\n\nJoin three clips and play one piece of music over the whole sequence.\n\nStart with Opening scene. Watch the seat at both cuts. The music should continue across them and replace the original audio."
+      },
+      "x": 40,
+      "y": 90,
+      "w": 320
+    },
+    {
+      "id": "take",
+      "type": "vupload",
+      "fields": {},
+      "name": "Opening scene",
+      "x": 428,
+      "y": 55,
+      "w": 284
+    },
+    {
+      "id": "winter",
+      "type": "vupload",
+      "fields": {},
+      "name": "Middle scene",
+      "x": 428,
+      "y": 490,
+      "w": 284
+    },
+    {
+      "id": "autumn",
+      "type": "vupload",
+      "fields": {},
+      "name": "Last scene",
+      "x": 428,
+      "y": 925,
+      "w": 284
+    },
+    {
+      "id": "score",
+      "type": "aupload",
+      "fields": {},
+      "name": "Music",
+      "x": 822,
+      "y": 964,
+      "w": 284
+    },
+    {
+      "id": "combine",
+      "type": "combine",
+      "x": 822,
+      "y": 362,
+      "w": 284,
+      "name": "Three scenes",
+      "fields": {
+        "dedup": true
+      }
+    },
+    {
+      "id": "final",
+      "type": "soundtrack",
+      "x": 1216,
+      "y": 473,
+      "w": 284,
+      "name": "Scored video",
+      "fields": {
+        "loop": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l6",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "winter",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid2"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "autumn",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid3"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "combine",
+        "port": "video"
+      },
+      "to": {
+        "node": "final",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "score",
+        "port": "audio"
+      },
+      "to": {
+        "node": "final",
+        "port": "audio"
+      }
+    }
+  ],
+  "lid": 6,
+  "nid": 8
+}

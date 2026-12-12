@@ -1,0 +1,56 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Match a cutout to the light in a scene\n\nRelight an already assembled fox clip so its foreground and background look as though they belong together.\n\nLook for a consistent light direction and shadows. Check the face and edges for unwanted changes."
+      }
+    },
+    {
+      "id": "comp",
+      "type": "vupload",
+      "x": 40,
+      "y": 450,
+      "w": 340,
+      "name": "Rough composite",
+      "fields": {
+        "video": "examples/field-notes/media/05-comp.mp4"
+      }
+    },
+    {
+      "id": "blend",
+      "type": "vedit",
+      "x": 480,
+      "y": 320,
+      "w": 360,
+      "name": "Make it belong · LTX-2.5 Compositing (no prompt)",
+      "fields": {
+        "model": "lightricks/ltx-2.5/upscale",
+        "prompt": "",
+        "modelOpts": {
+          "mode": "compositing"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "comp",
+        "port": "video"
+      },
+      "to": {
+        "node": "blend",
+        "port": "video"
+      }
+    }
+  ]
+}

@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Split light with a prism\n\nDraw a beam passing through a prism and compare the emerging colors.\n\nStart with Bench setting. Follow the beam through both faces. Check the color order and which end bends farther."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One dark optics bench photographed straight from the side: a narrow beam of white light from a lamp housing, one triangular glass prism standing on the bench, a tall white projection screen the fanned light lands on, and a second narrow white beam passing through a flat pane of plain glass onto the same screen as a separate spot. A dark plain background, no people, no hands, no text, no labels, no numbers, no diagrams, no arrows, no rainbow arc in the sky - the only colour in the picture is the fanned spectrum on the screen. The whole apparatus sits inside the frame with margin on every side. The photograph is the whole picture."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an optics-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed bench on purpose, because the painter will set the chosen rig up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nDISPERSION LAW (fixed): glass bends light by wavelength - red, the longest wavelength, is bent LEAST and violet, the shortest, is bent MOST. A prism bends the beam toward its base, so the fan's edge nearest the incoming beam's original line is always the red edge, and the bands always run RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET from the red edge to the far edge. APEX UP (base down) bends the fan DOWNWARD, so red is the TOP edge and the top-to-bottom sequence is RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET. APEX DOWN (base up) bends the fan UPWARD, so red is the BOTTOM edge and the top-to-bottom sequence is VIOLET, BLUE, GREEN, YELLOW, ORANGE, RED. A flat glass pane does not disperse: the control beam through it lands as one WHITE spot. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same bench rigged four ways; the beam side and the prism's apex move - the law never does):\n1. APEX-UP BENCH - BEAM: LEFT TO RIGHT, PRISM APEX: UP, FAN: DOWNWARD to the screen, RED EDGE: TOP, SEQUENCE (top to bottom): RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET.\n2. APEX-DOWN BENCH - BEAM: LEFT TO RIGHT, PRISM APEX: DOWN, FAN: UPWARD to the screen, RED EDGE: BOTTOM, SEQUENCE (top to bottom): VIOLET, BLUE, GREEN, YELLOW, ORANGE, RED.\n3. REVERSED APEX-UP - BEAM: RIGHT TO LEFT, PRISM APEX: UP, FAN: DOWNWARD to the screen, RED EDGE: TOP, SEQUENCE (top to bottom): RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET.\n4. REVERSED APEX-DOWN - BEAM: RIGHT TO LEFT, PRISM APEX: DOWN, FAN: UPWARD to the screen, RED EDGE: BOTTOM, SEQUENCE (top to bottom): VIOLET, BLUE, GREEN, YELLOW, ORANGE, RED.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <APEX-UP BENCH or APEX-DOWN BENCH or REVERSED APEX-UP or REVERSED APEX-DOWN>\nBEAM: <LEFT TO RIGHT or RIGHT TO LEFT>\nPRISM APEX: <UP or DOWN>\nFAN: <DOWNWARD or UPWARD>\nBANDS: 6\nRED EDGE: <TOP or BOTTOM>\nSEQUENCE: <the six bands top to bottom, comma separated, exactly as the menu entry gives them>\nCONTROL: a second white beam through a flat glass pane onto the same screen\nCONTROL STATE: WHITE - the control spot shows no colour split",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Set the prism orientation",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPECTRUM CARD (the rig - the beam, the prism apex, the fan direction, the red edge and the top-to-bottom sequence the dispersion law derives, plus the white-spot control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an optics-bench brief writer. You receive a SETTING and a SPECTRUM CARD. Turn them into ONE prompt for an image model that paints the bench photograph. Rules:\n- Demand ONE photograph of a dark optics bench exactly as the card sets it up: a narrow white beam travelling in the card's beam direction from a lamp housing to one triangular glass prism whose apex points in the card's apex direction, the beam fanning out after the prism onto a tall white projection screen as a stack of distinct flat colour bands, and a second narrow white beam passing through a flat pane of plain glass onto the same screen as one separate spot, clear of the fan.\n- State the dispersion law once, abstractly, exactly like this: white light through a prism fans into bands ordered by wavelength, the longest wavelength bent least and the shortest bent most; light through flat glass is not split.\n- NEVER state, hint or describe this rig's top-to-bottom band sequence, which edge of the fan is red or any other colour, which way the fan bends, or what colour the control spot is. What the fan does is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers or diagrams; a rainbow arc, sky, landscape or people; any second prism; any coloured light source - the lamp beams are white, and the only colour in the picture is the fanned spectrum on the screen.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the light path"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind optics reader. You see one photograph of a dark bench: a white beam, a glass prism, a white screen carrying a fanned stack of colour bands, and a second beam through a flat glass pane landing as a separate spot. You have never seen any plan or card, and you must report only what you can actually see - never guess what a spectrum ought to show, never tidy the bands into the order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one beam, one prism, one screen with a colour fan, and one separate control spot; otherwise INCOMPLETE.\nThen report, judging each item on the visible light alone:\n- FAN: PRESENT if a fan of distinct colour bands lands on the screen; ABSENT otherwise.\n- BANDS: the exact count of distinct colour bands in the fan on the screen, as a numeral (count a band only if it is a separate flat stripe of one colour; a smooth gradient with no separable stripes counts as 1).\n- SEQUENCE: the bands in order from the TOP edge of the fan to the BOTTOM edge, comma separated, each named from RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET (use OTHER for a band none of those names fits, NONE if there is no fan).\n- RED EDGE: TOP if the topmost band is red, BOTTOM if the bottommost band is red, NONE if neither edge band is red or there is no fan.\n- CONTROL SPOT: WHITE if the separate spot from the flat-pane beam is plain white with no colour in it; COLOURED if it shows any colour split or tint; ABSENT if there is no separate spot.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFAN: <PRESENT or ABSENT>\nBANDS: <a numeral>\nSEQUENCE: <the bands top to bottom, comma separated, or NONE>\nRED EDGE: <TOP or BOTTOM or NONE>\nCONTROL SPOT: <WHITE or COLOURED or ABSENT>\nDETAIL: <the fan, its bands and the control spot, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the colors",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPECTRUM READ (a blind reader reported only the spectrum actually visible - the band count, the top-to-bottom sequence, the red edge and the control spot; it never saw the spectrum card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a spectrum-truth auditor. You receive a SPECTRUM CARD (one rig: the beam direction, the prism apex, the fan direction, exactly 6 bands, the red edge and the top-to-bottom SEQUENCE the dispersion law derives for that geometry, plus the control line: the flat-pane beam, whose CONTROL STATE is WHITE) and a SPECTRUM READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- BANDS: MATCH when the read BANDS is exactly 6; DRIFTED otherwise.\n- SEQUENCE: MATCH when the read SEQUENCE, band for band, equals the card's SEQUENCE; REVERSED when the read SEQUENCE is exactly the card's sequence backwards; DRIFTED otherwise.\n- RED EDGE: MATCH when the read RED EDGE equals the card's RED EDGE; WRONG otherwise.\n- CONTROL: KEPT when the read CONTROL SPOT is WHITE - flat glass does not disperse, and colour in the control spot is a split that never happened; WRONG when the read CONTROL SPOT is COLOURED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read FAN is PRESENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read BANDS is 0 (no readable spectrum at all); BANDS DRIFTED - BANDS is DRIFTED (the band count itself is wrong, so no order verdict can be trusted); ORDER REVERSED - SEQUENCE is REVERSED (the whole spectrum runs backwards for this prism - the signature dispersion failure); CONTROL WRONG - BANDS, SEQUENCE and RED EDGE all hold but CONTROL is WRONG (the spectrum obeyed and the flat pane split anyway); ORDER DRIFTED - SEQUENCE is DRIFTED or RED EDGE is WRONG; SPECTRUM TRUE - BANDS MATCH, SEQUENCE MATCH, RED EDGE MATCH and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nBANDS: <MATCH or DRIFTED>\nSEQUENCE: <MATCH or REVERSED or DRIFTED>\nRED EDGE: <MATCH or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SPECTRUM TRUE or ORDER REVERSED or ORDER DRIFTED or BANDS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPECTRUM AUDIT (a GLM auditor scored the blind spectrum read against the spectrum card - the sequence against the derived wavelength order, the control spot against the white control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a dark optics bench: one white beam through a triangular glass prism, fanning onto a white screen as six colour bands. The dispersion law fixes the spectrum from the geometry alone: glass bends red least and violet most, the prism bends the fan toward its base, so the bands run in wavelength order from the edge nearest the beam's original line, and flipping the prism flips which edge is red; a second beam through a flat glass pane is not dispersed and lands as one white spot - the control. The audit in the text scores a blind reader's report against that derived spectrum: SPECTRUM TRUE when the band count, the top-to-bottom sequence, the red edge and the white control all hold; ORDER REVERSED when the sequence runs exactly backwards; ORDER DRIFTED when the sequence or the red edge is wrong; BANDS DRIFTED when the band count is wrong; CONTROL WRONG when the spectrum obeyed but the control spot split into colour; UNBUILT when no spectrum can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "spectrum true\norder reversed\norder drifted\nbands drifted\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an optics repair editor. You receive a SPECTRUM CARD, a SPECTRUM READ and a SPECTRUM AUDIT of a bench photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is SPECTRUM TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same bench, same beam, same prism, same screen, same colour bands in exactly the same order, same white control spot, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole photograph be redrawn to the card: a dark bench, one white beam travelling in the card's beam direction into one triangular prism with its apex in the card's apex direction, the beam fanning in the card's fan direction onto a white screen as exactly six distinct flat bands running top to bottom in the card's SEQUENCE, and a second white beam through a flat glass pane landing on the same screen as one plain white spot, clear of the fan.\n- In every other case, keep the bench, the lamp, the beam, the prism, the screen and the framing exactly as they are, and repair ONLY what the audit failed: if BANDS failed, demand bands be split or merged on the screen until exactly six distinct flat colour bands stand in the fan; if SEQUENCE or RED EDGE failed, demand the fan's bands be repainted so they run top to bottom in exactly the card's SEQUENCE, moving colour only, never the prism, the beam or the screen; if CONTROL is WRONG, demand the control spot be repainted plain white with every trace of colour removed from it, leaving the fan untouched. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers or diagrams; never move the prism or add a second one; never change a band or a spot the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind optics reader. You see one photograph of a dark bench: a white beam, a glass prism, a white screen carrying a fanned stack of colour bands, and a second beam through a flat glass pane landing as a separate spot. You have never seen any plan or card, and you must report only what you can actually see - never guess what a spectrum ought to show, never tidy the bands into the order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one beam, one prism, one screen with a colour fan, and one separate control spot; otherwise INCOMPLETE.\nThen report, judging each item on the visible light alone:\n- FAN: PRESENT if a fan of distinct colour bands lands on the screen; ABSENT otherwise.\n- BANDS: the exact count of distinct colour bands in the fan on the screen, as a numeral (count a band only if it is a separate flat stripe of one colour; a smooth gradient with no separable stripes counts as 1).\n- SEQUENCE: the bands in order from the TOP edge of the fan to the BOTTOM edge, comma separated, each named from RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET (use OTHER for a band none of those names fits, NONE if there is no fan).\n- RED EDGE: TOP if the topmost band is red, BOTTOM if the bottommost band is red, NONE if neither edge band is red or there is no fan.\n- CONTROL SPOT: WHITE if the separate spot from the flat-pane beam is plain white with no colour in it; COLOURED if it shows any colour split or tint; ABSENT if there is no separate spot.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nFAN: <PRESENT or ABSENT>\nBANDS: <a numeral>\nSEQUENCE: <the bands top to bottom, comma separated, or NONE>\nRED EDGE: <TOP or BOTTOM or NONE>\nCONTROL SPOT: <WHITE or COLOURED or ABSENT>\nDETAIL: <the fan, its bands and the control spot, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPECTRUM READ (a blind reader reported only the spectrum actually visible in the corrected picture - the band count, the top-to-bottom sequence, the red edge and the control spot; it never saw the spectrum card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a spectrum-truth auditor. You receive a SPECTRUM CARD (one rig: the beam direction, the prism apex, the fan direction, exactly 6 bands, the red edge and the top-to-bottom SEQUENCE the dispersion law derives for that geometry, plus the control line: the flat-pane beam, whose CONTROL STATE is WHITE) and a SPECTRUM READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- BANDS: MATCH when the read BANDS is exactly 6; DRIFTED otherwise.\n- SEQUENCE: MATCH when the read SEQUENCE, band for band, equals the card's SEQUENCE; REVERSED when the read SEQUENCE is exactly the card's sequence backwards; DRIFTED otherwise.\n- RED EDGE: MATCH when the read RED EDGE equals the card's RED EDGE; WRONG otherwise.\n- CONTROL: KEPT when the read CONTROL SPOT is WHITE - flat glass does not disperse, and colour in the control spot is a split that never happened; WRONG when the read CONTROL SPOT is COLOURED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and the read FAN is PRESENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read BANDS is 0 (no readable spectrum at all); BANDS DRIFTED - BANDS is DRIFTED (the band count itself is wrong, so no order verdict can be trusted); ORDER REVERSED - SEQUENCE is REVERSED (the whole spectrum runs backwards for this prism - the signature dispersion failure); CONTROL WRONG - BANDS, SEQUENCE and RED EDGE all hold but CONTROL is WRONG (the spectrum obeyed and the flat pane split anyway); ORDER DRIFTED - SEQUENCE is DRIFTED or RED EDGE is WRONG; SPECTRUM TRUE - BANDS MATCH, SEQUENCE MATCH, RED EDGE MATCH and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nBANDS: <MATCH or DRIFTED>\nSEQUENCE: <MATCH or REVERSED or DRIFTED>\nRED EDGE: <MATCH or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SPECTRUM TRUE or ORDER REVERSED or ORDER DRIFTED or BANDS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the spectrum in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the spectrum in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

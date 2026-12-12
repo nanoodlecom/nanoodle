@@ -4,19 +4,20 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "x": 60,
-      "y": -160,
-      "w": 520,
+      "x": 40,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Create a short spoken introduction with a fictional presenter. Muse makes the portrait, MiniMax Speech reads the script, and LongCat combines the image and audio into a speaking video at 480p. Keep scripts under 30 seconds. Inspect lip sync and pronunciation. The sample pairs a male presenter with the selected male voice. Allow several minutes. The saved 5 September 2026 run reported at least $0.28; some provider costs were omitted. Check the current estimate before running.",
+        "text": "Give a presenter a script\n\nCreate a presenter, synthesize a voice and animate the speech.\n\nStart with Presenter look. Listen for skipped words and compare lip movement with the start of each sentence.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "n0",
       "type": "text",
-      "x": 60,
-      "y": 40,
+      "x": 40,
+      "y": 410,
       "w": 280,
       "name": "Presenter look",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "n1",
       "type": "image",
-      "x": 400,
-      "y": 40,
+      "x": 460,
+      "y": 140,
       "name": "face",
       "fields": {
         "model": "meta/muse-image/text-to-image",
@@ -41,8 +42,8 @@
     {
       "id": "n2",
       "type": "text",
-      "x": 60,
-      "y": 360,
+      "x": 40,
+      "y": 720,
       "w": 280,
       "name": "Spoken script",
       "fields": {
@@ -55,8 +56,8 @@
     {
       "id": "n3",
       "type": "tts",
-      "x": 400,
-      "y": 360,
+      "x": 460,
+      "y": 600,
       "fields": {
         "model": "Minimax-Speech-2.8-HD",
         "voice": "Deep_Voice_Man",
@@ -70,8 +71,8 @@
     {
       "id": "n5",
       "type": "text",
-      "x": 60,
-      "y": 640,
+      "x": 40,
+      "y": 1050,
       "w": 320,
       "name": "Delivery",
       "fields": {
@@ -81,8 +82,8 @@
     {
       "id": "n4",
       "type": "lipsync",
-      "x": 780,
-      "y": 200,
+      "x": 900,
+      "y": 480,
       "fields": {
         "model": "longcat-avatar-1.5",
         "resolution": "480p"

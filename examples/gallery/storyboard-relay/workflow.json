@@ -4,12 +4,12 @@
     {
       "id": "intent",
       "type": "comment",
-      "name": "Storyboard relay",
+      "name": "Start here",
       "x": 40,
-      "y": -260,
-      "w": 710,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Make a two-frame story through a handoff between models. Muse establishes the opening. Nano Banana stages the next beat from that actual image. Gemini compares both frames; Muse Edit uses the draft, original reference and those concrete notes for one fixed revision. A fresh Gemini pass inspects the repaired pixels. Five paid calls, including two independent visual readings; this is one revision, not a conditional retry loop. Save the opening, draft, repaired frame and final notes. A remaining flaw never discards the artwork. Image catalog subtotal $0.059 on 12 September 2026, plus two vision/text calls.",
+        "text": "Continue a storyboard\n\nMake two frames, review their continuity and revise the second frame.\n\nStart with First scene. Compare the draft and revision. Count recurring objects and check their positions.",
         "color": "yellow"
       }
     },
@@ -18,7 +18,7 @@
       "type": "text",
       "name": "First scene",
       "x": 40,
-      "y": 50,
+      "y": 430,
       "w": 350,
       "sizes": {
         "text": 240
@@ -32,7 +32,7 @@
       "type": "text",
       "name": "Next beat",
       "x": 40,
-      "y": 420,
+      "y": 900,
       "w": 350,
       "sizes": {
         "text": 220
@@ -45,8 +45,8 @@
       "id": "rules",
       "type": "text",
       "name": "Continuity rules",
-      "x": 40,
-      "y": 760,
+      "x": 490,
+      "y": 860,
       "w": 350,
       "sizes": {
         "text": 200
@@ -58,9 +58,9 @@
     {
       "id": "frame-one",
       "type": "image",
-      "name": "Muse opens the story",
-      "x": 480,
-      "y": 40,
+      "name": "Draw the opening scene",
+      "x": 490,
+      "y": 100,
       "w": 320,
       "sizes": {
         "prompt": 0
@@ -75,8 +75,8 @@
       "id": "next-prompt",
       "type": "join",
       "name": "Opening brief + next beat",
-      "x": 470,
-      "y": 480,
+      "x": 490,
+      "y": 560,
       "w": 330,
       "fields": {
         "sep": "\n\nThe text above describes the first scene; the supplied reference image is its actual rendered result. Make ONE new full-frame image that continues that scene. Preserve the reference character and visual style while showing the different action below. Treat the next beat as a change of story state, not a request to repeat the opening composition.\n\nNEXT BEAT:\n"
@@ -86,8 +86,8 @@
       "id": "edit-brief",
       "type": "join",
       "name": "Next beat + continuity rules",
-      "x": 870,
-      "y": 600,
+      "x": 940,
+      "y": 730,
       "w": 330,
       "fields": {
         "sep": "\n\nCONTINUITY REQUIREMENTS:\n"
@@ -96,9 +96,9 @@
     {
       "id": "frame-two",
       "type": "edit",
-      "name": "Nano Banana stages the next beat",
-      "x": 1280,
-      "y": 280,
+      "name": "Draw the next scene",
+      "x": 1370,
+      "y": 460,
       "w": 360,
       "sizes": {
         "prompt": 0
@@ -112,8 +112,8 @@
       "id": "review",
       "type": "llm",
       "name": "Draft continuity check",
-      "x": 1710,
-      "y": 80,
+      "x": 1830,
+      "y": 460,
       "w": 390,
       "sizes": {
         "system": 190,
@@ -130,8 +130,8 @@
       "id": "export-one",
       "type": "resize",
       "name": "Frame 1",
-      "x": 1710,
-      "y": -270,
+      "x": 940,
+      "y": 360,
       "w": 290,
       "fields": {
         "mode": "fit",
@@ -143,8 +143,8 @@
       "id": "export-two",
       "type": "resize",
       "name": "Frame 2",
-      "x": 2970,
-      "y": 70,
+      "x": 3270,
+      "y": 100,
       "w": 290,
       "fields": {
         "mode": "fit",
@@ -156,8 +156,8 @@
       "id": "repair-prompt",
       "type": "join",
       "name": "Story + observed repair notes",
-      "x": 1720,
-      "y": 610,
+      "x": 2320,
+      "y": 550,
       "w": 370,
       "fields": {
         "sep": "\n\nREVISE THE ATTACHED DRAFT ONCE. Image 1 is the DRAFT NEXT FRAME to correct; image 2 is the ORIGINAL OPENING FRAME used only as an identity and style anchor. Preserve image 1's intended new action and story state. Keep its staging unless a specific continuity requirement makes a change necessary. Use the story and continuity requirements above plus the observed draft notes below. Fix only supported mismatches; do not invent a new scene, duplicate subjects or props, merge frames, add labels, or copy the opening action. If the notes report no meaningful mismatch, preserve the draft with minimal change. Produce one complete next-frame image, not a collage or before/after comparison.\n\nACTUAL DRAFT CONTINUITY NOTES:\n"
@@ -166,9 +166,9 @@
     {
       "id": "repair",
       "type": "edit",
-      "name": "Muse repairs the continuity",
-      "x": 2180,
-      "y": 200,
+      "name": "Repair the second scene",
+      "x": 2790,
+      "y": 460,
       "w": 380,
       "sizes": {
         "prompt": 0
@@ -182,8 +182,8 @@
       "id": "final-review",
       "type": "llm",
       "name": "Continuity notes",
-      "x": 2630,
-      "y": 540,
+      "x": 3270,
+      "y": 470,
       "w": 430,
       "sizes": {
         "system": 180,
@@ -200,8 +200,8 @@
       "id": "export-draft",
       "type": "resize",
       "name": "Draft frame 2",
-      "x": 2180,
-      "y": -240,
+      "x": 1830,
+      "y": 90,
       "w": 310,
       "fields": {
         "mode": "fit",
@@ -446,8 +446,8 @@
   "nid": 16,
   "lid": 22,
   "view": {
-    "panX": 30,
-    "panY": 200,
-    "scale": 0.45
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.337
   }
 }

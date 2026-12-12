@@ -17,11 +17,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fn = (name) => ({ fn: name });
 const through = (start, end) => ({ start: fn(start), end: fn(end) });
 const one = (text) => ({ text });
-const TICKS = "    const totalTicks = t.samples.reduce((a,s)=>a+s.dur, 0);";
+const DEPENDENCIES = "        const activeDeps = branches ? activeLinks.map(l=> l.from.node) : deps;";
 const ESCAPE = 'document.addEventListener("keydown", (e)=>{ if(e.key==="Escape" && !$("sharemenu").hidden){ e.stopPropagation(); closeShareMenu(); } }, true);';
 const URL_CLICK = '$("sm-url").onclick = ()=> $("sm-url").select();';
 const SERVICE_CLICK = 'document.querySelectorAll("#sharemenu .sm-svc button").forEach(btn => btn.onclick = async ()=>{';
-const tickEdit = (file, suffix) => ({ file, from: TICKS, to: TICKS.replace("s.dur,", "s.dur" + suffix + ",") });
+const dependencyEdit = (file, suffix) => ({ file, from: DEPENDENCIES, to: DEPENDENCIES.replace("l.from.node", "l.from.node" + suffix) });
 
 // Expected counts are explicit. A newly surviving copy outside an extraction still requires a
 // deliberate review here; anchoring fixes position drift, it does not waive semantic changes.
@@ -66,14 +66,14 @@ const CASES = [
     expect: { exit: 0 },
   },
   {
-    name: "extract row 6 — MP4CAT",
-    why: "delete the entire hand-maintained remux IIFE and its banner; leave generated bundles intact",
-    idx: [{ mp4cat: true }], play: [{ mp4cat: true }],
+    name: "extract remaining Combine helpers",
+    why: "MP4CAT now lives in the generated bundle. Extract the hand-written input helpers from both surfaces.",
+    idx: [fn("mediaToggle"), fn("collectVideoInputs")], play: [fn("mediaToggle"), fn("collectVideoInputs")],
     expect: { exit: 0 },
   },
   {
     name: "extract row 7 — local media recorder path",
-    why: "remove both recorder pipelines through audio polling, without swallowing seekVideo or MP4CAT",
+    why: "remove both recorder pipelines through audio polling, without swallowing seekVideo",
     idx: [through("pickVideoMime", "pollAudio")],
     play: [fn("pickVideoMime"), fn("loadVideoMeta"), through("prepClip", "pollAudio")],
     expect: { exit: 0 },
@@ -99,27 +99,27 @@ const CASES = [
   {
     name: "2-sided DIVERGENT edit",
     why: "each surface keeps its own new version of the same twin",
-    edits: [tickEdit("index.html", "IDX"), tickEdit("play.html", "PLAY")],
+    edits: [dependencyEdit("index.html", "IDX"), dependencyEdit("play.html", "PLAY")],
     expect: { exit: 1, divergence: 1 },
   },
   {
     name: "1-sided edit", why: "the editor moves and the player does not",
-    edits: [tickEdit("index.html", "IDX")], expect: { exit: 1, drift: 1 },
+    edits: [dependencyEdit("index.html", "IDX")], expect: { exit: 1, drift: 1 },
   },
   {
     name: "1-sided deletion", why: "the player loses one live twin and nothing replaces it",
-    play: [one(TICKS)], expect: { exit: 1, oneSided: 1 },
+    play: [one(DEPENDENCIES)], expect: { exit: 1, oneSided: 1 },
   },
   {
     name: "correctly MIRRORED edit", why: "both surfaces move to the same new text",
-    edits: [tickEdit("index.html", "Ticks"), tickEdit("play.html", "Ticks")], expect: { exit: 0 },
+    edits: [dependencyEdit("index.html", "Ticks"), dependencyEdit("play.html", "Ticks")], expect: { exit: 0 },
   },
   {
     name: "all 3 departure headings at once",
     why: "divergent edit, one-sided edit and one-sided deletion must be reported separately",
     play: [one("if(scale>1) scale = 1;                                   // never upscale")],
     edits: [
-      tickEdit("index.html", "IDX"), tickEdit("play.html", "PLAY"),
+      dependencyEdit("index.html", "IDX"), dependencyEdit("play.html", "PLAY"),
       { file: "play.html", from: "    const usd = parseFloat((await r.json()).usd_balance);",
         to: "    const usd = parseFloat((await r.json()).usdBalance);" },
     ],
@@ -127,7 +127,7 @@ const CASES = [
   },
   {
     name: "new duplication", why: "a previously editor-only line is pasted into the player",
-    edits: [{ file: "play.html", from: TICKS, to: TICKS + "\n" +
+    edits: [{ file: "play.html", from: DEPENDENCIES, to: DEPENDENCIES + "\n" +
       "    // Seek a <video> to a time and resolve once that frame is decoded and drawable. Falls back" }],
     expect: { exit: 1, growth: 1 },
   },
@@ -175,10 +175,6 @@ function anchors(source, file) {
       if (lines[start].trimEnd().endsWith("}")) return [start, start];
       const indent = /^\s*/.exec(lines[start])[0];
       return [start, endAt(start + 1, indent + "}")];
-    }
-    if (spec.mp4cat) {
-      const start = unique((line) => line.startsWith("/* ---- Lossless in-browser mp4 concatenation"), "MP4CAT banner");
-      return [start, endAt(start + 1, "})();")];
     }
     const [start] = range(spec.start);
     const end = spec.before ? range(spec.before)[0] - 1 : range(spec.end)[1];

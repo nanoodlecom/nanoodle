@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Idea to concept art to 3D model — nanoodle</title>
-<meta name="description" content="One object idea → an LLM concept description → a clean concept render → a textured GLB you can orbit. Reported saved run: $0.21007." />
+<title>Turn an idea into a 3D model — nanoodle</title>
+<meta name="description" content="Describe an object, draw a reference and turn it into a downloadable 3D model. Reported saved run: $0.21007." />
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
-<meta property="og:title" content="Idea to concept art to 3D model — nanoodle" />
-<meta property="og:description" content="One object idea → an LLM concept description → a clean concept render → a textured GLB you can orbit. Reported saved run: $0.21007." />
+<meta property="og:title" content="Turn an idea into a 3D model — nanoodle" />
+<meta property="og:description" content="Describe an object, draw a reference and turn it into a downloadable 3D model. Reported saved run: $0.21007." />
 <meta property="og:url" content="https://nanoodle.com/guide/examples/idea-to-3d-model" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Idea to concept art to 3D model — nanoodle" />
-<meta name="twitter:description" content="One object idea → an LLM concept description → a clean concept render → a textured GLB you can orbit. Reported saved run: $0.21007." />
+<meta name="twitter:title" content="Turn an idea into a 3D model — nanoodle" />
+<meta name="twitter:description" content="Describe an object, draw a reference and turn it into a downloadable 3D model. Reported saved run: $0.21007." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -38,53 +38,62 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-<p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Steal a noodle</a> / <span>Idea to concept art to 3D model</span></nav>
+  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Workflow guides</a> / <span>Turn an idea into a 3D model</span></nav>
 
   <main>
-    <h1><span class="grad">Idea to concept art to 3D model</span></h1>
-    <p class="lede">One object idea → an LLM concept description → a clean concept render → a textured GLB you can orbit.</p>
+    <h1><span class="grad">Turn an idea into a 3D model</span></h1>
+    <p class="lede compact">Describe an object, draw a reference and turn it into a downloadable 3D model.</p>
+    <div class="cta">
+      <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA7VWwW7jNhC95ysGurQFJNuxvdnAt-4mLVqkDdCkh6IpFmNpLHFNcVSSsqNd5NoP6Cf2S4qhZEe2k6x3i14MWaSGj--9eeTHE4BoFc3gNJYnwxm5aAa_nwAAfAy_AJHKohlEaaKMJ-OjePPeNxWFES7LnYH7aAbT0fZvE83g_PHvOprBZPz4f6FIZ7LsZkEpTfdeSt_W1gAaUBkhKOMZECYXUHJG-s7cmQtyqVVzkjk8f0-pjyGzuAYESwuyZFIZy8BLIeU3NTJeG82Y4VzTtuBAKt54tB7WyhdwHQqGtQfwlssKLYEvqFc6zHO0Iosa0OSaHPAiTGpLwhXzEhZsoVTOKZNDhda7wZYsEP40W9ltQ1rzOupGHrYMGSwD0S22giy1c7oZe0IJ3kORAqMvKTR9_bxEGwA9RqKj9PsW0qI2ywbWymRJXYHnBlw9L9Eq09GHMLfoHFRklUu5ohh8YYnAcm0yqNj6gjW5GBCct6qiDDwqDZXlirQmGxRGmKt8u86SGmADnqsYKhTnZuApiJRBagnLwZbnF7hM2aRU-WRtlSd7yKrW5R6pZ7usjk-fZ9WpD7THm2ucp1Iacjx61gZvW1CQBfNXXrF5WY1gRfnyQ4JqmOsyeTWYJAuNruj70BI6Nsrkl4sF26Cf2LE3o8T7W16SkfrRdDTqj22hR79xDYGw0Ac3v7758fLtbfC99IZ0c4k5iXxl5UNvSFMnljBroGMcLJmMrHxw_fNl19uwsFyGorUj-5XrWnMbAmx0E4bb6TPg0JganNIF1-R9GwZiHLbCm4uBMC1gpZySKBCQMZToySrULobQmy4GV4Y6tV1gSpCRGNAN4CdcEkj7N-3-HGuVtR5jYygV231tGBaa0YfuV5SKlQ2DL5SBtbLd31xLEzRcQ4oGHAl7luu8-GYAFwyGPUjKKjYwx3SZh-6IQau8kMoxpFiSxRgq4kpTDGxB2nAA32GpdJMsrCKT6WYA0xF4htcjWLPNXAxsws4xt1gVMVQalSCQuE_JDeC69lXtH-ntGe-oLnK-0fQFkfT6hVNj0wxb43SGsbUmd1w43SgJ7I23Jhd73ovDXteSPVv_1Vo3oAwsLJatl1KhyVLWZlmJNldGkqe1XSbihjRL_qzRerLiYeNhpWjd2tkFBXUDOOcVxeB44cVSBpyvM8Wtwo-qYKnJufZtkltsduwgRmpz0xWY8Tq8Eb93nqN7Hx7YF9JdYVvuKBHfJ23DHur4npXZ1fH8fO9sme4KOZ4eCrlJtf1VnlLQUSWf3N2ZuzvzGTl-iD1E0S740_F4F_3kbM-GoxczvNvADD6d4Gg_sdFtcpfkcVjWjpKAeChCJp6TXfwdIPngdHbaf71CqzAkXhg8hrOSesfDlrCAaJLtUXa2R9me3tMn9L795fLq6oebwRj--etv-P7qzZFMrHFFriLK5CzzlrRWLhkPAxHCSA9bX4xo5xyTYteV310jHIGOdR1OVKFpNJ72Puuio7b0bsvy4Qy0Ofl3cky8S7k2Plx-R6PRdtJDXy0sKx0q0X14dMMc5UrTDOVsa_eTBLjD9kKZ6_meeCcAf4Tru1Zm-ez1XZ_2-LVc7rIrN_-Du6PQ190DQmQe2Nnz01WeuTX16nWyHOFCPT4G96dX_LwdHIRdrxIeBXtyDOzdg_F_QbvvlqfRTo9B-9IyX2SQ_-iMV5_hjKeWarPzaNA7efhsmb2eNAHredef8nx28nDyL3kQFxp4DwAA">Open workflow →</a>
+      <a class="secondary" href="#result">See saved result</a>
+    </div>
+    <p class="howto-note">Opening is free. Generation uses your balance. Reported saved run: $0.21007 on 2026-10-12.</p>
 
-    <section>
-      <p class="meta-row">Orbited in the editor · 2026-10-12 · Reported saved run: $0.21007. <code>z-ai/glm-5.3-flash</code> · <code>meta/muse-image/text-to-image</code> · <code>wavespeed-ai/trellis-2/image-to-3d</code></p>
-      <p>Image-to-3D models work best from one clear object on a plain background. An LLM writes the object&#39;s parts, materials, and colors; Join adds fixed 3D-ready render rules; Muse paints the concept; TRELLIS.2 turns that single image into a textured GLB. Inspired by &lt;a href=&quot;https://x.com/patchmonkeydev/status/2109453424643428622&quot;&gt;@patchmonkeydev on X&lt;/a&gt; (prompt → concept → multi-view → 3D in ComfyUI); only the idea is used.</p>
-
-      <h2>Saved result</h2>
-      <div class="media sequence">
-          <figure><a href="/examples/gallery/idea-to-3d-model/concept.webp"><img src="/examples/gallery/idea-to-3d-model/concept.webp" alt="1. Concept art: Muse paints the GLM description on a plain background · reported $0.01 — Idea to concept art to 3D model" loading="lazy" /></a><figcaption>1. Concept art: Muse paints the GLM description on a plain background · reported $0.01 · <a href="/examples/gallery/idea-to-3d-model/concept.webp" download>Download</a></figcaption></figure>
-          <figure><video controls playsinline preload="none" poster="/examples/gallery/idea-to-3d-model/preview.webp" aria-label="2. 3D model: TRELLIS.2 GLB from that one picture, one full turn in nanoodle&#39;s 3D viewer (screen capture, 4 s) · reported $0.20 — Idea to concept art to 3D model"><source src="/examples/gallery/idea-to-3d-model/turntable.mp4" type="video/mp4"></video><figcaption>2. 3D model: TRELLIS.2 GLB from that one picture, one full turn in nanoodle&#39;s 3D viewer (screen capture, 4 s) · reported $0.20 · <a href="/examples/gallery/idea-to-3d-model/turntable.mp4" download>Download</a></figcaption></figure>
-        </div>
-
-      <div class="callout"><p>GLM 5.3 Flash turns a one-line object idea into a concept description: a teal capsule-shaped toy submarine with a cream belly band, a brass periscope, three cream-rimmed portholes, a brass wind-up key, and a striped tail cone with a three-blade propeller. Join adds fixed render rules (one whole object, three-quarter view, plain light-gray background, no props), and Muse paints the concept. TRELLIS.2 (1024 geometry, 1024 textures, about 80k faces) turns that single picture into a 3.6 MB textured GLB. Orbiting it in nanoodle&#39;s 3D viewer shows a complete toy from every side, including a far side and back that the picture never showed: portholes on both flanks, the striped tail, the propeller blades, the key, and the periscope. Flaws: the viewer renders it flatter and less glossy than the concept, the thin key and propeller blades go soft at some angles, and the cream band on the far side is a plainer flat strip. Inspired by @patchmonkeydev&#39;s prompt → concept → multi-view → 3D ComfyUI pipeline on X; no media from that post is used.</p></div>
-
-
-
+    <section class="walkthrough">
       <h2>Make it yours</h2>
       <ol class="input-list">
-        <li>Open the graph — save first if the canvas already has your work. Undo brings yours back.</li>
-        <li>Rewrite <em>Object idea</em> with one solid object (family-friendly). Keep the render rules if you want clean 3D: one whole object, plain background, no props. To trade price for detail, change the 3D model node's geometry resolution (512 / 1024 / 1536) or swap in Tripo 2.5 or Hunyuan. Running the graph makes one cheap text call, one image call, and one paid 3D call.</li>
-        <li>Check the editor estimate, then run with your NanoGPT key. The saved sample reported about $0.21: TRELLIS.2 at $0.20 (1024 geometry), Muse text-to-image $0.01, and under $0.0001 for one GLM 5.3 Flash call. A concept-only test before the full run added about $0.01. Prices and results vary.</li>
-        <li>Open the workflow and drag the 3D node to orbit the saved GLB. Check the sides the concept never showed: in the saved run the far side has portholes and a plainer cream strip, and the thin key and propeller blades go soft at some angles. The viewer shows flatter shading than the concept render.</li>
-      </ol>
+        <li>Select <em>“Start with Object idea”</em>. Name a single object, its material and one feature that should survive the conversion.</li>
 
-      <p class="howto-note">The editor workflow also points the 3D node at the saved GLB as its sample, so you can orbit the result before running; ▶ Run replaces it. Everything else matches the sampled graph.</p>
-      <div class="cta">
-        <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA7VXXW_bNhR976-48MtawHL8la7rntomGzqkC9B0GIZ1KGiJttlQpEZScdQi_33nUrIj2W6qbhjQOpZIXl6ec-659OdHRIObwXOaDPmbsZn0ePoTD0Sf4ydeqwzvBmmiTJAmDIbb96EqZByxed4ZuMXbZD7ePVf8PHt6_2KDF6fT--elkjrjnbd7cnR5Gzj660wKel9OJz9MKbUmlUUg4cL21eyMcqStR_S7U0GSNfi_-CjTQMpQoQU-N9ZlfkQvDF1cvKFQOuNJ8XiwJLZBEw6K86dOFUFZQ4_9WhRySAUG_JByEaRTQuNrarV1_smIfrGILrLM01LdyoycNJl05EotPT3mVDZrq7cJDSmsnZTJ3yUiYtqNkpthk6JWq3VIVk5UtBDp9crZ0mRPyFuskVSoFFlLUp6k8BUhb62WzQlmZyN6U3rMQqDg44LmTD_Su7fnFxevr0bT5thhLQJ5ZVbISuViJbcoMNzYIqOfL15SZUtKhSHrFiqM6GojihhWMRfCZAz-6eIpvS3NaEc7sRIADJNWSa3tZtCM3MW_d8NjsuKQh5KK5D-op66YZi0xGZHHGJeNCjobPKS0F5SuS3Nd0UaZLClxZFuRLxe5cIqpVGENoBZOeE8FtOBTy_qIpFIkjArrAjMOkQjyAVICokEoTYXDZK1BO-OHMGq12-daVtAttiuGNYm8SAodp6ZOinzUB8qtkDdcCO4QVK3zLqazZ30x9eqT3EPNVz7InL1jOt4md8DBq6ZgW3X1MBexlnnlp0Sok5XOk9PRLFlq4ddtoQETbw1kfL5cAvJ4OuitNSMXt-_stTQcfzAfj9tju9QHf0DoEa4o76vfXv5y_updrHiyS8Df1AjIy3EKbAXmZmcJts-qnRs1VY8Fl7-eb81niSUxKCrTfeejDEd0FnFYsE3pKg7X05-TvZFOaI3a1GtbyoCUmH2WDQ4I3CApKdI1XMOrhZYxySOuNCSfxzilW4pUAnmWH9zvjbiWJLFLVZ_PW62yWmHWGOQA0T02lpbaigBkYToyZSEb9iB2UeWax5XmEtiahJeMHvS_WsMSzyxmBOKGwCZ6b2bD2uMQGalCHk5A7NIWGiUEXLkIR_STyJWukqVTwFRXI5qP2ey-H9cePoz2jvQFnLJYb83TS-5MSHZEl2UoynAPb0t4vWrIh0rLPn60Xzvz6dcdaaecdp_o501XtWU34kLT64pvGA_bbja0LDUwADpLh-1rohkn9vhoZbC1FYZBUq27jNntdiiI2ITYp2o9-0ghwooF9AqpWTQhaAoUhDJTtqb4nhaR44D-eHOrlVTbJjptZjfxDQu-ER2OHr9YnM01x_K9WPyY1BV7SORHdOwukc_GXSIne_eU6fyQyK2t7e9yjEEvC17y_r3Bv2-w8cPcoxd1k59M9triXvKz8YMe3uQP5_-qg0MQPZ07h-Oc5LC9JCZ8wjwmwSbd9JuEeMHk-aT9-gbtVkTHi4N9IMtlqz3s8IoZzbI9xE4fRmx-hO77S1Rz6cQdqScYG3EjfSFlxu0sONwAlE-mJxELBqWVXpuPQaeVcbDLInT3iF0QJl7GpspIjafz1rLGPHCn-7AD-nAGPECGD9wpPqQoxVAXxHi8m3TXJkzksGuOJG_jV3-yEnynqU64vdXnSWK6J_WlfKUXe_zh86_4Y0Mrc_3FHxt60sIXoHTR5d8pB3dHhq-5CkTTPFB0sMejfOHa1IrX0NJDiHraJ--v7_htJziwu1Yk0SvtWZ-0u73xf8l2Xy3Hs533yfahbf6VQP6jMk6_QRnHtqrts3fSHUv8Ypi9mjQx12dNffL3p4_u_gFgh-sLJRAAAA">Open this noodle →</a>
-        <a class="secondary" href="/examples/gallery/#idea-to-3d-model">See the reviewed run</a>
-      </div>
-      <p class="howto-note"><a href="/examples/gallery/idea-to-3d-model/workflow.json" download>Download workflow</a>
-        · <a href="/examples/gallery/idea-to-3d-model/graph.json" download>Original sampled graph</a>
-        · <a href="https://mcp.nanoodle.com/#idea-to-3d-model">Explore MCP tools</a>
-        · <a href="https://github.com/nanoodlecom/awesome-noodles">awesome-noodles</a></p>
+        <li>Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. Prices and results can change.</li>
+        <li>Compare the reference with several angles of the model. Look for missing parts.</li>
+      </ol>
+      <details class="run-note"><summary>How the current workflow differs</summary><p>The editor includes a preview of the saved GLB. Rotate it before you run. A new run replaces the preview.</p></details>
+      <h2 id="result">Saved result</h2>
+      <p>The turntable shows how the model fills in the far side, tail, and propeller. The thin winding key and propeller blades soften at some angles, and the far-side stripe is simpler than the concept.</p>
+      <div class="media sequence">
+          <figure><a href="/examples/gallery/idea-to-3d-model/concept.webp"><img src="/examples/gallery/idea-to-3d-model/concept.webp" alt="1. Concept art: Muse paints the GLM description on a plain background · reported $0.01 — Turn an idea into a 3D model" loading="lazy" /></a><figcaption>1. Concept art: Muse paints the GLM description on a plain background · reported $0.01 · <a href="/examples/gallery/idea-to-3d-model/concept.webp" download>Download</a></figcaption></figure>
+          <figure><video controls playsinline preload="none" poster="/examples/gallery/idea-to-3d-model/preview.webp" aria-label="2. 3D model: TRELLIS.2 GLB from that one picture, one full turn in nanoodle&#39;s 3D viewer (screen capture, 4 s) · reported $0.20 — Turn an idea into a 3D model"><source src="/examples/gallery/idea-to-3d-model/turntable.mp4" type="video/mp4"></video><figcaption>2. 3D model: TRELLIS.2 GLB from that one picture, one full turn in nanoodle&#39;s 3D viewer (screen capture, 4 s) · reported $0.20 · <a href="/examples/gallery/idea-to-3d-model/turntable.mp4" download>Download</a></figcaption></figure>
+        </div>
+
+
+
+      <h2>How it works</h2>
+      <p>GLM expands the idea into an object description. Muse paints one view, and TRELLIS.2 builds a textured GLB from it.</p>
+      <div class="callout"><p>The concept picture shows only one view. Rotate the model, look underneath and check narrow parts such as handles or keys. A GLB can contain a single fixed mesh even if the object looks articulated.</p></div>
+
+
+      <details class="run-note"><summary>Starting text</summary><p><em>Object idea</em></p><blockquote class="sample">A chunky wind-up toy submarine with a brass periscope, three round portholes, a striped tail propeller and a big wind-up key on top, painted teal and cream.</blockquote></details>
+      <details class="run-note">
+        <summary>Saved cost, models and run notes</summary>
+        <p>Building the model cost $0.20. Most of the remainder went to the concept image. A separate test of the concept cost about $0.01.</p>
+        <p class="meta-row"><code>z-ai/glm-5.3-flash</code> · <code>meta/muse-image/text-to-image</code> · <code>wavespeed-ai/trellis-2/image-to-3d</code></p>
+
+        <details><summary>Original observations</summary><p class="howto-note">These notes describe one run. Automated reviews can miss mistakes.</p>
+          <blockquote class="sample">GLM 5.3 Flash turns a one-line object idea into a concept description: a teal capsule-shaped toy submarine with a cream belly band, a brass periscope, three cream-rimmed portholes, a brass wind-up key, and a striped tail cone with a three-blade propeller. Join adds fixed render rules (one whole object, three-quarter view, plain light-gray background, no props), and Muse paints the concept. TRELLIS.2 (1024 geometry, 1024 textures, about 80k faces) turns that single picture into a 3.6 MB textured GLB. Orbiting it in nanoodle&#39;s 3D viewer shows a complete toy from every side, including a far side and back that the picture never showed: portholes on both flanks, the striped tail, the propeller blades, the key, and the periscope. Flaws: the viewer renders it flatter and less glossy than the concept, the thin key and propeller blades go soft at some angles, and the cream band on the far side is a plainer flat strip. Inspired by @patchmonkeydev&#39;s prompt → concept → multi-view → 3D ComfyUI pipeline on X; no media from that post is used.</blockquote>
+        </details>
+      </details>
+      <h2>Files and links</h2>
+      <p><a href="/examples/gallery/idea-to-3d-model/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/idea-to-3d-model/graph.json" download>Original sampled graph</a> · <a href="/examples/gallery/idea-to-3d-model/model.glb" download>Download saved GLB</a> · <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/idea-to-3d-model.md">Command-line recipe</a></p>
       <nav class="next">
         <a href="/guide/examples/">← All examples</a>
-        <a href="/guide/examples/blockout-to-shot">Blockout first, then the shot</a>
-        <a href="/guide/examples/photo-to-video">Animate a still →</a>
+        <a href="/guide/examples/composer-watches-your-film">Score a scene two ways</a>
+        <a href="/guide/examples/photo-to-3d-splat">View a photo as 3D points →</a>
         <a href="/examples/gallery/#idea-to-3d-model">Reviewed run</a>
       </nav>
     </section>
   </main>
 
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
     <span>· No analytics · Your key stays on your device</span>

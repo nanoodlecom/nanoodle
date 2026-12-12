@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Compare four image models — nanoodle</title>
-<meta name="description" content="One prompt → four images to compare. Reported saved run: $0.118." />
+<meta name="description" content="Give four models the same brief and compare how they follow it. Reported saved run: $0.118." />
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
 <meta property="og:title" content="Compare four image models — nanoodle" />
-<meta property="og:description" content="One prompt → four images to compare. Reported saved run: $0.118." />
+<meta property="og:description" content="Give four models the same brief and compare how they follow it. Reported saved run: $0.118." />
 <meta property="og:url" content="https://nanoodle.com/guide/examples/image-model-arena" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Compare four image models — nanoodle" />
-<meta name="twitter:description" content="One prompt → four images to compare. Reported saved run: $0.118." />
+<meta name="twitter:description" content="Give four models the same brief and compare how they follow it. Reported saved run: $0.118." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -38,18 +38,28 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-<p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Steal a noodle</a> / <span>Compare four image models</span></nav>
+  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <a href="/guide/examples/">Workflow guides</a> / <span>Compare four image models</span></nav>
 
   <main>
     <h1><span class="grad">Compare four image models</span></h1>
-    <p class="lede">One prompt → four images to compare.</p>
+    <p class="lede compact">Give four models the same brief and compare how they follow it.</p>
+    <div class="cta">
+      <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA82WzW_bRhDF7_orHniWZFGSBZQ3wa2DAm0OcQq0aHpYkUNxo-UOOzv6apD_vVjqw7Fsq4IDCL0Q4i72zZvfG2H5pQMkqyRD2o2_PBcUkgx_dgDgS_sEElskGRKfJt3Dim4bims51zV5fdzYJBnGg-PrNskwSR_fS0uuiBUO2lGLNhq17rhujBBKXgpsbeaEmgty4ZP_5N_Z1X5ntwatCMHUhJlYKmF8gXwvUPE6bm9RsnO8htV-lHhQI4q11QoPlREqoBR0d76PO156bVV59plyDbAeZPIKvNRmqU8qaEVW0HCwatmHPqZo2NlQUbF3nhuPoNY51Dbs3O4KJfvGvx6ZrJMMo-EjI2_qlu3Ob0VCuzP7E6epDJ-n0hI9F0k6GFyYiZBRgkH4exkbbzgoCUoWGMxsvs0dQagxVrBmWYSKmz5-2pg8OjeF9fMM9z__jinuf5l-PGyVzEqS4WH68bcPP07_QDrA9NeIMVg_byWLo_y6InIQChowo2ALgq4ZaoXgaEUSwB4GuZCpMTP5Yi689EUf984oqLDKYo2DdW4ZVEzMrAtvVts21FirMY5UqYvckRFUlsRIXm27cEbm0Y8pzMwRIuI-3jNoo2Jiz0UAy2FoXoj3GOfpzJ1NdfQ81XawTmKdPM11fD7V9q8TpWpSc1MvA_Va0ZsYd0-597QEkAT7T1s7zdJvl1dGbIsxtJvPm47nToo3wnUTh2rwKqI79kq-IEF6Fs74TXBu_2Pmj3S4IW_szbzRHZDesH97Uzojl4BaXJXT8Cyn2zdx-mFyIadNhCS8aGlYfxim1bA_-P9N1OgsqcmbSKXj4YWohHIxpfZW4xdZDIbjTXxclch4T6QD_NXe_s76xau3v_vm9i-F66eF44fDyW0U7bDo8T565kj5FY3RSxr71g4qZ8J0w6s5HX-n09HVnN5-p9Px1ZxOLnYaB7fztfMvpCwy68QKAAA">Open workflow →</a>
+      <a class="secondary" href="#result">See saved result</a>
+    </div>
+    <p class="howto-note">Opening is free. Generation uses your balance. Reported saved run: $0.118 on 2026-09-05.</p>
 
-    <section>
-      <p class="meta-row">Visual review · 2026-09-05 · Reported saved run: $0.118. <code>meta/muse-image/text-to-image</code> · <code>wavespeed-ai/krea-v2/turbo</code> · <code>xai/grok-imagine-image/v2.0/text-to-image</code> · <code>recraft-v4</code></p>
-      <p>A shared bicycle-workshop poster brief branches into four image models. Compare the lettering, object count and tool shapes before choosing a result.</p>
+    <section class="walkthrough">
+      <h2>Make it yours</h2>
+      <ol class="input-list">
+        <li>Select <em>“Start with Shared test brief”</em>. Describe a fixed number of objects and where each belongs.</li>
 
-      <h2>Saved result</h2>
+        <li>Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. Prices and results can change.</li>
+        <li>Count the objects in each output and compare their positions. A polished image can still miss the brief.</li>
+      </ol>
+      <details class="run-note"><summary>How the current workflow differs</summary><p>The brief is unchanged. The second picture now uses Flare in place of Krea. The saved Krea picture and its price are from the original comparison.</p></details>
+      <h2 id="result">Saved result</h2>
+      <p>All four get “FIX A FLAT” and “SATURDAY 10 AM” right. Grok draws flat levers with holes, while Krea draws forked tools. The saved second panel uses Krea 2 Turbo. The current workflow uses Flare in that slot.</p>
       <div class="media comparison">
           <figure><a href="/examples/gallery/image-model-arena/Contender_1.webp"><img src="/examples/gallery/image-model-arena/Contender_1.webp" alt="Muse Image · reported $0.01 — Compare four image models" loading="lazy" /></a><figcaption>Muse Image · reported $0.01 · <a href="/examples/gallery/image-model-arena/Contender_1.webp" download>Download</a></figcaption></figure>
           <figure><a href="/examples/gallery/image-model-arena/Contender_2.jpg"><img src="/examples/gallery/image-model-arena/Contender_2.jpg" alt="Krea 2 Turbo · reported $0.01 — Compare four image models" loading="lazy" /></a><figcaption>Krea 2 Turbo · reported $0.01 · <a href="/examples/gallery/image-model-arena/Contender_2.jpg" download>Download</a></figcaption></figure>
@@ -57,36 +67,35 @@
           <figure><a href="/examples/gallery/image-model-arena/Contender_4.webp"><img src="/examples/gallery/image-model-arena/Contender_4.webp" alt="Recraft V4 · reported $0.038 — Compare four image models" loading="lazy" /></a><figcaption>Recraft V4 · reported $0.038 · <a href="/examples/gallery/image-model-arena/Contender_4.webp" download>Download</a></figcaption></figure>
         </div>
 
-      <div class="callout"><p>Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. These saved results use Krea for contender 2; the current workflow uses Flare, which has not been sampled here.</p></div>
 
 
+      <h2>How it works</h2>
+      <p>Write one poster prompt and connect it to four image nodes. Each model gets the same words.</p>
+      <div class="callout"><p>Keep the same shared test brief for all four pictures. Write down the exact words and count the objects before deciding which picture looks best.</p></div>
 
-      <h2>Make it yours</h2>
-      <ol class="input-list">
-        <li>Open the graph — save first if the canvas already has your work. Undo brings yours back.</li>
-        <li>Rewrite <em>Shared test brief</em> once. All four image nodes receive it: Muse, GPT Image 2.5 Flare, Grok Imagine Image 2.0 and Recraft V4. Running the whole graph makes four paid image calls.</li>
-        <li>Check the editor estimate, then run with your NanoGPT key. The archived comparison reported $0.118: Muse $0.01, Krea $0.01, Grok $0.06 and Recraft $0.038. That total covers the saved Krea run. Check the editor estimate for the current models before running.</li>
-        <li>Check FIX A FLAT, SATURDAY 10 AM, one wheel and two recognizable tire levers across all four results.</li>
-      </ol>
 
-      <p class="howto-note">The shared brief is unchanged. Contender 2 now uses Flare in place of Krea; its current output and run cost will differ from this saved comparison.</p>
-      <div class="cta">
-        <a class="primary" href="https://nanoodle.com/#g=H4sIAAAAAAAAA81W247jNgx9n68g8px4ZMvX6VMw7RTbGxY7U6BF0QfFZhI1tuVKyq2L_fdSyqXJTCYwsEBQBDBiUiSPDg9lfb4DGKwGDxAO3b9WVWjo7Q96Afjsn2SWFdkGbTgYHix226GzlappsLX_OTZkHXGeBVlEvyJNOcuTIj76t84fxWGQh3mYhixkWRxFR_dUYl05BIfarhZurKv1qJpOaISpWmqQjZghNIS3NqBasHMEIxqEiZY4DeDTsoVGLNDslndCVrsYE8APy4piXQRuRGlhjqKS7QxEW9FqZVEPQU3-QnKVatnaIVilajBz0aEZkq3plJFWUlkXUqpa6QAe56Ldp6WVGqsdFIoFi8bC1uFQa4IqzCKAFw94RcsSeMbOYjNB7XMLLQ2lXhry_ahRECbnaC22FS2JvqEa0oBetq2Y1Agr1EbuAgx8__EFPnhuoiCBp5qA7Gr5v6Cxq0WJrmcwFwZatQdxUlijWdY2GOw78OXYnDV1gcfs-G7kP3i5V1l8CL47SfFaT9FbPfn4MzGl7Ew7nLF-YiHiLIIA8_fSbZw6Rn31VAqYyHJb1p4NITWslV6YueoC-O5UDw_w9OE3GMPTT-OXg2snjwd4Hr_8-unb8e8QMhj_HNAqQxE-ZXVMv54j1o5Oa2CCRlakjjWpQRKeGl3bnHIFlIS1gYkoFzNNeqsC1ywLWEmrtBQ1yLpeGquFk9wQWrHaeuG5Wp2o0VokVdYoNMwlaqHL-XYI1O-ZwyMqrxLHcAC_KNI8ZXJ7rqi83gvdXGh3S-PkqHzeqdmL2Et6cK2p_G1T_dydd5XnSRCHOYsY4ywsolcHRJhkQZ5kecGSgvxpcv2E8MeAq9SgFfcNDcLI17x3ahhZNTpHsJeuCwgfwlPzikbAs2y88y0nFyTfaRodpzn2LoOPx-ENr3IX9-Iu5zlxx-Kc8bjgcfKKOp4GUZrTEVwUBU_zPOtHneqwFfJ-1tkdWyM6P-6n7tDoweLipiRGV0lM-gmQsyBOozyPWJGytMjPaUw4D1LGkiyJspS4jPuRuHEMarXwVMn2IMNVFLD_nxb5VRrTXjQWaRYUcZYUeZTwKEvCcxZT2nhSJGkSs5z3nmKNpRZTO1rFF2liUbxxj5uSFe_Jouef_qpUy3bx7lWpPrkqTanMeWF3y3r1AXRwlLbHT-AbRFa9k4NfyrHfWo-PcB3dDGn8lUj5zZAmX4k0vhnStDdSJ9y7L3f_An1gzJrxCwAA">Open this noodle →</a>
-        <a class="secondary" href="/examples/gallery/#image-model-arena">See the reviewed run</a>
-      </div>
-      <p class="howto-note"><a href="/examples/gallery/image-model-arena/workflow.json" download>Download workflow</a>
-        · <a href="/examples/gallery/image-model-arena/graph.json" download>Original sampled graph</a>
-        · <a href="https://mcp.nanoodle.com/#image-model-arena">Explore MCP tools</a>
-        · <a href="https://github.com/nanoodlecom/awesome-noodles">awesome-noodles</a></p>
+      <details class="run-note"><summary>Starting text</summary><p><em>Shared test brief</em></p><blockquote class="sample">Create a square poster for a bicycle repair workshop. Exact heading: FIX A FLAT. Exact footer: SATURDAY 10 AM. A single red bicycle wheel rests beside two tire levers on a cream background. Flat editorial illustration, navy and red palette, clear hierarchy, large readable type. No extra words or objects.</blockquote></details>
+      <details class="run-note">
+        <summary>Saved cost, models and run notes</summary>
+        <p>Muse, Krea, Grok and Recraft accounted for $0.01, $0.01, $0.06 and $0.038. The editor now uses Flare for the second picture.</p>
+        <p class="meta-row"><code>meta/muse-image/text-to-image</code> · <code>wavespeed-ai/krea-v2/turbo</code> · <code>xai/grok-imagine-image/v2.0/text-to-image</code> · <code>recraft-v4</code></p>
+
+        <details><summary>Original observations</summary><p class="howto-note">These notes describe one run. Automated reviews can miss mistakes.</p>
+          <blockquote class="sample">Four versions of the same bicycle-workshop poster. Compare the exact lettering and the tire-lever shapes. These saved results use Krea for contender 2; the current workflow uses Flare, which has not been sampled here.</blockquote>
+        </details>
+      </details>
+      <h2>Files and links</h2>
+      <p><a href="/examples/gallery/image-model-arena/workflow.json" download>Download workflow</a> · <a href="/examples/gallery/image-model-arena/graph.json" download>Original sampled graph</a></p>
       <nav class="next">
         <a href="/guide/examples/">← All examples</a>
-        <a href="/guide/examples/character-sprites">Game character kit</a>
-        <a href="/guide/examples/flux3-seedream-ideogram-arena">FLUX.3 vs Seedream 5.0 vs Ideogram 4.5 vs Recraft V4.1 vs MOSS Image: same poster, side by side →</a>
+        <a href="/guide/examples/sketch-to-svg">Make an editable SVG sticker</a>
+        <a href="/guide/examples/flux3-seedream-ideogram-arena">Compare five poster designs →</a>
         <a href="/examples/gallery/#image-model-arena">Reviewed run</a>
       </nav>
     </section>
   </main>
 
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
     <span>· No analytics · Your key stays on your device</span>

@@ -1,0 +1,87 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 70,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Compare a sunset before and after HDR processing\n\nGenerate a sunset and remaster it to study the highlights around the sun.\n\nInspect the original and remastered highlights at matching exposure. An ordinary display can hide the difference."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 480,
+      "w": 380,
+      "name": "Scene (high-contrast on purpose)",
+      "fields": {
+        "text": "Locked-off static camera, photoreal. A white stone lighthouse on a dark rocky headland at sunset, seen from the beach. The blazing low sun sits just to the right of the lighthouse tower, very bright, with a strong glare. The sea below sparkles with hundreds of bright sun glints, and waves roll in and break into white foam on the dark rocks in the foreground. Warm orange sky fading to deep blue at the top, the rocks and lighthouse side in deep shadow. Sound of waves crashing, foam hissing on the rocks and a steady sea wind. No people, no animals, no boats, no text, no logos."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 520,
+      "y": 40,
+      "w": 320,
+      "name": "SDR take · LTX-2.3 Fast (720p, 6 s, sound)",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true
+        },
+        "fps": "24"
+      }
+    },
+    {
+      "id": "hdr",
+      "type": "vedit",
+      "x": 940,
+      "y": 120,
+      "w": 320,
+      "name": "Remaster the full take in HDR",
+      "fields": {
+        "model": "lightricks/ltx-2.5/upscale",
+        "prompt": "",
+        "modelOpts": {
+          "output_colorspace": "srgb_linear",
+          "mode": "hdr"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "hdr",
+        "port": "video"
+      }
+    }
+  ]
+}

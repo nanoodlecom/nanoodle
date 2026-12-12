@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// Exercise both local echo servers straight from the guide. No external calls.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { read, json } from './lib/workflow-catalog.mjs';
+import { snippets, greetingTutorial } from './lib/workflow-tutorial.mjs';
+
+const { cli } = greetingTutorial();
+const endpoint = read('../guide/custom-endpoint.html');
+const sample = json('teaching/custom-endpoint.json');
+const fields = type => sample.nodes.find(n => n.type === type).fields;
+assert.match(endpoint, /href="\/#example=custom-endpoint"/);
+assert.deepEqual(fields('endpoint'), { url: 'https://httpbingo.org', mode: 'json' });
+assert.deepEqual(fields('choice'), { options: '/post\n/anything', selected: '/post' });
+assert.match(fields('text').text, /umbrella/i);
+for (const [file, slug, brief] of [['song', 'sing', 'Song idea'], ['posters', 'image-model-arena', 'Shared test brief']]) {
+  const path = 'gallery/' + slug + '/workflow.json';
+  assert(cli.includes('href="/examples/' + path + '" download="' + file + '.json"'));
+  assert(cli.includes('--input "' + brief + '='));
+  const nodes = json(path).nodes;
+  assert(nodes.some(n => n.name === brief && n.type === 'text'));
+  if (file === 'posters') {
+    assert.equal(nodes.filter(n => n.type === 'image').length, 4);
+    assert(nodes.some(n => n.name === 'Contender 1' && n.id === 'n3' && n.fields.size));
+  }
+}
+
+const [node, python] = snippets(endpoint);
+// Keep the printed server code unchanged except for assigning and reporting
+// a free port. Never send a request to an existing service on the user's port.
+const listen = '.listen(8787, "127.0.0.1");';
+const serve = 'HTTPServer(("127.0.0.1", 8787), Echo).serve_forever()';
+assert(node.includes(listen) && python.includes(serve));
+for (const [exe, args] of [
+  [process.execPath, ['--input-type=module', '-e', node.replace(listen,
+    '.listen(0, "127.0.0.1", function () { console.log(this.address().port); });')]],
+  [process.env.PYTHON || 'python3', ['-I', '-c', python.replace(serve,
+    'server = HTTPServer(("127.0.0.1", 0), Echo)\nprint(server.server_port, flush=True)\nserver.serve_forever()')]],
+]) {
+  const server = spawn(exe, args, { stdio: ['ignore', 'pipe', 'inherit'], env: { PATH: process.env.PATH } });
+  const done = once(server, 'exit');
+  const limit = setTimeout(() => server.kill(), 20000);
+  try {
+    const first = await Promise.race([once(server.stdout, 'data'), done.then(() => assert.fail('Server exited before listening'))]);
+    const port = Number(first[0]);
+    assert(Number.isInteger(port) && port > 0 && port <= 65535, 'Server failed to report its port');
+    const origin = 'https://nanoodle.com';
+    const url = 'http://127.0.0.1:' + port + '/v1/chat/completions';
+    async function send(body, status) {
+      const r = await fetch(url, {
+        method: body === undefined ? 'OPTIONS' : 'POST', body,
+        headers: { Origin: origin, 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(r.status, status);
+      assert.equal(r.headers.get('access-control-allow-origin'), origin);
+      assert.match(r.headers.get('access-control-allow-headers'), /content-type/i);
+      assert.match(r.headers.get('access-control-allow-methods'), /POST/);
+      return r.text();
+    }
+    await send(undefined, 204);
+    for (const malformed of ['{', 'null', '{}', '{"messages":[]}', '{"messages":[{"content":3}]}']) await send(malformed, 400);
+    await send('X'.repeat(65537), 413);
+    for (const content of ['umbrella', '旅の傘 ☂️']) {
+      const reply = await send(JSON.stringify({ messages: [{ content: 'earlier' }, { role: 'user', content }] }), 200);
+      assert.deepEqual(JSON.parse(reply), { choices: [{ message: { content: 'echo: ' + content } }] });
+    }
+  } finally {
+    clearTimeout(limit);
+    if (server.pid) server.kill();
+    await done;
+  }
+}
+console.log('Greeting file, both links, CLI downloads and JavaScript and Python echo servers checked.');

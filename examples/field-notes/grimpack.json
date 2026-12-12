@@ -1,0 +1,56 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "text": "Draw a booster pack for GRIMPACK\n\nRun one illustration from the game’s art workflow and compare it with the pack in the game.\n\nShrink the result to card size. Can you still see the seal and the torn corner?",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "t2",
+      "type": "text",
+      "name": "Pack description",
+      "x": 40,
+      "y": 420,
+      "w": 340,
+      "fields": {
+        "text": "A sealed trading-card booster pack product shot, ornate black wax-sealed foil pack with an embossed bone-white skull sigil and gold trim, torn slightly at one corner with hellfire-orange light leaking out, floating on black. Dark gothic hand-painted 2D game art, deep black background, bone white, dried-blood red and hellfire orange accents, dramatic rim lighting, strong readable silhouette, no text, no letters, no watermark."
+      }
+    },
+    {
+      "id": "i2",
+      "type": "image",
+      "name": "Pack illustration",
+      "x": 490,
+      "y": 420,
+      "w": 340,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l2",
+      "from": {
+        "node": "t2",
+        "port": "text"
+      },
+      "to": {
+        "node": "i2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "source": "https://github.com/mikkel/grimpack/blob/main/graphs/batch-b-scenes.noodle-graph.json",
+  "license": "MIT License\n\nCopyright (c) 2026 Mikkel Garcia\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+}

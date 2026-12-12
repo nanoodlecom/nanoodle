@@ -1,0 +1,107 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Carry one painted frame through a video\n\nTurn a toy train into gingerbread by editing one still from the moving shot.\n\nWatch the wheels and track before and after the three-second mark. Does the new surface stay attached?"
+      }
+    },
+    {
+      "id": "frame",
+      "type": "upload",
+      "x": 40,
+      "y": 450,
+      "w": 300,
+      "name": "Frame 72 of the clip (3.0 s)",
+      "fields": {
+        "image": "examples/field-notes/media/01-frame.png"
+      }
+    },
+    {
+      "id": "still",
+      "type": "edit",
+      "x": 460,
+      "y": 750,
+      "w": 400,
+      "name": "FLUX 3.1 · paint the edit on one frame",
+      "fields": {
+        "model": "blackforestlabs/flux-3.1/image",
+        "size": "1k",
+        "prompt": "Turn the toy train on the track into a gingerbread train: the steam engine and both carriages become baked golden-brown gingerbread with white royal-icing piping along every edge, round red-and-white peppermint candies as the wheels, colourful gumdrops along the carriage roofs and a red-and-white candy-cane striped smokestack. The engine has no face, just a round iced front with a gumdrop lamp. Same size, same position, same angle as the original train, lit by the same soft window light. Keep everything else in the picture exactly as it is: the white steam clouds, the little house, the bench, the stone bridge, the blue stream, the windmill, the plants, the track, the wooden table edge, the windows, the light, the framing and the colour grade.",
+        "modelOpts": {
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "clip",
+      "type": "vupload",
+      "x": 40,
+      "y": 1230,
+      "w": 320,
+      "name": "Your shot (5.0 s, 24 fps, with sound)",
+      "fields": {
+        "video": "examples/field-notes/media/01-clip.mp4"
+      }
+    },
+    {
+      "id": "shot",
+      "type": "vedit",
+      "x": 960,
+      "y": 660,
+      "w": 400,
+      "name": "LTX-2.5 Shot Edit",
+      "fields": {
+        "model": "lightricks/ltx-2.5/shot-edit",
+        "prompt": "Turn the red toy steam engine and its two green carriages into a gingerbread train: golden-brown gingerbread with white royal-icing piping, red-and-white peppermint candy wheels, gumdrops on the roofs and a candy-cane smokestack, exactly as in the edited frame. Keep everything else as it is.",
+        "modelOpts": {
+          "effect_strength": 1
+        },
+        "keyframeTime": 3
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "frame",
+        "port": "image"
+      },
+      "to": {
+        "node": "still",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "clip",
+        "port": "video"
+      },
+      "to": {
+        "node": "shot",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "still",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot",
+        "port": "keyframe"
+      }
+    }
+  ]
+}

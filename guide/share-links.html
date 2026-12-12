@@ -38,16 +38,23 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-    <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Share links</span></nav>
+      <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Share links</span></nav>
 
   <main>
     <h1>How <span class="grad">share links</span> work</h1>
-    <p class="lede">There is no database of shared workflows, because the workflow itself
-    <em>is</em> the link.</p>
+    <p class="lede">Send a maintained example to teach a task. Share a copy of the graph when someone needs your changes.</p>
 
     <section>
-      <h2>Two kinds of link</h2>
+      <h2>Open a published example</h2>
+      <ul>
+        <li><a href="/#example=slice-3d"><code>#example=slice-3d</code></a> opens a built-in example with its walk cycle.</li>
+        <li><a href="/#library=humanize-comment"><code>#library=humanize-comment</code></a> opens a workflow from the <a href="/examples/library/">library</a>.</li>
+        <li><a href="/#field=gingerbread-train"><code>#field=gingerbread-train</code></a> opens the current version of an <a href="/guide/field-notes/">article workflow</a>.</li>
+      </ul>
+      <p>These names point to the current version. The editor fetches library and article
+      files from this site. Use these links to include the original public samples.
+      Changes you make stay in your workspace.</p>
+      <h2>Share your own copy</h2>
       <ul>
         <li><strong><code>#g=</code> — a workflow link.</strong> Opens the <a href="/">editor</a>
         with the shared graph on the canvas, ready to remix. This is what the 🔗 Share button
@@ -63,16 +70,13 @@
       compression isn't available there are uncompressed fallbacks: <code>#j=</code> for
       workflows, a <code>u</code>-prefixed <code>#a=</code> for apps.)</p>
 
-      <h2>Why the fragment matters</h2>
-      <p>Browsers never send the fragment over the network: an HTTP request for
-      <code>https://nanoodle.com/play.html#a=…</code> asks the server for
-      <code>/play.html</code> and nothing more. The <code>#a=…</code> part exists only in your
-      address bar and in the recipient's browser, where the page decodes it locally. Combined
-      with nanoodle being a static site with <a href="/legal">no analytics</a>, that means the
-      contents of a shared workflow are never observable by nanoodle's hosting — there is
-      nothing server-side that could log, store, or index them.</p>
+      <h2>Who can read your copy?</h2>
+      <p>Browsers leave the fragment off the request for the page. A direct graph link
+      decodes in the recipient’s browser. Anyone with the complete link can read its prompts
+      and settings. Check text, comments, URLs and preview images for private details before
+      sharing. Shortening the link sends the whole URL to the shortener.</p>
 
-      <h2>What a link never contains</h2>
+      <h2>What the editor leaves out</h2>
       <ul>
         <li><strong>Your API key.</strong> It is not part of the graph and is never serialized
         into a link or an exported app. Recipients bring their own key.</li>
@@ -83,10 +87,9 @@
         graph format (app links may carry the small preview samples the creator chose to
         include).</li>
       </ul>
-      <p>The import side is defensive too: because upload-node media is always a local
-      <code>data:</code> URL when it's legitimate, any <em>remote</em> URL found in those fields
-      of an incoming link is stripped before the graph is applied — so a crafted link can't use
-      a media URL as a tracking beacon that fires when you open it.</p>
+      <p>When you send your own copy, the recipient may need to provide new uploads.
+      The editor removes external URLs in upload fields on import. Built-in examples
+      can reference sample files under <code>examples/</code> on this site.</p>
 
       <h2>Shortening — first-party too</h2>
       <p>Because the whole workflow rides in the URL, links can get long — too long for some
@@ -108,23 +111,17 @@
       failing silently.</p>
 
       <h2>Where shared apps end up</h2>
-      <p>A share link is the whole distribution step: there is nothing to host and nothing to
-      publish. If you want an audience for one,
-      <a href="https://github.com/nanoodlecom/built-with-nanoodle" target="_blank" rel="noopener">built-with-nanoodle</a>
-      is the public showcase — every entry is a <code>#a=</code> link like yours. Send the full
-      link, not a shortened one: the showcase reads the app straight out of the fragment, and a
-      short link hides it. They are all ours so far, so yours would be the first from outside,
-      and adding it is a single line in a README. The workflow gallery behind the editor's
-      📚 Examples panel is
-      its sibling, <a href="https://github.com/nanoodlecom/awesome-noodles" target="_blank" rel="noopener">awesome-noodles</a>.</p>
+      <p>To submit an app to
+      <a href="https://github.com/nanoodlecom/built-with-nanoodle" target="_blank" rel="noopener">built-with-nanoodle</a>,
+      use the full <code>#a=</code> link. To contribute a workflow, see
+      <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Awesome Noodles</a>.</p>
 
-      <h2>The URL is the package</h2>
-      <p>The same share link loads in the headless executors. <code>Workflow.load(url)</code>
-      and <code>npx nanoodle inspect</code> decode a <code>#g=</code> / <code>#a=</code>
-      fragment offline — no key, no spend. Then <code>npx nanoodle run</code> or
-      <code>pip install nanoodle</code> + <code>python -m nanoodle run</code> re-executes it.
-      Quote the URL in a shell; <code>#</code> starts a comment. Full walkthrough:
-      <a href="/guide/run-headless">Run workflows headlessly</a>.</p>
+      <h2>Run a copy from code</h2>
+      <p>The JavaScript and Python packages can inspect a full <code>#g=</code>,
+      <code>#j=</code> or <code>#a=</code> link offline. For a named example, open it
+      in the editor first. Choose <strong>Save</strong> for a JSON file or
+      <strong>Share workflow</strong> to copy the full link. Quote links in shell commands.
+      <a href="/guide/run-headless">Try a local run</a>.</p>
 
       <h2>For recipients</h2>
       <p>Treat shared apps as untrusted, like any web page. Shared apps run sandboxed and never
@@ -133,13 +130,14 @@
 
       <nav class="next">
         <a href="/guide/">← Guide</a>
-        <a href="/guide/examples/">Steal a noodle</a>
+        <a href="/guide/examples/">Worked examples</a>
         <a href="/guide/graph-format">The workflow file format</a>
         <a href="/guide/run-headless">Run workflows headlessly</a>
         <a href="/guide/self-hosting">Self-hosting</a>
       </nav>
     </section>
   </main>
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>

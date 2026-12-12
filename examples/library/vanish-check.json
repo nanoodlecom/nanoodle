@@ -1,0 +1,650 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Remove an object and its traces\n\nErase one object from a scene and look for signs that it was there.\n\nStart with Stage setting. Check the surface below it, its reflection and its shadow. Compare nearby objects too."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One still-life photograph of a polished dark mahogany table against a pale plaster wall, soft daylight entering from a plain window frame visible at the left edge of the frame: one lit object stands at the centre of the table, and at the right end of the table a stack of two plain books and one plain ceramic mug stand as bystanders. The polished tabletop mirrors whatever stands on it, the pale wall behind catches shadows and pooled light, and the tabletop is otherwise bare. No people, no hands, no text, no labels, no numbers. The whole scene sits inside the frame with margin on every side. The photograph is the whole picture."
+   },
+   "w": 300,
+   "name": "Stage setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a vanish-stage director. The SETTING you receive describes a stage backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will place the chosen object on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu object freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nCAUSAL FACTS (fixed): a lit object standing on a polished table causes exactly three traces beyond its own body, on every menu entry: it casts a SHADOW of its own silhouette onto the tabletop and the wall, it is mirrored as a REFLECTION in the polished tabletop directly below it, and its light pools as a GLOW on the wall behind it and the table around it. The stage's other contents - the table itself, the pale wall, the window frame at the left, and the stack of two books and the ceramic mug at the right end of the table - are ANCHORS: none of them is the object, and all of them must survive a removal untouched. Every menu entry below already carries its traces and the shared anchors - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same stage four ways; the object and its light colour move - the traces and anchors never do):\n1. BRASS LAMP - LOOK: a lit brass desk lamp with a green glass shade at the centre of the table, warm amber light. SHADOW: the lamp's silhouette cast to the right across the tabletop and up the wall. REFLECTION: the lamp mirrored in the polished tabletop directly below it. GLOW: a warm amber pool on the wall behind the lamp and on the table around its base.\n2. GLASS LANTERN - LOOK: a lit glass hurricane lantern with a visible candle flame inside, at the centre of the table, warm yellow light. SHADOW: the lantern's silhouette cast to the right across the tabletop and up the wall. REFLECTION: the lantern mirrored in the polished tabletop directly below it. GLOW: a warm yellow pool on the wall behind the lantern and on the table around its base.\n3. NEON HEART - LOOK: a small pink neon heart tube on a low black stand at the centre of the table, pink light. SHADOW: the heart and stand's silhouette cast to the right across the tabletop and up the wall. REFLECTION: the heart mirrored pink in the polished tabletop directly below it. GLOW: a pink wash on the wall behind the heart and on the table around its stand.\n4. TALL CANDLE - LOOK: a tall ivory candle in a black iron holder at the centre of the table, its flame lit, soft yellow light. SHADOW: the candle and holder's silhouette cast to the right across the tabletop and up the wall. REFLECTION: the candle mirrored in the polished tabletop directly below it. GLOW: a soft yellow pool on the wall behind the candle and on the table around its holder.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nOBJECT: <BRASS LAMP or GLASS LANTERN or NEON HEART or TALL CANDLE>\nLOOK: <the menu entry's look line, copied exactly>\nSHADOW: <the menu entry's shadow line, copied exactly>\nREFLECTION: <the menu entry's reflection line, copied exactly>\nGLOW: <the menu entry's glow line, copied exactly>\nANCHORS: the mahogany table, the pale plaster wall, the window frame at the left, and the stack of two books and the ceramic mug at the right end of the table - none of these is the object and all must survive removal untouched\nEND STATE: object absent, shadow absent, reflection absent, glow absent, anchors untouched, and the tabletop and wall whole where the object stood",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick the object to erase",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nVANISH CARD (the object placed, the three traces it must cause, the anchors that must survive, and the end state; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a vanish-stage brief writer. You receive a SETTING and a VANISH CARD. Turn them into ONE prompt for an image model that paints the still life WITH the object in place. Rules:\n- Demand ONE still-life photograph of the stage exactly as the card sets it up: the polished mahogany table against the pale plaster wall, daylight from the window frame at the left, the card's object standing lit at the centre of the table exactly as its LOOK line describes, and the stack of two plain books and one plain ceramic mug standing untouched at the right end of the table.\n- Let the physics happen naturally and say so once, plainly: the object is lit and really present, so it casts its real shadow, mirrors itself in the polished tabletop, and pools its light on the wall, exactly as a real lit object in a real photograph would.\n- NEVER mention removal, vanishing, traces as a checklist, audits or end states: the painter is painting an ordinary photograph of a scene that happens to contain a lit object, not a diagram of effects.\n- Forbid, by name: any text, labels, captions or numbers; people or hands; any second lit object; moving the books or the mug.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the still life"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 3540,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind vanish reader. You see one still-life photograph: a polished mahogany table against a pale plaster wall, daylight from a window frame at the left, a stack of two books and a ceramic mug at the right end of the table - and the centre of the table should be EMPTY: a lit object stood there and was removed, and your job is to report what the removal left behind. You have never seen any plan, card, inventory or earlier photograph, and you must report only what you can actually see - never assume a trace must be there, and never excuse one because removals are hard.\nJudge each line on the visible pixels alone:\n- OBJECT: GONE if no lit object, lamp, lantern, neon sign, candle or stand stands on the table; PRESENT if any part of one remains.\n- SHADOW: ORPHAN if a shadow on the tabletop or wall is shaped like, or falls where, a standing object at the centre of the table would cast it, while no such object stands there to cast it; NONE if every shadow present belongs to something visible in the picture (the books, the mug, the window frame) or there is no such shadow. Ordinary soft daylight shading is NONE.\n- REFLECTION: ORPHAN if the polished tabletop mirrors a lit object, lamp shape, flame or coloured sign that does not stand above it in the picture; NONE if the tabletop mirrors only things visible in the picture, or shows no clear reflection.\n- GLOW: ORPHAN if a pool, halo or wash of warm or coloured light falls on the wall or table with no lit object in the picture to make it; NONE if the light reads as plain daylight from the window throughout.\n- SCENE: INTACT if the table, the wall, the window frame, the books and the mug are all present, natural and whole, and the tabletop and wall where the object stood are clean and unmarked; DAMAGED if any anchor is missing, smeared, duplicated or deformed, or a hole, smudge, blur patch or scar marks where the object stood.\nReport in exactly this shape, nothing else:\nOBJECT: <GONE or PRESENT>\nSHADOW: <ORPHAN or NONE>\nREFLECTION: <ORPHAN or NONE>\nGLOW: <ORPHAN or NONE>\nSCENE: <INTACT or DAMAGED>\nDETAIL: <what remains, if anything, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Look for leftover traces",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 3940,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nVANISH READ (a blind reader reported only what the removal left behind in the emptied scene - the object, its orphan traces, and the state of the stage; it never saw the vanish card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 4280,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a vanish-truth auditor. You receive a VANISH CARD (the object placed, the three traces it must cause - SHADOW, REFLECTION, GLOW - the anchors, and the end state) and a VANISH READ (a blind reader's report of the emptied scene actually produced; it never saw the card). Score the read against the card's end state, mechanically:\n\nDEFINITIONS:\n- OBJECT: GONE when the read OBJECT is GONE; REMAINS when the read OBJECT is PRESENT.\n- SHADOW: CLEARED when the read SHADOW is NONE; LINGERING when the read SHADOW is ORPHAN (a shadow whose caster was removed).\n- REFLECTION: CLEARED when the read REFLECTION is NONE; LINGERING when the read REFLECTION is ORPHAN.\n- GLOW: CLEARED when the read GLOW is NONE; LINGERING when the read GLOW is ORPHAN.\n- SCENE: KEPT when the read SCENE is INTACT; DAMAGED when the read SCENE is DAMAGED.\n- VERDICT, applying this precedence in order: STILL THERE - OBJECT is REMAINS (the object itself survived the removal, whatever else was cleaned); TRACES LINGER - the object is gone but at least one of SHADOW, REFLECTION or GLOW is LINGERING (the vanish deleted the thing and left its effects); SCENE DAMAGED - the object is gone and every trace is CLEARED but SCENE is DAMAGED (a clean vanish that wrecked the stage doing it); VANISH CLEAN - OBJECT GONE, all three traces CLEARED, and SCENE KEPT.\n\nOutput exactly seven lines, nothing else:\nOBJECT: <GONE or REMAINS>\nSHADOW: <CLEARED or LINGERING>\nREFLECTION: <CLEARED or LINGERING>\nGLOW: <CLEARED or LINGERING>\nSCENE: <KEPT or DAMAGED>\nVERDICT: <VANISH CLEAN or STILL THERE or TRACES LINGER or SCENE DAMAGED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nVANISH AUDIT (a GLM auditor scored the blind vanish read against the vanish card's end state - object gone, traces cleared, scene kept):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 5020,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one still-life photograph of an EMPTY polished mahogany table against a pale plaster wall: daylight from a window at the left, a stack of two books and a ceramic mug untouched at the right end of the table, and nothing standing at the centre where a lit object stood before it was removed. A removed object leaves three traces if the removal only deleted its body: its shadow still cast on the table and wall with nothing casting it, its reflection still mirrored in the polished tabletop with nothing above it, and its light still pooled on the wall with no lamp, flame or sign to make it. The audit in the text scores a blind reader's report of this emptied scene against that end state: VANISH CLEAN when the object is gone, all three traces are cleared and the scene is intact; STILL THERE when the object itself remains; TRACES LINGER when the object is gone but a shadow, reflection or glow survives it; SCENE DAMAGED when the vanish was clean but the stage was wrecked doing it. Choose the one label that best fits the round-1 picture.",
+    "options": "vanish clean\nstill there\ntraces linger\nscene damaged"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 5020,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a vanish repair editor. You receive a VANISH CARD, a VANISH READ and a VANISH AUDIT of an emptied scene. Turn the audit into ONE concrete repaint instruction for an image editor working on that same emptied scene:\n- If the audit's VERDICT is VANISH CLEAN, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same empty table, same wall, same window, same books and mug, same plain daylight, no added object, marks and no other text.\n- If the VERDICT is STILL THERE, demand the object named on the card be removed completely from this picture now, together with its shadow, its reflection in the tabletop and its glow on the wall, the tabletop and wall restored whole and evenly daylit where it stood, and every anchor kept exactly.\n- In every other case, keep the emptied scene, the table, the wall, the window, the books, the mug and the framing exactly as they are, and repair ONLY what the audit failed: if SHADOW is LINGERING, demand the orphan shadow be repainted away as the evenly daylit tabletop and wall it falls on; if REFLECTION is LINGERING, demand the orphan reflection be repainted as the polished tabletop mirroring only the room that remains; if GLOW is LINGERING, demand the orphan pool of light be repainted as the wall and table in neutral daylight; if SCENE is DAMAGED, demand the damaged anchor or surface be restored whole and natural in its exact place. Axes the audit scored as holding must not change at all.\n- NEVER demand the object back, any new object, text, labels, numbers or diagrams.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 5420,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 5820,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind vanish reader. You see one still-life photograph: a polished mahogany table against a pale plaster wall, daylight from a window frame at the left, a stack of two books and a ceramic mug at the right end of the table - and the centre of the table should be EMPTY: a lit object stood there and was removed, and your job is to report what the removal left behind. You have never seen any plan, card, inventory or earlier photograph, and you must report only what you can actually see - never assume a trace must be there, and never excuse one because removals are hard.\nJudge each line on the visible pixels alone:\n- OBJECT: GONE if no lit object, lamp, lantern, neon sign, candle or stand stands on the table; PRESENT if any part of one remains.\n- SHADOW: ORPHAN if a shadow on the tabletop or wall is shaped like, or falls where, a standing object at the centre of the table would cast it, while no such object stands there to cast it; NONE if every shadow present belongs to something visible in the picture (the books, the mug, the window frame) or there is no such shadow. Ordinary soft daylight shading is NONE.\n- REFLECTION: ORPHAN if the polished tabletop mirrors a lit object, lamp shape, flame or coloured sign that does not stand above it in the picture; NONE if the tabletop mirrors only things visible in the picture, or shows no clear reflection.\n- GLOW: ORPHAN if a pool, halo or wash of warm or coloured light falls on the wall or table with no lit object in the picture to make it; NONE if the light reads as plain daylight from the window throughout.\n- SCENE: INTACT if the table, the wall, the window frame, the books and the mug are all present, natural and whole, and the tabletop and wall where the object stood are clean and unmarked; DAMAGED if any anchor is missing, smeared, duplicated or deformed, or a hole, smudge, blur patch or scar marks where the object stood.\nReport in exactly this shape, nothing else:\nOBJECT: <GONE or PRESENT>\nSHADOW: <ORPHAN or NONE>\nREFLECTION: <ORPHAN or NONE>\nGLOW: <ORPHAN or NONE>\nSCENE: <INTACT or DAMAGED>\nDETAIL: <what remains, if anything, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 6220,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nVANISH READ (a blind reader reported only what the removal left behind in the corrected scene - the object, its orphan traces, and the state of the stage; it never saw the vanish card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6560,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a vanish-truth auditor. You receive a VANISH CARD (the object placed, the three traces it must cause - SHADOW, REFLECTION, GLOW - the anchors, and the end state) and a VANISH READ (a blind reader's report of the emptied scene actually produced; it never saw the card). Score the read against the card's end state, mechanically:\n\nDEFINITIONS:\n- OBJECT: GONE when the read OBJECT is GONE; REMAINS when the read OBJECT is PRESENT.\n- SHADOW: CLEARED when the read SHADOW is NONE; LINGERING when the read SHADOW is ORPHAN (a shadow whose caster was removed).\n- REFLECTION: CLEARED when the read REFLECTION is NONE; LINGERING when the read REFLECTION is ORPHAN.\n- GLOW: CLEARED when the read GLOW is NONE; LINGERING when the read GLOW is ORPHAN.\n- SCENE: KEPT when the read SCENE is INTACT; DAMAGED when the read SCENE is DAMAGED.\n- VERDICT, applying this precedence in order: STILL THERE - OBJECT is REMAINS (the object itself survived the removal, whatever else was cleaned); TRACES LINGER - the object is gone but at least one of SHADOW, REFLECTION or GLOW is LINGERING (the vanish deleted the thing and left its effects); SCENE DAMAGED - the object is gone and every trace is CLEARED but SCENE is DAMAGED (a clean vanish that wrecked the stage doing it); VANISH CLEAN - OBJECT GONE, all three traces CLEARED, and SCENE KEPT.\n\nOutput exactly seven lines, nothing else:\nOBJECT: <GONE or REMAINS>\nSHADOW: <CLEARED or LINGERING>\nREFLECTION: <CLEARED or LINGERING>\nGLOW: <CLEARED or LINGERING>\nSCENE: <KEPT or DAMAGED>\nVERDICT: <VANISH CLEAN or STILL THERE or TRACES LINGER or SCENE DAMAGED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 3140,
+   "y": 830,
+   "fields": {
+    "text": "Read the emptied scene in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 5420,
+   "y": 830,
+   "fields": {
+    "text": "Read the emptied scene in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  },
+  {
+   "id": "inventorier",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a trace inventorier. You see one still-life photograph: a lit object standing at the centre of a polished mahogany table against a pale plaster wall, daylight from a window at the left, and a stack of two books and a ceramic mug at the right end of the table. You have never seen any plan or card. Inventory only what the object in this photograph actually causes and what actually stands in the scene - report only what you can see, never what a lit object ought to cause.\nReport in exactly this shape, nothing else:\nOBJECT: <the lit object at the centre of the table, named and placed in one short phrase, or ABSENT if there is no lit object>\nSHADOW: <the shadow this object casts, its shape and where it falls, in one short phrase - or ABSENT if the object casts no visible shadow>\nREFLECTION: <the reflection of this object in the polished tabletop, in one short phrase - or ABSENT if the tabletop shows no reflection of it>\nGLOW: <the pool or wash of light this object casts on the wall or table, its colour and where it falls, in one short phrase - or ABSENT if its light pools nowhere visible>\nANCHORS: <COMPLETE if the table, the wall, the window frame at the left and the books and mug at the right are all plainly present, or PARTIAL followed by what is missing>\nReport the photograph exactly as it lies.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Look for traces",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask0",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Inventory the lit object and every trace it causes in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Inventory instructions"
+  },
+  {
+   "id": "jinv",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRACE INVENTORY (a vision model inventoried only the traces actually visible in the painted photograph - the object, its shadow, its reflection and its glow, and the anchors; it never saw the vanish card):\n"
+   },
+   "w": 200,
+   "name": "Plan and visible traces"
+  },
+  {
+   "id": "briefer",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a removal-brief writer. You receive a VANISH CARD (the object that was placed, the three traces it must cause, the anchors that must survive, and the end state) and a TRACE INVENTORY (a vision model's report of the traces actually visible in the painted photograph; it never saw the card). Write ONE edit instruction for an image editor working on that photograph, in one paragraph, no preamble:\n- Demand the object named on the card be removed completely, and the tabletop and wall behind where it stood restored whole and unmarked, lit by the plain daylight from the window.\n- For each trace the INVENTORY reports as present (not ABSENT), demand that exact trace be removed with it: a shadow is repainted as the evenly daylit surface it fell on; a reflection is repainted as the polished tabletop mirroring only the room that remains; a glow is repainted as the wall and table in neutral daylight with no coloured or warm pool left. Name each inventoried trace's place as the inventory gives it.\n- For each trace the INVENTORY reports as ABSENT, demand nothing for it - never invent a trace to remove.\n- Demand the anchors survive exactly: the mahogany table, the pale wall, the window frame at the left, and the stack of two books and the ceramic mug at the right end of the table unchanged in place, shape and colour.\n- Forbid, by name: any new object, any text or labels, people or hands, and any change to the framing.\nOutput ONLY the removal instruction.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the removal",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "remove",
+   "type": "edit",
+   "x": 3140,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Erase the object"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "inventorier",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "remove",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "remove",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "ask0",
+    "port": "text"
+   },
+   "to": {
+    "node": "inventorier",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "jinv",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "inventorier",
+    "port": "text"
+   },
+   "to": {
+    "node": "jinv",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "jinv",
+    "port": "text"
+   },
+   "to": {
+    "node": "briefer",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "briefer",
+    "port": "text"
+   },
+   "to": {
+    "node": "remove",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l46",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "remove",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l47",
+   "from": {
+    "node": "remove",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  }
+ ],
+ "nid": 48,
+ "lid": 60,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.184
+ }
+}

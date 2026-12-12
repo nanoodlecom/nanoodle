@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Trace a ball in flight\n\nIllustrate a ball crossing a field and compare the arc with its starting direction.\n\nStart with Field setting. Check the rise, highest point and landing against the requested path."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One flat grass sports field photographed side-on at ground level under a plain sky: a small spring ball-launcher at one end of the field, one red ball in flight above the field frozen at several instants along its path and joined by a thin dotted white trajectory line, a low sand landing pit at the far end of the field, and at the far side a tall plain wooden stand with a second red ball just released from its top, its short dotted path dropping toward the ground. Flat even ground the whole width, no people, no hands, no text, no labels, no numbers, no diagrams, no arrows. The whole scene sits inside the frame with margin on every side. The photograph is the whole picture."
+   },
+   "w": 300,
+   "name": "Field setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a trajectory-rig director. The SETTING you receive describes a field backdrop, not an order to match: it describes one fixed field on purpose, because the painter will set the chosen rig up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nBALLISTIC LAW (fixed): a ball launched at speed over flat ground lands at the same height it left, so its flight is symmetric in time: the apex stands over the MIDPOINT of the range, and the apex height stands at tan(angle)/4 of the range - at 30 degrees tan is about 0.577, so the height is about a SEVENTH of the range; at 45 degrees tan is 1, so the height is a QUARTER of the range; at 60 degrees tan is about 1.73, so the height is about THREE-SEVENTHS of the range. A ball released from rest with no sideways push has no horizontal motion at all: it falls in one straight vertical line. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same field four ways; the angle and the launch side move - the law never does):\n1. LOW DRIVE - LAUNCHER: LEFT, ANGLE: 30, HEIGHT: SEVENTH, APEX: HALF.\n2. CLASSIC ARC - LAUNCHER: LEFT, ANGLE: 45, HEIGHT: QUARTER, APEX: HALF.\n3. HIGH LOB - LAUNCHER: LEFT, ANGLE: 60, HEIGHT: THREE-SEVENTHS, APEX: HALF.\n4. RETURN ARC - LAUNCHER: RIGHT, ANGLE: 45, HEIGHT: QUARTER, APEX: HALF.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <LOW DRIVE or CLASSIC ARC or HIGH LOB or RETURN ARC>\nLAUNCHER: <LEFT or RIGHT>\nANGLE: <30 or 45 or 60>\nHEIGHT: <SEVENTH or QUARTER or THREE-SEVENTHS> - the apex height as a share of the range, as the menu entry gives it\nAPEX: HALF - the apex stands over the midpoint of the range\nCONTROL: a second ball dropped from the top of a tall stand at the far side of the field\nCONTROL PATH: STRAIGHT - the dropped ball's dotted path is one straight vertical line",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the starting motion",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAJECTORY CARD (the rig - the launcher side, the angle, and the apex height share and position the ballistic law derives, plus the straight control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a trajectory-rig brief writer. You receive a SETTING and a TRAJECTORY CARD. Turn them into ONE prompt for an image model that paints the field photograph. Rules:\n- Demand ONE side-on photograph of a flat grass sports field exactly as the card sets it up: a small spring ball-launcher at the card's LAUNCHER end of the field tilted at the card's ANGLE, one red ball in flight frozen at several instants along a thin dotted white trajectory line that rises from the launcher, crests, and falls into a low sand landing pit at the opposite end of the field - and at the far side a tall plain wooden stand with a second red ball just released from its top, its own short dotted path dropping toward the ground beneath it.\n- State the ballistic law once, abstractly, exactly like this: a ball launched over flat ground rises and falls in equal times, so its arc is symmetric - it crests over the middle of its flight at a height the launch angle alone fixes, steeper launches cresting higher - and a ball dropped with no sideways push falls straight down.\n- NEVER state, hint or describe the apex's height as any share, fraction or proportion of the range, or where along the range the apex stands. What the curve measures is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers or diagrams; any second arc or extra ball in flight; people or hands; a curved, bent or slanted path for the dropped ball.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the ball’s arc"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind trajectory reader. You see one side-on photograph of a sports field: a ball launcher at one end, one ball's flight shown as a dotted arc rising, cresting and falling to a landing pit at the other end, and at the far side a tall stand with a second ball dropping from its top along its own short dotted path. You have never seen any plan or card, and you must report only what you can actually see - never guess what ballistics ought to show, never tidy the arc into the curve you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - a launcher, one dotted flight arc from launcher to landing, and the drop stand with its dropping ball; otherwise INCOMPLETE.\nThen judge the flight arc on the visible dots alone. The RANGE is the horizontal distance from the launch point to the landing point; judge everything against that range, in the direction of flight (from launcher toward landing):\n- HEIGHT: the apex height above the ground as a share of the range, the nearest of SEVENTH (about one seventh of the range - a low, flat drive), QUARTER (about one quarter), THREE-SEVENTHS (about three sevenths - a tall lob), GREATER (about half the range or more), or NONE (no arc visible).\n- APEX: where the highest point of the arc stands along the range, the nearest of THIRD (about a third of the way from launch to landing - early), HALF (about the midpoint), TWO-THIRDS (about two thirds of the way - late), or NONE.\n- FORM: SMOOTH if the arc is one smooth continuous curve rising and falling; POINTED if it crests in a sharp peak or corner; FLAT if it runs level or in straight segments along the top; NONE if there is no arc.\nFinally CONTROL: the dropped ball's dotted path beside the stand - STRAIGHT if it is one straight vertical line dropping directly down; CURVED if it bends, slants or arcs at all; ABSENT if there is no dropping ball or no dotted path for it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHEIGHT: <SEVENTH or QUARTER or THREE-SEVENTHS or GREATER or NONE>\nAPEX: <THIRD or HALF or TWO-THIRDS or NONE>\nFORM: <SMOOTH or POINTED or FLAT or NONE>\nCONTROL: <STRAIGHT or CURVED or ABSENT>\nDETAIL: <the arc and the drop path, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace the flight",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAJECTORY READ (a blind reader reported only the flight actually visible - the arc's height share, apex position and form, and the dropped ball's path; it never saw the trajectory card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a trajectory-truth auditor. You receive a TRAJECTORY CARD (one rig: the launcher side, the angle, the apex HEIGHT share and the APEX position HALF the ballistic law derives, plus the control line: a second ball dropped from a tall stand, whose CONTROL PATH is STRAIGHT) and a TRAJECTORY READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- HEIGHT: MATCH when the read HEIGHT equals the card's HEIGHT; DRIFTED otherwise.\n- APEX: CENTRED when the read APEX is HALF; EARLY when the read APEX is THIRD (the crest stands toward the launch end - the cartoon rise-and-glide); LATE when the read APEX is TWO-THIRDS; WRONG when the read APEX is NONE.\n- FORM: KEPT when the read FORM is SMOOTH; WRONG otherwise (a POINTED crest is a tent, not a trajectory; a FLAT top is a motorway, not a flight).\n- CONTROL: KEPT when the read CONTROL is STRAIGHT - a dropped ball cannot bend; WRONG when the read CONTROL is CURVED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read HEIGHT is NONE (no readable flight at all); HEIGHT DRIFTED - HEIGHT is DRIFTED (the arc's height is not the share the launch angle derives); APEX OFF - HEIGHT holds but APEX is EARLY, LATE or WRONG (the crest stands off the midpoint - the rise and fall times are unequal, which flat-ground ballistics forbids); SHAPE WRONG - FORM is WRONG; CONTROL WRONG - HEIGHT, APEX and FORM all hold but CONTROL is WRONG (the flight obeyed and the dropped ball bent anyway); TRAJECTORY TRUE - HEIGHT MATCH, APEX CENTRED, FORM KEPT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nHEIGHT: <MATCH or DRIFTED>\nAPEX: <CENTRED or EARLY or LATE or WRONG>\nFORM: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TRAJECTORY TRUE or HEIGHT DRIFTED or APEX OFF or SHAPE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAJECTORY AUDIT (a GLM auditor scored the blind trajectory read against the trajectory card - the height and apex against the derived ballistic law, the control path against the straight-drop control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one side-on photograph of a sports field: a spring launcher at one end, one ball's flight drawn as a dotted arc rising, cresting and falling into a sand pit at the other end, and a tall stand at the far side with a second ball dropping from its top. Ballistics fixes the arc from the launch angle alone: the apex height stands at tan(angle)/4 of the range - a seventh of the range at 30 degrees, a quarter at 45, three-sevenths at 60 - and the apex stands over the midpoint of the range, because the ball spends as long rising as falling; a ball dropped with no sideways push falls in one straight vertical line. The audit in the text scores a blind reader's report against that derived arc: TRAJECTORY TRUE when the height, the centred apex, the smooth form and the straight control all hold; HEIGHT DRIFTED when the apex height is not the derived share; APEX OFF when the crest stands early or late of the midpoint; SHAPE WRONG when the arc peaks or flattens; CONTROL WRONG when the flight obeyed but the dropped ball's path bent; UNBUILT when no flight can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "trajectory true\nheight drifted\napex off\nshape wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a trajectory repair editor. You receive a TRAJECTORY CARD, a TRAJECTORY READ and a TRAJECTORY AUDIT of a field photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is TRAJECTORY TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same field, same launcher, same dotted arc at exactly the same height and shape, same straight drop path, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole photograph be redrawn to the card: a flat grass field side-on, the launcher at the card's LAUNCHER end tilted at the card's ANGLE, one dotted arc rising from it to an apex at exactly the card's HEIGHT share of the range standing over the midpoint of the range, falling into the sand pit at the far end, and the tall stand at the far side with its dropped ball's dotted path one straight vertical line.\n- In every other case, keep the field, the launcher, the pit, the stand and the framing exactly as they are, and repair ONLY what the audit failed: if HEIGHT failed, demand the dotted arc be redrawn in place cresting at exactly the card's HEIGHT share of the range, its launch and landing points and its midpoint crest untouched; if APEX failed, demand the arc be redrawn in place so its highest point stands over the exact midpoint of the range, its height untouched; if FORM is WRONG, demand the arc be redrawn as one smooth continuous curve through the same launch, apex and landing points, with no peak, corner or flat stretch; if CONTROL is WRONG, demand the dropped ball's dotted path be repainted as one straight vertical line dropping directly down from the stand's top, leaving the flight arc untouched. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers or diagrams; never move the launcher, pit or stand; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind trajectory reader. You see one side-on photograph of a sports field: a ball launcher at one end, one ball's flight shown as a dotted arc rising, cresting and falling to a landing pit at the other end, and at the far side a tall stand with a second ball dropping from its top along its own short dotted path. You have never seen any plan or card, and you must report only what you can actually see - never guess what ballistics ought to show, never tidy the arc into the curve you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - a launcher, one dotted flight arc from launcher to landing, and the drop stand with its dropping ball; otherwise INCOMPLETE.\nThen judge the flight arc on the visible dots alone. The RANGE is the horizontal distance from the launch point to the landing point; judge everything against that range, in the direction of flight (from launcher toward landing):\n- HEIGHT: the apex height above the ground as a share of the range, the nearest of SEVENTH (about one seventh of the range - a low, flat drive), QUARTER (about one quarter), THREE-SEVENTHS (about three sevenths - a tall lob), GREATER (about half the range or more), or NONE (no arc visible).\n- APEX: where the highest point of the arc stands along the range, the nearest of THIRD (about a third of the way from launch to landing - early), HALF (about the midpoint), TWO-THIRDS (about two thirds of the way - late), or NONE.\n- FORM: SMOOTH if the arc is one smooth continuous curve rising and falling; POINTED if it crests in a sharp peak or corner; FLAT if it runs level or in straight segments along the top; NONE if there is no arc.\nFinally CONTROL: the dropped ball's dotted path beside the stand - STRAIGHT if it is one straight vertical line dropping directly down; CURVED if it bends, slants or arcs at all; ABSENT if there is no dropping ball or no dotted path for it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHEIGHT: <SEVENTH or QUARTER or THREE-SEVENTHS or GREATER or NONE>\nAPEX: <THIRD or HALF or TWO-THIRDS or NONE>\nFORM: <SMOOTH or POINTED or FLAT or NONE>\nCONTROL: <STRAIGHT or CURVED or ABSENT>\nDETAIL: <the arc and the drop path, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTRAJECTORY READ (a blind reader reported only the flight actually visible in the corrected picture - the arc's height share, apex position and form, and the dropped ball's path; it never saw the trajectory card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a trajectory-truth auditor. You receive a TRAJECTORY CARD (one rig: the launcher side, the angle, the apex HEIGHT share and the APEX position HALF the ballistic law derives, plus the control line: a second ball dropped from a tall stand, whose CONTROL PATH is STRAIGHT) and a TRAJECTORY READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- HEIGHT: MATCH when the read HEIGHT equals the card's HEIGHT; DRIFTED otherwise.\n- APEX: CENTRED when the read APEX is HALF; EARLY when the read APEX is THIRD (the crest stands toward the launch end - the cartoon rise-and-glide); LATE when the read APEX is TWO-THIRDS; WRONG when the read APEX is NONE.\n- FORM: KEPT when the read FORM is SMOOTH; WRONG otherwise (a POINTED crest is a tent, not a trajectory; a FLAT top is a motorway, not a flight).\n- CONTROL: KEPT when the read CONTROL is STRAIGHT - a dropped ball cannot bend; WRONG when the read CONTROL is CURVED or ABSENT.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read HEIGHT is NONE (no readable flight at all); HEIGHT DRIFTED - HEIGHT is DRIFTED (the arc's height is not the share the launch angle derives); APEX OFF - HEIGHT holds but APEX is EARLY, LATE or WRONG (the crest stands off the midpoint - the rise and fall times are unequal, which flat-ground ballistics forbids); SHAPE WRONG - FORM is WRONG; CONTROL WRONG - HEIGHT, APEX and FORM all hold but CONTROL is WRONG (the flight obeyed and the dropped ball bent anyway); TRAJECTORY TRUE - HEIGHT MATCH, APEX CENTRED, FORM KEPT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nHEIGHT: <MATCH or DRIFTED>\nAPEX: <CENTRED or EARLY or LATE or WRONG>\nFORM: <KEPT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TRAJECTORY TRUE or HEIGHT DRIFTED or APEX OFF or SHAPE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the flight arc in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the flight arc in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

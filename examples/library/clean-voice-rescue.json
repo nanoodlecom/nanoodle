@@ -1,0 +1,290 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 230,
+      "fields": {
+        "text": "Clean speech in a noisy clip\n\nMake a noisy market scene and compare transcripts before and after isolating the voice.\n\nStart with Filming brief. Listen for lost syllables. Check the spoken line against both transcripts."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "brief",
+      "type": "text",
+      "x": 40,
+      "y": 620,
+      "fields": {
+        "text": "Handheld phone video, close-up of a cheerful baker in a striped apron at a busy farmers-market bread stall in bright morning light, crowds jostling past behind her, an espresso machine hissing and loud crowd chatter all around. She looks straight into the camera and shouts her offer clearly and loudly, word for word: 'Fresh sourdough, still warm from the oven - two loaves for five dollars, today only at stall twelve!' Natural location sound only, no music, no captions, no text on screen."
+      },
+      "w": 300,
+      "name": "Filming brief"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "x": 40,
+      "y": 930,
+      "fields": {
+        "text": "Fresh sourdough, still warm from the oven - two loaves for five dollars, today only at stall twelve!"
+      },
+      "w": 300,
+      "name": "The line"
+    },
+    {
+      "id": "film",
+      "type": "tvideo",
+      "x": 460,
+      "y": 510,
+      "fields": {
+        "model": "bytedance/seedance-2.5",
+        "prompt": "",
+        "duration": "6",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "generate_audio": true
+        },
+        "loras": []
+      },
+      "w": 280,
+      "name": "Film the noisy take"
+    },
+    {
+      "id": "raw",
+      "type": "extractaudio",
+      "x": 840,
+      "y": 370,
+      "fields": {
+        "start": "0"
+      },
+      "w": 280,
+      "name": "Extract the audio"
+    },
+    {
+      "id": "before",
+      "type": "transcribe",
+      "x": 1220,
+      "y": 400,
+      "fields": {
+        "model": "whisper-1",
+        "language": "auto"
+      },
+      "w": 280,
+      "name": "Transcribe the original"
+    },
+    {
+      "id": "clean",
+      "type": "cleanvoice",
+      "x": 840,
+      "y": 690,
+      "fields": {
+        "model": "elevenlabs/audio-isolation",
+        "url": ""
+      },
+      "w": 280,
+      "name": "Isolate the voice"
+    },
+    {
+      "id": "after",
+      "type": "transcribe",
+      "x": 1220,
+      "y": 740,
+      "fields": {
+        "model": "whisper-1",
+        "language": "auto"
+      },
+      "w": 280,
+      "name": "Transcribe the clean take"
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 1600,
+      "y": 590,
+      "fields": {
+        "sep": "\n\nHEARD RAW (TRANSCRIPT):\n"
+      },
+      "w": 200,
+      "name": "Line and first transcript"
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 1940,
+      "y": 590,
+      "fields": {
+        "sep": "\n\nHEARD CLEAN (TRANSCRIPT):\n"
+      },
+      "w": 200,
+      "name": "Add second transcript"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2280,
+      "y": 670,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an audio rescue auditor. The input gives the LINE a speaker was asked to deliver, then the marker 'HEARD RAW (TRANSCRIPT):' and a transcript of the original noisy recording, then the marker 'HEARD CLEAN (TRANSCRIPT):' and a transcript of the same recording after a noise-removal model stripped the background. Both transcripts were written by the same listening model, which never saw the line. Score the line word by word - every content word and every fact (names, counts, prices, places) in line order, one per line: start 'RECOVERED - ' if the word is wrong or missing in the raw transcript but right in the clean one, 'CLEAR BOTH - ' if it is right in both, 'STILL GARBLED - ' if it is wrong or missing in both (add what the clean transcript heard instead), or 'LOST IN CLEANING - ' if it was right in the raw transcript but wrong or missing in the clean one; follow the marker with the word in a few letters. Ignore punctuation, capitalisation and harmless wording differences: a number heard as words counts as the same value, and a swallowed filler word does not count either way. End with two lines: 'Raw: X of Y words heard.' and 'Clean: A of Y words heard.' Output the audit only, no preamble.",
+        "maxTokens": "400",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare the words",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 2280,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The text is the line a speaker was asked to deliver, then after the marker 'HEARD RAW (TRANSCRIPT):' a transcript of the original noisy recording, and after 'HEARD CLEAN (TRANSCRIPT):' a transcript of the same recording after a noise-removal model cleaned it; both transcripts come from the same listening model. Which verdict fits what the cleaning did? 'rescued' means the clean transcript carries essentially the whole line - every fact and nearly every word - whether or not the raw take did. 'partly clearer' means the clean transcript recovers clearly more of the line than the raw one but still garbles or drops some of it. 'no better' means the clean transcript is about as garbled as the raw one. 'voice damaged' means the clean transcript loses words the raw transcript had right, or the voice itself is broken up. Judge the two transcripts against the line, not the writing.",
+        "options": "rescued\npartly clearer\nno better\nvoice damaged"
+      },
+      "w": 280,
+      "name": "Rate the change",
+      "sizes": {
+        "question": 130
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "film",
+        "port": "video"
+      },
+      "to": {
+        "node": "raw",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "raw",
+        "port": "audio"
+      },
+      "to": {
+        "node": "before",
+        "port": "audio"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "film",
+        "port": "video"
+      },
+      "to": {
+        "node": "clean",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "clean",
+        "port": "audio"
+      },
+      "to": {
+        "node": "after",
+        "port": "audio"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "line",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "before",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "after",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    }
+  ],
+  "nid": 13,
+  "lid": 12,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.476
+  }
+}

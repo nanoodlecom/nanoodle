@@ -38,69 +38,38 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-    <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Workflow file format</span></nav>
+      <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Workflow file format</span></nav>
 
   <main>
     <h1>The <span class="grad">noodle-graph.json</span> format</h1>
-    <p class="lede">What the editor's 💾 Save button writes, and what everything else — the app
-    builder, the share links, the headless JS/Python executors — reads.</p>
-
+    <p class="lede">A workflow file lists the steps, the wires that join them and their positions on the canvas.</p>
     <section>
-      <p>A saved workflow is plain JSON with no wrapper: the file is exactly the editor's
-      serialized graph, pretty-printed. It is deliberately small and boring — nodes, links
-      between their ports, and a little editor state you can ignore. The same file loads back
-      into the <a href="/">editor</a>, drives apps in the <a href="/play">app builder</a>, and
-      re-executes from code via the <code>nanoodle</code> packages
-      (repos <a href="https://github.com/nanoodlecom/nanoodle-js" target="_blank" rel="noopener">nanoodle-js</a> /
-      <a href="https://github.com/nanoodlecom/nanoodle-py" target="_blank" rel="noopener">nanoodle-py</a> —
-      install <code>nanoodle</code>, not the repo name; see
-      <a href="/guide/run-headless">Run workflows headlessly</a>).</p>
-
-      <h2>Top-level shape</h2>
-      <p>This is the starter workflow that ships with the app (text idea → LLM prompt-writer →
-      image), verbatim:</p>
+      <h2>Read a three-step workflow</h2>
+      <p><a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">Open the greeting in the editor</a> or
+      download <a href="/guide/greeting.json" download>greeting.json</a> and use
+      <strong>Load</strong> in the <a href="/">editor</a>. Load replaces the graph in the current
+      workspace. Use <strong>Undo</strong> to bring it back. Example and share links open in a new
+      workspace. Use <strong>Save</strong> to keep your own JSON file.</p>
+      <p>The first two nodes supply <code>Hello</code> and <code>world!</code>. The links send those
+      values to inputs <code>a</code> and <code>b</code> of the Join step. Its separator is a comma
+      and a space. Run it locally for <samp>Hello, world!</samp>, then change the second text and
+      try it again. <a href="/guide/run-headless">Use this same file from a script</a>.</p>
 <pre><code>{
   "v": 1,
-  "nodes": [
-    {
-      "id": "n1",
-      "type": "text",
-      "x": 60,
-      "y": 130,
-      "fields": { "text": "a cozy ramen shop on a rainy night" },
-      "w": 220
-    },
-    {
-      "id": "n2",
-      "type": "llm",
-      "x": 340,
-      "y": 70,
-      "fields": {
-        "model": "zai-org/glm-5.2",
-        "system": "You write image prompts. Turn the idea into one vivid, detailed image prompt — scene, lighting, mood, style. Reply with the prompt only."
-      },
-      "w": 250,
-      "sizes": { "system": 120 }
-    },
-    {
-      "id": "n3",
-      "type": "image",
-      "x": 650,
-      "y": 100,
-      "fields": { "model": "nano-banana-2-fast", "size": "1k", "variations": "1" },
-      "w": 250
-    }
-  ],
-  "links": [
-    { "id": "l1", "from": { "node": "n1", "port": "text" }, "to": { "node": "n2", "port": "prompt" } },
-    { "id": "l2", "from": { "node": "n2", "port": "text" }, "to": { "node": "n3", "port": "prompt" } }
-  ],
   "nid": 4,
   "lid": 3,
-  "view": { "panX": 40, "panY": 60, "scale": 1 }
+  "nodes": [
+    {"id": "n1", "type": "text", "x": 40, "y": 40, "fields": {"text": "Hello"}},
+    {"id": "n2", "type": "text", "x": 40, "y": 400, "fields": {"text": "world!"}},
+    {"id": "n3", "type": "join", "name": "Greeting", "x": 400, "y": 220, "fields": {"sep": ", "}}
+  ],
+  "links": [
+    {"id": "l1", "from": {"node": "n1", "port": "text"}, "to": {"node": "n3", "port": "a"}},
+    {"id": "l2", "from": {"node": "n2", "port": "text"}, "to": {"node": "n3", "port": "b"}}
+  ]
 }</code></pre>
 
+      <h2>Top-level fields</h2>
       <div class="tablewrap"><table>
         <tr><th>key</th><th>meaning</th></tr>
         <tr><td><code>v</code></td><td>Format version — always <code>1</code>.</td></tr>
@@ -168,8 +137,8 @@
         <tr><td><code>decide</code></td><td>Decide</td><td>NanoGPT (decision models)</td><td>text, img1… (image)</td><td>text, image</td><td><code>model</code>, <code>mode</code> (<code>pick</code> / <code>choose</code> / <code>score</code> / <code>yesno</code>), <code>question</code>, <code>options</code>, <code>levels</code>, <code>gate</code></td></tr>
         <tr><td><code>tvideo</code></td><td>Text→Video</td><td>NanoGPT</td><td>ref1… (image)</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>ivideo</code></td><td>Image→Video</td><td>NanoGPT</td><td>image, endframe</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
-        <tr><td><code>model3d</code></td><td>3D model</td><td>NanoGPT</td><td>image; field port <code>prompt</code></td><td>model (<code>model3d</code>)</td><td><code>model</code>, <code>prompt</code>, <code>modelOpts</code></td></tr>
-        <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
+        <tr><td><code>model3d</code></td><td>3D model</td><td>NanoGPT</td><td>image, text or a 3D model, depending on the selected model</td><td>model (<code>model3d</code>)</td><td><code>model</code>, <code>prompt</code>, <code>modelOpts</code></td></tr>
+        <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video, plus keyframes or a <code>background</code> image when supported</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>vframes</code></td><td>Video → frames</td><td>local media</td><td>video</td><td>frame1…frameN (image)</td><td><code>frames</code>, <code>gap</code>, <code>dir</code></td></tr>
         <tr><td><code>combine</code></td><td>Combine videos</td><td>local media</td><td>clip1… (video)</td><td>video</td><td><code>dedup</code></td></tr>
         <tr><td><code>soundtrack</code></td><td>Soundtrack</td><td>local media</td><td>video, audio</td><td>video</td><td><code>loop</code></td></tr>
@@ -184,10 +153,17 @@
         <tr><td><code>endpoint</code></td><td>Custom endpoint</td><td>local (BYO URL)</td><td>text, image, audio, video; field ports <code>url</code>, <code>mode</code>, <code>prompt</code>, <code>system</code></td><td>follows <code>mode</code></td><td><code>url</code>, <code>mode</code>, <code>prompt</code>, <code>auth</code>, <code>model</code></td></tr>
         <tr><td><code>comment</code></td><td>Comment</td><td>local (never runs)</td><td>—</td><td>—</td><td><code>text</code>, <code>color</code></td></tr>
       </table></div>
-      <p><code>cleanvoice</code>, <code>model3d</code>, <code>mupload</code>, and <code>endpoint</code>
-      are supported by the headless runners once the packages are released. npm 0.8.0 and PyPI 0.5.0
-      still lack them, and those published releases refuse a graph that contains one, up front,
-      before anything spends.</p>
+      <p>Check the <a href="/guide/run-headless#what-runs-where">executor requirements</a>
+      before running media workflows. Some editor features depend on the version you installed.</p>
+
+      <h2>Uploads and published samples</h2>
+      <p>A local file can contain your uploads. Review it before sharing. An example may instead
+      refer to a published sample with a relative path such as
+      <code>examples/gallery/slice-3d/Fox.glb</code>. Keep the directory structure when you copy
+      these files to your own site. For a portable run, supply the file as an input.</p>
+      <p>For example, <a href="/#field=gingerbread-train">this video workflow</a> uses the
+      original clip and one still. The edited still feeds a keyframe on the video step.
+      If you replace the clip, update the still and timestamp too.</p>
 
       <h2>Loader rules</h2>
       <p>If you write your own reader, these are the rules the editor and the headless
@@ -224,6 +200,7 @@
       </nav>
     </section>
   </main>
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>

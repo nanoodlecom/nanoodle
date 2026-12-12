@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -170,
-      "w": 720,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Turn a color illustration into a printed black-and-white manga panel: clean ink lines, solid black fills and screentone dots instead of color. Muse paints the color art here; swap it for a 📷 Image input to convert your own picture. Qwen Image 2.1 Edit does the conversion in one pass. Inspired by the ComfyUI-MangaScreen node by @renrenrenz5cq that went around X this week (https://x.com/renrenrenz5cq/status/2110357826745098659) and @studiomasakaki's Qwen + MangaScreen recipe (https://x.com/studiomasakaki/status/2111473583835004974).",
+        "text": "Turn color art into a manga panel\n\nDraw a scene in color and convert it to black ink and halftone shading.\n\nStart with Color art · prompt. Compare the pose and outline. Zoom in on the ink and shading.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "p-art",
       "type": "text",
       "x": 40,
-      "y": 60,
+      "y": 430,
       "w": 320,
       "name": "Color art · prompt",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "art",
       "type": "image",
-      "x": 400,
-      "y": 40,
+      "x": 460,
+      "y": 320,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -43,7 +44,7 @@
       "id": "p-ink",
       "type": "text",
       "x": 40,
-      "y": 420,
+      "y": 740,
       "w": 320,
       "name": "Manga conversion · instruction",
       "fields": {
@@ -53,8 +54,8 @@
     {
       "id": "ink",
       "type": "edit",
-      "x": 400,
-      "y": 420,
+      "x": 860,
+      "y": 310,
       "w": 280,
       "sizes": {
         "prompt": 0

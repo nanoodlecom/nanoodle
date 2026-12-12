@@ -19,7 +19,74 @@ the graph and may include prompts, inputs, or samples. Remove private
 material, API keys, and OAuth tokens before posting. The editor does not
 send your workflow or feedback to GitHub automatically.
 
-## Philosophy (read this first)
+## Update an example
+
+Start with what someone can make. Say which input to change first and what to
+look for in the result. Keep one specific limitation visible, even if a review
+step gives the result a passing score.
+
+| What you’re changing | Where to edit |
+| --- | --- |
+| Built-in example | `examples/cards.json` and the corresponding current workflow under `examples/gallery/` or `examples/teaching/` |
+| Gallery evidence | `examples/gallery/samples.json` and `scripts/lib/gallery-editorial.mjs`. Keep captured graphs and outputs intact. A revised graph gets its own workflow file and SHA-256. |
+| Community library | Edit the graph and catalog in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
+| Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
+| Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
+
+Keep input IDs stable. An older script may refer to an input by ID. When the
+same workflow also has a saved guide, keep its instructions in sync with
+the card. Avoid changing a captured run to match a newer provider catalog.
+
+From the site repository, use Node 24.22.3 or a newer supported release.
+The first command imports the library from a sibling checkout. For a site-only
+change, omit its `--graphs` option to use the committed snapshot.
+
+```sh
+node scripts/sync-examples.mjs --graphs ../awesome-noodles/graphs
+node scripts/sync-workflow-pages.mjs
+node scripts/sync-gallery-samples.mjs
+node scripts/sync-guide-examples.mjs
+node scripts/gen-changelog.mjs
+node scripts/check-workflow-library.mjs
+node scripts/check-example-models-offline.mjs
+```
+
+The editor recognizes named links, exact portable copies and downloaded
+examples. A named library or article link also verifies the public file’s
+digest before opening it. Regenerate all outputs together after editing a file.
+
+Verify live model IDs and settings with `node scripts/check-example-models.mjs`.
+After a reviewed provider change, refresh the small test catalog with
+`node scripts/refresh-example-fixture.mjs`. Both commands read public catalogs.
+Neither generates results. Inspect real outputs separately and report the run
+date and cost when making quality claims.
+
+Follow the Playwright setup in [.github/workflows/first-run.yml](.github/workflows/first-run.yml).
+Run `node scripts/smoke-examples.mjs` for the editor and player,
+`node scripts/smoke-workflow-pages.mjs` for the library and guides, and
+`node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
+use fixtures and fail on unexpected requests. No account or paid run is needed.
+
+Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
+servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
+sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
+interfaces and execute the free tutorial. With FFmpeg and ffprobe installed it
+also replays all five local video edits and checks the resulting files. Keep
+practice sources and checksums in `examples/practice/sources.json`, and update
+the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
+example changes.
+
+Run `python3 scripts/smoke-workflow-requests.py` to compare the image and video
+requests each CLI builds for real article workflows. The loopback server returns
+stand-in images and decisions and stops before any video generation. Both
+scripts accept `NANOODLE_JS` and `NANOODLE_PY` paths.
+
+To include starter apps, skills, MCP examples and the GitHub
+Action, run `NANOODLE_COMPANIONS=.. node scripts/smoke-examples.mjs` with
+the companion checkouts listed in the first-run workflow. That check reads the
+live model catalogs before opening the examples in the isolated browser.
+
+## Architecture
 
 This repo is the site: nanoodle.com serves exactly these files as static
 assets. The constraints are deliberate, not accidental:
@@ -133,8 +200,8 @@ it with `--no-verify` — CI runs the full suite unconditionally anyway.
 ## Changelog artifacts
 
 `updates.json` is the source of truth for the in-app 📣 panel. `articles.json`
-is the source for Nano Maxi's field notes (same-origin thumbs in
-`articles-media/`). `changelog.html` and `feed.xml` are generated — do not
+is generated from Nano Maxi’s field notes by `scripts/sync-workflow-pages.mjs`.
+Keep its same-origin thumbnails in `articles-media/`. `changelog.html` and `feed.xml` are generated — do not
 edit them by hand. After editing `updates.json`, `articles.json`, or the
 sitemap's `/guide/examples/*` pages:
 

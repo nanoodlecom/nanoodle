@@ -1,0 +1,145 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Keep an owl mascot recognizable\n\nDress a felt owl and place it in a bookshop using four saved pictures.\n\nCompare the eyes, proportions, colors and prop with the individual references.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "r1",
+      "type": "upload",
+      "x": 430,
+      "y": 50,
+      "w": 265,
+      "name": "1 · Owl · character",
+      "fields": {
+        "image": "examples/field-notes/media/51-owl.webp"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "upload",
+      "x": 430,
+      "y": 560,
+      "w": 265,
+      "name": "2 · Scarf · outfit",
+      "fields": {
+        "image": "examples/field-notes/media/51-scarf.webp"
+      }
+    },
+    {
+      "id": "r3",
+      "type": "upload",
+      "x": 430,
+      "y": 1070,
+      "w": 265,
+      "name": "3 · Book · prop",
+      "fields": {
+        "image": "examples/field-notes/media/51-book.webp"
+      }
+    },
+    {
+      "id": "r4",
+      "type": "upload",
+      "x": 430,
+      "y": 1580,
+      "w": 265,
+      "name": "4 · Bookshop window · place",
+      "fields": {
+        "image": "examples/field-notes/media/51-window.webp"
+      }
+    },
+    {
+      "id": "mixp",
+      "type": "text",
+      "x": 40,
+      "y": 450,
+      "w": 320,
+      "name": "Mix instruction",
+      "fields": {
+        "text": "Show the four references together in a single felt-craft scene.\nImage 1 is the character. Keep the brown felt owl, orange button eyes, cream face and belly, orange beak and visible stitching.\nImage 2 is the outfit. Wrap the green scarf around its neck. Show all three cream stripes and the fringe.\nImage 3 is the prop. Have the owl hug one red book with the gold ribbon showing.\nImage 4 is the setting. Show the owl on the wooden shelf seen from outside through the bookshop window. Keep the book stacks, paper maple leaves, string lights and fern.\nOne owl, no people, no writing."
+      }
+    },
+    {
+      "id": "mix",
+      "type": "edit",
+      "x": 905,
+      "y": 745,
+      "w": 340,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Mix · FLUX.3 Klein Edit",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/edit-image",
+        "size": "1024x1024",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l5",
+      "from": {
+        "node": "r1",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "r2",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "r3",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image3"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "r4",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image4"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "mixp",
+        "port": "text"
+      },
+      "to": {
+        "node": "mix",
+        "port": "prompt"
+      }
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "01-clip.mp4": {
+    "sha256": "39bd958b57e43a56f05a01eeba1e4c7538c5c15a77246dbef3d5a45e927b3bae",
+    "bytes": 2644419,
+    "article": "gingerbread-train",
+    "url": "https://media.nanoodle.com/subnano/2026-12-11-edit-one-frame/input-toy-train-5s.mp4"
+  },
+  "01-frame.png": {
+    "sha256": "d8814d88e3338c63c0077d80c77b68675c53806b31e79250bb636f2803fb6695",
+    "bytes": 1287394,
+    "article": "gingerbread-train",
+    "url": "https://media.nanoodle.com/subnano/2026-12-11-edit-one-frame/input-frame-072-at-3.0s.png"
+  },
+  "02-song.wav": {
+    "sha256": "3ca46f3ad04416782bb52f2a233fbffa4cb8257f7b098f9fc9d1738665dc59a7",
+    "bytes": 2116878,
+    "article": "vibemv-kid",
+    "url": "https://media.nanoodle.com/subnano/2026-12-10-beat-synced-felt-video/input-synthpop-chorus-12s.wav"
+  },
+  "03-clip.mp4": {
+    "sha256": "f0bbb83d35f70670854a0b5dfe3096836ecc8484b3d518cc6201b5874813e65c",
+    "bytes": 2053701,
+    "article": "glass-prequel",
+    "url": "https://media.nanoodle.com/subnano/2026-12-09-what-happened-before/input-glass-falls-grok-4s.mp4"
+  },
+  "05-comp.mp4": {
+    "sha256": "205e63dc88610e85697efd18c75bb6c02f6b8128d1fce1530f8a588138cd2bad",
+    "bytes": 2925295,
+    "article": "fox-compositing",
+    "url": "https://media.nanoodle.com/subnano/2026-12-05-paste-it-in-one-node-v2/input-rough-composite-v2-3s.mp4"
+  },
+  "06-portrait.png": {
+    "sha256": "0092917d468c8b742e5d95179f7b190e58c0fa66d1ed2139dc73656916600349",
+    "bytes": 1651245,
+    "article": "video-captioner",
+    "url": "https://media.nanoodle.com/subnano/2026-12-04-captions-in-one-node/input-presenter-bear-seedream55-9x16.png"
+  },
+  "06-voice.wav": {
+    "sha256": "b1683dc16b59de91ff3da47a0258922dc4f486d22a2f859551c7cbe169ff64cc",
+    "bytes": 671600,
+    "article": "video-captioner",
+    "url": "https://media.nanoodle.com/subnano/2026-12-04-captions-in-one-node/input-voice-kore-gemini-flash-lite-tts.wav"
+  },
+  "07-pic.png": {
+    "sha256": "f5567565f6b95691b57b519c3b394b1ea50d12b96240e25172c218555e971873",
+    "bytes": 2052233,
+    "article": "kandinsky-poster",
+    "url": "https://media.nanoodle.com/subnano/2026-12-03-1k-to-8k-poster/input-harbour-1k-flux3-klein.png"
+  },
+  "08-objects.png": {
+    "sha256": "c5c9a300d13b00666dde02a7b6c12ced10958382e7bbbf2067e357e0c6158c35",
+    "bytes": 1319393,
+    "article": "room-point",
+    "url": "https://media.nanoodle.com/subnano/2026-12-01-put-it-where-i-point/input-objects-flux3-klein.png"
+  },
+  "08-room.png": {
+    "sha256": "0dd5f6ecff62328126b74fc8a7dd8e23dd0dc85932d4bb90a57f3a11678c6dcc",
+    "bytes": 1345375,
+    "article": "room-point",
+    "url": "https://media.nanoodle.com/subnano/2026-12-01-put-it-where-i-point/input-room-flux3-klein.png"
+  },
+  "09-song.mp3": {
+    "sha256": "42ee40bcac9fad00db2d8364a3e17a6a2b114a775948927a6d0e5be9206c31ec",
+    "bytes": 2119888,
+    "article": "remix-song",
+    "url": "https://media.nanoodle.com/subnano/2026-11-29-same-song-new-band/raw-song-minimax-music-2.6.mp3"
+  },
+  "11-background.png": {
+    "sha256": "933328fca8c1d862086f288221171ff44049e1493e8cc901ee47743a5e159278",
+    "bytes": 1548447,
+    "article": "fox-beach",
+    "url": "https://media.nanoodle.com/subnano/2026-11-13-no-green-screen/1-new-background-seedream.png"
+  },
+  "11-clip-clean.mp4": {
+    "sha256": "9c66fca758b791a1442a64b91053330252ebd526e53e7cbc9f20ea9c2375d251",
+    "bytes": 5503030,
+    "article": "fox-beach",
+    "url": "https://media.nanoodle.com/subnano/2026-11-13-no-green-screen/0b-source-clean-for-alphagen.mp4"
+  },
+  "11-clip.mp4": {
+    "sha256": "d10f471b96b19c522e4b03b7dcff79c34b0966ea0b453dac52ffe4518ec5f596",
+    "bytes": 2891799,
+    "article": "fox-beach",
+    "url": "https://media.nanoodle.com/subnano/2026-11-11-talking-toy-postcard/3-talking-toy-fabric-480p.mp4"
+  },
+  "12-basket.jpg": {
+    "sha256": "61322e5c9609139677a3d582a84837c877d590c1552e94791c7d76bec3c267c2",
+    "bytes": 32684,
+    "article": "harvest-depth",
+    "url": "https://media.nanoodle.com/subnano/2026-11-26-harvest-day-in-depth/refs/4-basket.jpg"
+  },
+  "12-drone.jpg": {
+    "sha256": "1383a9ae538405853c910ff9917d383706261d664dd45bb19404de6b9fba7e4b",
+    "bytes": 16813,
+    "article": "harvest-depth",
+    "url": "https://media.nanoodle.com/subnano/2026-11-26-harvest-day-in-depth/refs/3-drone.jpg"
+  },
+  "12-hero.jpg": {
+    "sha256": "80660afd6b7ec359b4761cd378b8ec8e19da12c8172e3cfd70f0577f78ecdbf2",
+    "bytes": 297531,
+    "article": "harvest-depth",
+    "url": "https://media.nanoodle.com/subnano/2026-11-26-harvest-day-in-depth/refs/2-hero.jpg"
+  },
+  "12-sheet.jpg": {
+    "sha256": "1752e45e3d06d12150d59493cd281338bf74dee706e0d48372d6f0235be30a3a",
+    "bytes": 240951,
+    "article": "harvest-depth",
+    "url": "https://media.nanoodle.com/subnano/2026-11-26-harvest-day-in-depth/refs/1-sheet.jpg"
+  },
+  "15-cast.jpg": {
+    "sha256": "6bf99bcc31b2b3aa152a796e628a7b5b7a17ceeb76fa465ac715b9ebf56021de",
+    "bytes": 115619,
+    "article": "cast-set-prop",
+    "url": "https://media.nanoodle.com/subnano/2026-11-22-cast-set-prop/refs/1-cast-tin-robot-flux3-klein.jpg"
+  },
+  "15-prop.jpg": {
+    "sha256": "f7b10ce9c34f619c4046b7bd3494d8ca1a71c85118b9fc8cbf936f222e32e52c",
+    "bytes": 55789,
+    "article": "cast-set-prop",
+    "url": "https://media.nanoodle.com/subnano/2026-11-22-cast-set-prop/refs/3-prop-paper-boat-flux3-klein.jpg"
+  },
+  "15-set.jpg": {
+    "sha256": "ae028b7e5be08fed5a3be92be57f0ca25ab8e401f36e1c20315f326ee5cdb205",
+    "bytes": 228410,
+    "article": "cast-set-prop",
+    "url": "https://media.nanoodle.com/subnano/2026-11-22-cast-set-prop/refs/2-set-rainy-windowsill-flux3-klein.jpg"
+  },
+  "51-owl.webp": {
+    "sha256": "269f2b869e4390e3a4f111d4bb982d1da0e25975bab5ae69f92381af530ae3dd",
+    "bytes": 358440,
+    "article": "owl",
+    "url": "https://media.nanoodle.com/subnano/2026-10-18-mix-the-references/output/1-character-owl.webp"
+  },
+  "51-scarf.webp": {
+    "sha256": "4130e9da44e9dd39ab436d82bffa33aca0f3997e64e9f6ea4748cdec3977183e",
+    "bytes": 356488,
+    "article": "owl",
+    "url": "https://media.nanoodle.com/subnano/2026-10-18-mix-the-references/output/2-outfit-scarf.webp"
+  },
+  "51-book.webp": {
+    "sha256": "201ed9fe1cab6a4da3a115671eb725aada70ca7f0605f8217fc6809ed7036427",
+    "bytes": 221306,
+    "article": "owl",
+    "url": "https://media.nanoodle.com/subnano/2026-10-18-mix-the-references/output/3-prop-red-book.webp"
+  },
+  "51-window.webp": {
+    "sha256": "bd557ec9a4cb075b6bddab7bc69d7c5ab602cffea4542564d8ed877d4547d5ff",
+    "bytes": 371722,
+    "article": "owl",
+    "url": "https://media.nanoodle.com/subnano/2026-10-18-mix-the-references/output/4-place-bookshop-window.webp"
+  },
+  "53-chest.glb": {
+    "sha256": "7bc117461a2a8e4f531acdecce59dceecd181848170fcede1c1378ad6cd41a95",
+    "bytes": 4167728,
+    "article": "chest",
+    "url": "https://media.nanoodle.com/subnano/2026-10-16-idea-to-3d-model/output/model.glb"
+  }
+}

@@ -9,6 +9,8 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { verifyPractice } from "./smoke-practice.mjs";
+import { verifyCombine } from "./smoke-combine.mjs";
 import { verifyPlayerVframes } from "./smoke-player-vframes.mjs";
 import { checkPlayerRender3d } from "./smoke-player-render3d.mjs";
 
@@ -47,16 +49,32 @@ song.nodes.find(n => n.type === "comment").name = "Song idea";
 song.nodes.find(n => n.id === "n1").fields.text = "SYNTHETIC SONG IDEA";
 const uploadedPNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=";
 song.nodes.push({id:"upload-test",type:"upload",x:20,y:700,fields:{image:uploadedPNG},name:"Uploaded input"});
+// Network idle says nothing about whether IndexedDB has restored the canvas.
+// Wait for the boot marker before reading nodes. Leave the deliberate early
+// click and immediate reload races in the tests below intact.
+const canvasReady = page => page.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+const reloadWorkspace = async page => {
+  await page.reload({waitUntil:"domcontentloaded"});
+  await canvasReady(page);
+};
 const graphContent = value => { const {nid, lid, ...content} = value; return content; };
 const chatId = starter.nodes.find(n => n.type === "llm").fields.model;
 const imageId = starter.nodes.find(n => n.type === "image").fields.model;
 const visionId = starter.nodes.find(n => n.type === "vision").fields.model;
 const videoId = starter.nodes.find(n => n.type === "ivideo").fields.model;
 const audioId = starter.nodes.find(n => n.type === "tts").fields.model;
+// Preserve actual capabilities and reasoning levels. A stub without them
+// strips the saved effort when the catalog arrives during a workspace switch.
+const chatModels = JSON.parse(await readFile(resolve(root, "scripts/fixtures/example-catalogs.json"), "utf8")).chat;
+const starterChat = (id, name) => {
+  const model = chatModels.find(m => m.id === id);
+  assert.ok(model, "Missing starter chat fixture " + id);
+  return { ...model, name, pricing:{prompt:0.1,completion:0.1} };
+};
 const catalog = {
   "/api/v1/models": { data:[
-    { id:chatId, name:"Starter LLM", pricing:{prompt:0.1,completion:0.1} },
-    { id:visionId, name:"Starter vision", capabilities:{vision:true}, pricing:{prompt:0.1,completion:0.1} },
+    starterChat(chatId, "Starter LLM"),
+    starterChat(visionId, "Starter vision"),
   ] },
   "/api/v1/decision-models": { data:[{
     id:"perplexity/pplx-decider-v1.2", name:"Synthetic decision model",
@@ -312,7 +330,7 @@ async function verifyRotoscope(browser) {
     const chain = await page.evaluate(async ()=>{
       const render = byId("render"), frames = byId("frames");
       const mp4 = render.out?.video ? (await loadNjsEngine()).dataUrlBytes(render.out.video) : null;
-      const track = mp4 && MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
+      const track = mp4 && window.NanoodleEngine.MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
       return { mime:render.out?.video?.slice(0,22), width:track?.width,height:track?.height,samples:track?.samples.length,
         frames:Object.keys(frames.out||{}), errors:[render,frames].filter(n=>n.el.dataset.status!=="done").map(n=>n.el.innerText) };
     });
@@ -355,7 +373,7 @@ async function verifyRotoscope(browser) {
         const fields={...flat.fields,mode:"video",duration,fps,turntable:80,clipAxis:"x",clipSweep:true};
         const out=await NODE_TYPES.render3d.run({...flat,fields},{model});
         const mp4=(await loadNjsEngine()).dataUrlBytes(out.video);
-        const track=MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
+        const track=window.NanoodleEngine.MP4CAT.parseMp4(mp4.bytes,true).tracks[0];
         const first=await NODE_TYPES.vframes.run({id:"frames",fields:{stride:1,frames:1,dir:"start"}},{video:out.video});
         return {samples:track.samples.length,seconds:track.samples.reduce((sum,sample)=>sum+sample.dur,0)/track.timescale,
           visible:colorCounts(await pixels(first.frame1))};
@@ -426,6 +444,13 @@ async function verifyRotoscope(browser) {
 
 let browser;
 try {
+  // Exercise real-time recording before switching to software GL for 3D.
+  // SwiftShader can stall the page compositor for the entire two-second clip.
+  browser = await chromium.launch({ headless:true, args:["--disable-gpu"],
+    ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
+  await verifyCombine(browser,{origin,root});
+  await verifyPractice(browser,{origin});
+  await browser.close();
   browser = await chromium.launch({ headless:true,
     args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],
     ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
@@ -772,15 +797,7 @@ try {
           assert.equal(await tabPage.locator("#wstabs .wstab.on").getAttribute("data-id"), "w1");
           assert.match(await tabPage.locator("#workspaces").innerText(), /Blank canvas/);
         } else {
-          // Network activity can settle before IndexedDB restores the graph.
-          // Boot marks the canvas ready after finishInitialCanvas, even when
-          // the empty-canvas overlay itself is hidden.
-          const canvasReady = () => tabPage.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
-          const reloadWorkspace = async () => {
-            await tabPage.reload({waitUntil:"domcontentloaded"});
-            await canvasReady();
-          };
-          await canvasReady();
+          await canvasReady(tabPage);
           const original = await tabPage.evaluate(() => {
             flushSave();
             const usage = Object.keys(localStorage).reduce((n,k) => n + k.length + localStorage.getItem(k).length, 0);
@@ -813,7 +830,7 @@ try {
           await tabPage.waitForFunction(() => graph.nodes.some(n => n.id === "upload-test"));
           assert.equal((await settle()).mode, "browser", "Load persists immediately while local storage stays full");
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "Save → Load restores the complete workflow");
-          await reloadWorkspace();
+          await reloadWorkspace(tabPage);
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "refresh restores the loaded workspace from browser storage");
 
           // A second independent storage failure must keep usable tabs and offer
@@ -838,14 +855,14 @@ try {
           await tabPage.evaluate(() => { window.__denyWorkspaceDatabase = false; });
           await tabPage.locator("#wspersistence-retry").click();
           assert.equal((await settle()).mode, "browser", "Retry saving commits the current state after recovery");
-          await reloadWorkspace();
+          await reloadWorkspace(tabPage);
           assert.equal(await tabPage.evaluate(() => graph.nodes.find(n => n.id === "n1").fields.text), "EVEN NEWER SONG IDEA", "recovery never overwrites newer edits with an old backup");
           await openBlank();
           const legacyFile = resolve(root, "scripts/fixtures/legacy-noodle-graph.json");
           await tabPage.locator("#loadfile").setInputFiles(legacyFile);
           await tabPage.waitForFunction(() => graph.nodes.some(n => n.name === "Night desk"));
           await settle();
-          await reloadWorkspace();
+          await reloadWorkspace(tabPage);
           const oldWorkflow = JSON.parse(await readFile(legacyFile, "utf8"));
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(oldWorkflow), "old imported workflows and their uploads survive Load and refresh");
           await switchToOriginal();
@@ -908,15 +925,18 @@ try {
         await refreshPage.goto(origin,{waitUntil:"networkidle"});
         for(let attempt=1;attempt<=3;attempt++){
           const expected=`LATEST ${backend} REFRESH EDIT ${attempt}`;
+          // The network can be idle while IndexedDB is still restoring the
+          // canvas. Start the edit only when its field is available.
+          const input = refreshPage.locator('.node[data-id="n1"] textarea');
+          await input.waitFor({state:"visible"});
           if(backend==="indexedDB"){
             await refreshPage.evaluate(()=>{window.__denyRefreshSave=true;});
-            await refreshPage.locator('.node[data-id="n1"] textarea').fill("FAILED BACKGROUND SAVE "+attempt);
+            await input.fill("FAILED BACKGROUND SAVE "+attempt);
             assert.equal((await refreshPage.evaluate(()=>settleWorkspaceStorage())).mode,"session");
           }
           await Promise.all([
             refreshPage.waitForNavigation({waitUntil:"networkidle"}),
-            refreshPage.evaluate(expected=>{
-              const field=document.querySelector('.node[data-id="n1"] textarea');
+            input.evaluate((field,expected)=>{
               field.value="EARLIER KEYSTROKE";field.dispatchEvent(new Event("input",{bubbles:true}));
               field.value=expected;field.dispatchEvent(new Event("input",{bubbles:true}));
               location.reload();
@@ -1045,11 +1065,11 @@ try {
         } else if(failure==="open") {
           await recoveryPage.locator("#wspersistence-retry").click();
           await recoveryPage.waitForFunction(()=>!workspacePersistence().restoreFailed && workspacePersistence().mode==="browser");
-        } else await recoveryPage.reload({waitUntil:"networkidle"});
+        } else await reloadWorkspace(recoveryPage);
         await recoveryPage.evaluate(()=>settleWorkspaceStorage());
         assert.equal(await recoveryPage.evaluate(()=>readWorkspaces().tabs.length),3,"IDB-only tabs and the recovery visit are all retained");
         assert.equal(await recoveryPage.evaluate(()=>graph.nodes[0].fields.text),expectedText);
-        await recoveryPage.reload({waitUntil:"networkidle"});
+        await reloadWorkspace(recoveryPage);
         assert.equal(await recoveryPage.evaluate(()=>readWorkspaces().tabs.length),3,"a consumed recovery journal does not duplicate or overwrite work on healthy reload");
         assert.equal(await recoveryPage.evaluate(()=>graph.nodes[0].fields.text),expectedText);
         if(mobile) {
@@ -1068,7 +1088,7 @@ try {
           assert.equal(recovered.nodes[0].fields.text,"IDB ONLY TAB","the same-origin read-only recovery page exports an IDB-only workflow");
           assert.equal(await backupPage.locator('button[data-source="legacy"]').count(),1,"the retained legacy backup is separately available");
           await backupPage.close();
-          await recoveryPage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace(recoveryPage);
           assert.equal(await recoveryPage.evaluate(()=>readWorkspaces().tabs.length),3,"backup export does not mutate workspace storage");
           await recoveryPage.evaluate(async()=>{
             const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("nanoodle-workspaces",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
@@ -1091,7 +1111,7 @@ try {
           await recoveryPage.waitForFunction(()=>!workspacePersistence().restoreFailed && workspacePersistence().mode==="browser");
           assert.ok(await recoveryPage.evaluate(()=>readWorkspaces().tabs.some(t=>t.id==="w9")),"conflict recovery preserves the other writer's IDB-only tab");
           assert.equal(await recoveryPage.evaluate(()=>graph.nodes[0].fields.text),"UNCOMMITTED CONCURRENT EDIT","conflict recovery also preserves this visit's newest edit");
-          await recoveryPage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace(recoveryPage);
           assert.equal(await recoveryPage.evaluate(()=>graph.nodes[0].fields.text),"UNCOMMITTED CONCURRENT EDIT");
         }
         assert.deepEqual(forbidden,[]); assert.deepEqual(errors,[]);
@@ -1143,7 +1163,8 @@ try {
       const ids=()=>closePage.evaluate(()=>readWorkspaces().tabs.map(t=>t.id));
       const shortcut=async key=>{await closePage.evaluate(()=>document.activeElement?.blur());await closePage.keyboard.press(key);};
       try{
-        await closePage.goto(origin+"/?product=off&na=0",{waitUntil:"networkidle"});
+        await closePage.goto(origin+"/?product=off&na=0",{waitUntil:"domcontentloaded"});
+        await canvasReady(closePage);
         await closePage.evaluate(()=>{const n=graph.nodes.find(n=>n.id==="n1");n.out={text:"GENERATED IN THIS VISIT"};pushUndo();});
         await closeTab("w2");
         assert.deepEqual(await ids(),["w1","w3"],"inactive close is immediate");
@@ -1221,7 +1242,7 @@ try {
         await closePage.waitForFunction(()=>graph.nodes.some(n=>n.id==="upload-test"));
         assert.equal(await closePage.locator("#wscloseundo").isVisible(),false,"Load invalidates stale close action");
         await closePage.evaluate(()=>settleWorkspaceStorage());
-        await closePage.reload({waitUntil:"networkidle"});
+        await reloadWorkspace(closePage);
         assert.equal(await closePage.evaluate(()=>graph.nodes.find(n=>n.id==="upload-test").fields.image),uploadedPNG,"Save/Load then reload keeps restored upload");
         assert.equal(await closePage.locator("#wscloseundo").isVisible(),false,"reload never implies visit-only close history survived");
         await closePage.evaluate(()=>Object.defineProperty(navigator,"platform",{value:"MacIntel",configurable:true}));
@@ -1283,7 +1304,7 @@ try {
           await mobileInput.press("Enter");
           assert.equal(await name("w1"), "Mobile label");
           await renamePage.keyboard.press("Escape");
-          await renamePage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace(renamePage);
           assert.equal(await name("w1"), "Mobile label", "mobile rename persists");
           // The strip is hidden on phones. At tablet width, exercise the
           // existing touch-hold rename and its follow-on click suppression.
@@ -1335,7 +1356,7 @@ try {
           await tab("w1").locator(".wsx").click({button:"right"});
           assert.equal(await input().count(), 0, "right-click on close does not rename");
           assert.equal(await tab("w1").count(), 1, "right-click on close does not delete");
-          await renamePage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace(renamePage);
           assert.equal(await name("w1"), "Blur label");
           assert.equal(await name("w2"), "Double-click label");
           assert.equal(await active(), "w2", "rename and selection survive reload");

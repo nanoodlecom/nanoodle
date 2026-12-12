@@ -1,0 +1,236 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 1270,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Compare four camera moves\n\nStart from one red-boat picture and compare a push in, sideways move, rise and focus change.\n\nTrack the boat against the background. Distinguish a moving camera from an object that slides."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 1640,
+      "w": 380,
+      "name": "Scene (one picture)",
+      "fields": {
+        "text": "A small red wooden rowing boat moored at the end of a weathered wooden jetty on a misty mountain lake at sunrise. In the near foreground, close to the lens, an old black iron lantern with a warm glowing flame hangs from a jetty post. Behind: calm water with drifting low morning mist, a dark pine forest along the shore, and snow-capped mountains catching pink and golden first light. Photoreal, deep scene with a clear foreground, middle ground and background, 16:9. No people, no animals, no text, no logos."
+      }
+    },
+    {
+      "id": "motion",
+      "type": "text",
+      "x": 40,
+      "y": 1950,
+      "w": 380,
+      "name": "Motion + sound (shared, no camera words)",
+      "fields": {
+        "text": "Low morning mist drifts slowly across the lake surface. Small ripples lap against the boat and the jetty posts, and the boat bobs gently on its rope. The lantern flame flickers softly. Sound of gentle water lapping against wood, distant birdsong and a soft breeze."
+      }
+    },
+    {
+      "id": "picture",
+      "type": "image",
+      "x": 520,
+      "y": 1530,
+      "w": 300,
+      "name": "Still · Seedream 5.5 (16:9)",
+      "fields": {
+        "model": "bytedance/seedream-v5.5",
+        "size": "1k",
+        "variations": "1",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "m-dolly-in",
+      "type": "ivideo",
+      "x": 920,
+      "y": 40,
+      "w": 340,
+      "name": "Move 1 · Dolly In · LTX-2.3 Fast",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "dolly_in"
+        },
+        "fps": "24"
+      }
+    },
+    {
+      "id": "m-dolly-right",
+      "type": "ivideo",
+      "x": 920,
+      "y": 900,
+      "w": 340,
+      "name": "Move 2 · Dolly Right · LTX-2.3 Fast",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "dolly_right"
+        },
+        "fps": "24"
+      }
+    },
+    {
+      "id": "m-jib-up",
+      "type": "ivideo",
+      "x": 920,
+      "y": 1760,
+      "w": 340,
+      "name": "Move 3 · Jib Up · LTX-2.3 Fast",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "jib_up"
+        },
+        "fps": "24"
+      }
+    },
+    {
+      "id": "m-focus-shift",
+      "type": "ivideo",
+      "x": 920,
+      "y": 2620,
+      "w": 340,
+      "name": "Move 4 · Focus Shift · LTX-2.3 Fast",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "focus_shift"
+        },
+        "fps": "24"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "picture",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "m-dolly-in",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "m-dolly-right",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "m-jib-up",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "m-focus-shift",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "m-dolly-in",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "m-dolly-right",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "m-jib-up",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "motion",
+        "port": "text"
+      },
+      "to": {
+        "node": "m-focus-shift",
+        "port": "prompt"
+      }
+    }
+  ]
+}

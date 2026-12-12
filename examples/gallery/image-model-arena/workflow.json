@@ -4,21 +4,19 @@
     {
       "id": "n1",
       "type": "comment",
-      "x": -337.72727966308594,
-      "y": -241.8181610107422,
+      "x": 40,
+      "y": 610,
       "fields": {
-        "text": "Compare four image models on the same brief. Run makes four paid images. Judge the exact heading and footer, object count, tool shapes, composition and color. Change the shared brief to test your own task. The saved 5 September comparison used Krea for contender 2; this runnable version uses GPT Image 2.5 Flare. The Flare replacement has no saved comparison result."
+        "text": "Compare four image models\n\nGive four models the same brief and compare how they follow it.\n\nStart with Shared test brief. Count the objects in each output and compare their positions. A polished image can still miss the brief."
       },
-      "w": 340,
-      "sizes": {
-        "text": 74
-      }
+      "w": 320,
+      "name": "Start here"
     },
     {
       "id": "n2",
       "type": "text",
-      "x": 60,
-      "y": 300,
+      "x": 40,
+      "y": 1000,
       "fields": {
         "text": "Create a square poster for a bicycle repair workshop. Exact heading: FIX A FLAT. Exact footer: SATURDAY 10 AM. A single red bicycle wheel rests beside two tire levers on a cream background. Flat editorial illustration, navy and red palette, clear hierarchy, large readable type. No extra words or objects."
       },
@@ -27,8 +25,8 @@
     {
       "id": "n3",
       "type": "image",
-      "x": 385.4180200301924,
-      "y": -157.85789059301652,
+      "x": 460,
+      "y": 40,
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "1:1",
@@ -42,8 +40,8 @@
     {
       "id": "n4",
       "type": "image",
-      "x": 838.410480349345,
-      "y": -136.26833799936887,
+      "x": 460,
+      "y": 500,
       "fields": {
         "model": "openai/gpt-image-2.5/flare/text-to-image",
         "size": "1k",
@@ -57,8 +55,8 @@
     {
       "id": "n5",
       "type": "image",
-      "x": 330.46288209606985,
-      "y": 533.6005752763374,
+      "x": 460,
+      "y": 960,
       "fields": {
         "model": "xai/grok-imagine-image/v2.0/text-to-image",
         "size": "1:1",
@@ -72,8 +70,8 @@
     {
       "id": "n6",
       "type": "image",
-      "x": 967.9475982532751,
-      "y": 562.0595654083652,
+      "x": 460,
+      "y": 1420,
       "fields": {
         "model": "recraft-v4",
         "size": "1024x1024",

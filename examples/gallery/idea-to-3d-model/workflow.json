@@ -4,19 +4,20 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "x": -40,
-      "y": -360,
-      "w": 520,
+      "x": 40,
+      "y": 80,
+      "w": 320,
       "fields": {
-        "text": "Idea \u2192 concept art \u2192 3D model. Write one object in plain words. An LLM turns it into a concept-art description (shape, parts, materials, colors). Join adds fixed render rules (one whole object, three-quarter view, plain light-gray background) so the picture is easy to lift into 3D. Muse paints the concept; TRELLIS.2 turns that single image into a textured GLB you can orbit. Swap the idea and \u25b6 Run.",
+        "text": "Turn an idea into a 3D model\n\nDescribe an object, draw a reference and turn it into a downloadable 3D model.\n\nStart with Object idea. Compare the reference with several angles of the model. Look for missing parts.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "idea",
       "type": "text",
-      "x": -40,
-      "y": 0,
+      "x": 40,
+      "y": 470,
       "w": 320,
       "name": "Object idea",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "concept-writer",
       "type": "llm",
-      "x": 380,
-      "y": 0,
+      "x": 460,
+      "y": 210,
       "w": 320,
       "sizes": {
         "system": 120
@@ -43,8 +44,8 @@
     {
       "id": "style",
       "type": "text",
-      "x": 380,
-      "y": 420,
+      "x": 40,
+      "y": 780,
       "w": 320,
       "name": "3D-ready render rules",
       "fields": {
@@ -54,8 +55,8 @@
     {
       "id": "j-prompt",
       "type": "join",
-      "x": 800,
-      "y": 160,
+      "x": 880,
+      "y": 440,
       "w": 240,
       "name": "Concept prompt",
       "fields": {
@@ -65,8 +66,8 @@
     {
       "id": "concept",
       "type": "image",
-      "x": 1140,
-      "y": 60,
+      "x": 1220,
+      "y": 360,
       "w": 300,
       "sizes": {
         "prompt": 0
@@ -81,10 +82,10 @@
     {
       "id": "mesh",
       "type": "model3d",
-      "x": 1540,
-      "y": 60,
+      "x": 1620,
+      "y": 40,
       "w": 440,
-      "name": "TRELLIS.2 \u2192 GLB",
+      "name": "TRELLIS.2 → GLB",
       "fields": {
         "model": "wavespeed-ai/trellis-2/image-to-3d",
         "prompt": "",

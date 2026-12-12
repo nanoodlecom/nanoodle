@@ -14,7 +14,7 @@
 
 | Old copy | True on 2026-07-28 |
 |---|---|
-| `nanoodle-mcp@0.1.0` (this draft, Jul 17) | npm 0.4.0; the repo and the hosted server run 0.6.0 (npm publish of 0.6.0 is still pending) |
+| `nanoodle-mcp@0.1.0` (this draft, Jul 17) | The npm release and the hosted service used different versions in July. Check the [published package](https://www.npmjs.com/package/nanoodle-mcp) and [repository](https://github.com/nanoodlecom/nanoodle-mcp) before quoting a version. |
 | stdio server only (this draft, Jul 17) | stdio **and** streamable HTTP; a public hosted endpoint is live |
 | "zero-dep" JSON-RPC (this draft, Jul 17) | hand-rolled JSON-RPC, but **two runtime dependencies** (`nanoodle`, `nanocurrency`). Do not say zero-dep. |
 | org has 11+ public repos (`show-hn-draft.md`, `product-hunt-draft.md`, `launch-alternativeto.md` — **not** this draft, which said "7 repos flipped") | 13 public repos |

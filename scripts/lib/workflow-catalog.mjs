@@ -1,0 +1,45 @@
+// Public, editable workflows. A saved graph records what produced a sample.
+// Only the published "Open" target is promised to accept today's inputs.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+
+export const root = fileURLToPath(new URL("../../examples/", import.meta.url));
+export const read = name => readFileSync(join(root, name), "utf8");
+export const json = name => JSON.parse(read(name));
+export const samples = json("gallery/samples.json");
+export const cards = json("cards.json");
+export const fieldNotes = json("field-notes/catalog.json");
+export const library = json("library/catalog.json");
+
+function entries(catalog, kind, dir) {
+  return Object.entries(catalog).flatMap(([group, items]) =>
+    Object.entries(items).map(([slug, copy]) => {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Invalid workflow name " + slug);
+      const file = copy.sha256 && `${dir}/${slug}.json`;
+      return { group, kind, slug, copy, file, graph: file && json(file),
+        href: file ? `/#${kind}=${slug}` : copy.open };
+    })
+  );
+}
+export const libraryWorkflows = entries(library, "library", "library");
+export const articles = entries(fieldNotes, "field", "field-notes");
+export const fieldWorkflows = articles.filter(a => a.file);
+export const alternates = samples.flatMap(s => (s.alternates || []).map(a => {
+  const file = "gallery/" + a.workflow;
+  return { slug: s.slug + "--" + a.id, kind: "alternate", sample: s, alt: a, file, graph: json(file),
+    copy: { ...cards[s.slug], title: a.title }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
+}));
+export const community = Object.entries(json("community/catalog.json")).map(([slug, copy]) => {
+  const file = "community/" + slug + ".json";
+  const data = json(file);
+  const kind = data.graph ? "player" : "community";
+  const href = (data.graph ? "/play#a=" : "/#g=") + gzipSync(read(file)).toString("base64url");
+  return { slug, copy, kind, file, graph: data.graph || data, href };
+});
+const ironLink = read("../scripts/fixtures/iron-verdict-open-url.txt").trim();
+export const iron = { slug: "iron-verdict", kind: "artwork", copy: cards["character-sprites"],
+  href: ironLink.replace("https://nanoodle.com", ""),
+  graph: JSON.parse(gunzipSync(Buffer.from(ironLink.split("#g=")[1], "base64url"))) };
+export const otherWorkflows = [...libraryWorkflows, ...fieldWorkflows, ...alternates, ...community, iron];

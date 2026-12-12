@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -170,
-      "w": 760,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Day to night between two keyframes. Muse paints the scene at midday, Muse Edit repaints the same shot at night, and MiniMax H3 Max gets both: the day still on its image port and the night still on its end-frame port, so the clip has to start on one and land on the other. The same trick works for any before/after (seasons, a room before and after, a bare plot and a finished house). Inspired by @Audrius1454663's open-source rebuild of Higgsfield's VFX presets (Day→Night and more) on the Comfy Developer Platform (https://x.com/Audrius1454663/status/2111177673842012349).",
+        "text": "Move from daylight to night\n\nDraw two views of the same place and animate the change in light.\n\nStart with Day keyframe · prompt. Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "p-day",
       "type": "text",
       "x": 40,
-      "y": 60,
+      "y": 410,
       "w": 320,
       "name": "Day keyframe · prompt",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "day",
       "type": "image",
-      "x": 400,
-      "y": 40,
+      "x": 460,
+      "y": 460,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -43,7 +44,7 @@
       "id": "p-night",
       "type": "text",
       "x": 40,
-      "y": 400,
+      "y": 1030,
       "w": 320,
       "name": "Night keyframe · instruction",
       "fields": {
@@ -53,8 +54,8 @@
     {
       "id": "night",
       "type": "edit",
-      "x": 400,
-      "y": 400,
+      "x": 860,
+      "y": 460,
       "w": 280,
       "sizes": {
         "prompt": 0
@@ -69,8 +70,8 @@
     {
       "id": "p-move",
       "type": "text",
-      "x": 760,
-      "y": 60,
+      "x": 40,
+      "y": 720,
       "w": 320,
       "name": "Transition · motion prompt",
       "fields": {
@@ -80,7 +81,7 @@
     {
       "id": "clip",
       "type": "ivideo",
-      "x": 760,
+      "x": 1260,
       "y": 400,
       "w": 300,
       "name": "Day → night · H3 Max (start + end frame)",

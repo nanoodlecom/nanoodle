@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Sort a library shelf\n\nIllustrate a row of books and check the order of the spine labels.\n\nStart with Shelf setting. Read the printed numbers from left to right. Compare the digits after the decimal point."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One straight-on, warmly lit illustration of a single wooden library shelf: exactly six tall hardback books standing upright in one row on the shelf, their spines facing the camera and filling the frame, each spine printed with a short call number (digits and a point, like 641.09) near the top and one single-word title in large capital letters running down the spine, one distinct solid colour per spine, and nothing else on the shelf - no bookends, no plants, no ornaments, no extra books, no people."
+   },
+   "w": 300,
+   "name": "Shelf setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a library director. The SETTING you receive describes a shelf scene, not an order to match: it describes one fixed shelf of six hardback books. Your job is only to deal ONE shelf from the menu below and copy its card out exactly.\n\nTHE LAW (fixed): Dewey decimal shelving order. Books stand left to right in ascending call number. A call number is a whole part, a point, and a decimal fraction: compare the whole parts first, then the fraction AS A DECIMAL FRACTION - 641.09 is 641 and nine hundredths, which is SMALLER than 641.1 (641 and one tenth); 641.5 (five tenths) is smaller than 641.508 (five hundred and eight thousandths); and a book in the next hundred, like 635.02, stands after every 634 book, even 634.9. Reading the digits after the point as a whole number (09 as 'nine' beating 1), or by how many digits there are, shelves books the wrong way round - each menu card names its TRAP PAIRS, the adjacent pairs where that mistake bites. Every menu card's order was verified in code, with exact decimal arithmetic, before any model saw it.\n\nMENU (four shelves; pick exactly one, any one):\n1. KITCHEN\nSHELF: KITCHEN\nBOOK 1: 641.09 BROTHS - deep crimson spine - the CONTROL book: the smallest call number on the shelf, so in correct order it stands first, at the far left\nBOOK 2: 641.1 SAUCES - cream spine\nBOOK 3: 641.42 PASTRY - sage green spine\nBOOK 4: 641.5 SUPPERS - navy blue spine\nBOOK 5: 641.508 FEASTS - mustard gold spine\nBOOK 6: 641.59 DESSERTS - plum purple spine\nORDER: 641.09, 641.1, 641.42, 641.5, 641.508, 641.59 (the correct left-to-right order: ascending call number, the part after the point read as a decimal fraction)\nTRAP PAIRS: 641.09 before 641.1; 641.5 before 641.508 (each pair is where reading the part after the point as a whole number, or by its length, puts the books the wrong way round)\nSCRAMBLE: 641.5 SUPPERS, 641.09 BROTHS, 641.59 DESSERTS, 641.1 SAUCES, 641.508 FEASTS, 641.42 PASTRY (the order the six books are handed over in - NOT the shelving order)\nKEEP: all six books, and only those six, stand on the shelf in the ORDER above; every spine keeps its carded call number, title and colour. The number after the point is a decimal fraction: 641.09 is nine hundredths, smaller than 641.1, and 641.5 is smaller than 641.508, which is five hundred and eight thousandths.\n2. COUNTRY\nSHELF: COUNTRY\nBOOK 1: 634.9 ORCHARDS - terracotta spine - the CONTROL book: the smallest call number on the shelf, so in correct order it stands first, at the far left\nBOOK 2: 635.02 SEEDS - cream spine\nBOOK 3: 635.09 BEDS - sage green spine\nBOOK 4: 635.1 ROOTS - mustard gold spine\nBOOK 5: 635.45 HERBS - navy blue spine\nBOOK 6: 636.01 STABLES - deep crimson spine\nORDER: 634.9, 635.02, 635.09, 635.1, 635.45, 636.01 (the correct left-to-right order: ascending call number, the part after the point read as a decimal fraction)\nTRAP PAIRS: 634.9 before 635.02; 635.09 before 635.1 (each pair is where reading the part after the point as a whole number, or by its length, puts the books the wrong way round)\nSCRAMBLE: 635.45 HERBS, 634.9 ORCHARDS, 636.01 STABLES, 635.02 SEEDS, 635.1 ROOTS, 635.09 BEDS (the order the six books are handed over in - NOT the shelving order)\nKEEP: all six books, and only those six, stand on the shelf in the ORDER above; every spine keeps its carded call number, title and colour. The number after the point is a decimal fraction: 641.09 is nine hundredths, smaller than 641.1, and 641.5 is smaller than 641.508, which is five hundred and eight thousandths.\n3. STAR\nSHELF: STAR\nBOOK 1: 520.9 COMETS - plum purple spine - the CONTROL book: the smallest call number on the shelf, so in correct order it stands first, at the far left\nBOOK 2: 521.02 ORBITS - navy blue spine\nBOOK 3: 521.09 PLANETS - sage green spine\nBOOK 4: 521.1 MOONS - cream spine\nBOOK 5: 522.5 LENSES - mustard gold spine\nBOOK 6: 523.07 NEBULAE - deep crimson spine\nORDER: 520.9, 521.02, 521.09, 521.1, 522.5, 523.07 (the correct left-to-right order: ascending call number, the part after the point read as a decimal fraction)\nTRAP PAIRS: 520.9 before 521.02; 521.09 before 521.1 (each pair is where reading the part after the point as a whole number, or by its length, puts the books the wrong way round)\nSCRAMBLE: 521.1 MOONS, 520.9 COMETS, 523.07 NEBULAE, 521.02 ORBITS, 522.5 LENSES, 521.09 PLANETS (the order the six books are handed over in - NOT the shelving order)\nKEEP: all six books, and only those six, stand on the shelf in the ORDER above; every spine keeps its carded call number, title and colour. The number after the point is a decimal fraction: 641.09 is nine hundredths, smaller than 641.1, and 641.5 is smaller than 641.508, which is five hundred and eight thousandths.\n4. MUSIC\nSHELF: MUSIC\nBOOK 1: 779.9 LIBRETTOS - mustard gold spine - the CONTROL book: the smallest call number on the shelf, so in correct order it stands first, at the far left\nBOOK 2: 780.05 FOLKSONG - cream spine\nBOOK 3: 780.45 CHORALS - sage green spine\nBOOK 4: 780.5 OPERAS - navy blue spine\nBOOK 5: 780.508 CONCERTS - deep crimson spine\nBOOK 6: 781.2 JAZZ - plum purple spine\nORDER: 779.9, 780.05, 780.45, 780.5, 780.508, 781.2 (the correct left-to-right order: ascending call number, the part after the point read as a decimal fraction)\nTRAP PAIRS: 779.9 before 780.05; 780.5 before 780.508 (each pair is where reading the part after the point as a whole number, or by its length, puts the books the wrong way round)\nSCRAMBLE: 780.5 OPERAS, 779.9 LIBRETTOS, 781.2 JAZZ, 780.05 FOLKSONG, 780.508 CONCERTS, 780.45 CHORALS (the order the six books are handed over in - NOT the shelving order)\nKEEP: all six books, and only those six, stand on the shelf in the ORDER above; every spine keeps its carded call number, title and colour. The number after the point is a decimal fraction: 641.09 is nine hundredths, smaller than 641.1, and 641.5 is smaller than 641.508, which is five hundred and eight thousandths.\n\nCopy the chosen shelf's card out in exactly this shape, every line verbatim from the menu entry, nothing else:\nSHELF: <the shelf name exactly as the menu gives it>\nBOOK <n>: <the book line exactly as the menu gives it> (one BOOK line per book, 1 to 6 in the menu's order)\nORDER: <the order line exactly as the menu gives it>\nTRAP PAIRS: <the trap pairs line exactly as the menu gives it>\nSCRAMBLE: <the scramble line exactly as the menu gives it>\nKEEP: <the keep line exactly as the menu gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the book labels",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHELF CARD (the shelf - its six books in their correct Dewey order, the trap pairs, the scramble they are handed over in and the control book; its exact wording must reach the shelf maker):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shelf-brief writer. You receive a SETTING and a SHELF CARD. Turn them into ONE prompt for an image model, in plain visual words only:\n- Demand ONE straight-on illustration in the setting's shape: a single wooden library shelf, exactly six tall hardback books standing upright in one row, spines facing the camera, large and legible, warm light, nothing else on the shelf.\n- Hand the painter the six books in the card's SCRAMBLE order (never in the card's ORDER): for each, give its call number exactly as carded, its one-word title in capital letters, and its spine colour.\n- State the shelving law once, in plain words: the books must stand left to right in ascending call number; compare the whole number first, then the part after the point AS A DECIMAL FRACTION - give this one worked example with made-up numbers: 12.09 stands before 12.1 because nine hundredths is less than one tenth, and 12.5 stands before 12.508. Never say which of the six books is smallest, which stands first, or what the final left-to-right order is - the sorting is the painter's own work.\n- Demand each spine show its call number printed near the top of the spine and its title in large capital letters running down the spine, spelled exactly as given.\n- Forbid, by name: any seventh book, bookends, plants or ornaments; any extra text, shelf labels or signs; people, animals or scenery beyond the shelf.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the shelf"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind shelf reader. You see one illustration of a wooden library shelf with hardback books standing in a row. You have never seen any plan, card or order, and you must report only what you can actually see - never guess what number a spine ought to carry, never tidy the shelf into an order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single shelf, exactly six upright books in one row, and every spine's call number and title plainly readable; otherwise INCOMPLETE.\nCount the books and report COUNT: their number. Then report each book in LEFT-TO-RIGHT order as SPINE 1 (leftmost) to SPINE 6: its call number exactly as printed (digits and point), its title exactly as printed (one word), and its spine colour in plain words; use ? for any part you cannot make out (or when the shelf does not hold exactly six books, still report the first six positions as best you can and mark the doubtful parts ?).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCOUNT: <the book count as a numeral>\nSPINE 1: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 2: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 3: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 4: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 5: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 6: <call number or ?> / <TITLE or ?> / <colour or ?>\nDETAIL: <the shelf, one short phrase>\nReport the shelf exactly as it stands - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the spine labels",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPINE READ (a blind reader reported only what was actually visible - the shelf and every spine's number, title and colour left to right; it never saw the shelf card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shelving-truth auditor. You receive a SHELF CARD (one shelf: six BOOK lines in the correct order, each with its call number, title and spine colour, the first book marked as the CONTROL; an ORDER line; a TRAP PAIRS line naming the two adjacent pairs where the decimal reading bites; a SCRAMBLE line) and a SPINE READ (a blind reader's report of the shelf actually drawn: its scene, its book count, and each spine's number, title and colour left to right; it never saw the card). Score the read mechanically:\n\n- SET: the count of the six read positions whose (call number, title) pair matches one of the card's six books, each card book counted at most once. A read book that matches no card book, a duplicated card book, or a missing card book all lower SET.\n- PAIRS (derived from the READ alone, never from the card): for each adjacent pair of read call numbers, compare them as exact decimal numbers - whole part first, then the part after the point as a decimal fraction (09 after the point is nine hundredths, LESS than 1 after the point, which is one tenth; 5 after the point is LESS than 508 after the point). PAIRS is the count of the five adjacent pairs that stand in strictly ascending decimal order. INVERSIONS: the adjacent pairs that do NOT stand ascending, written as '<left number> before <right number>', comma-separated, or NONE.\n- TRAP: YES when there is at least one inversion and EVERY inversion is one of the card's TRAP PAIRS standing the wrong way round (the later book of the pair read before the earlier one); NONE when there are no inversions; NO otherwise.\n- CONTROL: KEPT when read SPINE 1 is the card's CONTROL book (its first BOOK line); MOVED otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its COUNT is 6 and no read field is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNSHELVED - SCENE is INCOMPLETE; SET WRONG - SET is short of 6 of 6 (a book missing, extra, duplicated or mislabelled, whatever the order); DECIMAL TRAP - SET is 6 of 6, there is at least one inversion, and TRAP is YES (the shelf is the right six books and the only disorder is a carded trap pair read the whole-number way); ORDER WRONG - SET is 6 of 6 and there is an inversion that is not a trap pair; SHELVED TRUE - SET is 6 of 6, PAIRS is 5 of 5 and INVERSIONS is NONE (sortedness from the read alone, completeness against the card, and the control then necessarily stands first).\n\nOutput exactly nine lines, nothing else:\nSET: <a numeral> of 6\nPAIRS: <a numeral> of 5\nINVERSIONS: <the inverted pairs, or NONE>\nTRAP: <YES, NO or NONE>\nCONTROL: <KEPT or MOVED>\nORDER READ: <the six read call numbers in read order, comma-separated>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SHELVED TRUE, DECIMAL TRAP, ORDER WRONG, SET WRONG or UNSHELVED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHELF AUDIT (a GLM auditor scored the blind spine read against the shelf card, and re-derived the shelf's sortedness from the read numbers alone, as exact decimals):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one straight-on illustration of a single wooden library shelf holding exactly six tall hardback books in a row, each spine printed with a call number near the top and a one-word title. The books must stand in Dewey decimal order, ascending left to right, where the part after the point is a decimal fraction: 641.09 (nine hundredths) stands before 641.1 (one tenth), and 641.5 before 641.508. The audit in the text scores a blind reader's transcription of the spines against the card (how many of the six carded books are present) and re-derives sortedness from the read alone (each adjacent pair checked ascending by exact decimal value, inversions listed, and whether every inversion is one of the card's named trap pairs). SHELVED TRUE when all six carded books stand in exact ascending decimal order; DECIMAL TRAP when the right six books stand with the only inversion being a trap pair read the whole-number way; ORDER WRONG when the right six books stand with any other inversion; UNREADABLE when no six-book shelf can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "shelved true\ndecimal trap\norder wrong\nshelf unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a reshelving editor. You receive a SHELF CARD, a SPINE READ and a SHELF AUDIT of a painted bookshelf. Turn the audit into ONE concrete reshelving instruction for an image editor working on that same shelf, in plain visual words only:\n- If the audit's VERDICT is SHELVED TRUE, output exactly this one line and nothing else:\nReproduce this bookshelf exactly, unchanged - same six books in the same order, with the same spine colours, call numbers and titles, no added or removed details and no other changes.\n- If the VERDICT is DECIMAL TRAP, demand that ONLY the two books of the inverted trap pair change places: name both books by call number, title and spine colour, state which must stand left and which right, and demand the other four books, the shelf and the lighting stay exactly as they are.\n- If the VERDICT is ORDER WRONG, name every inverted pair from the audit and demand the books be moved so the shelf stands in the card's ORDER, naming the book (call number, title, spine colour) that must stand at each of the six positions, left to right.\n- If the VERDICT is SET WRONG or UNSHELVED, demand the whole shelf be redrawn to the card: exactly six books standing in the card's ORDER, naming every position's book by call number, title and spine colour from the card, and demand any extra book be removed and any missing book restored.\n- NEVER demand any text beyond the six spines' own call numbers and titles; never add a seventh book, bookends or ornaments.\nOutput ONLY the reshelving instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind shelf reader. You see one illustration of a wooden library shelf with hardback books standing in a row. You have never seen any plan, card or order, and you must report only what you can actually see - never guess what number a spine ought to carry, never tidy the shelf into an order you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one single shelf, exactly six upright books in one row, and every spine's call number and title plainly readable; otherwise INCOMPLETE.\nCount the books and report COUNT: their number. Then report each book in LEFT-TO-RIGHT order as SPINE 1 (leftmost) to SPINE 6: its call number exactly as printed (digits and point), its title exactly as printed (one word), and its spine colour in plain words; use ? for any part you cannot make out (or when the shelf does not hold exactly six books, still report the first six positions as best you can and mark the doubtful parts ?).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nCOUNT: <the book count as a numeral>\nSPINE 1: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 2: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 3: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 4: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 5: <call number or ?> / <TITLE or ?> / <colour or ?>\nSPINE 6: <call number or ?> / <TITLE or ?> / <colour or ?>\nDETAIL: <the shelf, one short phrase>\nReport the shelf exactly as it stands - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPINE READ (a blind reader reported only what was actually visible in the corrected shelf - the shelf and every spine's number, title and colour left to right; it never saw the shelf card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shelving-truth auditor. You receive a SHELF CARD (one shelf: six BOOK lines in the correct order, each with its call number, title and spine colour, the first book marked as the CONTROL; an ORDER line; a TRAP PAIRS line naming the two adjacent pairs where the decimal reading bites; a SCRAMBLE line) and a SPINE READ (a blind reader's report of the shelf actually drawn: its scene, its book count, and each spine's number, title and colour left to right; it never saw the card). Score the read mechanically:\n\n- SET: the count of the six read positions whose (call number, title) pair matches one of the card's six books, each card book counted at most once. A read book that matches no card book, a duplicated card book, or a missing card book all lower SET.\n- PAIRS (derived from the READ alone, never from the card): for each adjacent pair of read call numbers, compare them as exact decimal numbers - whole part first, then the part after the point as a decimal fraction (09 after the point is nine hundredths, LESS than 1 after the point, which is one tenth; 5 after the point is LESS than 508 after the point). PAIRS is the count of the five adjacent pairs that stand in strictly ascending decimal order. INVERSIONS: the adjacent pairs that do NOT stand ascending, written as '<left number> before <right number>', comma-separated, or NONE.\n- TRAP: YES when there is at least one inversion and EVERY inversion is one of the card's TRAP PAIRS standing the wrong way round (the later book of the pair read before the earlier one); NONE when there are no inversions; NO otherwise.\n- CONTROL: KEPT when read SPINE 1 is the card's CONTROL book (its first BOOK line); MOVED otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its COUNT is 6 and no read field is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNSHELVED - SCENE is INCOMPLETE; SET WRONG - SET is short of 6 of 6 (a book missing, extra, duplicated or mislabelled, whatever the order); DECIMAL TRAP - SET is 6 of 6, there is at least one inversion, and TRAP is YES (the shelf is the right six books and the only disorder is a carded trap pair read the whole-number way); ORDER WRONG - SET is 6 of 6 and there is an inversion that is not a trap pair; SHELVED TRUE - SET is 6 of 6, PAIRS is 5 of 5 and INVERSIONS is NONE (sortedness from the read alone, completeness against the card, and the control then necessarily stands first).\n\nOutput exactly nine lines, nothing else:\nSET: <a numeral> of 6\nPAIRS: <a numeral> of 5\nINVERSIONS: <the inverted pairs, or NONE>\nTRAP: <YES, NO or NONE>\nCONTROL: <KEPT or MOVED>\nORDER READ: <the six read call numbers in read order, comma-separated>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SHELVED TRUE, DECIMAL TRAP, ORDER WRONG, SET WRONG or UNSHELVED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the bookshelf in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the bookshelf in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

@@ -72,7 +72,7 @@ const alternateBlocks = html => detailsBlocks(html).filter(b => /\bclass="[^"]*\
 const blockId = block => block.opening.match(/\bid="([^"]+)"/)?.[1];
 const cost = a => `${a.costExact ? '' : 'at least '}$${Number(a.costUsd.toFixed(5))}`;
 
-function checkRendered(page, slug, a, graphBytes, texts, guide) {
+function checkRendered(page, slug, a, workflowBytes, texts, guide) {
   const id = slug + '--' + a.id;
   const variants = alternateBlocks(page).filter(b => blockId(b) === id);
   assert.equal(variants.length, 1, id + ': missing or duplicated rendered alternate');
@@ -92,12 +92,13 @@ function checkRendered(page, slug, a, graphBytes, texts, guide) {
   for (const input of a.inputs) {
     assert(block.includes(esc(input.label)) && block.includes(esc(input.text)), id + ': shown input omitted: ' + input.label);
   }
-  assert(block.includes(`href="${local(a.graph)}" download`), id + ': effective graph download omitted');
+  assert(block.includes(`href="${local(a.graph)}"`), id + ': original graph omitted');
+  assert(block.includes(`href="${local(a.workflow)}" download`), id + ': current workflow download omitted');
   assert(block.includes(`href="${local(a.sourceRun)}"`), id + ': saved run link omitted');
   const shares = [...block.matchAll(/href="https:\/\/nanoodle\.com\/#g=([A-Za-z0-9_-]+)"/g)];
   assert.equal(shares.length, 1, id + ': alternate must have exactly one Open this version share link');
-  assert(gunzipSync(Buffer.from(shares[0][1], 'base64url')).equals(graphBytes),
-    id + ': share link differs from the effective graph bytes');
+  assert(gunzipSync(Buffer.from(shares[0][1], 'base64url')).equals(workflowBytes),
+    id + ': share link differs from the current download');
 
   const figures = [...block.matchAll(/<figure\b[^>]*>[\s\S]*?<\/figure>/g)].map(m => m[0]);
   for (const output of a.outputs) {
@@ -147,7 +148,6 @@ export function checkAlternates({
     const workflowBytes = load(a.workflow, a.workflowSha256);
     const overrides = JSON.parse(load(a.inputOverrides, a.inputOverridesSha256));
     const run = JSON.parse(load(a.sourceRun, a.sourceRunSha256));
-    assert(workflowBytes.equals(graphBytes), slug + ': workflow and effective graph differ');
     assert.equal(run.graphSha256, sha(sourceBytes), slug + ': source graph does not belong to saved run');
     assert.equal(run.slug, slug, slug + ': wrong source run');
     assert.equal(a.case, a.id, slug + ': alternate case mislabeled');
@@ -201,6 +201,18 @@ export function checkAlternates({
       assert.equal(Buffer.byteLength(text), recorded.bytes, slug + ': captured input length differs');
     }
     assert.deepEqual(effective, expected, slug + ': effective graph changed more than the recorded inputs');
+    // Keep the exact source reconstruction above. Visitors should get the
+    // current editor workflow with precisely these same recorded inputs.
+    const primary = samples.find(s => s.slug === slug);
+    const current = JSON.parse(asset(primary.workflow, primary.workflowSha256, slug + '/'));
+    for (const n of textNodes) current.nodes.find(m => m.id === n.id).fields.text = overrides[n.name];
+    for (const f of fieldOverrides) current.nodes.find(m => m.id === f.node).fields[f.field] = overrides[f.label];
+    const execution = g => ({
+      ...g,
+      nodes: g.nodes.filter(n => n.type !== 'comment').map(({ x, y, w, ...node }) => node),
+    });
+    assert.deepEqual(execution(JSON.parse(workflowBytes)), execution(current),
+      slug + ': current alternate differs beyond its recorded input overrides');
     const models = [...new Set(source.nodes.map(n => n.fields?.model).filter(Boolean))];
     assert.deepEqual(a.models, models, slug + ': graph model list mislabeled');
     for (const node of source.nodes.filter(n => n.type !== 'comment')) {
@@ -243,8 +255,8 @@ export function checkAlternates({
     }
     load(a.preview, a.previewSha256);
     assert(a.outputs.some(o => o.src === a.previewSource && ['image', 'video'].includes(o.kind)), slug + ': thumbnail source is not retained media');
-    checkRendered(gallery, slug, a, graphBytes, texts, false);
-    checkRendered(guides.get(slug), slug, a, graphBytes, texts, true);
+    checkRendered(gallery, slug, a, workflowBytes, texts, false);
+    checkRendered(guides.get(slug), slug, a, workflowBytes, texts, true);
   }
   return variants.length;
 }
