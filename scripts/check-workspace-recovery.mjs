@@ -136,17 +136,33 @@ try{
         assert.equal(await evaluate('graph.nodes[0].fields.text'),'SAVED ACTIVE');
       }
       // Open the same public example whose Night keyframe is visible in the report.
-      await evaluate(`openExamples();Array.from(document.querySelectorAll('#exampleslist .ex-card')).find(c=>c.querySelector('.ex-tt').textContent==='Day to night between two keyframes').querySelector('button').click();true`);
+      await evaluate(`openExamples();document.querySelector('#exampleslist [data-slug="day-to-night"] button').click();true`);
       assert.ok(await evaluate(`graph.nodes.some(n=>n.name==='Night keyframe · instruction')`),'actual Day to night example opens');
       const newest='NIGHT KEYFRAME EDIT '+scenario;
       const edit=`(()=>{const n=graph.nodes.find(n=>n.name==='Night keyframe · instruction'),field=document.querySelector('.node[data-id="'+n.id+'"] textarea');field.value=${JSON.stringify(newest)};field.dispatchEvent(new Event('input',{bubbles:true}));})();`;
       if(transient){
         if(scenario!=='manual')assert.equal(await evaluate('typeof __retryRestore'),'function','transient failures schedule bounded automatic recovery');
-        if(scenario==='timeout'||scenario==='manual'){
+        // The automatic retry used to dismiss Undo as soon as it started
+        // or finished a read. Trigger it on each side of a real tab close.
+        const close = 'document.querySelector("#wstabs .wstab.on .wsx").click();';
+        const undo = 'document.getElementById("wscloseundo-action").click();';
+        if(scenario==='read'){
+          await evaluate(edit+close+'__retryRestore();true');
+          assert.equal(await evaluate('visibleWorkspaceCloseUndo()'),true,'retry leaves the close reversible');
+          assert.equal(await evaluate('__workspaceOpens'),1,'read waits for Undo');
+          await evaluate(undo+'true');
+        }else if(scenario==='timeout'||scenario==='manual'){
           if(scenario==='timeout'){await evaluate('__releaseLateOpen();true');assert.equal(await evaluate('workspacePersistence().restoreFailed'),true,'late callback cannot replace the visit');}
           await evaluate(scenario==='manual'?'document.getElementById("wspersistence-retry").click();true':'__retryRestore();true');await until('typeof __releaseRetryOpen===\'function\'');
-          // Type during Retry, leave its debounce pending, and release the saved record.
-          await evaluate(edit+'__releaseRetryOpen();true');
+          if(scenario==='timeout'){
+            await evaluate(edit+close+'__releaseRetryOpen();true');
+            await until('typeof wsResumeRestore==="function"');
+            assert.equal(await evaluate('visibleWorkspaceCloseUndo()'),true,'a completed read cannot consume Undo');
+            await evaluate(undo+'true');
+          }else{
+            // Leave a typing debounce pending when the saved record returns.
+            await evaluate(edit+'__releaseRetryOpen();true');
+          }
         }else await evaluate(edit+'__retryRestore();true');
         await until(`!workspacePersistence().restoreFailed && workspacePersistence().mode==='browser'`);
         assert.equal(await evaluate('__workspaceOpens'),2,'one recovery, no duplicate open');

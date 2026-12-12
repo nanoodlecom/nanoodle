@@ -93,7 +93,7 @@ const lora = block(IDX, "function refreshLoraParams(n){");
 
   if (!/refreshDims\(n\); keepNodeInView\(n\);/.test(lora)) fail("the LoRA-only resolution knob appearing must keep the node in view");
   else ok("LoRA URL → resolution knob appears → node kept in view");
-  if (!/rows\.push\(\{ url:"", strength:"" \}\); save\(\); refreshLoraParams\(n\); keepNodeInView\(n\);/.test(lora))
+  if (!/rows\.push\(\{ url:"", strength:"" \}\); storeRows\(\); refreshLoraParams\(n\); keepNodeInView\(n\);/.test(lora))
     fail("+ add LoRA must keep the node in view");
   else ok("+ add LoRA keeps the node in view");
 }

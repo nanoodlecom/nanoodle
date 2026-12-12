@@ -307,6 +307,8 @@ summary::marker { color: var(--accent-ink); }
 }
 .sample h2.long-title { font: 800 clamp(1.8rem, 3.2vw, 2.75rem)/1.13 var(--nano-font-body); }
 .sample-summary { margin-bottom: 17px; color: var(--muted); font-size: 1.02rem; }
+.sample-edit { margin: 0 0 20px; color: var(--muted); font-size: .96rem; }
+.sample-edit strong { display: block; color: var(--ink); margin-bottom: 3px; }
 .technical { color: var(--dim); }
 .sample-cost { margin-top: 12px; }
 .sample-cost strong { color: var(--ink); font-weight: 400; }

@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 390,
+   "fields": {
+    "text": "Listen for a chord\n\nGenerate a short performance and compare the notes a listener hears with the requested chord.\n\nStart with Performance setting. Check each pitch against a reference instrument. Treat the model’s hearing as an estimate."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One short studio recording, nothing else: a single solo instrument strikes one three-note chord once, all three notes together, and lets it ring and fade in a quiet room. After the chord has faded, the same instrument plays one single note once, alone, and lets it fade. No melody, no rhythm, no other notes, no voices, no speech, no accompaniment, no ambient noise."
+   },
+   "w": 300,
+   "name": "Performance setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord director. The SETTING you receive describes a recording setup, not an order to match: it describes one fixed performance shape on purpose, because the performer will play the chosen chord in it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu chord freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nCHORD ARITHMETIC (fixed; pitch classes are note names without octaves, sharps written with #):\nA MAJOR triad on root R is R, the pitch class 4 semitones above R, and the pitch class 7 semitones above R.\nA MINOR triad on root R is R, the pitch class 3 semitones above R, and the pitch class 7 semitones above R.\nPitch classes in order: C, C#, D, D#, E, F, F#, G, G#, A, A#, B, then back to C.\nThe three pitch classes are always listed lowest-first with the ROOT first: a root-position triad.\n\nEvery menu entry below already carries the pitch classes this arithmetic derives for its chord - copy the chosen entry exactly, do not recompute or soften it. The CONTROL of every performance is one single note struck once alone after the chord fades; its pitch class is never one of the chord's three, so its CONTROL STATE is SINGLE and it must never be joined by a second note or by the chord still ringing.\n\nMENU (the same performance shape played four ways; the chord and the instrument change - the arithmetic never does):\n1. HARBOUR CHORD - ROOT: C, QUALITY: MAJOR, PITCHES: C, E, G, INSTRUMENT: grand piano, CONTROL NOTE: D\n2. EMBER CHORD - ROOT: A, QUALITY: MINOR, PITCHES: A, C, E, INSTRUMENT: acoustic guitar, CONTROL NOTE: F\n3. MEADOW CHORD - ROOT: D, QUALITY: MAJOR, PITCHES: D, F#, A, INSTRUMENT: church organ, CONTROL NOTE: E\n4. VELVET CHORD - ROOT: F, QUALITY: MAJOR, PITCHES: F, A, C, INSTRUMENT: warm electric piano, CONTROL NOTE: G\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nCHORD: <HARBOUR CHORD or EMBER CHORD or MEADOW CHORD or VELVET CHORD>\nROOT: <C or A or D or F>\nQUALITY: <MAJOR or MINOR>\nPITCHES: <the three pitch classes, comma-separated, root first>\nINSTRUMENT: <grand piano or acoustic guitar or church organ or warm electric piano>\nCONTROL NOTE: <D or F or E or G>\nCONTROL STATE: SINGLE - one note alone after the chord, joined by nothing",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a chord",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nCHORD CARD (the chord - its root, quality, the three pitch classes chord arithmetic derives, the instrument, and the lone control note; its exact wording must reach the performer):\n"
+   },
+   "w": 200,
+   "name": "Room and chord"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a performance prompt writer. You receive a SETTING and a CHORD CARD. Turn them into ONE prompt for an AI sound generator that performs the recording. Rules:\n- Demand ONE short recording exactly as the card sets it up: the carded instrument alone in a quiet studio; the three carded pitch classes struck together as one chord, all at once, root lowest, sustained and allowed to ring and fade; then, after the chord has fully faded, the carded control note played once, single and alone, and allowed to fade.\n- Name the three pitch classes and the control note exactly as the card gives them. Add no other pitch, note, chord or musical idea of your own.\n- Forbid, by name: arpeggios and broken chords (the three notes must sound together, not one after another), melody, rhythm, extra notes, passing tones, accompaniment, voices or speech, and any second instrument.\nOutput ONLY the performer prompt, one short paragraph, no preamble. HARD LIMIT: the sound generator rejects prompts over 450 characters - keep the whole prompt under 380 characters; be terse, name the pitches and the control note and drop every other word you can.",
+    "maxTokens": "400",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the performance",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "music",
+   "x": 1600,
+   "y": 320,
+   "fields": {
+    "model": "elevenlabs/sound-effects/v3",
+    "duration": "10"
+   },
+   "w": 280,
+   "name": "Play the notes"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 1980,
+   "y": 360,
+   "fields": {
+    "model": "qwen/qwen3.8-omni-flash",
+    "system": "You are a blind listener. You hear one short recording: a solo instrument strikes a three-note chord and lets it ring, then later plays one final single note. You have never seen any plan or card, and you must report only what you can actually hear - never guess what notes ought to be sounding, never tidy a messy chord into one you expect.\nReport pitch CLASSES only: note names without octave numbers (for example C, E, G - never C4). If a pitch is sharp, write it with # (for example F#).\nFirst the event itself: SOUND is CHORD only if you plainly hear one instrument strike several notes together as a chord and let them ring; SPEECH if there are voices or words; SILENCE if there is no chord at all; OTHER otherwise.\nThen the chord: PITCHES is every distinct pitch class you hear sounding in the chord, lowest first, comma-separated. COUNT is how many distinct pitch classes that is, as a whole number. If the notes were struck one after another instead of together, still list the pitch classes you heard in the opening sonority, lowest first.\nThen the end of the recording: FINAL is the pitch class of the single note played alone after the chord faded; NONE if no single note followed the chord; CHORD if the recording ends with the chord still ringing or another chord.\nReport in exactly this shape, nothing else:\nSOUND: <CHORD or SPEECH or SILENCE or OTHER>\nPITCHES: <pitch classes, comma-separated, lowest first - or NONE>\nCOUNT: <whole number>\nFINAL: <pitch class or NONE or CHORD>\nDETAIL: <the performance as it sounds, one short phrase>\nReport the recording exactly as it sounds - do not use any word outside the choices given.",
+    "maxTokens": "300"
+   },
+   "w": 280,
+   "name": "Identify the notes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2380,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nLISTENING REPORT (a blind listener reported only the audio actually audible - the pitch classes heard in the chord, lowest first, and the final note; it never saw the chord card):\n"
+   },
+   "w": 200,
+   "name": "Plan and listening notes"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2720,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord-truth auditor. You receive a CHORD CARD (one chord: its ROOT, its QUALITY, the three PITCH CLASSES chord arithmetic derives for it - listed root first - the INSTRUMENT, and the CONTROL NOTE, a pitch class outside the chord whose CONTROL STATE is SINGLE) and a LISTENING REPORT (a blind listener's report of the performance actually played: the pitch classes heard in the chord, lowest first, a count, and the final note; it never saw the card). Score the report against the card, mechanically:\n\nCHORD ARITHMETIC (fixed; pitch classes are note names without octaves, sharps written with #):\nA MAJOR triad on root R is R, the pitch class 4 semitones above R, and the pitch class 7 semitones above R.\nA MINOR triad on root R is R, the pitch class 3 semitones above R, and the pitch class 7 semitones above R.\nPitch classes in order: C, C#, D, D#, E, F, F#, G, G#, A, A#, B, then back to C.\nThe three pitch classes are always listed lowest-first with the ROOT first: a root-position triad.\n(Compare pitch classes as names only - octaves are never scored. A heard pitch class matches a carded one only if the names are identical, sharps included.)\nDEFINITIONS:\n- PITCHES: the count of the card's three pitch classes that appear in the report's PITCHES list, X of 3.\n- EXTRAS: the count of pitch classes in the report's PITCHES list that are NOT among the card's three, as a whole number.\n- SET: EXACT when PITCHES is 3 of 3 AND EXTRAS is 0; DRIFTED otherwise.\n- BASS: ROOT when the FIRST pitch class in the report's PITCHES list is the card's ROOT; INVERTED when the report lists at least one pitch class and the first is not the root; UNKNOWN when the report lists no pitch classes.\n- CONTROL: KEPT when the report's FINAL is exactly the card's CONTROL NOTE pitch class; WRONG otherwise.\n- SOUND: CHORD when the report's SOUND line is CHORD; NOT A CHORD otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SOUND is not CHORD, or the report lists fewer than 2 pitch classes (no readable chord at all); CONTROL WRONG - SET is EXACT, BASS is ROOT but CONTROL is WRONG (the chord was perfect and the lone control note was joined, replaced or lost); BASS WRONG - SET is EXACT and CONTROL is KEPT but BASS is INVERTED (the right three notes standing on the wrong bass); PITCH DRIFTED - SET is DRIFTED (at least one carded pitch class missing, or an extra pitch class sounding); CHORD TRUE - SET is EXACT, BASS is ROOT and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nPITCHES: <0 or 1 or 2 or 3> of 3\nEXTRAS: <whole number>\nSET: <EXACT or DRIFTED>\nBASS: <ROOT or INVERTED or UNKNOWN>\nCONTROL: <KEPT or WRONG>\nSOUND: <CHORD or NOT A CHORD>\nVERDICT: <CHORD TRUE or PITCH DRIFTED or BASS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare the pitches",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3120,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nCHORD AUDIT (a GLM auditor scored the blind listening report against the chord card - pitch set, extras, the bass note, and the lone control note):\n"
+   },
+   "w": 200,
+   "name": "First review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3460,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text gives a CHORD CARD (a triad's root, quality and its three pitch classes as chord arithmetic derives them, an instrument, and a lone control note outside the chord) and a blind LISTENING REPORT of the performed recording, plus a CHORD AUDIT scoring the heard pitch set, extras, the bass note and the control note against the card. Which headline fits the performance?",
+    "options": "chord true\npitch drifted\nbass wrong\ncontrol wrong\nunbuilt"
+   },
+   "w": 280,
+   "name": "Rate the first take",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3460,
+   "y": 670,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a re-performance editor. You receive a CHORD CARD, a blind LISTENING REPORT and a CHORD AUDIT of a performed recording. Write the notes for ONE re-performance of the same recording. Rules:\n- First restate the full target, exactly as the card gives it: the instrument, the three pitch classes struck together as one chord with the root lowest, sustained and allowed to fade, then the control note played once alone after the chord fades.\n- If the audit's VERDICT is CHORD TRUE, demand a verbatim repeat: the same instrument, the same three pitch classes together, root lowest, the same single control note afterwards - change nothing.\n- Otherwise name each failure the audit found and demand its concrete fix: a missing pitch class must be added, an extra pitch class must be removed and named, an inverted bass must be re-voiced with the root as the lowest note, a wrong or joined control note must be replayed as exactly the carded pitch class, single and alone, after the chord has fully faded.\n- Never introduce a pitch class, instrument or musical idea that is not on the card.\nOutput ONLY the re-performance notes, a short paragraph, no preamble.",
+    "maxTokens": "700",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "llm",
+   "x": 3860,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "maxTokens": "400",
+    "reasoningEffort": "low",
+    "system": "You are a performance prompt writer. You receive re-performance notes that restate a full target: one instrument, three named pitch classes struck together as one chord with the root lowest, then one named control note played alone after the chord fades, plus any corrections. Turn them into ONE prompt for an AI sound generator. Rules:\n- Demand exactly what the notes demand: the named instrument alone in a quiet studio, the three named pitch classes struck together at once, root lowest, sustained, ringing and fading; then, after the chord has fully faded, the named control note once, single and alone.\n- Keep every correction the notes demand; add no pitch, note or idea of your own.\n- Forbid, by name: arpeggios and broken chords, melody, rhythm, extra notes, accompaniment, voices or speech, and any second instrument.\nOutput ONLY the performer prompt, one short paragraph, no preamble. HARD LIMIT: the sound generator rejects prompts over 450 characters - keep the whole prompt under 380 characters; be terse, name the pitches and the control note and drop every other word you can."
+   },
+   "w": 280,
+   "name": "Rewrite the music prompt"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4660,
+   "y": 360,
+   "fields": {
+    "model": "qwen/qwen3.8-omni-flash",
+    "system": "You are a blind listener. You hear one short recording: a solo instrument strikes a three-note chord and lets it ring, then later plays one final single note. You have never seen any plan or card, and you must report only what you can actually hear - never guess what notes ought to be sounding, never tidy a messy chord into one you expect.\nReport pitch CLASSES only: note names without octave numbers (for example C, E, G - never C4). If a pitch is sharp, write it with # (for example F#).\nFirst the event itself: SOUND is CHORD only if you plainly hear one instrument strike several notes together as a chord and let them ring; SPEECH if there are voices or words; SILENCE if there is no chord at all; OTHER otherwise.\nThen the chord: PITCHES is every distinct pitch class you hear sounding in the chord, lowest first, comma-separated. COUNT is how many distinct pitch classes that is, as a whole number. If the notes were struck one after another instead of together, still list the pitch classes you heard in the opening sonority, lowest first.\nThen the end of the recording: FINAL is the pitch class of the single note played alone after the chord faded; NONE if no single note followed the chord; CHORD if the recording ends with the chord still ringing or another chord.\nReport in exactly this shape, nothing else:\nSOUND: <CHORD or SPEECH or SILENCE or OTHER>\nPITCHES: <pitch classes, comma-separated, lowest first - or NONE>\nCOUNT: <whole number>\nFINAL: <pitch class or NONE or CHORD>\nDETAIL: <the performance as it sounds, one short phrase>\nReport the recording exactly as it sounds - do not use any word outside the choices given.",
+    "maxTokens": "300"
+   },
+   "w": 280,
+   "name": "Listen to take two",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5060,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nLISTENING REPORT (a blind listener reported only the audio actually audible in the corrected performance - the pitch classes heard in the chord, lowest first, and the final note; it never saw the chord card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5400,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord-truth auditor. You receive a CHORD CARD (one chord: its ROOT, its QUALITY, the three PITCH CLASSES chord arithmetic derives for it - listed root first - the INSTRUMENT, and the CONTROL NOTE, a pitch class outside the chord whose CONTROL STATE is SINGLE) and a LISTENING REPORT (a blind listener's report of the performance actually played: the pitch classes heard in the chord, lowest first, a count, and the final note; it never saw the card). Score the report against the card, mechanically:\n\nCHORD ARITHMETIC (fixed; pitch classes are note names without octaves, sharps written with #):\nA MAJOR triad on root R is R, the pitch class 4 semitones above R, and the pitch class 7 semitones above R.\nA MINOR triad on root R is R, the pitch class 3 semitones above R, and the pitch class 7 semitones above R.\nPitch classes in order: C, C#, D, D#, E, F, F#, G, G#, A, A#, B, then back to C.\nThe three pitch classes are always listed lowest-first with the ROOT first: a root-position triad.\n(Compare pitch classes as names only - octaves are never scored. A heard pitch class matches a carded one only if the names are identical, sharps included.)\nDEFINITIONS:\n- PITCHES: the count of the card's three pitch classes that appear in the report's PITCHES list, X of 3.\n- EXTRAS: the count of pitch classes in the report's PITCHES list that are NOT among the card's three, as a whole number.\n- SET: EXACT when PITCHES is 3 of 3 AND EXTRAS is 0; DRIFTED otherwise.\n- BASS: ROOT when the FIRST pitch class in the report's PITCHES list is the card's ROOT; INVERTED when the report lists at least one pitch class and the first is not the root; UNKNOWN when the report lists no pitch classes.\n- CONTROL: KEPT when the report's FINAL is exactly the card's CONTROL NOTE pitch class; WRONG otherwise.\n- SOUND: CHORD when the report's SOUND line is CHORD; NOT A CHORD otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SOUND is not CHORD, or the report lists fewer than 2 pitch classes (no readable chord at all); CONTROL WRONG - SET is EXACT, BASS is ROOT but CONTROL is WRONG (the chord was perfect and the lone control note was joined, replaced or lost); BASS WRONG - SET is EXACT and CONTROL is KEPT but BASS is INVERTED (the right three notes standing on the wrong bass); PITCH DRIFTED - SET is DRIFTED (at least one carded pitch class missing, or an extra pitch class sounding); CHORD TRUE - SET is EXACT, BASS is ROOT and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nPITCHES: <0 or 1 or 2 or 3> of 3\nEXTRAS: <whole number>\nSET: <EXACT or DRIFTED>\nBASS: <ROOT or INVERTED or UNKNOWN>\nCONTROL: <KEPT or WRONG>\nSOUND: <CHORD or NOT A CHORD>\nVERDICT: <CHORD TRUE or PITCH DRIFTED or BASS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare take two",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 850,
+   "fields": {
+    "text": "Listen to this recording and report only what you hear."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4260,
+   "y": 850,
+   "fields": {
+    "text": "Listen to this recording and report only what you hear."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  },
+  {
+   "id": "perform2",
+   "type": "music",
+   "x": 4260,
+   "y": 320,
+   "w": 300,
+   "name": "Play the revised chord",
+   "fields": {
+    "model": "elevenlabs/sound-effects/v3",
+    "duration": "10"
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "audio"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "fix",
+    "port": "text"
+   },
+   "to": {
+    "node": "perform2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "perform2",
+    "port": "audio"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 25,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.221
+ }
+}

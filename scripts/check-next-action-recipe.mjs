@@ -36,12 +36,11 @@ function assert(cond, msg) {
 const dirs = readdirSync(GALLERY).filter((d) => existsSync(join(GALLERY, d, "graph.json")));
 assert(dirs.length >= 4, `need gallery graphs, got ${dirs.length}`);
 const samples = JSON.parse(readFileSync(join(GALLERY, "samples.json"), "utf8"));
-const titles = {};
-for (const s of samples) if (s?.slug) titles[s.slug] = s.title || s.slug;
-const entries = dirs.map((slug) => ({
+const cards = JSON.parse(readFileSync(join(GALLERY, "..", "cards.json"), "utf8"));
+const entries = samples.map(({slug, workflow}) => ({
   slug,
-  title: titles[slug] || slug,
-  graph: JSON.parse(readFileSync(join(GALLERY, slug, "graph.json"), "utf8")),
+  title: cards[slug].title,
+  graph: JSON.parse(readFileSync(join(GALLERY, workflow), "utf8")),
 }));
 const rebuilt = buildRecipes(entries);
 assert(rebuilt.exampleCount >= 4, `too few recipes: ${rebuilt.exampleCount}`);
@@ -108,7 +107,7 @@ assert(confidentRecipe(corpus, { numNodes: 1, nodeTypeCounts: { text: 1 } }) ===
   const sketch = { numNodes: 4, nodeTypeCounts: { text: 1, llm: 1, image: 1, resize: 1 } };
   const hit = confidentRecipe(corpus, sketch);
   assert(hit && hit.slug === "character-sprites" && hit.type === "edit", `expected Game character kit → edit, got ${JSON.stringify(hit)}`);
-  assert(hit.reason === "from Game character kit recipe", "reason names the example");
+  assert(hit.reason === `from ${cards["character-sprites"].title} recipe`, "reason names the example");
   const merged = mergeRecipeHint({ confident: true, adds: [{ type: "text", action: "add:text", share: 0.4, reason: "often added next" }], wire: null, setModel: null, openExamples: null }, hit);
   assert(merged.confident && merged.adds[0].type === "edit" && merged.adds[0].reason === hit.reason && merged.adds[0].source === "recipe", "recipe leads the add list");
   assert(merged.recipe.type === "edit", "the shelf mark knows the next type");
@@ -191,10 +190,10 @@ const index = readFileSync(join(ROOT, "index.html"), "utf8");
   const recipeHints = {
     confident: true,
     adds: [
-      { type: "edit", action: "add:edit", share: 0.5, reason: "from Game character kit recipe", source: "recipe" },
+      { type: "edit", action: "add:edit", share: 0.5, reason: `from ${cards["character-sprites"].title} recipe`, source: "recipe" },
       { type: "text", action: "add:text", share: 0.4, reason: "common first node", source: "blend" },
     ],
-    recipe: { slug: "character-sprites", title: "Game character kit", reason: "from Game character kit recipe", type: "edit" },
+    recipe: { slug: "character-sprites", title: cards["character-sprites"].title, reason: `from ${cards["character-sprites"].title} recipe`, type: "edit" },
   };
   const quietHints = {
     confident: true,
@@ -243,7 +242,7 @@ const index = readFileSync(join(ROOT, "index.html"), "utf8");
 
   ctx.renderAddList("im");
   let got = rows();
-  assert(got[0] && got[0].type === "edit" && got[0].sug && got[0].title === "from Game character kit recipe", `query im must keep Edit first and tagged, got ${JSON.stringify(got.slice(0, 4))}`);
+  assert(got[0] && got[0].type === "edit" && got[0].sug && got[0].title === `from ${cards["character-sprites"].title} recipe`, `query im must keep Edit first and tagged, got ${JSON.stringify(got.slice(0, 4))}`);
   assert(got.filter((r) => r.type === "edit").length === 1, "query im does not duplicate Edit");
   assert(got.some((r) => r.type === "image"), "query im still lists Image");
 

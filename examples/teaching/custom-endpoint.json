@@ -1,0 +1,87 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Send a public test request\n\nChoose /post or /anything in Path. Run sends the fictional receipt to httpbingo.org. Anyone can use this public test service. Never send secrets or personal details.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n2",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "w": 280,
+      "fields": {
+        "text": "Ximending night desk · 2:17 am\nLate check-in\n1 borrowed umbrella\nKey deposit NT$100"
+      },
+      "name": "Receipt"
+    },
+    {
+      "id": "n3",
+      "type": "choice",
+      "x": 40,
+      "y": 430,
+      "w": 280,
+      "fields": {
+        "options": "/post\n/anything",
+        "selected": "/post"
+      },
+      "name": "Path"
+    },
+    {
+      "id": "n5",
+      "type": "endpoint",
+      "x": 460,
+      "y": 200,
+      "w": 360,
+      "fields": {
+        "url": "https://httpbingo.org",
+        "mode": "json"
+      },
+      "name": "POST"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n3",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "url"
+      }
+    }
+  ]
+}

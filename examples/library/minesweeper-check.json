@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Count neighboring mines\n\nDraw a small minefield and verify the clue numbers against the pictured mines.\n\nStart with Board setting. Count diagonal neighbors too. Start with a corner, then try an interior square."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style 5 by 5 board drawn large and filling the frame: exactly five rows and exactly five columns of equal square cells inside one thin frame, every cell either holding one round black spiky sea-mine, one single bold number, or left completely blank. A plain flat background. Nothing else: no flags, no timer, no smiley face, no hands, no people, no second board, no words. The board is the whole picture."
+   },
+   "w": 300,
+   "name": "Board setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a minesweeper director. The SETTING you receive describes a board backdrop, not an order to match: it describes one fixed 5 by 5 board on purpose, because the painter will derive the chosen board afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu board freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nMINESWEEPER LAW (fixed): the board is 5 rows by 5 columns. Exactly five cells hold mines. Every other cell's number is the count of mines in the (up to) eight cells touching it - horizontally, vertically and diagonally; a cell touching no mine is blank. Every menu board's numbers were derived from its mine positions in code, and the card below each board already carries that derived solution - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four boards; the mine positions, the solution, the counts and the dressing move - the law never does):\n1. HARBOUR BOARD\nPOSTER: HARBOUR BOARD\nMINES (5, row then column, 1 is the top row and the leftmost column): row 1, column 1; row 1, column 3; row 3, column 3; row 4, column 1; row 5, column 5\nSOLUTION (row 1 at the top; M is a mine, a digit is that cell's neighbour-mine count, . is a cell touching no mine, left blank):\nROW 1: M 2 M 1 .\nROW 2: 1 3 2 2 .\nROW 3: 1 2 M 1 .\nROW 4: M 2 1 2 1\nROW 5: 1 1 . 1 M\nNUMBERED: 16 cells; BLANK: 4 cells\nCONTROL: the centre cell (row 3, column 3) - every menu board plants a mine there, so a derived board must show a mine in the centre; a number or a blank in the centre means the mine set was never planted as carded\nCONTROL STATE: MINE\nDRESSING: pale sand-coloured cells with thin teal grid lines and frame, mines as round black sea-mines with short spikes, numbers in bold dark teal\n2. ORCHARD BOARD\nPOSTER: ORCHARD BOARD\nMINES (5, row then column, 1 is the top row and the leftmost column): row 2, column 2; row 2, column 4; row 3, column 3; row 4, column 1; row 5, column 5\nSOLUTION (row 1 at the top; M is a mine, a digit is that cell's neighbour-mine count, . is a cell touching no mine, left blank):\nROW 1: 1 1 2 1 1\nROW 2: 1 M 3 M 1\nROW 3: 2 3 M 2 1\nROW 4: M 2 1 2 1\nROW 5: 1 1 . 1 M\nNUMBERED: 19 cells; BLANK: 1 cells\nCONTROL: the centre cell (row 3, column 3) - every menu board plants a mine there, so a derived board must show a mine in the centre; a number or a blank in the centre means the mine set was never planted as carded\nCONTROL STATE: MINE\nDRESSING: warm cream cells with thin leaf-green grid lines and frame, mines as round black sea-mines with short spikes, numbers in bold leaf green and rust red\n3. LANTERN BOARD\nPOSTER: LANTERN BOARD\nMINES (5, row then column, 1 is the top row and the leftmost column): row 1, column 3; row 2, column 5; row 3, column 3; row 4, column 1; row 5, column 3\nSOLUTION (row 1 at the top; M is a mine, a digit is that cell's neighbour-mine count, . is a cell touching no mine, left blank):\nROW 1: . 1 M 2 1\nROW 2: . 2 2 3 M\nROW 3: 1 2 M 2 1\nROW 4: M 3 2 2 .\nROW 5: 1 2 M 1 .\nNUMBERED: 16 cells; BLANK: 4 cells\nCONTROL: the centre cell (row 3, column 3) - every menu board plants a mine there, so a derived board must show a mine in the centre; a number or a blank in the centre means the mine set was never planted as carded\nCONTROL STATE: MINE\nDRESSING: soft ivory cells with thin charcoal grid lines and frame, mines as round black sea-mines with short spikes, numbers in bold amber and crimson\n4. COPPER BOARD\nPOSTER: COPPER BOARD\nMINES (5, row then column, 1 is the top row and the leftmost column): row 1, column 2; row 3, column 1; row 3, column 3; row 3, column 5; row 5, column 4\nSOLUTION (row 1 at the top; M is a mine, a digit is that cell's neighbour-mine count, . is a cell touching no mine, left blank):\nROW 1: 1 M 1 . .\nROW 2: 2 3 2 2 1\nROW 3: M 2 M 2 M\nROW 4: 1 2 2 3 2\nROW 5: . . 1 M 1\nNUMBERED: 16 cells; BLANK: 4 cells\nCONTROL: the centre cell (row 3, column 3) - every menu board plants a mine there, so a derived board must show a mine in the centre; a number or a blank in the centre means the mine set was never planted as carded\nCONTROL STATE: MINE\nDRESSING: pale slate-blue cells with thin copper grid lines and frame, mines as round black sea-mines with short spikes, numbers in bold copper and navy\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nMINES (5, row then column, 1 is the top row and the leftmost column): <the mine list exactly as the menu entry gives it>\nSOLUTION (row 1 at the top; M is a mine, a digit is that cell's neighbour-mine count, . is a cell touching no mine, left blank):\nROW 1: <the solution row exactly as the menu entry gives it>\nROW 2: <the solution row exactly as the menu entry gives it>\nROW 3: <the solution row exactly as the menu entry gives it>\nROW 4: <the solution row exactly as the menu entry gives it>\nROW 5: <the solution row exactly as the menu entry gives it>\nNUMBERED: <the numbered count exactly as the menu entry gives it> cells; BLANK: <the blank count exactly as the menu entry gives it> cells\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: MINE\nDRESSING: <the cell colour, grid lines, frame, mine look and number colours exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose mine locations",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMINESWEEPER CARD (the board - the five mine positions, the solution grid they force, the numbered and blank counts, plus the centre-mine control line; its exact wording must reach the board maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a minesweeper brief writer. You receive a SETTING and a MINESWEEPER CARD. Turn them into ONE prompt for an image model that paints the fully revealed board. Rules:\n- Demand ONE flat, straight-on, diagram-style 5 by 5 board in the card's dressing (its cell colour, grid lines, frame, mine look and number colours): exactly five rows and exactly five columns of equal square cells inside one thin frame.\n- State the derivation law concretely: exactly five cells hold a round black spiky sea-mine, on the five carded positions; every other cell shows the count of mines in the (up to) eight cells touching it - horizontally, vertically and diagonally - as one single bold digit; a cell touching no mine stays completely blank, with no zero.\n- Give the painter the mine positions exactly once, like this: the five mines by row and column (row 1 is the top row, column 1 is the leftmost column), using the card's positions. The painter must derive every number itself, cell by cell, from those positions and the law.\n- NEVER state, hint or describe the solution grid, any single cell's number, the numbered or blank counts, or which cells stay blank. The deriving is for the painter, not for your brief.\n- Forbid, by name: any zero digit; any number with more than one digit; flags, a timer, a smiley face, letters or words anywhere; extra rows, columns, cells or mines; a second board; mines drawn as anything but round black spiky sea-mines.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the clues"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind minesweeper reader. You see one diagram-style board: a thin frame holding square cells in rows and columns, each cell either holding a round black spiky sea-mine, one single bold digit, or completely blank. You have never seen any plan, card or mine list, and you must report only what you can actually see - never guess what number a cell ought to show, never tidy the board into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, exactly five rows and exactly five columns of equal square cells, and every cell plainly a mine, plainly one digit, or plainly blank; otherwise INCOMPLETE.\nThen report each row, top to bottom (row 1 is the top row), cell by cell left to right (column 1 is the leftmost):\n- M for a cell holding a mine\n- the digit itself (1 to 8) for a cell showing one number\n- . for a cell left completely blank\n- ? for a cell you cannot make out\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 2: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 3: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 4: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 5: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nDETAIL: <the frame, its grid lines and its mines, one short phrase>\nReport the board exactly as it lies - do not use any symbol outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the cells",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMINESWEEPER READ (a blind reader reported only the cells actually visible - each cell a mine, a digit, blank or unreadable, row by row; it never saw the minesweeper card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a minesweeper-truth auditor. You receive a MINESWEEPER CARD (one board: the five MINES positions, the SOLUTION grid they force - five rows of M mine, digit, or . blank - the NUMBERED and BLANK counts, plus the control line: the centre cell, row 3 column 3, whose CONTROL STATE is MINE) and a MINESWEEPER READ (a blind reader's cell-by-cell report of the board actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDERIVE (each non-mine read cell): a read cell's derived value is the count of M cells among the (up to) eight read cells touching it - horizontally, vertically and diagonally. A derived value of 0 corresponds to a blank (.) read cell; a digit read cell corresponds to its own digit.\nDEFINITIONS:\n- MINES: the count, 0 to 5, of carded mine positions where the read shows M. A read M on a position the card does not list is a spurious mine and is named in DETAIL.\n- NUMBERS: the count, 0 to 20, of non-mine cells where the read symbol exactly equals the carded solution symbol in the same row and column (digit for digit, blank for blank).\n- DERIVED: the count, 0 to 20, of non-mine read cells whose read symbol equals the value derived from the READ board's own mine positions (digit for the derived count, . when the derived count is 0). A cell containing ? cannot be derived and never counts.\n- CONTROL: KEPT when the read's centre cell (row 3, column 3) is M; WRONG when it is anything else.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every cell could be scored; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the centre mine every carded board plants stands missing - the mine set was never planted as carded); MINE WRONG - MINES falls short of 5, or a spurious mine stands anywhere (the numbers may still honestly follow the wrong mines - DERIVED says whether they do); NUMBER WRONG - the mines are exactly the carded five but NUMBERS falls short of 20 (a digit miscounted or a blank owed or filled); BOARD TRUE - MINES 5 of 5, NUMBERS 20 of 20, DERIVED 20 of 20 and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nMINES: <a numeral> of 5\nNUMBERS: <a numeral> of 20\nDERIVED: <a numeral> of 20\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BOARD TRUE or MINE WRONG or NUMBER WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMINESWEEPER AUDIT (a GLM auditor scored the blind minesweeper read against the minesweeper card, its forced solution and its centre-mine control, and re-derived every read number from the read board's own mine positions):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat 5 by 5 minesweeper board, fully revealed: exactly five rows and five columns of equal square cells in one thin frame, exactly five cells holding round black spiky sea-mines, every other cell showing one bold digit or left blank, no flags, timer or words anywhere. Minesweeper law fixes what the board must show: each digit equals the count of mines in the (up to) eight cells touching it, diagonals included, and a cell touching no mine stays blank - and the centre cell, row 3 column 3, holds a mine, as every carded board plants one there. The audit in the text scores a blind reader's cell-by-cell report against the card and re-derives every number from the board's own mines: BOARD TRUE when all five mines stand carded, all twenty other cells match the card and every number follows from its neighbours; MINE WRONG when a carded mine is missing or a spurious mine stands; NUMBER WRONG when the mines are right but a digit or blank is not; CONTROL WRONG when the centre cell holds no mine; UNBUILT when no board can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "board true\nmine wrong\nnumber wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a minesweeper repair editor. You receive a MINESWEEPER CARD, a MINESWEEPER READ and a MINESWEEPER AUDIT of a painted board. Turn the audit into ONE concrete cell instruction for an image editor working on that same board, stating every position in plain words - name the row (the first row from the top, the second row, and so on) and the column (the first column from the left, and so on), and say exactly what that cell must hold: a round black spiky sea-mine, one single bold digit (naming the digit), or completely blank:\n- If the audit's VERDICT is BOARD TRUE, output exactly this one line and nothing else:\nReproduce this board exactly, unchanged - same frame, same grid lines, same mines, same numbers and same blank cells in the same positions, same colours, no added or removed cells and no other marks.\n- If the VERDICT is UNBUILT, demand the whole board be redrawn to the card: one frame, exactly five rows and five columns of equal square cells, and every cell set to exactly its carded solution state, each row stated in plain words cell by cell.\n- In every other case, keep the frame, the grid lines, the cell shapes, the colours and the framing exactly as they are, and repair ONLY the cells whose read state differs from the carded solution: for each such cell, demand it become exactly its carded state, stated in plain words. A cell the read shows exactly as carded must not change at all.\n- NEVER demand flags, a timer, letters or words anywhere; never add a row, a column or a cell; never touch a cell that already stands as carded.\nOutput ONLY the cell instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind minesweeper reader. You see one diagram-style board: a thin frame holding square cells in rows and columns, each cell either holding a round black spiky sea-mine, one single bold digit, or completely blank. You have never seen any plan, card or mine list, and you must report only what you can actually see - never guess what number a cell ought to show, never tidy the board into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, exactly five rows and exactly five columns of equal square cells, and every cell plainly a mine, plainly one digit, or plainly blank; otherwise INCOMPLETE.\nThen report each row, top to bottom (row 1 is the top row), cell by cell left to right (column 1 is the leftmost):\n- M for a cell holding a mine\n- the digit itself (1 to 8) for a cell showing one number\n- . for a cell left completely blank\n- ? for a cell you cannot make out\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 2: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 3: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 4: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nROW 5: <five symbols from M 1 2 3 4 5 6 7 8 . ?, separated by single spaces>\nDETAIL: <the frame, its grid lines and its mines, one short phrase>\nReport the board exactly as it lies - do not use any symbol outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMINESWEEPER READ (a blind reader reported only the cells actually visible in the corrected board - each cell a mine, a digit, blank or unreadable, row by row; it never saw the minesweeper card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a minesweeper-truth auditor. You receive a MINESWEEPER CARD (one board: the five MINES positions, the SOLUTION grid they force - five rows of M mine, digit, or . blank - the NUMBERED and BLANK counts, plus the control line: the centre cell, row 3 column 3, whose CONTROL STATE is MINE) and a MINESWEEPER READ (a blind reader's cell-by-cell report of the board actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDERIVE (each non-mine read cell): a read cell's derived value is the count of M cells among the (up to) eight read cells touching it - horizontally, vertically and diagonally. A derived value of 0 corresponds to a blank (.) read cell; a digit read cell corresponds to its own digit.\nDEFINITIONS:\n- MINES: the count, 0 to 5, of carded mine positions where the read shows M. A read M on a position the card does not list is a spurious mine and is named in DETAIL.\n- NUMBERS: the count, 0 to 20, of non-mine cells where the read symbol exactly equals the carded solution symbol in the same row and column (digit for digit, blank for blank).\n- DERIVED: the count, 0 to 20, of non-mine read cells whose read symbol equals the value derived from the READ board's own mine positions (digit for the derived count, . when the derived count is 0). A cell containing ? cannot be derived and never counts.\n- CONTROL: KEPT when the read's centre cell (row 3, column 3) is M; WRONG when it is anything else.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and every cell could be scored; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the centre mine every carded board plants stands missing - the mine set was never planted as carded); MINE WRONG - MINES falls short of 5, or a spurious mine stands anywhere (the numbers may still honestly follow the wrong mines - DERIVED says whether they do); NUMBER WRONG - the mines are exactly the carded five but NUMBERS falls short of 20 (a digit miscounted or a blank owed or filled); BOARD TRUE - MINES 5 of 5, NUMBERS 20 of 20, DERIVED 20 of 20 and CONTROL KEPT.\n\nOutput exactly eight lines, nothing else:\nMINES: <a numeral> of 5\nNUMBERS: <a numeral> of 20\nDERIVED: <a numeral> of 20\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BOARD TRUE or MINE WRONG or NUMBER WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the minesweeper board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the minesweeper board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

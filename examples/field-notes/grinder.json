@@ -1,0 +1,208 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Redraw a coffee grinder in three styles\n\nCompare glass, watercolor and photoreal versions of the same subject.\n\nLine up the handle and drawer in all three images. Check the transition for a jump.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "x": 40,
+      "y": 430,
+      "w": 320,
+      "name": "Glass look prompt",
+      "fields": {
+        "text": "A tabletop coffee grinder made from clear glass with gold highlights. Put it on a kitchen counter beside a jar of coffee beans and a folded towel. Show the tiled wall behind it, light from a window on the left and the near edge of the counter. Keep the whole hand crank in the frame."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "image",
+      "x": 460,
+      "y": 630,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "1 · Glass look",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "n3p",
+      "type": "text",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "name": "Watercolor edit",
+      "fields": {
+        "text": "Paint this scene in watercolor on textured paper. Preserve the framing, grinder, hand crank, bean jar, towel, tiled wall and counter edge. Keep the window light on the left."
+      }
+    },
+    {
+      "id": "n3",
+      "type": "edit",
+      "x": 860,
+      "y": 880,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "2 · Watercolor",
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "n4p",
+      "type": "text",
+      "x": 40,
+      "y": 1360,
+      "w": 320,
+      "name": "Photoreal edit",
+      "fields": {
+        "text": "Photograph this same arrangement as real kitchen objects. Give the grinder a white ceramic body, a walnut lid and a brass crank. Keep the jar of beans, folded towel, left window light, tiled wall and counter edge in the same positions."
+      }
+    },
+    {
+      "id": "n4",
+      "type": "edit",
+      "x": 1260,
+      "y": 620,
+      "w": 280,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "3 · Photoreal",
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "16:9",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "n5p",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 300,
+      "name": "Morph motion",
+      "fields": {
+        "text": "Keep the camera locked as the glass grinder and surrounding kitchen gradually become a watercolor on paper. Preserve the positions and silhouettes of the objects. Finish with visible brush strokes."
+      }
+    },
+    {
+      "id": "n5",
+      "type": "ivideo",
+      "x": 860,
+      "y": 360,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Material morph · 5s",
+      "fields": {
+        "model": "seedance-lite-video",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n3p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n4p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n5",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "n5p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    }
+  ]
+}

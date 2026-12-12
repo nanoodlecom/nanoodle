@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Check a DNA tile diagram\n\nDraw two rows of letter tiles and compare the pairs with the diagram brief.\n\nStart with Poster setting. Read both rows, one tile at a time. Check that the stars are at the requested ends."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One flat, straight-on poster on a plain deep-teal backdrop: two horizontal rows of exactly eight large square pale tiles each, the rows parallel, evenly spaced and centred, every tile bearing one large bold black capital letter (A, T, G or C), the two rows aligned tile over tile like the rungs of a ladder, one small gold star bead fixed just beyond one end of the top row and one just beyond one end of the bottom row, and nothing else in the scene - no people, no other objects, no other text, no numbers."
+   },
+   "w": 300,
+   "name": "Poster setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strand director. The SETTING you receive describes a poster backdrop, not an order to match: it describes two fixed rows of eight letter tiles on a plain backdrop. Your job is only to deal ONE specimen from the menu below and copy its card out exactly.\n\nTHE LAW (fixed): the bottom strand is the REVERSE COMPLEMENT of the top strand. Bases pair A with T and G with C. To derive the bottom row, left to right: take the top row right to left and swap every letter for its pair (A<->T, G<->C). The gold stars mark the head end of each strand, so they sit at OPPOSITE ends: the top star just beyond the top row's left end, the bottom star just beyond the bottom row's right end - the strands run antiparallel. Every menu card's bottom row was verified in code before any model saw it: reversing the top and complementing gives the carded bottom exactly, while complementing WITHOUT reversing gives a different, parallel row that is the flow's signature error.\n\nMENU (four specimens; pick exactly one, any one):\n1. FERN\nSPECIMEN: FERN\nTOP: A T G C C A T G (positions 1 to 8, left to right; the gold star sits just beyond position 1, the left end)\nBOTTOM: C A T G G C A T (positions 1 to 8, left to right; the gold star sits just beyond position 8, the right end)\nPAIRS: position 1 A-C, position 2 T-A, position 3 G-T, position 4 C-G, position 5 C-G, position 6 A-C, position 7 T-A, position 8 G-T (each bottom letter pairs with the top letter directly above it)\nKEEP: both rows, every letter and both gold stars stay exactly as carded. The bottom row is the REVERSE COMPLEMENT of the top: read the top right to left and swap every letter (A swaps with T, G swaps with C) - ATGCCATG reversed and complemented gives CATGGCAT. The stars sit at opposite ends (top star at the left end, bottom star at the right end) because the two strands run antiparallel.\n2. ORCHID\nSPECIMEN: ORCHID\nTOP: G A T T A C A G (positions 1 to 8, left to right; the gold star sits just beyond position 1, the left end)\nBOTTOM: C T G T A A T C (positions 1 to 8, left to right; the gold star sits just beyond position 8, the right end)\nPAIRS: position 1 G-C, position 2 A-T, position 3 T-G, position 4 T-T, position 5 A-A, position 6 C-A, position 7 A-T, position 8 G-C (each bottom letter pairs with the top letter directly above it)\nKEEP: both rows, every letter and both gold stars stay exactly as carded. The bottom row is the REVERSE COMPLEMENT of the top: read the top right to left and swap every letter (A swaps with T, G swaps with C) - GATTACAG reversed and complemented gives CTGTAATC. The stars sit at opposite ends (top star at the left end, bottom star at the right end) because the two strands run antiparallel.\n3. CYPRESS\nSPECIMEN: CYPRESS\nTOP: T C G A T G C A (positions 1 to 8, left to right; the gold star sits just beyond position 1, the left end)\nBOTTOM: T G C A T C G A (positions 1 to 8, left to right; the gold star sits just beyond position 8, the right end)\nPAIRS: position 1 T-T, position 2 C-G, position 3 G-C, position 4 A-A, position 5 T-T, position 6 G-C, position 7 C-G, position 8 A-A (each bottom letter pairs with the top letter directly above it)\nKEEP: both rows, every letter and both gold stars stay exactly as carded. The bottom row is the REVERSE COMPLEMENT of the top: read the top right to left and swap every letter (A swaps with T, G swaps with C) - TCGATGCA reversed and complemented gives TGCATCGA. The stars sit at opposite ends (top star at the left end, bottom star at the right end) because the two strands run antiparallel.\n4. JUNIPER\nSPECIMEN: JUNIPER\nTOP: C A G T G A T C (positions 1 to 8, left to right; the gold star sits just beyond position 1, the left end)\nBOTTOM: G A T C A C T G (positions 1 to 8, left to right; the gold star sits just beyond position 8, the right end)\nPAIRS: position 1 C-G, position 2 A-A, position 3 G-T, position 4 T-C, position 5 G-A, position 6 A-C, position 7 T-T, position 8 C-G (each bottom letter pairs with the top letter directly above it)\nKEEP: both rows, every letter and both gold stars stay exactly as carded. The bottom row is the REVERSE COMPLEMENT of the top: read the top right to left and swap every letter (A swaps with T, G swaps with C) - CAGTGATC reversed and complemented gives GATCACTG. The stars sit at opposite ends (top star at the left end, bottom star at the right end) because the two strands run antiparallel.\n\nOutput ONLY the chosen specimen's card, copied exactly as printed above (its SPECIMEN, TOP, BOTTOM, PAIRS and KEEP lines), nothing else.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the letter pattern",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCODE CARD (the message - its data bits, its Hamming codeword and every tile's colour and role; its exact wording must reach the row maker):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strand-brief writer. You receive a SETTING and a STRAND CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must DERIVE the bottom row itself, so:\n- Demand ONE flat, straight-on poster in the setting's shape: two horizontal rows of exactly eight large square pale tiles each on a plain deep-teal backdrop, rows parallel and aligned tile over tile, every tile bearing one large bold black capital letter, flat colours, no shading, no texture.\n- State the TOP row's letters position by position from the card's TOP line, counting from the LEFT: position 1 is the leftmost tile. Spell out all eight positions in order, each with its letter.\n- For the BOTTOM row, NEVER write the card's BOTTOM letters, never write the bottom sequence in any form, and never name the specimen. Instead state the derivation law exactly once, in these terms: the bottom row, read left to right, is the top row read right to left with every letter swapped for its pair - A swaps with T, G swaps with C - and demand the painter work the bottom letters out from that law and paint what it derives.\n- Demand the gold stars: one small gold star bead just beyond the LEFT end of the top row, and one just beyond the RIGHT end of the bottom row - opposite ends, and no other stars.\n- Stress exactly eight tiles per row, sixteen tiles in total, all the same size, letters A, T, G or C only.\n- Forbid, by name: any other letters, words, numbers or symbols anywhere; a seventeenth tile or extra object; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw both rows"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind strand reader. You see one flat poster: two horizontal rows of large square letter tiles on a plain backdrop, with a small gold star bead near one end of each row. You have never seen any plan, card or sequence, and you must report only what you can actually see - never guess what letter a tile ought to bear, never tidy a row into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two straight parallel rows of tiles, exactly eight tiles in each row, every tile's letter plainly readable as A, T, G or C, and one gold star bead visible near an end of each row; otherwise INCOMPLETE.\nReport the TOP row (the upper row) as TOP: its eight letters in LEFT-TO-RIGHT order as one string of eight characters, using ? for any letter you cannot make out. Report the BOTTOM row (the lower row) the same way as BOTTOM.\nReport each gold star's end: STAR TOP is LEFT when the top row's star sits beyond its leftmost tile, RIGHT when beyond its rightmost tile, NONE when no star is visible near the top row; STAR BOTTOM likewise for the bottom row.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <eight characters, each A, T, G, C or ?>\nBOTTOM: <eight characters, each A, T, G, C or ?>\nSTAR TOP: <LEFT, RIGHT or NONE>\nSTAR BOTTOM: <LEFT, RIGHT or NONE>\nDETAIL: <the two rows, one short phrase>\nReport the rows exactly as they lie - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read each letter",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTILE READ (a blind reader reported only what was actually visible - the row and every tile's colour left to right; it never saw the code card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strand-truth auditor. You receive a STRAND CARD (one specimen: its TOP line giving the eight top letters at positions 1 to 8, its BOTTOM line giving the eight bottom letters, its PAIRS line and its KEEP line) and a STRAND READ (a blind reader's report of the poster actually drawn: its scene, the TOP and BOTTOM letter strings it read left to right, and the two star ends; it never saw the card). Score the read mechanically:\n\n- TOP MATCH: the count of positions (of 8) where the read TOP letter equals the card's TOP letter at that position. TOP DIFF: those differing positions, as a comma-separated list, or NONE.\n- DERIVED (from the READ alone, never from the card): the reverse complement of the READ TOP string - read the read top right to left and swap every letter for its pair (A<->T, G<->C). Print it as one eight-character string.\n- PAIRS: the count of positions (of 8) where the read BOTTOM letter equals the DERIVED letter at that same position. PAIR DIFF: those differing positions, or NONE.\n- STARS: KEPT when the read's STAR TOP is LEFT and its STAR BOTTOM is RIGHT (opposite ends, antiparallel); WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and neither read string holds a ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; TOP WRONG - TOP MATCH falls short of 8 of 8 (the given strand itself is misdrawn, whatever the bottom does); NOT REVERSED - PAIRS falls short AND the read BOTTOM equals the PARALLEL complement of the read TOP (each read top letter swapped for its pair at the SAME position, no reversal) - the bottom pairs at every rung yet runs the wrong way; PAIR BROKEN - PAIRS falls short in any other way; STAR MISPLACED - PAIRS is 8 of 8 but STARS is WRONG; HELIX TRUE - PAIRS is 8 of 8 and STARS is KEPT. Note the two witnesses are independent: the bottom is scored against a derivation from the READ TOP alone, so a bottom that perfectly matches a misdrawn top still leaves the verdict TOP WRONG, and a card-matching bottom under a card-matching top is HELIX TRUE only when the stars also sit at opposite ends.\n\nOutput exactly nine lines, nothing else:\nTOP MATCH: <a numeral> of 8\nTOP DIFF: <the differing positions, or NONE>\nDERIVED: <eight characters>\nPAIRS: <a numeral> of 8\nPAIR DIFF: <the differing positions, or NONE>\nSTARS: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <HELIX TRUE, NOT REVERSED, PAIR BROKEN, TOP WRONG, STAR MISPLACED or UNREADABLE>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTILE AUDIT (a GLM auditor scored the blind row read against the code card, and recomputed the three parity checks and their syndrome from the read bits alone):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat poster, straight-on: two parallel horizontal rows of exactly eight large square letter tiles each on a plain backdrop, every tile bearing one capital letter A, T, G or C, with one small gold star bead beyond the top row's left end and one beyond the bottom row's right end. The bottom row must be the REVERSE COMPLEMENT of the top: the top read right to left with every letter swapped for its pair (A with T, G with C), so the strands run antiparallel and the stars sit at opposite ends. The audit in the text scores a blind reader's report against the card (how many of the eight top letters match) and re-derives the bottom from the read top alone (how many bottom letters equal that derivation). HELIX TRUE when the top matches the card, all eight bottom letters equal the derivation and the stars are at opposite ends; NOT REVERSED when the bottom is the parallel complement of the top (paired at the same positions, never reversed); PAIR BROKEN when some bottom letters miss the derivation in any other way; TOP WRONG when the top row itself departs from the card; STAR MISPLACED when the letters are perfect but a star sits at the wrong end; UNREADABLE when no two eight-letter rows can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "helix true\nnot reversed\npair broken\ntop wrong\nstar misplaced\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strand repair editor. You receive a STRAND CARD, a STRAND READ and a STRAND AUDIT of a painted double-strand poster. Turn the audit into ONE concrete repaint instruction for an image editor working on that same poster, in plain visual words only:\n- If the audit's VERDICT is HELIX TRUE, output exactly this one line and nothing else:\nReproduce this double strand exactly, unchanged - same two rows of eight letter tiles in the same order with the same letters, same gold stars in the same places, no added or removed details and no other changes.\n- If the VERDICT is NOT REVERSED, demand that the bottom row be rewritten in reverse order: spell out the correct bottom letters from the card's BOTTOM line position by position from the left, and demand the top row, both gold stars, the spacing and the backdrop stay exactly as they are.\n- If the VERDICT is PAIR BROKEN, demand that ONLY the bottom tiles at the audit's PAIR DIFF positions change: name each such position counting from the left, its current letter from the read and its correct letter from the card's BOTTOM line, and demand every other tile and both stars stay exactly as they are.\n- If the VERDICT is STAR MISPLACED, demand that ONLY the gold stars move: the top row's star to just beyond its left end, the bottom row's star to just beyond its right end, every tile unchanged.\n- If the VERDICT is TOP WRONG or UNREADABLE, demand the whole poster be redrawn to the card: two rows of exactly eight tiles, spelling out the card's TOP letters and then its BOTTOM letters position by position from the left, with the top star at the left end and the bottom star at the right end.\n- NEVER demand any letter outside A, T, G and C on the tiles, never add a seventeenth tile or any extra object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind strand reader. You see one flat poster: two horizontal rows of large square letter tiles on a plain backdrop, with a small gold star bead near one end of each row. You have never seen any plan, card or sequence, and you must report only what you can actually see - never guess what letter a tile ought to bear, never tidy a row into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two straight parallel rows of tiles, exactly eight tiles in each row, every tile's letter plainly readable as A, T, G or C, and one gold star bead visible near an end of each row; otherwise INCOMPLETE.\nReport the TOP row (the upper row) as TOP: its eight letters in LEFT-TO-RIGHT order as one string of eight characters, using ? for any letter you cannot make out. Report the BOTTOM row (the lower row) the same way as BOTTOM.\nReport each gold star's end: STAR TOP is LEFT when the top row's star sits beyond its leftmost tile, RIGHT when beyond its rightmost tile, NONE when no star is visible near the top row; STAR BOTTOM likewise for the bottom row.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <eight characters, each A, T, G, C or ?>\nBOTTOM: <eight characters, each A, T, G, C or ?>\nSTAR TOP: <LEFT, RIGHT or NONE>\nSTAR BOTTOM: <LEFT, RIGHT or NONE>\nDETAIL: <the two rows, one short phrase>\nReport the rows exactly as they lie - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTILE READ (a blind reader reported only what was actually visible in the corrected row - the row and every tile's colour left to right; it never saw the code card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a strand-truth auditor. You receive a STRAND CARD (one specimen: its TOP line giving the eight top letters at positions 1 to 8, its BOTTOM line giving the eight bottom letters, its PAIRS line and its KEEP line) and a STRAND READ (a blind reader's report of the poster actually drawn: its scene, the TOP and BOTTOM letter strings it read left to right, and the two star ends; it never saw the card). Score the read mechanically:\n\n- TOP MATCH: the count of positions (of 8) where the read TOP letter equals the card's TOP letter at that position. TOP DIFF: those differing positions, as a comma-separated list, or NONE.\n- DERIVED (from the READ alone, never from the card): the reverse complement of the READ TOP string - read the read top right to left and swap every letter for its pair (A<->T, G<->C). Print it as one eight-character string.\n- PAIRS: the count of positions (of 8) where the read BOTTOM letter equals the DERIVED letter at that same position. PAIR DIFF: those differing positions, or NONE.\n- STARS: KEPT when the read's STAR TOP is LEFT and its STAR BOTTOM is RIGHT (opposite ends, antiparallel); WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and neither read string holds a ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; TOP WRONG - TOP MATCH falls short of 8 of 8 (the given strand itself is misdrawn, whatever the bottom does); NOT REVERSED - PAIRS falls short AND the read BOTTOM equals the PARALLEL complement of the read TOP (each read top letter swapped for its pair at the SAME position, no reversal) - the bottom pairs at every rung yet runs the wrong way; PAIR BROKEN - PAIRS falls short in any other way; STAR MISPLACED - PAIRS is 8 of 8 but STARS is WRONG; HELIX TRUE - PAIRS is 8 of 8 and STARS is KEPT. Note the two witnesses are independent: the bottom is scored against a derivation from the READ TOP alone, so a bottom that perfectly matches a misdrawn top still leaves the verdict TOP WRONG, and a card-matching bottom under a card-matching top is HELIX TRUE only when the stars also sit at opposite ends.\n\nOutput exactly nine lines, nothing else:\nTOP MATCH: <a numeral> of 8\nTOP DIFF: <the differing positions, or NONE>\nDERIVED: <eight characters>\nPAIRS: <a numeral> of 8\nPAIR DIFF: <the differing positions, or NONE>\nSTARS: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <HELIX TRUE, NOT REVERSED, PAIR BROKEN, TOP WRONG, STAR MISPLACED or UNREADABLE>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the two letter rows in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the two letter rows in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

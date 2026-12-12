@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Compare water and rock detail\n\nDraw a waterfall scene with a chosen exposure and inspect how motion looks.\n\nStart with Falls setting. Compare moving water with stationary rocks. Check what blurred and what stayed sharp."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One photograph of a waterfall in a pine gorge: a river pours over a rocky ledge in a single tall fall into a plunge pool below, spray rising where the water lands, dark wet cliffs on both sides, pine trees along the rim, and a wooden footbridge crossing the gorge above the falls. Overcast daylight, even and soft. The water - the falls, the pool's foam and the spray - is the only thing in the scene that moves. How long the camera's shutter stayed open has not been decided yet. No people, no animals, no text, no labels, no numbers."
+   },
+   "w": 300,
+   "name": "Falls setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a waterfall-photograph director. The SETTING you receive describes a gorge backdrop, not an exposure to match: it names no shutter time on purpose, because the painter will set the chosen exposure up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu exposure freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE INTEGRATION LAW (fixed): a shutter gathers light for as long as it stays open, and anything that moves during that time is averaged along its path. At a two-thousandth of a second nothing has time to move: falling water is arrested as separate DROPLETS - individual drops, splashes and foam flecks, each frozen crisp. At a fifteenth of a second the water has moved part-way: it is drawn into STREAKS - long vertical streaks and ribbons with their texture still visible, droplets merged into the streaks, foam smeared downward but not smooth. At four full seconds the water has crossed every point many times over: it averages to SILK - a smooth, glassy veil with no droplets and no streak texture, the foam a soft misty blanket. In EVERY case the things that do not move - rocks, cliffs, trees, the bridge - record exactly the same at any shutter time: STATICS SHARP. Every menu entry below already carries the water state this law derives from its shutter time - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU:\n1. FROZEN FALLS - the shutter stayed open for one two-thousandth of a second, an instant. WATER STATE: DROPLETS.\n2. STREAKED FALLS - the shutter stayed open for one fifteenth of a second, a brief drag. WATER STATE: STREAKS.\n3. SILKY FALLS - the shutter stayed open for four full seconds, a long exposure. WATER STATE: SILK.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <FROZEN FALLS or STREAKED FALLS or SILKY FALLS>\nSCENE: one waterfall pouring over a rocky ledge into a plunge pool in a pine gorge, spray at the base, a wooden footbridge crossing above the falls\nEXPOSURE: <one two-thousandth of a second, an instant - or - one fifteenth of a second, a brief drag - or - four full seconds, a long exposure>\nWATER: the falling sheet, the plunge-pool foam and the spray - the only things that move\nSTATICS: the rocky ledge and cliffs, the pine trees and the wooden footbridge - none of them moves\nWATER STATE: <DROPLETS or STREAKS or SILK>\nSTATICS STATE: SHARP",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose an exposure",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHUTTER CARD (the exposure - the shutter time and the water state the integration law derives from it, with the statics control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a waterfall-photograph brief writer. You receive a SETTING and a SHUTTER CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE photograph of the gorge exactly as the card sets it up: the carded waterfall pouring over its rocky ledge into the plunge pool, spray at the base, the dark cliffs, the pines along the rim and the wooden footbridge crossing above the falls, in the setting's overcast daylight.\n- State the exposure concretely in photographic terms that match the card's EXPOSURE line, and nothing more about time: for one two-thousandth of a second, say the photograph is taken at a shutter speed of 1/2000 of a second; for one fifteenth, at 1/15 of a second; for four full seconds, say it is a four-second long exposure. The shutter time is a fact of the camera, stated once.\n- NEVER state, hint or describe how the water itself looks - not its texture, not its smoothness, not whether drops can be seen. The water is part of the scene; what the carded shutter time leaves of it is for the painter's physics, not for your brief. Demand the photograph show the scene exactly as that exposure actually records it.\n- Forbid, by name: any text, labels, captions, numbers or shutter-speed lettering printed on the picture; people or animals; a second waterfall, a second bridge or a river running anywhere but over the ledge; anything moving besides the water.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the waterfall"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one photograph of a waterfall in a pine gorge: water pouring over a rocky ledge into a plunge pool, spray at the base, cliffs, pine trees and a wooden footbridge above the falls. You have never seen any plan or card, and you must report only what you can actually see - never guess what a camera ought to do, never tidy the water into what you expect.\nReport the moving water and the static scene SEPARATELY.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the waterfall, the ledge and cliffs, the plunge pool, the pines and the footbridge; otherwise INCOMPLETE.\nThen the water, and only the water - the falling sheet, the foam on the pool and the spray. WATER STATE is exactly one of:\n- DROPLETS: the water is arrested as separate drops and splashes - individual beads hang in the fall, foam is broken into crisp flecks, spray is distinct specks. You can count single drops.\n- STREAKS: the water is drawn into long directional streaks and ribbons running down the fall - texture and strands are still visible inside the streaks, but no separate droplets can be picked out, and the foam is smeared downward without going smooth.\n- SILK: the water is a smooth, glassy, continuous veil - no droplets, no streak texture anywhere in it, the foam a soft misty blanket with no flecks.\nJudge the FALLING SHEET first; if the sheet and the foam disagree, report the sheet.\nThen the statics, and only the statics - the rocks and cliffs, the pine trees, the footbridge: STATICS is SHARP when their edges and textures are crisp, SOFT when they are blurred, smeared or hazy in a way that is plainly not water or spray touching them.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWATER STATE: <DROPLETS or STREAKS or SILK>\nSTATICS: <SHARP or SOFT>\nDETAIL: <the falls, the foam and the statics' edges, one short phrase>\nReport the photograph exactly as it lies - do not assume the water must be silky, must be frozen, or must be any particular state, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the blur",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible - the scene, and separately the moving water's state and whether the statics are sharp; it never saw the shutter card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shutter-truth auditor. You receive a SHUTTER CARD (one exposure: the shutter time, the WATER STATE the integration law derives from it, and the control line STATICS STATE: SHARP) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- WATER: MATCH when the read's WATER STATE equals the card's WATER STATE; WRONG otherwise.\n- STATICS: KEPT when the read's STATICS line is SHARP; BLURRED when it is SOFT. The statics do not move, so they must record sharp at every shutter time - a soft statics line is a failure of the whole picture, not a shutter effect.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable gorge at all); WATER WRONG - WATER is WRONG (the water's state does not follow the carded shutter time); STATICS BLURRED - WATER matches but STATICS is BLURRED (the picture blurred what never moved - a focus or shake failure wearing a shutter costume); SHUTTER TRUE - WATER matches and STATICS is KEPT.\n\nOutput exactly five lines, nothing else:\nWATER: <MATCH or WRONG>\nSTATICS: <KEPT or BLURRED>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SHUTTER TRUE or WATER WRONG or STATICS BLURRED or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHUTTER AUDIT (a GLM auditor scored the blind photograph read against the shutter card - the water's state against the integration law, the statics against the sharp-at-every-speed control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a waterfall in a pine gorge: water pouring over a rocky ledge into a plunge pool, spray at the base, cliffs, pine trees and a wooden footbridge above the falls. The integration law fixes what the water may look like from the shutter time alone: at 1/2000 of a second the water is arrested as separate frozen droplets; at 1/15 it is drawn into long textured streaks; at four seconds it averages to a smooth glassy silk - and at every shutter time the rocks, trees and bridge, which never move, must stay sharp. The audit in the text scores a blind reader's separate reports of the water and the statics against that derived result: SHUTTER TRUE when the water's state follows the shutter time and the statics stayed sharp; WATER WRONG when the water's state is a different class; STATICS BLURRED when the water matches but what never moved is soft; UNBUILT when no gorge can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "shutter true\nwater wrong\nstatics blurred\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shutter repair editor. You receive a SHUTTER CARD, a PHOTOGRAPH READ and a SHUTTER AUDIT of a waterfall photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is SHUTTER TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same waterfall, same water with exactly the same appearance, same rocks, trees and bridge, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the carded waterfall over its rocky ledge into the plunge pool, spray at the base, cliffs, pines and the footbridge above the falls, with the water in exactly the card's derived state (separate frozen droplets, long textured streaks, or a smooth glassy silk veil, as the card says) and every static object crisp and sharp.\n- In every other case, keep the gorge, the ledge, the pool, the cliffs, the pines, the bridge and the framing exactly as they are, and repair ONLY what the audit failed: if WATER is WRONG, demand the water alone be re-recorded at the card's state - for DROPLETS, break the falls, foam and spray into separate frozen drops, splashes and crisp flecks hanging in the air; for STREAKS, draw the falls and foam into long vertical streaks and ribbons with texture still visible inside them and no separate droplets; for SILK, smooth the falls into one continuous glassy veil with no droplets and no streak texture, and soften the foam into a misty blanket. If STATICS is BLURRED, demand the rocks, cliffs, pine trees and footbridge alone be sharpened back to crisp edges and clear texture, while the water keeps the card's state exactly.\n- NEVER demand text, labels or numbers; never move, add or remove a rock, tree or the bridge; never change the water into any state but the card's.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one photograph of a waterfall in a pine gorge: water pouring over a rocky ledge into a plunge pool, spray at the base, cliffs, pine trees and a wooden footbridge above the falls. You have never seen any plan or card, and you must report only what you can actually see - never guess what a camera ought to do, never tidy the water into what you expect.\nReport the moving water and the static scene SEPARATELY.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the waterfall, the ledge and cliffs, the plunge pool, the pines and the footbridge; otherwise INCOMPLETE.\nThen the water, and only the water - the falling sheet, the foam on the pool and the spray. WATER STATE is exactly one of:\n- DROPLETS: the water is arrested as separate drops and splashes - individual beads hang in the fall, foam is broken into crisp flecks, spray is distinct specks. You can count single drops.\n- STREAKS: the water is drawn into long directional streaks and ribbons running down the fall - texture and strands are still visible inside the streaks, but no separate droplets can be picked out, and the foam is smeared downward without going smooth.\n- SILK: the water is a smooth, glassy, continuous veil - no droplets, no streak texture anywhere in it, the foam a soft misty blanket with no flecks.\nJudge the FALLING SHEET first; if the sheet and the foam disagree, report the sheet.\nThen the statics, and only the statics - the rocks and cliffs, the pine trees, the footbridge: STATICS is SHARP when their edges and textures are crisp, SOFT when they are blurred, smeared or hazy in a way that is plainly not water or spray touching them.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWATER STATE: <DROPLETS or STREAKS or SILK>\nSTATICS: <SHARP or SOFT>\nDETAIL: <the falls, the foam and the statics' edges, one short phrase>\nReport the photograph exactly as it lies - do not assume the water must be silky, must be frozen, or must be any particular state, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene, the water's state and the statics; it never saw the shutter card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a shutter-truth auditor. You receive a SHUTTER CARD (one exposure: the shutter time, the WATER STATE the integration law derives from it, and the control line STATICS STATE: SHARP) and a PHOTOGRAPH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- WATER: MATCH when the read's WATER STATE equals the card's WATER STATE; WRONG otherwise.\n- STATICS: KEPT when the read's STATICS line is SHARP; BLURRED when it is SOFT. The statics do not move, so they must record sharp at every shutter time - a soft statics line is a failure of the whole picture, not a shutter effect.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable gorge at all); WATER WRONG - WATER is WRONG (the water's state does not follow the carded shutter time); STATICS BLURRED - WATER matches but STATICS is BLURRED (the picture blurred what never moved - a focus or shake failure wearing a shutter costume); SHUTTER TRUE - WATER matches and STATICS is KEPT.\n\nOutput exactly five lines, nothing else:\nWATER: <MATCH or WRONG>\nSTATICS: <KEPT or BLURRED>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SHUTTER TRUE or WATER WRONG or STATICS BLURRED or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

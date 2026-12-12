@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 400,
+      "fields": {
+        "text": "Move a stack of disks\n\nIllustrate a Tower of Hanoi solution and check the disks after each move.\n\nStart with Bench setting. Move one top disk at a time. Check that a larger disk never rests on a smaller one."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "One flat, straight-on tower chart on a plain pale backdrop: exactly TWO ROWS of exactly 4 equal panels each - 8 panels in all in a 2-by-4 grid separated by thin dark lines, read in order across the top row left to right (panels 1 to 4), then across the bottom row left to right (panels 5 to 8); in every panel ONE horizontal baseline runs along the bottom and exactly three tall pegs rise from it, each peg drawn as ONE single thin vertical line - never two parallel lines, never a doubled or paired line - one near the left edge, one at the centre, one near the right edge, spaced far apart - every panel ALWAYS showing all three of its pegs, a peg with no disk on it drawn as a bare empty peg and never omitted, and a panel NEVER showing one single tower standing alone in its middle, because the three pegs are three separate posts spread across the panel's width - each labelled with a single small letter directly under the baseline, A under the left peg, B under the centre peg and C under the right peg, the labels appearing once per panel only, under the baseline; and exactly three disk bars rest on the pegs, each bar a FLAT RECTANGLE - a thin plank with straight top and bottom edges and short straight vertical ends, its height about one fifth of its width - never an oval, ellipse, circle, puck, pillow or rounded blob, and each bar centred on ONE peg only, its ends stopping well short of the neighbouring pegs - the widest bar deep blue carrying a white digit 3 at its centre, and even the widest bar NARROWER than the gap between two neighbouring pegs, so a disk resting on one peg never reaches toward the next peg; the middle bar gold carrying a white digit 2, narrower than the blue bar; the narrowest bar red carrying a white digit 1; every bar centred on its own peg, bars on the same peg stacked flat one on another with wider bars below narrower ones. Every disk bar RESTS: the lowest bar on a peg sits flat ON the baseline and every higher bar sits flat ON the bar below it - no disk ever floats in mid-air with empty space beneath it. Each panel contains EXACTLY THREE disk bars in total - one blue 3, one gold 2 and one red 1 across the whole panel - never a second copy of any disk and never a missing disk, and even the widest bar is at most HALF as wide as the gap between two neighbouring pegs. No panel repeats another panel's arrangement: the eight panels are eight DIFFERENT arrangements, each panel differs from the panel before it by exactly one disk changing peg, and the full tower 321 standing whole on one peg appears ONLY in the first panel and in the last panel - never in any middle panel, where the disks are always spread over at least two pegs. The disks on any one peg form ONE CONTIGUOUS COLUMN rising from the baseline: the bottom bar touches the baseline and every bar above it touches the bar directly below it, with NO AIR GAP anywhere inside the column and no disk or stack hovering above the baseline with empty space under it. TOTAL CENSUS for the whole picture: the entire chart contains exactly twenty-four disk bars in total - exactly eight blue 3 bars, exactly eight gold 2 bars and exactly eight red 1 bars, one of each in every panel and never a ninth copy of any colour anywhere in the picture. Draw each panel in this order: first the blue 3 bar, then the gold 2 bar, and the red 1 bar LAST, placed exactly once to finish the panel - a panel is finished only when it holds exactly one red bar, and a panel that already shows a red bar never gains a second one. Each panel is a STILL SNAPSHOT of the pegs AFTER a move is complete - a state, never a motion: the disk that just moved appears exactly once in its panel, already set down and resting in its new place, and no disk is ever drawn up in the air, hovering above a peg, in transit between pegs, or shown twice in the same panel (once landed and once still in the air). A disk drawn anywhere except resting in a column on a peg is a second copy of that disk and breaks the census. DEPARTURE RULE: compare each panel with the panel before it - exactly one disk has changed peg, and that disk has LEFT its old peg: it is gone from where it stood, never present in both the old place and the new. Before finishing a panel, check its three bars against the previous panel: two disks stand exactly where they stood, and the third stands in its new place with its old place empty of it. THE ENDGAME: in panel 7 the tower is NOT yet complete - disk 1 still stands alone on its own peg and the target peg holds only disks 3 and 2; the complete tower of three appears only in panel 8, centred on the target peg's own line (the right-hand peg when the target is C), with the other two pegs completely bare. No words, no letters except the three peg labels in each panel, no digits except the three disk digits in each panel, no people, no other objects."
+      },
+      "w": 300,
+      "name": "Bench setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Hanoi director. The SETTING you receive describes a chart backdrop, not an order to match: it describes one fixed eight-panel tower strip. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the tower law, fixed): one move lifts exactly one disk - the top disk of its peg - and sets it down on top of another peg; a disk may never rest on a smaller disk, so on every peg the disks always stand widest at the bottom and narrowest at the top; the whole tower must move from its start peg to the target peg in the fewest moves possible, which for three disks is exactly seven moves. Every menu card was computed in code before any model saw it: its MOVES are the unique optimal seven-move solution for its transfer and its TRACE was derived from the start panel by applying its MOVES one by one under this law, and its GOAL was checked to appear only in the final panel.\n\nMENU (four cards; pick exactly one, any one):\n1. TEMPLE\nCARD: TEMPLE\nPEGS: pegs A, B and C stand left to right in every panel; the tower of three disks starts whole on peg A and must end whole on peg C; peg B is the spare\nMOVES: MOVE 1: disk 1 from A to C; MOVE 2: disk 2 from A to B; MOVE 3: disk 1 from C to B; MOVE 4: disk 3 from A to C; MOVE 5: disk 1 from B to A; MOVE 6: disk 2 from B to C; MOVE 7: disk 1 from A to C\nTRACE: A 321 B - C - -> A 32 B - C 1 -> A 3 B 2 C 1 -> A 3 B 21 C - -> A - B 21 C 3 -> A 1 B 2 C 3 -> A 1 B - C 32 -> A - B - C 321 (the start panel, then the panel after each of the seven moves - the unique optimal seven-move solution, each panel written as peg A stack, peg B stack, peg C stack, every stack written bottom disk first, '-' for an empty peg)\nGOAL: the full tower 321 standing on peg C in the final panel, reached only in that panel\nPICTURE: the whole tower walks from the left peg to the right peg in seven moves, the middle peg its stepping stone.\nKEEP: the strip carries the start panel exactly and exactly its optimal trace in the seven later panels.\n2. HARBOUR\nCARD: HARBOUR\nPEGS: pegs A, B and C stand left to right in every panel; the tower of three disks starts whole on peg A and must end whole on peg B; peg C is the spare\nMOVES: MOVE 1: disk 1 from A to B; MOVE 2: disk 2 from A to C; MOVE 3: disk 1 from B to C; MOVE 4: disk 3 from A to B; MOVE 5: disk 1 from C to A; MOVE 6: disk 2 from C to B; MOVE 7: disk 1 from A to B\nTRACE: A 321 B - C - -> A 32 B 1 C - -> A 3 B 1 C 2 -> A 3 B - C 21 -> A - B 3 C 21 -> A 1 B 3 C 2 -> A 1 B 32 C - -> A - B 321 C - (the start panel, then the panel after each of the seven moves - the unique optimal seven-move solution, each panel written as peg A stack, peg B stack, peg C stack, every stack written bottom disk first, '-' for an empty peg)\nGOAL: the full tower 321 standing on peg B in the final panel, reached only in that panel\nPICTURE: the whole tower walks from the left peg to the middle peg in seven moves, the right peg its stepping stone.\nKEEP: the strip carries the start panel exactly and exactly its optimal trace in the seven later panels.\n3. SPIRE\nCARD: SPIRE\nPEGS: pegs A, B and C stand left to right in every panel; the tower of three disks starts whole on peg B and must end whole on peg C; peg A is the spare\nMOVES: MOVE 1: disk 1 from B to C; MOVE 2: disk 2 from B to A; MOVE 3: disk 1 from C to A; MOVE 4: disk 3 from B to C; MOVE 5: disk 1 from A to B; MOVE 6: disk 2 from A to C; MOVE 7: disk 1 from B to C\nTRACE: A - B 321 C - -> A - B 32 C 1 -> A 2 B 3 C 1 -> A 21 B 3 C - -> A 21 B - C 3 -> A 2 B 1 C 3 -> A - B 1 C 32 -> A - B - C 321 (the start panel, then the panel after each of the seven moves - the unique optimal seven-move solution, each panel written as peg A stack, peg B stack, peg C stack, every stack written bottom disk first, '-' for an empty peg)\nGOAL: the full tower 321 standing on peg C in the final panel, reached only in that panel\nPICTURE: the whole tower walks from the middle peg to the right peg in seven moves, the left peg its stepping stone.\nKEEP: the strip carries the start panel exactly and exactly its optimal trace in the seven later panels.\n4. GATE\nCARD: GATE\nPEGS: pegs A, B and C stand left to right in every panel; the tower of three disks starts whole on peg C and must end whole on peg A; peg B is the spare\nMOVES: MOVE 1: disk 1 from C to A; MOVE 2: disk 2 from C to B; MOVE 3: disk 1 from A to B; MOVE 4: disk 3 from C to A; MOVE 5: disk 1 from B to C; MOVE 6: disk 2 from B to A; MOVE 7: disk 1 from C to A\nTRACE: A - B - C 321 -> A 1 B - C 32 -> A 1 B 2 C 3 -> A - B 21 C 3 -> A 3 B 21 C - -> A 3 B 2 C 1 -> A 32 B - C 1 -> A 321 B - C - (the start panel, then the panel after each of the seven moves - the unique optimal seven-move solution, each panel written as peg A stack, peg B stack, peg C stack, every stack written bottom disk first, '-' for an empty peg)\nGOAL: the full tower 321 standing on peg A in the final panel, reached only in that panel\nPICTURE: the whole tower walks from the right peg to the left peg in seven moves, the middle peg its stepping stone.\nKEEP: the strip carries the start panel exactly and exactly its optimal trace in the seven later panels.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, PEGS, MOVES, TRACE, GOAL, PICTURE and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 1100,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose a transfer plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nHANOI CARD (the card - its pegs, its optimal moves, its computed trace and its goal; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Hanoi-brief writer. You receive a SETTING and a HANOI CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must PLAN the transfer itself, so:\n- Demand ONE flat, straight-on tower chart in the setting's shape: exactly TWO ROWS of exactly 4 equal panels each - 8 panels in all in a 2-by-4 grid separated by thin dark lines on a plain pale backdrop, the panels read in order across the top row left to right (panels 1 to 4), then across the bottom row left to right (panels 5 to 8) - in every panel ONE horizontal baseline along the bottom with exactly three tall pegs rising from it - left, centre and right, spaced far apart - each peg drawn as ONE single thin vertical line, never two parallel lines and never a doubled or paired line - every panel ALWAYS showing all three of its pegs, a peg with no disk on it drawn as a bare empty peg and never omitted, and a panel NEVER showing one single tower standing alone in its middle - labelled A, B and C with a single small letter under the baseline beneath each peg, the labels appearing once per panel only, and exactly three disk bars, each a FLAT RECTANGLE - a thin plank with straight top and bottom edges and short straight vertical ends, its height about one fifth of its width, never an oval, ellipse, circle, puck, pillow or rounded blob, each bar centred on ONE peg only with its ends stopping well short of the neighbouring pegs - the widest deep blue with a white digit 3 at its centre, and even the widest bar narrower than the gap between two neighbouring pegs so a disk on one peg never reaches toward the next, the middle gold with a white digit 2 and narrower than the blue bar, the narrowest red with a white digit 1 - every bar centred on its own peg, bars on one peg stacked flat with wider bars below narrower ones.\n- State the card's start exactly once: in the first panel (top row, far left) all three disks stand on the card's start peg, widest (3) at the bottom, then 2, then 1 on top, and the other two pegs are empty.\n- State the card's target exactly once: in the last panel (bottom row, far right) the whole tower must stand on the card's target peg, in the same 3-2-1 order.\n- State the tower law exactly once, in these terms: one move lifts exactly one disk - the top disk of its peg - and sets it down on top of another peg; a disk may never rest on a smaller disk, so on every peg the disks always stand widest at the bottom and narrowest at the top; the whole tower must move from its start peg to the target peg in the fewest moves possible, which for three disks is exactly seven moves.\n- Demand that the panels read in order across the top row (panels 1 to 4), then across the bottom row (panels 5 to 8), and that panel 2 show the tower after move 1, panel 3 after move 2, and so on to panel 8 after move 7, each worked out by the painter itself from the previous panel, in the same flat style throughout.\n- NEVER write the card's MOVES or TRACE or any panel's contents beyond the start panel, never name the spare peg, and never name the card.\n- Stress exactly eight panels and exactly three disks in every panel, every disk's colour, width and digit unambiguous.\n- Demand that every disk bar RESTS: the lowest bar on a peg sits flat ON the baseline and every higher bar sits flat ON the bar below it - no disk ever floats in mid-air with empty space beneath it - and that each panel contains EXACTLY THREE disk bars in total (one blue 3, one gold 2, one red 1 across the whole panel, never a duplicate and never a missing disk), with even the widest bar at most HALF as wide as the gap between two neighbouring pegs.\n- Demand the TOTAL CENSUS: the whole picture contains exactly twenty-four disk bars in total - eight blue 3 bars, eight gold 2 bars and eight red 1 bars, one of each in every panel and never a ninth copy of any colour anywhere - and that the painter draw each panel in the order blue bar first, gold bar second, red bar LAST and exactly once, finishing each panel by placing its single red bar and never adding a second red bar to a panel that already shows one.\n- Demand NO REPEATED ARRANGEMENT: the eight panels are eight different arrangements, consecutive panels differ by exactly one disk changing peg, and the whole tower standing complete on any single peg appears ONLY in panel 1 (on the start peg) and panel 8 (on the target peg) - in panels 2 to 7 the disks are always spread over at least two pegs, never gathered whole onto one peg. Demand CONTIGUOUS COLUMNS: on every peg the disks form one unbroken column rising from the baseline - the bottom bar touching the baseline, every higher bar touching the bar directly below it, no air gap inside a column and no stack or single disk hovering above the baseline with empty space under it.\n- Demand STILL SNAPSHOTS, never motion: each panel shows the pegs AFTER its move is complete, with the disk that just moved drawn exactly once, already set down and resting in its new place - never draw a disk up in the air, hovering above a peg, in transit between pegs, or twice in one panel (once landed and once still in the air); a disk anywhere except resting in a column on a peg counts as a duplicate of that disk.\n- Demand the DEPARTURE RULE: panel by panel, exactly one disk changes peg against the panel before, and the moved disk has LEFT its old peg - it stands only in its new place, never in both places at once; the two unmoved disks stand exactly where they stood in the panel before. Demand the ENDGAME: panel 7 never shows the complete tower (disk 1 still stands separate and the target peg holds only disks 3 and 2), and the complete tower appears only in panel 8, centred on the target peg's own line, with the other two pegs completely bare.\n- Forbid, by name: any words; any letters except the peg labels A, B and C in each panel; any digits except the three disk digits in each panel; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the eight stages"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Hanoi reader. You see one flat tower chart: a grid of 8 panels in TWO ROWS of four - panels 1 to 4 across the top row left to right, panels 5 to 8 across the bottom row left to right - each panel holding three pegs labelled A, B and C left to right, with flat disk bars resting on the pegs - the widest bar carries digit 3, the middle bar digit 2, the narrowest bar digit 1. You have never seen any plan or card, and you must report only what you can actually see - never guess what a stack ought to be, never tidy a panel into a stack the laws might suggest.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two rows of exactly 4 panels, every panel carrying exactly three pegs and exactly three readable disk bars; otherwise INCOMPLETE.\nReport PANEL 1 to PANEL 8 in reading order (top row left to right, then bottom row left to right): for each panel and each peg in order A, B, C, the digits of that peg's disks written bottom disk first with no spaces (for example 321 when the wide 3 stands at the bottom, 2 on it and 1 on top), a single - for an empty peg, and ? for any peg whose stack you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: A <stack> B <stack> C <stack, or NONE if there is no first panel>\nPANEL 2: <same shape, or NONE>\nPANEL 3: <same shape, or NONE>\nPANEL 4: <same shape, or NONE>\nPANEL 5: <same shape, or NONE>\nPANEL 6: <same shape, or NONE>\nPANEL 7: <same shape, or NONE>\nPANEL 8: <same shape, or NONE>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 4000,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the disk positions",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nHANOI READ (a blind reader reported only what was actually visible - all eight panels exactly as painted; it never saw the hanoi card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Hanoi-truth auditor. You receive a HANOI CARD (one card: its PEGS line giving the start peg, the target peg and the spare peg, its MOVES line giving the seven optimal moves in order, its TRACE line giving the unique optimal trace of those moves from the start panel, and its GOAL line) and a HANOI READ (a blind reader's transcription of the strip's eight panels, each peg's stack written bottom disk first, '-' for an empty peg; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ panels - there is no answer key beyond the law and the card's moves: derive each expected panel from the READ previous panel yourself by that step's move (lift the named disk, which must be the top disk of its named source peg in the read previous panel, and set it on top of the named destination peg) and score each read panel against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- START: KEPT when the read's PANEL 1 shows the full tower 321 on the card's start peg and the other two pegs empty; WRONG otherwise.\n- DERIVED 1: the panel you derive from the READ panel 1 by move 1, written as A <stack> B <stack> C <stack> with each stack bottom disk first and '-' for an empty peg, or NONE when it cannot be derived. DERIVED 2 to DERIVED 7 likewise, each derived from the READ previous panel by that step's move.\n- STEP 1: the number of disks, out of 3, sitting on the same peg in the read's PANEL 2 as in DERIVED 1. STEP 2 to STEP 7 likewise, each scoring the read panel after that move against its DERIVED panel.\n- MATCHES: the total of the seven step scores, out of 21.\n- SINGLE: KEPT when, for every step, exactly one disk sits on a different peg in the read panel after that step than in the read panel before it; BROKEN when any step moves no disk, two disks or three.\n- STACKING: KEPT when in every read panel each peg's stack is written in strictly decreasing digits bottom first (a larger disk never rests on a smaller one) and the digits 1, 2 and 3 each appear exactly once across the whole panel; BROKEN otherwise.\n- GOAL: YES when the read's PANEL 8 shows the full tower 321 on the card's target peg and the other two pegs empty; NO otherwise.\n- ERRORS: every disk whose read peg differs from its DERIVED peg for a step, named as STEP <step> DISK <disk>, comma-separated; NONE when there are no differing disks.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read stack contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; START WRONG - START is WRONG; MOVE WRONG - MATCHES is fewer than 21, or SINGLE is BROKEN, or STACKING is BROKEN, or GOAL is NO; HANOI TRUE - START is KEPT, MATCHES is 21 of 21, SINGLE is KEPT, STACKING is KEPT and GOAL is YES.\n\nOutput exactly twenty-three lines, nothing else:\nSTART: <KEPT or WRONG>\nDERIVED 1: <the derived panel, or NONE>\nDERIVED 2: <the derived panel, or NONE>\nDERIVED 3: <the derived panel, or NONE>\nDERIVED 4: <the derived panel, or NONE>\nDERIVED 5: <the derived panel, or NONE>\nDERIVED 6: <the derived panel, or NONE>\nDERIVED 7: <the derived panel, or NONE>\nSTEP 1: <n> of 3\nSTEP 2: <n> of 3\nSTEP 3: <n> of 3\nSTEP 4: <n> of 3\nSTEP 5: <n> of 3\nSTEP 6: <n> of 3\nSTEP 7: <n> of 3\nMATCHES: <n> of 21\nSINGLE: <KEPT or BROKEN>\nSTACKING: <KEPT or BROKEN>\nGOAL: <YES or NO>\nERRORS: <disks comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <HANOI TRUE, MOVE WRONG, START WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1600,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nHANOI AUDIT (a GLM auditor scored the blind read against the hanoi card - start fidelity, then each panel re-derived from the read previous panel by that step's move alone):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat tower chart, straight-on: exactly one row of exactly 8 panels, in each panel three pegs labelled A, B and C left to right and exactly three disk bars - widest blue marked 3, middle gold marked 2, narrowest red marked 1 - stacked wider below narrower on their pegs, no words. The first panel shows the whole tower on the start peg; each later panel must be the previous panel changed by exactly one lawful move: only the top disk of a peg moves, and no disk ever rests on a smaller disk, and the eight panels must carry out the optimal seven-move transfer so the last panel holds the whole tower on the target peg. The audit in the text scores a blind reader's transcription of all eight panels: the start panel against the card, then each later panel against the panel the auditor re-derives from the read previous panel by the card's move for that step alone, plus whether every step moved exactly one disk, whether stacking stayed lawful in every panel, and whether the final panel holds the whole tower on the target peg. HANOI TRUE when the start is exact, every one of the 21 disk placements matches the step-by-step derivation, every step moved a single disk, stacking is lawful throughout and the goal is reached; MOVE WRONG when the start is right but at least one step breaks a law, departs from the optimal plan, moves more than one disk, stacks a larger disk on a smaller one or misses the goal; START WRONG when the first panel is not the whole tower on the start peg; UNREADABLE when the strip cannot be read panel by panel. Choose the one label that best fits the round-1 picture.",
+        "options": "hanoi true\nmove wrong\nstart wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Hanoi repair editor. You receive a HANOI CARD, a HANOI READ and a HANOI AUDIT of a painted tower strip. Turn the audit into ONE concrete repaint instruction for an image editor working on that same strip, in plain visual words only:\n- If the audit's VERDICT is HANOI TRUE, output exactly this one line and nothing else:\nReproduce this tower strip exactly, unchanged - same eight panels in the same places, no added or removed details and no other changes.\n- If the VERDICT is MOVE WRONG, demand that the first panel stay exactly as painted, peg for peg and disk for disk, and that ONLY the seven later panels be repainted: the new panels 2 to 8 are the card's TRACE panels after the start, named panel by panel as three peg stacks each (peg A, peg B, peg C, every stack bottom disk first), sitting in the same 2-by-4 panel grid (panels 1 to 4 across the top row, panels 5 to 8 across the bottom row), each disk's colour, width and digit matching its size.\n- If the VERDICT is START WRONG or UNREADABLE, demand the whole strip be redrawn to the card AS A BRAND-NEW DRAWING: the attached strip is wrong in every panel, so the editor must NOT copy, trace or keep any of its disk positions, shapes or stacks - it must draw the strip fresh from the words of the instruction alone, as if the attached picture did not exist, with flat rectangular plank bars (straight top and bottom edges, never ovals or pucks) and each peg drawn as one single thin vertical line: the first panel showing the whole tower 321 on the card's start peg with the other pegs empty, and the later panels the card's TRACE panels after the start exactly, panel by panel.\n- Copy the card's TRACE panels in their exact order, one named panel per trace panel, and CHECK each panel you name before writing the next: every named panel must contain exactly three disks in total - disk 3 once, disk 2 once and disk 1 once across its three pegs - so a disk named on one peg must not be named again on another peg of the same panel.\n- Demand that every disk bar RESTS (the lowest bar on a peg flat on the baseline, every higher bar flat on the bar below, no floating disks, and no disk drawn in the air or in transit between pegs - each panel is the state after a move, so the moved disk appears exactly once, resting in its new place), that each repainted panel shows exactly three disk bars in total, and that every bar is a FLAT RECTANGLE (a thin plank with straight top and bottom edges and short straight vertical ends, never an oval, ellipse, puck or rounded blob) centred on one peg only with its ends stopping well short of the neighbouring pegs, each peg drawn as ONE single thin vertical line, never a pair of parallel lines.\n- CHECK the panels you name as a sequence before writing the next: no named panel may repeat an earlier named panel's arrangement, consecutive named panels must differ by exactly one disk changing peg, the whole tower 321 standing on one peg may be named ONLY for the first panel (on the card's start peg) and the last panel (on the card's target peg) and never for a middle panel, and every named stack must be one contiguous column from the baseline - bottom bar on the baseline, each higher bar on the bar below, no air gaps, nothing hovering.\n- On a full redraw, also demand the TOTAL CENSUS (exactly twenty-four bars in the whole picture - eight blue 3, eight gold 2, eight red 1, one of each in every panel, the red bar placed last in each panel and never twice in one panel) and REDRAW HYGIENE: every bar at most HALF as wide as the gap between two neighbouring pegs, exactly three bars per panel and each one a full bar of the standard plank height - never a thin sliver, shim or partial extra bar stacked between full bars - and the peg labels exactly A, B and C, one letter per peg, once per panel, A under the left peg, B under the centre peg and C under the right peg, never a repeated or doubled letter; and the TOWER POSITION CHECK: in the first panel the whole tower must stand centred on the start peg's own line - at the left of the panel when the start peg is A, at the right when it is C, in the middle only when it is B - and in the last panel centred on the target peg's own line by the same rule; a whole tower drawn in the middle of its panel when its peg is A or C is wrong. Disk 3 always sits directly on the baseline, as the bottom bar of its stack or alone on its peg, never on top of another bar and never floating.\n- On any repaint or redraw, also demand the DEPARTURE CHECK: walk the panels in consecutive pairs and, for each step, name the one disk that moved and the peg it left - that disk must be ABSENT from its old peg in the later panel, never drawn in both the old place and the new - and the ENDGAME CHECK: panel 7 must NOT hold the complete tower (disk 1 still separate, the target peg holding only disks 3 and 2), and panel 8's whole tower must stand centred on the target peg's own line with the other two pegs completely bare.\n- NEVER demand a panel that breaks the tower law against its previous panel; never add any word or extra letter or digit.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Hanoi reader. You see one flat tower chart: a grid of 8 panels in TWO ROWS of four - panels 1 to 4 across the top row left to right, panels 5 to 8 across the bottom row left to right - each panel holding three pegs labelled A, B and C left to right, with flat disk bars resting on the pegs - the widest bar carries digit 3, the middle bar digit 2, the narrowest bar digit 1. You have never seen any plan or card, and you must report only what you can actually see - never guess what a stack ought to be, never tidy a panel into a stack the laws might suggest.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two rows of exactly 4 panels, every panel carrying exactly three pegs and exactly three readable disk bars; otherwise INCOMPLETE.\nReport PANEL 1 to PANEL 8 in reading order (top row left to right, then bottom row left to right): for each panel and each peg in order A, B, C, the digits of that peg's disks written bottom disk first with no spaces (for example 321 when the wide 3 stands at the bottom, 2 on it and 1 on top), a single - for an empty peg, and ? for any peg whose stack you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: A <stack> B <stack> C <stack, or NONE if there is no first panel>\nPANEL 2: <same shape, or NONE>\nPANEL 3: <same shape, or NONE>\nPANEL 4: <same shape, or NONE>\nPANEL 5: <same shape, or NONE>\nPANEL 6: <same shape, or NONE>\nPANEL 7: <same shape, or NONE>\nPANEL 8: <same shape, or NONE>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 4000,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nHANOI READ (a blind reader reported only what was actually visible in the corrected strip - all eight panels exactly as painted; it never saw the hanoi card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Hanoi-truth auditor. You receive a HANOI CARD (one card: its PEGS line giving the start peg, the target peg and the spare peg, its MOVES line giving the seven optimal moves in order, its TRACE line giving the unique optimal trace of those moves from the start panel, and its GOAL line) and a HANOI READ (a blind reader's transcription of the strip's eight panels, each peg's stack written bottom disk first, '-' for an empty peg; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ panels - there is no answer key beyond the law and the card's moves: derive each expected panel from the READ previous panel yourself by that step's move (lift the named disk, which must be the top disk of its named source peg in the read previous panel, and set it on top of the named destination peg) and score each read panel against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- START: KEPT when the read's PANEL 1 shows the full tower 321 on the card's start peg and the other two pegs empty; WRONG otherwise.\n- DERIVED 1: the panel you derive from the READ panel 1 by move 1, written as A <stack> B <stack> C <stack> with each stack bottom disk first and '-' for an empty peg, or NONE when it cannot be derived. DERIVED 2 to DERIVED 7 likewise, each derived from the READ previous panel by that step's move.\n- STEP 1: the number of disks, out of 3, sitting on the same peg in the read's PANEL 2 as in DERIVED 1. STEP 2 to STEP 7 likewise, each scoring the read panel after that move against its DERIVED panel.\n- MATCHES: the total of the seven step scores, out of 21.\n- SINGLE: KEPT when, for every step, exactly one disk sits on a different peg in the read panel after that step than in the read panel before it; BROKEN when any step moves no disk, two disks or three.\n- STACKING: KEPT when in every read panel each peg's stack is written in strictly decreasing digits bottom first (a larger disk never rests on a smaller one) and the digits 1, 2 and 3 each appear exactly once across the whole panel; BROKEN otherwise.\n- GOAL: YES when the read's PANEL 8 shows the full tower 321 on the card's target peg and the other two pegs empty; NO otherwise.\n- ERRORS: every disk whose read peg differs from its DERIVED peg for a step, named as STEP <step> DISK <disk>, comma-separated; NONE when there are no differing disks.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read stack contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; START WRONG - START is WRONG; MOVE WRONG - MATCHES is fewer than 21, or SINGLE is BROKEN, or STACKING is BROKEN, or GOAL is NO; HANOI TRUE - START is KEPT, MATCHES is 21 of 21, SINGLE is KEPT, STACKING is KEPT and GOAL is YES.\n\nOutput exactly twenty-three lines, nothing else:\nSTART: <KEPT or WRONG>\nDERIVED 1: <the derived panel, or NONE>\nDERIVED 2: <the derived panel, or NONE>\nDERIVED 3: <the derived panel, or NONE>\nDERIVED 4: <the derived panel, or NONE>\nDERIVED 5: <the derived panel, or NONE>\nDERIVED 6: <the derived panel, or NONE>\nDERIVED 7: <the derived panel, or NONE>\nSTEP 1: <n> of 3\nSTEP 2: <n> of 3\nSTEP 3: <n> of 3\nSTEP 4: <n> of 3\nSTEP 5: <n> of 3\nSTEP 6: <n> of 3\nSTEP 7: <n> of 3\nMATCHES: <n> of 21\nSINGLE: <KEPT or BROKEN>\nSTACKING: <KEPT or BROKEN>\nGOAL: <YES or NO>\nERRORS: <disks comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <HANOI TRUE, MOVE WRONG, START WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1600,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the tower strip in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the tower strip in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

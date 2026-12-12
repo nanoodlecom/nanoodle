@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Add two waveforms\n\nIllustrate two waves and check whether a third line shows their sum.\n\nStart with Wave poster setting. Pick several horizontal positions. Add the two heights at each one and check the result."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A dark acoustics-lab chart poster seen straight-on: THREE wide panels stacked vertically, each panel ruled with the same pale square grid and one bold horizontal centre line running its full width, each panel holding ONE smooth glowing sine-wave trace and nothing else. In the bottom-right corner of the poster a small inset box with the same grid holding one tiny single sine wave. No people, no instruments, no dials. No letters, no words, no numbers, no labels anywhere - the grids carry plain lines only."
+   },
+   "w": 300,
+   "name": "Wave poster setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a wave-bench director. The SETTING you receive describes a poster backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen bench on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE SUPERPOSITION LAW (fixed): the poster carries three traces on identical grids. WAVE A (top panel) and WAVE B (middle panel) are smooth sine waves; amplitude means the height of a crest above the panel's bold centre line, in whole grid units (one grid square = one unit), a trough dipping the same amount below. B PHASE is B's alignment against A: ALIGNED when B's crests stand at the same horizontal positions as A's crests, OPPOSED when B's crests stand where A's troughs are, FLAT when B has no wave at all and runs straight along its centre line. The SUM trace (bottom panel) is at every point the height of A plus the height of B, heights signed from the centre line - so:\n- ALIGNED: SUM AMP = A AMP + B AMP, and the sum's crests stand where A's crests stand (SUM PHASE: WITH A).\n- OPPOSED: SUM AMP = the larger amplitude minus the smaller; if A is the larger, the sum's crests stand where A's crests stand (SUM PHASE: WITH A); if the two are equal, they cancel exactly and the sum is a flat line (SUM AMP: 0, SUM PHASE: FLAT).\n- FLAT B: the sum is A itself (SUM AMP = A AMP, SUM PHASE: WITH A).\nEvery menu entry below already carries its derived sum - copy the chosen entry exactly, do not recompute or soften it. The benches differ in amplitudes, phase and dressing, so no bench owns the law.\n\nMENU (the same poster staged four ways; amplitudes, phase and dressing change - the addition law never does):\n1. HARBOUR BENCH - A AMP: 2, B AMP: 1, B PHASE: ALIGNED, SUM AMP: 3, SUM PHASE: WITH A, DRESSING: deep navy paper with a pale brass grid and bright cyan traces.\n2. EMBER BENCH - A AMP: 2, B AMP: 1, B PHASE: OPPOSED, SUM AMP: 1, SUM PHASE: WITH A, DRESSING: near-black charcoal paper with a warm grey grid and amber traces.\n3. IVORY BENCH - A AMP: 3, B AMP: 3, B PHASE: OPPOSED, SUM AMP: 0, SUM PHASE: FLAT, DRESSING: cream paper with a soft grey grid and black ink traces.\n4. SLATE BENCH - A AMP: 2, B AMP: 0, B PHASE: FLAT, SUM AMP: 2, SUM PHASE: WITH A, DRESSING: slate-blue paper with a pale grey grid and white traces.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <HARBOUR BENCH or EMBER BENCH or IVORY BENCH or SLATE BENCH>\nA AMP: <2 or 2 or 3 or 2>\nB AMP: <1 or 1 or 3 or 0>\nB PHASE: <ALIGNED or OPPOSED or OPPOSED or FLAT>\nSUM AMP: <3 or 1 or 0 or 2>\nSUM PHASE: <WITH A or WITH A or FLAT or WITH A>\nDRESSING: <deep navy paper with a pale brass grid and bright cyan traces or near-black charcoal paper with a warm grey grid and amber traces or cream paper with a soft grey grid and black ink traces or slate-blue paper with a pale grey grid and white traces>\nCONTROL: a calibration sine in a small inset box in the poster's corner, exactly one grid unit tall by definition - the ruler every amplitude in the picture is read against\nCONTROL AMP: 1",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose two waves",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nWAVE CARD (the bench - its two source waves and the sum pointwise signed addition derives for them, plus the one-unit calibration control; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a wave-poster brief writer. You receive a SETTING and a WAVE CARD. Turn them into ONE prompt for an image model that paints the poster. Rules:\n- Demand ONE poster exactly as the card sets it up: three wide panels stacked vertically in the card's dressing, every panel ruled with the same square grid and one bold horizontal centre line running its full width, the top and middle panels each holding one smooth sine-wave trace that completes the same number of full cycles across its panel (unless a trace is flat, when it runs straight along its centre line), the bottom panel holding one single trace, and in the poster's bottom-right corner a small inset box with the same grid holding one tiny single sine wave exactly one grid unit tall - one grid square from its centre line to its crest - the calibration reference.\n- State the superposition law once, abstractly, exactly like this: the bottom trace is, at every point along its length, the height of the top trace plus the height of the middle trace, each height measured from that panel's own centre line, a dip below the line counting as negative.\n- NEVER state any amplitude or height for the top, middle or bottom traces: never say how tall any of them rises, never say whether the middle wave's crests line up with the top wave's crests or with its troughs or whether it is flat, and never say anything about the bottom trace's height, alignment or flatness. What addition demands is for the painter's hand to keep, not for your brief to spell out.\n- Demand the three panels keep identical grids, identical widths and aligned left and right edges, so a crest's horizontal position can be compared straight down the stack; demand every trace stay smooth, single and unbroken, well inside its panel.\n- Forbid, by name: any person; any letters, words, numbers, labels or axis marks; a second trace in any panel; jagged, squared or noisy traces; traces that touch a panel's edge or run off it.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw all three panels"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind wave reader. You see one poster: three wide panels stacked vertically, each ruled with the same square grid and one bold horizontal centre line, the top panel holding one sine trace (WAVE A), the middle panel one sine trace or a flat line (WAVE B), the bottom panel one trace (the SUM), and in one corner a small inset box holding one tiny single sine wave (the CALIBRATION). You have never seen any plan or card, and you must report only what you can actually see - never guess what a sum ought to be, never tidy a trace into the wave you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three stacked gridded panels each with a bold centre line and exactly one trace, and the inset box with its tiny sine; otherwise INCOMPLETE.\nAmplitudes: a trace's amplitude is the height of its crest above its own panel's centre line, in whole grid units - one grid square (the distance between neighbouring horizontal grid lines) is one unit, and a proper sine's trough dips the same amount below the line. Report each amplitude as 0 (a flat line on the centre line), 1, 2, 3, 4, or MORE if a crest plainly rises five or more units.\n- A AMP: the top trace's amplitude.\n- B AMP: the middle trace's amplitude.\n- B PHASE: ALIGNED if the middle trace's crests stand at the same horizontal positions as the top trace's crests; OPPOSED if the middle trace's crests stand where the top trace's troughs are; FLAT if the middle trace is a flat line.\n- SUM AMP: the bottom trace's amplitude.\n- SUM PHASE: WITH A if the bottom trace's crests stand where the top trace's crests stand; AGAINST A if they stand where the top trace's troughs are; FLAT if the bottom trace is a flat line.\n- CONTROL AMP: the inset calibration sine's amplitude in the same grid units.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nA AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB PHASE: <ALIGNED or OPPOSED or FLAT>\nSUM AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nSUM PHASE: <WITH A or AGAINST A or FLAT>\nCONTROL AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nDETAIL: <the three traces and the inset, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read each curve",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nWAVE READ (a blind reader reported only the poster actually visible - the measured amplitudes and phases of the three traces and the measured height of the calibration inset; it never saw the wave card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a superposition auditor. You receive a WAVE CARD (one bench: WAVE A's amplitude in grid units, WAVE B's amplitude and its phase relation to A, and the SUM amplitude and phase that pointwise signed addition derives - aligned waves add, opposed waves subtract, equal opposed waves cancel to a flat line - plus a calibration inset sine carded at exactly one grid unit, CONTROL AMP: 1, the ruler every height is read against) and a WAVE READ (a blind reader's report of the poster actually painted - the measured amplitudes and phases of the three traces and the measured height of the inset; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- A: EXACT when the read's A AMP equals the card's A AMP exactly (a read of MORE never equals a card number); WRONG otherwise.\n- B: EXACT when the read's B AMP equals the card's B AMP AND the read's B PHASE equals the card's B PHASE; WRONG otherwise.\n- SUM: EXACT when the read's SUM AMP equals the card's SUM AMP AND the read's SUM PHASE equals the card's SUM PHASE; WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL AMP equals 1 exactly; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, a centre line, a trace or the inset cannot be read); CONTROL WRONG - A, B and SUM all hold but CONTROL is WRONG (every wave is right and the picture's own ruler is not one unit tall, so no height in it can be trusted at face value); SOURCE WRONG - A is WRONG or B is WRONG (a painted source is some other wave than the card's, whatever the bottom trace did); SUM DRIFTED - A and B are EXACT but SUM is WRONG (the right two waves, added wrongly - most often their magnitudes added despite opposition, or a wave drawn where equal opposed waves should have cancelled to nothing); SUPERPOSITION TRUE - A EXACT, B EXACT, SUM EXACT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nA: <EXACT or WRONG>\nB: <EXACT or WRONG>\nSUM: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SUPERPOSITION TRUE or SUM DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSUPERPOSITION AUDIT (a GLM auditor scored the blind wave read against the wave card - the two sources, the derived sum, and the one-unit calibration control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The poster should carry three stacked gridded panels: a top sine wave A, a middle wave B with a definite amplitude and phase against A, and a bottom trace that must be their pointwise signed sum - aligned waves add, opposed waves subtract, equal opposed waves cancel to a flat line - plus a corner inset holding a calibration sine exactly one grid unit tall, the ruler every height is read against. The audit in the text scores a blind reader's report against that law: SUPERPOSITION TRUE when both sources are exact, the sum is exactly the derived sum and the inset reads one unit; SUM DRIFTED when the right sources were added wrongly; SOURCE WRONG when a painted source is some other wave than the card's; CONTROL WRONG when every wave is right but the inset does not read one unit; UNBUILT when a panel cannot be read. Choose the one label that best fits the round-1 poster.",
+    "options": "superposition true\nsum drifted\nsource wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a wave repair editor. You receive a WAVE CARD, a WAVE READ and a SUPERPOSITION AUDIT of a three-panel wave poster. Turn the audit into ONE concrete repaint instruction for an image editor working on that same poster:\n- If the audit's VERDICT is SUPERPOSITION TRUE, output exactly this one line and nothing else:\nReproduce this poster exactly, unchanged - same three panels, same grids and centre lines, same three traces and the same inset calibration sine in the same places, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole poster be rebuilt to the card: the card's dressing, three stacked panels with identical grids and bold centre lines, a top sine wave of exactly the card's A AMP grid units, a middle wave of exactly the card's B AMP with the card's B PHASE relation to the top wave, a bottom trace of exactly the card's SUM AMP with the card's SUM PHASE, and the corner inset holding one sine of exactly one grid unit.\n- In every other case, keep the poster's dressing, panels, grids, centre lines and framing exactly as they are, and repair ONLY what the audit failed: if A failed, demand the top trace be redrawn as a smooth sine of exactly the card's A AMP grid units, same number of cycles; if B failed, demand the middle trace be redrawn at exactly the card's B AMP with its crests standing exactly as the card's B PHASE requires against the top wave (or flat on its centre line if the card says FLAT); if SUM failed, demand the bottom trace be redrawn at exactly the card's SUM AMP with the card's SUM PHASE (or as a perfectly flat line along its centre line if the card's SUM AMP is 0); if CONTROL failed, demand the inset sine be redrawn exactly one grid unit tall. Panels the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or labels; never add a trace or a panel; never change a panel the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind wave reader. You see one poster: three wide panels stacked vertically, each ruled with the same square grid and one bold horizontal centre line, the top panel holding one sine trace (WAVE A), the middle panel one sine trace or a flat line (WAVE B), the bottom panel one trace (the SUM), and in one corner a small inset box holding one tiny single sine wave (the CALIBRATION). You have never seen any plan or card, and you must report only what you can actually see - never guess what a sum ought to be, never tidy a trace into the wave you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three stacked gridded panels each with a bold centre line and exactly one trace, and the inset box with its tiny sine; otherwise INCOMPLETE.\nAmplitudes: a trace's amplitude is the height of its crest above its own panel's centre line, in whole grid units - one grid square (the distance between neighbouring horizontal grid lines) is one unit, and a proper sine's trough dips the same amount below the line. Report each amplitude as 0 (a flat line on the centre line), 1, 2, 3, 4, or MORE if a crest plainly rises five or more units.\n- A AMP: the top trace's amplitude.\n- B AMP: the middle trace's amplitude.\n- B PHASE: ALIGNED if the middle trace's crests stand at the same horizontal positions as the top trace's crests; OPPOSED if the middle trace's crests stand where the top trace's troughs are; FLAT if the middle trace is a flat line.\n- SUM AMP: the bottom trace's amplitude.\n- SUM PHASE: WITH A if the bottom trace's crests stand where the top trace's crests stand; AGAINST A if they stand where the top trace's troughs are; FLAT if the bottom trace is a flat line.\n- CONTROL AMP: the inset calibration sine's amplitude in the same grid units.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nA AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB PHASE: <ALIGNED or OPPOSED or FLAT>\nSUM AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nSUM PHASE: <WITH A or AGAINST A or FLAT>\nCONTROL AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nDETAIL: <the three traces and the inset, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nWAVE READ (a blind reader reported only the poster actually visible in the corrected poster - the measured amplitudes and phases of the three traces and the measured height of the calibration inset; it never saw the wave card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a superposition auditor. You receive a WAVE CARD (one bench: WAVE A's amplitude in grid units, WAVE B's amplitude and its phase relation to A, and the SUM amplitude and phase that pointwise signed addition derives - aligned waves add, opposed waves subtract, equal opposed waves cancel to a flat line - plus a calibration inset sine carded at exactly one grid unit, CONTROL AMP: 1, the ruler every height is read against) and a WAVE READ (a blind reader's report of the poster actually painted - the measured amplitudes and phases of the three traces and the measured height of the inset; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- A: EXACT when the read's A AMP equals the card's A AMP exactly (a read of MORE never equals a card number); WRONG otherwise.\n- B: EXACT when the read's B AMP equals the card's B AMP AND the read's B PHASE equals the card's B PHASE; WRONG otherwise.\n- SUM: EXACT when the read's SUM AMP equals the card's SUM AMP AND the read's SUM PHASE equals the card's SUM PHASE; WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL AMP equals 1 exactly; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (a panel, a centre line, a trace or the inset cannot be read); CONTROL WRONG - A, B and SUM all hold but CONTROL is WRONG (every wave is right and the picture's own ruler is not one unit tall, so no height in it can be trusted at face value); SOURCE WRONG - A is WRONG or B is WRONG (a painted source is some other wave than the card's, whatever the bottom trace did); SUM DRIFTED - A and B are EXACT but SUM is WRONG (the right two waves, added wrongly - most often their magnitudes added despite opposition, or a wave drawn where equal opposed waves should have cancelled to nothing); SUPERPOSITION TRUE - A EXACT, B EXACT, SUM EXACT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nA: <EXACT or WRONG>\nB: <EXACT or WRONG>\nSUM: <EXACT or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SUPERPOSITION TRUE or SUM DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

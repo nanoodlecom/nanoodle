@@ -1,0 +1,109 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 110,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Spin a product in a loop\n\nTurn one radio picture into a rotating product shot and compare a smoother version.\n\nWatch the dial and handle through the turn. Check the join and any details that disappear."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "product",
+      "type": "text",
+      "x": 40,
+      "y": 480,
+      "w": 340,
+      "name": "Product",
+      "fields": {
+        "text": "A vintage-style portable transistor radio, glossy teal enamel body with cream front grille, round brass tuning dial with fine engraved numbers, two chunky brass knobs, a tan stitched leather carry strap on top. One single product, centred, whole object in frame with generous margin, three-quarter view, standing on a small round pale-oak display turntable, seamless soft warm-grey studio background, soft even studio light, gentle contact shadow, no text, no logos, no people."
+      }
+    },
+    {
+      "id": "picture",
+      "type": "image",
+      "x": 480,
+      "y": 220,
+      "w": 300,
+      "name": "Product shot · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "loop",
+      "type": "ivideo",
+      "x": 880,
+      "y": 40,
+      "w": 340,
+      "name": "Seamless loop · Pixelcut 360° spin",
+      "fields": {
+        "model": "pixelcut/looping-video",
+        "prompt": "The radio turns slowly on the turntable through one full 360-degree rotation and returns exactly to its starting pose. Camera locked, lighting steady.",
+        "resolution": "1080p",
+        "duration": "5",
+        "modelOpts": {
+          "motion": "spin",
+          "include_audio": false
+        }
+      }
+    },
+    {
+      "id": "smooth",
+      "type": "vedit",
+      "x": 1320,
+      "y": 220,
+      "w": 340,
+      "name": "60 fps lift · P-Video Upscale",
+      "fields": {
+        "model": "pruna-ai/p-video/upscale",
+        "prompt": "",
+        "resolution": "1080p",
+        "modelOpts": {},
+        "fps": "60"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "product",
+        "port": "text"
+      },
+      "to": {
+        "node": "picture",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "loop",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "loop",
+        "port": "video"
+      },
+      "to": {
+        "node": "smooth",
+        "port": "video"
+      }
+    }
+  ]
+}

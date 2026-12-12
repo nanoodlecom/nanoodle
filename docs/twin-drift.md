@@ -413,27 +413,19 @@ that 1 function is pinned. The card drawing, the shortener client and the button
 guard at all before this one. The work is a new `share-pack.mjs` in nanoodle-js, then the same
 flag-off decision as block 2.
 
-### 2. MP4CAT lossless mp4 remux — sig 123
+### 2. MP4 reading and writing
 
-- `index.html:9230-9507`
-- `play.html:6676-6953`
+The editor and standalone player now use the reader, writer and indexed
+frame parser from `nanoodle-js/src/mp4cat.mjs`. The editor loads the bundle
+when a local tool needs it, including with `?engine=play`. The player and
+offline export use the embedded bundle. Network runner selection is separate.
 
-The Combine node copies compressed H.264 and AAC samples onto 1 timeline. It is duplicated 3 times:
-both surfaces plus `nanoodle-js/src/mp4cat.mjs`, which the bundle already carries as a dependency of
-`local-media.mjs`.
-
-**Verdict: extractable, but not in 1 PR.** `browser.mjs` does not re-export `MP4CAT`, so
-`window.NanoodleEngine.MP4CAT` is undefined today. The work is:
-
-1. nanoodle-js: add `export { MP4CAT } from "./mp4cat.mjs";` to `src/browser.mjs`. 1 line.
-2. nanoodle: regenerate the bundle and `vendor/njs-engine.js` with `node scripts/gen-js-engine.mjs`.
-3. nanoodle: make `index.html` load the bundle unconditionally, or keep a local fallback for the
-   flag-off path. This is the blocking decision.
-4. Delete both hand copies. `scripts/check-combine.mjs` must then run the library copy against the
-   same `scripts/fixtures/clip[AB].mp4` fixtures, so the test value is not lost.
-
-Removing this block alone drops the baseline from 893 to 770. That is 14% of the duplication in
-1 move.
+To update these tools, change the SDK source, then run
+`node scripts/gen-js-engine.mjs`. Run `node scripts/check-combine.mjs` for
+both shipped bundles and `node scripts/smoke-first-run.mjs` for the editor,
+player and exported app. The browser suite tests a mixed cut with delegation
+off, a recorder fallback without AudioEncoder, frame extraction and local 3D
+rendering. The historical measurements below describe the earlier duplication.
 
 ### 3. Local media: the MediaRecorder fallback — sig 68
 
@@ -646,7 +638,7 @@ range that pairs 2 regions that are not twins looks like.
 | 3 | `encodeWavMono` + `mediaFetchError` | 26 | 25 | 25 | 838 | `mediaFetchError` has no library home |
 | 4 | Prompt-cap helpers | 9 | 9 | 9 | 829 | 1-line `browser.mjs` re-export |
 | 5 | Pricing resolver | 68 | 68 | 68 | 761 | `estimate.mjs` not in the browser bundle |
-| 6 | MP4CAT | 123 | 123 | 123 | 638 | `MP4CAT` not re-exported; `check-combine.mjs` must move |
+| 6 | MP4CAT | 123 | 123 | 123 | 638 | Extracted into the shared SDK |
 | 7 | Local media recorder path | 68 | 66 | 66 | 572 | needs a new library module |
 | 8 | Share packer, card and shorteners | 140 | 136 | 136 | 436 | needs a new `share-pack.mjs` |
 | 9 | Share-menu wiring | 24 | 24 | 24 | 412 | only after row 8 |
@@ -676,8 +668,8 @@ node scripts/twin-drift-worklist.mjs
 Blocks 4, 7, 10, 13, 15 and 16 are not on the list. They are covered by the delegation design or they
 genuinely belong to 2 separate documents.
 
-## What was not done in this PR
+## Reading the historical counts
 
-Nothing was extracted. Deleting the MP4CAT hand copies today would break `?engine=play` and every run
-that starts before `vendor/njs-engine.js` arrives. The guard and this map ship first, so the number
-is measured and cannot grow while the decision is pending.
+The line ranges above describe the original survey. The current count lives
+in `scripts/twin-drift-baseline.json`. The mirrored extraction tests now use
+the Combine input helpers in place of the former MP4 parser block.

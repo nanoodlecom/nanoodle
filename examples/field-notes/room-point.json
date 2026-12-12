@@ -1,0 +1,142 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Place furniture using two references\n\nUse a marked room and a separate object sheet to direct a room edit.\n\nMatch each piece to its marker. Check the scale, contact shadows and any leftover marks."
+      }
+    },
+    {
+      "id": "room",
+      "type": "upload",
+      "x": 40,
+      "y": 430,
+      "w": 300,
+      "name": "Image 1 · the empty room",
+      "fields": {
+        "image": "examples/field-notes/media/08-room.png"
+      }
+    },
+    {
+      "id": "objects",
+      "type": "upload",
+      "x": 40,
+      "y": 1210,
+      "w": 300,
+      "name": "Image 2 · the objects",
+      "fields": {
+        "image": "examples/field-notes/media/08-objects.png"
+      }
+    },
+    {
+      "id": "place",
+      "type": "edit",
+      "x": 460,
+      "y": 760,
+      "w": 420,
+      "name": "Krea 3 · labeled regions (put it where I point)",
+      "fields": {
+        "model": "krea/v3/lora",
+        "size": "square_hd",
+        "prompt": "Furnish the room in image 1. Put the floor lamp @lamp into @lamp_spot, the armchair @chair into @chair_spot and the potted plant @plant into @plant_spot, and hang a framed print in @art_spot. Match the room's daylight, scale and perspective. Keep everything else exactly as it is: the same sofa, floor, walls, window, curtains and camera.",
+        "modelOpts": {
+          "reasoning_level": "high",
+          "regional_edit": true,
+          "regions": [
+            {
+              "image_idx": 1,
+              "label": "lamp",
+              "x": 0.03,
+              "y": 0.07,
+              "width": 0.38,
+              "height": 0.8
+            },
+            {
+              "image_idx": 1,
+              "label": "chair",
+              "x": 0.31,
+              "y": 0.46,
+              "width": 0.38,
+              "height": 0.42
+            },
+            {
+              "image_idx": 1,
+              "label": "plant",
+              "x": 0.66,
+              "y": 0.38,
+              "width": 0.34,
+              "height": 0.48
+            },
+            {
+              "image_idx": 0,
+              "label": "lamp_spot",
+              "x": 0.02,
+              "y": 0.12,
+              "width": 0.24,
+              "height": 0.62,
+              "note": "The brass arc floor lamp from @lamp, standing on the floor in this corner, its arc reaching toward the sofa."
+            },
+            {
+              "image_idx": 0,
+              "label": "chair_spot",
+              "x": 0.5,
+              "y": 0.62,
+              "width": 0.29,
+              "height": 0.34,
+              "note": "The mustard-yellow velvet armchair from @chair, standing on the floor here, angled toward the sofa."
+            },
+            {
+              "image_idx": 0,
+              "label": "plant_spot",
+              "x": 0.8,
+              "y": 0.36,
+              "width": 0.19,
+              "height": 0.36,
+              "note": "The monstera in its terracotta pot from @plant, standing on the floor here in front of the curtains."
+            },
+            {
+              "image_idx": 0,
+              "label": "art_spot",
+              "x": 0.3,
+              "y": 0.16,
+              "width": 0.36,
+              "height": 0.24,
+              "note": "A large framed abstract print in soft terracotta and sage tones, hung centred on the wall."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "room",
+        "port": "image"
+      },
+      "to": {
+        "node": "place",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "objects",
+        "port": "image"
+      },
+      "to": {
+        "node": "place",
+        "port": "image2"
+      }
+    }
+  ]
+}

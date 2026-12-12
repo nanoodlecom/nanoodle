@@ -32,6 +32,23 @@ jobs:
         with:
           node-version: "24.22.3"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install FFmpeg for local example replays
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Compare published workflows and replay the tutorial and video edits
+        env:
+          NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
+          NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
+        run: |
+          node scripts/smoke-workflow-cli.mjs
+          python3 scripts/smoke-workflow-requests.py
+
       - name: Run check suite
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling

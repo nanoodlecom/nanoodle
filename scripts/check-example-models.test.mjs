@@ -278,3 +278,70 @@ test('reviewed pipelines retain source roles, sung lyrics and bounded video sett
   assert.match(issues.find(p => p.slug === 'sing').reason, /expected instrumental false/);
   assert.ok(galleryRegressions(pins.filter(p => p.type !== 'lipsync')).some(p => /node missing/.test(p.reason)));
 });
+
+test('also audits wired model options and the media used by each choice', () => {
+  const examples = [{ slug: 'try-both', graph: { nodes: [
+    { id: 'pick', type: 'choice', fields: { options: 'good\nother\ngood\nretired' } },
+    { id: 'photo', type: 'upload' },
+    { id: 'mesh', type: 'model3d', fields: { model: 'good' } },
+  ], links: [
+    { from: { node: 'pick', port: 'text' }, to: { node: 'mesh', port: 'model' } },
+    { from: { node: 'photo', port: 'image' }, to: { node: 'mesh', port: 'image' } },
+  ] } }];
+  const pins = pinnedModels(examples, { ...kinds, choice: {}, model3d: { kind: 'model3d' } });
+  assert.deepEqual(pins.map(p => p.id), ['good', 'other', 'retired']);
+  const problems = auditPins(pins, { model3d: [
+    { id: 'good', architecture: { input_modalities: ['image'] } },
+    { id: 'other', architecture: { input_modalities: ['text'] } },
+  ] });
+  assert.deepEqual(problems.map(p => p.id), ['other', 'retired']);
+  assert.match(problems[0].reason, /image/);
+});
+
+test('an edit mode, background, keyframe, end frame and video input can retire independently', () => {
+  const video = { id: 'edit', capabilities: { video_to_video: true, image_to_video: true, start_end_frames: true },
+    supported_parameters: { parameters: { mode: { options: [{ value: 'hdr' }] }, background_image: { type: 'text' }, keyframes: { type: 'array' } } } };
+  const pins = [
+    { ...pin('vedit', { model: 'edit', modelOpts: { mode: 'hdr', output_format: 'mp4' } }), requiredCapabilities: ['background', 'keyframe'] },
+    { ...pin('ivideo', { model: 'edit' }), requiredCapabilities: ['endframe'] },
+    { ...pin('llm', { model: 'watch' }), requiredCapabilities: ['video_input'] },
+  ];
+  assert.deepEqual(auditPins(pins, { video: [video], chat: [{ id: 'watch', capabilities: { video_input: true } }] }), []);
+  const old = { ...video, capabilities: { video_to_video: true, image_to_video: true }, supported_parameters: {} };
+  const errors = auditPins(pins, { video: [old], chat: [{ id: 'watch' }] });
+  assert.equal(errors.length, 5);
+  for (const key of ['background', 'mode', 'keyframe', 'endframe', 'video_input']) assert.ok(errors.some(e => e.reason.includes(key)), key);
+});
+
+test('song-only VibeMV accepts audio on the Avatar node and requires a track parameter', () => {
+  const song = { id: 'song', capabilities: { audio_input: true }, architecture: { modality: 'audio->video' } };
+  const p = pin('lipsync', { model: song.id });
+  assert.equal(auditPins([p], { video: [song] }).length, 1);
+  song.supported_parameters = { parameters: { audio_url: { type: 'text' } } };
+  assert.deepEqual(auditPins([p], { video: [song] }), []);
+});
+
+test('Decision pick needs image input in the Decisions contract', () => {
+  const p = { id: 'judge', type: 'decide', kind: 'decision', filter: 'decision', fields: {}, requiredCapabilities: ['vision'] };
+  const judge = { id: p.id, capabilities: { vision: true }, architecture: { output_modalities: ['decisions'] } };
+  assert.equal(auditPins([p], { decision: [judge] }).length, 1);
+  judge.decision_input = { image_input: true };
+  assert.deepEqual(auditPins([p], { decision: [judge] }), []);
+  judge.decision_input.available = false;
+  assert.equal(auditPins([p], { decision: [judge] }).length, 1);
+});
+
+test('an unsupported reasoning level can silently change when opening a workflow', () => {
+  const audit = (fields, capabilities = { reasoning:true }, levels = ['low','high','max']) =>
+    auditPins([pin('llm', { model:'writer', ...fields })], {
+      chat:[{ id:'writer', capabilities, reasoning_efforts:levels }],
+    });
+  assert.deepEqual(audit({ reasoningEffort:'low' }), []);
+  assert.deepEqual(audit({ reasoningEffort:'default' }, {}), []);
+  assert.deepEqual(audit({ reasoningEffort:'none' }, { reasoning:true }, null), []);
+  assert.match(audit({ reasoningEffort:'medium' })[0].reason, /unsupported reasoningEffort/);
+  assert.match(audit({ reasoningEffort:'low' }, {})[0].reason, /reasoning controls/);
+  assert.match(audit({ showThinking:true }, {})[0].reason, /reasoning controls/);
+  assert.match(audit({ format:'JSON' })[0].reason, /JSON output/);
+  assert.deepEqual(audit({ format:'JSON' }, { structured_output:true }), []);
+});

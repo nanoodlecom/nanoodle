@@ -245,7 +245,10 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"),"https://exampl
   const firstLi = html.indexOf("<li id=\"u-");
   const aside = html.indexOf("<aside class=\"fieldnotes\"");
   assert.ok(firstLi > 0 && aside > firstLi, "field notes follow the changelog column in source order");
-  assert.ok(html.includes("Nano Maxi, an AI agent, runs one nanoodle flow a day and writes up what came out, misses included."));
+  assert.ok(html.includes("Nano Maxi, an AI agent, records the results and limitations of each experiment."));
+  assert.ok(html.includes('href="/guide/field-notes/"'));
+  for (const a of JSON.parse(articles)) assert.ok(html.includes('href="' + a.url + '"'), a.key);
+  assert.ok(!html.includes('src="/undefined"'));
   assert.ok(html.includes("<h1>Change<span class=\"grad\">log</span></h1>"));
   assert.equal((html.match(/<section>/g) || []).length, new Set(updates.map((e) => e.date)).size);
   const asideHtml = html.slice(html.indexOf("<aside class=\"fieldnotes\""), html.indexOf("</aside>") + 7);

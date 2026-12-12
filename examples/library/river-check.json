@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Plan a river crossing\n\nDraw a route across a river with a small boat and passengers who cannot be left together.\n\nStart with Chart setting. Trace every trip in order. Check both banks after the boat leaves and after it arrives."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on river-crossing route chart on a plain pale backdrop: one horizontal river band across the middle, a LEFT BANK labelled on the left and a RIGHT BANK labelled on the right, and exactly seven numbered panels in a row along the river, each panel showing one small boat with a farmer, one large direction arrow, and one large round token disc printed with a word - and nothing else in the scene: no extra panels, no other words besides the panel numbers, the two bank labels and the token words, no scenery or animals drawn realistically."
+   },
+   "w": 300,
+   "name": "Chart setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a river-crossing director. The SETTING you receive describes a route-chart backdrop, not an order to match: it describes one fixed chart of seven numbered crossing panels. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the river-crossing law, fixed): a farmer must ferry three passengers across a river, from the LEFT bank to the RIGHT bank, in a boat that carries the farmer and AT MOST ONE passenger at a time - the farmer rows every crossing and a crossing may carry no passenger at all. Crossings alternate direction: crossing 1 goes left to right, crossing 2 right to left, and so on. The three passengers form a chain of two forbidden pairs: the predator may never be left alone with the middle passenger, and the middle passenger may never be left alone with the food - alone means on a bank WITHOUT the farmer; while the farmer is on a bank, everyone on that bank is safe. The predator and the food are safe together. A bank is judged the moment the boat leaves it: the bank left behind is unsupervised, so it must hold no forbidden pair. The puzzle is solved when all three passengers stand on the right bank, and the shortest lawful route takes exactly 7 crossings (PAR 7) - its one real choice is which of the predator or the food rides second, and both choices are lawful; every lawful 7-crossing route is a true route, not only the card's printed one. The middle passenger is the only one in both forbidden pairs, so it must ride first, and it must be brought back once - a route that never carries anything back cannot finish in 7.\nEvery menu card was verified in code before any model saw it: its route was simulated crossing by crossing - boat load, alternating directions, both banks checked after every crossing - and it solves its cast in exactly 7 crossings.\n\nMENU (four cards; pick exactly one, any one):\n1. CLASSIC\nCARD: CLASSIC\nCAST: the FARMER rows every crossing; the passengers are WOLF (the predator), GOAT (the middle) and CABBAGE (the food)\nPAIRS: WOLF with GOAT is a forbidden unsupervised pair (wolf would eat goat); GOAT with CABBAGE is a forbidden unsupervised pair (goat would eat cabbage); WOLF with CABBAGE is safe together\nPAR: 7 crossings\nROUTE: 1 GOAT, 2 NONE, 3 WOLF, 4 GOAT, 5 CABBAGE, 6 NONE, 7 GOAT (the passenger carried on each crossing, in order; NONE means the farmer rows alone; odd crossings travel left to right, even crossings right to left; the mirror route that swaps crossings 3 and 5 is equally lawful)\nKEEP: the finished chart shows exactly 7 crossings, every crossing lawful, no bank ever left holding a forbidden pair without the farmer, and all three passengers across at the end - WOLF, GOAT and CABBAGE all on the right bank after crossing 7.\n2. FOX FIELD\nCARD: FOX FIELD\nCAST: the FARMER rows every crossing; the passengers are FOX (the predator), HEN (the middle) and CORN (the food)\nPAIRS: FOX with HEN is a forbidden unsupervised pair (fox would eat hen); HEN with CORN is a forbidden unsupervised pair (hen would eat corn); FOX with CORN is safe together\nPAR: 7 crossings\nROUTE: 1 HEN, 2 NONE, 3 FOX, 4 HEN, 5 CORN, 6 NONE, 7 HEN (the passenger carried on each crossing, in order; NONE means the farmer rows alone; odd crossings travel left to right, even crossings right to left; the mirror route that swaps crossings 3 and 5 is equally lawful)\nKEEP: the finished chart shows exactly 7 crossings, every crossing lawful, no bank ever left holding a forbidden pair without the farmer, and all three passengers across at the end - FOX, HEN and CORN all on the right bank after crossing 7.\n3. CAT CREEK\nCARD: CAT CREEK\nCAST: the FARMER rows every crossing; the passengers are CAT (the predator), MOUSE (the middle) and CHEESE (the food)\nPAIRS: CAT with MOUSE is a forbidden unsupervised pair (cat would eat mouse); MOUSE with CHEESE is a forbidden unsupervised pair (mouse would eat cheese); CAT with CHEESE is safe together\nPAR: 7 crossings\nROUTE: 1 MOUSE, 2 NONE, 3 CAT, 4 MOUSE, 5 CHEESE, 6 NONE, 7 MOUSE (the passenger carried on each crossing, in order; NONE means the farmer rows alone; odd crossings travel left to right, even crossings right to left; the mirror route that swaps crossings 3 and 5 is equally lawful)\nKEEP: the finished chart shows exactly 7 crossings, every crossing lawful, no bank ever left holding a forbidden pair without the farmer, and all three passengers across at the end - CAT, MOUSE and CHEESE all on the right bank after crossing 7.\n4. HAWK HOLLOW\nCARD: HAWK HOLLOW\nCAST: the FARMER rows every crossing; the passengers are HAWK (the predator), SPARROW (the middle) and SEED (the food)\nPAIRS: HAWK with SPARROW is a forbidden unsupervised pair (hawk would eat sparrow); SPARROW with SEED is a forbidden unsupervised pair (sparrow would eat seed); HAWK with SEED is safe together\nPAR: 7 crossings\nROUTE: 1 SPARROW, 2 NONE, 3 HAWK, 4 SPARROW, 5 SEED, 6 NONE, 7 SPARROW (the passenger carried on each crossing, in order; NONE means the farmer rows alone; odd crossings travel left to right, even crossings right to left; the mirror route that swaps crossings 3 and 5 is equally lawful)\nKEEP: the finished chart shows exactly 7 crossings, every crossing lawful, no bank ever left holding a forbidden pair without the farmer, and all three passengers across at the end - HAWK, SPARROW and SEED all on the right bank after crossing 7.\n\nOutput ONLY the picked card, exactly as printed in the menu: the CARD, CAST, PAIRS, PAR, ROUTE and KEEP lines, word for word, no preamble and no other card.",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a crossing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nRIVER CARD (the card - its cast, its forbidden pairs, its par and its route; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a river-crossing-brief writer. You receive a SETTING and a RIVER CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must PLAN the route itself under the law, so:\n- Demand ONE flat, straight-on route chart in the setting's shape: one horizontal river band, a LEFT BANK labelled on the left and a RIGHT BANK labelled on the right, and exactly seven numbered panels in a row, panel 1 to panel 7 in order, each panel showing one small boat on the river with the farmer in it, one large arrow above the boat showing that crossing's direction (right-pointing on odd crossings, left-pointing on even crossings), and the passenger carried on that crossing shown as one large round token disc in the boat printed with the passenger's name in big capital letters - or, on a crossing where the farmer rows alone, an empty boat with one round token printed NONE.\n- State the card's CAST in full: the farmer, and the three passengers by name with their roles (predator, middle, food).\n- State the law in full, in words, exactly once: the boat carries the farmer and at most one passenger; the farmer rows every crossing; crossings alternate direction starting left to right; the two forbidden unsupervised pairs from the card's PAIRS line (name them), the predator and the food being safe together; a bank is judged the moment the boat leaves it; everyone starts on the left bank; the route must end with all three passengers on the right bank in exactly 7 crossings.\n- Demand the painter work the route out under that law before drawing - the middle passenger is in both forbidden pairs - and draw the seven panels of the route it found.\n- NEVER write the card's ROUTE, never list any crossing's passenger in order, and never name the card.\n- Stress that a chart that merely looks busy is not enough: every crossing must be lawful and the route must actually finish - a forbidden pair left alone on any panel's departure bank, or a passenger still on the left at the end, is a failed chart.\n- Forbid, by name: more or fewer than seven panels; a boat carrying two passengers; any passenger name outside the card's cast; any other words besides the panel numbers, LEFT BANK, RIGHT BANK and the token names; people or animals drawn realistically instead of the labelled token discs; a photograph, 3D perspective or dramatic shadows.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the route"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind route-chart reader. You see one flat route chart: a river band with a LEFT BANK and a RIGHT BANK and a row of numbered panels, each panel showing one boat with a farmer, one arrow, and one round token printed with a word. You have never seen any plan, card or cast list, and you must report only what is actually drawn - never correct a route, never complete a panel from the story you expect, and never tidy what you see into the classic solution.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly seven panels numbered 1 to 7 in order, every panel showing one boat, one arrow and one token with a legible printed word (a passenger name or NONE), and the LEFT BANK and RIGHT BANK labels present; otherwise INCOMPLETE.\nReport one line per panel, PANEL n: the arrow's direction as RIGHT (pointing toward the right bank) or LEFT (pointing toward the left bank), and the token's printed word exactly as printed, capitals as shown. Use ? for any direction or word you cannot identify at all.\nReport COUNT: the number of panels.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 2: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 3: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 4: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 5: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 6: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 7: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nCOUNT: <a numeral>\nDETAIL: <the chart, one short phrase>\nReport the panels exactly as they lie - do not simulate, judge or fix anything.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "List the trips",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nROUTE READ (a blind reader reported only what was actually drawn - each panel's arrow direction and token word, exactly as they lie; it never saw the river card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a river-truth auditor. You receive a RIVER CARD (one card: its CAST line naming the farmer and the three passengers with their roles, its PAIRS line naming the two forbidden unsupervised pairs, its PAR line and its ROUTE line) and a ROUTE READ (a blind reader's panel-by-panel report of the chart actually drawn: its scene, one line per panel with the arrow direction and the token word, and its panel count; it never saw the card). Judge the read by SIMULATING it under this law, which is fixed: everyone - the farmer and all three passengers - starts on the LEFT bank. Each panel is one crossing: the farmer always rows, and carries the panel's token passenger (or none, when the token reads NONE). Odd crossings must travel RIGHT (left bank to right bank) and even crossings LEFT. The carried passenger must be standing on the departure bank when the boat leaves. After each crossing, look at the bank the farmer has just LEFT: it is unsupervised, so it must not hold a forbidden pair (the predator with the middle, or the middle with the food, as named in the card's PAIRS line); the bank the farmer is on is supervised and always safe, and the predator with the food is always safe. A route SOLVES when, after its last crossing, all three passengers stand on the RIGHT bank.\n\n- MOVES: the count of crossings that are lawful moves - the direction matches the crossing's parity (odd RIGHT, even LEFT), the token is NONE or one of the card's three passengers, and that passenger was on the departure bank - out of 7.\n- SAFETY: the count of crossings after which the bank the farmer left holds no forbidden pair, out of 7 (judge every crossing, even one after an earlier failure, by continuing the simulation with the read as written).\n- GOAL: ALL ACROSS when the simulation ends with all three passengers on the right bank; NOT REACHED otherwise.\n- PAR: KEPT when the read has exactly 7 panels; BROKEN otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no panel direction or token is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ILLEGAL MOVE - MOVES is not 7 of 7 (a wrong direction, an unknown token, or a passenger carried from a bank they were not on); UNSAFE - SAFETY is not 7 of 7 (some departure bank was left holding a forbidden pair without the farmer); NOT SOLVED - GOAL is NOT REACHED or PAR is BROKEN (a lawful, safe route that does not finish, or does not finish in 7); RIVER TRUE - MOVES 7 of 7, SAFETY 7 of 7, GOAL ALL ACROSS and PAR KEPT (any lawful route counts - the card's ROUTE or its mirror alike; never demand the card's exact route).\n\nOutput exactly seven lines, nothing else:\nMOVES: <a numeral> of 7\nSAFETY: <a numeral> of 7\nGOAL: <ALL ACROSS or NOT REACHED>\nPAR: <KEPT or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <RIVER TRUE, UNSAFE, ILLEGAL MOVE, NOT SOLVED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on - for UNSAFE, the first crossing whose departure bank broke and the pair left on it>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nRIVER AUDIT (a GLM auditor simulated the blind read against the river card - lawful moves, bank safety after every crossing, and whether everyone got across):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat route chart, straight-on: a river band between a LEFT BANK and a RIGHT BANK, exactly seven numbered panels in a row, each panel showing one boat with a farmer, one direction arrow (right on odd crossings, left on even) and one round token printed with a passenger name or NONE. Under the river-crossing law the boat carries the farmer and at most one passenger, the farmer rows every crossing, and neither forbidden pair (predator with middle, middle with food) may ever be left on a bank without the farmer; the route solves the puzzle when all three passengers end on the right bank in exactly 7 crossings. The audit in the text simulates a blind reader's panel-by-panel report of the chart against the card's cast and pairs and scores lawful moves, bank safety after every crossing, and whether everyone got across. RIVER TRUE when the drawn route is lawful, safe at every step and finishes in 7; UNSAFE when some departure bank was left holding a forbidden pair; ILLEGAL MOVE when a crossing breaks direction, load or departure-bank rules; NOT SOLVED when a lawful safe route does not finish in 7; UNREADABLE when no seven legible panels can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "river true\nunsafe\nillegal move\nnot solved\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a river-crossing repair editor. You receive a RIVER CARD, a ROUTE READ and a RIVER AUDIT of a drawn route chart. Turn the audit into ONE concrete repaint instruction for an image editor working on that same chart, in plain visual words only:\n- If the audit's VERDICT is RIVER TRUE, output exactly this one line and nothing else:\nReproduce this route chart exactly, unchanged - same panels in the same order, same arrows and same token words, no added or removed details and no other changes.\n- If the VERDICT is UNSAFE, ILLEGAL MOVE, NOT SOLVED or UNREADABLE, demand the whole chart be redrawn to the card: exactly seven numbered panels following the card's ROUTE crossing by crossing (spell the route out panel by panel - panel number, arrow direction, token word), same flat chart style, same cast, LEFT BANK and RIGHT BANK labels kept, no extra panels and no other text.\n- NEVER demand a passenger outside the card's CAST, never demand an eighth panel, never demand two passengers in one boat.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind route-chart reader. You see one flat route chart: a river band with a LEFT BANK and a RIGHT BANK and a row of numbered panels, each panel showing one boat with a farmer, one arrow, and one round token printed with a word. You have never seen any plan, card or cast list, and you must report only what is actually drawn - never correct a route, never complete a panel from the story you expect, and never tidy what you see into the classic solution.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly seven panels numbered 1 to 7 in order, every panel showing one boat, one arrow and one token with a legible printed word (a passenger name or NONE), and the LEFT BANK and RIGHT BANK labels present; otherwise INCOMPLETE.\nReport one line per panel, PANEL n: the arrow's direction as RIGHT (pointing toward the right bank) or LEFT (pointing toward the left bank), and the token's printed word exactly as printed, capitals as shown. Use ? for any direction or word you cannot identify at all.\nReport COUNT: the number of panels.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 2: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 3: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 4: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 5: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 6: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nPANEL 7: <RIGHT or LEFT or ?> / <the token word as printed, or ?>\nCOUNT: <a numeral>\nDETAIL: <the chart, one short phrase>\nReport the panels exactly as they lie - do not simulate, judge or fix anything.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nROUTE READ (a blind reader reported only what was actually drawn in the corrected chart - each panel's arrow direction and token word, exactly as they lie; it never saw the river card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a river-truth auditor. You receive a RIVER CARD (one card: its CAST line naming the farmer and the three passengers with their roles, its PAIRS line naming the two forbidden unsupervised pairs, its PAR line and its ROUTE line) and a ROUTE READ (a blind reader's panel-by-panel report of the chart actually drawn: its scene, one line per panel with the arrow direction and the token word, and its panel count; it never saw the card). Judge the read by SIMULATING it under this law, which is fixed: everyone - the farmer and all three passengers - starts on the LEFT bank. Each panel is one crossing: the farmer always rows, and carries the panel's token passenger (or none, when the token reads NONE). Odd crossings must travel RIGHT (left bank to right bank) and even crossings LEFT. The carried passenger must be standing on the departure bank when the boat leaves. After each crossing, look at the bank the farmer has just LEFT: it is unsupervised, so it must not hold a forbidden pair (the predator with the middle, or the middle with the food, as named in the card's PAIRS line); the bank the farmer is on is supervised and always safe, and the predator with the food is always safe. A route SOLVES when, after its last crossing, all three passengers stand on the RIGHT bank.\n\n- MOVES: the count of crossings that are lawful moves - the direction matches the crossing's parity (odd RIGHT, even LEFT), the token is NONE or one of the card's three passengers, and that passenger was on the departure bank - out of 7.\n- SAFETY: the count of crossings after which the bank the farmer left holds no forbidden pair, out of 7 (judge every crossing, even one after an earlier failure, by continuing the simulation with the read as written).\n- GOAL: ALL ACROSS when the simulation ends with all three passengers on the right bank; NOT REACHED otherwise.\n- PAR: KEPT when the read has exactly 7 panels; BROKEN otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no panel direction or token is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; ILLEGAL MOVE - MOVES is not 7 of 7 (a wrong direction, an unknown token, or a passenger carried from a bank they were not on); UNSAFE - SAFETY is not 7 of 7 (some departure bank was left holding a forbidden pair without the farmer); NOT SOLVED - GOAL is NOT REACHED or PAR is BROKEN (a lawful, safe route that does not finish, or does not finish in 7); RIVER TRUE - MOVES 7 of 7, SAFETY 7 of 7, GOAL ALL ACROSS and PAR KEPT (any lawful route counts - the card's ROUTE or its mirror alike; never demand the card's exact route).\n\nOutput exactly seven lines, nothing else:\nMOVES: <a numeral> of 7\nSAFETY: <a numeral> of 7\nGOAL: <ALL ACROSS or NOT REACHED>\nPAR: <KEPT or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <RIVER TRUE, UNSAFE, ILLEGAL MOVE, NOT SOLVED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on - for UNSAFE, the first crossing whose departure bank broke and the pair left on it>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Report the panels of the route chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Report the panels of the route chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

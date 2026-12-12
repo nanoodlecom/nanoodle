@@ -8,7 +8,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { alternateEditorial, editorial } from './lib/gallery-editorial.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
-const samples = JSON.parse(readFileSync(join(root, 'samples.json'), 'utf8'));
+import { samples, cards } from './lib/workflow-catalog.mjs';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 // Preserve the generated text, including Markdown hard-break spaces, without
 // introducing trailing whitespace into generated HTML source.
@@ -92,7 +92,8 @@ ${inputs.length ? `<div class="inputs">${renderInputs(inputs)}</div>` : ''}
 }
 
 function renderAlternate(s, a) {
-  const graph = checkedGraph(a.graph, a.graphSha256);
+  checkedGraph(a.graph, a.graphSha256);
+  const graph = checkedGraph(a.workflow, a.workflowSha256);
   checkedGraph(a.sourceGraph, a.sourceGraphSha256);
   return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><img src="${local(a.preview)}" alt="" loading="lazy"><b>Another run: ${esc(a.title)}</b></summary>
 <div class="alternate-body">
@@ -101,7 +102,7 @@ function renderAlternate(s, a) {
 <p class="technical alternate-review">${esc(a.review)}</p>
 ${renderOutputGrid(a, a.outputs)}
 ${renderRunDetails(a, 'Inputs for this version')}
-<div class="actions"><a class="button primary" href="${openLink(graph)}">Open this version <span aria-hidden="true">↗</span></a><a class="button secondary" href="${local(a.graph)}" download>Download this version</a><a class="button quiet" href="${local(a.sourceRun)}">Run record</a></div>
+<div class="actions"><a class="button primary" href="${openLink(graph)}">Open this version <span aria-hidden="true">↗</span></a><a class="button secondary" href="${local(a.workflow)}" download>Download this version</a><a class="button quiet" href="${local(a.graph)}">Original graph</a><a class="button quiet" href="${local(a.sourceRun)}">Run record</a></div>
 </div></details>`;
 }
 
@@ -116,7 +117,7 @@ function partitionOutputs(s, copy) {
 }
 
 const sections = samples.map(s => {
-  const copy = editorial[s.slug] || { summary: s.review, workflow: s.note };
+  const copy = editorial[s.slug], card = cards[s.slug];
   checkedGraph(s.slug + '/graph.json', s.graphSha256);
   const workflow = checkedGraph(s.workflow, s.workflowSha256);
   const [featured, supporting] = partitionOutputs(s, copy);
@@ -131,10 +132,12 @@ const sections = samples.map(s => {
 <div class="sample-top${featured.length > 1 ? ' sample-top-wide' : ''}">
 <header class="sample-intro">
 <div class="sample-meta">${port(sampleType(s))}<span>Saved sample</span>${date(s)}</div>
-<h2 id="${esc(s.slug)}-title"${copy.indexTitle ? ' class="long-title"' : ''}>${esc(s.title)}</h2>
-<p class="sample-summary">${esc(copy.summary)}</p>
+<h2 id="${esc(s.slug)}-title"${copy.indexTitle ? ' class="long-title"' : ''}>${esc(card.title)}</h2>
+<p class="sample-summary">${esc(card.task)}</p>
+<p class="sample-edit"><strong>First edit</strong> ${esc(card.edit)}</p>
 <div class="actions">
 <a class="button primary" href="${openLink(workflow)}">Open workflow <span aria-hidden="true">↗</span></a>
+<a class="button secondary" href="/guide/examples/${esc(s.slug)}">Step-by-step guide</a>
 ${copy.asset ? `<a class="button secondary" href="${local(copy.asset)}" download>Download GLB <span aria-hidden="true">↓</span></a>` : ''}
 
 </div>
@@ -145,11 +148,11 @@ ${input ? `<div class="media-pair">${renderOutput(s, featured[0], { square: true
 </div>
 <div class="sample-notes">
 <div><h3>How it runs</h3><p>${esc(copy.workflow)}</p></div>
-${copy.review ? `<div><h3>What to look for</h3><p>${esc(copy.review)}</p>${related ? `<a class="related-link" href="#${esc(related.slug)}">Compare with ${esc(related.title)} <span aria-hidden="true">↗</span></a>` : ''}</div>` : ''}
+${copy.review ? `<div><h3>What to look for</h3><p>${esc(copy.review)}</p>${related ? `<a class="related-link" href="#${esc(related.slug)}">Compare with ${esc(cards[related.slug].title)} <span aria-hidden="true">↗</span></a>` : ''}</div>` : ''}
 </div>
 ${supporting.length ? `<div class="other-outputs"><h3>More from this run</h3>${renderOutputGrid(s, supporting)}</div>` : ''}
 ${renderRunDetails(s, 'Inputs and run details', input ? s.inputs.slice(1) : s.inputs)}
-<div class="actions sample-files"><a class="button quiet" href="/guide/examples/${esc(s.slug)}">How it works <span aria-hidden="true">↗</span></a>${downloads}<a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
+<div class="actions sample-files">${downloads}<a class="button quiet back-link" href="#workflow-index">All workflows <span aria-hidden="true">↑</span></a></div>
 ${(s.alternates || []).map(a => renderAlternate(s, a)).join('\n')}
 </section>`;
 }).join('\n');
@@ -158,13 +161,13 @@ const mesh = samples.find(s => s.slug === 'photo-to-game-ready-mesh');
 const hero = `<div class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Workflow gallery</p>
-<h1>From input<br>to <span>output.</span></h1>
-<p class="lead">See the images, clips, songs, and 3D models nanoodle workflows made. Inspect the inputs and saved results, then open a workflow to make it your own.</p>
+<h1>See what<br>each <span>step makes.</span></h1>
+<p class="lead">Compare a source photo with its 3D model. Listen to a song before watching the music video. Open a workflow to try a different input.</p>
 <div class="actions"><a class="button primary" href="#${esc(mesh.slug)}">See the mesh example <span aria-hidden="true">↓</span></a><a class="button secondary" href="#workflow-index">Browse all workflows</a></div>
-<p class="billing">Samples are free to view. Live runs use your NanoGPT balance.</p>
+<p class="billing">Viewing and opening samples is free. Generation uses your NanoGPT balance. <a href="#slice-3d">Animate the fox</a> locally without a key.</p>
 </div>
 <figure class="hero-feature">
-<figcaption><span>${port('model3d', 'Featured sample')}</span><strong>${esc(mesh.title)}</strong></figcaption>
+<figcaption><span>${port('model3d', 'Featured sample')}</span><strong>${esc(cards[mesh.slug].title)}</strong></figcaption>
 <div class="hero-frames">
 <div class="hero-frame"><img src="${local(mesh.inputs[0].src)}" alt="Source photo of the bronze dragon" width="1600" height="1600" fetchpriority="high"><span>${port('image', 'Source photo')}</span></div>
 <span class="hero-connector" aria-hidden="true"></span>
@@ -174,7 +177,7 @@ const hero = `<div class="hero">
 </div>`;
 
 const showcase = `<nav class="showcase" aria-label="More featured workflows">${samples.filter(s => s.showcase).map(s =>
-  `<a class="showcase-card" href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" loading="lazy"><span class="showcase-copy">${port(sampleType(s))}<strong>${esc(s.title)}</strong><span>${esc(s.showcase)}</span></span><span class="card-arrow" aria-hidden="true">↘</span></a>`
+  `<a class="showcase-card" href="#${esc(s.slug)}"><img src="${local(s.preview)}" alt="" loading="lazy"><span class="showcase-copy">${port(sampleType(s))}<strong>${esc(cards[s.slug].title)}</strong><span>${esc(s.showcase)}</span></span><span class="card-arrow" aria-hidden="true">↘</span></a>`
 ).join('')}</nav>`;
 
 const searchTypes = Object.entries(types).filter(([type]) => samples.some(s => sampleType(s) === type));
@@ -188,10 +191,10 @@ const directory = `<details class="directory" id="workflow-index">
 <p class="directory-status" aria-live="polite" hidden></p>
 <ul class="directory-list">${samples.map(s => {
   const copy = editorial[s.slug];
-  const keywords = [s.title, copy?.summary, ...s.inputs.map(i => i.label), ...s.models].filter(Boolean).join(' ');
-  return `<li data-type="${esc(sampleType(s))}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}">${port(sampleType(s), copy?.indexTitle || s.title)}</a></li>`;
+  const keywords = [s.title, cards[s.slug].title, cards[s.slug].task, copy?.summary, ...s.inputs.map(i => i.label), ...s.models].filter(Boolean).join(' ');
+  return `<li data-type="${esc(sampleType(s))}" data-search="${esc(keywords)}"><a href="#${esc(s.slug)}">${port(sampleType(s), cards[s.slug].title)}</a></li>`;
 }).join('\n')}</ul>
-<div class="actions"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button quiet" href="../iron-verdict/">Play Iron Verdict <span aria-hidden="true">↗</span></a></div>
+<div class="actions"><a class="button quiet" href="/guide/examples/">Workflow guides</a><a class="button quiet" href="/examples/library/">Full library</a><a class="button quiet" href="/guide/field-notes/">Field notes</a><a class="button quiet" href="../iron-verdict/">Play Iron Verdict <span aria-hidden="true">↗</span></a></div>
 </nav>
 </details>`;
 
@@ -219,7 +222,6 @@ const html = `<!doctype html>
 </div>
 </header>
 <main id="main" tabindex="-1">
-<p class="langrow" style="font-size:.9em;opacity:.8;padding:.6em 1em 0">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this gallery page is English for now.</p>
 ${hero}
 ${showcase}
 ${directory}
@@ -227,7 +229,7 @@ ${directory}
 ${sections}
 </div>
 </main>
-<footer class="site-footer"><div><p>Made with nanoodle.</p><nav aria-label="Gallery resources"><a href="samples.json">Sample details</a><a href="https://github.com/nanoodlecom/awesome-noodles">Workflow source</a><a href="https://branding.nanoodle.com/">Brand guidelines</a></nav></div></footer>
+<footer class="site-footer"><div><p>Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p><nav aria-label="Gallery resources"><a href="samples.json">Sample details</a><a href="https://github.com/nanoodlecom/awesome-noodles">awesome-noodles</a><a href="https://branding.nanoodle.com/">Brand guidelines</a></nav></div></footer>
 </body>
 </html>
 `;

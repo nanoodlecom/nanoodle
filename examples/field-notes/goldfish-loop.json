@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 150,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Make a goldfish swim in a loop\n\nUse one picture as both the start and end of a swimming shot.\n\nPlay two repeats and watch the fish’s tail at the join. Compare the jump with an ordinary frame change."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 520,
+      "w": 360,
+      "name": "Scene",
+      "fields": {
+        "text": "A round glass goldfish bowl on a sunny wooden windowsill, one orange goldfish inside, green water plant and pebbles, bright morning sunlight shining through the water and casting rippling golden caustic light patterns across the wooden sill and the white wall behind. Photoreal, shallow depth of field, calm, 16:9, no people, no text, no logos."
+      }
+    },
+    {
+      "id": "picture",
+      "type": "image",
+      "x": 500,
+      "y": 260,
+      "w": 300,
+      "name": "Still · Seedream 5.5 (16:9)",
+      "fields": {
+        "model": "bytedance/seedream-v5.5",
+        "size": "1k",
+        "variations": "1",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "loop",
+      "type": "ivideo",
+      "x": 900,
+      "y": 40,
+      "w": 360,
+      "name": "True loop · LTX-2.3 Fast (first = last frame)",
+      "fields": {
+        "model": "lightricks/ltx-2.3/fast",
+        "prompt": "The goldfish swims one slow, complete lap around the bowl and glides back to exactly where it started. Sunlight caustics ripple and dance across the windowsill and wall. Soft water bubbling and a quiet morning room tone. Camera locked off, lighting steady.",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "duration": "6",
+        "modelOpts": {
+          "generateAudio": true,
+          "camera_motion": "static"
+        },
+        "fps": "24"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "picture",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "loop",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "picture",
+        "port": "image"
+      },
+      "to": {
+        "node": "loop",
+        "port": "endframe"
+      }
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Compare a robot film with its depth map\n\nDirect a harvest scene with four pictures, then estimate the distance of objects in each frame.\n\nCompare overlaps in the film with the light and dark regions of the depth map. Watch the basket’s edges."
+      }
+    },
+    {
+      "id": "sheet",
+      "type": "upload",
+      "x": 40,
+      "y": 450,
+      "w": 260,
+      "name": "@Image1 · character sheet (11-25)",
+      "fields": {
+        "image": "examples/field-notes/media/12-sheet.jpg"
+      }
+    },
+    {
+      "id": "hero",
+      "type": "upload",
+      "x": 40,
+      "y": 1540,
+      "w": 260,
+      "name": "@Image2 · hero shot (11-25)",
+      "fields": {
+        "image": "examples/field-notes/media/12-hero.jpg"
+      }
+    },
+    {
+      "id": "drone",
+      "type": "upload",
+      "x": 40,
+      "y": 2320,
+      "w": 260,
+      "name": "@Image3 · ladybug drone",
+      "fields": {
+        "image": "examples/field-notes/media/12-drone.jpg"
+      }
+    },
+    {
+      "id": "basket",
+      "type": "upload",
+      "x": 40,
+      "y": 3100,
+      "w": 260,
+      "name": "@Image4 · seed basket",
+      "fields": {
+        "image": "examples/field-notes/media/12-basket.jpg"
+      }
+    },
+    {
+      "id": "t-film",
+      "type": "text",
+      "x": 40,
+      "y": 1230,
+      "w": 380,
+      "name": "Shot prompt (@Image1-4)",
+      "fields": {
+        "text": "@Image1 is the character sheet of a small toy robot: mint-green chipped-enamel cube head with two amber porthole eyes and a spring antenna with a red bulb, a riveted copper barrel body with a brass gauge and a seedling badge, an orange three-finger claw, a grey arm, black tank treads with mint-and-cream stripes, and a glass terrarium backpack. @Image2 shows the same robot in its sunlit greenhouse. @Image3 is its ladybug drone and @Image4 is its wicker seed basket. One continuous 6-second shot, harvest day in the same greenhouse, warm late-afternoon autumn light. The robot rolls forward along the wooden potting bench on its treads past small orange pumpkins and terracotta pots, reaches out with its orange claw, picks up one small orange pumpkin and sets it gently into the wicker seed basket on its grey arm. The ladybug drone hovers beside its head, then darts past the camera. The camera slowly arcs around the robot from the front to a three-quarter view, with plants in the foreground and background so the depth is clear. The robot keeps exactly the design from @Image1 in every frame. Sound: soft tread whirr, a little servo whine, a hollow pumpkin thunk into the basket, the drone's tiny buzz, then the robot says in a small cheerful robot voice \"Happy harvest!\" No people, no text, no logos, no music."
+      }
+    },
+    {
+      "id": "film",
+      "type": "tvideo",
+      "x": 520,
+      "y": 1510,
+      "w": 280,
+      "name": "MAGI-2 · reference to video",
+      "fields": {
+        "model": "sand-ai/magi-2",
+        "duration": "6",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "type": "vedit",
+      "x": 900,
+      "y": 1690,
+      "w": 280,
+      "name": "Depth Pro 2 Video · depth map",
+      "fields": {
+        "model": "depth-pro-2/video",
+        "prompt": "",
+        "modelOpts": {
+          "colormap": "grayscale"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "r0",
+      "from": {
+        "node": "sheet",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "r1",
+      "from": {
+        "node": "hero",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "ref2"
+      }
+    },
+    {
+      "id": "r2",
+      "from": {
+        "node": "drone",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "ref3"
+      }
+    },
+    {
+      "id": "r3",
+      "from": {
+        "node": "basket",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "ref4"
+      }
+    },
+    {
+      "id": "pf",
+      "from": {
+        "node": "t-film",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "vd",
+      "from": {
+        "node": "film",
+        "port": "video"
+      },
+      "to": {
+        "node": "depth",
+        "port": "video"
+      }
+    }
+  ]
+}

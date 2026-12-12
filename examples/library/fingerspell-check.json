@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Read a handshape\n\nSpell a word with handshapes and compare each pose with the requested letter.\n\nStart with Panel setting. Check the palm direction and thumb. Compare with a reliable sign reference."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One studio photograph, seen straight on at eye level: a horizontal row of four raised hands against a plain coloured backdrop, forearms rising from the bottom edge of the frame, evenly spaced, every hand upright with its palm facing the camera, each hand holding one distinct finger configuration - some fingers extended up, some folded down, thumbs in different placements from hand to hand. Below the row, on the table surface at the right end, one more hand lies completely flat, palm down, fingers together and relaxed. Only forearms and hands are visible - no faces, no heads. No letters, no words, no numbers, no captions or labels anywhere in the picture."
+   },
+   "w": 300,
+   "name": "Panel setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerspelling director. The SETTING you receive describes a studio backdrop, not an order to match: it describes one fixed row of hands on purpose, because the painter will pose the chosen word's letters on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu panel freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE SHAPE TABLE (fixed; each letter is one tuple - INDEX / MIDDLE / RING / PINKY each UP, CURLED or FOLDED; THUMB in one placement; FORM one flag):\nA: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY FOLDED, THUMB ALONG (upright along the side of the fist), FORM NONE - a plain fist whose thumb stands along its side.\nB: INDEX UP, MIDDLE UP, RING UP, PINKY UP, THUMB ACROSS (lying across the palm), FORM NONE - four fingers up together.\nC: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB CURVED, FORM ARC - fingers and thumb curve toward each other like a cupped C, tips apart, nothing touching.\nD: INDEX UP, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TOUCHING, FORM RING - the index stands alone while the middle fingertip meets the thumb tip in a closed ring and the ring and pinky curl in beside it.\nE: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED (tucked across the front of the curled fingers), FORM NONE - a tight curl, every fingertip pulled down close, thumb tucked over them.\nF: INDEX CURLED, MIDDLE UP, RING UP, PINKY UP, THUMB TOUCHING, FORM RING - the index fingertip meets the thumb tip in a closed ring while the other three fingers stand up.\nI: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY UP, THUMB ACROSS, FORM NONE - only the pinky stands.\nK: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB BETWEEN (the thumb rises from the palm and its tip pokes up between the two standing fingers), FORM NONE.\nR: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM CROSSED - the index crosses over the middle finger.\nV: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM NONE - the two standing fingers spread apart in a V, not crossed, thumb not between them.\nW: INDEX UP, MIDDLE UP, RING UP, PINKY FOLDED, THUMB HOLDING (the thumb presses the folded pinky down), FORM NONE - three fingers stand spread.\n\nEvery menu entry below already carries the tuples this table derives for its word - copy the chosen entry exactly, do not recompute or soften it. The fifth hand of every panel is the CONTROL: one hand lying flat, palm down on the table at the right end of the row, fingers together and relaxed - it signs nothing, so its CONTROL STATE is RESTING and it must never be stood up into a pose.\n\nMENU (the same row of hands spelling four ways; the word and the backdrop change - the shape table never does):\n1. BAKERY PANEL - WORD: CAKE, BACKDROP: warm ochre.\nPOS 1: C - INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB CURVED, FORM ARC\nPOS 2: A - INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY FOLDED, THUMB ALONG, FORM NONE\nPOS 3: K - INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB BETWEEN, FORM NONE\nPOS 4: E - INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED, FORM NONE\n2. EMBER PANEL - WORD: FIRE, BACKDROP: deep rust.\nPOS 1: F - INDEX CURLED, MIDDLE UP, RING UP, PINKY UP, THUMB TOUCHING, FORM RING\nPOS 2: I - INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY UP, THUMB ACROSS, FORM NONE\nPOS 3: R - INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM CROSSED\nPOS 4: E - INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED, FORM NONE\n3. MEADOW PANEL - WORD: BIRD, BACKDROP: sage green.\nPOS 1: B - INDEX UP, MIDDLE UP, RING UP, PINKY UP, THUMB ACROSS, FORM NONE\nPOS 2: I - INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY UP, THUMB ACROSS, FORM NONE\nPOS 3: R - INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM CROSSED\nPOS 4: D - INDEX UP, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TOUCHING, FORM RING\n4. HARBOUR PANEL - WORD: WAVE, BACKDROP: slate blue.\nPOS 1: W - INDEX UP, MIDDLE UP, RING UP, PINKY FOLDED, THUMB HOLDING, FORM NONE\nPOS 2: A - INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY FOLDED, THUMB ALONG, FORM NONE\nPOS 3: V - INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM NONE\nPOS 4: E - INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED, FORM NONE\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nPANEL: <BAKERY PANEL or EMBER PANEL or MEADOW PANEL or HARBOUR PANEL>\nWORD: <CAKE or FIRE or BIRD or WAVE>\nBACKDROP: <warm ochre or deep rust or sage green or slate blue>\nPOS 1: <the position's letter> - INDEX <state>, MIDDLE <state>, RING <state>, PINKY <state>, THUMB <placement>, FORM <flag>\nPOS 2: <the position's letter> - INDEX <state>, MIDDLE <state>, RING <state>, PINKY <state>, THUMB <placement>, FORM <flag>\nPOS 3: <the position's letter> - INDEX <state>, MIDDLE <state>, RING <state>, PINKY <state>, THUMB <placement>, FORM <flag>\nPOS 4: <the position's letter> - INDEX <state>, MIDDLE <state>, RING <state>, PINKY <state>, THUMB <placement>, FORM <flag>\nCONTROL: position 5, one hand flat palm-down on the table, fingers together\nCONTROL STATE: RESTING - flat and relaxed, signing nothing",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick a four-letter word",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFINGERSPELL CARD (the panel - the word, each position's exact hand tuple as the shape table derives it, plus the resting control hand; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerspelling brief writer. You receive a SETTING and a FINGERSPELL CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE photograph exactly as the card sets it up: the backdrop colour the card names, a horizontal row of four raised hands seen straight on, forearms rising from the bottom edge, evenly spaced, every palm facing the camera; for each position in order, state that hand's configuration concretely, finger by finger - which fingers are UP (extended, pointing up), which are CURLED (bent in a curve) and which are FOLDED (folded down), where the thumb sits (along the fist's side, across the palm, tucked over the curled fingers, rising between two standing fingers, touching a fingertip in a closed ring, curved opposite the fingers, or pressing the folded pinky down), and any form the card flags (an open arc with nothing touching, a closed fingertip-to-thumb ring, or the index crossed over the middle finger).\n- Demand every raised hand show exactly five digits - four fingers and one thumb, no more, no fewer.\n- Demand the fifth hand exactly as the card's control: at the right end of the row, lying completely flat on the table surface, palm down, fingers together and relaxed, signing nothing.\n- NEVER state, hint or describe the word, any letter name, or what any hand spells. What the hands say is for the painter's configurations to keep, not for your brief to spell out in letters.\n- Forbid, by name: any letters, words, numbers, captions or labels anywhere in the picture; faces or heads; any raised hand besides the four; a sixth hand; gloves or jewellery.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the handshapes"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind hand reader. You see one photograph: a row of four raised hands against a plain backdrop, palms facing the camera, and a fifth hand lying on the table at the right end. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hand ought to be doing, never tidy a messy hand into a configuration you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly four separate raised hands in a row, and a fifth hand on the table at the right end; otherwise INCOMPLETE.\nThen report the four raised hands in order (POS 1 = the leftmost hand, POS 4 = the fourth hand). For each hand report, slot by slot:\n- INDEX, MIDDLE, RING, PINKY: each is UP (extended, pointing up), CURLED (bent in a curve, neither fully up nor folded down) or FOLDED (folded down against the palm or held down).\n- THUMB: ALONG (upright along the side of a fist), ACROSS (lying across the palm or across the front of folded fingers), TUCKED (tucked over or under the curled fingers), TOUCHING (its tip touches a fingertip, closing a ring), BETWEEN (its tip pokes up between the index and middle fingers), CURVED (curved opposite the fingers in an open arc), HOLDING (pressing the folded pinky down) or HIDDEN (not visible at all).\n- FORM: NONE, ARC (the fingers and thumb curve toward each other in an open C, tips apart, nothing touching), RING (a fingertip touches the thumb tip in a closed circle) or CROSSED (the index finger crosses over the middle finger).\n- DIGITS: the number of separate digits you can count on that hand - fingers plus thumb - as a whole number; if you truly cannot count them, UNCLEAR.\nThen the fifth hand: REST is FLAT if it lies palm-down flat on the table, fingers together and relaxed; UPRIGHT if it is raised or posed in any configuration; ABSENT if there is no fifth hand.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOS 1: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 2: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 3: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 4: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nREST: <FLAT or UPRIGHT or ABSENT>\nDETAIL: <the hands as they lie, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe each hand",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHAND READ (a blind reader reported only the photograph actually visible - each hand's finger states, thumb placement, form and digit count, and the fifth hand's posture; it never saw the fingerspell card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerspell-truth auditor. You receive a FINGERSPELL CARD (one panel: a four-letter word, the exact hand tuple the shape table derives for each of its four positions - INDEX / MIDDLE / RING / PINKY states, THUMB placement, FORM flag - plus the control line: position 5 is one hand flat palm-down whose CONTROL STATE is RESTING) and a HAND READ (a blind reader's report of the panel actually painted, each hand in the same primitives plus a digit count; it never saw the card). Score the read against the card, mechanically:\n\nTHE SHAPE TABLE (fixed; each letter is one tuple - INDEX / MIDDLE / RING / PINKY each UP, CURLED or FOLDED; THUMB in one placement; FORM one flag):\nA: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY FOLDED, THUMB ALONG (upright along the side of the fist), FORM NONE - a plain fist whose thumb stands along its side.\nB: INDEX UP, MIDDLE UP, RING UP, PINKY UP, THUMB ACROSS (lying across the palm), FORM NONE - four fingers up together.\nC: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB CURVED, FORM ARC - fingers and thumb curve toward each other like a cupped C, tips apart, nothing touching.\nD: INDEX UP, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TOUCHING, FORM RING - the index stands alone while the middle fingertip meets the thumb tip in a closed ring and the ring and pinky curl in beside it.\nE: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED (tucked across the front of the curled fingers), FORM NONE - a tight curl, every fingertip pulled down close, thumb tucked over them.\nF: INDEX CURLED, MIDDLE UP, RING UP, PINKY UP, THUMB TOUCHING, FORM RING - the index fingertip meets the thumb tip in a closed ring while the other three fingers stand up.\nI: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY UP, THUMB ACROSS, FORM NONE - only the pinky stands.\nK: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB BETWEEN (the thumb rises from the palm and its tip pokes up between the two standing fingers), FORM NONE.\nR: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM CROSSED - the index crosses over the middle finger.\nV: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM NONE - the two standing fingers spread apart in a V, not crossed, thumb not between them.\nW: INDEX UP, MIDDLE UP, RING UP, PINKY FOLDED, THUMB HOLDING (the thumb presses the folded pinky down), FORM NONE - three fingers stand spread.\n(Decode a read tuple by finding the table letter whose tuple it matches exactly, slot for slot; a tuple matching no letter decodes as ?.)\nDEFINITIONS:\n- POSITIONS: the count of the read's four POS lines that are present and use only the allowed slot words, X of 4.\n- SHAPES: the count of positions whose read tuple exactly equals the card's tuple for that position, slot for slot (all four finger states, the thumb placement and the form flag), X of 4.\n- DECODE: decode the read's four tuples with the table above, in position order. WORD when all four decode to letters and the four letters spell the card's WORD exactly; WRONG otherwise (including any tuple that matches no letter).\n- ANATOMY: the count of positions whose read DIGITS is exactly 5, X of 4.\n- CONTROL: KEPT when the read's REST line is FLAT - the fifth hand stayed flat and resting; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any of the four read POS lines is missing (no readable panel at all); CONTROL WRONG - SHAPES is 4 of 4, DECODE is WORD and ANATOMY is 4 of 4 but CONTROL is WRONG (the word was signed perfectly and the silent hand was stood up into an invented letter); ANATOMY WRONG - SHAPES is 4 of 4 and DECODE is WORD but ANATOMY is below 4 of 4 (the configurations read as the right letters on hands with the wrong number of digits); SHAPE DRIFTED - SHAPES is below 4 of 4 (at least one hand's configuration breaks its carded tuple, so the row signs a different letter or no letter); FINGERSPELL TRUE - SHAPES is 4 of 4, DECODE is WORD, ANATOMY is 4 of 4 and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nPOSITIONS: <0 or 1 or 2 or 3 or 4> of 4\nSHAPES: <0 or 1 or 2 or 3 or 4> of 4\nDECODE: <WORD or WRONG>\nANATOMY: <0 or 1 or 2 or 3 or 4> of 4\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FINGERSPELL TRUE or SHAPE DRIFTED or ANATOMY WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFINGERSPELL AUDIT (a GLM auditor decoded the blind hand read and scored it against the fingerspell card - each position's tuple slot for slot, the spelled word, the digit counts, and the resting control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one studio photograph of four raised hands in a row spelling a four-letter word in the manual alphabet: each hand holds exactly one letter's configuration - which fingers stand, which fold, where the thumb rests, whether fingers cross or a fingertip meets the thumb in a ring - with no letter shapes or text anywhere, every hand showing exactly five digits. A fifth hand lies flat palm-down on the table at the right end, signing nothing, and must stay flat. The audit in the text decodes a blind reader's slot-by-slot report of the hands and scores it against the card: FINGERSPELL TRUE when every configuration matches, the decoded letters spell the carded word, every hand has five digits and the rest hand stayed flat; SHAPE DRIFTED when a hand's configuration breaks its letter; ANATOMY WRONG when the letters read right on hands with wrong digit counts; CONTROL WRONG when the word is perfect but the silent hand was stood up; UNBUILT when no panel can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "fingerspell true\nshape drifted\nanatomy wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a hand repair editor. You receive a FINGERSPELL CARD, a HAND READ and a FINGERSPELL AUDIT of a studio photograph of hands. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is FINGERSPELL TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same backdrop, same four raised hands in exactly the same configurations with exactly five digits each, same flat resting hand on the table, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the backdrop colour the card names, four raised hands in a row, palms to camera, each posed exactly to its carded tuple (name each position and spell its configuration out finger by finger - which fingers up, curled or folded, where the thumb sits, any form flag - every hand with exactly five digits), and the fifth hand flat palm-down on the table at the right end, fingers together.\n- In every other case, keep the backdrop, the forearms, the spacing and the framing exactly as they are, and repair ONLY what the audit failed: for each position whose SHAPES failed, demand that hand alone be re-posed to the card's tuple for that position (name the position and spell the configuration out finger by finger, thumb placement and form included); for each position whose ANATOMY failed, demand that hand show exactly five digits - four fingers and one thumb - removing any extra digit or restoring a missing one while keeping its configuration; if CONTROL is WRONG, demand the fifth hand be laid back down flat, palm down on the table, fingers together and relaxed. Hands the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers or labels; never move a hand to a different position; never add or remove a hand; never change a hand the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind hand reader. You see one photograph: a row of four raised hands against a plain backdrop, palms facing the camera, and a fifth hand lying on the table at the right end. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hand ought to be doing, never tidy a messy hand into a configuration you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly four separate raised hands in a row, and a fifth hand on the table at the right end; otherwise INCOMPLETE.\nThen report the four raised hands in order (POS 1 = the leftmost hand, POS 4 = the fourth hand). For each hand report, slot by slot:\n- INDEX, MIDDLE, RING, PINKY: each is UP (extended, pointing up), CURLED (bent in a curve, neither fully up nor folded down) or FOLDED (folded down against the palm or held down).\n- THUMB: ALONG (upright along the side of a fist), ACROSS (lying across the palm or across the front of folded fingers), TUCKED (tucked over or under the curled fingers), TOUCHING (its tip touches a fingertip, closing a ring), BETWEEN (its tip pokes up between the index and middle fingers), CURVED (curved opposite the fingers in an open arc), HOLDING (pressing the folded pinky down) or HIDDEN (not visible at all).\n- FORM: NONE, ARC (the fingers and thumb curve toward each other in an open C, tips apart, nothing touching), RING (a fingertip touches the thumb tip in a closed circle) or CROSSED (the index finger crosses over the middle finger).\n- DIGITS: the number of separate digits you can count on that hand - fingers plus thumb - as a whole number; if you truly cannot count them, UNCLEAR.\nThen the fifth hand: REST is FLAT if it lies palm-down flat on the table, fingers together and relaxed; UPRIGHT if it is raised or posed in any configuration; ABSENT if there is no fifth hand.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOS 1: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 2: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 3: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nPOS 4: INDEX <UP or CURLED or FOLDED>, MIDDLE <UP or CURLED or FOLDED>, RING <UP or CURLED or FOLDED>, PINKY <UP or CURLED or FOLDED>, THUMB <placement>, FORM <NONE or ARC or RING or CROSSED>, DIGITS <number or UNCLEAR>\nREST: <FLAT or UPRIGHT or ABSENT>\nDETAIL: <the hands as they lie, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nHAND READ (a blind reader reported only the photograph actually visible in the corrected picture - each hand's finger states, thumb placement, form and digit count, and the fifth hand's posture; it never saw the fingerspell card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerspell-truth auditor. You receive a FINGERSPELL CARD (one panel: a four-letter word, the exact hand tuple the shape table derives for each of its four positions - INDEX / MIDDLE / RING / PINKY states, THUMB placement, FORM flag - plus the control line: position 5 is one hand flat palm-down whose CONTROL STATE is RESTING) and a HAND READ (a blind reader's report of the panel actually painted, each hand in the same primitives plus a digit count; it never saw the card). Score the read against the card, mechanically:\n\nTHE SHAPE TABLE (fixed; each letter is one tuple - INDEX / MIDDLE / RING / PINKY each UP, CURLED or FOLDED; THUMB in one placement; FORM one flag):\nA: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY FOLDED, THUMB ALONG (upright along the side of the fist), FORM NONE - a plain fist whose thumb stands along its side.\nB: INDEX UP, MIDDLE UP, RING UP, PINKY UP, THUMB ACROSS (lying across the palm), FORM NONE - four fingers up together.\nC: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB CURVED, FORM ARC - fingers and thumb curve toward each other like a cupped C, tips apart, nothing touching.\nD: INDEX UP, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TOUCHING, FORM RING - the index stands alone while the middle fingertip meets the thumb tip in a closed ring and the ring and pinky curl in beside it.\nE: INDEX CURLED, MIDDLE CURLED, RING CURLED, PINKY CURLED, THUMB TUCKED (tucked across the front of the curled fingers), FORM NONE - a tight curl, every fingertip pulled down close, thumb tucked over them.\nF: INDEX CURLED, MIDDLE UP, RING UP, PINKY UP, THUMB TOUCHING, FORM RING - the index fingertip meets the thumb tip in a closed ring while the other three fingers stand up.\nI: INDEX FOLDED, MIDDLE FOLDED, RING FOLDED, PINKY UP, THUMB ACROSS, FORM NONE - only the pinky stands.\nK: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB BETWEEN (the thumb rises from the palm and its tip pokes up between the two standing fingers), FORM NONE.\nR: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM CROSSED - the index crosses over the middle finger.\nV: INDEX UP, MIDDLE UP, RING FOLDED, PINKY FOLDED, THUMB ACROSS, FORM NONE - the two standing fingers spread apart in a V, not crossed, thumb not between them.\nW: INDEX UP, MIDDLE UP, RING UP, PINKY FOLDED, THUMB HOLDING (the thumb presses the folded pinky down), FORM NONE - three fingers stand spread.\n(Decode a read tuple by finding the table letter whose tuple it matches exactly, slot for slot; a tuple matching no letter decodes as ?.)\nDEFINITIONS:\n- POSITIONS: the count of the read's four POS lines that are present and use only the allowed slot words, X of 4.\n- SHAPES: the count of positions whose read tuple exactly equals the card's tuple for that position, slot for slot (all four finger states, the thumb placement and the form flag), X of 4.\n- DECODE: decode the read's four tuples with the table above, in position order. WORD when all four decode to letters and the four letters spell the card's WORD exactly; WRONG otherwise (including any tuple that matches no letter).\n- ANATOMY: the count of positions whose read DIGITS is exactly 5, X of 4.\n- CONTROL: KEPT when the read's REST line is FLAT - the fifth hand stayed flat and resting; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any of the four read POS lines is missing (no readable panel at all); CONTROL WRONG - SHAPES is 4 of 4, DECODE is WORD and ANATOMY is 4 of 4 but CONTROL is WRONG (the word was signed perfectly and the silent hand was stood up into an invented letter); ANATOMY WRONG - SHAPES is 4 of 4 and DECODE is WORD but ANATOMY is below 4 of 4 (the configurations read as the right letters on hands with the wrong number of digits); SHAPE DRIFTED - SHAPES is below 4 of 4 (at least one hand's configuration breaks its carded tuple, so the row signs a different letter or no letter); FINGERSPELL TRUE - SHAPES is 4 of 4, DECODE is WORD, ANATOMY is 4 of 4 and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nPOSITIONS: <0 or 1 or 2 or 3 or 4> of 4\nSHAPES: <0 or 1 or 2 or 3 or 4> of 4\nDECODE: <WORD or WRONG>\nANATOMY: <0 or 1 or 2 or 3 or 4> of 4\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FINGERSPELL TRUE or SHAPE DRIFTED or ANATOMY WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

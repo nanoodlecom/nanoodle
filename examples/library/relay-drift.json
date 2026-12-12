@@ -1,0 +1,530 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 220,
+      "fields": {
+        "text": "Retell a picture in words\n\nPass a scene between writers and painters using only descriptions.\n\nStart with Seed scene. Track each original detail across generations and note where it first changes."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "seed",
+      "type": "text",
+      "x": 40,
+      "y": 610,
+      "fields": {
+        "text": "A small harbour cafe terrace at sunrise, seen from the water side."
+      },
+      "w": 300,
+      "name": "Seed scene"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 190,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a scene director. Given a SEED scene, write a SCENE CARD with exactly 6 numbered ELEMENTS that a painter can draw and a reader can check. Each element is ONE concrete visible thing with a specific colour, count or position (for example 'a red fishing boat tied at the left edge', 'three white seagulls on the roof ridge'). Elements must be distinct, non-overlapping, and likely to survive being described in words. Output exactly this shape and nothing else:\nSETTING: <the seed scene in a few words>\nSTYLE: photorealistic, warm sunrise light, no text\nELEMENTS:\n1. <element>\n2. <element>\n3. <element>\n4. <element>\n5. <element>\n6. <element>",
+        "maxTokens": "400",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose six details",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 420,
+      "fields": {
+        "sep": "\n\nSCENE CARD (the 6 planned elements; its exact wording must reach the painter):\n"
+      },
+      "w": 200,
+      "name": "Scene and checklist"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 190,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You turn a SCENE CARD into ONE prompt for an AI image generator. The input gives a SEED first, then 'SCENE CARD' with a SETTING, a STYLE line and 6 numbered ELEMENTS. Write a single vivid prompt that paints the setting in that style and includes every one of the 6 elements exactly as described - same colours, counts and positions. End with: 'Photorealistic, warm sunrise light, no text, no letters, no people close to the camera.' Output the prompt only.",
+        "maxTokens": "600",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the first prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint1",
+      "type": "image",
+      "x": 1600,
+      "y": 340,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw version one"
+    },
+    {
+      "id": "reader1",
+      "type": "vision",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are a relay reader in a serial-reproduction pipeline. You see one picture. First inventory ONLY what is actually visible, then write a recreation prompt good enough for another painter to recreate this picture from your words alone - that painter will never see the picture, only your prompt. Output exactly this shape and nothing else:\nINVENTORY:\n1. <one visible element per line, with colour, count and position; list every distinct element you can see, at most 10>\nRECREATION PROMPT:\n<one paragraph, at most 120 words, describing the whole picture - setting, style, light, and every inventoried element with its colour, count and position; end with 'Photorealistic, warm sunrise light, no text.'>"
+      },
+      "w": 280,
+      "name": "Describe version one",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "relay1",
+      "type": "llm",
+      "x": 2400,
+      "y": 40,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a relay clerk. The input is a reader report with an INVENTORY section and a RECREATION PROMPT section. Output ONLY the text that follows the line 'RECREATION PROMPT:', copied verbatim, with nothing added, removed or reworded. If there is no such section, output the whole input.",
+        "maxTokens": "800",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Extract a new prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint2",
+      "type": "image",
+      "x": 2800,
+      "y": 340,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw version two"
+    },
+    {
+      "id": "reader2",
+      "type": "vision",
+      "x": 3200,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are a relay reader in a serial-reproduction pipeline. You see one picture. First inventory ONLY what is actually visible, then write a recreation prompt good enough for another painter to recreate this picture from your words alone - that painter will never see the picture, only your prompt. Output exactly this shape and nothing else:\nINVENTORY:\n1. <one visible element per line, with colour, count and position; list every distinct element you can see, at most 10>\nRECREATION PROMPT:\n<one paragraph, at most 120 words, describing the whole picture - setting, style, light, and every inventoried element with its colour, count and position; end with 'Photorealistic, warm sunrise light, no text.'>"
+      },
+      "w": 280,
+      "name": "Describe version two",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "relay2",
+      "type": "llm",
+      "x": 3600,
+      "y": 40,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a relay clerk. The input is a reader report with an INVENTORY section and a RECREATION PROMPT section. Output ONLY the text that follows the line 'RECREATION PROMPT:', copied verbatim, with nothing added, removed or reworded. If there is no such section, output the whole input.",
+        "maxTokens": "800",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Extract the next prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint3",
+      "type": "image",
+      "x": 4000,
+      "y": 340,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw version three"
+    },
+    {
+      "id": "reader3",
+      "type": "vision",
+      "x": 4400,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are a relay reader in a serial-reproduction pipeline. You see one picture. First inventory ONLY what is actually visible, then write a recreation prompt good enough for another painter to recreate this picture from your words alone - that painter will never see the picture, only your prompt. Output exactly this shape and nothing else:\nINVENTORY:\n1. <one visible element per line, with colour, count and position; list every distinct element you can see, at most 10>\nRECREATION PROMPT:\n<one paragraph, at most 120 words, describing the whole picture - setting, style, light, and every inventoried element with its colour, count and position; end with 'Photorealistic, warm sunrise light, no text.'>"
+      },
+      "w": 280,
+      "name": "Describe version three",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 800,
+      "fields": {
+        "sep": "\n\nGEN 1 READER REPORT (a blind reader inventoried generation 1; it never saw the scene card):\n"
+      },
+      "w": 200,
+      "name": "Plan and first reading"
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3600,
+      "y": 800,
+      "fields": {
+        "sep": "\n\nGEN 2 READER REPORT (a blind reader inventoried generation 2; it never saw the scene card or generation 1):\n"
+      },
+      "w": 200,
+      "name": "Add second reading"
+    },
+    {
+      "id": "j3",
+      "type": "join",
+      "x": 4800,
+      "y": 420,
+      "fields": {
+        "sep": "\n\nGEN 3 READER REPORT (a blind reader inventoried generation 3; it never saw the scene card or earlier generations):\n"
+      },
+      "w": 200,
+      "name": "Add third reading"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 5140,
+      "y": 190,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a drift auditor. The input gives a SCENE CARD (SETTING, STYLE and 6 numbered ELEMENTS), then GEN 1, GEN 2 and GEN 3 READER REPORTS, each with an INVENTORY section. Compare ONLY the INVENTORY sections against the card's 6 elements. An element SURVIVES a generation if the inventory names the same thing with the same colour, count and position (near wording counts; a changed colour, count or position is a loss). Output exactly these lines:\nHOP 1: <X> of 6\nHOP 2: <X> of 6\nHOP 3: <X> of 6\nLOST AT HOP 1: <card element numbers lost in generation 1, or 'none'>\nLOST AT HOP 2: <card element numbers first lost in generation 2, or 'none'>\nLOST AT HOP 3: <card element numbers first lost in generation 3, or 'none'>\nINVENTED: <elements appearing in any inventory that are not on the card, comma-separated, or 'none'>\nSummary: hop 1 <X> of 6, hop 2 <X> of 6, hop 3 <X> of 6.\nIf any report is incomplete, still output all lines with your best judgement and say 'incomplete report' in the Summary. Never output nothing. Compare only the texts; do not invent readings. Output the audit only.",
+        "maxTokens": "1200",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare the versions",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 5540,
+      "y": 420,
+      "fields": {
+        "sep": "\n\nDRIFT AUDIT:\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 5880,
+      "y": 250,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "A scene was painted, described in words by a blind reader, repainted from those words alone, described again and repainted a third time - a serial reproduction relay. The text gives the original SCENE CARD (6 planned elements), the three generations' reader inventories, and a DRIFT AUDIT scoring how many card elements survive at each hop and what was invented along the way. Which verdict fits the trajectory? 'survived the relay' means hop 3 still keeps 5 or 6 of 6 elements. 'drifted slowly' means elements were lost gradually, hop 3 keeping 3 or 4 of 6. 'collapsed mid-relay' means one single hop lost 3 or more elements. 'mutated beyond recognition' means hop 3 keeps 2 or fewer of 6, or the inventions outnumber the survivors. Judge the trajectory in the audit, not the final picture's beauty.",
+        "options": "survived the relay\ndrifted slowly\ncollapsed mid-relay\nmutated beyond recognition"
+      },
+      "w": 280,
+      "name": "Rate the last version",
+      "sizes": {
+        "question": 130
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "seed",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "seed",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "paint1",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader1",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "reader1",
+        "port": "text"
+      },
+      "to": {
+        "node": "relay1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "relay1",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "paint2",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader2",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "reader2",
+        "port": "text"
+      },
+      "to": {
+        "node": "relay2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "relay2",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "paint3",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "reader1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "reader2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "reader3",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "j3",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "j3",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "paint3",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    }
+  ],
+  "nid": 40,
+  "lid": 41,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.204
+  }
+}

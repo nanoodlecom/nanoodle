@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -80,
-      "w": 420,
+      "y": 440,
+      "w": 320,
       "fields": {
-        "text": "seed → GLM writes Anima still prompt → anima/text-to-image → GLM writes H3 Max motion prompt → minimax/h3-max i2v at 480p/5s. Change the seed; both LLMs rewrite prompts. ~$0.27 sampled. Hold both fighters in frame — avoid whip-pans.",
+        "text": "Animate a neon fantasy scene\n\nTurn a story idea into a stylized still and a short action sequence.\n\nStart with Fight seed. Compare the still and clip. Track the characters’ colors and screen positions.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "n1",
       "type": "text",
       "x": 40,
-      "y": 120,
+      "y": 830,
       "w": 300,
       "name": "Fight seed",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "n2",
       "type": "llm",
-      "x": 420,
-      "y": 80,
+      "x": 460,
+      "y": 40,
       "w": 300,
       "name": "Still prompt",
       "fields": {
@@ -39,8 +40,8 @@
     {
       "id": "n3",
       "type": "image",
-      "x": 800,
-      "y": 80,
+      "x": 860,
+      "y": 560,
       "w": 280,
       "name": "Fight still",
       "fields": {
@@ -52,8 +53,8 @@
     {
       "id": "n4",
       "type": "llm",
-      "x": 420,
-      "y": 420,
+      "x": 460,
+      "y": 790,
       "w": 300,
       "name": "Motion prompt",
       "fields": {
@@ -65,8 +66,8 @@
     {
       "id": "n5",
       "type": "ivideo",
-      "x": 800,
-      "y": 360,
+      "x": 1260,
+      "y": 500,
       "w": 280,
       "name": "Clash clip",
       "fields": {

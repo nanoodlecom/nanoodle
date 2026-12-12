@@ -1,0 +1,225 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Animate two toy product photos\n\nMake a tractor and a rocket move, with two resolutions for the tractor.\n\nCompare the lettering, wheels and reflections. Look for differences at the two resolutions."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "prodA",
+      "type": "text",
+      "x": 40,
+      "y": 410,
+      "w": 340,
+      "name": "Product A",
+      "fields": {
+        "text": "A chunky mint-green wooden toy tractor with big black rubber wheels, a tiny yellow seat and a short chrome exhaust pipe, studio product photo, side three-quarter view, whole toy in frame, plain white background, soft light, no text, no logos, no people."
+      }
+    },
+    {
+      "id": "picA",
+      "type": "image",
+      "x": 480,
+      "y": 390,
+      "w": 300,
+      "name": "Product A · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "moveA",
+      "type": "text",
+      "x": 40,
+      "y": 720,
+      "w": 340,
+      "name": "Motion A",
+      "fields": {
+        "text": "The toy tractor rolls slowly forward across the white tabletop, its black wheels turning, as the camera glides in a gentle arc around it. Soft studio light, clean white background, no hands, no people."
+      }
+    },
+    {
+      "id": "tractor480",
+      "type": "ivideo",
+      "x": 880,
+      "y": 70,
+      "w": 320,
+      "name": "Tractor · Mischief-1 480p ($0.025)",
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "5",
+        "aspect": "16:9",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "tractor720",
+      "type": "ivideo",
+      "x": 880,
+      "y": 590,
+      "w": 320,
+      "name": "Tractor · Mischief-1 720p ($0.05)",
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "720p",
+        "duration": "5",
+        "aspect": "16:9",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "prodB",
+      "type": "text",
+      "x": 40,
+      "y": 1030,
+      "w": 340,
+      "name": "Product B",
+      "fields": {
+        "text": "A small silver retro toy rocket car with red tail fins, round porthole windows and four white wheels, studio product photo, side three-quarter view, whole toy in frame, plain white background, soft light, no text, no logos, no people."
+      }
+    },
+    {
+      "id": "picB",
+      "type": "image",
+      "x": 480,
+      "y": 850,
+      "w": 300,
+      "name": "Product B · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "moveB",
+      "type": "text",
+      "x": 40,
+      "y": 1340,
+      "w": 340,
+      "name": "Motion B",
+      "fields": {
+        "text": "The toy rocket car rolls forward across the white surface, wheels turning, its red fins catching the light, while the camera slowly tracks alongside. Soft studio light, clean white background, no hands, no people."
+      }
+    },
+    {
+      "id": "rocket480",
+      "type": "ivideo",
+      "x": 880,
+      "y": 1110,
+      "w": 320,
+      "name": "Rocket car · Mischief-1 480p ($0.025)",
+      "fields": {
+        "model": "tbc/mischief-1",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "5",
+        "aspect": "16:9",
+        "modelOpts": {}
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "prodA",
+        "port": "text"
+      },
+      "to": {
+        "node": "picA",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "picA",
+        "port": "image"
+      },
+      "to": {
+        "node": "tractor480",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "picA",
+        "port": "image"
+      },
+      "to": {
+        "node": "tractor720",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "moveA",
+        "port": "text"
+      },
+      "to": {
+        "node": "tractor480",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "moveA",
+        "port": "text"
+      },
+      "to": {
+        "node": "tractor720",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "prodB",
+        "port": "text"
+      },
+      "to": {
+        "node": "picB",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "picB",
+        "port": "image"
+      },
+      "to": {
+        "node": "rocket480",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "moveB",
+        "port": "text"
+      },
+      "to": {
+        "node": "rocket480",
+        "port": "prompt"
+      }
+    }
+  ]
+}

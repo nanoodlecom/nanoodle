@@ -1,0 +1,92 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 160,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Make a 3D kettle from a still\n\nDraw a copper kettle, turn the picture into a textured model and render a turntable.\n\nWatch the back of the object as it turns. Check for fused gaps and stretched textures."
+      }
+    },
+    {
+      "id": "photo",
+      "type": "image",
+      "x": 40,
+      "y": 530,
+      "w": 320,
+      "name": "Product photo · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1",
+        "prompt": "Studio product photo of a vintage stovetop kettle: polished copper body, brushed steel base ring, a curved spout, a small red enamel knob on the copper lid, and a dark walnut wooden handle arching over the top on two copper brackets. Front view from slightly above, whole kettle in frame with margin, centered, plain light grey seamless background, soft even studio light with gentle reflections, no text, no logo, no other objects."
+      }
+    },
+    {
+      "id": "asset",
+      "type": "model3d",
+      "x": 460,
+      "y": 40,
+      "w": 380,
+      "name": "Seed3D 3.0 · textured PBR GLB (low, 4K)",
+      "fields": {
+        "model": "bytedance/seed3d-3.0",
+        "prompt": "",
+        "modelOpts": {
+          "geometry_quality": "low",
+          "texture_resolution": "4k",
+          "file_format": "glb"
+        }
+      }
+    },
+    {
+      "id": "spin",
+      "type": "render3d",
+      "x": 940,
+      "y": 360,
+      "w": 320,
+      "name": "Render 3D · 360° turntable",
+      "fields": {
+        "mode": "video",
+        "width": "720",
+        "height": "720",
+        "azimuth": "0",
+        "elevation": "15",
+        "distance": "1.9",
+        "background": "light",
+        "turntable": "360",
+        "duration": "6",
+        "fps": "24"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "asset",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "asset",
+        "port": "model"
+      },
+      "to": {
+        "node": "spin",
+        "port": "model"
+      }
+    }
+  ]
+}

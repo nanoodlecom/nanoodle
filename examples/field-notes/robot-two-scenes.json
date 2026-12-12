@@ -1,0 +1,253 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Move one mascot between two scenes\n\nHold the robot, clothing and bowl descriptions steady and change the location.\n\nCompare the robot’s eye, hat, scarf and bowl. Check whether changing the setting also changed the character.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "p1",
+      "type": "text",
+      "x": 40,
+      "y": 760,
+      "w": 300,
+      "name": "Who · character",
+      "fields": {
+        "text": "a small round robot made of glossy white ceramic like a rice bowl, one big glowing sky-blue eye, stubby arms, wheel feet, an antenna with a little blue lightning bolt"
+      }
+    },
+    {
+      "id": "r1",
+      "type": "image",
+      "x": 480,
+      "y": 100,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "1 · Character",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "text",
+      "x": 40,
+      "y": 1380,
+      "w": 300,
+      "name": "What they wear · outfit",
+      "fields": {
+        "text": "a hand-knitted Nano-blue scarf with white stripes, and a matching beanie with a pom-pom"
+      }
+    },
+    {
+      "id": "r2",
+      "type": "image",
+      "x": 480,
+      "y": 560,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "2 · Outfit",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p3",
+      "type": "text",
+      "x": 40,
+      "y": 1690,
+      "w": 300,
+      "name": "What they hold · prop",
+      "fields": {
+        "text": "a steaming bowl of noodles with wooden chopsticks"
+      }
+    },
+    {
+      "id": "r3",
+      "type": "image",
+      "x": 480,
+      "y": 1020,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "3 · Prop",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p4",
+      "type": "text",
+      "x": 40,
+      "y": 450,
+      "w": 300,
+      "name": "Where · place",
+      "fields": {
+        "text": "a lantern-lit noodle stall at night, rain on the street, no people"
+      }
+    },
+    {
+      "id": "r4",
+      "type": "image",
+      "x": 480,
+      "y": 1480,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "4 · Place",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "mixp",
+      "type": "text",
+      "x": 40,
+      "y": 1070,
+      "w": 340,
+      "name": "Mix instruction (names each image)",
+      "fields": {
+        "text": "Make one picture from the four references. Preserve the round white ceramic robot and its single glowing blue eye from image 1. Give it the blue striped scarf and matching hat from image 2. Put the steaming bowl and chopsticks from image 3 in its hands. Place the robot in the setting from image 4. Match the light and weather of that setting. Keep the robot and bowl easy to see. No people or lettering."
+      }
+    },
+    {
+      "id": "mix",
+      "type": "edit",
+      "x": 880,
+      "y": 780,
+      "w": 340,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Mix · FLUX.3 Klein Edit",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/edit-image",
+        "size": "1024x1024",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "p1",
+        "port": "text"
+      },
+      "to": {
+        "node": "r1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "p2",
+        "port": "text"
+      },
+      "to": {
+        "node": "r2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p3",
+        "port": "text"
+      },
+      "to": {
+        "node": "r3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "p4",
+        "port": "text"
+      },
+      "to": {
+        "node": "r4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "r1",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "r2",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "r3",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image3"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "r4",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image4"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "mixp",
+        "port": "text"
+      },
+      "to": {
+        "node": "mix",
+        "port": "prompt"
+      }
+    }
+  ]
+}

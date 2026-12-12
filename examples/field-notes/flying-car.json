@@ -1,0 +1,134 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 390,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Compare three video upscalers\n\nEnlarge the same low-resolution flying-car clip three ways.\n\nPause all versions at the same moment and compare edges. Play them to check for flicker."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "shot",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 340,
+      "name": "Shot",
+      "fields": {
+        "text": "A chunky retro-futuristic flying car, mint green with chrome trim, rivets and round headlights, its open cockpit empty, glides slowly from left to right past a red-brick clock tower at golden hour. The clock face has clear Roman numerals; ivy climbs the bricks; three pigeons on a stone ledge flap away as it passes. Camera tracks alongside at the same height, steady. Fine detail everywhere. No people."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 480,
+      "y": 500,
+      "w": 320,
+      "name": "Draft · Grok Imagine 1.5 Lite 480p",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "up-flash",
+      "type": "vedit",
+      "x": 900,
+      "y": 40,
+      "w": 320,
+      "name": "Upscale · FlashVSR 1080p",
+      "fields": {
+        "model": "video-upscaler",
+        "prompt": "",
+        "resolution": "1080p",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "up-seedvr2",
+      "type": "vedit",
+      "x": 900,
+      "y": 490,
+      "w": 320,
+      "name": "Upscale · SeedVR2 1080p",
+      "fields": {
+        "model": "seedvr2-video-upscaler",
+        "prompt": "",
+        "resolution": "1080p",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "up-pvideo",
+      "type": "vedit",
+      "x": 900,
+      "y": 940,
+      "w": 320,
+      "name": "Upscale · P-Video Upscale 1080p",
+      "fields": {
+        "model": "pruna-ai/p-video/upscale",
+        "prompt": "",
+        "resolution": "1080p",
+        "modelOpts": {},
+        "fps": "24"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "shot",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "up-flash",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "up-seedvr2",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "up-pvideo",
+        "port": "video"
+      }
+    }
+  ]
+}

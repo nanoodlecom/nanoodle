@@ -118,7 +118,7 @@ if (!bad) ok(`LoRA-only resolution knob: ${cases.length} visibility cases (hidde
   if (!/videoLoraOn\(n\.fields\)[\s\S]*refreshDims\(n\)[\s\S]*updateNodePrice\(n\)/.test(lp))
     fail("LoRA URL input must refreshDims when the LoRA state flips and updateNodePrice otherwise");
   else ok("LoRA URL edits refresh the knob and the price chip");
-  if (!/rows\.splice\(i,1\); save\(\); refreshLoraParams\(n\); refreshDims\(n\);/.test(lp)) fail("removing a LoRA row must refreshDims");
+  if (!/rows\.splice\(i,1\); storeRows\(\); refreshLoraParams\(n\); refreshDims\(n\);/.test(lp)) fail("removing a LoRA row must refreshDims");
   else ok("removing a LoRA row refreshes the knob");
 }
 

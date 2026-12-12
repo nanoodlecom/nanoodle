@@ -1,0 +1,398 @@
+{
+  "restore-the-photo": {
+    "em": "🖼️",
+    "title": "Restore a damaged photo",
+    "task": "Repair a scan, then compare the repaired face with the original.",
+    "first": "photo",
+    "edit": "Choose a scan with one face, visible scratches and no private information.",
+    "check": "Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.",
+    "thumb": "examples/gallery/restore-the-photo/preview.webp"
+  },
+  "slice-3d": {
+    "em": "🦊",
+    "title": "Animate a pixel fox",
+    "task": "Turn a 3D walk cycle into a pixel animation in your browser. The fox is included.",
+    "first": "slice",
+    "edit": "In Animation clip, change Walk to Run or Survey. Keep the camera fixed for comparison.",
+    "check": "Watch the paws across the last and first frames. The camera should stay still.",
+    "thumb": "examples/gallery/slice-3d/preview.png"
+  },
+  "photo-to-editable-layers": {
+    "em": "🥞",
+    "title": "Separate a photo into layers",
+    "task": "Turn one picture into PNG layers you can move independently.",
+    "first": "src",
+    "edit": "Pick a photo with separated objects. Change the layer instruction to name what you want to move.",
+    "check": "Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.",
+    "thumb": "examples/gallery/photo-to-editable-layers/preview.webp"
+  },
+  "mesh-diet": {
+    "em": "✂️",
+    "title": "Simplify a 3D mesh",
+    "task": "Build a textured 3D model from a photo and reduce its face count.",
+    "first": "src",
+    "edit": "Use a well-lit photo of one object. In Mesh diet, choose a target face count.",
+    "check": "Rotate the lighter mesh. Compare the silhouette, thin parts and texture seams with the full version.",
+    "thumb": "examples/gallery/mesh-diet/preview.webp"
+  },
+  "talking-photo": {
+    "em": "🗿",
+    "title": "Make a photo speak",
+    "task": "Pair a portrait with a short script and generate a talking clip.",
+    "first": "src",
+    "edit": "Use a portrait you have permission to animate and replace the script with one short sentence.",
+    "check": "Listen for dropped words. Compare the mouth movements with the first and last sounds.",
+    "thumb": "examples/gallery/talking-photo/preview.webp"
+  },
+  "photo-to-game-ready-mesh": {
+    "em": "🎮",
+    "title": "Make a textured 3D prop",
+    "task": "Rebuild a single object from a photo and inspect the textured GLB.",
+    "first": "src",
+    "edit": "Pick a clean view of the whole object with a plain background.",
+    "check": "Rotate the model and inspect the back, underside and thin edges. A single view leaves these areas uncertain.",
+    "thumb": "examples/gallery/photo-to-game-ready-mesh/preview.webp"
+  },
+  "one-photo-whole-campaign": {
+    "em": "🛍️",
+    "title": "Make a sale poster",
+    "task": "Change a product photo’s background, add props and set the offer text.",
+    "first": "src",
+    "edit": "Choose a product photo. Change one instruction at a time, starting with the backdrop.",
+    "check": "Read every label and price against your brief. Check for stray punctuation.",
+    "thumb": "examples/gallery/one-photo-whole-campaign/preview.webp"
+  },
+  "edit-with-references": {
+    "em": "🖼️",
+    "title": "Dress a portrait from references",
+    "task": "Combine a portrait, outfit, accessory and companion in one picture.",
+    "first": "main",
+    "edit": "Provide the portrait first, followed by the jacket, glasses and companion photos. Keep the picture numbers in the instruction in that order.",
+    "check": "Check the face and pose against the portrait. Find each requested addition.",
+    "thumb": "examples/gallery/edit-with-references/preview.webp"
+  },
+  "photo-to-3d-splat": {
+    "em": "🧊",
+    "title": "View a photo as 3D points",
+    "task": "Turn an object photo into a cloud of colored points you can orbit.",
+    "first": "src",
+    "edit": "Use one sharply focused object. Leave a margin around its outline.",
+    "check": "Rotate the point preview. Check the back for gaps. This representation has no polygon surfaces.",
+    "thumb": "examples/gallery/photo-to-3d-splat/preview.webp"
+  },
+  "subject-anywhere": {
+    "em": "✂️",
+    "title": "Move a product to a new scene",
+    "task": "Cut out a product and put it into a scene you describe.",
+    "first": "src",
+    "edit": "Choose a product photo, then describe a new location and the light it casts.",
+    "check": "Compare the smallest label text, shadows and reflections with the original.",
+    "thumb": "examples/gallery/subject-anywhere/preview.webp"
+  },
+  "storyboard-relay": {
+    "em": "🎞️",
+    "title": "Continue a storyboard",
+    "task": "Make two frames, review their continuity and revise the second frame.",
+    "first": "first-brief",
+    "edit": "Describe the opening scene, one action for the next frame and a detail that must stay the same.",
+    "check": "Compare the draft and revision. Count recurring objects and check their positions.",
+    "thumb": "examples/gallery/storyboard-relay/preview.webp"
+  },
+  "tiny-world-film": {
+    "em": "🌱",
+    "title": "Animate a miniature scene",
+    "task": "Build a tiny world from text, animate it and add matching sound effects.",
+    "first": "n1",
+    "edit": "Replace the miniature setting and describe one movement you want to hear.",
+    "check": "Listen for the sound of the movement. Check whether the timing and scale fit.",
+    "thumb": "examples/gallery/tiny-world-film/preview.webp"
+  },
+  "character-sprites": {
+    "em": "🎮",
+    "title": "Make a character parts sheet",
+    "task": "Draw a character and separate its parts for animation.",
+    "first": "n1",
+    "edit": "Describe a character with a distinctive silhouette and a short list of colors.",
+    "check": "Compare the parts with the full figure. Check the joints before rigging. The playable game uses additional code.",
+    "thumb": "examples/gallery/character-sprites/card.webp"
+  },
+  "image-model-arena": {
+    "em": "🥊",
+    "title": "Compare four image models",
+    "task": "Give four models the same brief and compare how they follow it.",
+    "first": "n2",
+    "edit": "Describe a fixed number of objects and where each belongs.",
+    "check": "Count the objects in each output and compare their positions. A polished image can still miss the brief.",
+    "thumb": "examples/gallery/image-model-arena/preview.webp"
+  },
+  "flux3-seedream-ideogram-arena": {
+    "em": "🍜",
+    "title": "Compare five poster designs",
+    "task": "Test five image models on the same wording and poster layout.",
+    "first": "n2",
+    "edit": "Write a short headline in quotes and specify exactly where it should appear.",
+    "check": "Read the headline letter by letter. Compare spacing and legibility at thumbnail size.",
+    "thumb": "examples/gallery/flux3-seedream-ideogram-arena/preview.webp"
+  },
+  "grok-heygen-minimax-video-arena": {
+    "em": "🍜",
+    "title": "Compare three video models",
+    "task": "Send one action to three video models and watch the clips side by side.",
+    "first": "n2",
+    "edit": "Describe one visible action with a clear beginning and end.",
+    "check": "Play all three clips. Check the timing and whether the subject changes along the way.",
+    "thumb": "examples/gallery/grok-heygen-minimax-video-arena/preview.webp"
+  },
+  "idea-to-3d-model": {
+    "em": "🧊",
+    "title": "Turn an idea into a 3D model",
+    "task": "Describe an object, draw a reference and turn it into a downloadable 3D model.",
+    "first": "idea",
+    "edit": "Name a single object, its material and one feature that should survive the conversion.",
+    "check": "Compare the reference with several angles of the model. Look for missing parts.",
+    "thumb": "examples/gallery/idea-to-3d-model/preview.webp"
+  },
+  "blockout-to-shot": {
+    "em": "🧱",
+    "title": "Plan a shot before animating it",
+    "task": "Place simple shapes, add the final look and animate the scene.",
+    "first": "idea",
+    "edit": "Describe an action and place its subject on the left or right of the frame.",
+    "check": "Compare the rough layout, finished still and clip. Track the subject’s starting position.",
+    "thumb": "examples/gallery/blockout-to-shot/preview.webp"
+  },
+  "story-to-shot": {
+    "em": "📖",
+    "title": "Film a short story",
+    "task": "Turn a few sentences into a video with a story prompt.",
+    "first": "n1",
+    "edit": "Write a short scene where one visible thing changes.",
+    "check": "Watch for the change in the clip. Check which details came from your story.",
+    "thumb": "examples/gallery/story-to-shot/preview.webp"
+  },
+  "orbit-the-character": {
+    "em": "🔄",
+    "title": "Orbit a character",
+    "task": "Create a character portrait and move the camera around it.",
+    "first": "n1",
+    "edit": "Describe an original character with an asymmetrical detail, such as one colored sleeve.",
+    "check": "Follow that detail as the camera moves. Watch for flipped sides or changing proportions.",
+    "thumb": "examples/gallery/orbit-the-character/preview.webp"
+  },
+  "same-shot-three-looks": {
+    "em": "🎨",
+    "title": "Try three looks for one shot",
+    "task": "Restyle a glass scene in watercolor and photorealism, then animate a transition.",
+    "first": "n1",
+    "edit": "Describe a subject with a clear outline and leave the three style instructions in place for comparison.",
+    "check": "Compare the framing in the stills. Check for a jump during the transition.",
+    "thumb": "examples/gallery/same-shot-three-looks/preview.webp"
+  },
+  "mix-the-references": {
+    "em": "🧩",
+    "title": "Combine four visual references",
+    "task": "Create a character, outfit, prop and setting separately, then combine them.",
+    "first": "p1",
+    "edit": "Change one description at a time. Match the picture numbers in the final instruction to the four references.",
+    "check": "Find each reference in the final picture. Look for details that migrated between them.",
+    "thumb": "examples/gallery/mix-the-references/preview.webp"
+  },
+  "color-to-manga": {
+    "em": "✒️",
+    "title": "Turn color art into a manga panel",
+    "task": "Draw a scene in color and convert it to black ink and halftone shading.",
+    "first": "p-art",
+    "edit": "Describe a scene with a bright subject and a shadowed background.",
+    "check": "Compare the pose and outline. Zoom in on the ink and shading.",
+    "thumb": "examples/gallery/color-to-manga/preview.webp"
+  },
+  "day-to-night": {
+    "em": "🌗",
+    "title": "Move from daylight to night",
+    "task": "Draw two views of the same place and animate the change in light.",
+    "first": "p-day",
+    "edit": "Describe a daytime location with a clear landmark. Keep that landmark in the night instruction.",
+    "check": "Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.",
+    "thumb": "examples/gallery/day-to-night/preview.webp"
+  },
+  "bilingual-tea-poster": {
+    "em": "🀄",
+    "title": "Make a bilingual event poster",
+    "task": "Turn event details into a poster in Chinese and English.",
+    "first": "event",
+    "edit": "Replace the event name, date and location with the details you want printed.",
+    "check": "Check both versions of every name, date and place with someone who reads the languages.",
+    "thumb": "examples/gallery/bilingual-tea-poster/preview.webp"
+  },
+  "product-photo-to-hero-ad": {
+    "em": "🛍️",
+    "title": "Make a product video ad",
+    "task": "Stage a product, repaint a selected area and animate the final image.",
+    "first": "p-pack",
+    "edit": "Describe the product. Check the supplied mask against the new composition. White marks the area to repaint.",
+    "check": "Compare the result inside and outside the mask. Watch the label as the camera moves.",
+    "thumb": "examples/gallery/product-photo-to-hero-ad/preview.webp"
+  },
+  "three-references-one-clip": {
+    "em": "🧩",
+    "title": "Film three references together",
+    "task": "Make a character, prop and location, then use all three in one clip.",
+    "first": "p-hero",
+    "edit": "Describe the character, then give the prop a distinctive color and specify one action.",
+    "check": "Track the prop and character through the whole clip. Check that the setting holds.",
+    "thumb": "examples/gallery/three-references-one-clip/preview.webp"
+  },
+  "seamless-loop": {
+    "em": "🔁",
+    "title": "Loop a still image",
+    "task": "Animate a scene with the same still at both ends of the clip.",
+    "first": "p-still",
+    "edit": "Choose a scene with repeatable motion, such as a waving flag.",
+    "check": "Watch at least two repeats. Check for a pause or jump at the seam.",
+    "thumb": "examples/gallery/seamless-loop/preview.webp"
+  },
+  "add-snow-to-a-clip": {
+    "em": "❄️",
+    "title": "Add snow to a clip",
+    "task": "Animate a clean scene and add falling snow in a separate video edit.",
+    "first": "p-still",
+    "edit": "Choose a scene with a moving subject. Adjust the snowfall in the effect instruction.",
+    "check": "Compare both clips at the same moment. Check the action and background as well as the snow.",
+    "thumb": "examples/gallery/add-snow-to-a-clip/preview.webp"
+  },
+  "logo-pile": {
+    "em": "🧱",
+    "title": "Make a cutout of a logo pile",
+    "task": "Design a simple logo, turn it into a pile of objects and remove the background.",
+    "first": "p-logo",
+    "edit": "Describe one bold mark with a simple outline and two colors.",
+    "check": "Place the cutout over dark and light backgrounds. Look for fringes and filled gaps.",
+    "thumb": "examples/gallery/logo-pile/preview.webp"
+  },
+  "radio-play": {
+    "em": "📻",
+    "title": "Write a two-voice radio play",
+    "task": "Turn a story idea and casting notes into a spoken scene.",
+    "first": "p-idea",
+    "edit": "Give two characters different goals. Describe how each voice should sound.",
+    "check": "Listen without reading the script. Check that you can tell who is speaking.",
+    "thumb": "examples/gallery/radio-play/preview.svg"
+  },
+  "swap-the-character": {
+    "em": "🦊",
+    "title": "Change the performer",
+    "task": "Create a dance clip and replace its performer while keeping the movement.",
+    "first": "p-scene",
+    "edit": "Describe a fictional dancer, the movement and a distinct replacement character.",
+    "check": "Compare the clips at the same moments. Look for changes in timing, feet and hands.",
+    "thumb": "examples/gallery/swap-the-character/preview.webp"
+  },
+  "carve-a-pumpkin": {
+    "em": "🎃",
+    "title": "Animate a pumpkin carving",
+    "task": "Design a stencil and use two stills to animate the carving.",
+    "first": "p-design",
+    "edit": "Choose a simple shape that will read clearly as a cutout.",
+    "check": "Compare the final carving with the stencil. Watch for changes to the pumpkin itself.",
+    "thumb": "examples/gallery/carve-a-pumpkin/preview.webp"
+  },
+  "song-to-music-video": {
+    "em": "🎤",
+    "title": "Make a music video",
+    "task": "Write and sing a song, choose a performer and animate a short excerpt.",
+    "first": "idea",
+    "edit": "Describe the song, then give the performer a setting and a look.",
+    "check": "Compare the sung words with the mouth movements. Check where the excerpt ends.",
+    "thumb": "examples/gallery/song-to-music-video/preview.webp"
+  },
+  "composer-watches-your-film": {
+    "em": "🎻",
+    "title": "Score a scene two ways",
+    "task": "Compare music written from sampled frames with music written from text alone.",
+    "first": "shot",
+    "edit": "Describe a scene with a visible change of pace. Keep the second music brief broad.",
+    "check": "Listen to both scores over the clip. Note where either one follows the change of pace.",
+    "thumb": "examples/gallery/composer-watches-your-film/preview.webp"
+  },
+  "sketch-to-svg": {
+    "em": "🐉",
+    "title": "Make an editable SVG sticker",
+    "task": "Draw a sticker from text and convert the image to vector shapes.",
+    "first": "concept",
+    "edit": "Describe a single sticker with a strong outline and a limited palette.",
+    "check": "Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.",
+    "thumb": "examples/gallery/sketch-to-svg/preview.webp"
+  },
+  "creator-ad": {
+    "em": "📱",
+    "title": "Make a presenter ad",
+    "task": "Create a product and presenter, write the pitch and animate the delivery.",
+    "first": "p-product",
+    "edit": "Describe a product and update the brief to match its real features.",
+    "check": "Check the spoken claims, product label and hands throughout the clip.",
+    "thumb": "examples/gallery/creator-ad/preview.webp"
+  },
+  "one-prompt-looping-gif": {
+    "em": "🚲",
+    "title": "Compare two looping GIFs",
+    "task": "Make two 7-frame looping GIFs from the same one-line idea.",
+    "first": "idea",
+    "edit": "Describe one short, repeatable action and a still background.",
+    "check": "Play both loops twice. Check the seam, motion and any changes in the subject.",
+    "thumb": "examples/gallery/one-prompt-looping-gif/preview.webp"
+  },
+  "photo-to-video": {
+    "em": "🎬",
+    "title": "Animate a still from text",
+    "task": "Create a still image and turn it into a short moving shot.",
+    "first": "n1",
+    "edit": "Describe the still, then use the motion brief for one action or camera move.",
+    "check": "Compare the first frame with the still. Watch for changes outside the requested movement.",
+    "thumb": "examples/gallery/photo-to-video/preview.webp"
+  },
+  "sing": {
+    "em": "🎵",
+    "title": "Write and sing a trip-hop track",
+    "task": "Turn a song idea and musical references into lyrics and a recording.",
+    "first": "n1",
+    "edit": "Choose a subject and change the musical references to guide the mood.",
+    "check": "Listen with the lyrics open. Check repeated words, missing lines and the ending.",
+    "thumb": "examples/gallery/sing/preview.svg"
+  },
+  "talking-avatar": {
+    "em": "🗣️",
+    "title": "Give a presenter a script",
+    "task": "Create a presenter, synthesize a voice and animate the speech.",
+    "first": "n0",
+    "edit": "Describe a fictional presenter. Replace the spoken script with two short sentences.",
+    "check": "Listen for skipped words and compare lip movement with the start of each sentence.",
+    "thumb": "examples/gallery/talking-avatar/preview.webp"
+  },
+  "neon-shrine-duel": {
+    "em": "⚔️",
+    "title": "Animate a neon fantasy scene",
+    "task": "Turn a story idea into a stylized still and a short action sequence.",
+    "first": "n1",
+    "edit": "Describe two original characters and one clear movement in a brightly lit setting.",
+    "check": "Compare the still and clip. Track the characters’ colors and screen positions.",
+    "thumb": "examples/gallery/neon-shrine-duel/preview.webp"
+  },
+  "custom-endpoint": {
+    "em": "🔌",
+    "title": "Send a public test request",
+    "task": "Use a dropdown to choose which public test page receives a sample receipt.",
+    "first": "n3",
+    "edit": "Choose /post or /anything in Path. Run sends the fictional receipt to httpbingo.org.",
+    "check": "Compare the returned text with Receipt. Only use fictional data. Never include a real receipt, token or key.",
+    "thumb": ""
+  },
+  "product-shot-to-3d": {
+    "em": "🧊",
+    "title": "Choose a 3D model for a teapot",
+    "task": "Use a dropdown to choose the model that processes the included photo.",
+    "first": "pick",
+    "edit": "Choose a model in the dropdown. Check its name and price before running.",
+    "check": "Compare the shape and handle with the photo. The included 3D preview comes from an earlier run.",
+    "thumb": "examples/product-shot/input.jpg"
+  }
+}

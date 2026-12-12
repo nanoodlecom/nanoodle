@@ -20,6 +20,9 @@ Choose where you want the workflow to run. The browser editor and apps use your 
 - [Install your own MCP server](https://github.com/nanoodlecom/nanoodle-mcp): point `nanoodle-mcp --graphs` at a folder of saved graphs. Each graph becomes one typed tool; local stdio uses your NanoGPT key or Nano wallet. On self-hosted HTTP, the operator controls access, funding and retention.
 
 ## Examples
+- [No-key test graph](https://nanoodle.com/guide/greeting.json) joins two text inputs. Save as `greeting.json` and run `npx nanoodle run greeting.json` or `python -m nanoodle run greeting.json`. Expect `Hello, world!`.
+- [Searchable workflow library](https://nanoodle.com/examples/library/) lists the first change, required inputs and a check for each result.
+- [Nano Maxi’s field notes](https://nanoodle.com/guide/field-notes/) pair the original Subnano articles with current workflows. Check for changed models, reconstruction notes and sample files before reproducing an article.
 - [Slice 3D walk cycle](https://nanoodle.com/guide/examples/slice-3d): runnable 3D input → Slice 3D → Sprite stack render graph with a rigged Fox GLB.
 - [Workflow guides](https://nanoodle.com/guide/examples/): learn how the recipes work and open them in the editor.
 - [Reviewed workflow outputs](https://nanoodle.com/examples/gallery/): see the inputs, outputs, observed costs and review limits without paying to run anything.
@@ -27,6 +30,7 @@ Choose where you want the workflow to run. The browser editor and apps use your 
 - [App showcase](https://github.com/nanoodlecom/built-with-nanoodle): try finished browser apps or download their exact graphs.
 
 ## Sharing and data
+- [Choose a link](https://nanoodle.com/guide/share-links). The editor opens `#example=`, `#library=` and `#field=` names. For JavaScript or Python use Save for JSON or Share workflow for a full `#g=` or `#j=` link. An `#a=` link includes an app.
 - [Browser privacy](https://nanoodle.com/legal): browser credentials are stored locally and not embedded in exports. A custom endpoint node in the editor sends its inputs to the destination you configure, without sending the NanoGPT API key.
 - [Full and shortened links](https://github.com/nanoodlecom/nanolink): a full editor or app link carries the graph in its URL fragment, which is not sent to the web host. Anyone you share it with can decode it, including defaults. Shortening opts into sending the full link and any preview to the first-party link service. Remove secrets and private samples before sharing or uploading.
 - [Hosted MCP privacy and outputs](https://mcp.nanoodle.com/llms.txt): inputs pass through the hosted operator; hosted media is delivered via temporary URLs. This is not the browser privacy model.

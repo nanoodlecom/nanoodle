@@ -1,0 +1,112 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Animate steam while the camera stays still\n\nStart with a still image and ask only the steam to move.\n\nCompare the position of the coin and rim in the first and last frames.",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "x": 40,
+      "y": 410,
+      "w": 300,
+      "name": "Still brief",
+      "fields": {
+        "text": "A brushed aluminum coin with a simple Nano symbol stands upright on a walnut table beside a cup of hot coffee. Place a closed notebook by the mug. Quiet product photo with soft side light from a window. Show the entire coin and the rim of the cup."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "image",
+      "x": 460,
+      "y": 310,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "First frame",
+      "w": 300
+    },
+    {
+      "id": "n3",
+      "type": "ivideo",
+      "x": 900,
+      "y": 270,
+      "fields": {
+        "model": "minimax-h3-singularity/image-to-video",
+        "prompt": "",
+        "resolution": "480p",
+        "duration": "5",
+        "modelOpts": {},
+        "loras": []
+      },
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Animated clip",
+      "w": 300
+    },
+    {
+      "id": "n8",
+      "type": "text",
+      "x": 40,
+      "y": 720,
+      "w": 280,
+      "name": "Motion brief",
+      "fields": {
+        "text": "Static camera for five seconds. Let a single thin wisp of steam curl up from the coffee. Keep the cup, coin, printed symbol and table completely still. Preserve the window light."
+      },
+      "sizes": {
+        "text": 98
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "motion-direct",
+      "from": {
+        "node": "n8",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    }
+  ]
+}

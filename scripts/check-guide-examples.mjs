@@ -86,6 +86,7 @@ function graphFromPage(page, label) {
 
 function checkPageLinks(page, route) {
   check(!/<(?:script|iframe|form)\b|\son\w+\s*=|\sping\s*=/i.test(page), route + " must remain a static page without tracking or key collection");
+  check(!/<style\b|\sstyle\s*=/i.test(page), route + " contains styles blocked by the site security policy");
   for (const match of page.matchAll(/\b(href|src|poster)="([^"]+)"/g)) {
     const [, attr, raw] = match;
     const url = new URL(decode(raw), "https://nanoodle.com" + route);
@@ -113,6 +114,11 @@ for (const sample of samples) {
   check(page.includes(`<link rel="canonical" href="https://nanoodle.com${route}"`), sample.slug + " has the wrong canonical URL");
   check(page.includes('class="input-list"') && page.includes("Make it yours"), sample.slug + " needs run instructions");
   check(page.includes("NanoGPT key") && page.includes("Reported saved run:"), sample.slug + " must explain BYO-key and saved costs");
+  const card = examples.find(e => e.slug === sample.slug);
+  for (const value of [card.title, card.desc, card.edit, card.check]) {
+    check(value && page.includes(esc(value)), sample.slug + " instructions have drifted from the editor");
+  }
+  if (Object.keys(card.photos || {}).length) check(page.includes("Use sample"), sample.slug + " needs a path to the saved inputs");
   check(page.includes(esc(sample.note)), sample.slug + " omits the saved review note");
   if (sample.workflowNote) check(page.includes(esc(sample.workflowNote)), sample.slug + " omits the difference between current and sampled workflows");
   check(sample.review && !/cover still|not reviewed|pending/i.test(sample.review), sample.slug + " is a placeholder instead of a saved run");

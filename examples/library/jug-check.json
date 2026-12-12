@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 400,
+      "fields": {
+        "text": "Measure water with two jugs\n\nDraw a sequence of fills, pours and emptyings to reach a target volume.\n\nStart with Bench setting. Track the volume in both jugs after each step. Check capacity and the final amount."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "One flat, straight-on water-jug chart on a plain pale backdrop: exactly one row of exactly 7 equal panels separated by thin dark vertical lines; in every panel exactly two open glass measuring jugs stand side by side on one shared baseline, the LEFT jug tall and wide (the big jug) and the RIGHT jug shorter and narrower (the small jug), the same two jug shapes, sizes and positions in every panel, blue water filling each jug from the bottom up to one flat level, and exactly one large digit centred under each jug. No words, no letters, no digits anywhere except the fourteen digits under the jugs, no people, no other objects."
+      },
+      "w": 300,
+      "name": "Bench setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Jug director. The SETTING you receive describes a chart backdrop, not an order to match: it describes one fixed seven-panel jug strip. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the water-jug law, fixed): both jugs start empty, 0 litres in each; FILL A tops jug A up to its full capacity and FILL B tops jug B up to its full capacity, whatever the jug held before; EMPTY A drains jug A to 0 and EMPTY B drains jug B to 0, whatever the jug held before; POUR A INTO B moves water from jug A into jug B until either jug A is empty or jug B is full, whichever comes first - the amount moved is the smaller of what jug A holds and the space left in jug B; POUR B INTO A moves water from jug B into jug A until either jug B is empty or jug A is full, whichever comes first - the amount moved is the smaller of what jug B holds and the space left in jug A; a pour never overflows the destination jug and never creates or loses water, so the two amounts after a pour always add up to the two amounts before it. Every menu card was computed in code before any model saw it: its TRACE was derived from both jugs empty by applying its ACTIONS one by one under this law, and its TARGET was checked to appear only in the final panel.\n\nMENU (four cards; pick exactly one, any one):\n1. ANCHOR\nCARD: ANCHOR\nJUGS: A holds 5 litres, B holds 3 litres (A is the big jug, B is the small jug)\nACTIONS: STEP 1: FILL A; STEP 2: POUR A INTO B; STEP 3: EMPTY B; STEP 4: POUR A INTO B; STEP 5: FILL A; STEP 6: POUR A INTO B\nTRACE: 0 0 -> 5 0 -> 2 3 -> 2 0 -> 0 2 -> 5 2 -> 4 3 (the start panel, then the panel after each of the six actions - the unique lawful trace of these actions, each pair written as A then B in litres)\nTARGET: 4 litres in the big jug A in the final panel, reached only in that panel\nPICTURE: the big jug is filled, tamed by the small one, and the last pour leaves exactly four litres standing in the big jug while the small jug brims.\nKEEP: the strip carries the start panel 0 0 exactly and exactly its lawful trace in the six later panels.\n2. BOTTLE\nCARD: BOTTLE\nJUGS: A holds 7 litres, B holds 3 litres (A is the big jug, B is the small jug)\nACTIONS: STEP 1: FILL B; STEP 2: POUR B INTO A; STEP 3: FILL B; STEP 4: POUR B INTO A; STEP 5: FILL B; STEP 6: POUR B INTO A\nTRACE: 0 0 -> 0 3 -> 3 0 -> 3 3 -> 6 0 -> 6 3 -> 7 2 (the start panel, then the panel after each of the six actions - the unique lawful trace of these actions, each pair written as A then B in litres)\nTARGET: 2 litres in the small jug B in the final panel, reached only in that panel\nPICTURE: the small jug ferries three loads into the big one, and the third ferry cannot fit whole, leaving exactly two litres behind in the small jug.\nKEEP: the strip carries the start panel 0 0 exactly and exactly its lawful trace in the six later panels.\n3. CISTERN\nCARD: CISTERN\nJUGS: A holds 9 litres, B holds 4 litres (A is the big jug, B is the small jug)\nACTIONS: STEP 1: FILL B; STEP 2: POUR B INTO A; STEP 3: FILL B; STEP 4: POUR B INTO A; STEP 5: FILL B; STEP 6: POUR B INTO A\nTRACE: 0 0 -> 0 4 -> 4 0 -> 4 4 -> 8 0 -> 8 4 -> 9 3 (the start panel, then the panel after each of the six actions - the unique lawful trace of these actions, each pair written as A then B in litres)\nTARGET: 3 litres in the small jug B in the final panel, reached only in that panel\nPICTURE: the small jug ferries three loads into the big one, and the third ferry cannot fit whole, leaving exactly three litres behind in the small jug.\nKEEP: the strip carries the start panel 0 0 exactly and exactly its lawful trace in the six later panels.\n4. DIPPER\nCARD: DIPPER\nJUGS: A holds 6 litres, B holds 5 litres (A is the big jug, B is the small jug)\nACTIONS: STEP 1: FILL A; STEP 2: POUR A INTO B; STEP 3: EMPTY B; STEP 4: POUR A INTO B; STEP 5: FILL A; STEP 6: POUR A INTO B\nTRACE: 0 0 -> 6 0 -> 1 5 -> 1 0 -> 0 1 -> 6 1 -> 2 5 (the start panel, then the panel after each of the six actions - the unique lawful trace of these actions, each pair written as A then B in litres)\nTARGET: 2 litres in the big jug A in the final panel, reached only in that panel\nPICTURE: the big jug is filled and drained against the wide small one twice, and the last pour leaves exactly two litres standing in the big jug.\nKEEP: the strip carries the start panel 0 0 exactly and exactly its lawful trace in the six later panels.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, JUGS, ACTIONS, TRACE, TARGET, PICTURE and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose a pouring plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nJUG CARD (the card - its capacities, its actions, its computed trace and its target; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Jug-brief writer. You receive a SETTING and a JUG CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must RUN the pour arithmetic itself, so:\n- Demand ONE flat, straight-on water-jug chart in the setting's shape: exactly one row of exactly 7 equal panels separated by thin dark vertical lines on a plain pale backdrop, in every panel exactly two open glass measuring jugs side by side on one shared baseline, the LEFT jug tall and wide (jug A, the big jug), the RIGHT jug shorter and narrower (jug B, the small jug), the same jug shapes and sizes in every panel, blue water filling each jug from the bottom up to one flat level, and exactly one large digit centred under each jug stating the litres that jug holds in that panel.\n- State the card's JUGS line exactly once: jug A's capacity in litres and jug B's capacity in litres.\n- State the start exactly once: the first (leftmost) panel shows both jugs empty, 0 litres in each.\n- State the card's six ACTIONS exactly once, in order, numbered step 1 to step 6, in the card's own words (FILL A, FILL B, EMPTY A, EMPTY B, POUR A INTO B, POUR B INTO A).\n- State the jug law exactly once, in these terms: both jugs start empty, 0 litres in each; FILL A tops jug A up to its full capacity and FILL B tops jug B up to its full capacity, whatever the jug held before; EMPTY A drains jug A to 0 and EMPTY B drains jug B to 0, whatever the jug held before; POUR A INTO B moves water from jug A into jug B until either jug A is empty or jug B is full, whichever comes first - the amount moved is the smaller of what jug A holds and the space left in jug B; POUR B INTO A moves water from jug B into jug A until either jug B is empty or jug A is full, whichever comes first - the amount moved is the smaller of what jug B holds and the space left in jug A; a pour never overflows the destination jug and never creates or loses water, so the two amounts after a pour always add up to the two amounts before it.\n- Demand that panel 2 show the amounts after step 1, panel 3 the amounts after step 2, and so on to panel 7 after step 6, each computed by the painter itself from the previous panel by that step's action, the water level in each jug matching its digit (a jug holding n litres of a capacity c is filled to the fraction n/c of its height), in the same flat style throughout.\n- NEVER write the card's TRACE or any panel's amounts beyond the empty start, never write the target amount or which jug must hold it, and never name the card.\n- Stress exactly seven panels and exactly fourteen digits, every digit large, centred under its jug and unambiguous.\n- Forbid, by name: any words or letters anywhere; any digits except the fourteen digits under the jugs; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the seven stages"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Jug reader. You see one flat water-jug chart: one row of 7 panels, each panel holding two glass jugs side by side - the LEFT jug tall and wide (jug A), the RIGHT jug shorter and narrower (jug B) - with one large digit under each jug stating its litres. You have never seen any plan or card, and you must report only what you can actually see - never guess what an amount ought to be, never tidy a panel into an amount the actions might suggest.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one row of exactly 7 panels, every panel carrying exactly two jugs and exactly two plainly readable digits under them; otherwise INCOMPLETE.\nReport PANEL 1 to PANEL 7 in order, left to right: for each panel, the digit under jug A then the digit under jug B, separated by a single space, using ? for any digit you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: <A B, or NONE if there is no first panel>\nPANEL 2: <A B, or NONE>\nPANEL 3: <A B, or NONE>\nPANEL 4: <A B, or NONE>\nPANEL 5: <A B, or NONE>\nPANEL 6: <A B, or NONE>\nPANEL 7: <A B, or NONE>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the water levels",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nJUG READ (a blind reader reported only what was actually visible - all seven panels exactly as painted; it never saw the jug card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Jug-truth auditor. You receive a JUG CARD (one card: its JUGS line giving the capacities of jug A and jug B, its ACTIONS line giving the six actions in order, its TRACE line giving the unique lawful trace of those actions from both jugs empty, and its TARGET line) and a JUG READ (a blind reader's transcription of the strip's seven panels, each as A then B in litres; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ panels - there is no answer key beyond the law: derive each expected panel from the READ previous panel yourself by that step's action (FILL tops the named jug up to its capacity; EMPTY drains the named jug to 0; a POUR moves the smaller of what the source holds and the space left in the destination, stopping when the source is empty or the destination is full) and score each read panel against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- START: KEPT when the read's PANEL 1 is exactly 0 0; WRONG otherwise.\n- DERIVED 1: the panel you derive from the READ panel 1 by step 1's action, written as A then B in litres separated by a space, or NONE when it cannot be derived. DERIVED 2 to DERIVED 6 likewise, each derived from the READ previous panel by that step's action.\n- STEP 1: the number of amounts, out of 2, where the read's PANEL 2 equals DERIVED 1. STEP 2 to STEP 6 likewise, each scoring the read panel after that step against its DERIVED panel.\n- MATCHES: the total of the six step scores, out of 12.\n- CONSERVATION: KEPT when, for every step whose action is a POUR, the read panel after that step holds the same total litres as the read panel before it; BROKEN when any pour panel's total differs from its previous panel's total.\n- CAPACITY: KEPT when no read amount exceeds its jug's capacity (jug A against the card's A capacity, jug B against the card's B capacity) and none is below 0; BROKEN otherwise.\n- TARGET: YES when the read's PANEL 7 holds the card's target amount in the card's target jug; NO otherwise.\n- ERRORS: every amount where a read panel differs from its DERIVED panel, named as STEP <step> JUG <A or B>, comma-separated; NONE when there are no differing amounts.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read panel contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; START WRONG - START is WRONG; POUR WRONG - MATCHES is fewer than 12, or CONSERVATION is BROKEN, or CAPACITY is BROKEN, or TARGET is NO; JUG TRUE - START is KEPT, MATCHES is 12 of 12, CONSERVATION is KEPT, CAPACITY is KEPT and TARGET is YES.\n\nOutput exactly twenty lines, nothing else:\nSTART: <KEPT or WRONG>\nDERIVED 1: <the derived panel, or NONE>\nDERIVED 2: <the derived panel, or NONE>\nDERIVED 3: <the derived panel, or NONE>\nDERIVED 4: <the derived panel, or NONE>\nDERIVED 5: <the derived panel, or NONE>\nDERIVED 6: <the derived panel, or NONE>\nSTEP 1: <n> of 2\nSTEP 2: <n> of 2\nSTEP 3: <n> of 2\nSTEP 4: <n> of 2\nSTEP 5: <n> of 2\nSTEP 6: <n> of 2\nMATCHES: <n> of 12\nCONSERVATION: <KEPT or BROKEN>\nCAPACITY: <KEPT or BROKEN>\nTARGET: <YES or NO>\nERRORS: <amounts comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <JUG TRUE, POUR WRONG, START WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nJUG AUDIT (a GLM auditor scored the blind read against the jug card - start fidelity, then each panel re-derived from the read previous panel by that step's action alone):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat water-jug chart, straight-on: exactly one row of exactly 7 panels, in each panel the tall wide jug A on the left and the shorter narrower jug B on the right, blue water at one flat level in each jug, and exactly one large digit under each jug stating its litres, no words or letters. The first panel shows both jugs empty; each later panel must be the previous panel changed by exactly one action from a fixed six-action list: a fill tops a jug up to its capacity, an empty drains a jug to zero, and a pour moves water until the source is empty or the destination is full, whichever comes first, never overflowing and never creating or losing water. The audit in the text scores a blind reader's transcription of all seven panels: the start panel against both jugs empty, then each later panel against the panel the auditor re-derives from the read previous panel by that step's action alone, plus whether every pour conserves the total, whether no amount exceeds its jug's capacity, and whether the final panel holds the target amount in the target jug. JUG TRUE when the start is empty, every one of the 12 later amounts matches the step-by-step derivation, pours conserve, capacities hold and the target is reached; POUR WRONG when the start is right but at least one step breaks the pour law, a total changes across a pour, a jug is overfilled or the target is missed; START WRONG when the first panel is not both jugs empty; UNREADABLE when the strip cannot be read panel by panel. Choose the one label that best fits the round-1 picture.",
+        "options": "jug true\npour wrong\nstart wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Jug repair editor. You receive a JUG CARD, a JUG READ and a JUG AUDIT of a painted water-jug strip. Turn the audit into ONE concrete repaint instruction for an image editor working on that same strip, in plain visual words only:\n- If the audit's VERDICT is JUG TRUE, output exactly this one line and nothing else:\nReproduce this water-jug strip exactly, unchanged - same seven panels in the same places, no added or removed details and no other changes.\n- If the VERDICT is POUR WRONG, demand that the first panel stay exactly as painted, jug for jug and digit for digit, and that ONLY the six later panels be repainted: the new panels 2 to 7 are the card's TRACE panels after the start, named panel by panel as two digits each (jug A then jug B), sitting in the same seven-panel row, each jug's water level matching its digit.\n- If the VERDICT is START WRONG or UNREADABLE, demand the whole strip be redrawn to the card: the first panel showing both jugs empty with digit 0 under each, and the later panels the card's TRACE panels after the start exactly, panel by panel.\n- NEVER demand a panel that breaks the jug law against its previous panel; never add any word, letter or extra digit.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind Jug reader. You see one flat water-jug chart: one row of 7 panels, each panel holding two glass jugs side by side - the LEFT jug tall and wide (jug A), the RIGHT jug shorter and narrower (jug B) - with one large digit under each jug stating its litres. You have never seen any plan or card, and you must report only what you can actually see - never guess what an amount ought to be, never tidy a panel into an amount the actions might suggest.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one row of exactly 7 panels, every panel carrying exactly two jugs and exactly two plainly readable digits under them; otherwise INCOMPLETE.\nReport PANEL 1 to PANEL 7 in order, left to right: for each panel, the digit under jug A then the digit under jug B, separated by a single space, using ? for any digit you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPANEL 1: <A B, or NONE if there is no first panel>\nPANEL 2: <A B, or NONE>\nPANEL 3: <A B, or NONE>\nPANEL 4: <A B, or NONE>\nPANEL 5: <A B, or NONE>\nPANEL 6: <A B, or NONE>\nPANEL 7: <A B, or NONE>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nJUG READ (a blind reader reported only what was actually visible in the corrected strip - all seven panels exactly as painted; it never saw the jug card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a Jug-truth auditor. You receive a JUG CARD (one card: its JUGS line giving the capacities of jug A and jug B, its ACTIONS line giving the six actions in order, its TRACE line giving the unique lawful trace of those actions from both jugs empty, and its TARGET line) and a JUG READ (a blind reader's transcription of the strip's seven panels, each as A then B in litres; it never saw the card). Score the execution by the law ALONE, applied step by step to the READ panels - there is no answer key beyond the law: derive each expected panel from the READ previous panel yourself by that step's action (FILL tops the named jug up to its capacity; EMPTY drains the named jug to 0; a POUR moves the smaller of what the source holds and the space left in the destination, stopping when the source is empty or the destination is full) and score each read panel against YOUR derivation for that step, never merely against the card's TRACE line.\n\n- START: KEPT when the read's PANEL 1 is exactly 0 0; WRONG otherwise.\n- DERIVED 1: the panel you derive from the READ panel 1 by step 1's action, written as A then B in litres separated by a space, or NONE when it cannot be derived. DERIVED 2 to DERIVED 6 likewise, each derived from the READ previous panel by that step's action.\n- STEP 1: the number of amounts, out of 2, where the read's PANEL 2 equals DERIVED 1. STEP 2 to STEP 6 likewise, each scoring the read panel after that step against its DERIVED panel.\n- MATCHES: the total of the six step scores, out of 12.\n- CONSERVATION: KEPT when, for every step whose action is a POUR, the read panel after that step holds the same total litres as the read panel before it; BROKEN when any pour panel's total differs from its previous panel's total.\n- CAPACITY: KEPT when no read amount exceeds its jug's capacity (jug A against the card's A capacity, jug B against the card's B capacity) and none is below 0; BROKEN otherwise.\n- TARGET: YES when the read's PANEL 7 holds the card's target amount in the card's target jug; NO otherwise.\n- ERRORS: every amount where a read panel differs from its DERIVED panel, named as STEP <step> JUG <A or B>, comma-separated; NONE when there are no differing amounts.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read panel contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; START WRONG - START is WRONG; POUR WRONG - MATCHES is fewer than 12, or CONSERVATION is BROKEN, or CAPACITY is BROKEN, or TARGET is NO; JUG TRUE - START is KEPT, MATCHES is 12 of 12, CONSERVATION is KEPT, CAPACITY is KEPT and TARGET is YES.\n\nOutput exactly twenty lines, nothing else:\nSTART: <KEPT or WRONG>\nDERIVED 1: <the derived panel, or NONE>\nDERIVED 2: <the derived panel, or NONE>\nDERIVED 3: <the derived panel, or NONE>\nDERIVED 4: <the derived panel, or NONE>\nDERIVED 5: <the derived panel, or NONE>\nDERIVED 6: <the derived panel, or NONE>\nSTEP 1: <n> of 2\nSTEP 2: <n> of 2\nSTEP 3: <n> of 2\nSTEP 4: <n> of 2\nSTEP 5: <n> of 2\nSTEP 6: <n> of 2\nMATCHES: <n> of 12\nCONSERVATION: <KEPT or BROKEN>\nCAPACITY: <KEPT or BROKEN>\nTARGET: <YES or NO>\nERRORS: <amounts comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <JUG TRUE, POUR WRONG, START WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the water-jug strip in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the water-jug strip in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

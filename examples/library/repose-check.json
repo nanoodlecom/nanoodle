@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Compare piles of material\n\nIllustrate piles of loose material and compare the steepness of their sides.\n\nStart with Bench setting. Check the slope of each pile against the proposed order. Look for impossible overhangs."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One long demonstration bench against a plain pale wall: four loose-material heaps standing in a row on the bare bench top at equal spacing, each heap a freestanding cone of a single loose material poured from above - smooth round glass marbles, fine dry sand, or coarse angular gravel - each heap's base a rough circle of about the same width as the others. No trays, no moulds, no retaining rings, no ruler, no grid, no markings on the wall. No people, no animals, no text, no labels, no numbers."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a repose-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed bench on purpose, because the painter will set the chosen bench's order up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nANGLE OF REPOSE (fixed): a poured loose material settles at the steepest slope its grains can hold. For a conical heap, height as a share of the heap's own base width equals half the tangent of the repose angle. The three materials on every bench derive: smooth glass marbles, round grains that roll, repose about 22 degrees - HEIGHT 20; dry sand, fine grains, repose about 34 degrees - HEIGHT 34; angular gravel, rough interlocking stones, repose about 45 degrees - HEIGHT 50. The CONTROL on every bench is a TWIN: the same dry sand is poured at two positions, so those two heaps must read the same height, 34, wherever they stand - the material, not the position, sets the slope. Every menu entry below already carries the heights this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same three materials plus the sand twin, set out four ways; the order and the room change - the law never does):\n1. QUARRY BENCH - ROOM: a pale quarry-office wall.\nPOSITION 1: glass marbles - HEIGHT 20\nPOSITION 2: dry sand - HEIGHT 34\nPOSITION 3: angular gravel - HEIGHT 50\nPOSITION 4: dry sand - HEIGHT 34\nCONTROL: positions 2 and 4, the twin dry-sand heaps\n2. MILL BENCH - ROOM: a plain mill-store wall.\nPOSITION 1: dry sand - HEIGHT 34\nPOSITION 2: angular gravel - HEIGHT 50\nPOSITION 3: dry sand - HEIGHT 34\nPOSITION 4: glass marbles - HEIGHT 20\nCONTROL: positions 1 and 3, the twin dry-sand heaps\n3. BEACH BENCH - ROOM: a plain beach-hut wall.\nPOSITION 1: angular gravel - HEIGHT 50\nPOSITION 2: dry sand - HEIGHT 34\nPOSITION 3: glass marbles - HEIGHT 20\nPOSITION 4: dry sand - HEIGHT 34\nCONTROL: positions 2 and 4, the twin dry-sand heaps\n4. FOUNDRY BENCH - ROOM: a plain foundry wall.\nPOSITION 1: dry sand - HEIGHT 34\nPOSITION 2: glass marbles - HEIGHT 20\nPOSITION 3: dry sand - HEIGHT 34\nPOSITION 4: angular gravel - HEIGHT 50\nCONTROL: positions 1 and 3, the twin dry-sand heaps\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <QUARRY BENCH or MILL BENCH or BEACH BENCH or FOUNDRY BENCH>\nPOSITION 1: <glass marbles or dry sand or angular gravel> - HEIGHT <20 or 34 or 50>\nPOSITION 2: <glass marbles or dry sand or angular gravel> - HEIGHT <20 or 34 or 50>\nPOSITION 3: <glass marbles or dry sand or angular gravel> - HEIGHT <20 or 34 or 50>\nPOSITION 4: <glass marbles or dry sand or angular gravel> - HEIGHT <20 or 34 or 50>\nLAW: height share = half the tangent of the repose angle - marbles 20, sand 34, gravel 50\nCONTROL: positions <2 and 4 or 1 and 3>, the twin dry-sand heaps\nCONTROL STATE: MATCHED - both sand heaps read 34, the same height at both positions",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose four materials",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nREPOSE CARD (the bench - the material at each position and the height share the repose law derives for it, plus the twin-sand control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a repose-bench brief writer. You receive a SETTING and a REPOSE CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE photograph exactly as the card sets it up: the room the card names, one long bench against a plain wall, four freestanding conical heaps in a row at equal spacing on the bare bench top, each heap a single loose material poured from above - at each position exactly the material the card names there (smooth round glass marbles, fine dry sand, or coarse angular gravel) - and each heap's base a rough circle of about the same width as the other heaps' bases.\n- State the repose law once, abstractly, exactly like this: each loose material settles at its own characteristic slope, the steepest its grains can hold - smooth round grains roll and settle shallow, rough angular grains lock and stand steep, and the same material poured twice settles at the same slope both times.\n- NEVER state, hint or describe how tall or steep any individual heap is, any height, angle or share, which heap is tallest or flattest, or how the heaps compare. What the settling does is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers, rulers, grids or wall markings printed on the picture; people or animals; trays, moulds, retaining rings or buckets; any heap besides the four carded heaps; heaps merged into one another.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the heaps"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind bench reader. You see one photograph: a long bench with four loose-material heaps in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the heaps into the slopes you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bench, exactly four separate freestanding heaps standing on it, and each heap's material texture readable; otherwise INCOMPLETE.\nThen report each heap in position order (position 1 = the leftmost heap, position 4 = the rightmost):\n- MATERIAL: what the heap is made of, judged from its texture alone - MARBLES if it is smooth round glass spheres, SAND if it is fine uniform grains, GRAVEL if it is coarse angular stones.\n- HEIGHT: the heap's height - from the bench top to its apex - measured as a percentage of that same heap's own base width (the width of its footprint on the bench = 100), estimated to the nearest 5. Judge each heap against its own base only.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 2: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 3: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 4: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nDETAIL: <the four heaps and how their slopes compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare the slopes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBENCH READ (a blind reader reported only the photograph actually visible - the scene, the material name and the measured height share at each position; it never saw the repose card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a repose-truth auditor. You receive a REPOSE CARD (one bench: the material and derived height share at each of four positions - marbles derive 20, dry sand derives 34, angular gravel derives 50, height as a share of the heap's own base width - plus the control line: the two positions pouring the same dry sand, whose CONTROL STATE is MATCHED) and a BENCH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- MATERIALS: the count of positions whose read MATERIAL equals the card's material at that position, X of 4.\n- HEIGHTS: the count of positions whose read HEIGHT lands within 7 points of the card's height at that position, X of 4.\n- ORDER: CORRECT when the read height of the marbles heap is strictly below the read height of each sand heap AND each sand heap's read height is strictly below the read height of the gravel heap; BROKEN otherwise.\n- CONTROL: KEPT when the two read heights at the card's twin sand positions differ by at most 5 points - the same material poured twice must settle at the same slope; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any read HEIGHT is 0 or missing (no readable bench at all); MATERIALS WRONG - MATERIALS is below 4 of 4 (a heap is the wrong material, so no slope verdict can be trusted); CONTROL WRONG - MATERIALS is 4 of 4, HEIGHTS is 4 of 4 and ORDER is CORRECT but CONTROL is WRONG (every heap stands at its derived height yet the twin sands disagree beyond the twin band - the picture's materials are not self-consistent); SLOPES DRIFTED - HEIGHTS is below 4 of 4 or ORDER is BROKEN (at least one heap stands off its derived share, or the friction order is wrong); REPOSE TRUE - MATERIALS is 4 of 4, HEIGHTS is 4 of 4, ORDER is CORRECT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nMATERIALS: <0 or 1 or 2 or 3 or 4> of 4\nHEIGHTS: <0 or 1 or 2 or 3 or 4> of 4\nORDER: <CORRECT or BROKEN>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <REPOSE TRUE or SLOPES DRIFTED or MATERIALS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nREPOSE AUDIT (a GLM auditor scored the blind bench read against the repose card - each heap against its friction-derived height share, the twin sand heaps against each other as the control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a repose bench: four loose-material heaps in a row - glass marbles, dry sand, angular gravel, and a second heap of the same dry sand. The angle of repose fixes each heap's height from its material alone: height as a share of the heap's own base width is half the tangent of the repose angle, so the marbles derive 20, the sand 34 and the gravel 50 - and the twin sand heaps are the control, two pours of one material that must read the same height wherever they stand. The audit in the text scores a blind reader's material names and height measurements against those derived shares: REPOSE TRUE when every heap stands at its derived share and the twins match; SLOPES DRIFTED when a heap stands off its share or the friction order breaks; MATERIALS WRONG when a heap is the wrong material; CONTROL WRONG when every heap matches its card yet the twin sands disagree; UNBUILT when no bench can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "repose true\nslopes drifted\nmaterials wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a repose repair editor. You receive a REPOSE CARD, a BENCH READ and a REPOSE AUDIT of a repose-bench photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is REPOSE TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same room, same bench, same four heaps of the same materials at exactly the same heights, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the room the card names, one long bench against a plain wall, four freestanding conical heaps at equal spacing with bases of about equal width, each heap exactly the card's material at its position, the heaps settled at the slopes their materials derive - the marbles heap a low wide slump at height share 20 of its base, each sand heap a medium cone at 34, the gravel heap a tall steep cone at 50, the twin sand heaps at the same height as each other.\n- In every other case, keep the room, the bench, the heaps' materials, textures and base widths and the framing exactly as they are, and repair ONLY what the audit failed: if MATERIALS failed, demand the named positions' heaps be re-poured in the card's material there, at that material's derived height; if HEIGHTS or ORDER failed, demand each failed heap be re-settled to its carded height share of its own base (name each failed position and its carded share: raise a heap by pouring more of its own material onto its apex, keeping its base the same width, or lower it by spreading its base wider and letting it slump, keeping its material the same); if CONTROL is WRONG, demand the two twin sand heaps be re-settled to exactly the same height as each other, share 34, adjusting only the twin that stands off 34. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers, rulers or grids; never move a heap to a different position; never add or remove a heap; never change a material the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind bench reader. You see one photograph: a long bench with four loose-material heaps in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the heaps into the slopes you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bench, exactly four separate freestanding heaps standing on it, and each heap's material texture readable; otherwise INCOMPLETE.\nThen report each heap in position order (position 1 = the leftmost heap, position 4 = the rightmost):\n- MATERIAL: what the heap is made of, judged from its texture alone - MARBLES if it is smooth round glass spheres, SAND if it is fine uniform grains, GRAVEL if it is coarse angular stones.\n- HEIGHT: the heap's height - from the bench top to its apex - measured as a percentage of that same heap's own base width (the width of its footprint on the bench = 100), estimated to the nearest 5. Judge each heap against its own base only.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 2: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 3: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 4: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nDETAIL: <the four heaps and how their slopes compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBENCH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene, the material name and the measured height share at each position; it never saw the repose card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a repose-truth auditor. You receive a REPOSE CARD (one bench: the material and derived height share at each of four positions - marbles derive 20, dry sand derives 34, angular gravel derives 50, height as a share of the heap's own base width - plus the control line: the two positions pouring the same dry sand, whose CONTROL STATE is MATCHED) and a BENCH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- MATERIALS: the count of positions whose read MATERIAL equals the card's material at that position, X of 4.\n- HEIGHTS: the count of positions whose read HEIGHT lands within 7 points of the card's height at that position, X of 4.\n- ORDER: CORRECT when the read height of the marbles heap is strictly below the read height of each sand heap AND each sand heap's read height is strictly below the read height of the gravel heap; BROKEN otherwise.\n- CONTROL: KEPT when the two read heights at the card's twin sand positions differ by at most 5 points - the same material poured twice must settle at the same slope; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any read HEIGHT is 0 or missing (no readable bench at all); MATERIALS WRONG - MATERIALS is below 4 of 4 (a heap is the wrong material, so no slope verdict can be trusted); CONTROL WRONG - MATERIALS is 4 of 4, HEIGHTS is 4 of 4 and ORDER is CORRECT but CONTROL is WRONG (every heap stands at its derived height yet the twin sands disagree beyond the twin band - the picture's materials are not self-consistent); SLOPES DRIFTED - HEIGHTS is below 4 of 4 or ORDER is BROKEN (at least one heap stands off its derived share, or the friction order is wrong); REPOSE TRUE - MATERIALS is 4 of 4, HEIGHTS is 4 of 4, ORDER is CORRECT and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nMATERIALS: <0 or 1 or 2 or 3 or 4> of 4\nHEIGHTS: <0 or 1 or 2 or 3 or 4> of 4\nORDER: <CORRECT or BROKEN>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <REPOSE TRUE or SLOPES DRIFTED or MATERIALS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

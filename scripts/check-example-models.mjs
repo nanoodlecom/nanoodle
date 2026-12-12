@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Audit the homepage starter and gallery: every model node, capability and explicit setting.
+// Audit homepage, cards, library, field notes and alternate runs against the public catalogs.
 // No generation calls or credentials. Catalog outages are INCONCLUSIVE (exit 2), never OK.
 import { readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
+import { otherWorkflows } from './lib/workflow-catalog.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const ENDPOINTS = {
+export const ENDPOINTS = {
   chat: '/api/v1/models?detailed=true', image: '/api/v1/image-models',
   video: '/api/v1/video-models', audio: '/api/v1/audio-models',
-  model3d: '/api/v1/3d-models',
+  model3d: '/api/v1/3d-models', decision: '/api/v1/decision-models',
 };
 
 // Compile candidate array endings before evaluating: nested objects, strings containing
@@ -65,11 +66,24 @@ export function pinnedModels(examples, kinds) {
           if (String(link?.to?.node) !== String(node.id) || !nodeIds.has(String(link?.from?.node))) continue;
           if (/^img\d+$/.test(link.to.port)) requiredCapabilities.add('vision');
           if (link.to.port === 'audio') requiredCapabilities.add('audio_input');
+          if (link.to.port === 'video') requiredCapabilities.add('video_input');
         }
       }
-      return [{ slug: example.slug, node: node.id, type: node.type, ...spec,
-        fields: node.fields || {}, id: node.fields?.model,
-        requiredCapabilities: [...requiredCapabilities] }];
+      const ids = new Set([node.fields?.model]);
+      for (const l of example.graph.links || []) {
+        if (l.to?.node !== node.id) continue;
+        const port = l.to.port;
+        const source = example.graph.nodes.find(n => n.id === l.from?.node);
+        if (port === 'model' && ['choice', 'decide'].includes(source?.type)) {
+          for (const id of String(source.fields?.options || '').split('\n').map(x => x.trim()).filter(Boolean)) ids.add(id);
+        }
+        if (spec.kind === 'model3d' && port === 'model' && l.from.port !== 'text') requiredCapabilities.add('mesh');
+        if (spec.kind === 'model3d' && port === 'image') requiredCapabilities.add('image');
+        if (spec.kind === 'decision' && /^img\d+$/.test(port)) requiredCapabilities.add('vision');
+        if (spec.kind === 'video' && ['background', 'keyframe', 'endframe'].includes(port)) requiredCapabilities.add(port);
+      }
+      return [...ids].map(id => ({ slug: example.slug, node: node.id, type: node.type, ...spec,
+        fields: node.fields || {}, id, requiredCapabilities: [...requiredCapabilities] }));
     });
   });
 }
@@ -110,7 +124,9 @@ export function appRules(src) {
     if (!match) throw new Error(`${name} not found`);
     return new Set(new Script(`[${match[1]}]`).runInNewContext({}, { timeout: 1000 }));
   };
-  return { dead: new RegExp(`^(${dead[1]})$`, 'i'), needsSource: set('NEEDS_SRC_IDS'), inpaint: set('INPAINT_OK') };
+  const lastFrames = /const VIDEO_LAST_FRAME_FAMILIES = \/(.+)\/i;/.exec(src);
+  if (!lastFrames) throw new Error('Video end frame rule not found');
+  return { lastFrames: new RegExp(lastFrames[1], 'i'), dead: new RegExp(`^(${dead[1]})$`, 'i'), needsSource: set('NEEDS_SRC_IDS'), inpaint: set('INPAINT_OK') };
 }
 
 // These GPT Image models document custom pixel sizes; resolutions is a preset
@@ -177,7 +193,7 @@ export function auditPins(pins, catalogs, rules = {}) {
     const c = model.capabilities || {}, sp = model.supported_parameters || {};
     const pp = sp.parameters || sp, mod = model.architecture?.modality || '';
     const needsSrc = rules.needsSource?.has(pin.id) || /upscal|inpaint|image-to-image|img2img/i.test(pin.id);
-    const mask = /inpaint/i.test(pin.id), input = mod.split('->')[0].split('+');
+    const mask = /inpaint/i.test(pin.id), input = model.architecture?.input_modalities || mod.split('->')[0].split('+');
     const tts = !!c.text_to_speech || model.category === 'audio_tts';
     const options = param => param?.options?.map(o => o.value).filter(v => v != null);
     const peopleOpts = options(pp.people);
@@ -189,6 +205,9 @@ export function auditPins(pins, catalogs, rules = {}) {
     } : pin.kind === 'video' ? {
       t2v: c.text_to_video && !(input.includes('video') && !input.includes('image')),
       i2v: c.image_to_video, v2v: c.video_to_video,
+      background: !!pp.background_image && (pin.fields.modelOpts?.output_format || 'mp4') === 'mp4',
+      keyframe: pp.keyframes?.type === 'array',
+      endframe: c.start_end_frames || 'last_image' in pp || 'end_image' in pp || rules.lastFrames?.test(pin.id),
       avatar: (()=>{
         const multiAudio = (('left_audio' in pp || 'right_audio' in pp) && !canSingle);
         const refAudio = ('reference_audios' in pp || 'reference_audio' in pp || 'reference_audio_urls' in pp);
@@ -197,13 +216,18 @@ export function auditPins(pins, catalogs, rules = {}) {
           || /avatars?/i.test(model.category || '');
         const audioOnlyIn = input.length === 1 && input[0] === 'audio';
         return !!c.audio_input && !multiAudio && !refAudio && !input.includes('video')
-          && (!!c.image_to_video || (audioOnlyIn && avatarTagged));
+          && (!!c.image_to_video || (audioOnlyIn && (avatarTagged || 'audio_url' in pp || 'audioUrl' in pp || 'audioDataUrl' in pp)));
       })(),
     } : pin.kind === 'audio' ? {
       tts, music: !tts && mod.startsWith('text') && /audio|music/.test(mod.split('->')[1] || '') && !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(pin.id),
       stt: (c.speech_to_text || model.category === 'audio_stt') && !/clone/i.test(pin.id),
       remix: c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting,
-    } : pin.kind === 'chat' ? { vision: !!c.vision, audio_input: !!c.audio_input } : {};
+    } : pin.kind === 'chat' ? { vision: !!c.vision, audio_input: !!c.audio_input, video_input: !!c.video_input }
+      : pin.kind === 'model3d' ? { image: input.includes('image'), mesh: input.includes('3d') }
+      : pin.kind === 'decision' ? {
+        decision: model.architecture?.output_modalities?.includes('decisions') && model.decision_input?.available !== false,
+        vision: model.decision_input?.image_input === true,
+      } : {};
     for (const required of new Set([pin.filter, ...(pin.requiredCapabilities || [])])) {
       if (required && required in capabilities && !capabilities[required]) fail(`does not support ${pin.type} (${required})`);
     }
@@ -213,6 +237,15 @@ export function auditPins(pins, catalogs, rules = {}) {
       if (value == null || value === '' || !listed?.length) return;
       if (!listed.some(option => String(option) === String(value))) fail(`unsupported ${field}=${JSON.stringify(value)}; supported: ${listed.join(', ')}`);
     };
+    if (pin.kind === 'chat') {
+      const explicit = fields.reasoningEffort && fields.reasoningEffort !== 'default';
+      if ((explicit || String(fields.showThinking) === 'true') && !c.reasoning) {
+        fail('the model does not support reasoning controls');
+      } else if (explicit && Array.isArray(model.reasoning_efforts)) {
+        check('reasoningEffort', model.reasoning_efforts);
+      }
+      if (fields.format === 'JSON' && !c.structured_output) fail('the model does not support JSON output');
+    }
     if (pin.kind === 'image') {
       const issue = customGifSizeIssue(pin.id, fields, sp);
       if (issue === undefined) check('size', sp.resolutions);
@@ -222,6 +255,13 @@ export function auditPins(pins, catalogs, rules = {}) {
       check('resolution', options(pp.resolution));
       check('duration', options(pp.duration || pp.seconds));
       check('aspect', options(pp.aspect_ratio || pp.orientation || pp.resolution_ratio));
+      check('fps', options(pp.fps || pp.frames_per_second));
+      for (const [key, value] of Object.entries(fields.modelOpts || {})) {
+        if (key === 'people' || value == null || value === '') continue;
+        const allowed = options(pp[key]);
+        if (key === 'mode' && !pp.mode) fail('selected mode no longer available');
+        if (allowed?.length && !allowed.some(o => String(o) === String(value))) fail(`unsupported ${key}=${JSON.stringify(value)}`);
+      }
       const people = fields.modelOpts?.people;
       if (people != null && people !== '' && peopleOpts?.length && !peopleOpts.some(option => String(option) === String(people))) {
         fail(`unsupported people=${JSON.stringify(people)}; supported: ${peopleOpts.join(', ')}`);
@@ -238,6 +278,17 @@ export function auditPins(pins, catalogs, rules = {}) {
   return issues;
 }
 
+export async function loadPublicCatalog(kind) {
+  if (!Object.hasOwn(ENDPOINTS, kind)) throw new Error(`Unknown catalog kind: ${kind}`);
+  const response = await fetch(`https://nano-gpt.com${ENDPOINTS[kind]}`, {
+    headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = (await response.json()).data;
+  if (!Array.isArray(data) || !data.some(m => m?.id)) throw new Error('catalog contains no usable models');
+  return data;
+}
+
 export async function main() {
   const src = readFileSync(join(ROOT, 'index.html'), 'utf8');
   const kinds = nodeKinds(src);
@@ -246,18 +297,11 @@ export async function main() {
   if (!galleryPins.length) throw new Error('Parsed 0 gallery model nodes; refusing to report success');
   const starterPins = starterModels(JSON.parse(readFileSync(join(ROOT, 'noodle-graph.json'), 'utf8')), kinds);
   if (!starterPins.length) throw new Error('Homepage starter has no model pins; refusing to report success');
-  const pins = [...starterPins, ...galleryPins];
+  const pins = [...starterPins, ...galleryPins, ...pinnedModels(otherWorkflows, kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {
     try {
-      if (!ENDPOINTS[kind]) throw new Error(`Unknown catalog kind: ${kind}`);
-      const response = await fetch(`https://nano-gpt.com${ENDPOINTS[kind]}`, {
-        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = (await response.json()).data;
-      if (!Array.isArray(data) || !data.some(m => m?.id)) throw new Error('catalog contains no usable models');
-      catalogs[kind] = data;
+      catalogs[kind] = await loadPublicCatalog(kind);
     } catch (error) {
       console.error(`check-example-models: INCONCLUSIVE — ${kind} catalog: ${error.message}`);
       return 2;
@@ -265,7 +309,7 @@ export async function main() {
   }
   const issues = [...galleryRegressions(galleryPins), ...auditPins(pins, catalogs, appRules(src))];
   for (const p of issues) console.error(`✗ ${p.slug}: ${p.type} node ${p.node} (${p.id || 'no model'}) — ${p.reason}`);
-  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model nodes, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards)`);
+  console.log(`check-example-models: ${issues.length ? 'FAIL' : 'OK'} (${pins.length} model selections, ${Object.keys(catalogs).length} catalogs, ${issues.length} issues; homepage starter ${starterPins.length} pins + ${examples.length} gallery cards + ${otherWorkflows.length} other workflows)`);
   return issues.length ? 1 : 0;
 }
 

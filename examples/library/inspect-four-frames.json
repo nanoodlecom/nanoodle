@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Inspect four moments in a video\n\nPull stills at 0, 2.5, 5 and 7.5 seconds to compare different parts of a shot.\n\nStart with Video. Compare the four stills in order. Look for subjects that move or change shape between shots."
+      },
+      "x": 40,
+      "y": 90,
+      "w": 320
+    },
+    {
+      "id": "take",
+      "type": "vupload",
+      "fields": {},
+      "name": "Video",
+      "x": 428,
+      "y": 55,
+      "w": 284
+    },
+    {
+      "id": "frames",
+      "type": "vframes",
+      "x": 822,
+      "y": 55,
+      "w": 284,
+      "name": "Four stills",
+      "fields": {
+        "frames": "4",
+        "gap": "2.5",
+        "dir": "start"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "frames",
+        "port": "video"
+      }
+    }
+  ],
+  "lid": 2,
+  "nid": 4
+}

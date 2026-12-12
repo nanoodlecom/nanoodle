@@ -38,32 +38,43 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-    <nav class="crumbs"><a href="/">Home</a> / <span>Guide</span></nav>
+      <nav class="crumbs"><a href="/">Home</a> / <span>Guide</span></nav>
 
   <main>
     <h1>The nanoodle <span class="grad">guide</span></h1>
-    <p class="lede">How the pieces fit together — and why there is no server in any of them.</p>
+    <p class="lede">Start with a saved result. Open its workflow, change one input and check what happens.</p>
 
     <section>
-      <p><strong>nanoodle is a node-graph playground for AI models that runs entirely in your
-      browser.</strong> You wire text, image, video, audio and LLM nodes into a workflow on a
-      canvas, hit Run, and each node calls <a href="https://nano-gpt.com" target="_blank" rel="noopener">NanoGPT</a>
-      directly from your browser on your own API key. Any workflow can be turned into a
-      standalone app with auto-generated inputs, shared as a URL, or exported as a single
-      self-contained <code>.html</code> file.</p>
-
-      <p>There is no backend, no account system, and no analytics — the site is a handful of
-      static HTML pages, and the <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">source
-      repository</a> (MIT) is exactly what <a href="https://nanoodle.com">nanoodle.com</a> serves.
-      Your API key and your workflows live in your browser's localStorage; model requests go
-      straight from your machine to nano-gpt.com. These pages document the parts you might want
-      to build on: the workflow file format, the headless executors, the share-link mechanics,
-      and how to host it yourself.</p>
+      <h2>Choose your first workflow</h2>
+      <div class="cards">
+        <a class="card" href="/guide/examples/slice-3d">
+          <b>Animate a pixel fox</b>
+          <small>Run a 12-pose walk cycle in your browser. No key or payment required.</small>
+        </a>
+        <a class="card" href="/guide/examples/">
+          <b>Follow a worked example</b>
+          <small>See the inputs, saved output, observed cost and limitations before trying a different idea.</small>
+        </a>
+        <a class="card" href="/examples/library/">
+          <b>Find a workflow by task</b>
+          <small>Search by what you want to make. Each recipe shows the first edit and what to look for in the result.</small>
+        </a>
+        <a class="card" href="/guide/field-notes/">
+          <b>Revisit Nano Maxi’s experiments</b>
+          <small>Read the original articles on Subnano. Open the current workflows and see which models or steps have changed.</small>
+        </a>
+      </div>
+      <p>Opening an example is free. To run models, sign in with
+      <a href="https://nano-gpt.com" target="_blank" rel="noopener">NanoGPT</a>
+      or paste an API key. Model requests go from your browser to NanoGPT and use your balance.
+      Review any prompts and media first.</p>
     </section>
 
     <section>
-      <h2>Pages in this guide</h2>
+      <h2>Build and share</h2>
+      <p>Each box on the canvas is a step. A wire sends its result to another step.
+      Use <strong>Save</strong> to keep the workflow as JSON. Choose <strong>Create app</strong>
+      to put the inputs, Run button and results on a single page.</p>
       <div class="cards">
         <a class="card" href="/guide/graph-format">
           <b>The workflow file format</b>
@@ -76,24 +87,15 @@
         </a>
         <a class="card" href="/guide/share-links">
           <b>How share links work</b>
-          <small>The whole workflow or app rides in the URL fragment (<code>#g=</code> /
-          <code>#a=</code>) — which browsers never send to any server.</small>
+          <small>Choose a link to a maintained example or share a copy with your own edits. See what recipients can read.</small>
         </a>
         <a class="card" href="/guide/self-hosting">
           <b>Self-hosting</b>
-          <small>It's a static site: clone the repo, serve the folder, done. The repo is the
-          privacy proof.</small>
+          <small>Run your own copy of the editor and configure its network permissions.</small>
         </a>
         <a class="card" href="/guide/custom-endpoint">
           <b>Custom endpoint</b>
-          <small>Call a NanoGPT-shaped localhost URL from a graph. The node shows the
-          contract; a tiny local server implements it.</small>
-        </a>
-        <a class="card" href="/guide/examples/">
-          <b>Steal a noodle</b>
-          <small>The whole library of workflows with saved results — starting with
-          character sprites, an image comparison, an animated still, a song and
-          a speaking presenter.</small>
+          <small>Connect a workflow to a small server on your computer and check its reply.</small>
         </a>
       </div>
     </section>
@@ -111,7 +113,7 @@
             <a href="https://github.com/nanoodlecom/run-noodle-action" target="_blank" rel="noopener">run-noodle-action</a>,
             <a href="https://github.com/nanoodlecom/noodle-skills" target="_blank" rel="noopener">noodle-skills</a> — same graphs as MCP tools, a CI step, or a one-task agent skill.</li>
         <li><a href="/examples/gallery/">Reviewed gallery</a> — saved images, clips, lyrics and audio with briefs, models, costs and review notes.</li>
-        <li><a href="/guide/examples/">Steal a noodle</a> — workflows with saved results and editable graphs. Try <a href="/guide/examples/slice-3d">turning a rigged GLB into a walking sprite</a> with the two local 3D nodes.</li>
+        <li><a href="/guide/examples/">Worked examples</a> — workflows with saved results and editable graphs. Try <a href="/guide/examples/slice-3d">turning a rigged GLB into a walking sprite</a> with the two local 3D nodes.</li>
         <li><a href="https://github.com/nanoodlecom/awesome-noodles" target="_blank" rel="noopener">awesome-noodles</a> — the workflow gallery behind the editor's 📚 Examples panel: one graph file per entry.</li>
         <li><a href="https://github.com/nanoodlecom/built-with-nanoodle" target="_blank" rel="noopener">built-with-nanoodle</a> — the showcase of finished apps. Every entry opens and runs in your browser. They are all ours so far, so yours would be the first from outside, and adding it takes one line.</li>
         <li><a href="/llms.txt">/llms.txt</a> — a machine-readable summary of the site for LLMs.</li>
@@ -119,6 +121,7 @@
       </ul>
     </section>
   </main>
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>

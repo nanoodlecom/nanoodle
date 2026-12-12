@@ -4,20 +4,20 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "x": -40,
-      "y": -300,
-      "w": 560,
-      "sizes": {"text": 101},
+      "x": 40,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Sketch to SVG. FLUX.3 Klein paints a flat-colour sticker; Ideogram Vector traces it into a real, editable SVG (paths you can scale to a billboard or recolour). Leave the Vector prompt blank so it converts the image instead of inventing a new one. Swap the concept and ▶ Run.",
+        "text": "Make an editable SVG sticker\n\nDraw a sticker from text and convert the image to vector shapes.\n\nStart with Sticker concept. Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "concept",
       "type": "text",
-      "x": -40,
-      "y": 0,
+      "x": 40,
+      "y": 410,
       "w": 340,
       "name": "Sticker concept",
       "fields": {
@@ -27,8 +27,8 @@
     {
       "id": "paint",
       "type": "image",
-      "x": 380,
-      "y": 0,
+      "x": 480,
+      "y": 150,
       "w": 300,
       "name": "Raster sticker",
       "fields": {
@@ -40,8 +40,8 @@
     {
       "id": "vec",
       "type": "edit",
-      "x": 760,
-      "y": 0,
+      "x": 880,
+      "y": 140,
       "w": 300,
       "name": "Vectorize (SVG)",
       "fields": {

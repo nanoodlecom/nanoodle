@@ -1,0 +1,671 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 470,
+   "fields": {
+    "text": "Follow a gear train\n\nDraw two states of a set of gears and inspect how far each has turned.\n\nStart with Gear board setting. Trace the direction at every contact. Compare marked teeth in the two views."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 860,
+   "fields": {
+    "text": "One gear board shown twice, side by side in a single wide picture: the same three meshing gears on the same board, from the same viewpoint and in the same light - the left panel shows the train at rest before a drive turn, the right panel shows it after the drive turn. A thin plain gap separates the two panels. No text, no labels, no arrows anywhere."
+   },
+   "w": 300,
+   "name": "Gear board setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a gear-train director. The SETTING you receive describes a two-panel before-and-after picture of a gear board, not a scene to match: it names no train on purpose, because the painter will paint the chosen train afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu train freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE LAW (fixed for every menu entry): three gears stand in a row on one board - LEFT, MIDDLE, RIGHT - the LEFT gear meshing with the MIDDLE, the MIDDLE with the RIGHT. Each gear carries exactly ONE marker dot near its rim: LEFT gear a RED dot, MIDDLE gear an AMBER dot, RIGHT gear a TEAL dot. In the BEFORE panel every dot sits at TOP (12 o'clock). The drive turn rotates the LEFT gear; every mesh FLIPS the direction (clockwise becomes counterclockwise and back) and rescales the angle by the teeth ratio (the driven gear turns the drive angle times driver teeth divided by its own teeth). Each menu entry below already carries the derived turns and end positions - copy them exactly, do not recompute.\n\nMENU:\n1. BRASS MILL - teeth LEFT 12, MIDDLE 24, RIGHT 12 (the middle gear is the big one, about twice the others' diameter). DRIVE: LEFT gear turns 180 degrees CLOCKWISE. DERIVED: LEFT turns 180 CLOCKWISE, marker ends at BOTTOM; MIDDLE turns 90 COUNTERCLOCKWISE, marker ends at LEFT; RIGHT turns 180 CLOCKWISE, marker ends at BOTTOM.\n2. COPPER PRESS - teeth LEFT 16, MIDDLE 8, RIGHT 16 (the middle gear is the small one, about half the others' diameter). DRIVE: LEFT gear turns 90 degrees CLOCKWISE. DERIVED: LEFT turns 90 CLOCKWISE, marker ends at RIGHT; MIDDLE turns 180 COUNTERCLOCKWISE, marker ends at BOTTOM; RIGHT turns 90 CLOCKWISE, marker ends at RIGHT.\n3. IRON GATE - teeth LEFT 12, MIDDLE 12, RIGHT 24 (the right gear is the big one, about twice the others' diameter). DRIVE: LEFT gear turns 180 degrees COUNTERCLOCKWISE. DERIVED: LEFT turns 180 COUNTERCLOCKWISE, marker ends at BOTTOM; MIDDLE turns 180 CLOCKWISE, marker ends at BOTTOM; RIGHT turns 90 COUNTERCLOCKWISE, marker ends at LEFT.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nTRAIN: <BRASS MILL or COPPER PRESS or IRON GATE>\nTEETH: LEFT <n>, MIDDLE <n>, RIGHT <n>\nDRIVE: LEFT gear turns <90 or 180> degrees <CLOCKWISE or COUNTERCLOCKWISE>\nEXPECTED TURNS: LEFT <degrees> <direction> ending at <position>; MIDDLE <degrees> <direction> ending at <position>; RIGHT <degrees> <direction> ending at <position>\nMARKERS: LEFT red dot, MIDDLE amber dot, RIGHT teal dot, every dot at TOP before the drive turn\nBOARD: <the shared board and backdrop, identical in both panels>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the gear motion",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nGEAR CARD (the train - its teeth, the drive turn, and every gear's derived turn and end marker position; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a diptych brief writer. You receive a SETTING and a GEAR CARD. Turn them into ONE prompt for an image model that paints the two-panel picture. Rules:\n- Demand ONE wide picture split into two equal side-by-side panels by a thin plain vertical gap: LEFT panel = the train BEFORE the drive turn, RIGHT panel = the same train AFTER it. Same board, same three gears, same viewpoint, same framing and same light in both panels - only the marker dots' positions differ.\n- Describe the three gears in a row, teeth visibly meshed where they touch, diameters proportional to the card's teeth (a gear with twice the teeth is about twice the diameter), each gear with exactly ONE marker dot near its rim in its carded colour (LEFT red, MIDDLE amber, RIGHT teal).\n- In the LEFT panel state plainly that every marker dot sits at the TOP of its gear (12 o'clock). In the RIGHT panel state each dot's end position concretely from the card's EXPECTED TURNS, one gear at a time (for example: the left gear's red dot now sits at the bottom of the left gear, 6 o'clock).\n- Forbid, by name: any text, labels, captions, arrows, numbers or clock faces; extra gears, missing gears or a second dot on any gear; the gears changing size, colour or position on the board between panels; people, hands or tools.\nOutput ONLY the painter prompt, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 280,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw both states"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader. You see a two-panel picture and a request about its LEFT panel only. You report only what the left panel shows: how many gears it holds and where each gear's coloured marker dot sits on its rim, as a compass position. You never look at or guess the right panel, never invent a dot you cannot see, and never add commentary.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the start positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "lit",
+   "type": "llm",
+   "x": 2000,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader. You see a two-panel picture and a request about its RIGHT panel only. You report only what the right panel shows: how many gears it holds and where each gear's coloured marker dot sits on its rim, as a compass position. You never look at or guess the left panel, never invent a dot you cannot see, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the end positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1a",
+   "type": "join",
+   "x": 2400,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nSTART READ (a blind reader reported only the LEFT panel - gear count and each marker dot's compass position; it never saw the gear card):\n"
+   },
+   "w": 200,
+   "name": "Plan and start positions"
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2740,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nEND READ (a blind reader reported only the RIGHT panel - gear count and each marker dot's compass position; it never saw the gear card):\n"
+   },
+   "w": 200,
+   "name": "Add the second reading"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3080,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a gear-train auditor. You receive a GEAR CARD (the train's teeth, the drive turn, and the EXPECTED TURNS with each gear's derived end marker position), a blind START READ and a blind END READ (each: GEARS count, LEFT / MIDDLE / RIGHT GEAR MARKER compass positions, BOARD). Positions are compass points on the gear's rim: TOP is 12 o'clock, RIGHT 3 o'clock, BOTTOM 6 o'clock, LEFT 9 o'clock. Score exactly by these definitions:\n\n- START: count how many of the three markers the START read reports at TOP. Report X of 3.\n- Per gear, compare the END read's marker position with the card's expected end position for that gear:\n  - MATCH - the end position is exactly the expected end position.\n  - STILL - the end position is TOP (the gear's dot never moved).\n  - WRONG WAY - the end position is the one the gear would reach by turning the expected angle in the OPPOSITE direction (mirror across the vertical: a 90-degree turn ending at RIGHT the wrong way ends at LEFT, and the reverse; a 180-degree turn ends at BOTTOM either way, so a 180-degree gear can never be WRONG WAY).\n  - WRONG AMOUNT - anything else (it moved, but to a position that is neither the expected end, nor TOP, nor the wrong-way end).\n  Apply in the order MATCH, STILL, WRONG WAY, WRONG AMOUNT.\n- TURNS: count the MATCH gears. Report X of 3.\n- VERDICT, applying this precedence in order: UNBUILT - START is under 2 of 3, or either read's GEARS count is not 3, or any marker is NONE in either read; TRANSMITTED - TURNS is 3 of 3; JAMMED - TURNS is 0 of 3 and at least two gears are STILL; TANGLED - TURNS is 0 of 3 and fewer than two gears are STILL (the train moved, but no gear landed its derived turn); SLIPPING - anything else (one or two gears transmitted, the rest slipped).\n\nOutput EXACTLY these lines, in this order, nothing else:\nSTART: <X of 3>\nLEFT GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nMIDDLE GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nRIGHT GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nTURNS: <X of 3>\nVERDICT: <TRANSMITTED or SLIPPING or JAMMED or TANGLED or UNBUILT>\nThen one line: DETAIL: <one short sentence naming what decided the verdict>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3480,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nGEAR AUDIT (a GLM auditor scored the two blind panel reads against the card - the start, each gear's turn against its derived end position, and the train's verdict):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3820,
+   "y": 120,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one diptych: the same three meshing gears on the same board in two side-by-side panels - in the left panel every gear's single coloured marker dot (red on the left gear, amber on the middle, teal on the right) sits at the TOP of its gear, and in the right panel each dot sits at the end position the mesh law derives (each mesh flips the direction, the teeth ratio rescales the angle). The audit in the text scores two blind panel reads against the card: the start, and each gear's turn as MATCH, WRONG WAY, WRONG AMOUNT or STILL. Choose the one label that best fits the round-1 picture.",
+    "options": "transmitted in order\ngears slipping\ntrain jammed\ntrain tangled\nnot a gear train"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3820,
+   "y": 770,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a gear-train repair editor. You receive a GEAR CARD and a GEAR AUDIT of the round-1 picture. Turn the audit into ONE concrete repaint instruction for an image editor that edits the whole two-panel picture. Rules:\n- If the audit's VERDICT is TRANSMITTED, output exactly: 'Reproduce this picture exactly, unchanged - same two panels, same three gears on the same board, same marker dots in the same positions, no added marks.' and nothing else.\n- If the VERDICT is UNBUILT, demand BOTH panels be rebuilt to the card: three meshing gears of the carded relative sizes on the same board, one marker dot per gear in its carded colour; in the left panel every dot at the TOP of its gear; in the right panel each dot at the card's expected end position for its gear.\n- In every other case, demand the LEFT panel be kept exactly as it is, untouched, and repair only the RIGHT panel: for each gear the audit did not score MATCH, demand its marker dot be moved to the card's expected end position for that gear, naming the position concretely (for example 'the middle gear's amber dot at the LEFT of the middle gear, 9 o'clock'); gears the audit scored MATCH keep their dots exactly where they are.\n- NEVER demand text, labels, numbers or arrows; never add or remove a gear or a dot; never change a gear's size, colour or place on the board.\nOutput ONLY the repaint instruction.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4220,
+   "y": 280,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4620,
+   "y": 40,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader. You see a two-panel picture and a request about its LEFT panel only. You report only what the left panel shows: how many gears it holds and where each gear's coloured marker dot sits on its rim, as a compass position. You never look at or guess the right panel, never invent a dot you cannot see, and never add commentary.",
+    "maxTokens": 400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read new start positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "lit2",
+   "type": "llm",
+   "x": 4620,
+   "y": 820,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader. You see a two-panel picture and a request about its RIGHT panel only. You report only what the right panel shows: how many gears it holds and where each gear's coloured marker dot sits on its rim, as a compass position. You never look at or guess the left panel, never invent a dot you cannot see, and never add commentary.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read revised end positions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4a",
+   "type": "join",
+   "x": 5020,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nSTART READ (a blind reader reported only the LEFT panel of the corrected picture - gear count and each marker dot's compass position; it never saw the gear card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new start positions"
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5360,
+   "y": 670,
+   "fields": {
+    "sep": "\n\nEND READ (a blind reader reported only the RIGHT panel of the corrected picture - gear count and each marker dot's compass position; it never saw the gear card):\n"
+   },
+   "w": 200,
+   "name": "Add new second reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5700,
+   "y": 440,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a gear-train auditor. You receive a GEAR CARD (the train's teeth, the drive turn, and the EXPECTED TURNS with each gear's derived end marker position), a blind START READ and a blind END READ (each: GEARS count, LEFT / MIDDLE / RIGHT GEAR MARKER compass positions, BOARD). Positions are compass points on the gear's rim: TOP is 12 o'clock, RIGHT 3 o'clock, BOTTOM 6 o'clock, LEFT 9 o'clock. Score exactly by these definitions:\n\n- START: count how many of the three markers the START read reports at TOP. Report X of 3.\n- Per gear, compare the END read's marker position with the card's expected end position for that gear:\n  - MATCH - the end position is exactly the expected end position.\n  - STILL - the end position is TOP (the gear's dot never moved).\n  - WRONG WAY - the end position is the one the gear would reach by turning the expected angle in the OPPOSITE direction (mirror across the vertical: a 90-degree turn ending at RIGHT the wrong way ends at LEFT, and the reverse; a 180-degree turn ends at BOTTOM either way, so a 180-degree gear can never be WRONG WAY).\n  - WRONG AMOUNT - anything else (it moved, but to a position that is neither the expected end, nor TOP, nor the wrong-way end).\n  Apply in the order MATCH, STILL, WRONG WAY, WRONG AMOUNT.\n- TURNS: count the MATCH gears. Report X of 3.\n- VERDICT, applying this precedence in order: UNBUILT - START is under 2 of 3, or either read's GEARS count is not 3, or any marker is NONE in either read; TRANSMITTED - TURNS is 3 of 3; JAMMED - TURNS is 0 of 3 and at least two gears are STILL; TANGLED - TURNS is 0 of 3 and fewer than two gears are STILL (the train moved, but no gear landed its derived turn); SLIPPING - anything else (one or two gears transmitted, the rest slipped).\n\nOutput EXACTLY these lines, in this order, nothing else:\nSTART: <X of 3>\nLEFT GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nMIDDLE GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nRIGHT GEAR: <MATCH or WRONG WAY or WRONG AMOUNT or STILL>\nTURNS: <X of 3>\nVERDICT: <TRANSMITTED or SLIPPING or JAMMED or TANGLED or UNBUILT>\nThen one line: DETAIL: <one short sentence naming what decided the verdict>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 740,
+   "fields": {
+    "text": "Look at the LEFT panel of this two-panel picture only - ignore the right panel completely. Report exactly five lines, nothing else:\nGEARS: <how many gears are visible in the left panel, one whole number>\nLEFT GEAR MARKER: <the compass position of the RED dot on the left gear - TOP, TOP-RIGHT, RIGHT, BOTTOM-RIGHT, BOTTOM, BOTTOM-LEFT, LEFT or TOP-LEFT - judging the dot's place on the gear's rim like a clock face, or NONE if the left gear has no red dot>\nMIDDLE GEAR MARKER: <the compass position of the AMBER dot on the middle gear, same words, or NONE>\nRIGHT GEAR MARKER: <the compass position of the TEAL dot on the right gear, same words, or NONE>\nBOARD: <the board and backdrop in the left panel, one short phrase>"
+   },
+   "w": 240,
+   "name": "Start panel instructions"
+  },
+  {
+   "id": "askL",
+   "type": "text",
+   "x": 1600,
+   "y": 1050,
+   "fields": {
+    "text": "Look at the RIGHT panel of this two-panel picture only - ignore the left panel completely. Report exactly five lines, nothing else:\nGEARS: <how many gears are visible in the right panel, one whole number>\nLEFT GEAR MARKER: <the compass position of the RED dot on the left gear - TOP, TOP-RIGHT, RIGHT, BOTTOM-RIGHT, BOTTOM, BOTTOM-LEFT, LEFT or TOP-LEFT - judging the dot's place on the gear's rim like a clock face, or NONE if the left gear has no red dot>\nMIDDLE GEAR MARKER: <the compass position of the AMBER dot on the middle gear, same words, or NONE>\nRIGHT GEAR MARKER: <the compass position of the TEAL dot on the right gear, same words, or NONE>\nBOARD: <the board and backdrop in the right panel, one short phrase>"
+   },
+   "w": 240,
+   "name": "End panel instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4220,
+   "y": 1060,
+   "fields": {
+    "text": "Look at the LEFT panel of this two-panel picture only - ignore the right panel completely. Report exactly five lines, nothing else:\nGEARS: <how many gears are visible in the left panel, one whole number>\nLEFT GEAR MARKER: <the compass position of the RED dot on the left gear - TOP, TOP-RIGHT, RIGHT, BOTTOM-RIGHT, BOTTOM, BOTTOM-LEFT, LEFT or TOP-LEFT - judging the dot's place on the gear's rim like a clock face, or NONE if the left gear has no red dot>\nMIDDLE GEAR MARKER: <the compass position of the AMBER dot on the middle gear, same words, or NONE>\nRIGHT GEAR MARKER: <the compass position of the TEAL dot on the right gear, same words, or NONE>\nBOARD: <the board and backdrop in the left panel, one short phrase>"
+   },
+   "w": 240,
+   "name": "Revised start panel prompt"
+  },
+  {
+   "id": "askL2",
+   "type": "text",
+   "x": 4220,
+   "y": 750,
+   "fields": {
+    "text": "Look at the RIGHT panel of this two-panel picture only - ignore the left panel completely. Report exactly five lines, nothing else:\nGEARS: <how many gears are visible in the right panel, one whole number>\nLEFT GEAR MARKER: <the compass position of the RED dot on the left gear - TOP, TOP-RIGHT, RIGHT, BOTTOM-RIGHT, BOTTOM, BOTTOM-LEFT, LEFT or TOP-LEFT - judging the dot's place on the gear's rim like a clock face, or NONE if the left gear has no red dot>\nMIDDLE GEAR MARKER: <the compass position of the AMBER dot on the middle gear, same words, or NONE>\nRIGHT GEAR MARKER: <the compass position of the TEAL dot on the right gear, same words, or NONE>\nBOARD: <the board and backdrop in the right panel, one short phrase>"
+   },
+   "w": 240,
+   "name": "Revised end panel prompt"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "lit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "askL",
+    "port": "text"
+   },
+   "to": {
+    "node": "lit",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1a",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1a",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "j1a",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "lit",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "lit2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "askL2",
+    "port": "text"
+   },
+   "to": {
+    "node": "lit2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4a",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4a",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "j4a",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "lit2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 100,
+ "lid": 100,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.21
+ }
+}

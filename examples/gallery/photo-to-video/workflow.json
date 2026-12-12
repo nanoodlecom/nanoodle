@@ -4,19 +4,20 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "x": 80,
-      "y": -60,
-      "w": 380,
+      "x": 40,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Create a first frame with Muse, then animate one small movement with MiniMax H3 at 480p for five seconds. Change the still and motion briefs together. Inspect object stability and motion; a seamless loop is not guaranteed. The saved 23 October 2026 run reported $0.261 total; check the current estimate before running.",
+        "text": "Animate a still from text\n\nCreate a still image and turn it into a short moving shot.\n\nStart with Still brief. Compare the first frame with the still. Watch for changes outside the requested movement.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "n1",
       "type": "text",
-      "x": -40,
-      "y": 100,
+      "x": 40,
+      "y": 410,
       "w": 300,
       "name": "Still brief",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "n2",
       "type": "image",
-      "x": 400,
-      "y": 100,
+      "x": 460,
+      "y": 310,
       "fields": {
         "model": "meta/muse-image/text-to-image",
         "size": "16:9",
@@ -41,8 +42,8 @@
     {
       "id": "n3",
       "type": "ivideo",
-      "x": 820,
-      "y": 100,
+      "x": 900,
+      "y": 270,
       "fields": {
         "model": "minimax-h3-singularity/image-to-video",
         "prompt": "",
@@ -59,8 +60,8 @@
     {
       "id": "n8",
       "type": "text",
-      "x": -10,
-      "y": 400,
+      "x": 40,
+      "y": 720,
       "w": 280,
       "name": "Motion brief",
       "fields": {

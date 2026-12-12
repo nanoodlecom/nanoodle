@@ -1,0 +1,241 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Revisit one cable-car ride in three seasons\n\nMake a summer shot, edit the same motion into two more seasons and assemble the clips.\n\nWatch the cable and cabin through both seasonal changes. Check that the soundtrack spans the edit."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "shot",
+      "type": "text",
+      "x": 40,
+      "y": 430,
+      "w": 340,
+      "name": "Shot",
+      "fields": {
+        "text": "A red cable car glides from left to right across a deep valley between pine-covered mountain peaks on a clear summer afternoon, a small wooden cabin with a pitched roof on the slope below, green meadows, blue sky. Slow side tracking shot that follows the cable car, steady and smooth. No people visible."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 480,
+      "y": 810,
+      "w": 320,
+      "name": "Take · Grok Imagine 1.5 Lite",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "look-winter",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 320,
+      "name": "Look 1 · winter",
+      "fields": {
+        "text": "Change the season to a heavy snowstorm at dusk: thick snow on the pine trees, the mountain slopes and the cabin roof, snow falling across the whole frame, cold blue twilight light, a warm glow in the cabin window. Keep the red cable car, its motion, the camera move, the framing and the timing exactly the same."
+      }
+    },
+    {
+      "id": "look-autumn",
+      "type": "text",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "name": "Look 2 · autumn",
+      "fields": {
+        "text": "Change the season to autumn at golden hour: the larches and slopes turn orange and gold, a few leaves drift through the air, low warm sunlight with long shadows. Keep the red cable car, its motion, the camera move, the framing and the timing exactly the same."
+      }
+    },
+    {
+      "id": "winter",
+      "type": "vedit",
+      "x": 900,
+      "y": 680,
+      "w": 320,
+      "name": "Winter · FLUX.3 Edit Video",
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": "",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "autumn",
+      "type": "vedit",
+      "x": 900,
+      "y": 1030,
+      "w": 320,
+      "name": "Autumn · FLUX.3 Edit Video",
+      "fields": {
+        "model": "blackforestlabs/flux-3/edit-video",
+        "prompt": "",
+        "modelOpts": {}
+      }
+    },
+    {
+      "id": "combine",
+      "type": "combine",
+      "x": 1320,
+      "y": 870,
+      "w": 260,
+      "name": "Summer → winter → autumn",
+      "fields": {
+        "dedup": true
+      }
+    },
+    {
+      "id": "score",
+      "type": "music",
+      "x": 40,
+      "y": 1360,
+      "w": 320,
+      "name": "Score · Mureka BGM",
+      "fields": {
+        "model": "mureka-ai/mureka-v7.6/generate-bgm",
+        "instrumental": true,
+        "response_format": "mp3",
+        "prompt": "Calm cinematic instrumental, about 15 seconds: light airy piano and soft strings, a gentle steady pulse, wonder and travel, seasons passing."
+      }
+    },
+    {
+      "id": "final",
+      "type": "soundtrack",
+      "x": 1680,
+      "y": 890,
+      "w": 260,
+      "name": "Three seasons · one take",
+      "fields": {
+        "loop": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "shot",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "winter",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "look-winter",
+        "port": "text"
+      },
+      "to": {
+        "node": "winter",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "autumn",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "look-autumn",
+        "port": "text"
+      },
+      "to": {
+        "node": "autumn",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "winter",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid2"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "autumn",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid3"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "combine",
+        "port": "video"
+      },
+      "to": {
+        "node": "final",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "score",
+        "port": "audio"
+      },
+      "to": {
+        "node": "final",
+        "port": "audio"
+      }
+    }
+  ]
+}

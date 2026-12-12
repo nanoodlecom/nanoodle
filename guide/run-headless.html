@@ -38,8 +38,7 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <p class="langrow" style="font-size:.85em;opacity:.75">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this guide is English for now.</p>
-  <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Run from a script</span></nav>
+    <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Run from a script</span></nav>
 
   <main>
     <h1>Run a workflow <span class="grad">from a script</span></h1>
@@ -77,7 +76,7 @@ print(result["Greeting"])</code></pre>
       <h3 id="rust">Rust</h3>
       <p>In a Cargo binary project, run <code>cargo add nanoodle serde_json</code>.
       Save this as <code>src/main.rs</code> and run <code>cargo run</code> from the
-      directory containing <code>greeting.json</code>. <a href="https://crates.io/crates/nanoodle">Package on crates.io ↗</a></p>
+      directory containing <code>greeting.json</code>. <a href="https://crates.io/crates/nanoodle">Package on crates.io ↗</a></p></p>
 <pre><code>use nanoodle::{materialize, run, Ctx};
 use std::{env, error::Error, fs};
 
@@ -96,138 +95,149 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     </section>
 
     <section>
-      <h2>Run an editor share link</h2>
-      <p>JavaScript and Python also accept share links in place of a filename. Copy a
-      workflow link from the editor’s <strong>Share workflow</strong> menu and substitute it
-      for the quoted URL below. Direct <code>#g=</code>, <code>#j=</code>, and <code>#a=</code>
-      links decode offline. An app link loads the graph inside the app.</p>
+      <h2>Inspect a share link without spending</h2>
+      <p>Open <a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">the greeting workflow</a> in the editor and choose
+      <strong>Share workflow</strong>. Copy the full link. In a Bash terminal, run <code>read -r link</code>,
+      paste the link on the next line and press Enter. Then choose one command.</p>
+<pre><code>npx nanoodle inspect "$link"</code></pre>
+<pre><code>python -m nanoodle inspect "$link"</code></pre>
+      <p>Look for two text inputs and one output named <strong>Greeting</strong>.
+      JavaScript and Python decode <code>#g=</code>, <code>#j=</code> and <code>#a=</code>
+      links locally. For an app, they load its graph. A short link may need a network request.</p>
+      <p>Found a link that starts with <code>#example=</code>, <code>#library=</code>
+      or <code>#field=</code>? These names open a maintained workflow in the editor.
+      Open it and choose <strong>Save</strong> to get a file for the command line.
+      <a href="/guide/share-links">Learn what each link contains</a>.</p>
+    </section>
+
+    <section>
+      <h2>Run a model workflow</h2>
+      <p>Start with a <a href="/guide/examples/">saved result</a> to see whether
+      the workflow does what you need. The examples below use the same files as
+      the editor. Run <code>inspect</code> to read the inputs, outputs and settings.
+      Review the steps and check your NanoGPT balance before generating.</p>
+      <div class="callout">
+        <p><strong>Each run below costs money.</strong> Set <code>NANOGPT_API_KEY</code>
+        in your environment and choose one language. Running both examples or both languages
+        makes separate calls. You can stop after inspection.</p>
+      </div>
+
+      <h3>Write and sing a trip-hop track</h3>
+      <p><a href="/guide/examples/sing">Listen to the saved song</a>.
+      <a href="/examples/gallery/sing/workflow.json" download="song.json">Download song.json</a>
+      into your project directory. Replace <strong>Song idea</strong> and leave the musical
+      references alone. Listen for details about the last train in the lyrics.</p>
       <div class="twins">
         <figure>
           <figcaption>JavaScript CLI</figcaption>
-<pre><code>npx nanoodle inspect "https://nanoodle.com/#g=..."
-npx nanoodle run "https://nanoodle.com/#g=..." --out ./out</code></pre>
+<pre><code>npx nanoodle inspect song.json
+npx nanoodle run song.json \
+  --input "Song idea=A wistful trip-hop song about a city after its last train." \
+  --out ./out</code></pre>
         </figure>
         <figure>
           <figcaption>Python CLI</figcaption>
-<pre><code>python -m nanoodle inspect "https://nanoodle.com/#g=..."
-python -m nanoodle run "https://nanoodle.com/#g=..." --out ./out</code></pre>
+<pre><code>python -m nanoodle inspect song.json
+python -m nanoodle run song.json \
+  --input "Song idea=A wistful trip-hop song about a city after its last train." \
+  --out ./out</code></pre>
         </figure>
       </div>
+
+      <h3>Compare four poster designs</h3>
+      <p><a href="/guide/examples/image-model-arena">Compare the saved posters</a>.
+      <a href="/examples/gallery/image-model-arena/workflow.json" download="posters.json">Download posters.json</a>.
+      The workflow sends the same bicycle workshop brief to four models. Check the spelling
+      and time on each poster. Models can change between a recorded run and the current workflow.</p>
+      <div class="twins">
+        <figure>
+          <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle inspect posters.json
+npx nanoodle run posters.json --out ./out</code></pre>
+        </figure>
+        <figure>
+          <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle inspect posters.json
+python -m nanoodle run posters.json --out ./out</code></pre>
+        </figure>
+      </div>
+      <p>The <a href="/examples/library/">workflow library</a> has more tasks.
+      Each <a href="https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes" target="_blank" rel="noopener">recipe</a>
+      lists the inputs you can replace from a script.</p>
     </section>
 
     <section>
-      <h2>Start from a working example</h2>
-      <p>Choose from the <a href="/guide/examples/">example workflows</a>,
-      inspect the saved result, and copy its <strong>Open this noodle</strong> link.
-      The same graphs work in the browser and in the
-      <a href="https://github.com/nanoodlecom/awesome-noodles#run-headless" target="_blank" rel="noopener">awesome-noodles Run headless</a>
-      instructions. Inspect first, then run.</p>
-
-      <h3>Sing a trip-hop track</h3>
-      <p>The <a href="/guide/examples/sing">song workflow</a> turns a theme into
-      lyrics and uses your favorite bands to arrange them before singing. Override
-      the idea below or keep the saved singularity/trip-hop brief.</p>
-      <div class="twins">
-        <figure>
-          <figcaption>CLI</figcaption>
-<pre><code>npx nanoodle inspect "https://nanoodle.com/#g=..."
-npx nanoodle run "https://nanoodle.com/#g=..." \
-  --input "Song idea=A wistful trip-hop song about a city after its last train." --out ./out</code></pre>
-        </figure>
-        <figure>
-          <figcaption>Python twin</figcaption>
-<pre><code>python -m nanoodle inspect "https://nanoodle.com/#g=..."
-python -m nanoodle run "https://nanoodle.com/#g=..." \
-  --input "Song idea=A wistful trip-hop song about a city after its last train." --out ./out</code></pre>
-        </figure>
-      </div>
-
-      <h3>Compare four image models</h3>
-      <p>The <a href="/guide/examples/image-model-arena">image comparison workflow</a>
-      sends the same bicycle-workshop poster brief to four models. The brief is already
-      in the graph, so <code>--input</code> is optional. Running it makes four paid
-      image calls. The guide labels the saved Krea result and the current Flare replacement.</p>
-      <div class="twins">
-        <figure>
-          <figcaption>CLI</figcaption>
-<pre><code>npx nanoodle inspect "https://nanoodle.com/#g=..."
-npx nanoodle run "https://nanoodle.com/#g=..." --out ./out</code></pre>
-        </figure>
-        <figure>
-          <figcaption>Python twin</figcaption>
-<pre><code>python -m nanoodle inspect "https://nanoodle.com/#g=..."
-python -m nanoodle run "https://nanoodle.com/#g=..." --out ./out</code></pre>
-        </figure>
-      </div>
-      <p>Copy <strong>Open this noodle</strong> from those cards and paste it in place of
-      <code>#g=...</code>. Or use the copy-paste one-liners in
-      <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/sing.md" target="_blank" rel="noopener">recipes/sing.md</a>
-      and
-      <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/image-model-arena.md" target="_blank" rel="noopener">recipes/image-model-arena.md</a>
-      (or clone
-      <a href="https://github.com/nanoodlecom/awesome-noodles" target="_blank" rel="noopener">awesome-noodles</a>
-      and point the CLI at <code>graphs/sing.noodle-graph.json</code> /
-      <code>graphs/image-model-arena.noodle-graph.json</code>).</p>
-    </section>
-
-    <section>
-      <h2>Change the brief and save an image</h2>
-      <p>Using the image comparison link, load and run the graph from either library.
-      <code>Workflow.load</code> accepts a share URL, a bare <code>#g=</code> /
-      <code>#a=</code> fragment, or a local <code>noodle-graph.json</code>. Key from
-      <code>NANOGPT_API_KEY</code> unless you pass one.</p>
+      <h2>Change the brief and save one poster</h2>
+      <p>These scripts use <code>posters.json</code> again. Change
+      <strong>Shared test brief</strong> and save the first output to <code>poster.png</code>.
+      The workflow still generates and bills all four posters.</p>
       <div class="twins">
         <figure>
           <figcaption>JavaScript</figcaption>
 <pre><code>import { Workflow } from "nanoodle";
 
-const wf = await Workflow.load("https://nanoodle.com/#g=...");
-const result = await wf.run();          // graph fields as-is
-await result.get("Contender 1").save("poster.png");
-console.log(result.costUsd, result.remainingBalance);</code></pre>
-        </figure>
-        <figure>
-          <figcaption>Python</figcaption>
-<pre><code>from nanoodle import Workflow
-
-wf = Workflow.load("https://nanoodle.com/#g=...")
-result = wf.run()                       # graph fields as-is
-result["Contender 1"].save("poster.png")
-print(result.cost_usd, result.remaining_balance)</code></pre>
-        </figure>
-      </div>
-
-      <p>Override the image comparison's brief the same way in both languages:</p>
-      <div class="twins">
-        <figure>
-          <figcaption>JavaScript</figcaption>
-<pre><code>import { Workflow } from "nanoodle";
-
-const wf = await Workflow.load("https://nanoodle.com/#g=...");
+const wf = await Workflow.load("posters.json");
 const result = await wf.run({
-  "Shared test brief": "A square poster for a bicycle repair workshop. Heading: FIX A FLAT. One red bicycle wheel on cream.",
+  "Shared test brief": "A bicycle repair poster. Heading FIX A FLAT. One red wheel on cream."
 });
-await result.get("Contender 1").save("poster.png");</code></pre>
+await result.get("Contender 1").save("poster.png");
+console.log(result.costUsd);</code></pre>
         </figure>
         <figure>
           <figcaption>Python</figcaption>
 <pre><code>from nanoodle import Workflow
 
-wf = Workflow.load("https://nanoodle.com/#g=...")
+wf = Workflow.load("posters.json")
 result = wf.run({
-    "Shared test brief": "A square poster for a bicycle repair workshop. Heading: FIX A FLAT. One red bicycle wheel on cream.",
+    "Shared test brief": "A bicycle repair poster. Heading FIX A FLAT. One red wheel on cream."
 })
-result["Contender 1"].save("poster.png")</code></pre>
+result["Contender 1"].save("poster.png")
+print(result.cost_usd)</code></pre>
         </figure>
       </div>
+    </section>
+
+    <section>
+      <h2 id="video-settings">Keep the video settings you chose</h2>
+      <p>If your graph generates video, the model can charge more at a higher resolution.
+      A command that omits the resolution can leave that choice to the provider.
+      For instance, the <a href="/#field=model-casting">paper fish film</a> requests 480p
+      but chooses a model for each shot while it runs.</p>
+      <ol>
+        <li>Download the <a href="https://nano-gpt.com/api/v1/video-models">public video model list</a>
+        as <code>video-models.json</code>. This is a public settings file and needs no key.</li>
+        <li>Save your workflow as <code>film.json</code> in the same folder.
+        Look for <code>--video-models</code> in <code>npx nanoodle --help</code> or
+        <code>python -m nanoodle inspect --help</code>.
+        <details>
+          <summary>My CLI is missing the video option</summary>
+          <p>With Git installed, use the current source for your language. The package
+          version can stay the same, so check the help again after installation.</p>
+          <p>For <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a>,
+          run this in your project folder.</p>
+<pre><code>npm install github:nanoodlecom/nanoodle-js</code></pre>
+          <p>For <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a>,
+          activate a virtual environment for this project. This command replaces
+          Nanoodle and its dependencies in that environment.</p>
+<pre><code>python -m pip install --force-reinstall git+https://github.com/nanoodlecom/nanoodle-py.git</code></pre>
+        </details></li>
+        <li>Use either inspection command. Both read the file locally.</li>
+      </ol>
+<pre><code>npx nanoodle inspect film.json --video-models video-models.json
+python -m nanoodle inspect film.json --video-models video-models.json</code></pre>
+      <p>After reviewing the estimate in the editor, keep the flag when you replace
+      <code>inspect</code> with <code>run</code>. This sends the supported settings for the chosen model.
+      A new model can have different prices or ignore an unsupported option.
+      <a href="/examples/library/#topic-local-video-editing">Local edits</a> need no catalog or model balance.</p>
     </section>
 
     <section>
       <h2>CLI extras</h2>
-      <p>Python also installs as <code>nanoodle-py</code>; <code>python -m nanoodle</code>
-      always works. These examples use flags shared by the JavaScript and Python CLIs.</p>
-<pre><code>npx nanoodle run graph.json --input "Shared test brief=One red bicycle wheel on a cream background." --set n3.size=1:1 --out ./out --json
-npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .env</code></pre>
+      <p>For the Python CLI, replace <code>npx nanoodle</code> with <code>python -m nanoodle</code>.
+      The second command reads your own <code>brief.txt</code> and a local <code>.env</code>
+      file. Both commands make four paid image requests.</p>
+<pre><code>npx nanoodle run posters.json --input "Shared test brief=One red bicycle wheel on a cream background." --set n3.size=1:1 --out ./out --json
+npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file .env</code></pre>
       <ul>
         <li><code>--env-file path</code> — load <code>NANOGPT_API_KEY</code> from a <code>.env</code>-style file (<code>--key</code> wins if both are set)</li>
         <li><code>--input k=@path</code> — read a file (media as media; <code>.txt</code> / <code>.md</code> / <code>.json</code> as text)</li>
@@ -239,26 +249,20 @@ npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .e
 
     <section>
       <h2>Inputs, outputs, settings</h2>
-      <p>The JavaScript and Python packages expose the workflow's interface before you run it through
-      <code>wf.inputs</code>, <code>wf.outputs</code>, <code>wf.settings</code>. Input keys are
-      flexible (case-insensitive): the node's custom name (<code>"Still brief"</code>,
-      <code>"Shared test brief"</code>), <code>nodeId.field</code> (<code>"n2.system"</code>),
-      or the input's label. A workflow with exactly one required input also accepts a bare
-      value: <code>wf.run("hello")</code>. Settings use <code>nodeId.field</code> keys
-      (<code>"n3.model"</code>). Named-node keys match across JS 0.8.0 and Python 0.5.0 —
-      run <code>inspect</code> if a published graph used an older Python label.</p>
+      <p>Inspect <code>wf.inputs</code>, <code>wf.outputs</code> and <code>wf.settings</code>
+      before running. To change the poster brief, use the input name
+      <code>Shared test brief</code> or its stable key <code>n2.text</code>.
+      Use <code>--set</code> with a setting such as <code>n3.size</code> to change one
+      model step. Use the exact output name, such as <code>Contender 1</code>, to save a result.</p>
       <p>Media inputs take a local file (<code>mediaFromFile</code> /
       <code>media_from_file</code>), a hosted URL, or raw bytes (MIME sniffed). Media is sent
       inline as base64 (NanoGPT has no upload endpoint); files over ~4.4&nbsp;MB (~3.5&nbsp;MB
       for transcription) are refused locally with a clear error before any paid call.</p>
 
       <div class="callout">
-        <p><strong>NanoGPT bills per generation.</strong> Local nodes run on your machine. Loading, validating and inspecting workflows
-        never calls the API, and bad inputs (unknown node types, missing required inputs,
-        missing API key) fail <em>before</em> anything is spent. No telemetry, no analytics;
-        the key is never logged. Damaged share links (a character flipped in transit) are
-        recovered best-effort and warned; only damage inside the graph itself is
-        unrecoverable.</p>
+        <p><strong>Inspect first.</strong> Checking the graph locally can catch a missing input or
+        an unsupported node. It cannot predict every provider error. If a later step fails, earlier
+        generations may already have been billed.</p>
       </div>
     </section>
 
@@ -269,21 +273,37 @@ npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .e
       <strong>Sprite stack render</strong>. The site and all three executors can render a
       still or an H.264 turntable locally. This graph runs without an API key or a separate
       FFmpeg installation.</p>
-      <p>Pure-logic nodes (text, uploads, choice, join, comment) run locally; generation nodes
+      <p><strong>Render 3D</strong> draws a GLB as a still or video. In the editor this
+      runs in your browser. The JavaScript and Python executors use local Chromium
+      and need <code>ffmpeg</code> for video. Set <code>NANOODLE_CHROME</code> to the
+      browser executable if needed. For Python, install the optional
+      <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">renderer from source</a>
+      before running the workflow. Generating a new mesh with a model still costs money.</p>
+      <p>Text, uploads, choice, join and comments run locally. Generation nodes
       (llm, image, edit, inpaint, vision, video, lipsync, music, remix, tts, transcribe)
-      call NanoGPT. The 6 media-processing nodes (resize, vframes, combine, soundtrack, trim,
+      call NanoGPT. The six media-processing nodes (resize, vframes, combine, soundtrack, trim,
       extractaudio) also run headlessly. They do their work on your machine and never spend.
       Some of them need <code>ffmpeg</code> and <code>ffprobe</code> on <code>PATH</code>:</p>
       <div class="tablewrap"><table>
         <tr><th>node</th><th>JavaScript</th><th>Python</th></tr>
         <tr><td><code>resize</code></td><td>Pure JS for a PNG source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
         <tr><td><code>trim</code></td><td>Pure JS for a PCM WAV source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
-        <tr><td><code>combine</code></td><td>Pure JS (lossless mp4 remux) when every clip is mp4 with matching stream parameters; ffmpeg otherwise</td><td>ffmpeg</td></tr>
+        <tr><td><code>combine</code></td><td>Matching MP4 tracks can be copied in JavaScript with <code>dedup: false</code>. Seam trimming, rotation and mixed formats need ffmpeg and ffprobe.</td><td>ffmpeg and ffprobe</td></tr>
         <tr><td><code>vframes</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
         <tr><td><code>soundtrack</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
         <tr><td><code>extractaudio</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
       </table></div>
-      <p><code>ffmpeg</code> is a soft dependency, not a package dependency. Install it with
+      <p>Try <a href="/examples/library/#topic-local-video-editing">local video editing</a>
+      with the saved clips. Combine keeps the first shot’s frame shape. When sizes or audio
+      rates differ, the runners fit the other shots inside that frame and resample the audio.
+      Check the last shot for sound. A silent input keeps its place in the sequence.</p>
+      <p>When Video to frames is a final output, use <code>--out</code> to save the stills.
+      The first image keeps the output name. Newer runners save the rest with suffixes such as
+      <code>_frame2.jpg</code> and list the set under <code>frameFiles</code> in the JSON summary.
+      If you see just the first image from an older package, use the
+      <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a> or
+      <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a> source checkout.</p>
+      <p>Install the FFmpeg tools separately with
       <code>apt install ffmpeg</code> or <code>brew install ffmpeg</code>. If a node needs it
       and it is absent, that node stops the run with a clear error that names it. The error
       arrives when the node's turn comes, so paid nodes earlier in the graph have already
@@ -298,14 +318,14 @@ npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .e
       <p>The executors also support <code>cleanvoice</code> for voice isolation,
       <code>model3d</code> for 3D generation, <code>mupload</code> for 3D inputs,
       and <code>endpoint</code> for custom endpoints.</p>
-      <p>Only an <em>unknown</em> node type is refused up front: the libraries warn at load and
-      throw at <code>run()</code> before any network call. That is how a graph saved before
-      2026-07-22 with the retired <code>draw</code> node behaves. The full node table is on the
+      <p>If a workflow includes an unknown step, the JavaScript and Python libraries
+      warn when loading it and stop before making a model call. Older files that use
+      the retired <code>draw</code> step are one example. The full node table is on the
       <a href="/guide/graph-format">format page</a>.</p>
     </section>
 
     <section>
-      <h2>Same graphs, other doors</h2>
+      <h2>Use a workflow in another tool</h2>
       <p>Need the graph as an agent tool, a CI step, or a one-task skill? Same
       <code>noodle-graph.json</code>, different wrapper:</p>
       <ul>
@@ -323,15 +343,15 @@ npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .e
       <p>The JavaScript and Python packages support <code>--pay</code> (or a library
       <code>payment</code> callback). Each paid call returns an HTTP 402 Nano (XNO)
       invoice — scan/pay from a self-custody wallet; nanoodle waits for the deposit
-      and continues. The library never holds funds or keys.</p>
+      and continues. The library never holds funds or keys. The commands below use the song file from this guide. Review each invoice before paying.</p>
       <div class="twins">
         <figure>
           <figcaption>JavaScript</figcaption>
-<pre><code>npx nanoodle run "https://nanoodle.com/#g=..." --pay --out ./out</code></pre>
+<pre><code>npx nanoodle run song.json --pay --out ./out</code></pre>
         </figure>
         <figure>
           <figcaption>Python</figcaption>
-<pre><code>python -m nanoodle run "https://nanoodle.com/#g=..." --pay --out ./out</code></pre>
+<pre><code>python -m nanoodle run song.json --pay --out ./out</code></pre>
         </figure>
       </div>
       <p>Worked examples (QR / print invoice, wallet stub, bare chat) live in both
@@ -342,13 +362,14 @@ npx nanoodle run graph.json --input "Shared test brief=@brief.txt" --env-file .e
 
       <nav class="next">
         <a href="/guide/">← Guide</a>
-        <a href="/guide/examples/">Steal a noodle</a>
+        <a href="/guide/examples/">Worked examples</a>
         <a href="/guide/graph-format">The workflow file format</a>
         <a href="/guide/share-links">How share links work</a>
         <a href="/guide/self-hosting">Self-hosting</a>
       </nav>
     </section>
   </main>
+  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>

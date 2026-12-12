@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+// Cross-check the independent routes people use to reach a workflow. No network.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { root, read, json, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
+import { parseExamples } from './check-example-models.mjs';
+
+// The two SVG tutorials compare actual complexity, including shading that
+// survived tracing. Count the exported paths and distinct literal colours.
+for (const [file, paths, colours, gradients] of [
+  ['dragon.svg', 122, 27, 5],
+  ['alternates/camp-badge/vec-image.svg', 16, 8, 0],
+]) {
+  const svg = read('gallery/sketch-to-svg/' + file);
+  assert.equal((svg.match(/<path\b/g) || []).length, paths, file);
+  assert.equal(new Set(Array.from(svg.matchAll(/\bfill="(#[\da-f]+)"/gi), m => m[1].toLowerCase())).size, colours, file);
+  assert.equal((svg.match(/<(?:linear|radial)Gradient\b/g) || []).length, gradients, file);
+  assert.doesNotMatch(svg, /<image\b/i);
+}
+const site = 'https://nanoodle.com';
+const html = read('../index.html');
+const examples = parseExamples(html);
+const sources = json('field-notes/media/sources.json');
+const media = new Set();
+const sha = value => createHash('sha256').update(value).digest('hex');
+const base = join(root, '..');
+for (const script of ['sync-examples', 'sync-workflow-pages', 'sync-gallery-samples', 'sync-guide-examples']) {
+  execFileSync(process.execPath, ['scripts/' + script + '.mjs', '--check'], { cwd: base, stdio: 'inherit' });
+}
+function checkGraph({ slug, graph, copy, kind, file }) {
+  const id = (kind || 'example') + '/' + slug;
+  const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+  assert.equal(nodes.size, graph.nodes.length, id + ' duplicate node ID');
+  assert(nodes.has(copy.first) && nodes.get(copy.first).type !== 'comment', id + ' invalid first step');
+  for (const value of [copy.title, copy.desc || copy.task, copy.check]) {
+    assert(value?.trim() && !/TODO|undefined|^U[0-9A-F]{8}$/.test(value), id + ' incomplete guide');
+  }
+  if (file && copy.sha256) assert.equal(sha(read(file)), copy.sha256, id + ' inconsistent digest');
+  const ids = new Set(), edges = new Map();
+  for (const l of graph.links) {
+    assert(l.id && !ids.has(l.id), id + ' duplicate wire ID');
+    ids.add(l.id);
+    assert(nodes.has(l.from.node) && nodes.has(l.to.node) && l.from.port && l.to.port, id + ' broken wire ' + l.id);
+    if (!edges.has(l.from.node)) edges.set(l.from.node, []);
+    edges.get(l.from.node).push(l.to.node);
+  }
+  const seen = new Set(), visiting = new Set();
+  function visit(node) {
+    assert(!visiting.has(node), id + ' cycle through ' + node);
+    if (seen.has(node)) return;
+    visiting.add(node);
+    for (const to of edges.get(node) || []) visit(to);
+    visiting.delete(node);
+    seen.add(node);
+  }
+  for (const n of nodes.values()) {
+    visit(n.id);
+    assert(Number.isFinite(n.x) && Number.isFinite(n.y), id + ' missing node position ' + n.id);
+    const input = n.type === 'model3d' && n.fields.sample ? 'sample'
+      : { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' }[n.type];
+    if (kind !== 'field' || !input) continue;
+    const match = /^examples\/field-notes\/media\/(\d{2}-[a-z0-9-]+\.(?:mp4|mp3|wav|png|jpg|webp|glb))$/.exec(n.fields[input]);
+    assert(match, id + ' missing or non-local ' + input);
+    const filename = match[1], source = sources[filename];
+    assert.equal(source?.article, slug, id + ' unreviewed media ' + filename);
+    assert.match(source.url, /^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9._/-]+$/i, id + ' public source ' + filename);
+    const bytes = readFileSync(join(base, n.fields[input]));
+    assert.equal(bytes.length, source.bytes, filename);
+    assert.equal(sha(bytes), source.sha256, filename);
+    if (input === 'sample') {
+      assert.match(filename, /\.glb$/);
+      assert.equal(bytes.readUInt32LE(0), 0x46546c67, 'GLB signature');
+      assert.equal(bytes.readUInt32LE(8), bytes.length, 'GLB length');
+    }
+    media.add(filename);
+  }
+}
+for (const card of examples) {
+  assert(!/^U[0-9A-F]{8}$/.test(card.em), card.slug + ' broken emoji');
+  checkGraph({ slug: card.slug, graph: card.graph, copy: card });
+}
+for (const x of otherWorkflows) checkGraph(x);
+const expected = [...media].sort();
+assert.deepEqual(expected, Object.keys(sources).sort());
+assert.deepEqual(expected, readdirSync(join(root, 'field-notes/media')).filter(x => x !== 'sources.json').sort());
+assert.deepEqual(readdirSync(join(root, 'field-notes')).sort(), ['catalog.json', 'media', ...fieldWorkflows.map(x => x.slug + '.json')].sort());
+
+const practiceFiles = json('practice/sources.json');
+const seenPractice = new Set();
+const localTypes = new Set(['vupload','aupload','combine','soundtrack','trim','vframes','extractaudio','comment']);
+for (const { slug, graph, copy } of libraryWorkflows.filter(c => c.copy.practice)) {
+  assert(graph.nodes.every(n => localTypes.has(n.type)), slug + ' must run without a model');
+  assert(articles.some(x => x.slug === copy.practice.story), slug + ' needs a field note');
+  const inputs = graph.nodes.filter(n => n.type.endsWith('upload')).map(n => n.id);
+  assert.deepEqual(Object.keys(copy.practice.files).sort(), inputs.sort(), slug + ' files');
+  for (const url of Object.values(copy.practice.files)) {
+    const name = url.split('/').at(-1), source = practiceFiles[name];
+    const bytes = readFileSync(join(root, 'practice', name));
+    assert.equal(url, source?.url, name);
+    assert.equal(sha(bytes), source.sha256, name);
+    assert.equal(bytes.length, source.bytes, name);
+    seenPractice.add(name);
+  }
+}
+assert.deepEqual([...seenPractice].sort(), Object.keys(practiceFiles).sort());
+assert.deepEqual(readdirSync(join(root, 'practice')).sort(), [...seenPractice, 'sources.json'].sort());
+const slugs = new Set(), urls = new Set();
+const fieldPage = read('../guide/field-notes/index.html');
+const libraryPage = read('library/index.html');
+for (const x of [...libraryWorkflows, ...articles]) {
+  const { slug, copy, kind, href } = x;
+  const key = kind + '/' + slug;
+  assert(!slugs.has(key), 'duplicate ' + key);
+  slugs.add(key);
+  const page = kind === 'field' ? fieldPage : libraryPage;
+  assert.equal(page.split('id="' + slug + '"').length, 2, key + ' missing or duplicate anchor');
+  if (href) assert(page.includes('href="' + href + '"'), 'missing editor link ' + key);
+  if (kind !== 'field') continue;
+  assert.match(copy.url, /^https:\/\/subnano\.ai\/@nano_maxi\/[a-z0-9-]+$/);
+  assert(!urls.has(copy.url), 'duplicate ' + copy.url);
+  urls.add(copy.url);
+  assert(copy.edit?.trim() && copy.change?.trim(), key + ' needs first edit and version information');
+  assert(page.includes('href="' + copy.url + '"'), 'missing article ' + slug);
+  if (copy.thumb) assert(existsSync(join(base, copy.thumb)), slug + ' missing image');
+  if (slug === 'grimpack') {
+    assert.equal(copy.game, 'https://media.nanoodle.com/games/grimpack/play/index.html');
+    assert(page.includes('href="' + copy.game + '"'));
+    assert.match(x.graph.license, /MIT License[\s\S]*Mikkel Garcia/);
+  }
+  if (x.file) continue;
+  if (copy.variants) {
+    for (const id of copy.variants) assert(alternates.some(x => x.slug === id), id);
+  } else if (href.startsWith('/#example=')) assert(Object.hasOwn(cards, href.split('=')[1]), href);
+  else if (href.startsWith('/#library=')) assert(slugs.has('library/' + href.split('=')[1]), href);
+  else assert.fail('Unknown article target ' + href);
+}
+for (const entry of json('../updates.json').filter(u => u.workflow)) {
+  const u = new URL(entry.workflow);
+  if (u.origin === site && u.hash.startsWith('#library=')) assert(slugs.has('library/' + u.hash.slice(9)), entry.text);
+}
+for (const page of [fieldPage, libraryPage]) {
+  for (const [, url] of page.matchAll(/(?:href|src)="(\/[^"]+)"/g)) {
+    const { pathname } = new URL(url, site);
+    assert(existsSync(join(base, pathname.endsWith('/') ? pathname + 'index.html' : pathname)) ||
+      existsSync(join(base, pathname + '.html')), 'broken path ' + pathname);
+  }
+}
+// Compare decompressed bytes so different zlib versions cannot mask stale links.
+const gallery = read('gallery/index.html');
+for (const s of samples) {
+  const guide = read('../guide/examples/' + s.slug + '.html');
+  for (const page of [guide, gallery]) {
+    for (const a of s.alternates || []) {
+      const split = page.split('id="' + s.slug + '--' + a.id + '"')[1];
+      const link = split?.match(/href="https:\/\/nanoodle\.com\/#g=([^"]+)"/)?.[1];
+      assert(link, a.id + ' missing alternate share link');
+      assert.equal(sha(gunzipSync(Buffer.from(link, 'base64url'))), a.workflowSha256, a.id);
+      assert(split.includes(a.graph) && split.includes(a.workflow), a.id + ' missing original or working file');
+    }
+  }
+}
+console.log(`Verified ${examples.length} cards, ${libraryWorkflows.length} library workflows, ${articles.length} articles, ${alternates.length} variations and ${media.size} sample files`);

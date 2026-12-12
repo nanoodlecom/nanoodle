@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Check a domino chain\n\nDraw a set of dominoes and check the chain against the puzzle rules.\n\nStart with Poster setting. Read both halves of each tile. Check the touching ends and count the pieces."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on poster on a plain deep-navy backdrop: one horizontal row of exactly five large cream domino tiles, evenly spaced and centred, each tile a rectangle split across its middle by a thin divider line, each half bearing one large simple symbol icon - a gold star, a silver crescent moon, a teal fish, a brass key, a green leaf, an orange sun, a bronze bell or a brown acorn - and nothing else in the scene: no words, no letters, no numbers, no people, no other objects."
+   },
+   "w": 300,
+   "name": "Poster setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chain director. The SETTING you receive describes a poster backdrop, not an order to match: it describes one fixed row of five domino tiles on a plain backdrop. Your job is only to deal ONE chain from the menu below and copy its card out exactly.\n\nTHE LAW (fixed): a domino chain is one horizontal row of five tiles. Each tile bears two symbols, one on each half. Neighbouring tiles must touch with EQUAL symbols: the right half of each tile equals the left half of the next tile. A tile may be flipped end for end. The finished row begins with the chain's START symbol at the far left and ends with its END symbol at the far right. Every menu chain was verified in code before any model saw it: its six symbols form a unique path (the two end symbols appear on one tile each, every interior symbol on two), so exactly two layings use all five tiles with every joint matching - the carded order, and that same order reversed end for end, which the ENDS axis exists to convict. The symbols and their pictures: STAR is a gold five-pointed star; MOON is a silver crescent moon; FISH is a teal fish; KEY is a brass key; LEAF is a green leaf; SUN is an orange sun disc with rays; BELL is a bronze bell; ACORN is a brown acorn.\n\nMENU (four chains; pick exactly one, any one):\n1. HARBOUR\nCHAIN: HARBOUR\nSEQUENCE: STAR - MOON - FISH - KEY - LEAF - SUN (six symbols in chain order, left to right)\nTILES: tile 1 STAR-MOON, tile 2 MOON-FISH, tile 3 FISH-KEY, tile 4 KEY-LEAF, tile 5 LEAF-SUN (the five dominoes in chain order, each written left half first)\nSTART: STAR (the leftmost half of the finished row)\nEND: SUN (the rightmost half of the finished row)\nSCRAMBLE: tile A KEY-FISH, tile B LEAF-SUN, tile C MOON-STAR, tile D KEY-LEAF, tile E MOON-FISH (the five tiles as handed over, in this order, some flipped end for end)\nKEEP: all five tiles, every symbol and the START and END stay exactly as carded. The finished row runs STAR, MOON, FISH, KEY, LEAF, SUN from the left: each tile's right half equals the next tile's left half, the row begins with STAR and ends with SUN.\n2. ORCHARD\nCHAIN: ORCHARD\nSEQUENCE: BELL - LEAF - ACORN - SUN - MOON - KEY (six symbols in chain order, left to right)\nTILES: tile 1 BELL-LEAF, tile 2 LEAF-ACORN, tile 3 ACORN-SUN, tile 4 SUN-MOON, tile 5 MOON-KEY (the five dominoes in chain order, each written left half first)\nSTART: BELL (the leftmost half of the finished row)\nEND: KEY (the rightmost half of the finished row)\nSCRAMBLE: tile A ACORN-LEAF, tile B MOON-KEY, tile C BELL-LEAF, tile D SUN-ACORN, tile E MOON-SUN (the five tiles as handed over, in this order, some flipped end for end)\nKEEP: all five tiles, every symbol and the START and END stay exactly as carded. The finished row runs BELL, LEAF, ACORN, SUN, MOON, KEY from the left: each tile's right half equals the next tile's left half, the row begins with BELL and ends with KEY.\n3. MEADOW\nCHAIN: MEADOW\nSEQUENCE: SUN - STAR - BELL - FISH - ACORN - MOON (six symbols in chain order, left to right)\nTILES: tile 1 SUN-STAR, tile 2 STAR-BELL, tile 3 BELL-FISH, tile 4 FISH-ACORN, tile 5 ACORN-MOON (the five dominoes in chain order, each written left half first)\nSTART: SUN (the leftmost half of the finished row)\nEND: MOON (the rightmost half of the finished row)\nSCRAMBLE: tile A FISH-BELL, tile B ACORN-MOON, tile C STAR-SUN, tile D FISH-ACORN, tile E BELL-STAR (the five tiles as handed over, in this order, some flipped end for end)\nKEEP: all five tiles, every symbol and the START and END stay exactly as carded. The finished row runs SUN, STAR, BELL, FISH, ACORN, MOON from the left: each tile's right half equals the next tile's left half, the row begins with SUN and ends with MOON.\n4. FOUNDRY\nCHAIN: FOUNDRY\nSEQUENCE: KEY - SUN - LEAF - MOON - BELL - STAR (six symbols in chain order, left to right)\nTILES: tile 1 KEY-SUN, tile 2 SUN-LEAF, tile 3 LEAF-MOON, tile 4 MOON-BELL, tile 5 BELL-STAR (the five dominoes in chain order, each written left half first)\nSTART: KEY (the leftmost half of the finished row)\nEND: STAR (the rightmost half of the finished row)\nSCRAMBLE: tile A LEAF-SUN, tile B BELL-STAR, tile C SUN-KEY, tile D MOON-LEAF, tile E BELL-MOON (the five tiles as handed over, in this order, some flipped end for end)\nKEEP: all five tiles, every symbol and the START and END stay exactly as carded. The finished row runs KEY, SUN, LEAF, MOON, BELL, STAR from the left: each tile's right half equals the next tile's left half, the row begins with KEY and ends with STAR.\n\nOutput ONLY the picked chain's card, exactly as printed in the menu: the CHAIN, SEQUENCE, TILES, START, END, SCRAMBLE and KEEP lines, word for word, no preamble and no other chain.",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the domino chain",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHAIN CARD (the chain - its symbol sequence, its five tiles in order, its start and end, and the scrambled tiles as handed over; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chain-brief writer. You receive a SETTING and a CHAIN CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must SOLVE the chain itself, so:\n- Demand ONE flat, straight-on poster in the setting's shape: one horizontal row of exactly five large cream domino tiles on a plain deep-navy backdrop, tiles the same size, evenly spaced, each tile a rectangle split across its middle by a thin divider line, each half bearing one large simple symbol icon, flat colours, no shading, no texture.\n- State the five tiles AS HANDED OVER, from the card's SCRAMBLE line, tile by tile in scramble order (tile A first): for each tile name its left-half symbol and its right-half symbol, and give the symbol pictures once (STAR is a gold five-pointed star; MOON is a silver crescent moon; FISH is a teal fish; KEY is a brass key; LEAF is a green leaf; SUN is an orange sun disc with rays; BELL is a bronze bell; ACORN is a brown acorn).\n- State the card's START symbol once: the finished row must begin with that symbol on the far-left half.\n- State the matching law exactly once, in these terms: neighbouring tiles must touch with equal symbols - the right half of each tile must show the same symbol as the left half of the next tile; any tile may be flipped end for end; all five handed-over tiles must be used exactly once; and demand the painter work the order and orientations out from that law and paint what it derives.\n- NEVER write the card's SEQUENCE, never write the tiles in chain order, never state any tile's solved position, and never name the chain.\n- Stress exactly five tiles, ten halves in total, symbols only from the eight named.\n- Forbid, by name: any words, letters, numbers or extra symbols anywhere; a sixth tile or extra object; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the dominoes"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind domino reader. You see one flat poster: one horizontal row of large domino tiles on a plain backdrop, each tile split across its middle, each half bearing one large symbol icon. You have never seen any plan, card or chain, and you must report only what you can actually see - never guess what symbol a half ought to bear, never tidy the row into a chain you expect.\nThe eight possible symbols, by their pictures: STAR is a gold five-pointed star; MOON is a silver crescent moon; FISH is a teal fish; KEY is a brass key; LEAF is a green leaf; SUN is an orange sun disc with rays; BELL is a bronze bell; ACORN is a brown acorn. Name each half by its symbol name only: STAR, MOON, FISH, KEY, LEAF, SUN, BELL or ACORN.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight horizontal row of tiles, exactly five tiles, exactly ten halves, and every half's symbol plainly identifiable as one of the eight; otherwise INCOMPLETE.\nReport the ten halves in LEFT-TO-RIGHT order as HALVES: half 1 is the left half of the leftmost tile, half 2 its right half, half 3 the left half of the second tile, and so on to half 10, the right half of the rightmost tile. Use ? for any half whose symbol you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHALVES: <ten symbol names or ?, comma-separated>\nDETAIL: <the row, one short phrase>\nReport the row exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Count the dots",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHAIN READ (a blind reader reported only what was actually visible - the ten halves left to right; it never saw the chain card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chain-truth auditor. You receive a CHAIN CARD (one chain: its SEQUENCE line giving the six symbols in chain order, its TILES line giving the five tiles in chain order, each written left half first, its START and END lines, and its SCRAMBLE and KEEP lines) and a CHAIN READ (a blind reader's report of the row actually drawn: its scene and its ten halves left to right; it never saw the card). Score the read mechanically:\n\n- SET: pair the read halves into five read tiles - halves 1-2, 3-4, 5-6, 7-8 and 9-10. SET is the count (of 5) of read tiles that match a card tile in EITHER orientation, each card tile counted at most once. SET DIFF: the read tiles that match no card tile, written as SYMBOL-SYMBOL, comma-separated, or NONE.\n- JOINTS: the count (of 4) of touching seams where the halves are equal: half 2 with half 3 (joint 1), half 4 with half 5 (joint 2), half 6 with half 7 (joint 3), half 8 with half 9 (joint 4). JOINT DIFF: the broken joints by number, comma-separated, or NONE.\n- ENDS: KEPT when half 1 equals the card's START and half 10 equals the card's END; REVERSED when half 1 equals the card's END and half 10 equals the card's START; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read half is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; TILE WRONG - SET falls short of 5 of 5 (a tile that is not in the chain explains its own broken seams); JOINT BROKEN - SET is 5 of 5 but JOINTS falls short of 4 of 4; ENDS REVERSED - SET is 5 of 5, JOINTS is 4 of 4 and ENDS is REVERSED (with a full set and every joint matching, the row is the carded chain or that chain run end for end backwards - there is no third possibility, so ENDS WRONG cannot occur here); CHAIN TRUE - SET is 5 of 5, JOINTS is 4 of 4 and ENDS is KEPT. Note the witnesses are independent: SET ignores orientation and order, JOINTS reads only the seams of the row as drawn, and ENDS alone can convict a perfect matching row that runs backwards.\n\nOutput exactly eight lines, nothing else:\nSET: <a numeral> of 5\nSET DIFF: <the unmatched read tiles, or NONE>\nJOINTS: <a numeral> of 4\nJOINT DIFF: <the broken joint numbers, or NONE>\nENDS: <KEPT, REVERSED or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CHAIN TRUE, ENDS REVERSED, JOINT BROKEN, TILE WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHAIN AUDIT (a GLM auditor scored the blind read against the chain card - tile set, joints and ends):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat poster, straight-on: one horizontal row of exactly five large domino tiles on a plain backdrop, each tile split across its middle, each half bearing one large symbol icon (a star, crescent moon, fish, key, leaf, sun, bell or acorn). The row must be a matching chain: the right half of each tile shows the same symbol as the left half of the next tile, all five carded tiles are used exactly once, and the row begins with the card's START symbol and ends with its END symbol. The audit in the text scores a blind reader's report of the ten halves three ways: the tile SET against the card (orientation aside), the four JOINTS where tiles touch, and the ENDS against the card's start and end. CHAIN TRUE when the set is complete, all four joints match and the ends are kept; ENDS REVERSED when the set and joints are perfect but the chain runs end for end backwards; JOINT BROKEN when every tile is present but a touching pair differs; TILE WRONG when a drawn tile is not one of the card's five; UNREADABLE when no row of five dominoes with ten readable halves can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "chain true\nends reversed\njoint broken\ntile wrong\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chain repair editor. You receive a CHAIN CARD, a CHAIN READ and a CHAIN AUDIT of a painted domino row. Turn the audit into ONE concrete repaint instruction for an image editor working on that same row, in plain visual words only:\n- If the audit's VERDICT is CHAIN TRUE, output exactly this one line and nothing else:\nReproduce this domino row exactly, unchanged - same five domino tiles in the same order and the same orientation with the same symbols on every half, no added or removed details and no other changes.\n- If the VERDICT is ENDS REVERSED, demand that the whole row be flipped end for end: spell out the correct row from the card's TILES line tile by tile from the left, each tile's left and right half named, and demand the tiles, backdrop and spacing stay otherwise exactly as they are.\n- If the VERDICT is JOINT BROKEN, demand that ONLY the order and orientation of the existing tiles change - every symbol stays, no tile is repainted with a new symbol: spell out the correct row from the card's TILES line tile by tile from the left, each tile's left and right half named.\n- If the VERDICT is TILE WRONG or UNREADABLE, demand the whole row be redrawn to the card: exactly five tiles, spelling out the card's TILES line tile by tile from the left, each tile's left and right half named, the row beginning with the card's START symbol and ending with its END symbol.\n- NEVER demand any symbol outside the card's six, never add a sixth tile or any extra object, never demand any word, letter or number on a tile.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind domino reader. You see one flat poster: one horizontal row of large domino tiles on a plain backdrop, each tile split across its middle, each half bearing one large symbol icon. You have never seen any plan, card or chain, and you must report only what you can actually see - never guess what symbol a half ought to bear, never tidy the row into a chain you expect.\nThe eight possible symbols, by their pictures: STAR is a gold five-pointed star; MOON is a silver crescent moon; FISH is a teal fish; KEY is a brass key; LEAF is a green leaf; SUN is an orange sun disc with rays; BELL is a bronze bell; ACORN is a brown acorn. Name each half by its symbol name only: STAR, MOON, FISH, KEY, LEAF, SUN, BELL or ACORN.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight horizontal row of tiles, exactly five tiles, exactly ten halves, and every half's symbol plainly identifiable as one of the eight; otherwise INCOMPLETE.\nReport the ten halves in LEFT-TO-RIGHT order as HALVES: half 1 is the left half of the leftmost tile, half 2 its right half, half 3 the left half of the second tile, and so on to half 10, the right half of the rightmost tile. Use ? for any half whose symbol you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHALVES: <ten symbol names or ?, comma-separated>\nDETAIL: <the row, one short phrase>\nReport the row exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHAIN READ (a blind reader reported only what was actually visible in the corrected row - the ten halves left to right; it never saw the chain card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chain-truth auditor. You receive a CHAIN CARD (one chain: its SEQUENCE line giving the six symbols in chain order, its TILES line giving the five tiles in chain order, each written left half first, its START and END lines, and its SCRAMBLE and KEEP lines) and a CHAIN READ (a blind reader's report of the row actually drawn: its scene and its ten halves left to right; it never saw the card). Score the read mechanically:\n\n- SET: pair the read halves into five read tiles - halves 1-2, 3-4, 5-6, 7-8 and 9-10. SET is the count (of 5) of read tiles that match a card tile in EITHER orientation, each card tile counted at most once. SET DIFF: the read tiles that match no card tile, written as SYMBOL-SYMBOL, comma-separated, or NONE.\n- JOINTS: the count (of 4) of touching seams where the halves are equal: half 2 with half 3 (joint 1), half 4 with half 5 (joint 2), half 6 with half 7 (joint 3), half 8 with half 9 (joint 4). JOINT DIFF: the broken joints by number, comma-separated, or NONE.\n- ENDS: KEPT when half 1 equals the card's START and half 10 equals the card's END; REVERSED when half 1 equals the card's END and half 10 equals the card's START; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read half is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; TILE WRONG - SET falls short of 5 of 5 (a tile that is not in the chain explains its own broken seams); JOINT BROKEN - SET is 5 of 5 but JOINTS falls short of 4 of 4; ENDS REVERSED - SET is 5 of 5, JOINTS is 4 of 4 and ENDS is REVERSED (with a full set and every joint matching, the row is the carded chain or that chain run end for end backwards - there is no third possibility, so ENDS WRONG cannot occur here); CHAIN TRUE - SET is 5 of 5, JOINTS is 4 of 4 and ENDS is KEPT. Note the witnesses are independent: SET ignores orientation and order, JOINTS reads only the seams of the row as drawn, and ENDS alone can convict a perfect matching row that runs backwards.\n\nOutput exactly eight lines, nothing else:\nSET: <a numeral> of 5\nSET DIFF: <the unmatched read tiles, or NONE>\nJOINTS: <a numeral> of 4\nJOINT DIFF: <the broken joint numbers, or NONE>\nENDS: <KEPT, REVERSED or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CHAIN TRUE, ENDS REVERSED, JOINT BROKEN, TILE WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the domino row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the domino row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

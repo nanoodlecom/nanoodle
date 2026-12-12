@@ -4,12 +4,12 @@
     {
       "id": "c1",
       "type": "comment",
-      "name": "A world, then motion, then sound",
+      "name": "Start here",
       "x": 40,
-      "y": 20,
-      "w": 690,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Muse builds a miniature. Wan animates that exact image. Mirelo watches the resulting silent clip and adds foley. Three models pass actual media forward. Compare the silent and sounded takes. Default: about $0.26 for 5 seconds; provider timing, output and price vary. No narration or music is requested.",
+        "text": "Animate a miniature scene\n\nBuild a tiny world from text, animate it and add matching sound effects.\n\nStart with World. Listen for the sound of the movement. Check whether the timing and scale fit.",
         "color": "yellow"
       }
     },
@@ -18,7 +18,7 @@
       "type": "text",
       "name": "World",
       "x": 40,
-      "y": 220,
+      "y": 780,
       "w": 300,
       "fields": {
         "text": "A handmade miniature walnut-shell watermill on a mossy stone beside a tiny stream. One large copper paddle wheel is attached to the right wall of the walnut house; a thin stream pours onto its paddles. Warm amber window, fern fronds, clay mushrooms, soft overcast morning. Tactile stop-motion set, macro lens, horizontal composition. Entire wheel visible, no people, no lettering."
@@ -28,8 +28,8 @@
       "id": "n2",
       "type": "text",
       "name": "Motion",
-      "x": 400,
-      "y": 480,
+      "x": 40,
+      "y": 1090,
       "w": 300,
       "fields": {
         "text": "One continuous locked-off macro shot. The copper waterwheel turns slowly and steadily as the stream runs over its paddles. Small ripples travel downstream. Preserve the walnut house, window, wheel and ferns from the source image. No camera travel, scene cuts, new objects or speech."
@@ -39,8 +39,8 @@
       "id": "n3",
       "type": "image",
       "name": "Build the miniature",
-      "x": 400,
-      "y": 180,
+      "x": 460,
+      "y": 490,
       "w": 300,
       "fields": {
         "model": "meta/muse-image/text-to-image",
@@ -52,27 +52,22 @@
       "id": "n4",
       "type": "ivideo",
       "name": "Silent take",
-      "x": 780,
-      "y": 180,
+      "x": 860,
+      "y": 280,
       "w": 300,
       "fields": {
         "model": "wan-video-image-to-video",
         "resolution": "480p",
         "duration": "5",
-        "aspect": "16:9",
-        "modelOpts": {
-          "num_frames": 81,
-          "frames_per_second": 16,
-          "resolution": "480p"
-        }
+        "aspect": "16:9"
       }
     },
     {
       "id": "n5",
       "type": "vedit",
       "name": "Film with foley",
-      "x": 1160,
-      "y": 180,
+      "x": 1260,
+      "y": 520,
       "w": 300,
       "fields": {
         "model": "mirelo-ai/sfx1.6/video-to-video",
@@ -84,8 +79,8 @@
       "id": "n6",
       "type": "resize",
       "name": "First frame",
-      "x": 780,
-      "y": 630,
+      "x": 860,
+      "y": 800,
       "w": 300,
       "fields": {
         "mode": "fit",
@@ -96,12 +91,12 @@
     {
       "id": "c2",
       "type": "comment",
-      "name": "What the connection proves",
-      "x": 1160,
-      "y": 20,
-      "w": 400,
+      "name": "Compare the sound",
+      "x": 1260,
+      "y": 100,
+      "w": 320,
       "fields": {
-        "text": "The sound model receives the generated VIDEO, not the original text brief. It can react to what actually moved. This does not guarantee frame-accurate sync: listen beside the silent take and inspect the supplied evidence.",
+        "text": "The sound model watches the silent video. Play both versions. Pick one visible movement and listen for its sound. The timing may be off.",
         "color": "blue"
       }
     }
@@ -168,6 +163,6 @@
   "view": {
     "panX": 20,
     "panY": 20,
-    "scale": 0.65
+    "scale": 0.486
   }
 }

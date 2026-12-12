@@ -1,0 +1,544 @@
+#!/usr/bin/env node
+// Open every example in the actual editor, on both a phone and a desktop.
+// Only fixture GETs are allowed. No credentials or paid generation requests.
+// See first-run.yml for the development-only Playwright install.
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json } from './lib/workflow-catalog.mjs';
+import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
+import { greetingTutorial } from './lib/workflow-tutorial.mjs';
+
+const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
+  ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
+const base = resolve(root, '..');
+const origin = 'https://nanoodle.com';
+const companionRoot = process.env.NANOODLE_COMPANIONS;
+const companion = companionRoot && await (await import('./lib/companion-workflows.mjs'))
+  .companionWorkflows(companionRoot, read('../index.html'));
+const catalogs = companion?.catalogs || json('../scripts/fixtures/example-catalogs.json');
+const endpoints = new Map(Object.entries(ENDPOINTS).map(([k, v]) => [v.split('?')[0], k]));
+const cards = parseExamples(read('../index.html')).map(copy => ({
+  slug: copy.slug, kind: 'example', graph: copy.graph, href: '/#example=' + copy.slug, copy,
+}));
+const downloads = samples.map(s => {
+  const card = cards.find(c => c.slug === s.slug);
+  return { ...card, kind: 'download', href: '/#g=' + gzipSync(read('gallery/' + s.workflow)).toString('base64url') };
+});
+// Awesome Noodles serializes its portable links without indentation. The
+// editor must recognize both those links and each pretty-printed file.
+const portable = libraryWorkflows.map(x => ({ ...x, kind: 'portable',
+  href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
+const files = [...libraryWorkflows, ...fieldWorkflows, ...alternates,
+  ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
+    ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
+].map(c => ({ ...c, kind: 'file', href: '/' }));
+const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
+const group = process.env.NANOODLE_TEST_GROUP || 'all';
+assert.ok(['all', 'links', 'files'].includes(group), 'Unknown workflow test group ' + group);
+const cases = group === 'files' ? files : group === 'links' ? links : [...links, ...files];
+const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
+const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM, headless: true });
+const failures = [];
+
+async function exercise(width) {
+  const phone = width < 600;
+  const errors = [], requests = [];
+  let context, page, label = 'start', tamper = false, delay;
+  async function fresh(href) {
+    if (context) await context.close();
+    context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
+      isMobile: phone, hasTouch: phone, locale: 'en-US' });
+    await context.route('**/*', async route => {
+      const req = route.request(), u = new URL(req.url());
+      const kind = endpoints.get(u.pathname);
+      if (req.method() !== 'GET') {
+        errors.push('unexpected ' + req.method() + ' ' + u.pathname);
+        return route.abort();
+      }
+      if (u.origin === 'https://nano-gpt.com' && kind) return route.fulfill({ json: { data: catalogs[kind] } });
+      if (u.origin !== origin) {
+        errors.push('unexpected external request ' + u.origin + u.pathname);
+        return route.abort();
+      }
+      const file = resolve(base, '.' + u.pathname + (u.pathname.endsWith('/') ? 'index.html' : ''));
+      // The serviceWorkers:block shim itself throws inside the play sandbox.
+      if (u.pathname === '/sw.js') return route.fulfill({ contentType: 'text/javascript', body: '// No caching in the fixture.' });
+      if (u.pathname === '/play') return route.fulfill({ path: file + '.html' });
+      if (!file.startsWith(base + sep) || !existsSync(file)) {
+        errors.push('missing local file ' + u.pathname);
+        return route.fulfill({ status: 404 });
+      }
+      if (u.pathname.startsWith('/examples/')) requests.push(u.pathname);
+      if (u.pathname === '/examples/library/restore-the-photo.json') {
+        if (tamper) return route.fulfill({ json: { v: 1, nodes: [], links: [] } });
+        if (delay) await delay;
+      }
+      return route.fulfill({ path: file });
+    });
+    page = await context.newPage();
+    if (label === 'late-starter') await page.addInitScript(() => {
+      // Reproduce the delayed font/ghost fit immediately after a file load.
+      const later = window.setTimeout;
+      window.setTimeout = function (fn, ms, ...args) {
+        if (fn?.name === 'refitFreshStarter') window.replayFit = fn;
+        return later(fn, ms, ...args);
+      };
+    });
+    page.setDefaultTimeout(15000);
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
+    await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(Object.keys(catalogs).map(k => loadCatalog(k)));
+    });
+  }
+  async function open(href) {
+    return page.evaluate(url => {
+      history.replaceState({}, '', url);
+      return onWorkspaceHash();
+    }, href);
+  }
+  async function capture() {
+    if (!artifacts || !page || page.isClosed()) return;
+    mkdirSync(artifacts, { recursive: true });
+    await page.screenshot({ path: resolve(artifacts, `examples-${width}-${label}.png`) }).catch(() => {});
+  }
+  async function inspect(x) {
+    const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
+    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check }) => {
+      const mistakes = [];
+      const expect = (value, message) => { if (!value) mistakes.push(message); };
+      const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const area = $('exampleguide');
+      await Promise.all([...document.querySelectorAll('#world img[src]')].map(el => el.decode().catch(() => {})));
+      await paint();
+      expect(graph.nodes.length === g.nodes.length && graph.links.length === g.links.length, 'graph size changed');
+      expect(!area.hidden && $('egtitle').textContent === title, 'wrong guide or title');
+      expect(area.scrollWidth <= area.clientWidth + 1, 'guide overflows');
+      expect($('egsample').hidden === !hasSample, 'sample button');
+      expect($('egstep').options.length === graph.nodes.filter(n => n.type !== 'comment').length, 'incomplete step list');
+      expect(!runningNodes.size, 'automatic run');
+      const invalid = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
+      if (invalid) mistakes.push(invalid);
+      const rect = editor.getBoundingClientRect(), floor = area.getBoundingClientRect().bottom;
+      const nodes = graph.nodes;
+      for (const [i, n] of nodes.entries()) {
+        const before = g.nodes.find(m => m.id === n.id);
+        const box = n.el.getBoundingClientRect();
+        expect(n.type === before?.type && !n._unsupportedNode, 'unknown node ' + n.id);
+        expect(!modelDrifted(n) && !missingRequiredPrompt(n), 'preflight ' + n.id);
+        expect(box.left >= rect.left - 1 && box.right <= rect.right + 1 &&
+          box.top >= floor - 1 && box.bottom <= rect.bottom + 1, 'outside overview ' + n.id);
+        for (const [key, value] of Object.entries(before?.fields || {})) {
+          expect(JSON.stringify(n.fields[key]) === JSON.stringify(value), 'changed ' + n.id + '.' + key);
+        }
+        for (const m of nodes.slice(i + 1)) {
+          expect(n.x >= m.x + m.el.offsetWidth || m.x >= n.x + n.el.offsetWidth ||
+            n.y >= m.y + m.el.offsetHeight || m.y >= n.y + n.el.offsetHeight, 'overlap ' + n.id + '/' + m.id);
+        }
+      }
+      for (const l of g.links) {
+        expect([...document.querySelectorAll('.wire')].some(w => w.dataset.link === l.id), 'invisible wire ' + l.id);
+        for (const [dir, p] of [['out', l.from], ['in', l.to]]) {
+          const ports = byId(p.node)?.el.querySelectorAll('.port') || [];
+          expect([...ports].some(el => el.dataset.port === p.port && el.dataset.dir === dir && el.offsetHeight),
+            'missing ' + dir + ' port ' + p.node + '.' + p.port);
+        }
+      }
+      if (!area.hidden) {
+        $('egstart').click();
+        await paint();
+        const selected = byId(first);
+        expect(selected?.el.classList.contains('eg-current') && $('egstep').value === first, 'first step');
+        if (selected) {
+          const step = selected.el.getBoundingClientRect();
+          expect(step.top >= area.getBoundingClientRect().bottom && step.top < rect.bottom - 40 &&
+            step.left >= rect.left && step.right <= rect.right && scale >= .65, 'unreadable first step');
+        }
+        expect(!$('egsummary').textContent.includes('undefined') && !!$('egsummary').textContent.trim(), 'empty hint');
+        if (edit) expect($('egsummary').textContent === edit, 'wrong first edit');
+        expect(area.scrollWidth <= area.clientWidth + 1, 'step controls overflow');
+        if (!$('egnext').disabled) {
+          $('egnext').click();
+          expect($('egstep').selectedIndex === 1, 'next');
+          $('egprev').click();
+          expect($('egstep').selectedIndex === 0, 'previous');
+        }
+        const steps = $('egstep');
+        steps.selectedIndex = steps.options.length - 1;
+        steps.dispatchEvent(new Event('change'));
+        expect($('egnext').disabled && !$('egprev').disabled, 'last step');
+        expect($('egsummary').textContent === check, 'wrong result check');
+        $('egfit').click();
+        expect(!$('egstart').hidden, 'overview');
+      }
+      return [...new Set(mistakes)];
+    }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check,
+      hasSample: !!related.practice || !!Object.keys(related.photos || {}).length });
+    const problems = [...issues, ...errors.splice(0)];
+    if (problems.length) {
+      failures.push(`${width} ${label}: ${problems.join(', ')}`);
+      console.error(failures.at(-1));
+      if (failures.length < 5) await capture();
+    }
+  }
+
+  try {
+    if (companion) {
+      for (const [i, x] of companion.graphs.entries()) {
+        label = x.slug.replaceAll('/', '-');
+        if (i % 10 === 0) await fresh(x.href);
+        else assert.equal(await open(x.href), true, label);
+        const problems = await page.evaluate(async ({ graph: g, slug }) => {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const out = [];
+          const invalid = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
+          if (invalid) out.push(invalid);
+          if (graph.nodes.length !== g.nodes.length || graph.links.length !== g.links.length) out.push('graph size');
+          for (const [j, n] of graph.nodes.entries()) {
+            const expected = g.nodes.find(m => m.id === n.id);
+            if (!expected || expected.type !== n.type || n._unsupportedNode) out.push(n.id + ' type');
+            for (const [key, value] of Object.entries(expected?.fields || {})) {
+              // The teaser repeats its size for older headless clients. The
+              // editor removes only that duplicate from the extra options.
+              if (key === 'modelOpts' && n.type === 'tvideo' && value.resolution === n.fields.resolution &&
+                  Object.keys(value).length === 1 && JSON.stringify(n.fields[key]) === '{}') continue;
+              if (JSON.stringify(n.fields[key]) !== JSON.stringify(value)) out.push(n.id + '.' + key + ' changed');
+            }
+            // These caller-provided inputs deliberately start blank. Check that
+            // a human can fill them without changing the wiring or running a model.
+            if (n.type === 'text' && missingRequiredPrompt(n)) {
+              const sample = {
+                'market-idea-to-image.json': ['Idea', 'A fox at a station'],
+                'market-idea-to-clip.json': ['Idea', 'A train arrives at dawn'],
+                'market-character.json': ['Character', 'A fox conductor'],
+                'market-sing.json': ['Song idea', 'The last train home'],
+                'og-card.noodle-graph.json': ['Post', 'The town library now stays open late'],
+                'pr-describe.noodle-graph.json': ['Diff', '-old name\n+new name'],
+                'ui-mockup.noodle-graph.json': ['Feature', 'A library search page with a list of loans'],
+                'visual-judge.noodle-graph.json': ['Spec', 'Show three pricing cards and a Buy button'],
+              }[slug.split('/').at(-1)];
+              if (sample && n.name === sample[0]) n.fields.text = sample[1];
+            }
+            if (modelDrifted(n) || missingRequiredPrompt(n)) {
+              out.push(n.id + ' model or prompt');
+            }
+            for (const m of graph.nodes.slice(j + 1)) {
+              if (n.x < m.x + m.el.offsetWidth && m.x < n.x + n.el.offsetWidth &&
+                  n.y < m.y + m.el.offsetHeight && m.y < n.y + n.el.offsetHeight) {
+                out.push('overlap ' + n.id + '/' + m.id);
+              }
+            }
+          }
+          if (runningNodes.size) out.push('automatic run');
+          if (document.querySelectorAll('.wire').length < g.links.length) out.push('hidden wires');
+          return out;
+        }, x);
+        if (problems.length) {
+          failures.push(width + ' ' + x.slug + ': ' + problems.join(', '));
+          console.error(failures.at(-1));
+          if (failures.length <= 4) await capture();
+        }
+      }
+      for (const app of companion.apps) {
+        label = 'showcase-' + app.slug;
+        await page.goto(origin + app.href, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(name => document.getElementById('bar-title')?.textContent.includes(name), app.slug);
+        const state = await page.evaluate(() => JSON.parse(localStorage.getItem('noodle_app_state')));
+        assert.deepEqual(state.graph, app.graph, label);
+      }
+      const last = companion.apps.at(-1);
+      for (const [i, guard] of ['dirty', 'customizing', 'armed'].entries()) {
+        if (guard === 'dirty') {
+          const frame = await (await page.locator('#appframe').elementHandle()).contentFrame();
+          await frame.evaluate(() => parent.postMessage({ type: '__dirty__', dirty: true }, '*'));
+          await page.waitForFunction(() => !document.getElementById('sharehint').hidden);
+        } else {
+          await page.evaluate(armed => {
+            const key = 'noodle_app_state', state = JSON.parse(localStorage.getItem(key));
+            localStorage.setItem(key, JSON.stringify({ ...state, armed }));
+            history.replaceState({}, '', '/play');
+          }, guard === 'armed');
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(name => document.getElementById('bar-title')?.textContent.includes(name), last.slug);
+          if (guard === 'customizing') await page.locator('#goal').evaluate(n => n.value = 'A new heading');
+        }
+        await page.goto(origin + companion.apps[i].href);
+        await page.waitForFunction(() => !document.getElementById('linkerr').hidden);
+        assert.ok((await page.locator('#bar-title').textContent()).includes(last.slug), guard + ' app replaced');
+      }
+      assert.deepEqual(errors, []);
+      console.log(`${width}px: ${companion.graphs.length} companion graphs and ${companion.apps.length} apps opened`);
+      return;
+    }
+    for (let i = 0; i < cases.length; i++) {
+      const x = cases[i];
+      if (i && i % 50 === 0) console.log(`${width}px: ${i} workflows opened`);
+      label = x.kind + '-' + x.slug;
+      // Exercise cold boot, then actual same-tab hash changes with a live workspace.
+      if (i % 16 === 0 || cases[i - 1]?.kind !== x.kind) await fresh(x.href);
+      else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
+      if (x.kind === 'file') {
+        await page.locator('#loadfile').setInputFiles(resolve(root, x.file));
+        await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
+      }
+      await inspect(x);
+    }
+    console.log(`${width}px: ${cases.length} workflow imports checked`);
+    // In CI the file and link lists run on separate workers. Only run the
+    // interactive scenarios once, on the link worker or a full local run.
+    if (group === 'files') return;
+    label = 'greeting';
+    const { link } = greetingTutorial();
+    for (const fromFile of [false, true]) {
+      await fresh(fromFile ? '/' : '/' + new URL(link).hash);
+      if (fromFile) await page.locator('#loadfile').setInputFiles(resolve(base, 'guide/greeting.json'));
+      await page.waitForFunction(() => byId('n3')?.name === 'Greeting');
+      await page.evaluate(async () => {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        await runGroup(['n3'], {});
+      });
+      const [hello, gap] = await page.evaluate(() => {
+        const a = byId('n1').el.getBoundingClientRect(), b = byId('n2').el.getBoundingClientRect();
+        return [byId('n3').out?.text, b.top - a.bottom];
+      });
+      assert.equal(hello, 'Hello, world!');
+      assert(gap > 0, 'Greeting inputs overlap');
+    }
+    label = 'late-starter';
+    await fresh('/');
+    await page.waitForFunction(() => typeof window.replayFit === 'function');
+    await page.locator('#loadfile').setInputFiles(resolve(root, 'library/mirror-check.json'));
+    await page.locator('#egstart').waitFor({ state: 'visible' });
+    const viewport = await page.evaluate(() => {
+      const undo = $('toast').getBoundingClientRect(), guide = $('exampleguide').getBoundingClientRect();
+      $('egstart').click();
+      const before = [scale, panX, panY];
+      window.replayFit();
+      return { before, after: [scale, panX, panY], covered: undo.top < guide.bottom && undo.bottom > guide.top };
+    });
+    assert.deepEqual(viewport.before, viewport.after, 'late starter fit took over focus');
+    assert.equal(viewport.covered, false, 'Undo message covered the first edit');
+    label = 'chooser';
+    await fresh('/');
+    await page.evaluate(() => openExamples());
+    assert.equal(await page.locator('#exampleslist [data-slug]').count(), cards.length);
+    assert.ok(await page.evaluate(() => $('examplespanel').scrollWidth <= $('examplespanel').clientWidth + 1));
+    await page.locator('#examplekind').selectOption('local');
+    assert.ok(await page.locator('[data-slug="slice-3d"]').isVisible());
+    await page.locator('#examplessearch').fill('missing-test-model');
+    assert.ok(await page.locator('#examplesnone').isVisible());
+    await page.locator('#examplekind').selectOption('');
+    await page.locator('#examplessearch').fill('h3 singularity');
+    assert.ok(await page.locator('[data-slug="photo-to-video"]').isVisible());
+    await page.locator('#examplessearch').fill('');
+    await page.locator('[data-slug="restore-the-photo"] button').click();
+    await page.locator('#egsample').click();
+    const photo = cards.find(c => c.slug === 'restore-the-photo').copy.photos.photo;
+    assert.equal(await page.evaluate(() => byId('photo').fields.image), photo);
+    assert.match(await page.evaluate(async () => (await NODE_TYPES.upload.run(byId('photo'))).image.slice(0, 11)), /^data:image\//);
+    await page.locator('#egfit').click();
+    assert.ok(await page.locator('#egsample').isHidden());
+    await page.evaluate(() => { flushSave(); openExamples(); });
+    await page.locator('[data-slug="restore-the-photo"] button').click();
+    assert.equal(await page.evaluate(() => byId('photo').fields.image), photo, 'reopening erased the chosen picture');
+    label = 'private-file';
+    const edited = structuredClone(libraryWorkflows[0].graph);
+    const renamed = edited.nodes.find(n => n.id === libraryWorkflows[0].copy.first);
+    renamed.name = 'Local change';
+    await page.locator('#loadfile').setInputFiles({
+      name: 'personal.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(edited)),
+    });
+    await page.waitForFunction(id => byId(id)?.name === 'Local change', renamed.id);
+    assert.equal(await page.evaluate(g => linkedExample(g), edited), null);
+    assert.ok(await page.locator('#exampleguide').isHidden(), 'edited file inherited someone else’s hints');
+    await page.evaluate(() => undo());
+    await page.waitForFunction(() => byId('photo')?.fields.image);
+    assert.equal(await page.evaluate(() => byId('photo').fields.image), photo);
+    label = 'unchanged';
+    const snapshot = () => page.evaluate(() => JSON.stringify([readWorkspaces(), serializeGraph()]));
+    const before = await snapshot();
+    const calls = requests.length;
+    for (const fragment of ['#library=../private', '#example=missing', '#field=some%2Fpath']) assert.equal(await open('/' + fragment), false);
+    assert.equal(requests.length, calls, 'rejected route tried to load a file');
+    tamper = true;
+    const url = '/#library=restore-the-photo';
+    assert.equal(await open(url), false, 'accepted a mismatched graph digest');
+    tamper = false;
+    assert.equal(before, await snapshot(), 'failed import replaced work');
+    let release;
+    delay = new Promise(resolve => { release = resolve; });
+    const pending = page.waitForRequest('**/library/restore-the-photo.json');
+    const slow = open(url);
+    await pending;
+    await page.evaluate(() => history.replaceState({}, '', '/'));
+    release();
+    assert.equal(await slow, false, 'slow route replaced a newer selection');
+    assert.equal(await snapshot(), before);
+    assert.deepEqual(errors, []);
+    label = 'media';
+    // Exercise the actual scheduler and payload builders with local stand-ins
+    // for the provider. Verify what the last node would receive before a run.
+    for (const [hash, target] of [
+      ['example=mesh-diet', 'diet'], ['example=product-shot-to-3d', 'm3'],
+      ['field=goldfish-loop', 'loop'], ['field=fox-beach', 'swap'], ['field=remix-song', 'cover'], ['field=owl', 'mix'],
+    ]) {
+      assert.equal(await open('/#' + hash), true);
+      const calls = await page.evaluate(async id => {
+        const result = [];
+        const frame = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+        const model = 'https://nanoodle.com/examples/gallery/mesh-diet/model.glb';
+        const clip = 'https://nanoodle.com/examples/field-notes/media/11-clip.mp4';
+        const track = 'https://nanoodle.com/examples/field-notes/media/09-song.mp3';
+        const ctx = {
+          async genImage(prompt, name, size, refs) {
+            if (id === 'mix') {
+              const hashes = await Promise.all(refs.map(async uri => {
+                if (!uri.startsWith('data:image/webp;base64,')) throw Error('Expected an inline owl reference');
+                const data = Uint8Array.from(atob(uri.split(',')[1]), c => c.charCodeAt(0));
+                const digest = await crypto.subtle.digest('SHA-256', data);
+                return Array.from(new Uint8Array(digest), c => c.toString(16).padStart(2, '0')).join('');
+              }));
+              result.push({ name, prompt, hashes });
+            }
+            return [frame];
+          },
+          async genAudio(name, _text, extra) {
+            result.push({ name, song: extra.audio_url === track && !extra.audio });
+            return track;
+          },
+          async genVideo(name, _text, opts, image) {
+            result.push({ name, mesh: opts.extra?.model_url === model && opts.extra?.input_mode === 'mesh',
+              image: image?.startsWith('data:image/'), ends: image === frame && opts.last_image === frame,
+              beach: opts.extra?.background_image === 'https://nanoodle.com/examples/field-notes/media/11-background.png' && !image });
+            return opts.mediaKind === 'model3d' ? model : clip;
+          },
+        };
+        if (id === 'diet') $('egsample').click();
+        if (id === 'm3') byId('pick').fields.selected = 'wavespeed-ai/hunyuan-3d-v3.1-rapid';
+        await runGroup([id], ctx);
+        if (!byId(id).out || !Object.keys(byId(id).out).length) throw Error('No result for ' + id + ' ' + byId(id).el.textContent.slice(-200));
+        return result;
+      }, target);
+      const last = calls.at(-1);
+      if (target === 'diet') assert.ok(calls.length === 2 && calls[0].image && last.name === 'hyper3d/lowpoly' && last.mesh, JSON.stringify(calls));
+      if (target === 'm3') assert.ok(last.name === 'wavespeed-ai/hunyuan-3d-v3.1-rapid' && last.image && !last.mesh, JSON.stringify(calls));
+      if (target === 'swap') assert.ok(last.beach, JSON.stringify(calls));
+      if (target === 'loop') assert.ok(last.ends, JSON.stringify(calls));
+      if (target === 'cover') assert.ok(last.song, JSON.stringify(calls));
+      if (target === 'mix') {
+        const media = json('field-notes/media/sources.json');
+        assert.equal(calls.length, 1);
+        assert.match(last.prompt, /owl[\s\S]*scarf[\s\S]*book[\s\S]*window/);
+        assert.deepEqual(last.hashes, ['owl', 'scarf', 'book', 'window'].map(name => media['51-' + name + '.webp'].sha256));
+      }
+    }
+    assert.deepEqual(errors, []);
+    label = 'style-adapter';
+    await fresh('/#example=grok-heygen-minimax-video-arena');
+    await page.locator('#egstart').click();
+    await page.locator('#egstep').selectOption('n5');
+    const layers = page.locator('.eg-current [data-loraparams]');
+    assert.deepEqual(await page.evaluate(() => byId('n5').fields.loras), []);
+    await layers.locator('summary').click();
+    const adapter = 'https://example.com/example.safetensors';
+    await layers.locator('[data-lu]').fill(adapter);
+    await layers.locator('[data-ladd]').click();
+    assert.equal(await layers.locator('.lorarow:visible').count(), 2);
+    await layers.locator('[data-lx]').first().click();
+    assert.equal(await layers.locator('.lorarow').count(), 1);
+    assert.equal(await page.evaluate(() => videoLoraOn(byId('n5').fields)), false);
+    assert.deepEqual(await page.evaluate(() => loraParams(byId('n5')) || {}), {});
+    label = 'photo-set';
+    await fresh('/#example=edit-with-references');
+    const photos = cards.find(c => c.slug === 'edit-with-references').copy.photos;
+    const photoInputs = Object.keys(photos);
+    assert.equal(photoInputs.length, 4);
+    await page.evaluate(id => byId(id)._setSamplePhoto('examples/gallery/restore-the-photo/preview.webp'), photoInputs[0]);
+    await page.locator('#egsample').click();
+    assert.deepEqual(await page.evaluate(ids => ids.map(id => byId(id).fields.image), photoInputs),
+      ['examples/gallery/restore-the-photo/preview.webp', ...photoInputs.slice(1).map(id => photos[id])]);
+    await page.evaluate(() => undo());
+    assert.deepEqual(await page.evaluate(ids => ids.map(id => !!byId(id).fields.image), photoInputs),
+      [true, false, false, false], 'undo should keep the first photo');
+    label = 'echo';
+    const echo = cards.find(c => c.slug === 'custom-endpoint').graph.nodes.find(n => n.name === 'Receipt').fields.text;
+    for (const path of ['/post', '/anything']) {
+      assert.equal(await open('/#example=custom-endpoint'), true);
+      const result = await page.evaluate(async path => {
+        const previous = window.fetch;
+        let sent;
+        window.fetch = async function (url, init) {
+          if (!String(url).startsWith('https://httpbingo.org/')) return previous.apply(this, arguments);
+          const body = JSON.parse(init.body);
+          sent = { url, method: init.method, hasAuth: new Headers(init.headers).has('Authorization'), body };
+          return Response.json({ url, headers: {}, data: init.body, json: body });
+        };
+        try {
+          byId('n3').fields.selected = path;
+          await runGroup(['n5'], {});
+          return { sent, received: byId('n5').out?.text };
+        } finally { window.fetch = previous; }
+      }, path);
+      assert.deepEqual(result, { sent: { url: 'https://httpbingo.org' + path, method: 'POST', hasAuth: false,
+        body: { text: echo } }, received: echo });
+    }
+    label = 'fox';
+    await fresh('/#example=slice-3d');
+    await page.locator('#egstart').click();
+    const picker = page.locator('select[data-slice-picker]');
+    await picker.waitFor({ state: 'visible' });
+    assert.equal(await picker.inputValue(), 'Walk');
+    await picker.selectOption(phone ? 'Run' : 'Survey');
+    const fox = await page.evaluate(async () => {
+      await runGroup(['render'], {});
+      const slice = byId('slice'), render = byId('render');
+      return { layout: slice.out?.layout && JSON.parse(slice.out.layout),
+        image: render.out?.image?.slice(0, 35), video: render.out?.video?.slice(0, 35),
+        info: [slice,render].map(n => n.el.textContent.slice(-192)) };
+    });
+    assert.equal(fox.layout?.animation?.clip, phone ? 'Run' : 'Survey', JSON.stringify(fox));
+    assert.equal(fox.layout.animation.frames, 12);
+    assert.match(fox.image, /^data:image\/png;base64,iVBOR/);
+    assert.match(fox.video, /^data:video\/mp4;base64,AAAA/);
+    assert.deepEqual(errors, []);
+    label = 'preserve-my-clip';
+    await fresh('/#library=join-two-shots');
+    await page.locator('[data-id="take"] input[type=file]').setInputFiles(resolve(base, 'scripts/fixtures/clipA.mp4'));
+    await page.waitForFunction(() => byId('take')?.fields.video?.startsWith('data:video/'));
+    const mine = await page.evaluate(() => byId('take').fields.video);
+    await page.locator('#egsample').click();
+    assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
+    assert.equal(await page.evaluate(() => byId('cam-c').fields.video), 'examples/practice/cam-c-h3lite.mp4');
+    await page.evaluate(() => undo());
+    await page.waitForFunction(() => !byId('cam-c')?.fields.video);
+    assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
+    assert.deepEqual(errors, []);
+    label = 'community-player';
+    const player = otherWorkflows.find(x => x.kind === 'player');
+    await page.goto(origin + player.href, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('noodle_app_state'))?.graph?.nodes?.length === 2);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('noodle_app_state')).graph.nodes.find(n => n.type === 'edit')?.fields.model),
+      player.graph.nodes.find(n => n.type === 'edit').fields.model);
+    assert.ok((await page.locator('#bar-title').textContent()).includes(player.copy.title));
+    assert.deepEqual(errors, []);
+    console.log(`${width}px: player, chooser, samples, links, adapters, echo, local animation and six model input paths checked`);
+  } catch (e) {
+    await capture();
+    throw new Error(width + ' ' + label + ' ' + e.message, { cause: e });
+  } finally {
+    if (context) await context.close();
+  }
+}
+try {
+  const results = await Promise.allSettled([exercise(1440), exercise(390)]);
+  for (const r of results) if (r.status === 'rejected') failures.push(r.reason.stack + '\n' + r.reason.cause?.stack);
+  assert.equal(failures.length, 0, failures.slice(0, 12).join('\n'));
+} finally {
+  await browser.close();
+}

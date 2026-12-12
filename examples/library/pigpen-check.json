@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Decode a symbol cipher\n\nDraw a Pigpen cipher message and compare the symbols with the key.\n\nStart with Plaque setting. Check open sides and dots in each symbol before reading the decoded word."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on plaque on a plain warm-charcoal backdrop: one horizontal row of five large pigpen glyphs drawn in thick cream lines, evenly spaced and centred, some fragments carrying a single round dot - and nothing else in the scene: no letters, no words, no numbers, no complete grid or cross, no people, no other objects."
+   },
+   "w": 300,
+   "name": "Plaque setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cipher director. The SETTING you receive describes a plaque backdrop, not an order to match: it describes one fixed row of large pigpen glyphs on a plain backdrop. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE KEY (the pigpen cipher - the Freemason or tic-tac-toe cipher - in the house key, fixed): the alphabet lives in four diagrams and no letter is ever drawn as a letter. (1) A tic-tac-toe square grid holds A to I in reading order - top row A B C, middle row D E F, bottom row G H I - and a letter's glyph is exactly the grid lines around its cell: a corner cell's glyph carries two lines, an edge cell's three, the centre cell's all four. So A carries the lines on its right and bottom, B on its left, right and bottom, C on its left and bottom, D on its top, right and bottom, E on all four sides, F on its top, left and bottom, G on its top and right, H on its top, left and right, and I on its top and left. (2) The same square grid holds J to R in the same positions, and every one of those glyphs carries one dot inside it. (3) A diagonal cross, an X, holds S in its top wedge, T in its right wedge, U in its bottom wedge and V in its left wedge, and a letter's glyph is the two diagonal lines that form its wedge. (4) The same cross holds W in its top wedge, X in its right wedge, Y in its bottom wedge and Z in its left wedge, every glyph carrying one dot. A glyph token names a glyph by its lines: T, L, R and B joined by + for a square fragment's top, left, right and bottom lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM or WEDGE-LEFT for a cross wedge, with +DOT added when the glyph carries a dot. Mirror flips are different letters: the fragment with lines right and bottom is A, the fragment with lines left and bottom is C.\nEvery menu card was verified in code before any model saw it: its glyph sequence was built from the key's position tables and decoded back, glyph by glyph, into the card's word.\n\nMENU (four cards; pick exactly one, any one):\n1. MAGIC\nCARD: MAGIC\nWORD: MAGIC (5 letters)\nGLYPHS: T+R+B+DOT, R+B, T+R, T+L, L+B (5 glyphs, left to right - the word written in the pigpen key, each glyph named by the lines it carries: T, L, R and B for a square-grid fragment's top, left, right and bottom lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM and WEDGE-LEFT for a diagonal-cross wedge, +DOT when the glyph carries a dot)\nLETTERS: M = T+R+B+DOT; A = R+B; G = T+R; I = T+L; C = L+B (each letter of the word with its glyph, in order)\nKEEP: the finished row spells MAGIC glyph by glyph as T+R+B+DOT, R+B, T+R, T+L, L+B, every glyph carrying exactly its carded lines and its carded dot or no dot, and no letters or complete grids anywhere.\n2. QUEST\nCARD: QUEST\nWORD: QUEST (5 letters)\nGLYPHS: T+L+R+DOT, WEDGE-BOTTOM, T+L+R+B, WEDGE-TOP, WEDGE-RIGHT (5 glyphs, left to right - the word written in the pigpen key, each glyph named by the lines it carries: T, L, R and B for a square-grid fragment's top, left, right and bottom lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM and WEDGE-LEFT for a diagonal-cross wedge, +DOT when the glyph carries a dot)\nLETTERS: Q = T+L+R+DOT; U = WEDGE-BOTTOM; E = T+L+R+B; S = WEDGE-TOP; T = WEDGE-RIGHT (each letter of the word with its glyph, in order)\nKEEP: the finished row spells QUEST glyph by glyph as T+L+R+DOT, WEDGE-BOTTOM, T+L+R+B, WEDGE-TOP, WEDGE-RIGHT, every glyph carrying exactly its carded lines and its carded dot or no dot, and no letters or complete grids anywhere.\n3. PLUMB\nCARD: PLUMB\nWORD: PLUMB (5 letters)\nGLYPHS: T+R+DOT, L+B+DOT, WEDGE-BOTTOM, T+R+B+DOT, L+R+B (5 glyphs, left to right - the word written in the pigpen key, each glyph named by the lines it carries: T, L, R and B for a square-grid fragment's top, left, right and bottom lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM and WEDGE-LEFT for a diagonal-cross wedge, +DOT when the glyph carries a dot)\nLETTERS: P = T+R+DOT; L = L+B+DOT; U = WEDGE-BOTTOM; M = T+R+B+DOT; B = L+R+B (each letter of the word with its glyph, in order)\nKEEP: the finished row spells PLUMB glyph by glyph as T+R+DOT, L+B+DOT, WEDGE-BOTTOM, T+R+B+DOT, L+R+B, every glyph carrying exactly its carded lines and its carded dot or no dot, and no letters or complete grids anywhere.\n4. FROST\nCARD: FROST\nWORD: FROST (5 letters)\nGLYPHS: T+L+B, T+L+DOT, T+L+B+DOT, WEDGE-TOP, WEDGE-RIGHT (5 glyphs, left to right - the word written in the pigpen key, each glyph named by the lines it carries: T, L, R and B for a square-grid fragment's top, left, right and bottom lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM and WEDGE-LEFT for a diagonal-cross wedge, +DOT when the glyph carries a dot)\nLETTERS: F = T+L+B; R = T+L+DOT; O = T+L+B+DOT; S = WEDGE-TOP; T = WEDGE-RIGHT (each letter of the word with its glyph, in order)\nKEEP: the finished row spells FROST glyph by glyph as T+L+B, T+L+DOT, T+L+B+DOT, WEDGE-TOP, WEDGE-RIGHT, every glyph carrying exactly its carded lines and its carded dot or no dot, and no letters or complete grids anywhere.\n\nOutput ONLY the picked card, exactly as printed in the menu: the CARD, WORD, GLYPHS, LETTERS and KEEP lines, word for word, no preamble and no other card.",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a message",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCIPHER CARD (the card - its word, its five glyphs as line tokens, its letter pairs and its keep line; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cipher-brief writer. You receive a SETTING and a CIPHER CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must ENCODE the word itself from the key, so:\n- Demand ONE flat, straight-on plaque in the setting's shape: one horizontal row of exactly five large pigpen glyphs drawn in thick cream lines on a plain warm-charcoal backdrop, glyphs the same height, evenly spaced, each glyph only straight line fragments (and a single round dot inside it where its letter's place carries one), flat colours, no shading, no texture.\n- State the card's WORD, spelled out letter by letter, as the word the row must spell.\n- State the key in full, in words, exactly once: a tic-tac-toe square grid holds A B C across its top row, D E F across its middle, G H I across its bottom, and a letter's glyph is exactly the grid lines around its cell (corner cells two lines, edge cells three, the centre cell four); the same grid in the same positions holds J to R, every glyph with one dot inside; a diagonal cross holds S in its top wedge, T in its right wedge, U in its bottom wedge and V in its left wedge, the glyph being the two diagonal lines of its wedge; the same cross holds W at the top, X at the right, Y at the bottom and Z at the left, every glyph with one dot.\n- Demand the painter look each letter of the word up in that key and draw its glyph, one glyph per letter, left to right.\n- NEVER write the card's GLYPHS line, never list any letter's lines, sides or dot for the word's own letters, and never name the card.\n- Stress that mirror flips are different letters (the top-left corner's fragment is not the top-right's), that a dot belongs only where the key's second grid or second cross puts it, and that no complete grid or cross is drawn anywhere - only the five separate fragments.\n- Forbid, by name: any printed letters, words or numbers anywhere; a complete tic-tac-toe grid or a complete X; curved lines; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the coded message"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind glyph reader. You see one flat plaque: one horizontal row of large line fragments on a plain backdrop - angles, cups, one possible closed box, wedges, some possibly carrying a dot. You have never seen any plan, card, word or key, and you must report only the raw geometry you can actually see - never guess what a fragment ought to be and never tidy a fragment into a neater shape.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight horizontal row of separate fragments, exactly five of them, and every fragment's lines plainly identifiable; otherwise INCOMPLETE.\nReport the fragments in LEFT-TO-RIGHT order as GLYPHS. For a fragment made of horizontal and vertical lines, list which sides carry a line, in this fixed order: T (a line along the top), L (down the left), R (down the right), B (along the bottom), joined by +, like T+R+B. For a fragment made of two diagonal lines forming a wedge, report WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM or WEDGE-LEFT, naming the side of its implied cross where the wedge's wide open side lies (a wedge opening at the top is WEDGE-TOP). Append +DOT to a fragment's report when one round dot sits inside it. Use ? for any fragment whose lines or dot you cannot make out.\nReport COUNT: the number of fragments in the row.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nGLYPHS: <the fragments in the notation above, comma-separated>\nCOUNT: <a numeral>\nDETAIL: <the row, one short phrase>\nReport the row exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the shapes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nGLYPH READ (a blind reader reported only what was actually visible - each fragment's lines or wedge and its dot, left to right; it never saw the cipher card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cipher-truth auditor. You receive a CIPHER CARD (one card: its WORD line, its GLYPHS line giving the carded glyph for each letter as line tokens, and its LETTERS line pairing each letter with its glyph) and a GLYPH READ (a blind reader's report of the row actually drawn: its scene, its glyphs left to right as line tokens - T, L, R and B joined by + for a square fragment's lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM or WEDGE-LEFT for a cross wedge, +DOT when it carries a dot - and its fragment count; it never saw the card). Decode the read with this key, which is fixed: square fragments decode by their line set - R+B is A, L+R+B is B, L+B is C, T+R+B is D, T+L+R+B is E, T+L+B is F, T+R is G, T+L+R is H, T+L is I - and the same line sets with +DOT decode J to R in the same order (R+B+DOT is J, and so on, T+L+DOT is R). Wedges decode WEDGE-TOP is S, WEDGE-RIGHT is T, WEDGE-BOTTOM is U, WEDGE-LEFT is V, and the same wedges with +DOT decode W, X, Y and Z in the same order. Any other token (for example T+B, a top and bottom line with no side lines) is no glyph at all.\n\n- DECODED: the letters the read's glyphs decode to, left to right, using the full tokens including dots; write ? for a glyph whose token is no glyph in the key.\n- SPELLING: compare the read's glyph SHAPES with the card's glyph shapes position by position, ignoring every +DOT on both sides (the shape channel alone - a dotted glyph and its plain twin share a shape): KEPT when every position's shape matches, WRONG otherwise.\n- GLYPHS: the count of the read's glyphs that match the card's glyph at the same position exactly - same lines or same wedge AND same dot flag - out of the card's glyph count.\n- DOTS: KEPT when every read glyph's dot flag matches the card's glyph at the same position; BROKEN otherwise.\n- INVALID: the read tokens that are no glyph in the key, listed as written, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read glyph is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; NOT A GLYPH - INVALID is not NONE (a drawn token names no letter in the key); DOT BROKEN - SPELLING is KEPT and DOTS is BROKEN (the lines spell the word and only dot flags are wrong); GLYPH WRONG - SPELLING is WRONG (every token is a real glyph but the decoded letters are not the card's word); CIPHER TRUE - SPELLING is KEPT and DOTS is KEPT (which means every glyph matches the card exactly).\n\nOutput exactly eight lines, nothing else:\nDECODED: <the decoded letters as one string, ? where a token is no glyph>\nSPELLING: <KEPT or WRONG>\nGLYPHS: <a numeral> of <a numeral>\nDOTS: <KEPT or BROKEN>\nINVALID: <the invalid tokens as written, comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CIPHER TRUE, DOT BROKEN, GLYPH WRONG, NOT A GLYPH or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCIPHER AUDIT (a GLM auditor decoded the blind read against the cipher card - decoded letters, spelling, glyph matches and dot flags):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat plaque, straight-on: one horizontal row of five large pigpen glyphs in thick lines on a plain backdrop - line fragments and dots only, no letters and no complete grid. In the pigpen key each letter is the set of grid lines around its cell in a tic-tac-toe grid (A to I plain, J to R with a dot) or a wedge of a diagonal cross (S to V plain, W to Z with a dot), so a flipped corner or a dropped dot is a different letter. The audit in the text decodes a blind reader's line-by-line report of the fragments against the card and scores the decoded spelling, the glyphs matched line for line, and the dot flags. CIPHER TRUE when the row decodes to the carded word with every glyph and dot exact; DOT BROKEN when the lines spell the word but a dot flag is wrong; GLYPH WRONG when every fragment is a real glyph but the decoded letters are not the carded word; NOT A GLYPH when a fragment's lines form no letter in the key; UNREADABLE when no row of five legible fragments can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "cipher true\ndot broken\nglyph wrong\nnot a glyph\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cipher repair editor. You receive a CIPHER CARD, a GLYPH READ and a CIPHER AUDIT of a painted glyph row. Turn the audit into ONE concrete repaint instruction for an image editor working on that same row, in plain visual words only:\n- If the audit's VERDICT is CIPHER TRUE, output exactly this one line and nothing else:\nReproduce this glyph row exactly, unchanged - same glyphs in the same order with the same lines and the same dots, no added or removed details and no other changes.\n- If the VERDICT is DOT BROKEN, demand that ONLY dots change: for each position where the read's dot flag differs from the card, name the position and whether its dot must be added inside the glyph or removed, every glyph's lines unchanged and no glyph redrawn.\n- If the VERDICT is GLYPH WRONG, NOT A GLYPH or UNREADABLE, demand the whole row be redrawn to the card: exactly the card's five glyphs in order (describe each by its lines or its wedge and its dot or no dot, position by position), spelling the card's WORD, no letters and no complete grid anywhere.\n- NEVER demand any glyph outside the card's GLYPHS, never add an extra fragment or any extra object, never demand any printed letter or number.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind glyph reader. You see one flat plaque: one horizontal row of large line fragments on a plain backdrop - angles, cups, one possible closed box, wedges, some possibly carrying a dot. You have never seen any plan, card, word or key, and you must report only the raw geometry you can actually see - never guess what a fragment ought to be and never tidy a fragment into a neater shape.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one straight horizontal row of separate fragments, exactly five of them, and every fragment's lines plainly identifiable; otherwise INCOMPLETE.\nReport the fragments in LEFT-TO-RIGHT order as GLYPHS. For a fragment made of horizontal and vertical lines, list which sides carry a line, in this fixed order: T (a line along the top), L (down the left), R (down the right), B (along the bottom), joined by +, like T+R+B. For a fragment made of two diagonal lines forming a wedge, report WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM or WEDGE-LEFT, naming the side of its implied cross where the wedge's wide open side lies (a wedge opening at the top is WEDGE-TOP). Append +DOT to a fragment's report when one round dot sits inside it. Use ? for any fragment whose lines or dot you cannot make out.\nReport COUNT: the number of fragments in the row.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nGLYPHS: <the fragments in the notation above, comma-separated>\nCOUNT: <a numeral>\nDETAIL: <the row, one short phrase>\nReport the row exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nGLYPH READ (a blind reader reported only what was actually visible in the corrected row - each fragment's lines or wedge and its dot, left to right; it never saw the cipher card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cipher-truth auditor. You receive a CIPHER CARD (one card: its WORD line, its GLYPHS line giving the carded glyph for each letter as line tokens, and its LETTERS line pairing each letter with its glyph) and a GLYPH READ (a blind reader's report of the row actually drawn: its scene, its glyphs left to right as line tokens - T, L, R and B joined by + for a square fragment's lines, WEDGE-TOP, WEDGE-RIGHT, WEDGE-BOTTOM or WEDGE-LEFT for a cross wedge, +DOT when it carries a dot - and its fragment count; it never saw the card). Decode the read with this key, which is fixed: square fragments decode by their line set - R+B is A, L+R+B is B, L+B is C, T+R+B is D, T+L+R+B is E, T+L+B is F, T+R is G, T+L+R is H, T+L is I - and the same line sets with +DOT decode J to R in the same order (R+B+DOT is J, and so on, T+L+DOT is R). Wedges decode WEDGE-TOP is S, WEDGE-RIGHT is T, WEDGE-BOTTOM is U, WEDGE-LEFT is V, and the same wedges with +DOT decode W, X, Y and Z in the same order. Any other token (for example T+B, a top and bottom line with no side lines) is no glyph at all.\n\n- DECODED: the letters the read's glyphs decode to, left to right, using the full tokens including dots; write ? for a glyph whose token is no glyph in the key.\n- SPELLING: compare the read's glyph SHAPES with the card's glyph shapes position by position, ignoring every +DOT on both sides (the shape channel alone - a dotted glyph and its plain twin share a shape): KEPT when every position's shape matches, WRONG otherwise.\n- GLYPHS: the count of the read's glyphs that match the card's glyph at the same position exactly - same lines or same wedge AND same dot flag - out of the card's glyph count.\n- DOTS: KEPT when every read glyph's dot flag matches the card's glyph at the same position; BROKEN otherwise.\n- INVALID: the read tokens that are no glyph in the key, listed as written, or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read glyph is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; NOT A GLYPH - INVALID is not NONE (a drawn token names no letter in the key); DOT BROKEN - SPELLING is KEPT and DOTS is BROKEN (the lines spell the word and only dot flags are wrong); GLYPH WRONG - SPELLING is WRONG (every token is a real glyph but the decoded letters are not the card's word); CIPHER TRUE - SPELLING is KEPT and DOTS is KEPT (which means every glyph matches the card exactly).\n\nOutput exactly eight lines, nothing else:\nDECODED: <the decoded letters as one string, ? where a token is no glyph>\nSPELLING: <KEPT or WRONG>\nGLYPHS: <a numeral> of <a numeral>\nDOTS: <KEPT or BROKEN>\nINVALID: <the invalid tokens as written, comma-separated, or NONE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CIPHER TRUE, DOT BROKEN, GLYPH WRONG, NOT A GLYPH or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the glyph row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the glyph row in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

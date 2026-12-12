@@ -1,0 +1,127 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 130,
+      "w": 320,
+      "fields": {
+        "text": "Separate a fox character into game art\n\nMake a reference drawing and a parts sheet for a fox character.\n\nCompare the tail, hands and feet with the reference. Inspect the cut edges before rigging.",
+        "color": "yellow"
+      }
+    },
+    {
+      "id": "n1",
+      "type": "text",
+      "name": "Character",
+      "x": 40,
+      "y": 500,
+      "w": 290,
+      "fields": {
+        "text": "A courier fox in a teal hooded jacket, brass goggles, a cream scarf, and a satchel with a glowing blue lightning-bolt clasp."
+      }
+    },
+    {
+      "id": "n2",
+      "type": "llm",
+      "name": "Character designer",
+      "x": 460,
+      "y": 90,
+      "w": 290,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "1000",
+        "system": "Write ONE image prompt, maximum 130 words, for a game character reference from the description. Preserve the user design; specify full body, right-facing three-quarter side view, right facing head and torso, fixed orthographic camera, relaxed ready stance, both feet visible. Single isolated character centered, occupies 65 percent of square height, generous blank margins. Crisp outlined stylized 2D game art with controlled simple shading, no fuzzy edges or motion blur. Entire background exactly flat vivid magenta #FF00FF reserved for later removal; absolutely no magenta/pink/purple in the character, no floor, no shadows on background, no text or borders, no contact sheet. Output prompt only."
+      }
+    },
+    {
+      "id": "n3",
+      "type": "image",
+      "name": "Canonical character",
+      "x": 860,
+      "y": 240,
+      "w": 290,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "n4",
+      "type": "resize",
+      "name": "Reference",
+      "x": 1260,
+      "y": 40,
+      "w": 290,
+      "fields": {
+        "mode": "fit",
+        "width": "768",
+        "height": "768"
+      }
+    },
+    {
+      "id": "p",
+      "type": "edit",
+      "name": "Rig parts",
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "1:1",
+        "prompt": "Create a production cutout-animation PARTS SHEET of the exact character in the reference, retaining its illustration style, colors, materials, face, clothing and equipment. A square image split into exactly FOUR equal invisible quadrants, with ONE isolated body component per quadrant and a flat #FF00FF background everywhere. TOP LEFT: ONLY the complete head, cream scarf, jacket, satchel, torso and tail as one connected piece. Absolutely no arms, hands, legs or boots attached to this body piece. Keep the satchel clasp and tail visible. Leave the shoulders and hips clear for the separate limbs. TOP RIGHT: ONE detached entire arm from the shoulder of the teal jacket down to the paw matching the reference, hanging vertically, no torso attached. BOTTOM LEFT: ONE detached entire NEAR leg from rounded upper-thigh attachment down through knee and shin to the right-facing foot or boot matching the reference, standing vertically. BOTTOM RIGHT: ONE detached entire FAR leg matching the first leg, vertical and facing right, slightly darker to distinguish the rear side. All four parts same character appearance and right-facing three-quarter side view. Center each component in its own quadrant with generous magenta margins. Each part fits completely with no clipping. No full characters in any quadrant. No skeleton, mechanical diagram, labels, numbers, text, panel borders, shadows or magenta costume details. Draw opaque finished surfaces all the way to the rounded joint edges, so the parts can overlap in a game rig."
+      },
+      "x": 1260,
+      "y": 410,
+      "w": 340
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    },
+    {
+      "id": "lr",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "p",
+        "port": "image"
+      }
+    }
+  ]
+}

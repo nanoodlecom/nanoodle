@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Trace a double jump\n\nDraw a checkers position and test each jump in the proposed path.\n\nStart with Checkers setting. Check that the landing squares are empty and each jump clears an opposing piece."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style checkers board drawn large and filling the frame: exactly six columns and six rows of alternating dark and light squares inside one thin frame, the column letters A to F along the top, the row numbers 1 to 6 down the left side, and a few large round red and black discs standing on dark squares, one red disc carrying a small gold crown mark in its centre. A plain flat background. Nothing else: no hands, no people, no captured-piece pile, no arrows, no second board. The board is the whole picture."
+   },
+   "w": 300,
+   "name": "Checkers setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a checkers director. The SETTING you receive describes a checkers backdrop, not an order to match: it describes one fixed board on purpose, because the painter will apply the chosen move afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu position freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nCHECKERS LAW (fixed): the board has 6 columns A to F, left to right, and 6 rows 1 to 6, top to bottom; pieces stand only on the dark squares, where the column number (A is 1) plus the row number is odd. A jump moves one piece diagonally over an adjacent opponent piece onto the empty square directly beyond it, and the jumped piece is removed from the board at once. Two jumps by the same piece in a row are one move. A king (a disc carrying a small gold crown mark) may jump in any diagonal direction and may reverse direction between the jumps of one move. Every menu entry's card already carries the before position, the move and the after position this law forces - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four positions; the king's start, the jump path, the bystanders and the dressing move - the law never does):\n1. COPPER ZIGZAG\nPOSTER: COPPER ZIGZAG\nBOARD: 6 columns A to F and 6 rows 1 to 6; pieces stand only on the dark squares, where the column number (A is 1) plus the row number is odd\nBEFORE (the position before the move): RED KING on B3; RED MAN on A6; BLACK MAN on A2; BLACK MAN on C4; BLACK MAN on E4\nMOVE (one double jump by the red king): from B3 over the black man on C4 to D5, then over the black man on E4 to F3\nAFTER (the position the move forces): RED KING on F3; RED MAN on A6; BLACK MAN on A2\nCAPTURED: the black men on C4 and E4 - a jumped piece is removed from the board at once, so neither stands anywhere in the after position\nLANDING: F3 (the red king's final square; D5 is only the intermediate landing between the two jumps)\nCONTROL: the black man on A2 - it takes no part in the move, so it must stand on A2 in the after position exactly as it stood before; if it moved or vanished, something other than the carded move happened on this board\nCONTROL STATE: A2\nDRESSING: deep green and cream squares, scarlet-red and charcoal-black discs, thin charcoal frame, coordinate letters and numbers in charcoal\n2. HARBOUR SWITCHBACK\nPOSTER: HARBOUR SWITCHBACK\nBOARD: 6 columns A to F and 6 rows 1 to 6; pieces stand only on the dark squares, where the column number (A is 1) plus the row number is odd\nBEFORE (the position before the move): RED KING on E4; RED MAN on F1; BLACK MAN on F5; BLACK MAN on D3; BLACK MAN on B3\nMOVE (one double jump by the red king): from E4 over the black man on D3 to C2, then over the black man on B3 to A4\nAFTER (the position the move forces): RED KING on A4; RED MAN on F1; BLACK MAN on F5\nCAPTURED: the black men on D3 and B3 - a jumped piece is removed from the board at once, so neither stands anywhere in the after position\nLANDING: A4 (the red king's final square; C2 is only the intermediate landing between the two jumps)\nCONTROL: the black man on F5 - it takes no part in the move, so it must stand on F5 in the after position exactly as it stood before; if it moved or vanished, something other than the carded move happened on this board\nCONTROL STATE: F5\nDRESSING: slate-blue and ivory squares, scarlet-red and charcoal-black discs, thin black frame, coordinate letters and numbers in black\n3. VELVET STAIRS\nPOSTER: VELVET STAIRS\nBOARD: 6 columns A to F and 6 rows 1 to 6; pieces stand only on the dark squares, where the column number (A is 1) plus the row number is odd\nBEFORE (the position before the move): RED KING on A2; RED MAN on F3; BLACK MAN on A6; BLACK MAN on B3; BLACK MAN on D5\nMOVE (one double jump by the red king): from A2 over the black man on B3 to C4, then over the black man on D5 to E6\nAFTER (the position the move forces): RED KING on E6; RED MAN on F3; BLACK MAN on A6\nCAPTURED: the black men on B3 and D5 - a jumped piece is removed from the board at once, so neither stands anywhere in the after position\nLANDING: E6 (the red king's final square; C4 is only the intermediate landing between the two jumps)\nCONTROL: the black man on A6 - it takes no part in the move, so it must stand on A6 in the after position exactly as it stood before; if it moved or vanished, something other than the carded move happened on this board\nCONTROL STATE: A6\nDRESSING: burgundy and parchment-cream squares, scarlet-red and charcoal-black discs, thin dark-brown frame, coordinate letters and numbers in dark brown\n4. EMBER RETURN\nPOSTER: EMBER RETURN\nBOARD: 6 columns A to F and 6 rows 1 to 6; pieces stand only on the dark squares, where the column number (A is 1) plus the row number is odd\nBEFORE (the position before the move): RED KING on F5; RED MAN on B1; BLACK MAN on A6; BLACK MAN on E4; BLACK MAN on C4\nMOVE (one double jump by the red king): from F5 over the black man on E4 to D3, then over the black man on C4 to B5\nAFTER (the position the move forces): RED KING on B5; RED MAN on B1; BLACK MAN on A6\nCAPTURED: the black men on E4 and C4 - a jumped piece is removed from the board at once, so neither stands anywhere in the after position\nLANDING: B5 (the red king's final square; D3 is only the intermediate landing between the two jumps)\nCONTROL: the black man on A6 - it takes no part in the move, so it must stand on A6 in the after position exactly as it stood before; if it moved or vanished, something other than the carded move happened on this board\nCONTROL STATE: A6\nDRESSING: charcoal-grey and sand squares, scarlet-red and charcoal-black discs, thin black frame, coordinate letters and numbers in black\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nBOARD: <the board line exactly as the menu entry gives it>\nBEFORE (the position before the move): <the before line exactly as the menu entry gives it>\nMOVE (one double jump by the red king): <the move line exactly as the menu entry gives it>\nAFTER (the position the move forces): <the after line exactly as the menu entry gives it>\nCAPTURED: <the captured line exactly as the menu entry gives it>\nLANDING: <the landing line exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: <the control square exactly as the menu entry gives it>\nDRESSING: <the dressing exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Plan the jumps",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHECKERS CARD (the position - its before position, its double-jump move, the after position the jump law forces, its captured men and landing, plus the uninvolved control-man line; its exact wording must reach the checkers maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a checkers brief writer. You receive a SETTING and a CHECKERS CARD. Turn them into ONE prompt for an image model that paints the board AFTER the card's move. Rules:\n- Demand ONE flat, straight-on, diagram-style checkers board in the card's dressing (its square colours, disc colours, frame and label colour): exactly six columns and six rows of alternating dark and light squares inside one thin frame, the column letters A B C D E F along the top in order, the row numbers 1 2 3 4 5 6 down the left side in order, pieces standing only on dark squares (a square is dark when its column number, A is 1, plus its row number is odd), one large round disc per square at most, a king shown as a disc carrying a small gold crown mark in its centre.\n- State the BEFORE position from the card piece by piece, exactly once: every disc, its colour, whether it is a king or a man, and its square.\n- State the card's MOVE exactly once, in plain words: which piece jumps, from which square, over the opponent man on which square, landing on which square, then over the second man, landing on the final square. State the jump conventions concretely with it: a jump goes diagonally over an adjacent opponent disc onto the empty square directly beyond, the jumped disc is removed from the board at once and must not appear anywhere in the finished picture, a king may jump in any diagonal direction including reversing direction between jumps, and every disc the move does not name stays exactly where it stood.\n- The painter must work out the finished board itself by applying the move to the before position. NEVER state, hint or describe the after position as a position: never list the discs the finished board holds, never list which discs survive or remain, never give a final piece count. Naming the move's landing squares as part of the move is required; presenting them as a finished position is forbidden.\n- Forbid, by name: a second board, a before-and-after pair, arrows, dotted paths, ghost or faded discs, a pile of captured pieces beside the board, hands, people, any words or numbers beyond the column letters A to F and the row numbers 1 to 6, extra rows, columns or squares, two discs on one square, a disc on a light square.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the game board"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind checkers reader. You see one diagram-style checkers board: a grid of alternating dark and light squares with column letters along the top and row numbers down the left side, and round red and black discs standing on squares, one of them perhaps carrying a small gold crown mark. You have never seen any plan, card, position or move, and you must report only what you can actually see - never guess where a disc ought to stand, never tidy the board into a position you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board of exactly six columns and six rows, the column letters A to F along the top, the row numbers 1 to 6 down the left side, and every disc plainly standing on one square whose letter and number you can name; otherwise INCOMPLETE.\nName each square by its column letter (from the top labels, left to right A to F) and its row number (from the side labels, top to bottom 1 to 6) - for example C4 is the third column, fourth row. A king is a disc carrying a small gold crown mark in its centre; a disc without the crown mark is a man.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED KING: <the one square the red king stands on, or NONE, or MULTIPLE, or ?>\nRED MEN: <the squares the red men stand on, in reading order (top row first, left to right within a row), separated by single spaces, or NONE>\nBLACK MEN: <the squares the black men stand on, in reading order, separated by single spaces, or NONE>\nBLACK KINGS: <the squares the black kings stand on, in reading order, separated by single spaces, or NONE>\nDETAIL: <the board, the labels and the discs, one short phrase>\nReport the board exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the pieces",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHECKERS READ (a blind reader reported only the discs actually visible - each disc's colour, kind and labelled square; it never saw the checkers card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a checkers-truth auditor. You receive a CHECKERS CARD (one position: its BOARD line, the BEFORE position, the double-jump MOVE, the AFTER position the move forces, the two CAPTURED men, the final LANDING square, plus the control line: one black man that takes no part in the move, whose CONTROL STATE is its square) and a CHECKERS READ (a blind reader's report of the board actually drawn; it never saw the card). Score the read against the card's AFTER position, mechanically:\n\nDEFINITIONS:\n- MOVER: 1 when the read's RED KING line names exactly the carded LANDING square and there is exactly one red king; 0 otherwise (the king missing, on any other square, or drawn more than once).\n- CAPTURES: the count, 0 to 2, of the card's two CAPTURED squares that stand empty in the read - a captured square counts only when no red or black disc of any kind is read on it.\n- REST: the count, 0 to 2, of the two unmoved pieces (the carded red man and the carded control black man) standing in the read on exactly their carded AFTER squares.\n- CONTROL: KEPT when a black man stands in the read on the carded CONTROL STATE square; WRONG otherwise.\n- PIECES: the total number of discs in the read (red king + red men + black men + black kings); the carded after position holds exactly 3.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no line of the read is ?; INCOMPLETE otherwise.\n- JUMP SHORT test: the read's red king stands on the MOVE's intermediate landing (the first jump's landing square named in the card's MOVE line) AND CAPTURES is 1 with the second captured square still holding its black man.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; JUMP SHORT - the JUMP SHORT test holds (the king stopped on the intermediate landing and the second capture was never made); CAPTURE LEFT - MOVER is 1 and CAPTURES is below 2 (the king completed the move but a jumped man still stands on its square); LANDING WRONG - MOVER is 0 and the page is not JUMP SHORT (the king ended anywhere but the carded landing, or is missing or doubled); CONTROL WRONG - CONTROL is WRONG while MOVER is 1 and CAPTURES is 2 (the move itself was applied but the uninvolved control man moved or vanished); JUMP TRUE - MOVER 1, CAPTURES 2, REST 2, CONTROL KEPT and PIECES exactly 3; BOARD WRONG - any other case (an unmoved piece displaced, an extra disc, a missing disc, a black king appearing).\n\nOutput exactly seven lines, nothing else:\nMOVER: <0 or 1> of 1\nCAPTURES: <a numeral> of 2\nREST: <a numeral> of 2\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <JUMP TRUE or JUMP SHORT or CAPTURE LEFT or LANDING WRONG or CONTROL WRONG or BOARD WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHECKERS AUDIT (a GLM auditor scored the blind checkers read against the checkers card, its forced after position and its uninvolved control man):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat checkers board after a double jump: six columns A to F and six rows 1 to 6 of alternating squares, column letters along the top, row numbers down the left, round red and black discs on dark squares only, the red king carrying a small gold crown mark. Checkers law fixes what the board must show: the red king jumped diagonally over two black men in one move, each jumped man was removed at once, and every disc the move did not name stands exactly where it stood before. The audit in the text scores a blind reader's disc-by-disc report against the card: JUMP TRUE when the king stands on the final landing, both captured men are gone, and both unmoved discs stand on their squares; JUMP SHORT when the king stopped on the intermediate landing with the second capture unmade; CAPTURE LEFT when the king completed the move but a jumped man still stands; LANDING WRONG when the king ended anywhere but the final landing; CONTROL WRONG when the uninvolved control man moved or vanished; BOARD WRONG when any other disc is displaced, extra or missing; UNBUILT when no board can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "jump true\njump short\ncapture left\nlanding wrong\ncontrol wrong\nboard wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a checkers repair editor. You receive a CHECKERS CARD, a CHECKERS READ and a CHECKERS AUDIT of a painted board. Turn the audit into ONE concrete instruction for an image editor working on that same board, stating every square in plain words - name the column letter and the row (for example: the square in column C, row 4) - and say what disc that square must hold or that it must be left empty:\n- If the audit's VERDICT is JUMP TRUE, output exactly this one line and nothing else:\nReproduce this checkers board exactly, unchanged - same board, same squares, same labels, same discs on the same squares, same crown mark, same colours, no added or removed pieces and no other marks.\n- If the VERDICT is UNBUILT, demand the whole board be redrawn to the card: one 6 by 6 board with the card's dressing and labels, holding exactly the card's AFTER position, each disc stated in plain words by its square.\n- If the VERDICT is JUMP SHORT, demand the red king move from the intermediate landing square it wrongly occupies to the card's final LANDING square, and demand the second captured black man named in the card be removed from its square; every other disc stays exactly where it stands.\n- If the VERDICT is CAPTURE LEFT, demand each captured black man the read still shows be removed from its square, leaving its square empty; the red king and every other disc stay exactly where they stand.\n- If the VERDICT is LANDING WRONG, demand the red king move to the card's LANDING square and its wrongly occupied square be left empty; captured squares stay empty and every other disc stays exactly where it stands.\n- If the VERDICT is CONTROL WRONG, demand the control black man stand on the card's CONTROL STATE square: remove it from any other square it wrongly occupies, and place it on the control square if it is missing; every other disc stays exactly where it stands.\n- In every other case (BOARD WRONG), keep the board, squares, labels, colours and framing exactly as they are, and repair ONLY the squares whose read state differs from the card's AFTER position: for each such square, demand it hold exactly its carded disc or be cleared empty, stated in plain words. A square the read shows exactly as carded must not change at all.\n- NEVER demand arrows, dotted paths, ghost discs, a captured-piece pile, a second board, or any words or numbers beyond the column letters and row numbers; never touch a square that already stands as carded, except under the JUMP SHORT, CAPTURE LEFT, LANDING WRONG and CONTROL WRONG rules above where the named discs move.\nOutput ONLY the instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind checkers reader. You see one diagram-style checkers board: a grid of alternating dark and light squares with column letters along the top and row numbers down the left side, and round red and black discs standing on squares, one of them perhaps carrying a small gold crown mark. You have never seen any plan, card, position or move, and you must report only what you can actually see - never guess where a disc ought to stand, never tidy the board into a position you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board of exactly six columns and six rows, the column letters A to F along the top, the row numbers 1 to 6 down the left side, and every disc plainly standing on one square whose letter and number you can name; otherwise INCOMPLETE.\nName each square by its column letter (from the top labels, left to right A to F) and its row number (from the side labels, top to bottom 1 to 6) - for example C4 is the third column, fourth row. A king is a disc carrying a small gold crown mark in its centre; a disc without the crown mark is a man.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED KING: <the one square the red king stands on, or NONE, or MULTIPLE, or ?>\nRED MEN: <the squares the red men stand on, in reading order (top row first, left to right within a row), separated by single spaces, or NONE>\nBLACK MEN: <the squares the black men stand on, in reading order, separated by single spaces, or NONE>\nBLACK KINGS: <the squares the black kings stand on, in reading order, separated by single spaces, or NONE>\nDETAIL: <the board, the labels and the discs, one short phrase>\nReport the board exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCHECKERS READ (a blind reader reported only the discs actually visible in the corrected board - each disc's colour, kind and labelled square; it never saw the checkers card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a checkers-truth auditor. You receive a CHECKERS CARD (one position: its BOARD line, the BEFORE position, the double-jump MOVE, the AFTER position the move forces, the two CAPTURED men, the final LANDING square, plus the control line: one black man that takes no part in the move, whose CONTROL STATE is its square) and a CHECKERS READ (a blind reader's report of the board actually drawn; it never saw the card). Score the read against the card's AFTER position, mechanically:\n\nDEFINITIONS:\n- MOVER: 1 when the read's RED KING line names exactly the carded LANDING square and there is exactly one red king; 0 otherwise (the king missing, on any other square, or drawn more than once).\n- CAPTURES: the count, 0 to 2, of the card's two CAPTURED squares that stand empty in the read - a captured square counts only when no red or black disc of any kind is read on it.\n- REST: the count, 0 to 2, of the two unmoved pieces (the carded red man and the carded control black man) standing in the read on exactly their carded AFTER squares.\n- CONTROL: KEPT when a black man stands in the read on the carded CONTROL STATE square; WRONG otherwise.\n- PIECES: the total number of discs in the read (red king + red men + black men + black kings); the carded after position holds exactly 3.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no line of the read is ?; INCOMPLETE otherwise.\n- JUMP SHORT test: the read's red king stands on the MOVE's intermediate landing (the first jump's landing square named in the card's MOVE line) AND CAPTURES is 1 with the second captured square still holding its black man.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; JUMP SHORT - the JUMP SHORT test holds (the king stopped on the intermediate landing and the second capture was never made); CAPTURE LEFT - MOVER is 1 and CAPTURES is below 2 (the king completed the move but a jumped man still stands on its square); LANDING WRONG - MOVER is 0 and the page is not JUMP SHORT (the king ended anywhere but the carded landing, or is missing or doubled); CONTROL WRONG - CONTROL is WRONG while MOVER is 1 and CAPTURES is 2 (the move itself was applied but the uninvolved control man moved or vanished); JUMP TRUE - MOVER 1, CAPTURES 2, REST 2, CONTROL KEPT and PIECES exactly 3; BOARD WRONG - any other case (an unmoved piece displaced, an extra disc, a missing disc, a black king appearing).\n\nOutput exactly seven lines, nothing else:\nMOVER: <0 or 1> of 1\nCAPTURES: <a numeral> of 2\nREST: <a numeral> of 2\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <JUMP TRUE or JUMP SHORT or CAPTURE LEFT or LANDING WRONG or CONTROL WRONG or BOARD WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the checkers board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the checkers board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

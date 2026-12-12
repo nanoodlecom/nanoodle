@@ -1,0 +1,368 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 800,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Listen to the same domino fall four ways\n\nChange the dominoes’ material while keeping the action prompt the same.\n\nListen without looking. Then check whether the impact sounds and timing suit each material."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "row",
+      "type": "text",
+      "x": 40,
+      "y": 1190,
+      "w": 380,
+      "name": "The domino row (wood)",
+      "fields": {
+        "text": "Side view, low camera at table height: a straight line of twelve tall rectangular wooden dominoes made of smooth light maple wood, standing upright close together in one row across a dark grey slate tabletop, evenly spaced, the whole row in frame from left to right. At the far left a short wooden ramp holds a small shiny steel ball at its top, aimed at the first domino. Plain dark charcoal background, soft studio key light from above with gentle reflections on the slate, crisp macro product photography, shallow depth of field. No text, no letters, no people, no hands."
+      }
+    },
+    {
+      "id": "wood",
+      "type": "image",
+      "x": 520,
+      "y": 610,
+      "w": 300,
+      "name": "Wood · Seedream 5.5 (16:9)",
+      "fields": {
+        "model": "bytedance/seedream-v5.5",
+        "size": "1k",
+        "variations": "1",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "glass-text",
+      "type": "text",
+      "x": 520,
+      "y": 1070,
+      "w": 380,
+      "name": "Make it glass",
+      "fields": {
+        "text": "Make all twelve dominoes out of thick clear glass: transparent, glossy, with bright refractions and bevelled edges catching the light. Keep the exact same layout, camera angle, framing, number and spacing of dominoes, the wooden ramp, the steel ball, the slate tabletop, background and lighting. Only change the material of the twelve dominoes."
+      }
+    },
+    {
+      "id": "glass",
+      "type": "edit",
+      "x": 1040,
+      "y": 820,
+      "w": 300,
+      "name": "Glass · Seedream 5.5 Edit",
+      "fields": {
+        "model": "bytedance/seedream-v5.5/edit",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "ice-text",
+      "type": "text",
+      "x": 520,
+      "y": 1380,
+      "w": 380,
+      "name": "Make it ice",
+      "fields": {
+        "text": "Make all twelve dominoes out of solid clear ice blocks: frosty translucent ice with tiny trapped air bubbles, slightly wet, a few drops of meltwater on the slate. Keep the exact same layout, camera angle, framing, number and spacing of dominoes, the wooden ramp, the steel ball, the slate tabletop, background and lighting. Only change the material of the twelve dominoes."
+      }
+    },
+    {
+      "id": "ice",
+      "type": "edit",
+      "x": 1040,
+      "y": 1290,
+      "w": 300,
+      "name": "Ice · Seedream 5.5 Edit",
+      "fields": {
+        "model": "bytedance/seedream-v5.5/edit",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "paper-text",
+      "type": "text",
+      "x": 520,
+      "y": 1690,
+      "w": 380,
+      "name": "Make it paper",
+      "fields": {
+        "text": "Make all twelve dominoes out of folded white paper card: thin matte paper with visible creases and folded edges, like hand-folded paper dominoes. Keep the exact same layout, camera angle, framing, number and spacing of dominoes, the wooden ramp, the steel ball, the slate tabletop, background and lighting. Only change the material of the twelve dominoes."
+      }
+    },
+    {
+      "id": "paper",
+      "type": "edit",
+      "x": 1040,
+      "y": 1760,
+      "w": 300,
+      "name": "Paper · Seedream 5.5 Edit",
+      "fields": {
+        "model": "bytedance/seedream-v5.5/edit",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "act",
+      "type": "text",
+      "x": 520,
+      "y": 300,
+      "w": 420,
+      "name": "Same action + sound prompt for all four",
+      "fields": {
+        "text": "The steel ball rolls down the little ramp and taps the first domino. The dominoes topple one after another from left to right in a smooth chain reaction until the last one falls flat. Locked-off camera, one continuous shot, no cuts. Sound: only the real sound these dominoes make as they knock into each other and land on the slate, close-up ASMR recording, no music, no voice."
+      }
+    },
+    {
+      "id": "take-wood",
+      "type": "ivideo",
+      "x": 1040,
+      "y": 80,
+      "w": 340,
+      "name": "Wood · MiniMax H3 Hyper 5 s",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "modelOpts": {
+          "mode": "image-to-video"
+        }
+      }
+    },
+    {
+      "id": "take-glass",
+      "type": "ivideo",
+      "x": 1480,
+      "y": 40,
+      "w": 340,
+      "name": "Glass · MiniMax H3 Hyper 5 s",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "modelOpts": {
+          "mode": "image-to-video"
+        }
+      }
+    },
+    {
+      "id": "take-ice",
+      "type": "ivideo",
+      "x": 1480,
+      "y": 780,
+      "w": 340,
+      "name": "Ice · MiniMax H3 Hyper 5 s",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "modelOpts": {
+          "mode": "image-to-video"
+        }
+      }
+    },
+    {
+      "id": "take-paper",
+      "type": "ivideo",
+      "x": 1480,
+      "y": 1520,
+      "w": 340,
+      "name": "Paper · MiniMax H3 Hyper 5 s",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "prompt": "",
+        "resolution": "768p",
+        "duration": "5",
+        "modelOpts": {
+          "mode": "image-to-video"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "row",
+        "port": "text"
+      },
+      "to": {
+        "node": "wood",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-glass-img",
+      "from": {
+        "node": "wood",
+        "port": "image"
+      },
+      "to": {
+        "node": "glass",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-glass-txt",
+      "from": {
+        "node": "glass-text",
+        "port": "text"
+      },
+      "to": {
+        "node": "glass",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-ice-img",
+      "from": {
+        "node": "wood",
+        "port": "image"
+      },
+      "to": {
+        "node": "ice",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-ice-txt",
+      "from": {
+        "node": "ice-text",
+        "port": "text"
+      },
+      "to": {
+        "node": "ice",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-paper-img",
+      "from": {
+        "node": "wood",
+        "port": "image"
+      },
+      "to": {
+        "node": "paper",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-paper-txt",
+      "from": {
+        "node": "paper-text",
+        "port": "text"
+      },
+      "to": {
+        "node": "paper",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-wood-v",
+      "from": {
+        "node": "wood",
+        "port": "image"
+      },
+      "to": {
+        "node": "take-wood",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-wood-a",
+      "from": {
+        "node": "act",
+        "port": "text"
+      },
+      "to": {
+        "node": "take-wood",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-glass-v",
+      "from": {
+        "node": "glass",
+        "port": "image"
+      },
+      "to": {
+        "node": "take-glass",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-glass-a",
+      "from": {
+        "node": "act",
+        "port": "text"
+      },
+      "to": {
+        "node": "take-glass",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-ice-v",
+      "from": {
+        "node": "ice",
+        "port": "image"
+      },
+      "to": {
+        "node": "take-ice",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-ice-a",
+      "from": {
+        "node": "act",
+        "port": "text"
+      },
+      "to": {
+        "node": "take-ice",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l-paper-v",
+      "from": {
+        "node": "paper",
+        "port": "image"
+      },
+      "to": {
+        "node": "take-paper",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l-paper-a",
+      "from": {
+        "node": "act",
+        "port": "text"
+      },
+      "to": {
+        "node": "take-paper",
+        "port": "prompt"
+      }
+    }
+  ]
+}

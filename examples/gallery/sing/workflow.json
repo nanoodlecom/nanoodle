@@ -4,12 +4,12 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "name": "Sing: idea to finished track",
+      "name": "Start here",
       "x": 40,
-      "y": -200,
-      "w": 560,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Start with a song idea and the bands you like. Three text calls write lyrics, arrange them, and identify what would clash with that arrangement. The arrangement and avoid-list become one musical direction for MiniMax Music 3; the lyrics use its separate lyrics input. Change the idea or references to take the song somewhere else. Check the estimate before running; listen for the hook, instrumentation and vocal delivery. Exact duration and arrangement can vary.",
+        "text": "Write and sing a trip-hop track\n\nTurn a song idea and musical references into lyrics and a recording.\n\nStart with Song idea. Listen with the lyrics open. Check repeated words, missing lines and the ending.",
         "color": "yellow"
       }
     },
@@ -18,7 +18,7 @@
       "type": "text",
       "name": "Song idea",
       "x": 40,
-      "y": 80,
+      "y": 430,
       "w": 280,
       "fields": {
         "text": "Write a wistful 90s trip-hop track about the singularity."
@@ -29,7 +29,7 @@
       "type": "text",
       "name": "Preferred bands",
       "x": 40,
-      "y": 360,
+      "y": 740,
       "w": 280,
       "fields": {
         "text": "Portishead, Massive Attack, Tricky"
@@ -39,8 +39,8 @@
       "id": "n6",
       "type": "join",
       "name": "Idea + musical references",
-      "x": 370,
-      "y": 240,
+      "x": 460,
+      "y": 400,
       "w": 270,
       "fields": {
         "sep": "\n\nPreferred bands (musical references):\n"
@@ -50,8 +50,8 @@
       "id": "n2",
       "type": "llm",
       "name": "Write lyrics",
-      "x": 710,
-      "y": 0,
+      "x": 830,
+      "y": 170,
       "w": 350,
       "sizes": {
         "system": 110,
@@ -67,8 +67,8 @@
       "id": "n10",
       "type": "join",
       "name": "Brief + finished lyrics",
-      "x": 710,
-      "y": 710,
+      "x": 1280,
+      "y": 400,
       "w": 290,
       "fields": {
         "sep": "\n\nLyrics to arrange:\n"
@@ -78,8 +78,8 @@
       "id": "n3",
       "type": "llm",
       "name": "Arrange the song",
-      "x": 1100,
-      "y": 0,
+      "x": 1670,
+      "y": 170,
       "w": 350,
       "sizes": {
         "system": 110,
@@ -96,8 +96,8 @@
       "id": "n8",
       "type": "llm",
       "name": "What would clash?",
-      "x": 1100,
-      "y": 710,
+      "x": 2120,
+      "y": 170,
       "w": 350,
       "sizes": {
         "system": 110,
@@ -114,8 +114,8 @@
       "id": "n9",
       "type": "join",
       "name": "Arrangement + avoid-list",
-      "x": 1510,
-      "y": 640,
+      "x": 2570,
+      "y": 400,
       "w": 290,
       "fields": {
         "sep": "\nAvoid: "
@@ -125,8 +125,8 @@
       "id": "n4",
       "type": "music",
       "name": "Sing",
-      "x": 1900,
-      "y": 190,
+      "x": 2960,
+      "y": 260,
       "w": 350,
       "sizes": {
         "prompt": 0,

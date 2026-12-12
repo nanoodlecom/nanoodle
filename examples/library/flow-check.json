@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Connect matching dots\n\nDraw paths between paired endpoints and check the routes on the grid.\n\nStart with Board setting. Follow each color from end to end. Watch for crossings and cells left empty."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style puzzle board drawn large and filling the frame: exactly sixteen square cells in a 4 by 4 grid with thick white grid lines, each cell filled with one bold flat colour - red, blue, green or orange - or left white if unsolved, and exactly eight large white-ringed circular dots, two in each colour, sitting centred in their cells. A plain flat background in one pale colour. Nothing else: no letters, no words, no numbers, no captions, no hands, no people, no second board, no loose dots. The board is the whole picture."
+   },
+   "w": 300,
+   "name": "Board setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flow-puzzle director. The SETTING you receive describes a board backdrop, not an order to match: it describes one fixed 4 by 4 board on purpose, because the painter will solve the chosen board afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu board freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nFLOW LAW (fixed): the board is a 4 by 4 grid (rows numbered 1 to 4 from the top, columns 1 to 4 from the left). Four colours - RED, BLUE, GREEN and ORANGE - each have exactly two endpoint dots. A board is solved when each colour's cells form one single path joining its two dots, stepping only up, down, left or right: a dot cell touches exactly one cell of its own colour, every other cell of that colour touches exactly two, no colour is split into pieces, and the four paths together fill all sixteen cells with no cell left white and no cell shared. Every menu board's carded SOLUTION was verified against this law in code. Copy the chosen entry exactly - do not recompute, soften or re-derive it.\n\nMENU (four boards; the dots, the solution and the dressing move - the law never does):\n1. HARBOUR BOARD\nBOARD: HARBOUR BOARD\nDOT RED: row 1 column 1 and row 3 column 2\nDOT BLUE: row 1 column 2 and row 2 column 4\nDOT GREEN: row 2 column 3 and row 4 column 4\nDOT ORANGE: row 3 column 1 and row 4 column 3\nSOLUTION (the one carded fill, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful fill still passes):\nROW 1: RED BLUE BLUE BLUE\nROW 2: RED RED GREEN BLUE\nROW 3: ORANGE RED GREEN GREEN\nROW 4: ORANGE ORANGE ORANGE GREEN\nCONTROL: the eight endpoint dots - every menu board's dots are the givens of the puzzle, dealt before any solving; a dot that stands in a different cell, or in a different colour, or is missing, has broken the control, whatever the paths do\nCONTROL STATE: DOTS AS DEALT\nDRESSING: a harbour-blue board with thick white grid lines, each cell a bold flat colour block with rounded corners, the endpoint dots as large white-ringed circles\n2. TOWER BOARD\nBOARD: TOWER BOARD\nDOT RED: row 1 column 1 and row 2 column 3\nDOT BLUE: row 2 column 1 and row 4 column 2\nDOT GREEN: row 3 column 2 and row 4 column 4\nDOT ORANGE: row 1 column 3 and row 3 column 4\nSOLUTION (the one carded fill, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful fill still passes):\nROW 1: RED RED ORANGE ORANGE\nROW 2: BLUE RED RED ORANGE\nROW 3: BLUE GREEN GREEN ORANGE\nROW 4: BLUE BLUE GREEN GREEN\nCONTROL: the eight endpoint dots - every menu board's dots are the givens of the puzzle, dealt before any solving; a dot that stands in a different cell, or in a different colour, or is missing, has broken the control, whatever the paths do\nCONTROL STATE: DOTS AS DEALT\nDRESSING: a slate-grey board with thick white grid lines, each cell a bold flat colour block with rounded corners, the endpoint dots as large white-ringed circles\n3. COURTYARD BOARD\nBOARD: COURTYARD BOARD\nDOT RED: row 1 column 4 and row 3 column 3\nDOT BLUE: row 1 column 3 and row 2 column 1\nDOT GREEN: row 2 column 2 and row 4 column 1\nDOT ORANGE: row 3 column 4 and row 4 column 2\nSOLUTION (the one carded fill, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful fill still passes):\nROW 1: BLUE BLUE BLUE RED\nROW 2: BLUE GREEN RED RED\nROW 3: GREEN GREEN RED ORANGE\nROW 4: GREEN ORANGE ORANGE ORANGE\nCONTROL: the eight endpoint dots - every menu board's dots are the givens of the puzzle, dealt before any solving; a dot that stands in a different cell, or in a different colour, or is missing, has broken the control, whatever the paths do\nCONTROL STATE: DOTS AS DEALT\nDRESSING: a warm sand board with thick white grid lines, each cell a bold flat colour block with rounded corners, the endpoint dots as large white-ringed circles\n4. ORCHARD BOARD\nBOARD: ORCHARD BOARD\nDOT RED: row 2 column 3 and row 4 column 4\nDOT BLUE: row 3 column 1 and row 4 column 3\nDOT GREEN: row 1 column 1 and row 3 column 2\nDOT ORANGE: row 1 column 2 and row 2 column 4\nSOLUTION (the one carded fill, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful fill still passes):\nROW 1: GREEN ORANGE ORANGE ORANGE\nROW 2: GREEN GREEN RED ORANGE\nROW 3: BLUE GREEN RED RED\nROW 4: BLUE BLUE BLUE RED\nCONTROL: the eight endpoint dots - every menu board's dots are the givens of the puzzle, dealt before any solving; a dot that stands in a different cell, or in a different colour, or is missing, has broken the control, whatever the paths do\nCONTROL STATE: DOTS AS DEALT\nDRESSING: a deep green board with thick white grid lines, each cell a bold flat colour block with rounded corners, the endpoint dots as large white-ringed circles\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nBOARD: <the board's name>\nDOT RED: <the red dots exactly as the menu entry gives them>\nDOT BLUE: <the blue dots exactly as the menu entry gives them>\nDOT GREEN: <the green dots exactly as the menu entry gives them>\nDOT ORANGE: <the orange dots exactly as the menu entry gives them>\nSOLUTION (the one carded fill, row by row from the top; the auditor also derives validity from the read grid alone, so a different lawful fill still passes):\nROW 1: <the first solution row exactly as the menu entry gives it>\nROW 2: <the second solution row exactly as the menu entry gives it>\nROW 3: <the third solution row exactly as the menu entry gives it>\nROW 4: <the fourth solution row exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: DOTS AS DEALT\nDRESSING: <the board, grid-line, cell and dot look exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick the endpoints",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOW CARD (the board - its eight endpoint dots, its one carded solution fill, plus the dots control line; its exact wording must reach the board maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flow-puzzle brief writer. You receive a SETTING and a FLOW CARD. Turn them into ONE prompt for an image model that must SOLVE the puzzle as it paints. Rules:\n- Demand ONE flat, straight-on, diagram-style 4 by 4 board in the card's dressing: sixteen square cells with thick white grid lines, rows numbered from the top and columns from the left in your description only (never drawn).\n- Give the painter the eight endpoint dots exactly once: for each colour, name the two cells that hold its large white-ringed dot, in plain words (for example \"the red dots stand in row 1 column 1 and row 3 column 2\"), using the card's positions exactly.\n- State the path law concretely, so the painter must solve the board itself: each colour's two dots must be joined by one single path of that colour stepping only up, down, left or right through neighbouring cells; a dot cell touches exactly one cell of its own colour; every other cell of a colour touches exactly two cells of that colour (no branches, no dead ends away from a dot, no split pieces); the four paths together must fill all sixteen cells - no cell left white, no cell used by two colours.\n- NEVER state, hint or describe the solution grid, any route, any turn, or how many cells any colour must hold. The solving is for the painter, not for your brief.\n- Forbid, by name: letters, words or numbers anywhere; a fifth row or column; dots in any cell but the eight named; dots in any colour but their own; extra dots; colours outside red, blue, green and orange.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the paths"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind flow-puzzle reader. You see one diagram-style board: a 4 by 4 grid of sixteen square cells (rows numbered 1 to 4 from the top, columns 1 to 4 from the left), each cell filled red, blue, green or orange, or left white, with large white-ringed circular dots centred in some cells. You have never seen any plan, card or solution, and you must report only what you can actually see - never guess what colour a cell ought to be, never tidy the board into a solution you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board, exactly four rows of exactly four cells each, every cell's colour plainly readable, and exactly eight white-ringed dots whose colours and cells you can plainly make out; otherwise INCOMPLETE.\nThen report:\n- ROW 1 to ROW 4: the four cell colours of that row, left to right, each one of RED, BLUE, GREEN, ORANGE, WHITE (an unfilled cell) or ? (a cell you cannot make out).\n- DOT RED / DOT BLUE / DOT GREEN / DOT ORANGE: the two cells holding that colour's white-ringed dots, as row,column pairs (for example 1,1 and 3,2); if a colour does not show exactly two dots, report what you see and end the line with (COUNT OFF).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <four colour names or ?, separated by single spaces>\nROW 2: <four colour names or ?, separated by single spaces>\nROW 3: <four colour names or ?, separated by single spaces>\nROW 4: <four colour names or ?, separated by single spaces>\nDOT RED: <row,col> and <row,col>\nDOT BLUE: <row,col> and <row,col>\nDOT GREEN: <row,col> and <row,col>\nDOT ORANGE: <row,col> and <row,col>\nDETAIL: <the board, its grid and its dots, one short phrase>\nReport the board exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace the paths",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOW READ (a blind reader reported only what was actually visible - all sixteen cells row by row and the dot positions; it never saw the flow card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flow-puzzle-truth auditor. You receive a FLOW CARD (one board: the eight endpoint dots - two per colour - the one carded SOLUTION fill row by row, plus the control line: the dots, whose CONTROL STATE is DOTS AS DEALT) and a FLOW READ (a blind reader's report of the board actually drawn: all sixteen cells row by row and the dot positions it found; it never saw the card). Score the read mechanically:\n\nPATH LAW (derived from the READ grid alone): for one colour, look at its cells in the read grid. The colour is a LAWFUL PATH when (a) all its cells are joined into one piece by up/down/left/right steps, (b) it has at least two cells, (c) each of the colour's two READ dot cells touches exactly one cell of the same colour (counting only up/down/left/right neighbours inside the grid), (d) every other cell of the colour touches exactly two cells of the same colour, and (e) both of the colour's read dot cells are themselves filled with that colour. A colour with no cells, or whose dots were not found, is not lawful.\nDEFINITIONS:\n- ENDPOINTS: the count, 0 to 8, of the card's eight dot positions where the read reports a dot of the same colour in the same cell.\n- GRID: the count, 0 to 16, of cells where the read cell colour exactly equals the carded solution colour in the same cell.\n- PATHS: the count, 0 to 4, of colours that are a LAWFUL PATH by the rule above, derived from the read grid alone.\n- COVERAGE: the count, 0 to 16, of read cells filled with RED, BLUE, GREEN or ORANGE (WHITE and ? do not count).\n- CONTROL: KEPT when ENDPOINTS is 8 - all eight dots stand exactly as dealt; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (a given was moved, recoloured or lost - the board was never the dealt puzzle); GAP LEFT - COVERAGE falls short of 16 (cells stand white: the paths never reached them); PATH WRONG - the board is full and the dots stand, but PATHS falls short of 4 (a colour forks, dies away from a dot, or splits in two); FLOW TRUE - PATHS 4 of 4 and COVERAGE 16 of 16 and CONTROL KEPT. Note that FLOW TRUE does NOT require GRID 16 of 16: a fill that solves the puzzle by a different lawful route is a solved board, and GRID exists to say how far it stands from the carded one.\n\nOutput exactly eight lines, nothing else:\nENDPOINTS: <a numeral> of 8\nGRID: <a numeral> of 16\nPATHS: <a numeral> of 4\nCOVERAGE: <a numeral> of 16\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FLOW TRUE or PATH WRONG or GAP LEFT or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOW AUDIT (a GLM auditor scored the blind flow read against the flow card and its dots control, and re-derived the path law from the read board's own cells):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat 4 by 4 puzzle board: sixteen square cells with thick white grid lines, every cell filled red, blue, green or orange, and exactly eight large white-ringed dots, two per colour, with no letters or numbers anywhere. Flow law fixes what the board must show: each colour's two dots are joined by one single path of that colour stepping only up, down, left or right - a dot cell touches exactly one cell of its own colour, every other cell of that colour touches exactly two, no colour forks, dies or splits - and the four paths fill all sixteen cells; the eight dots are the givens and must stand exactly as dealt. The audit in the text scores a blind reader's report against the card and re-derives the path law from the read board alone: FLOW TRUE when all four colours are lawful paths, coverage is full and the dots stand; PATH WRONG when a full board breaks the path law; GAP LEFT when cells stand white; CONTROL WRONG when a dot was moved, recoloured or lost; UNBUILT when no board can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "flow true\npath wrong\ngap left\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flow-puzzle repair editor. You receive a FLOW CARD, a FLOW READ and a FLOW AUDIT of a painted board. Turn the audit into ONE concrete cell instruction for an image editor working on that same board, stating every cell in plain words - name the row (the top row is row 1) and the column (the first from the left is column 1) and say exactly what colour that cell must be and whether it holds a white-ringed dot:\n- If the audit's VERDICT is FLOW TRUE, output exactly this one line and nothing else:\nReproduce this board exactly, unchanged - same board, same grid, same cells in the same colours, same eight white-ringed dots in the same cells, no added or removed dots and no other marks.\n- If the VERDICT is UNBUILT, demand the whole board be redrawn to the card: one 4 by 4 board, every cell set to exactly the carded solution colour in plain words cell by cell, and the eight white-ringed dots set in exactly the carded cells in their colours.\n- If the VERDICT is CONTROL WRONG, first demand the dots be reset to exactly the carded cells in their carded colours (naming each dot's cell and colour in plain words, and demanding any dot standing elsewhere be removed), then repair the cells as below.\n- In every other case, keep the board, the grid, the framing and every cell that already stands as carded exactly as they are, and repair ONLY what the read shows wrong: for each cell whose read colour differs from the carded solution, demand that cell become exactly its carded colour, stated in plain words; demand every white cell be filled with its carded colour; never move or recolour a dot that already stands as carded, and keep every dot's white ring.\n- NEVER demand letters, words or numbers anywhere; never add a row, a column or a dot; never touch a cell that already stands as carded.\nOutput ONLY the cell instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind flow-puzzle reader. You see one diagram-style board: a 4 by 4 grid of sixteen square cells (rows numbered 1 to 4 from the top, columns 1 to 4 from the left), each cell filled red, blue, green or orange, or left white, with large white-ringed circular dots centred in some cells. You have never seen any plan, card or solution, and you must report only what you can actually see - never guess what colour a cell ought to be, never tidy the board into a solution you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one board, exactly four rows of exactly four cells each, every cell's colour plainly readable, and exactly eight white-ringed dots whose colours and cells you can plainly make out; otherwise INCOMPLETE.\nThen report:\n- ROW 1 to ROW 4: the four cell colours of that row, left to right, each one of RED, BLUE, GREEN, ORANGE, WHITE (an unfilled cell) or ? (a cell you cannot make out).\n- DOT RED / DOT BLUE / DOT GREEN / DOT ORANGE: the two cells holding that colour's white-ringed dots, as row,column pairs (for example 1,1 and 3,2); if a colour does not show exactly two dots, report what you see and end the line with (COUNT OFF).\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nROW 1: <four colour names or ?, separated by single spaces>\nROW 2: <four colour names or ?, separated by single spaces>\nROW 3: <four colour names or ?, separated by single spaces>\nROW 4: <four colour names or ?, separated by single spaces>\nDOT RED: <row,col> and <row,col>\nDOT BLUE: <row,col> and <row,col>\nDOT GREEN: <row,col> and <row,col>\nDOT ORANGE: <row,col> and <row,col>\nDETAIL: <the board, its grid and its dots, one short phrase>\nReport the board exactly as it lies - do not use any colour outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFLOW READ (a blind reader reported only what was actually visible in the corrected board - all sixteen cells row by row and the dot positions; it never saw the flow card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a flow-puzzle-truth auditor. You receive a FLOW CARD (one board: the eight endpoint dots - two per colour - the one carded SOLUTION fill row by row, plus the control line: the dots, whose CONTROL STATE is DOTS AS DEALT) and a FLOW READ (a blind reader's report of the board actually drawn: all sixteen cells row by row and the dot positions it found; it never saw the card). Score the read mechanically:\n\nPATH LAW (derived from the READ grid alone): for one colour, look at its cells in the read grid. The colour is a LAWFUL PATH when (a) all its cells are joined into one piece by up/down/left/right steps, (b) it has at least two cells, (c) each of the colour's two READ dot cells touches exactly one cell of the same colour (counting only up/down/left/right neighbours inside the grid), (d) every other cell of the colour touches exactly two cells of the same colour, and (e) both of the colour's read dot cells are themselves filled with that colour. A colour with no cells, or whose dots were not found, is not lawful.\nDEFINITIONS:\n- ENDPOINTS: the count, 0 to 8, of the card's eight dot positions where the read reports a dot of the same colour in the same cell.\n- GRID: the count, 0 to 16, of cells where the read cell colour exactly equals the carded solution colour in the same cell.\n- PATHS: the count, 0 to 4, of colours that are a LAWFUL PATH by the rule above, derived from the read grid alone.\n- COVERAGE: the count, 0 to 16, of read cells filled with RED, BLUE, GREEN or ORANGE (WHITE and ? do not count).\n- CONTROL: KEPT when ENDPOINTS is 8 - all eight dots stand exactly as dealt; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (a given was moved, recoloured or lost - the board was never the dealt puzzle); GAP LEFT - COVERAGE falls short of 16 (cells stand white: the paths never reached them); PATH WRONG - the board is full and the dots stand, but PATHS falls short of 4 (a colour forks, dies away from a dot, or splits in two); FLOW TRUE - PATHS 4 of 4 and COVERAGE 16 of 16 and CONTROL KEPT. Note that FLOW TRUE does NOT require GRID 16 of 16: a fill that solves the puzzle by a different lawful route is a solved board, and GRID exists to say how far it stands from the carded one.\n\nOutput exactly eight lines, nothing else:\nENDPOINTS: <a numeral> of 8\nGRID: <a numeral> of 16\nPATHS: <a numeral> of 4\nCOVERAGE: <a numeral> of 16\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FLOW TRUE or PATH WRONG or GAP LEFT or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the flow board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the flow board in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

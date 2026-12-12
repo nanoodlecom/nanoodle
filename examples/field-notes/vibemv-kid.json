@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 110,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Make a music video from a song\n\nGive VibeMV a short track and let it invent the visuals, including the performer.\n\nCompare the mouth movements and cuts with the beat. Watch for changes to the performer’s face."
+      }
+    },
+    {
+      "id": "song",
+      "type": "aupload",
+      "x": 40,
+      "y": 480,
+      "w": 320,
+      "name": "Your song (12 s synth-pop chorus)",
+      "fields": {
+        "audio": "examples/field-notes/media/02-song.wav"
+      }
+    },
+    {
+      "id": "mv",
+      "type": "lipsync",
+      "x": 460,
+      "y": 40,
+      "w": 380,
+      "name": "PixVerse VibeMV · Woolen Felt · 720p",
+      "fields": {
+        "model": "pixverse/music-video/vibemv",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "prompt": "",
+        "modelOpts": {
+          "style": "Woolen Felt",
+          "music_style": "Pop",
+          "lyrics": "Rain, rain, carry me home\nOver the rooftops, I'm never alone",
+          "lip_sync_switch": true
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "song",
+        "port": "audio"
+      },
+      "to": {
+        "node": "mv",
+        "port": "audio"
+      }
+    }
+  ]
+}

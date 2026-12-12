@@ -7,13 +7,25 @@ an app, share its link, or export it as one self-contained `.html` file.
 
 ![The nanoodle editor: a Text node wired into an LLM node wired into an Image node, with a generated picture of a rainy-night ramen shop sitting in the Image node's result slot](docs/readme-hero.png)
 
-**Try it now: [nanoodle.com](https://nanoodle.com)** — sign in with
-[NanoGPT](https://nano-gpt.com) using OAuth. No separate nanoodle account or
-install; live model calls use your NanoGPT balance. Pasting an API key is
-also supported.
+**[Open the editor](https://nanoodle.com/)** or choose a starting point below.
+Opening a workflow and viewing saved results are free. To run models, sign in with
+[NanoGPT](https://nano-gpt.com) or paste an API key. Generations use your balance.
 
-Open an example, change its input, and run it. Choose **Create app** to keep
-the inputs and outputs together for next time, then share or export it.
+## Try one change
+
+| What you want to do | Where to start | How to check it |
+| --- | --- | --- |
+| Make something without a key | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
+| Try a short text task | [Write a reply](https://nanoodle.com/#library=humanize-comment). Replace the bookshop’s message with a fictional one. | Read the draft aloud. Did it promise anything you didn’t say? |
+| Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
+
+[Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
+
+Follow **Start here** on the canvas, change one input and check the result.
+Choose **Save** to keep the JSON file or **Create app** to turn the inputs and
+outputs into a form you can run again.
+
+## What you can build
 
 - **Visual node editor** — drag ports together, compatible inputs glow and
   snap by type; disconnected groups run in parallel.
@@ -46,7 +58,9 @@ browser; model generation happens at NanoGPT:
   you send one to signs in with NanoGPT or supplies their own key. Share
   links (`#g=` / `#a=`) encode the graph in the URL fragment, which browsers
   omit from requests to the hosting server. Anyone you give the full link
-  to can read its graph and any included inputs or samples.
+  to can read its graph and any included inputs or samples. Public example
+  shortcuts open a maintained copy. The library and article shortcuts fetch
+  the corresponding public JSON file from the site.
 - A per-path Content-Security-Policy (`_headers`) pins which origins each
   page may talk to, so "no tracking" is enforced by the browser, not just
   promised in a README.
@@ -138,24 +152,26 @@ Replace the code with your own (or delete the parameter and use bare
 
 ## Run workflows from code
 
-The JavaScript, Python and Rust executors run the same saved graph file.
-Install the JavaScript package with `npm install nanoodle`, the Python package
-with `pip install nanoodle`, or the Rust CLI with `cargo install nanoodle --locked`.
-JavaScript and Python can also open an editor share link directly.
-[Run workflows headlessly](https://nanoodle.com/guide/run-headless).
-
-```js
-import { Workflow } from "nanoodle";
-
-const wf = await Workflow.load("https://nanoodle.com/#g=…");  // or noodle-graph.json
-const result = await wf.run({ Text: "NIGHT RIDE" });
-await result.get("Image").save("night-ride.png");
-```
+Download [greeting.json](https://nanoodle.com/guide/greeting.json). Its two text inputs
+feed one Join step. Run either pair of commands in the download directory.
+The result is `Hello, world!` with no API key or model calls.
 
 ```bash
-npx nanoodle inspect "https://nanoodle.com/#g=..."   # offline, no key
-npx nanoodle run "https://nanoodle.com/#g=..." --out ./out
+# JavaScript with Node.js
+npx nanoodle inspect greeting.json
+npx nanoodle run greeting.json
+
+# Python after python -m pip install nanoodle
+python -m nanoodle inspect greeting.json
+python -m nanoodle run greeting.json
 ```
+
+For your own workflow, save the graph from the editor and inspect that file.
+JavaScript and Python also accept full share links (`#g=`, `#j=` or `#a=`).
+A shortcut such as `#library=humanize-comment` opens the public example in
+the browser. Choose **Share workflow** for a link that includes your edits.
+
+[JavaScript, Python and Rust walkthroughs](https://nanoodle.com/guide/run-headless) · [Recipe commands](https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes)
 
 ## Ecosystem
 

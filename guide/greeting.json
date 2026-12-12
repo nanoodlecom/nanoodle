@@ -4,8 +4,8 @@
   "lid": 3,
   "nodes": [
     {"id": "n1", "type": "text", "x": 40, "y": 40, "fields": {"text": "Hello"}},
-    {"id": "n2", "type": "text", "x": 40, "y": 260, "fields": {"text": "world!"}},
-    {"id": "n3", "type": "join", "name": "Greeting", "x": 400, "y": 150, "fields": {"sep": ", "}}
+    {"id": "n2", "type": "text", "x": 40, "y": 400, "fields": {"text": "world!"}},
+    {"id": "n3", "type": "join", "name": "Greeting", "x": 400, "y": 220, "fields": {"sep": ", "}}
   ],
   "links": [
     {"id": "l1", "from": {"node": "n1", "port": "text"}, "to": {"node": "n3", "port": "a"}},

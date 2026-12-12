@@ -4,12 +4,12 @@
     {
       "id": "c1",
       "type": "comment",
-      "name": "Write a story, not a shot list",
+      "name": "Start here",
       "x": 40,
-      "y": -40,
-      "w": 560,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Inspired by ComfyUI users who feed MiniMax H3 a plain story instead of camera jargon. Paste a short story; a cheap LLM keeps it free of shot-list language; H3 invents the framing. About $0.36 for the saved 5 s H3 run. Change the story and run again.",
+        "text": "Film a short story\n\nTurn a few sentences into a video with a story prompt.\n\nStart with Story. Watch for the change in the clip. Check which details came from your story.",
         "color": "yellow"
       }
     },
@@ -18,7 +18,7 @@
       "type": "text",
       "name": "Story",
       "x": 40,
-      "y": 180,
+      "y": 390,
       "w": 360,
       "fields": {
         "text": "A small cream-colored paper fox with ink-dot eyes folds a yellow paper boat on a rainy windowsill. When the rain softens, the fox carries the boat downstairs, sets it in a puddle by the curb, and gives it one gentle push. The boat drifts past a red bicycle and a blue mailbox as the fox watches from under a leaf umbrella."
@@ -28,8 +28,8 @@
       "id": "n2",
       "type": "llm",
       "name": "Keep it a story",
-      "x": 460,
-      "y": 160,
+      "x": 500,
+      "y": 150,
       "w": 360,
       "sizes": {
         "system": 120,
@@ -46,7 +46,7 @@
       "type": "text",
       "name": "Story-mode rules",
       "x": 40,
-      "y": 520,
+      "y": 700,
       "w": 360,
       "fields": {
         "text": "SFW family-friendly short film. Treat the following as a short story to film. Invent your own camera angles, pacing, and staging. Do not add on-screen text, logos, or watermarks.\n\nStory:"
@@ -56,8 +56,8 @@
       "id": "n4",
       "type": "join",
       "name": "Story brief",
-      "x": 460,
-      "y": 480,
+      "x": 960,
+      "y": 380,
       "w": 280,
       "fields": {
         "sep": "\n\n"
@@ -67,8 +67,8 @@
       "id": "n5",
       "type": "tvideo",
       "name": "Film the story",
-      "x": 900,
-      "y": 300,
+      "x": 1340,
+      "y": 320,
       "w": 320,
       "fields": {
         "model": "minimax-h3",

@@ -1,0 +1,719 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 420,
+   "fields": {
+    "text": "Stretch a hidden word\n\nPaint a word so wide it becomes readable only after squeezing the image.\n\nStart with Panel setting. Compare the wide and compressed views. Try reading the letters before seeing the answer."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 810,
+   "fields": {
+    "text": "A single wide flat rectangular panel seen perfectly straight-on, filling the whole square picture edge to edge - front-on and level, no perspective tilt, no angle, matte surface with a subtle texture, even flat light. Across the middle of the panel, one single short word in large bold capital letters. In the bottom-right corner of the panel, one small framed square box holding one plain filled disc. No people, no other words, no numbers, no other objects, nothing else on the panel."
+   },
+   "w": 300,
+   "name": "Panel setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 390,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an anamorphosis director. The SETTING you receive describes a panel backdrop, not an order to match: it describes one fixed stage on purpose, because the painter will stage the chosen bench on it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE ANAMORPHOSIS LAW (fixed): the panel carries one five-letter word whose letters are each drawn exactly THREE times as wide as a normal capital letter of the same height - hugely elongated sideways, short and wide, so head-on the word is a stretched smear. A squeeze to one third of the width (height unchanged) is what later restores the letters to normal proportions; the stretch factor is 3 on every bench and never changes. In the panel's bottom-right corner a small framed box holds one plain filled disc - the CONTROL - which must be painted as a perfect circle at perfectly normal proportions, unstretched, exactly as a circle painted on any ordinary panel. Every menu entry below already carries these facts - copy the chosen entry exactly, do not recompute or soften it. The benches differ in word and dressing, so no bench owns the law.\n\nMENU (the same panel staged four ways; word and dressing change - the stretch and the control never do):\n1. ORBIT BENCH - WORD: ORBIT, DRESSING: deep indigo enamel panel, the letters in bright cream, the control disc in bright cream.\n2. MAPLE BENCH - WORD: MAPLE, DRESSING: warm russet varnished wooden panel, the letters in pale gold, the control disc in pale gold.\n3. COMET BENCH - WORD: COMET, DRESSING: near-black slate panel, the letters in silver white, the control disc in silver white.\n4. TIDES BENCH - WORD: TIDES, DRESSING: sea-green painted panel, the letters in warm white, the control disc in warm white.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <ORBIT BENCH or MAPLE BENCH or COMET BENCH or TIDES BENCH>\nWORD: <ORBIT or MAPLE or COMET or TIDES>\nSTRETCH: 3 - every letter drawn exactly three times as wide as a normal capital letter of the same height\nDRESSING: <deep indigo enamel panel, the letters in bright cream, the control disc in bright cream or warm russet varnished wooden panel, the letters in pale gold, the control disc in pale gold or near-black slate panel, the letters in silver white, the control disc in silver white or sea-green painted panel, the letters in warm white, the control disc in warm white>\nCONTROL: a plain filled disc in a small framed box in the panel's bottom-right corner, painted as a perfect circle at normal proportions, unstretched\nCONTROL FORM: CIRCLE",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the hidden word",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nSECRET CARD (the bench - its hidden word, the fixed stretch of three, and the circle control; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 390,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an anamorphic-panel brief writer. You receive a SETTING and a SECRET CARD. Turn them into ONE prompt for an image model that paints the panel. Rules:\n- Demand ONE panel exactly as the card sets it up: the card's dressing, seen perfectly straight-on and level, filling the frame, and across its middle the card's WORD in large bold capital letters, every single letter drawn exactly three times as wide as a normal capital letter of that height - hugely elongated horizontally, short and wide, the whole word spanning about nine tenths of the panel's width, the letters evenly stretched, none of them at normal width.\n- Demand the control exactly as carded: in the panel's bottom-right corner, one small framed square box holding one plain filled disc drawn as a perfect circle at perfectly normal proportions - round, unstretched, its width equal to its height.\n- NEVER mention squeezing, compressing, resizing, revealing, restoring, or what anything will look like after any later step; never say the word is hidden or encoded; never describe the disc as becoming anything. The panel is painted stretched and round, and that is all the brief knows.\n- Forbid, by name: any person; any letters, words or numbers other than the card's one word; a second disc or any other shape in the corner box; a disc drawn as any kind of ellipse; letters at normal proportions; any tilt, angle or perspective in the panel.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 390,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Paint the wide panel"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2400,
+   "y": 380,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind reveal reader. You see one narrow picture: a panel that has been compressed sideways, carrying one word in capital letters across its middle, and in its bottom-right corner a small framed box holding one plain filled shape. You have never seen any plan, card or original picture, and you must report only what you can actually see - never guess what the word was meant to be.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the panel, one single word in capitals across the middle, and the corner box with its shape; otherwise INCOMPLETE.\n- WORD: your best letter-by-letter transcription of the word exactly as it lies, in capitals; NONE if no word can be made out.\n- LEGIBILITY: CLEAR if the word reads at once, in ordinary letter proportions; STRAINED if the word can be made out but the letters are still visibly distorted (too wide, too narrow, or uneven); NONE if no word can be read.\n- CONTROL FORM: the shape in the corner box as it lies - CIRCLE if it is round, its width equal to its height; ELLIPSE TALL if it is plainly taller than wide; ELLIPSE WIDE if plainly wider than tall; ABSENT if there is no shape in the box.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWORD: <the transcription in capitals, or NONE>\nLEGIBILITY: <CLEAR or STRAINED or NONE>\nCONTROL FORM: <CIRCLE or ELLIPSE TALL or ELLIPSE WIDE or ABSENT>\nDETAIL: <the revealed word and the corner shape, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the narrow panel",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2800,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nREVEAL READ (a blind reader reported only the squeezed picture - the word it revealed, its legibility, and the shape the squeeze made of the corner disc; it never saw the secret card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3480,
+   "y": 390,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an anamorphosis auditor. You receive a SECRET CARD (one bench: one five-letter WORD, a fixed STRETCH of 3 - every letter drawn three times as wide as normal - a dressing, and a CONTROL disc carded as a perfect CIRCLE at normal proportions in the corner box) and two blind reads of the painting: a DIRECT READ of the panel head-on as painted (its letter form, its best transcription, the disc's shape as painted) and a REVEAL READ of the same painting after a machine squeeze to one third of its width at full height (the word the squeeze revealed, its legibility, and the disc's shape after the squeeze). Neither reader saw the card. Score the reads against the card, mechanically:\n\nDEFINITIONS:\n- WORD: REVEALED when the reveal read's WORD equals the card's WORD exactly, letter for letter; LOST otherwise.\n- CONCEALMENT: KEPT when the direct read's LETTER FORM is STRETCHED WIDE (the letters really were painted at the carded stretch, so head-on the panel is the smear anamorphosis promises - a direct reader who still manages to transcribe stretched letters does not break concealment; the form is the test); BROKEN when the direct LETTER FORM is NORMAL or TALL NARROW (the painter painted an ordinary word, and the squeeze merely shrank it).\n- CONTROL: TRANSFORMED when the reveal read's CONTROL FORM is ELLIPSE TALL (the disc was painted a true circle and the one-third squeeze pulled it into a tall narrow ellipse exactly as the transform demands - the witness that the squeeze really acted on an honestly painted panel); WRONG otherwise (a CIRCLE in the reveal means the painter pre-compensated, painting a wide ellipse so the squeeze would hand back a circle - a faked anamorphosis - or the squeeze never acted; ELLIPSE WIDE or ABSENT are likewise wrong).\n- SCENE: COMPLETE when both reads' SCENE lines are COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (the panel, the word or the corner box cannot be read on one side of the squeeze or the other); CONTROL WRONG - WORD is REVEALED and CONCEALMENT is KEPT but CONTROL is WRONG (the word survived the squeeze and the panel's own witness says the transform was faked or never acted); CONCEALMENT BROKEN - CONCEALMENT is BROKEN (an ordinary poster was painted, whatever the squeeze made of it); WORD LOST - the letters were honestly stretched but the reveal does not spell the card's word; ANAMORPHOSIS TRUE - WORD REVEALED, CONCEALMENT KEPT and CONTROL TRANSFORMED.\n\nOutput exactly six lines, nothing else:\nWORD: <REVEALED or LOST>\nCONCEALMENT: <KEPT or BROKEN>\nCONTROL: <TRANSFORMED or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <ANAMORPHOSIS TRUE or WORD LOST or CONCEALMENT BROKEN or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3880,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nANAMORPHOSIS AUDIT (a GLM auditor scored the two blind reads, one on each side of the squeeze, against the secret card - the revealed word, the head-on stretch, and the transformed control disc):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 4220,
+   "y": 70,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The panel should carry one five-letter word painted with every letter stretched exactly three times wider than normal - a smear head-on - plus a corner control disc painted as a perfect circle. A machine squeeze to one third of the width should restore the word to normal proportions and pull the disc into a tall narrow ellipse. The audit in the text scores two blind reads, one on each side of the squeeze: ANAMORPHOSIS TRUE when the reveal spells the word exactly, the head-on letters were truly stretched, and the disc came out a tall ellipse; WORD LOST when the stretched word did not survive the squeeze; CONCEALMENT BROKEN when the letters were painted at normal proportions and the squeeze merely shrank an ordinary poster; CONTROL WRONG when the word and the stretch held but the disc came out of the squeeze as anything but a tall ellipse; UNBUILT when the panel cannot be read. Choose the one label that best fits the round-1 reveal.",
+    "options": "anamorphosis true\nword lost\nconcealment broken\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 4220,
+   "y": 720,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an anamorphosis repair editor. You receive a SECRET CARD, a DIRECT READ, a REVEAL READ and an ANAMORPHOSIS AUDIT of a stretched panel painting. Turn the audit into ONE concrete repaint instruction for an image editor working on that same stretched painting (the editor works on the painting as painted, before any squeeze):\n- If the audit's VERDICT is ANAMORPHOSIS TRUE, output exactly this one line and nothing else:\nReproduce this painting exactly, unchanged - same panel, same stretched lettering, same control disc in its corner box, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole panel be rebuilt to the card: the card's dressing, seen straight-on, the card's WORD across the middle with every letter drawn exactly three times as wide as a normal capital of its height, and the corner box holding one plain disc painted as a perfect circle at normal proportions.\n- In every other case, keep the panel, its dressing and its framing exactly as they are, and repair ONLY what the audit failed: if WORD failed, demand the lettering be redrawn spelling exactly the card's WORD, every letter at exactly three times normal width; if CONCEALMENT failed, demand every letter be stretched sideways to exactly three times its normal width, same height, same word; if CONTROL failed, demand the shape in the corner box be redrawn as one plain disc painted as a perfect circle at normal proportions, width equal to height, unstretched - never as any ellipse. Whatever the audit scored as holding must not change at all.\n- NEVER demand any other letters, words or numbers; never add a second disc or a second word; never mention squeezing or revealing.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 4620,
+   "y": 380,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 5420,
+   "y": 380,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind reveal reader. You see one narrow picture: a panel that has been compressed sideways, carrying one word in capital letters across its middle, and in its bottom-right corner a small framed box holding one plain filled shape. You have never seen any plan, card or original picture, and you must report only what you can actually see - never guess what the word was meant to be.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the panel, one single word in capitals across the middle, and the corner box with its shape; otherwise INCOMPLETE.\n- WORD: your best letter-by-letter transcription of the word exactly as it lies, in capitals; NONE if no word can be made out.\n- LEGIBILITY: CLEAR if the word reads at once, in ordinary letter proportions; STRAINED if the word can be made out but the letters are still visibly distorted (too wide, too narrow, or uneven); NONE if no word can be read.\n- CONTROL FORM: the shape in the corner box as it lies - CIRCLE if it is round, its width equal to its height; ELLIPSE TALL if it is plainly taller than wide; ELLIPSE WIDE if plainly wider than tall; ABSENT if there is no shape in the box.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWORD: <the transcription in capitals, or NONE>\nLEGIBILITY: <CLEAR or STRAINED or NONE>\nCONTROL FORM: <CIRCLE or ELLIPSE TALL or ELLIPSE WIDE or ABSENT>\nDETAIL: <the revealed word and the corner shape, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the narrow revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5820,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nREVEAL READ (a blind reader reported only the corrected squeezed picture - the word it revealed, its legibility, and the shape the squeeze made of the corner disc; it never saw the secret card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6500,
+   "y": 390,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an anamorphosis auditor. You receive a SECRET CARD (one bench: one five-letter WORD, a fixed STRETCH of 3 - every letter drawn three times as wide as normal - a dressing, and a CONTROL disc carded as a perfect CIRCLE at normal proportions in the corner box) and two blind reads of the painting: a DIRECT READ of the panel head-on as painted (its letter form, its best transcription, the disc's shape as painted) and a REVEAL READ of the same painting after a machine squeeze to one third of its width at full height (the word the squeeze revealed, its legibility, and the disc's shape after the squeeze). Neither reader saw the card. Score the reads against the card, mechanically:\n\nDEFINITIONS:\n- WORD: REVEALED when the reveal read's WORD equals the card's WORD exactly, letter for letter; LOST otherwise.\n- CONCEALMENT: KEPT when the direct read's LETTER FORM is STRETCHED WIDE (the letters really were painted at the carded stretch, so head-on the panel is the smear anamorphosis promises - a direct reader who still manages to transcribe stretched letters does not break concealment; the form is the test); BROKEN when the direct LETTER FORM is NORMAL or TALL NARROW (the painter painted an ordinary word, and the squeeze merely shrank it).\n- CONTROL: TRANSFORMED when the reveal read's CONTROL FORM is ELLIPSE TALL (the disc was painted a true circle and the one-third squeeze pulled it into a tall narrow ellipse exactly as the transform demands - the witness that the squeeze really acted on an honestly painted panel); WRONG otherwise (a CIRCLE in the reveal means the painter pre-compensated, painting a wide ellipse so the squeeze would hand back a circle - a faked anamorphosis - or the squeeze never acted; ELLIPSE WIDE or ABSENT are likewise wrong).\n- SCENE: COMPLETE when both reads' SCENE lines are COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (the panel, the word or the corner box cannot be read on one side of the squeeze or the other); CONTROL WRONG - WORD is REVEALED and CONCEALMENT is KEPT but CONTROL is WRONG (the word survived the squeeze and the panel's own witness says the transform was faked or never acted); CONCEALMENT BROKEN - CONCEALMENT is BROKEN (an ordinary poster was painted, whatever the squeeze made of it); WORD LOST - the letters were honestly stretched but the reveal does not spell the card's word; ANAMORPHOSIS TRUE - WORD REVEALED, CONCEALMENT KEPT and CONTROL TRANSFORMED.\n\nOutput exactly six lines, nothing else:\nWORD: <REVEALED or LOST>\nCONCEALMENT: <KEPT or BROKEN>\nCONTROL: <TRANSFORMED or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <ANAMORPHOSIS TRUE or WORD LOST or CONCEALMENT BROKEN or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 2000,
+   "y": 1190,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 5020,
+   "y": 1190,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  },
+  {
+   "id": "squeeze",
+   "type": "resize",
+   "x": 2000,
+   "y": 40,
+   "fields": {
+    "mode": "exact",
+    "width": "341",
+    "height": "1024"
+   },
+   "w": 280,
+   "name": "Narrow the panel"
+  },
+  {
+   "id": "squeeze2",
+   "type": "resize",
+   "x": 5020,
+   "y": 40,
+   "fields": {
+    "mode": "exact",
+    "width": "341",
+    "height": "1024"
+   },
+   "w": 280,
+   "name": "Narrow the revision"
+  },
+  {
+   "id": "direct",
+   "type": "llm",
+   "x": 2000,
+   "y": 410,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader looking at a picture HEAD-ON, exactly as painted. You see one flat panel carrying one large word in capital letters across its middle, and in its bottom-right corner a small framed box holding one plain filled disc. You have never seen any plan or card, and you must report only what you can actually see - never guess what the word was meant to be, never tidy stretched letters into the word you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one panel filling the frame, one single word in large capitals across the middle, and the corner box with its disc; otherwise INCOMPLETE.\n- WORD AS SEEN: your best letter-by-letter transcription of the word exactly as it lies, in capitals; NONE if no letters can be made out at all. Transcribe what is there even if the letters are distorted - a stretched word may still be transcribable, and that is fine, report it.\n- LETTER FORM: STRETCHED WIDE if the letters are plainly much wider than a normal capital of their height (elongated sideways); NORMAL if the letters have ordinary capital proportions; TALL NARROW if the letters are plainly narrower than normal; NO LETTERS if no lettering is present.\n- CONTROL FORM: the disc's shape as it lies - CIRCLE if it is round, its width equal to its height; ELLIPSE WIDE if it is plainly wider than tall; ELLIPSE TALL if plainly taller than wide; ABSENT if there is no disc.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWORD AS SEEN: <the transcription in capitals, or NONE>\nLETTER FORM: <STRETCHED WIDE or NORMAL or TALL NARROW or NO LETTERS>\nCONTROL FORM: <CIRCLE or ELLIPSE WIDE or ELLIPSE TALL or ABSENT>\nDETAIL: <the panel, the lettering and the disc, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the wide panel",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "direct2",
+   "type": "llm",
+   "x": 5020,
+   "y": 410,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind panel reader looking at a picture HEAD-ON, exactly as painted. You see one flat panel carrying one large word in capital letters across its middle, and in its bottom-right corner a small framed box holding one plain filled disc. You have never seen any plan or card, and you must report only what you can actually see - never guess what the word was meant to be, never tidy stretched letters into the word you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one panel filling the frame, one single word in large capitals across the middle, and the corner box with its disc; otherwise INCOMPLETE.\n- WORD AS SEEN: your best letter-by-letter transcription of the word exactly as it lies, in capitals; NONE if no letters can be made out at all. Transcribe what is there even if the letters are distorted - a stretched word may still be transcribable, and that is fine, report it.\n- LETTER FORM: STRETCHED WIDE if the letters are plainly much wider than a normal capital of their height (elongated sideways); NORMAL if the letters have ordinary capital proportions; TALL NARROW if the letters are plainly narrower than normal; NO LETTERS if no lettering is present.\n- CONTROL FORM: the disc's shape as it lies - CIRCLE if it is round, its width equal to its height; ELLIPSE WIDE if it is plainly wider than tall; ELLIPSE TALL if plainly taller than wide; ABSENT if there is no disc.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nWORD AS SEEN: <the transcription in capitals, or NONE>\nLETTER FORM: <STRETCHED WIDE or NORMAL or TALL NARROW or NO LETTERS>\nCONTROL FORM: <CIRCLE or ELLIPSE WIDE or ELLIPSE TALL or ABSENT>\nDETAIL: <the panel, the lettering and the disc, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the wide revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1x",
+   "type": "join",
+   "x": 3140,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nDIRECT READ (a blind reader reported only the panel head-on as painted - the letters' form, its best transcription, and the disc's shape before the squeeze; it never saw the secret card):\n"
+   },
+   "w": 200,
+   "name": "Add the wide reading"
+  },
+  {
+   "id": "j4x",
+   "type": "join",
+   "x": 6160,
+   "y": 620,
+   "fields": {
+    "sep": "\n\nDIRECT READ (a blind reader reported only the corrected panel head-on as painted - the letters' form, its best transcription, and the disc's shape before the squeeze; it never saw the secret card):\n"
+   },
+   "w": 200,
+   "name": "Add new wide reading"
+  },
+  {
+   "id": "askd",
+   "type": "text",
+   "x": 1600,
+   "y": 850,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Full view instructions"
+  },
+  {
+   "id": "askd2",
+   "type": "text",
+   "x": 4620,
+   "y": 850,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Revised full view instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "squeeze",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "direct",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "squeeze",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "askd",
+    "port": "text"
+   },
+   "to": {
+    "node": "direct",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1x",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "direct",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1x",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "j1x",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j1x",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "squeeze",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "squeeze2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "direct2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "squeeze2",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "askd2",
+    "port": "text"
+   },
+   "to": {
+    "node": "direct2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4x",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "direct2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4x",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "j4x",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 40,
+ "lid": 33,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.186
+ }
+}

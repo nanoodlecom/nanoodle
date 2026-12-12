@@ -1,0 +1,52 @@
+{
+  "1-pixverse-multi-clip.mp4": {
+    "bytes": 1385892,
+    "sha256": "c87ce93605aab0edaeda1693cf5a688294ecffeb09acffbd84c722ae3562a389",
+    "url": "https://media.nanoodle.com/subnano/2026-11-06-multi-clip-shot-list/1-pixverse-multi-clip.mp4"
+  },
+  "2-loop-pixelcut.mp4": {
+    "bytes": 1895852,
+    "sha256": "4774b1ba771b39207f1639f276dc76254ce3e5713a6b3d9364d696fee30ca61d",
+    "url": "https://media.nanoodle.com/subnano/2026-11-07-rain-window-loop/2-loop-pixelcut.mp4"
+  },
+  "3-rain-sfx-loop.mp3": {
+    "bytes": 81127,
+    "sha256": "e0b6a004cb7719919bb03993f9fdbae5a17becbb43e9693df5576ccbddf86872",
+    "url": "https://media.nanoodle.com/subnano/2026-11-07-rain-window-loop/3-rain-sfx-loop.mp3"
+  },
+  "autumn-flux.mp4": {
+    "bytes": 4023309,
+    "sha256": "9f3b313eb58adbe5e4a68b2e3bc0adc22b4e2c24f2f9313930d770872d8aec39",
+    "url": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/autumn-flux.mp4"
+  },
+  "cam-a-take-grok.mp4": {
+    "bytes": 1010350,
+    "sha256": "83430341f1de6cd8ad25271586e7602442c7634e882bd72d3fa837c4a3357b7d",
+    "url": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/cam-a-take-grok.mp4"
+  },
+  "cam-c-h3lite.mp4": {
+    "bytes": 327582,
+    "sha256": "69f5ddef92065eb48d8221c26a44303a8002a5aebd8f590e3aa6cd56445e2093",
+    "url": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/cam-c-h3lite.mp4"
+  },
+  "score-mureka-head20s.mp3": {
+    "bytes": 401284,
+    "sha256": "e68cb1a2b4402fd32f4753fe27a3c11a463596d102f57a8f89a8a9ce4e077135",
+    "url": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/score-mureka-head20s.mp3"
+  },
+  "take-summer-grok.mp4": {
+    "bytes": 8237088,
+    "sha256": "b0eb1c0202e5ad026a450debed025744e3b8fdfd78b9b0d4c6f890e7fddf9cfa",
+    "url": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/take-summer-grok.mp4"
+  },
+  "video.mp4": {
+    "bytes": 543545,
+    "sha256": "4d246ed1926ca9827c527f7b02da250333ca060add6d7aeaa198acb3a39dd646",
+    "url": "https://media.nanoodle.com/subnano/2026-10-28-new-angle-same-take/video.mp4"
+  },
+  "winter-flux.mp4": {
+    "bytes": 3609780,
+    "sha256": "516610cc77fb83c2bfee732e4565bfe7855b623f57eaa4416e4db16aa28804e9",
+    "url": "https://media.nanoodle.com/subnano/2026-10-26-change-the-weather/winter-flux.mp4"
+  }
+}

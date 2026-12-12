@@ -1,10 +1,37 @@
 // Page copy for the curated gallery. samples.json holds the original run records.
 export const editorial = {
+  'restore-the-photo': {
+    type: 'image',
+    summary: 'Repair a damaged scan and compare the faces before and after.',
+    workflow: 'A vision model lists the damage. Seedream repairs the scan and Pruna enlarges it. A second comparison lists the changes it can see.',
+    review: 'This portrait is synthetic. The scratches, stain and torn corner were added deliberately. The comparison missed an invented necklace in an earlier test. Look closely at the face and jewelry yourself.',
+    pairInput: true,
+  },
+  'photo-to-editable-layers': {
+    type: 'image',
+    summary: 'Separate the subject, stand and background into images you can move.',
+    workflow: 'Gemini lists the objects. Seedream separates them into PNGs. Each layer comes with a position and a stacking order.',
+    review: 'Stacking the saved pieces puts the bust back on its pedestal. The outline of the bust is sharp, while the background has softer edges. Inspect the joins at full size.',
+  },
+  'talking-photo': {
+    type: 'video',
+    summary: 'Use a short recording to animate a portrait.',
+    workflow: 'Gemini reads the script aloud. The clip is trimmed to five seconds. LTX receives both the voice and the photo to animate the face.',
+    review: 'The stone mouth opens about 1.5 seconds in and closes for the pause around three seconds. Watch the rest of the face during that pause too.',
+  },
+  'mesh-diet': {
+    asset: 'mesh-diet/model.glb',
+    type: 'model3d',
+    summary: 'Build a 3D mesh and simplify it while keeping its texture.',
+    workflow: 'Idol builds a textured model from one photo. Hyper3D Low Poly takes that model and aims for a smaller triangle count. The saved target was 4,000.',
+    review: 'The saved model went from 30,000 triangles to 3,929. The wings and curled tail are clear, but small details such as the whiskers and wing tips merge.',
+  },
   'slice-3d': {
     type: 'video',
     summary: 'Render an animated GLB as a walking pixel sprite. Download the included Fox or open the graph and supply your own character.',
     workflow: '3D input supplies the rigged Fox. Slice 3D samples twelve poses from Walk into an animated slice sheet. Sprite stack render reads the sheet and plays the walk from one fixed camera angle.',
     asset: 'slice-3d/Fox.glb',
+    review: 'The front and back paws alternate. Compare the tail and the shape of the legs when the animation returns to frame one.',
   },
   'photo-to-game-ready-mesh': {
     type: 'model3d',
@@ -29,6 +56,7 @@ export const editorial = {
     review: 'The jacket, glasses, and puppy appear while the subject’s hair, pose, and background hold. The puppy looks just off camera. The report marks the open jacket and gold frames as unclear because the second Gemini read lacked those details.',
   },
   'photo-to-3d-splat': {
+    asset: 'photo-to-3d-splat/model.glb',
     type: 'model3d',
     summary: 'Turn one object photo into a 3D preview you can orbit. This golden dragon is made of 245,428 coloured points.',
     workflow: 'Upload a photo. Gemini surveys the visible side, Idol makes a Gaussian splat, and GLM describes what was reconstructed. Open the workflow to orbit the GLB point preview in the editor.',
@@ -53,7 +81,7 @@ export const editorial = {
     type: 'video',
     lead: 2,
     summary: 'Bring a walnut-shell watermill to life with a turning wheel and the sound of rushing water.',
-    workflow: 'Describe the miniature and its motion. Muse makes the still, Wan animates it, and Mirelo adds foley from the actual silent take.',
+    workflow: 'Describe the miniature and its motion. Muse makes the still, Wan animates it, and Mirelo watches the silent clip and adds sound effects.',
     review: 'Sampled frames keep the mill and its wheel, and an audio review picked out water and faint friction. The sound cuts off sharply. Play the silent and scored takes to judge the timing yourself.',
   },
   'character-sprites': {
@@ -110,6 +138,7 @@ export const editorial = {
     review: 'Grok lifts a clump of noodles. HeyGen starts with a nearly empty bowl and drops one strand into haze. MiniMax lifts a single strand, with sharper rain and steam at 1440p.',
   },
   'idea-to-3d-model': {
+    asset: 'idea-to-3d-model/model.glb',
     type: 'model3d',
     lead: 1,
     summary: 'Turn a one-line idea into concept art and a textured 3D model. This sample builds a wind-up toy submarine.',
@@ -147,7 +176,7 @@ export const editorial = {
     type: 'image',
     lead: 4,
     summary: 'Combine a character, outfit, prop, and setting from four images. Here, a paper fox wears a yellow raincoat and carries a lantern onto a pier.',
-    workflow: 'Connect four images in order to FLUX.3 Klein Edit. In the instruction, name the role of each image by number.',
+    workflow: 'The first four prompts generate a character, an outfit, a prop and a setting. FLUX.3 Klein Edit combines those pictures in that order. The final instruction refers to them by number.',
     review: 'The four main references land, including the coat’s wooden toggles. Two background boats mostly disappear, and the fox’s ears poke through its hood.',
   },
   'color-to-manga': {
@@ -182,7 +211,7 @@ export const editorial = {
     type: 'video',
     lead: 3,
     summary: 'Bring a character, a prop, and a location into one shot. The sample follows a felt hedgehog carrying a lantern onto a bridge.',
-    workflow: 'Connect one image to each reference port on MiniMax H3 Reference-to-Video and describe the action you want across the shot.',
+    workflow: 'The first three prompts draw the character, prop and location. MiniMax H3 uses all three pictures to animate the action in the shot description.',
     review: 'The hedgehog, lantern, and bridge match their references. The camera pans away from the hedgehog and clips it at the edge at the start and end.',
   },
   'seamless-loop': {
@@ -216,7 +245,7 @@ export const editorial = {
     type: 'video',
     compare: true,
     summary: 'Give an existing performance to a different character. Compare the original dancer and the felt fox doing the same routine.',
-    workflow: 'Connect a performance clip and a character image of the same aspect ratio to Wan 2.2 Animate in replace mode.',
+    workflow: 'The workflow generates a dance clip and a second character. Wan 2.2 Animate gives the movement in the clip to the new character. Keep the width and height ratio of the two inputs the same.',
     review: 'The fox hits the same steps, spin, and bow while the plaza and camera move hold. It takes on the dancer’s proportions, and its tail almost disappears.',
   },
   'carve-a-pumpkin': {
@@ -231,7 +260,7 @@ export const editorial = {
     lead: 2,
     summary: 'Write a song and give its performance to a character. This tin robot dances to the first 15 seconds of its own rooftop-garden song.',
     workflow: 'GLM writes lyrics, MiniMax Music sings them, and FLUX.3 Klein makes the performer image. The music video model takes the image and trimmed audio, and Soundtrack restores the original audio for that cut.',
-    review: 'The full song runs 33 seconds, including an eight-second intro. The saved video reaches the verse. Move the trim start forward if you want more of the vocal in the clip.',
+    review: 'The 33-second song opens with eight seconds of music. For more singing, start Trim near the first word and connect that same excerpt to Soundtrack. Otherwise the picture moves ahead of the song.',
   },
   'composer-watches-your-film': {
     type: 'video',
@@ -245,7 +274,7 @@ export const editorial = {
     lead: 1,
     summary: 'Make a sticker you can edit as vector shapes. The saved lantern dragon is an SVG with 122 shapes and no embedded bitmap.',
     workflow: 'Draw or generate a sticker, then send the image to Ideogram Vector in convert mode with a blank prompt.',
-    review: 'The edges stay crisp when zoomed to 8×. The model kept the original shading and border, so there are more fills and gradients than the four-colour brief asked for.',
+    review: 'At 8× the edges stay crisp. The four-colour brief produced 27 distinct solid fill colours and five gradients. Check the right eye for a small notch in the outline.',
   },
   'creator-ad': {
     type: 'video',

@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 630,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Compare two ways to animate a 3D fox\n\nUse a single character drawing to compare rigged models and their movement.\n\nRotate each model and watch the joints during playback. Check that the feet remain attached."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "character",
+      "type": "text",
+      "x": 40,
+      "y": 1020,
+      "w": 320,
+      "name": "Character",
+      "fields": {
+        "text": "a chunky cartoon fox adventurer toy with big ears, an orange felt body, cream belly, a short green scarf tied tight at the neck, a small brown satchel worn flat on the back, brown boots"
+      }
+    },
+    {
+      "id": "pose",
+      "type": "text",
+      "x": 40,
+      "y": 1330,
+      "w": 320,
+      "name": "Pose rules",
+      "fields": {
+        "text": "Full-body 3D game character render, front view, symmetrical A-pose: arms straight and angled 45 degrees down with a clear gap between arms and body, legs straight and slightly apart, empty open hands, whole character in frame with margin, plain pure white background, soft even studio light, no props, no text."
+      }
+    },
+    {
+      "id": "join",
+      "type": "join",
+      "x": 460,
+      "y": 980,
+      "w": 240,
+      "name": "Picture prompt",
+      "fields": {
+        "sep": ", "
+      }
+    },
+    {
+      "id": "concept",
+      "type": "image",
+      "x": 800,
+      "y": 900,
+      "w": 300,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Character · FLUX.3 Klein",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/text-to-image",
+        "size": "1024x1024",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "max",
+      "type": "model3d",
+      "x": 1200,
+      "y": 40,
+      "w": 420,
+      "name": "Idol Max · rigged + 4 clips",
+      "fields": {
+        "model": "speridlabs/idol/max",
+        "prompt": "",
+        "modelOpts": {
+          "rig": true,
+          "animations": [
+            "walk",
+            "run",
+            "jump",
+            "idle"
+          ],
+          "image_type": "synthetic"
+        }
+      }
+    },
+    {
+      "id": "turbo",
+      "type": "model3d",
+      "x": 1200,
+      "y": 1130,
+      "w": 420,
+      "name": "Idol Max Turbo · rigged + 4 clips",
+      "fields": {
+        "model": "speridlabs/idol/max/turbo",
+        "prompt": "",
+        "modelOpts": {
+          "rig": true,
+          "animations": [
+            "walk",
+            "run",
+            "jump",
+            "idle"
+          ],
+          "image_type": "synthetic"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "character",
+        "port": "text"
+      },
+      "to": {
+        "node": "join",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "pose",
+        "port": "text"
+      },
+      "to": {
+        "node": "join",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "join",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "max",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "turbo",
+        "port": "image"
+      }
+    }
+  ]
+}

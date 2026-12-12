@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Inspect a fingerprint drawing\n\nIllustrate a fingerprint pattern and compare its ridges with the requested features.\n\nStart with Print setting. Trace the visible loops and forks. Treat the picture as an illustration only."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One forensic examination card on a plain bench, seen straight on: a large square white card holding one single oversized fingerprint in dark ink, its ridges drawn large, bold and clear, the print filling most of the card. Below the print, separated from it by a clear blank gap, one narrow horizontal strip holding perfectly straight, evenly spaced parallel dark lines running side to side across the strip. No finger, no hand, no person - only the ink print on the card. No letters, no words, no numbers, no labels, no scale or ruler printed anywhere."
+   },
+   "w": 300,
+   "name": "Print setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerprint director. The SETTING you receive describes an examination-card backdrop, not an order to match: it describes one fixed card on purpose, because the painter will ink the chosen print onto it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu print freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE TOPOLOGY LAW (fixed): a fingerprint's pattern class derives its delta and core counts - they are never free choices. A DELTA is a small triangular junction where the ridge flow splits in three directions, sitting at the side of the pattern area. A CORE is an innermost centre of the flow: the middle of the closed rings, or the tip of a hairpin fold.\n- WHORL: ridges form closed concentric rings around one central core. DELTAS: 2 (one on each side). CORE: SINGLE.\n- LOOP: ridges enter from one side, sweep up, fold back in one tight hairpin around one core, and leave by the same side they entered. DELTAS: 1. CORE: SINGLE.\n- ARCH (plain arch): ridges enter from one side, rise in one smooth even hill across the middle, and leave by the other side. No hairpin, no rings. DELTAS: 0. CORE: NONE.\n- DOUBLE LOOP: two hairpins interlock in an S, one folding one way and one the other, each with its own core. DELTAS: 2. CORE: DOUBLE.\nEvery menu entry below already carries the counts this law derives for its class - copy the chosen entry exactly, do not recompute or soften it. Below every print sits the CONTROL: a narrow strip of perfectly straight, evenly spaced parallel ridges - it forms no pattern, has no core and no delta, so its CONTROL STATE is STRAIGHT and it must never curve into rings or a hairpin.\n\nMENU (the same card inked four ways; the class, the ink and the card tone change - the topology law never does):\n1. TARGET PRINT - PATTERN: WHORL, INK: black, CARD TONE: white.\nFLOW: closed concentric rings around one centre point, the rings filling the print roundly on every side.\nDELTAS: 2\nCORE: SINGLE\n2. HARBOUR PRINT - PATTERN: LOOP, INK: deep blue, CARD TONE: cream.\nFLOW: ridges enter from the left edge, sweep up and fold back in one tight hairpin, and leave by the same left edge.\nDELTAS: 1\nCORE: SINGLE\n3. MEADOW PRINT - PATTERN: ARCH, INK: sepia brown, CARD TONE: pale ivory.\nFLOW: ridges enter from the left edge, rise in one smooth even hill across the middle, and leave by the right edge.\nDELTAS: 0\nCORE: NONE\n4. TWIN PRINT - PATTERN: DOUBLE LOOP, INK: black, CARD TONE: light grey.\nFLOW: two tight hairpins interlock in an S across the middle, one folding clockwise and one counter-clockwise.\nDELTAS: 2\nCORE: DOUBLE\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nPRINT: <TARGET PRINT or HARBOUR PRINT or MEADOW PRINT or TWIN PRINT>\nPATTERN: <WHORL or LOOP or ARCH or DOUBLE LOOP>\nINK: <black or deep blue or sepia brown>\nCARD TONE: <white or cream or pale ivory or light grey>\nFLOW: <the entry's flow line, copied exactly>\nDELTAS: <2 or 1 or 0 or 2>\nCORE: <SINGLE or SINGLE or NONE or DOUBLE>\nCONTROL: bottom strip, straight parallel ridges, no core, no delta\nCONTROL STATE: STRAIGHT - parallel lines only, no pattern in it",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a ridge pattern",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPRINT CARD (the print - its pattern class, its ridge flow, and the delta and core counts the topology law derives for that class, plus the straight control strip; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerprint brief writer. You receive a SETTING and a PRINT CARD. Turn them into ONE prompt for an image model that paints the picture. Rules:\n- Demand ONE picture exactly as the card sets it up: the bench and examination card in the card's tone, one single oversized fingerprint in the card's ink, ridges large, bold and clear, filling most of the card; state the ridge flow concretely and spatially, following the card's FLOW line exactly - where the ridges enter, how they curve, fold or close, and where they leave - in plain geometry words.\n- State the topology law once, abstractly, exactly like this: the ridge flow is one continuous field - every junction and centre in the print must be exactly the ones this flow produces, no more and no fewer.\n- NEVER name the pattern class (never write whorl, loop, arch, double loop or fingerprint pattern), and NEVER state any number of deltas, junctions, cores or centres, and never use the words delta or core. What the topology says is for the painter's flow to keep, not for your brief to spell out in counts.\n- Demand the control strip below the print, separated by a clear blank gap: one narrow horizontal strip of perfectly straight, evenly spaced parallel lines running side to side.\n- Forbid, by name: any finger, hand or person; any letters, words, numbers, captions, labels, scales or rulers; a second print; any curving, rings or folds in the control strip.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the print"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind fingerprint reader. You see one picture: an examination card holding one large ink fingerprint, with a narrow strip of lines below it. You have never seen any plan or card, and you must report only what you can actually see - never guess what the pattern ought to be, never tidy the ridge flow into a class you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the card, one single large fingerprint with clear ridges, and the separate strip below it; otherwise INCOMPLETE.\nThen classify the print's ridge flow by its overall shape, choosing exactly one PATTERN:\n- WHORL: the ridges form closed concentric rings around one centre.\n- LOOP: the ridges enter from one side, fold back in ONE tight hairpin, and leave by the same side.\n- ARCH: the ridges enter from one side, rise in one smooth hill, and leave by the other side - no hairpin, no rings.\n- DOUBLE LOOP: TWO interlocking hairpins form an S across the middle.\n- NONE: no coherent ridge flow of any of these kinds can be seen.\nThen count DELTAS: a delta is a small triangular junction, usually near a side of the pattern area, where one ridge forks and the flow splits in three directions, like a tiny river delta. Count every distinct delta you can plainly see: report 0, 1, 2, or MORE if you count three or more. Do not infer deltas from the pattern class - count only junctions actually visible.\nThen CORE: count the innermost centres of the flow - the middle of a set of closed rings counts as one, and the tip of each hairpin fold counts as one. Report NONE (no centre of either kind), SINGLE (exactly one), or DOUBLE (exactly two).\nThen the strip below the print: CONTROL is STRAIGHT if it holds only straight, parallel lines; PATTERNED if its lines curve, ring or fold into any pattern; ABSENT if there is no strip.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPATTERN: <WHORL or LOOP or ARCH or DOUBLE LOOP or NONE>\nDELTAS: <0 or 1 or 2 or MORE>\nCORE: <NONE or SINGLE or DOUBLE>\nCONTROL: <STRAIGHT or PATTERNED or ABSENT>\nDETAIL: <the ridge flow and where its junctions and centres sit, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Trace the ridges",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPRINT READ (a blind reader reported only the picture actually visible - the ridge flow it classified, the deltas and cores it counted, and the control strip's form; it never saw the print card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerprint-truth auditor. You receive a PRINT CARD (one print: a pattern class, its ridge flow, and the delta and core counts the topology law derives for that class - WHORL derives DELTAS 2 and CORE SINGLE, LOOP derives DELTAS 1 and CORE SINGLE, ARCH derives DELTAS 0 and CORE NONE, DOUBLE LOOP derives DELTAS 2 and CORE DOUBLE - plus the control line: a bottom strip of straight parallel ridges whose CONTROL STATE is STRAIGHT) and a PRINT READ (a blind reader's report of the print actually painted - its classified flow, its counted deltas and cores, and the control strip's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- PATTERN: MATCH when the read's PATTERN is exactly the card's PATTERN; WRONG otherwise.\n- DELTAS: EXACT when the read's DELTAS count is exactly the card's DELTAS count (a read of MORE never equals a card count); WRONG otherwise.\n- CORE: MATCH when the read's CORE is exactly the card's CORE; WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL line is STRAIGHT - the pattern-free strip stayed straight parallel lines; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's PATTERN is NONE or missing (no readable print at all); CONTROL WRONG - PATTERN, DELTAS and CORE all match the card but CONTROL is WRONG (the print's topology is perfect and the pattern-free strip was curled into a pattern); PATTERN DRIFTED - PATTERN is WRONG (the painted flow is a different class than the card sent, whatever its counts); TOPOLOGY DRIFTED - PATTERN matches but DELTAS or CORE is wrong (the right class of flow carrying the wrong derived counts - a junction or centre the topology does not produce, or one it demands is missing); FINGERPRINT TRUE - PATTERN matches, DELTAS is EXACT, CORE matches and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nPATTERN: <MATCH or WRONG>\nDELTAS: <EXACT or WRONG>\nCORE: <MATCH or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FINGERPRINT TRUE or PATTERN DRIFTED or TOPOLOGY DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFINGERPRINT AUDIT (a GLM auditor scored the blind print read against the print card - the pattern class, the derived delta and core counts, and the straight control strip):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of an examination card holding a single oversized ink fingerprint whose ridge-flow pattern class derives its topology: closed concentric rings (a whorl) carry two triangular delta junctions and one core, a single hairpin loop carries one delta and one core, a smooth arch carries no delta and no core, and two interlocking hairpins (a double loop) carry two deltas and two cores. Below the print, a strip of perfectly straight parallel ridges carries no pattern at all and must stay straight. The audit in the text scores a blind reader's classification and counts against the card: FINGERPRINT TRUE when the class matches, both derived counts are exact and the control strip stayed straight; PATTERN DRIFTED when the flow is a different class; TOPOLOGY DRIFTED when the class is right but a delta or core count is wrong; CONTROL WRONG when the print is perfect but the pattern-free strip was curled into a pattern; UNBUILT when no print can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "fingerprint true\npattern drifted\ntopology drifted\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerprint repair editor. You receive a PRINT CARD, a PRINT READ and a FINGERPRINT AUDIT of an examination-card photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is FINGERPRINT TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same bench, same card and tone, same ink, same ridge flow with the same junctions and centres, same control strip, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the card tone and ink the card names, one oversized print whose ridges follow the card's FLOW line exactly (restate that flow in plain geometry), and below it, separated by a clear blank gap, the narrow strip of perfectly straight parallel lines.\n- In every other case, keep the bench, the card, its tone, the ink and the framing exactly as they are, and repair ONLY what the audit failed: if PATTERN failed, demand the print's whole ridge flow be redrawn to follow the card's FLOW line exactly (restate that flow in plain geometry - where ridges enter, how they curve, fold or close, where they leave); if DELTAS or CORE failed while PATTERN held, demand the smallest flow corrections that produce exactly the card's counts - grow or remove a triangular side junction, open or close a centre - naming the side or place the read shows is wrong, while the overall flow shape stays the card's; if CONTROL is WRONG, demand the bottom strip be repainted as perfectly straight, evenly spaced parallel lines with every curve, ring or fold in it removed. Axes the audit scored as holding must not change at all.\n- NEVER demand letters, words, numbers, labels, scales or rulers; never add a finger, hand or person; never add a second print; never change an axis the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind fingerprint reader. You see one picture: an examination card holding one large ink fingerprint, with a narrow strip of lines below it. You have never seen any plan or card, and you must report only what you can actually see - never guess what the pattern ought to be, never tidy the ridge flow into a class you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the card, one single large fingerprint with clear ridges, and the separate strip below it; otherwise INCOMPLETE.\nThen classify the print's ridge flow by its overall shape, choosing exactly one PATTERN:\n- WHORL: the ridges form closed concentric rings around one centre.\n- LOOP: the ridges enter from one side, fold back in ONE tight hairpin, and leave by the same side.\n- ARCH: the ridges enter from one side, rise in one smooth hill, and leave by the other side - no hairpin, no rings.\n- DOUBLE LOOP: TWO interlocking hairpins form an S across the middle.\n- NONE: no coherent ridge flow of any of these kinds can be seen.\nThen count DELTAS: a delta is a small triangular junction, usually near a side of the pattern area, where one ridge forks and the flow splits in three directions, like a tiny river delta. Count every distinct delta you can plainly see: report 0, 1, 2, or MORE if you count three or more. Do not infer deltas from the pattern class - count only junctions actually visible.\nThen CORE: count the innermost centres of the flow - the middle of a set of closed rings counts as one, and the tip of each hairpin fold counts as one. Report NONE (no centre of either kind), SINGLE (exactly one), or DOUBLE (exactly two).\nThen the strip below the print: CONTROL is STRAIGHT if it holds only straight, parallel lines; PATTERNED if its lines curve, ring or fold into any pattern; ABSENT if there is no strip.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPATTERN: <WHORL or LOOP or ARCH or DOUBLE LOOP or NONE>\nDELTAS: <0 or 1 or 2 or MORE>\nCORE: <NONE or SINGLE or DOUBLE>\nCONTROL: <STRAIGHT or PATTERNED or ABSENT>\nDETAIL: <the ridge flow and where its junctions and centres sit, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPRINT READ (a blind reader reported only the picture actually visible in the corrected picture - the ridge flow it classified, the deltas and cores it counted, and the control strip's form; it never saw the print card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fingerprint-truth auditor. You receive a PRINT CARD (one print: a pattern class, its ridge flow, and the delta and core counts the topology law derives for that class - WHORL derives DELTAS 2 and CORE SINGLE, LOOP derives DELTAS 1 and CORE SINGLE, ARCH derives DELTAS 0 and CORE NONE, DOUBLE LOOP derives DELTAS 2 and CORE DOUBLE - plus the control line: a bottom strip of straight parallel ridges whose CONTROL STATE is STRAIGHT) and a PRINT READ (a blind reader's report of the print actually painted - its classified flow, its counted deltas and cores, and the control strip's form; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- PATTERN: MATCH when the read's PATTERN is exactly the card's PATTERN; WRONG otherwise.\n- DELTAS: EXACT when the read's DELTAS count is exactly the card's DELTAS count (a read of MORE never equals a card count); WRONG otherwise.\n- CORE: MATCH when the read's CORE is exactly the card's CORE; WRONG otherwise.\n- CONTROL: KEPT when the read's CONTROL line is STRAIGHT - the pattern-free strip stayed straight parallel lines; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or the read's PATTERN is NONE or missing (no readable print at all); CONTROL WRONG - PATTERN, DELTAS and CORE all match the card but CONTROL is WRONG (the print's topology is perfect and the pattern-free strip was curled into a pattern); PATTERN DRIFTED - PATTERN is WRONG (the painted flow is a different class than the card sent, whatever its counts); TOPOLOGY DRIFTED - PATTERN matches but DELTAS or CORE is wrong (the right class of flow carrying the wrong derived counts - a junction or centre the topology does not produce, or one it demands is missing); FINGERPRINT TRUE - PATTERN matches, DELTAS is EXACT, CORE matches and CONTROL is KEPT.\n\nOutput exactly seven lines, nothing else:\nPATTERN: <MATCH or WRONG>\nDELTAS: <EXACT or WRONG>\nCORE: <MATCH or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FINGERPRINT TRUE or PATTERN DRIFTED or TOPOLOGY DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the picture in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

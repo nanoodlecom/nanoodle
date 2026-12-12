@@ -4,19 +4,20 @@
     {
       "id": "c-intent",
       "type": "comment",
-      "x": -40,
-      "y": -560,
-      "w": 460,
+      "x": 40,
+      "y": 520,
+      "w": 320,
       "fields": {
-        "text": "Blockout first, then the shot. Write a short action idea with clear poses and camera. An LLM turns it into a grayscale geometric blockout still (Muse T2I): untextured stand-ins, readable silhouettes, explicit framing. A second LLM writes a look bible; Join pastes a keep-composition line in front of it; Muse Edit restyles the blockout into finished characters and lighting while keeping the same composition, poses, and camera. A third LLM writes a short motion brief; Seedance 1.0 Lite (720p, 5 s, silent) animates the finished still. One look, one action \u2014 the video continues the restyled beat, it does not invent a new scene.",
+        "text": "Plan a shot before animating it\n\nPlace simple shapes, add the final look and animate the scene.\n\nStart with Action idea. Compare the rough layout, finished still and clip. Track the subject’s starting position.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "idea",
       "type": "text",
-      "x": -40,
-      "y": 0,
+      "x": 40,
+      "y": 890,
       "w": 320,
       "name": "Action idea",
       "fields": {
@@ -26,8 +27,8 @@
     {
       "id": "preserve",
       "type": "text",
-      "x": -40,
-      "y": 360,
+      "x": 40,
+      "y": 1200,
       "w": 320,
       "name": "Keep composition",
       "fields": {
@@ -37,8 +38,8 @@
     {
       "id": "blockout-writer",
       "type": "llm",
-      "x": 420,
-      "y": -200,
+      "x": 460,
+      "y": 40,
       "w": 320,
       "sizes": {
         "system": 120
@@ -48,14 +49,14 @@
         "model": "z-ai/glm-5.3-flash",
         "reasoningEffort": "low",
         "maxTokens": "400",
-        "system": "You write ONE image prompt for a Blender-style BLOCKOUT still of the user's action idea. Grayscale only: matte medium-gray untextured geometric stand-ins (boxes, cylinders, simple limb blocks), no detailed faces, clothes, logos, or materials. Keep readable silhouette poses and the explicit camera (angle, height, framing) from the idea. Flat soft studio gray light, no color, no atmosphere glow. ONE hero figure only \u2014 do not place a second stand-in or landing-pose duplicate on the far side. 16:9 cinematic still. 40 to 70 words, plain sentences, no headings or lists, no quotes. Output only the prompt."
+        "system": "You write ONE image prompt for a Blender-style BLOCKOUT still of the user's action idea. Grayscale only: matte medium-gray untextured geometric stand-ins (boxes, cylinders, simple limb blocks), no detailed faces, clothes, logos, or materials. Keep readable silhouette poses and the explicit camera (angle, height, framing) from the idea. Flat soft studio gray light, no color, no atmosphere glow. ONE hero figure only — do not place a second stand-in or landing-pose duplicate on the far side. 16:9 cinematic still. 40 to 70 words, plain sentences, no headings or lists, no quotes. Output only the prompt."
       }
     },
     {
       "id": "look-writer",
       "type": "llm",
-      "x": 420,
-      "y": 200,
+      "x": 460,
+      "y": 790,
       "w": 320,
       "sizes": {
         "system": 120
@@ -71,8 +72,8 @@
     {
       "id": "motion-writer",
       "type": "llm",
-      "x": 420,
-      "y": 700,
+      "x": 460,
+      "y": 1540,
       "w": 320,
       "sizes": {
         "system": 120
@@ -88,8 +89,8 @@
     {
       "id": "j-look",
       "type": "join",
-      "x": 860,
-      "y": 280,
+      "x": 880,
+      "y": 1100,
       "w": 240,
       "name": "Preserve + look",
       "fields": {
@@ -99,8 +100,8 @@
     {
       "id": "j-motion",
       "type": "join",
-      "x": 860,
-      "y": 700,
+      "x": 880,
+      "y": 1400,
       "w": 240,
       "name": "Motion prompt",
       "fields": {
@@ -110,8 +111,8 @@
     {
       "id": "motion-prefix",
       "type": "text",
-      "x": -40,
-      "y": 700,
+      "x": 40,
+      "y": 1510,
       "w": 280,
       "name": "Motion prefix",
       "fields": {
@@ -121,8 +122,8 @@
     {
       "id": "blockout",
       "type": "image",
-      "x": 860,
-      "y": -200,
+      "x": 880,
+      "y": 640,
       "w": 300,
       "name": "Blockout still",
       "fields": {
@@ -134,8 +135,8 @@
     {
       "id": "look",
       "type": "edit",
-      "x": 1300,
-      "y": 160,
+      "x": 1280,
+      "y": 930,
       "w": 300,
       "sizes": {
         "prompt": 0
@@ -150,13 +151,13 @@
     {
       "id": "shot",
       "type": "ivideo",
-      "x": 1740,
-      "y": 360,
+      "x": 1680,
+      "y": 910,
       "w": 300,
       "sizes": {
         "prompt": 0
       },
-      "name": "Shot \u00b7 5s",
+      "name": "Shot · 5s",
       "fields": {
         "model": "seedance-lite-video",
         "prompt": "",

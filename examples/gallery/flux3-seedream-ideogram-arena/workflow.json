@@ -4,18 +4,19 @@
     {
       "id": "n1",
       "type": "comment",
-      "x": -338,
-      "y": -242,
+      "x": 40,
+      "y": 890,
       "fields": {
-        "text": "One brief, five image models. Run makes five paid posters. Compare the heading, the footer, and the bowl."
+        "text": "Compare five poster designs\n\nTest five image models on the same wording and poster layout.\n\nStart with Shared poster brief. Read the headline letter by letter. Compare spacing and legibility at thumbnail size."
       },
-      "w": 340
+      "w": 320,
+      "name": "Start here"
     },
     {
       "id": "n2",
       "type": "text",
-      "x": 60,
-      "y": 300,
+      "x": 40,
+      "y": 1260,
       "fields": {
         "text": "Create a square poster for a midnight ramen stall. Exact heading: MIDNIGHT BOWL. Exact footer: OPEN TIL 3. A single neon-red noodle bowl sits on wet asphalt under violet streetlight steam. Flat editorial illustration, navy and magenta palette, clear hierarchy, large readable type. No extra words or objects."
       },
@@ -24,8 +25,8 @@
     {
       "id": "n3",
       "type": "image",
-      "x": 385,
-      "y": -158,
+      "x": 460,
+      "y": 40,
       "fields": {
         "model": "black-forest-labs/flux-3/text-to-image",
         "size": "1k",
@@ -37,8 +38,8 @@
     {
       "id": "n4",
       "type": "image",
-      "x": 838,
-      "y": -136,
+      "x": 460,
+      "y": 500,
       "fields": {
         "model": "bytedance/seedream-v5.0-flash",
         "size": "1k",
@@ -50,8 +51,8 @@
     {
       "id": "n5",
       "type": "image",
-      "x": 330,
-      "y": 534,
+      "x": 460,
+      "y": 1500,
       "fields": {
         "model": "ideogram/v4.5",
         "size": "1024x1024",
@@ -62,8 +63,8 @@
     {
       "id": "n6",
       "type": "image",
-      "x": 968,
-      "y": 562,
+      "x": 460,
+      "y": 1960,
       "fields": {
         "model": "recraft-ai/recraft-v4.1-flash/text-to-image",
         "size": "1024x1024",
@@ -74,8 +75,8 @@
     {
       "id": "n7",
       "type": "image",
-      "x": 1290,
-      "y": 180,
+      "x": 460,
+      "y": 960,
       "fields": {
         "model": "moss-image",
         "size": "1024x1024",

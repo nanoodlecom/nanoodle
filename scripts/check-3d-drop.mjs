@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
+import { parseExamples } from "./check-example-models.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
 const VIEWER = readFileSync(join(ROOT, "vendor/glb-viewer.js"), "utf8");
@@ -90,9 +91,21 @@ ok(mesh0 && mesh0.image && mesh0.image.bytes && mesh0.image.bytes[0] === 0xff &&
 ok(!/extensionsRequired/.test(Buffer.from(bytes).toString("utf8").slice(0, 8000)) || !/"EXT_meshopt_compression"|"KHR_draco_mesh_compression"|"KHR_mesh_quantization"/.test(Buffer.from(bytes.subarray(0, 12000)).toString("utf8")),
   "sample.glb does not require meshopt, draco, or quantization");
 
+// The field note starts with the original treasure chest, even before a
+// model call. Guard against accidentally carrying over the gallery submarine.
+const chest = JSON.parse(readFileSync(join(ROOT, "examples/field-notes/chest.json"), "utf8"));
+const preview = chest.nodes.find(n => n.type === "model3d").fields.sample;
+ok(preview === "examples/field-notes/media/53-chest.glb", "the treasure chest uses its own saved model");
+parseCtx.chest = new Uint8Array(readFileSync(join(ROOT, preview)));
+const saved = vm.runInContext("NanoodleGlbViewer.parseGlb(chest)", parseCtx);
+ok(saved.meshes?.length === 1 && saved.meshes[0].indices.length === 78806 * 3,
+  "the original chest opens as one mesh with 78,806 triangles");
+ok(saved.meshes[0].image?.bytes?.[0] === 0x89, "the chest includes its PNG texture");
+
 const jpg = readFileSync(join(ROOT, "examples/product-shot/input.jpg"));
 ok(jpg[0] === 0xff && jpg[1] === 0xd8 && jpg.length < 40000, "the teapot photo is a small jpeg");
-ok(SRC.includes('title:"Teapot → 3D"') && /fields:\{image:"data:image\/jpeg;base64,/.test(SRC),
+const teapot = parseExamples(SRC).find(e=>e.slug==="product-shot-to-3d");
+ok(teapot.graph.nodes.some(n=>n.type==="upload" && n.fields.image==="data:image/jpeg;base64,"+jpg.toString("base64")),
   "the teapot example inlines the resized photo");
 
 const priv = {};

@@ -1,0 +1,415 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 450,
+      "fields": {
+        "text": "Animate one action\n\nCreate a still, describe one movement and check which details moved in the clip.\n\nStart with Scene brief. Compare the first and last frames. Watch the camera and the objects meant to stay still."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 840,
+      "fields": {
+        "text": "A sunny cottage garden in soft morning light, wide locked-off view, photorealistic, no text. Centre frame: a young gardener in a straw hat and green apron, standing on a stone path, holding a tilted metal watering can above the first of exactly 3 terracotta flower pots in a row - about to pour, no water flowing yet. Behind, exactly 5 tall sunflowers stand along a wooden fence. To the right, a tabby cat sleeps curled on a wooden bench. Everything is still."
+      },
+      "w": 300,
+      "name": "Scene brief"
+    },
+    {
+      "id": "act",
+      "type": "text",
+      "x": 860,
+      "y": 860,
+      "fields": {
+        "text": "For the whole clip, the gardener pours: a thin stream of water arcs from the watering can into the first terracotta pot, and the can tilts a little further as it empties. Only the can, the gardener's arm and the water move. The cat stays asleep on the bench, the sunflowers stand still, the other two pots stay dry and untouched, and the camera never moves."
+      },
+      "w": 300,
+      "name": "Motion brief"
+    },
+    {
+      "id": "still",
+      "type": "image",
+      "x": 460,
+      "y": 570,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "16:9",
+        "variations": "1"
+      },
+      "w": 260,
+      "name": "Draw the starting scene"
+    },
+    {
+      "id": "card",
+      "type": "vision",
+      "x": 860,
+      "y": 440,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the stage manager in an act-it-out pipeline. Look at this still image and write an ACTION CARD in exactly this shape. First line: 'ACTOR: ' followed by the main subject who could move - their appearance, position in frame, and what they hold or touch. Second line: 'STAGE: ' followed by the setting, viewpoint and light in one short line. Then 3 to 6 lines, 'STATIC 1: ' to 'STATIC N: ', one for every other distinct thing that is fully visible and must stay exactly as it is - each with its count if there is more than one of it. End with one line 'STATICS TOTAL: N'. Report only what is visibly there."
+      },
+      "w": 280,
+      "name": "Describe the still",
+      "sizes": {
+        "q": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 1260,
+      "y": 650,
+      "fields": {
+        "sep": "\n\nMOTION BRIEF:\n"
+      },
+      "w": 200,
+      "name": "Scene and movement"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 1600,
+      "y": 420,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You write ONE motion prompt for an image-to-video model. The input gives an ACTION CARD (an ACTOR line, a STAGE line, numbered STATIC lines) then 'MOTION BRIEF:' and the one action the actor must perform. Write a single prompt, under 110 words: locked-off camera, same framing, no cuts; the actor performs exactly the brief's action, described concretely - which limb or object moves, toward what, for the whole clip; every STATIC stays completely still, present and unchanged - name each one; nothing new enters the frame; the actor stays the same subject throughout. Output the prompt only.",
+        "maxTokens": "300",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the motion prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "film",
+      "type": "ivideo",
+      "x": 2000,
+      "y": 530,
+      "fields": {
+        "model": "minimax-h3-singularity/image-to-video",
+        "prompt": "",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "duration": "5",
+        "modelOpts": {},
+        "loras": []
+      },
+      "w": 280,
+      "name": "Animate the scene"
+    },
+    {
+      "id": "frames",
+      "type": "vframes",
+      "x": 2380,
+      "y": 420,
+      "fields": {
+        "frames": "5",
+        "gap": "1",
+        "dir": "start"
+      },
+      "w": 220,
+      "name": "Sample five frames"
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 2380,
+      "y": 870,
+      "fields": {
+        "text": "Compare the first and last frames and report what moved."
+      },
+      "w": 300,
+      "name": "Movement instructions"
+    },
+    {
+      "id": "reader",
+      "type": "llm",
+      "x": 2780,
+      "y": 690,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are the motion reader in an act-it-out pipeline. The images are 5 frames from one short clip in chronological order (frame 1 is the start, frame 5 the end). Write a MOTION READ-BACK in exactly this shape. 'FIRST: ' plus what the actor is doing in frame 1, one short line. 'LAST: ' plus what the actor is doing in frame 5, one short line. 'MOVED: ' plus everything that visibly changed position, shape or state between frame 1 and frame 5, or 'nothing' - one line. 'STILL THERE: ' plus the other distinct things you can still see in frame 5, with counts - one line. Report only what the frames show; do not guess at anything between frames.",
+        "maxTokens": "500",
+        "reasoningEffort": "low"
+      },
+      "w": 300,
+      "name": "Describe the movement",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 3180,
+      "y": 650,
+      "fields": {
+        "sep": "\n\nMOTION READ-BACK:\n"
+      },
+      "w": 200,
+      "name": "Plan and observed action"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 3520,
+      "y": 420,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are a motion auditor. The input gives an ACTION CARD (ACTOR, STAGE, numbered STATIC lines), then 'MOTION BRIEF:' with the one action that was directed, then 'MOTION READ-BACK:' with a reader's first-vs-last-frame report of the finished clip. Score with short lines. First: 'Action: PERFORMED' if the read-back shows the directed action clearly happened, 'Action: PARTIAL' if it began or happened weakly, or 'Action: NOT PERFORMED'. Then one line per card STATIC: 'Static N: KEPT' if the read-back's STILL THERE line lists it present at the same count, 'Static N: MOVED' if it is present but changed position or state, or 'Static N: LOST' if it is absent. Then one 'INVENTED - ' line for each thing in the read-back that the card never had, if any. Keep every line under 12 words. End with one line 'Summary: action PERFORMED, PARTIAL or NOT PERFORMED, statics X of Y kept.' - use the actual verdict word. Judge by the two texts only. Output the audit only.",
+        "maxTokens": "600",
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare the movement",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 2780,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The text gives an ACTION CARD for a still image (the actor, the stage, and the numbered statics that must not change) and the MOTION BRIEF: the one action the actor was directed to perform when the still was animated into a 5-second clip. The image is the clip's LAST frame. Which verdict fits? 'performed' means the last frame shows the directed action done or clearly under way and the statics are still there. 'partly performed' means the action is only weakly visible or some statics drifted. 'nothing moved' means the last frame is essentially the still again - no action visible. 'scene changed' means the last frame shows a different scene, actor or missing statics. Judge the end state against the card and brief, not the clip's beauty.",
+        "options": "performed\npartly performed\nnothing moved\nscene changed"
+      },
+      "w": 280,
+      "name": "Rate the match",
+      "sizes": {
+        "question": 130
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "still",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "still",
+        "port": "image"
+      },
+      "to": {
+        "node": "card",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "card",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "act",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "still",
+        "port": "image"
+      },
+      "to": {
+        "node": "film",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "film",
+        "port": "video"
+      },
+      "to": {
+        "node": "frames",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "reader",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "f1",
+      "from": {
+        "node": "frames",
+        "port": "frame1"
+      },
+      "to": {
+        "node": "reader",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "f2",
+      "from": {
+        "node": "frames",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "reader",
+        "port": "img2"
+      }
+    },
+    {
+      "id": "f3",
+      "from": {
+        "node": "frames",
+        "port": "frame3"
+      },
+      "to": {
+        "node": "reader",
+        "port": "img3"
+      }
+    },
+    {
+      "id": "f4",
+      "from": {
+        "node": "frames",
+        "port": "frame4"
+      },
+      "to": {
+        "node": "reader",
+        "port": "img4"
+      }
+    },
+    {
+      "id": "f5",
+      "from": {
+        "node": "frames",
+        "port": "frame5"
+      },
+      "to": {
+        "node": "reader",
+        "port": "img5"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "reader",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "frames",
+        "port": "frame5"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    }
+  ],
+  "nid": 24,
+  "lid": 25,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.327
+  }
+}

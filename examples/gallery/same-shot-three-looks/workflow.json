@@ -5,18 +5,19 @@
       "id": "c-intent",
       "type": "comment",
       "x": 40,
-      "y": -140,
-      "w": 560,
+      "y": 40,
+      "w": 320,
       "fields": {
-        "text": "Same locked shot, three materials. Muse paints a glass look; Muse Edit restyles it to watercolor, then to photoreal fantasy; Seedance 1.0 Lite animates a material morph from the glass still. Camera and composition stay fixed. Inspired by ComfyUI style-morph / material-ladder clips (e.g. @eikoung).",
+        "text": "Try three looks for one shot\n\nRestyle a glass scene in watercolor and photorealism, then animate a transition.\n\nStart with Glass look prompt. Compare the framing in the stills. Check for a jump during the transition.",
         "color": "yellow"
-      }
+      },
+      "name": "Start here"
     },
     {
       "id": "n1",
       "type": "text",
       "x": 40,
-      "y": 100,
+      "y": 430,
       "w": 320,
       "name": "Glass look prompt",
       "fields": {
@@ -26,10 +27,12 @@
     {
       "id": "n2",
       "type": "image",
-      "x": 420,
-      "y": 80,
+      "x": 460,
+      "y": 630,
       "w": 280,
-      "sizes": { "prompt": 0 },
+      "sizes": {
+        "prompt": 0
+      },
       "name": "1 · Glass look",
       "fields": {
         "model": "meta/muse-image/text-to-image",
@@ -41,7 +44,7 @@
       "id": "n3p",
       "type": "text",
       "x": 40,
-      "y": 420,
+      "y": 1050,
       "w": 320,
       "name": "Watercolor edit",
       "fields": {
@@ -51,10 +54,12 @@
     {
       "id": "n3",
       "type": "edit",
-      "x": 420,
-      "y": 400,
+      "x": 860,
+      "y": 880,
       "w": 280,
-      "sizes": { "prompt": 0 },
+      "sizes": {
+        "prompt": 0
+      },
       "name": "2 · Watercolor",
       "fields": {
         "model": "meta/muse-image/edit",
@@ -66,7 +71,7 @@
       "id": "n4p",
       "type": "text",
       "x": 40,
-      "y": 720,
+      "y": 1360,
       "w": 320,
       "name": "Photoreal edit",
       "fields": {
@@ -76,10 +81,12 @@
     {
       "id": "n4",
       "type": "edit",
-      "x": 420,
-      "y": 700,
+      "x": 1260,
+      "y": 620,
       "w": 280,
-      "sizes": { "prompt": 0 },
+      "sizes": {
+        "prompt": 0
+      },
       "name": "3 · Photoreal",
       "fields": {
         "model": "meta/muse-image/edit",
@@ -90,8 +97,8 @@
     {
       "id": "n5p",
       "type": "text",
-      "x": 780,
-      "y": 80,
+      "x": 40,
+      "y": 740,
       "w": 300,
       "name": "Morph motion",
       "fields": {
@@ -101,10 +108,12 @@
     {
       "id": "n5",
       "type": "ivideo",
-      "x": 780,
-      "y": 320,
+      "x": 860,
+      "y": 360,
       "w": 300,
-      "sizes": { "prompt": 0 },
+      "sizes": {
+        "prompt": 0
+      },
       "name": "Material morph · 5s",
       "fields": {
         "model": "seedance-lite-video",
@@ -118,12 +127,82 @@
     }
   ],
   "links": [
-    { "id": "l1", "from": { "node": "n1", "port": "text" }, "to": { "node": "n2", "port": "prompt" } },
-    { "id": "l2", "from": { "node": "n2", "port": "image" }, "to": { "node": "n3", "port": "image" } },
-    { "id": "l3", "from": { "node": "n3p", "port": "text" }, "to": { "node": "n3", "port": "prompt" } },
-    { "id": "l4", "from": { "node": "n3", "port": "image" }, "to": { "node": "n4", "port": "image" } },
-    { "id": "l5", "from": { "node": "n4p", "port": "text" }, "to": { "node": "n4", "port": "prompt" } },
-    { "id": "l6", "from": { "node": "n2", "port": "image" }, "to": { "node": "n5", "port": "image" } },
-    { "id": "l7", "from": { "node": "n5p", "port": "text" }, "to": { "node": "n5", "port": "prompt" } }
+    {
+      "id": "l1",
+      "from": {
+        "node": "n1",
+        "port": "text"
+      },
+      "to": {
+        "node": "n2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "n3p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "n3",
+        "port": "image"
+      },
+      "to": {
+        "node": "n4",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "n4p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "n2",
+        "port": "image"
+      },
+      "to": {
+        "node": "n5",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "n5p",
+        "port": "text"
+      },
+      "to": {
+        "node": "n5",
+        "port": "prompt"
+      }
+    }
   ]
 }

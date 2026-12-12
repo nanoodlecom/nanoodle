@@ -1,0 +1,223 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Create a second angle for a video cut\n\nExtract a frame, redraw it from another viewpoint and animate the new angle.\n\nCompare where the subject looks and where the landmark appears before and after the cut."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "shot",
+      "type": "text",
+      "x": 40,
+      "y": 430,
+      "w": 340,
+      "name": "Shot",
+      "fields": {
+        "text": "A small red-and-black toy steam locomotive pulling two little wooden carriages chugs from left to right across a wooden toy trestle bridge on a sunlit farmhouse kitchen table, puffs of white steam rising from its chimney. A blue teapot and a bowl of oranges sit beside the track. Medium side shot at table height, steady camera, warm morning light. No people."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 480,
+      "y": 480,
+      "w": 320,
+      "name": "Camera A · Grok Imagine 1.5 Lite",
+      "fields": {
+        "model": "grok-imagine-video-1.5-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {},
+        "loras": []
+      }
+    },
+    {
+      "id": "frames",
+      "type": "vframes",
+      "x": 900,
+      "y": 510,
+      "w": 240,
+      "name": "Still at 2.5 s",
+      "fields": {
+        "frames": "2",
+        "gap": "2.5",
+        "dir": "start"
+      }
+    },
+    {
+      "id": "angle-c-txt",
+      "type": "text",
+      "x": 40,
+      "y": 740,
+      "w": 320,
+      "name": "Angle C · low front",
+      "fields": {
+        "text": "Show this exact same moment from a low camera on the track just ahead of the locomotive, looking back at it head-on as it comes across the bridge towards the lens, the steam rising above it, the teapot and oranges soft in the background. Same objects, same colours, same warm morning light. No people, no hands."
+      }
+    },
+    {
+      "id": "still-c",
+      "type": "edit",
+      "x": 1240,
+      "y": 470,
+      "w": 300,
+      "name": "Low-front still · Seedream 5.0 Flash Edit",
+      "fields": {
+        "model": "bytedance/seedream-v5.0-flash/edit",
+        "size": "2k",
+        "prompt": ""
+      }
+    },
+    {
+      "id": "reshoot-txt-c",
+      "type": "text",
+      "x": 40,
+      "y": 1050,
+      "w": 320,
+      "name": "Re-film brief C",
+      "fields": {
+        "text": "Re-film the action of the reference video from the camera angle of the reference image: a low camera on the track ahead of the small red-and-black toy steam locomotive, which comes head-on across the wooden trestle bridge towards the lens pulling its two wooden carriages, white steam puffing from the chimney, the blue teapot and the bowl of oranges soft in the background. Same train, same table, same warm morning light, same pace as the reference video. No people, no hands."
+      }
+    },
+    {
+      "id": "cam-c",
+      "type": "vedit",
+      "x": 1640,
+      "y": 360,
+      "w": 320,
+      "name": "Camera C · MiniMax H3 Lite (refs)",
+      "fields": {
+        "model": "minimax/h3-lite",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "480p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    },
+    {
+      "id": "combine",
+      "type": "combine",
+      "x": 2060,
+      "y": 550,
+      "w": 260,
+      "name": "Multicam: A → C",
+      "fields": {
+        "dedup": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "shot",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "frames",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "frames",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "still-c",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "angle-c-txt",
+        "port": "text"
+      },
+      "to": {
+        "node": "still-c",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "cam-c",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "still-c",
+        "port": "image"
+      },
+      "to": {
+        "node": "cam-c",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "reshoot-txt-c",
+        "port": "text"
+      },
+      "to": {
+        "node": "cam-c",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid1"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "cam-c",
+        "port": "video"
+      },
+      "to": {
+        "node": "combine",
+        "port": "vid2"
+      }
+    }
+  ]
+}

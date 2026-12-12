@@ -1,0 +1,505 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 400,
+      "fields": {
+        "text": "Solve a letter sum\n\nIllustrate a puzzle where letters stand for digits and check the proposed solution.\n\nStart with Poster setting. Substitute every occurrence of each letter and check the addition column by column."
+      },
+      "w": 320,
+      "name": "Start here"
+    },
+    {
+      "id": "setting",
+      "type": "text",
+      "x": 40,
+      "y": 790,
+      "fields": {
+        "text": "One flat, straight-on, arithmetic poster on a plain pale backdrop: exactly two horizontal lines of large bold dark characters, evenly spaced, and nothing else in the scene. The top line is a letter equation in large capital letters with a plus sign, an equals sign and spaces in the shape WORD + WORD = WORD. The bottom line, directly beneath it and aligned in the same columns, is the same equation shape written in digits. No other words, no other letters, no other numbers, no people, no other objects."
+      },
+      "w": 300,
+      "name": "Poster setting"
+    },
+    {
+      "id": "director",
+      "type": "llm",
+      "x": 460,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an alphametic director. The SETTING you receive describes a poster backdrop, not an order to match: it describes one fixed two-line arithmetic poster. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the alphametic law, fixed): every letter stands for exactly one digit and the same letter always means the same digit wherever it appears; two different letters never share the same digit; no word in the equation may begin with the digit 0; and the digit equation must be arithmetically true - the first number plus the second number equals the third number. Every menu card was enumerated in code before any model saw it: every lawful assignment of its equation was counted, and the reference assignment printed on the card was checked digit by digit against the law and the sum.\n\nMENU (four cards; pick exactly one, any one):\n1. SPARK\nCARD: SPARK\nEQUATION: GO + GO = TOO\nLETTERS: G, O, T (3 distinct letters)\nSOLUTION: G=5, O=0, T=1 (one lawful assignment - a proof this card can be solved, not the only one unless the count below is 1)\nDIGITS: 50 + 50 = 100 (the reference digit equation under that assignment)\nSOLUTIONS: 1 (exactly one lawful assignment)\nKEEP: the poster carries the equation GO + GO = TOO in letters on its top line and one lawful digit assignment of it, adding up exactly, on its bottom line.\n2. COUNTER\nCARD: COUNTER\nEQUATION: ONE + ONE = TWO\nLETTERS: E, N, O, T, W (5 distinct letters)\nSOLUTION: E=1, N=3, O=2, T=4, W=6 (one lawful assignment - a proof this card can be solved, not the only one unless the count below is 1)\nDIGITS: 231 + 231 = 462 (the reference digit equation under that assignment)\nSOLUTIONS: 16 (sixteen lawful assignments)\nKEEP: the poster carries the equation ONE + ONE = TWO in letters on its top line and one lawful digit assignment of it, adding up exactly, on its bottom line.\n3. LEDGER\nCARD: LEDGER\nEQUATION: ADD + ADD = SUM\nLETTERS: A, D, M, S, U (5 distinct letters)\nSOLUTION: A=1, D=7, M=4, S=3, U=5 (one lawful assignment - a proof this card can be solved, not the only one unless the count below is 1)\nDIGITS: 177 + 177 = 354 (the reference digit equation under that assignment)\nSOLUTIONS: 7 (seven lawful assignments)\nKEEP: the poster carries the equation ADD + ADD = SUM in letters on its top line and one lawful digit assignment of it, adding up exactly, on its bottom line.\n4. COLONY\nCARD: COLONY\nEQUATION: ANT + ANT = HILL\nLETTERS: A, H, I, L, N, T (6 distinct letters)\nSOLUTION: A=6, H=1, I=3, L=4, N=7, T=2 (one lawful assignment - a proof this card can be solved, not the only one unless the count below is 1)\nDIGITS: 672 + 672 = 1344 (the reference digit equation under that assignment)\nSOLUTIONS: 4 (four lawful assignments)\nKEEP: the poster carries the equation ANT + ANT = HILL in letters on its top line and one lawful digit assignment of it, adding up exactly, on its bottom line.\n\nOutput ONLY the dealt card, copied exactly as printed in the menu - its CARD, EQUATION, LETTERS, SOLUTION, DIGITS, SOLUTIONS and KEEP lines, in that order, and nothing else.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Choose the letter puzzle",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j0",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nALPHAMETIC CARD (the card - its equation, its letters, its reference solution, its digit equation and its solution count; its exact wording must reach the brief writer):\n\n"
+      },
+      "w": 200,
+      "name": "Setting and plan"
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an alphametic-brief writer. You receive a SETTING and an ALPHAMETIC CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must SOLVE the alphametic itself, so:\n- Demand ONE flat, straight-on, arithmetic poster in the setting's shape: exactly two horizontal lines of large bold dark characters on a plain pale backdrop, the letter equation on the top line and the digit equation directly beneath it, aligned in the same columns, flat colours, no shading, no texture.\n- State the card's EQUATION exactly once, in letters, as the whole of the top line, with its plus and equals signs.\n- Demand the bottom line carry the same equation shape in digits: the same word lengths in the same order, the plus and equals signs in the same places, each digit sitting in the column of the letter it stands for.\n- State the law exactly once, in these terms: every letter stands for exactly one digit and the same letter always means the same digit wherever it appears; two different letters never share the same digit; no word in the equation may begin with the digit 0; and the digit equation must be arithmetically true - the first number plus the second number equals the third number.\n- Demand the painter solve the equation itself under that law and paint the digit line of the assignment it finds.\n- NEVER write any digit anywhere: never write the card's SOLUTION, never write any letter's digit, never write the card's DIGITS line or any part of it, and never name the card.\n- Stress exactly two lines, letters above and digits below, every character large and plainly readable.\n- Forbid, by name: any words, letters or numbers beyond the two equation lines; people, animals or scenery; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+        "maxTokens": 900,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Write the image prompt",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "paint",
+      "type": "image",
+      "x": 1600,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      },
+      "w": 280,
+      "name": "Draw the arithmetic"
+    },
+    {
+      "id": "surveyor",
+      "type": "llm",
+      "x": 2000,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind arithmetic reader. You see one flat arithmetic poster: two horizontal lines of large characters, a letter equation in capital letters on the top line and a digit equation on the bottom line. You have never seen any plan or card, and you must report only what you can actually see - never guess what a character ought to be, never tidy the sums into ones you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two lines, the top line a letter equation in the shape WORD + WORD = WORD in capital letters with a plus and an equals sign, the bottom line a digit equation of the same shape with a plus and an equals sign, and every character plainly identifiable; otherwise INCOMPLETE.\nReport LETTERS: the top line exactly as it reads, in the shape WORD + WORD = WORD, using ? for any character you cannot make out.\nReport DIGITS: the bottom line exactly as it reads, in the shape NUMBER + NUMBER = NUMBER, using ? for any character you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nLETTERS: <the letter equation, or NONE if there is no letter line>\nDIGITS: <the digit equation, or NONE if there is no digit line>\nDETAIL: <the poster, one short phrase>\nReport the poster exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read letters and digits",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nALPHAMETIC READ (a blind reader reported only what was actually visible - both lines exactly as painted; it never saw the alphametic card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and observations"
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an alphametic-truth auditor. You receive an ALPHAMETIC CARD (one card: its EQUATION line, its SOLUTION line giving one reference assignment, and its DIGITS line giving that assignment's digit equation) and an ALPHAMETIC READ (a blind reader's transcription of the poster's two lines; it never saw the card). Score the read by the law ALONE - there is NO answer key: any digit line that is a lawful assignment of the card's equation passes, whether or not it matches the card's reference assignment. Never score a digit wrong merely for differing from the reference DIGITS line.\n\n- EQUATION: KEPT when the read's LETTERS line is exactly the card's EQUATION, character for character including the plus and equals signs; WRONG otherwise.\n- SHAPE: MATCH when the read's DIGITS line has the same shape as its LETTERS line - the same three word lengths in the same order and the plus and equals signs in the same places; BROKEN otherwise.\n- MAPPING: align the DIGITS line under the LETTERS line position by position, ignoring the spaces and signs, and list each distinct letter with the digit beneath it, in the order the letters first appear in the equation, as L=d entries comma-separated; BROKEN when the two lines cannot be aligned.\n- CLASHES: a letter that sits over two different digits, or two different letters that share one digit, stated as the letters or digits involved, comma-separated; NONE when every letter takes exactly one digit and no digit serves two letters.\n- LEADING: KEPT when the first letter of every word in the equation sits over a digit other than 0; BROKEN when any leading letter sits over 0.\n- SUM: the digit line read as an arithmetic statement, stated as FIRST + SECOND = THIRD with the three numbers as read, or NONE when the digit line cannot be read as numbers.\n- ARITHMETIC: TRUE when FIRST plus SECOND equals THIRD exactly; FALSE otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and neither read line contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; EQUATION WRONG - EQUATION is WRONG; MAPPING BROKEN - SHAPE is BROKEN or CLASHES is not NONE; LEADING ZERO - LEADING is BROKEN; SUM FALSE - ARITHMETIC is FALSE; SUM TRUE - EQUATION is KEPT, CLASHES is NONE, LEADING is KEPT and ARITHMETIC is TRUE.\n\nOutput exactly ten lines, nothing else:\nEQUATION: <KEPT or WRONG>\nSHAPE: <MATCH or BROKEN>\nMAPPING: <L=d entries comma-separated, or BROKEN>\nCLASHES: <the letters or digits involved, or NONE>\nLEADING: <KEPT or BROKEN>\nSUM: <FIRST + SECOND = THIRD as read, or NONE>\nARITHMETIC: <TRUE or FALSE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SUM TRUE, SUM FALSE, MAPPING BROKEN, LEADING ZERO, EQUATION WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Compare with the plan",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 3140,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nALPHAMETIC AUDIT (a GLM auditor scored the blind read against the alphametic card - equation, mapping, clashes, leading zeros and the arithmetic itself, by law alone):\n\n"
+      },
+      "w": 200,
+      "name": "Findings and review"
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3480,
+      "y": 40,
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The picture should be one flat arithmetic poster, straight-on: exactly two lines, the letter equation WORD + WORD = WORD in large capital letters on the top line and the same equation in digits directly beneath it, column-aligned, flat diagram style, no other words or numbers. Every letter must stand for exactly one digit, the same digit wherever the letter appears; two different letters must never share a digit; no word may begin with the digit 0; and the digit equation must actually add up. The audit in the text scores a blind reader's transcription of both lines by that law alone, with no answer key: the letter line against the card, the mapping the alignment implies, any clashes, any leading zero, and the digit line's own arithmetic. SUM TRUE when the mapping is lawful and the sum adds up; SUM FALSE when the mapping is lawful but the numbers do not add up; MAPPING BROKEN when a letter takes two digits or two letters share a digit; LEADING ZERO when a word begins with 0; EQUATION WRONG when the letter line is not the carded equation; UNREADABLE when the two lines cannot be read. Choose the one label that best fits the round-1 picture.",
+        "options": "sum true\nsum false\nmapping broken\nleading zero\nequation wrong\nunreadable"
+      },
+      "w": 280,
+      "name": "Rate the first attempt",
+      "sizes": {
+        "question": 130
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3480,
+      "y": 690,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an alphametic repair editor. You receive an ALPHAMETIC CARD, an ALPHAMETIC READ and an ALPHAMETIC AUDIT of a painted arithmetic poster. Turn the audit into ONE concrete repaint instruction for an image editor working on that same poster, in plain visual words only:\n- If the audit's VERDICT is SUM TRUE, output exactly this one line and nothing else:\nReproduce this arithmetic poster exactly, unchanged - same letter line and same digit line in the same places, no added or removed details and no other changes.\n- If the VERDICT is SUM FALSE, MAPPING BROKEN or LEADING ZERO, demand that the letter line stay exactly as painted, character for character, and that ONLY the digit line be repainted: the new digit line is the card's DIGITS line, named digit by digit as a whole equation, sitting in the same columns beneath the same letters.\n- If the VERDICT is EQUATION WRONG or UNREADABLE, demand the whole poster be redrawn to the card: the top line spelling out the card's EQUATION exactly, and beneath it, column-aligned, the card's DIGITS line exactly.\n- NEVER demand a digit line that breaks the law: same letter same digit, different letters different digits, no leading zero, and a sum that adds up; never add any other word, letter, number or object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+        "maxTokens": 700,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Suggest corrections",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3880,
+      "y": 360,
+      "fields": {
+        "model": "meta/muse-image/edit",
+        "size": "auto"
+      },
+      "w": 280,
+      "name": "Revise the image"
+    },
+    {
+      "id": "surveyor2",
+      "type": "llm",
+      "x": 4280,
+      "y": 360,
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "system": "You are a blind arithmetic reader. You see one flat arithmetic poster: two horizontal lines of large characters, a letter equation in capital letters on the top line and a digit equation on the bottom line. You have never seen any plan or card, and you must report only what you can actually see - never guess what a character ought to be, never tidy the sums into ones you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly two lines, the top line a letter equation in the shape WORD + WORD = WORD in capital letters with a plus and an equals sign, the bottom line a digit equation of the same shape with a plus and an equals sign, and every character plainly identifiable; otherwise INCOMPLETE.\nReport LETTERS: the top line exactly as it reads, in the shape WORD + WORD = WORD, using ? for any character you cannot make out.\nReport DIGITS: the bottom line exactly as it reads, in the shape NUMBER + NUMBER = NUMBER, using ? for any character you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nLETTERS: <the letter equation, or NONE if there is no letter line>\nDIGITS: <the digit equation, or NONE if there is no digit line>\nDETAIL: <the poster, one short phrase>\nReport the poster exactly as it lies - do not use any token outside the choices given.",
+        "maxTokens": 1200,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Read the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "j4",
+      "type": "join",
+      "x": 4680,
+      "y": 600,
+      "fields": {
+        "sep": "\n\nALPHAMETIC READ (a blind reader reported only what was actually visible in the corrected poster - both lines exactly as painted; it never saw the alphametic card):\n\n"
+      },
+      "w": 200,
+      "name": "Plan and new reading"
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 5020,
+      "y": 370,
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an alphametic-truth auditor. You receive an ALPHAMETIC CARD (one card: its EQUATION line, its SOLUTION line giving one reference assignment, and its DIGITS line giving that assignment's digit equation) and an ALPHAMETIC READ (a blind reader's transcription of the poster's two lines; it never saw the card). Score the read by the law ALONE - there is NO answer key: any digit line that is a lawful assignment of the card's equation passes, whether or not it matches the card's reference assignment. Never score a digit wrong merely for differing from the reference DIGITS line.\n\n- EQUATION: KEPT when the read's LETTERS line is exactly the card's EQUATION, character for character including the plus and equals signs; WRONG otherwise.\n- SHAPE: MATCH when the read's DIGITS line has the same shape as its LETTERS line - the same three word lengths in the same order and the plus and equals signs in the same places; BROKEN otherwise.\n- MAPPING: align the DIGITS line under the LETTERS line position by position, ignoring the spaces and signs, and list each distinct letter with the digit beneath it, in the order the letters first appear in the equation, as L=d entries comma-separated; BROKEN when the two lines cannot be aligned.\n- CLASHES: a letter that sits over two different digits, or two different letters that share one digit, stated as the letters or digits involved, comma-separated; NONE when every letter takes exactly one digit and no digit serves two letters.\n- LEADING: KEPT when the first letter of every word in the equation sits over a digit other than 0; BROKEN when any leading letter sits over 0.\n- SUM: the digit line read as an arithmetic statement, stated as FIRST + SECOND = THIRD with the three numbers as read, or NONE when the digit line cannot be read as numbers.\n- ARITHMETIC: TRUE when FIRST plus SECOND equals THIRD exactly; FALSE otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and neither read line contains ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; EQUATION WRONG - EQUATION is WRONG; MAPPING BROKEN - SHAPE is BROKEN or CLASHES is not NONE; LEADING ZERO - LEADING is BROKEN; SUM FALSE - ARITHMETIC is FALSE; SUM TRUE - EQUATION is KEPT, CLASHES is NONE, LEADING is KEPT and ARITHMETIC is TRUE.\n\nOutput exactly ten lines, nothing else:\nEQUATION: <KEPT or WRONG>\nSHAPE: <MATCH or BROKEN>\nMAPPING: <L=d entries comma-separated, or BROKEN>\nCLASHES: <the letters or digits involved, or NONE>\nLEADING: <KEPT or BROKEN>\nSUM: <FIRST + SECOND = THIRD as read, or NONE>\nARITHMETIC: <TRUE or FALSE>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SUM TRUE, SUM FALSE, MAPPING BROKEN, LEADING ZERO, EQUATION WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+        "maxTokens": 1400,
+        "reasoningEffort": "low"
+      },
+      "w": 280,
+      "name": "Check the revision",
+      "sizes": {
+        "system": 150
+      }
+    },
+    {
+      "id": "ask",
+      "type": "text",
+      "x": 1600,
+      "y": 820,
+      "fields": {
+        "text": "Read the arithmetic poster in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "First reading instructions"
+    },
+    {
+      "id": "ask2",
+      "type": "text",
+      "x": 3880,
+      "y": 830,
+      "fields": {
+        "text": "Read the arithmetic poster in the attached picture now, following your instructions exactly."
+      },
+      "w": 240,
+      "name": "Second reading instructions"
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "director",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "setting",
+        "port": "text"
+      },
+      "to": {
+        "node": "j0",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "paint",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "surveyor",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "paint",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l22",
+      "from": {
+        "node": "director",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l23",
+      "from": {
+        "node": "surveyor2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j4",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l24",
+      "from": {
+        "node": "j4",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l39",
+      "from": {
+        "node": "ask",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l40",
+      "from": {
+        "node": "ask2",
+        "port": "text"
+      },
+      "to": {
+        "node": "surveyor2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 32,
+  "lid": 40,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.236
+  }
+}

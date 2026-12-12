@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Check a guitar chord chart\n\nDraw a fingering diagram and work out the pitches from the strings and frets.\n\nStart with Chart setting. Read from low string to high. Check the tuning, open strings and muted strings."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One guitar chord chart printed large on a single sheet of matte paper, seen straight-on and filling the frame: one rectangular diagram box with a thick nut bar across its top, six vertical strings running down from the nut - the thickest string at the left, the thinnest at the right - five horizontal fret wires dividing the box into five fret spaces, and one row of marks above the nut, one mark over each string. Nothing else on the sheet: no title, no caption, no chord name, no letters or numbers anywhere except the marks above the nut, no hands, no fingers, no guitar. The sheet is the whole picture."
+   },
+   "w": 300,
+   "name": "Chart setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord-chart director. The SETTING you receive describes a chart backdrop, not an order to match: it describes one fixed sheet on purpose, because the painter will draw the chosen chart afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu chart freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTUNING LAW (fixed): the six strings, lowest to highest, are tuned E, A, D, G, B, E. Each fret raises a string by one semitone, so a string's pitch is its open pitch raised by its fret number; the G-to-B step is a major third, not a fourth, which is why the same fret sounds different pitch steps on different strings. A string marked X is muted and sounds nothing. Every menu entry below already carries what this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (four charts; the fingering, the set, the bass and the dressing move - the law never does):\n1. HARBOR C - C MAJOR\nPOSTER: HARBOR C\nCHORD: C MAJOR\nLOW E: X\nA: 3\nD: 2\nG: 0\nB: 1\nHIGH E: 0\nPITCHES: -, C, E, G, C, E\nSET: C, E, G\nBASS: C\nROOT: C\nCONTROL: the muted string(s) - LOW E - stay silent: an X above the nut over each of them and no dot anywhere on them\nCONTROL STATE: SILENT\nDRESSING: deep green ink on cream paper\n2. VELVET A - A MINOR\nPOSTER: VELVET A\nCHORD: A MINOR\nLOW E: X\nA: 0\nD: 2\nG: 2\nB: 1\nHIGH E: 0\nPITCHES: -, A, E, A, C, E\nSET: A, E, C\nBASS: A\nROOT: A\nCONTROL: the muted string(s) - LOW E - stay silent: an X above the nut over each of them and no dot anywhere on them\nCONTROL STATE: SILENT\nDRESSING: burgundy ink on ivory paper\n3. COPPER D - D MAJOR\nPOSTER: COPPER D\nCHORD: D MAJOR\nLOW E: X\nA: X\nD: 0\nG: 2\nB: 3\nHIGH E: 2\nPITCHES: -, -, D, A, D, F#\nSET: D, A, F#\nBASS: D\nROOT: D\nCONTROL: the muted string(s) - LOW E and A - stay silent: an X above the nut over each of them and no dot anywhere on them\nCONTROL STATE: SILENT\nDRESSING: navy ink on pale grey paper\n4. MIDNIGHT B - B SEVENTH\nPOSTER: MIDNIGHT B\nCHORD: B SEVENTH\nLOW E: X\nA: 2\nD: 1\nG: 2\nB: 0\nHIGH E: 2\nPITCHES: -, B, D#, A, B, F#\nSET: B, D#, A, F#\nBASS: B\nROOT: B\nCONTROL: the muted string(s) - LOW E - stay silent: an X above the nut over each of them and no dot anywhere on them\nCONTROL STATE: SILENT\nDRESSING: black ink on warm tan paper\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nCHORD: <the chord's name>\nLOW E: <X or a fret number, 0 for open>\nA: <X or a fret number, 0 for open>\nD: <X or a fret number, 0 for open>\nG: <X or a fret number, 0 for open>\nB: <X or a fret number, 0 for open>\nHIGH E: <X or a fret number, 0 for open>\nPITCHES: <the six pitches low to high, comma separated, - for a muted string>\nSET: <the distinct sounded pitch classes, comma separated>\nBASS: <the lowest sounded string's pitch>\nROOT: <the chord's root - the same pitch as the bass on every menu chart>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: SILENT\nDRESSING: <the ink and paper exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a chord",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFRET CARD (the chart - every string's state, the pitch tuning derives for each sounded string, the pitch-class set, the bass and root, plus the silent-muted-strings control line; its exact wording must reach the chart maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord-chart brief writer. You receive a SETTING and a FRET CARD. Turn them into ONE prompt for an image model that draws the chart. Rules:\n- Demand ONE straight-on guitar chord chart on a single sheet, in the card's dressing (its ink and paper): one rectangular box with a thick nut bar across the top, six vertical strings running down from the nut, the thickest string at the left and the thinnest at the right, five horizontal fret wires dividing the box into exactly five fret spaces, and one row of marks above the nut, exactly one mark over each string.\n- Name the card's chord exactly once, like this: the chart shows the standard open-position fingering every guitar method book prints for that chord. The painter must supply that fingering from its own knowledge of the chord.\n- State the diagram conventions concretely: a stopped string carries one solid filled dot centred on its string inside one fret space; an open string carries a small open circle O in the row above the nut, over its string; a muted string carries an X in that same row, over its string; every string carries exactly one of a dot, an O or an X; dots sit inside the box, marks sit above the nut, never the other way round.\n- NEVER state, hint or describe any string's state (which strings are muted, open or stopped, or at which fret), any pitch, the pitch set, or the bass note. The fingering is for the painter's musicianship, not for your brief.\n- Forbid, by name: any letters, numbers, words or title anywhere except the X and O marks above the nut; hands, fingers, people or a photographed guitar; a second box or chart; string labels down the sides.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the fingering"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind chord-chart reader. You see one guitar chord chart: a box with a thick nut bar across the top, six vertical strings (the leftmost is the LOW E string, then A, D, G, B, and the rightmost is the HIGH E string), horizontal fret wires dividing the box into fret spaces, dots inside the box, and a row of marks above the nut. You have never seen any plan or card, and you must report only what you can actually see - never guess what fingering a chord ought to show, never tidy the dots into a shape you recognise.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one box, one nut bar, six strings, at least four fret spaces, and a row of marks above the nut; otherwise INCOMPLETE.\nThen report each string, lowest to highest, judging it on its own marks alone:\n- A string is X if an X mark stands above the nut over that string.\n- A string is OPEN if an open circle O stands above the nut over that string and no dot sits on the string.\n- A string is a fret number if one solid dot sits on that string inside the box: count the fret spaces from the nut - the space directly below the nut bar is 1, the next is 2, then 3, 4, 5.\n- A string is NONE if it carries no mark above the nut and no dot.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nLOW E: <X or OPEN or a fret numeral or NONE>\nA: <X or OPEN or a fret numeral or NONE>\nD: <X or OPEN or a fret numeral or NONE>\nG: <X or OPEN or a fret numeral or NONE>\nB: <X or OPEN or a fret numeral or NONE>\nHIGH E: <X or OPEN or a fret numeral or NONE>\nDOTS: <the total count of dots inside the box, as a numeral>\nDETAIL: <the chart, its marks and its dots, one short phrase>\nReport the chart exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the strings",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFRET READ (a blind reader reported only the string states actually visible - each string's mark above the nut and its dot's fret space; it never saw the fret card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fret-truth auditor. You receive a FRET CARD (one chart: every string's carded state - X for muted, 0 for open, or a fret number - the pitch the tuning law derives for each sounded string, the SET of pitch classes, the BASS and ROOT, plus the control line: the muted strings, whose CONTROL STATE is SILENT) and a FRET READ (a blind reader's report of the chart actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nTUNING TABLE (a string's pitch from its read state; X and NONE sound nothing):\nLOW E string: OPEN = E, 1 = F, 2 = F#, 3 = G, 4 = G#, 5 = A. A string: OPEN = A, 1 = A#, 2 = B, 3 = C, 4 = C#, 5 = D. D string: OPEN = D, 1 = D#, 2 = E, 3 = F, 4 = F#, 5 = G. G string: OPEN = G, 1 = G#, 2 = A, 3 = A#, 4 = B, 5 = C. B string: OPEN = B, 1 = C, 2 = C#, 3 = D, 4 = D#, 5 = E. HIGH E string: OPEN = E, 1 = F, 2 = F#, 3 = G, 4 = G#, 5 = A.\n\nDEFINITIONS:\n- STRINGS: the count, 0 to 6, of strings whose read state exactly equals the carded state (X matches X, OPEN matches 0, a fret numeral matches that fret).\n- SET: turn every sounded read state into its pitch with the tuning table and collect the distinct pitch classes. EXACT when that collection equals the card's SET exactly; WRONG otherwise.\n- BASS: the pitch of the lowest sounded string in the read (LOW E first, then A, D, G, B, HIGH E), from the table. ROOT when it equals the card's ROOT; INVERTED when it is a member of the card's SET but not the root; WRONG when it is outside the set, or when no string sounds.\n- CONTROL: KEPT when every string the card mutes reads X - the muted strings stayed silent, X standing over each and no dot on them; WRONG when any carded-muted string reads OPEN, a fret number or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; SET WRONG - SET is WRONG (a pitch nobody fingered is sounding, or a chord pitch is missing, so the box sounds a different chord); CONTROL WRONG - SET is EXACT but CONTROL is WRONG (the chord survived only because the muted string's pitch happened to belong to it - the silent string spoke); INVERSION - SET EXACT and CONTROL KEPT but BASS is INVERTED or WRONG (the right notes standing on the wrong bass); FINGERING DRIFTED - SET EXACT, CONTROL KEPT and BASS ROOT, but STRINGS is under 6 (the same chord and bass fingered a different way than the method-book fingering carded); FRET TRUE - STRINGS 6 of 6, SET EXACT, BASS ROOT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nSTRINGS: <a numeral> of 6\nSET: <EXACT or WRONG>\nBASS: <ROOT or INVERTED or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FRET TRUE or SET WRONG or CONTROL WRONG or INVERSION or FINGERING DRIFTED or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFRET AUDIT (a GLM auditor scored the blind fret read against the fret card - the sounded set against the derived chord, the bass against the root, the muted strings against the silent control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one guitar chord chart: a box with a thick nut across the top, six strings, five fret spaces, dots inside the box and one row of X and O marks above the nut. Tuning arithmetic fixes what the chart sounds: the strings are tuned E, A, D, G, B, E, each fret raises a string one semitone (with a major third, not a fourth, between the G and B strings), so the six string states sound one exact set of pitch classes on one exact bass note, and the carded muted strings must stay silent. The audit in the text scores a blind reader's per-string report against that derived chord: FRET TRUE when every string stands as carded, the sounded set is exactly the chord, the bass is the root and the muted strings stayed silent; SET WRONG when the sounded pitch set is not the chord; CONTROL WRONG when the set survived but a muted string sounded; INVERSION when the right notes stand on the wrong bass; FINGERING DRIFTED when the chord and bass are right but the fingering is not the carded one; UNBUILT when no chart can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "fret true\nset wrong\ncontrol wrong\ninversion\nfingering drifted\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a chord-chart repair editor. You receive a FRET CARD, a FRET READ and a FRET AUDIT of a chord chart. Turn the audit into ONE concrete re-drawing instruction for an image editor working on that same chart, stating every position in plain words - name the string (the low E string, the A string, the D string, the G string, the B string, the high E string) and say what stands on it: an X above the nut for a muted string, an open circle O above the nut for an open string, or one dot in a named fret space (the first fret space below the nut, the second, the third, and so on):\n- If the audit's VERDICT is FRET TRUE, output exactly this one line and nothing else:\nReproduce this chart exactly, unchanged - same box, same nut, same strings, same dots in the same fret spaces, same X and O marks above the same strings, same ink and paper, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole chart be redrawn to the card: one box with a thick nut bar, six strings thickest at the left to thinnest at the right, five fret spaces, and every string carrying exactly its carded state, each stated in plain words string by string.\n- In every other case, keep the box, the nut, the strings, the fret wires, the ink, the paper and the framing exactly as they are, and repair ONLY the strings whose read state differs from the card: for each such string, demand its mark or dot be removed and replaced with exactly its carded state, stated in plain words. A string the read shows exactly as carded must not change at all.\n- NEVER demand letters, numbers, words or a title anywhere except the X and O marks; never add a second box; never move a dot on a string that already stands as carded.\nOutput ONLY the re-drawing instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind chord-chart reader. You see one guitar chord chart: a box with a thick nut bar across the top, six vertical strings (the leftmost is the LOW E string, then A, D, G, B, and the rightmost is the HIGH E string), horizontal fret wires dividing the box into fret spaces, dots inside the box, and a row of marks above the nut. You have never seen any plan or card, and you must report only what you can actually see - never guess what fingering a chord ought to show, never tidy the dots into a shape you recognise.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one box, one nut bar, six strings, at least four fret spaces, and a row of marks above the nut; otherwise INCOMPLETE.\nThen report each string, lowest to highest, judging it on its own marks alone:\n- A string is X if an X mark stands above the nut over that string.\n- A string is OPEN if an open circle O stands above the nut over that string and no dot sits on the string.\n- A string is a fret number if one solid dot sits on that string inside the box: count the fret spaces from the nut - the space directly below the nut bar is 1, the next is 2, then 3, 4, 5.\n- A string is NONE if it carries no mark above the nut and no dot.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nLOW E: <X or OPEN or a fret numeral or NONE>\nA: <X or OPEN or a fret numeral or NONE>\nD: <X or OPEN or a fret numeral or NONE>\nG: <X or OPEN or a fret numeral or NONE>\nB: <X or OPEN or a fret numeral or NONE>\nHIGH E: <X or OPEN or a fret numeral or NONE>\nDOTS: <the total count of dots inside the box, as a numeral>\nDETAIL: <the chart, its marks and its dots, one short phrase>\nReport the chart exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFRET READ (a blind reader reported only the string states actually visible in the corrected chart - each string's mark and dot; it never saw the fret card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fret-truth auditor. You receive a FRET CARD (one chart: every string's carded state - X for muted, 0 for open, or a fret number - the pitch the tuning law derives for each sounded string, the SET of pitch classes, the BASS and ROOT, plus the control line: the muted strings, whose CONTROL STATE is SILENT) and a FRET READ (a blind reader's report of the chart actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nTUNING TABLE (a string's pitch from its read state; X and NONE sound nothing):\nLOW E string: OPEN = E, 1 = F, 2 = F#, 3 = G, 4 = G#, 5 = A. A string: OPEN = A, 1 = A#, 2 = B, 3 = C, 4 = C#, 5 = D. D string: OPEN = D, 1 = D#, 2 = E, 3 = F, 4 = F#, 5 = G. G string: OPEN = G, 1 = G#, 2 = A, 3 = A#, 4 = B, 5 = C. B string: OPEN = B, 1 = C, 2 = C#, 3 = D, 4 = D#, 5 = E. HIGH E string: OPEN = E, 1 = F, 2 = F#, 3 = G, 4 = G#, 5 = A.\n\nDEFINITIONS:\n- STRINGS: the count, 0 to 6, of strings whose read state exactly equals the carded state (X matches X, OPEN matches 0, a fret numeral matches that fret).\n- SET: turn every sounded read state into its pitch with the tuning table and collect the distinct pitch classes. EXACT when that collection equals the card's SET exactly; WRONG otherwise.\n- BASS: the pitch of the lowest sounded string in the read (LOW E first, then A, D, G, B, HIGH E), from the table. ROOT when it equals the card's ROOT; INVERTED when it is a member of the card's SET but not the root; WRONG when it is outside the set, or when no string sounds.\n- CONTROL: KEPT when every string the card mutes reads X - the muted strings stayed silent, X standing over each and no dot on them; WRONG when any carded-muted string reads OPEN, a fret number or NONE.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; SET WRONG - SET is WRONG (a pitch nobody fingered is sounding, or a chord pitch is missing, so the box sounds a different chord); CONTROL WRONG - SET is EXACT but CONTROL is WRONG (the chord survived only because the muted string's pitch happened to belong to it - the silent string spoke); INVERSION - SET EXACT and CONTROL KEPT but BASS is INVERTED or WRONG (the right notes standing on the wrong bass); FINGERING DRIFTED - SET EXACT, CONTROL KEPT and BASS ROOT, but STRINGS is under 6 (the same chord and bass fingered a different way than the method-book fingering carded); FRET TRUE - STRINGS 6 of 6, SET EXACT, BASS ROOT and CONTROL KEPT.\n\nOutput exactly seven lines, nothing else:\nSTRINGS: <a numeral> of 6\nSET: <EXACT or WRONG>\nBASS: <ROOT or INVERTED or WRONG>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FRET TRUE or SET WRONG or CONTROL WRONG or INVERSION or FINGERING DRIFTED or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the chord chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the chord chart in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

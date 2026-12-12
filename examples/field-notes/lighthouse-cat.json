@@ -1,0 +1,155 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 70,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Check the cuts in a short cat film\n\nGenerate a multi-shot scene and use sampled frames to make a shot list.\n\nCount the actual edits in the clip. Compare their order with the frame reader’s report."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 460,
+      "w": 380,
+      "name": "Scene",
+      "fields": {
+        "text": "A lighthouse keeper's orange cat on a stormy night: wide shot of the lighthouse in rain; close-up of the cat's paw pressing the big brass switch; the beam sweeps out over the waves. Thunder, rain, a satisfying clunk. Family-friendly cartoon/3D toy look, no humans."
+      }
+    },
+    {
+      "id": "take",
+      "type": "tvideo",
+      "x": 520,
+      "y": 50,
+      "w": 340,
+      "name": "Take · PixVerse V6 Max multi-clip + audio",
+      "fields": {
+        "model": "pixverse-v6-max",
+        "duration": "10",
+        "resolution": "360p",
+        "aspect": "16:9",
+        "prompt": "",
+        "modelOpts": {
+          "generateAudio": true,
+          "generate_multi_clip_switch": true
+        }
+      }
+    },
+    {
+      "id": "frames",
+      "type": "vframes",
+      "x": 960,
+      "y": 210,
+      "w": 240,
+      "name": "4 frames of the take",
+      "fields": {
+        "frames": "4",
+        "gap": "2.5",
+        "dir": "start"
+      }
+    },
+    {
+      "id": "shotlist",
+      "type": "llm",
+      "x": 1300,
+      "y": 40,
+      "w": 400,
+      "name": "Shot list · Elorian Glimpse",
+      "fields": {
+        "model": "elorian/glimpse",
+        "reasoningEffort": "default",
+        "maxTokens": "16000",
+        "temperature": "0.3",
+        "system": "You are a film editor writing a shot list from stills. The images are 4 frames in order from a 10-second clip that claimed multi-clip generation (it should cut between shots) with native audio. The user message is the scene brief the clip was meant to follow. Be quick: do not deliberate at length or second-guess. Write a numbered shot list. For each shot give: estimated start time as mm:ss, framing (wide/medium/close-up), action, and what you hear or would hear. If it looks like one continuous camera move with no cut, say so honestly in one line at the top: CONTINUOUS (no cuts) or CUTS DETECTED (N shots). Output only the shot list, no preamble.",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "take",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "take",
+        "port": "video"
+      },
+      "to": {
+        "node": "frames",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "shotlist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "frames",
+        "port": "frame1"
+      },
+      "to": {
+        "node": "shotlist",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "frames",
+        "port": "frame2"
+      },
+      "to": {
+        "node": "shotlist",
+        "port": "img2"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "frames",
+        "port": "frame3"
+      },
+      "to": {
+        "node": "shotlist",
+        "port": "img3"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "frames",
+        "port": "frame4"
+      },
+      "to": {
+        "node": "shotlist",
+        "port": "img4"
+      }
+    }
+  ]
+}

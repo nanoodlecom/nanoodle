@@ -1,0 +1,72 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "start",
+      "type": "comment",
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Repeat a sound under a video\n\nReplace a video’s sound with an audio track that repeats if it ends early.\n\nStart with Video. Listen for a click or gap when the sound repeats. The video should keep its original length."
+      },
+      "x": 40,
+      "y": 90,
+      "w": 320
+    },
+    {
+      "id": "loop",
+      "type": "vupload",
+      "fields": {},
+      "name": "Video",
+      "x": 428,
+      "y": 55,
+      "w": 284
+    },
+    {
+      "id": "ambience",
+      "type": "aupload",
+      "fields": {},
+      "name": "New sound",
+      "x": 428,
+      "y": 510,
+      "w": 284
+    },
+    {
+      "id": "mix",
+      "type": "soundtrack",
+      "x": 822,
+      "y": 238,
+      "w": 284,
+      "name": "Video with sound",
+      "fields": {
+        "loop": true
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l4",
+      "from": {
+        "node": "loop",
+        "port": "video"
+      },
+      "to": {
+        "node": "mix",
+        "port": "video"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "ambience",
+        "port": "audio"
+      },
+      "to": {
+        "node": "mix",
+        "port": "audio"
+      }
+    }
+  ],
+  "lid": 3,
+  "nid": 5
+}

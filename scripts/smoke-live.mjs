@@ -8,6 +8,8 @@
 //   3. open a new workspace, rename it (which saves it), reload, re-prove the build marker,
 //      confirm the workspace persisted
 //   4. open 📣 Updates and require real update cards (a dated heading + a non-empty item)
+//   5. follow a library link and field note from their deployed directories,
+//      verify the downloaded bytes and open the first editable step
 // Makes NO paid or generation calls and uses no API keys: every request to a provider API host
 // is aborted in the browser (except free, keyless model-catalog GETs), and nothing is ever run.
 //
@@ -108,7 +110,7 @@ try {
     throw new Error(`timed out after ${waitS}s; live has ${last}`);
   });
 
-  browser = await chromium.launch();
+  browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM || undefined });
   const context = await browser.newContext(); // fresh: no storage, no cookies, no service worker
   context.setDefaultNavigationTimeout(NAV_TIMEOUT_MS);
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
@@ -236,6 +238,35 @@ try {
     await assertClean("with Updates open");
     return `${info.items} items under ${info.dates} dates, newest ${info.first}`;
   });
+  if (verifyEngine) {
+    // A missing JSON asset can get a successful HTML fallback on a static host.
+    // Check bytes as well as the actual handoff from each directory to the editor.
+    const { libraryWorkflows, fieldWorkflows } = await import("./lib/workflow-catalog.mjs");
+    for (const [directory, example] of [
+      ["/examples/library/", libraryWorkflows.find(w => w.copy.practice)],
+      ["/guide/field-notes/", fieldWorkflows[0]],
+    ]) {
+      const { slug, file, href, copy, graph } = example;
+      await step(`Open ${slug} from ${directory}`, async () => {
+        const bytes = new Uint8Array(await (await fetchLive(base + "/examples/" + file)).arrayBuffer());
+        if (sha256(bytes) !== copy.sha256) throw new Error(`Wrong file or stale copy of ${file}`);
+        const response = await page.goto(base + directory, { waitUntil:"domcontentloaded" });
+        if (!response?.ok()) throw new Error(`Directory returned HTTP ${response?.status()}`);
+        await page.locator(`#${slug} .wf-open[href="${href}"]`).click();
+        await page.locator("#egstart").waitFor({ state:"visible", timeout:20000 });
+        await assertBuild("on example import");
+        if (await page.locator("#egtitle").textContent() !== copy.title) throw new Error("Wrong example guide");
+        await page.locator("#egstart").click();
+        const selected = await page.locator("#egstep").inputValue();
+        const count = await page.locator("#world .node").count();
+        if (selected !== copy.first || count !== graph.nodes.length) {
+          throw new Error(`${slug} opened on ${selected} with ${count} nodes`);
+        }
+        await assertClean("on example import");
+        return `${count} nodes, first edit ${selected}, matching download`;
+      });
+    }
+  }
   ok = true;
 } catch (e) {
   if (page && artifacts) {

@@ -8,7 +8,17 @@ on:
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
-      - "scripts/smoke-first-run.mjs"
+      - "_headers"
+      - "examples/**"
+      - "guide/**"
+      - "scripts/smoke-*.mjs"
+      - "scripts/check-example-models*.mjs"
+      - "scripts/fixtures/example-catalogs.json"
+      - "scripts/lib/workflow-catalog.mjs"
+      - "scripts/lib/practice.mjs"
+      - "scripts/fixtures/clip*.mp4"
+      - "scripts/lib/companion-workflows.mjs"
+      - "scripts/lib/workflow-tutorial.mjs"
       - ".github/workflows/first-run.yml"
   push:
     branches: [main]
@@ -18,7 +28,17 @@ on:
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
-      - "scripts/smoke-first-run.mjs"
+      - "_headers"
+      - "examples/**"
+      - "guide/**"
+      - "scripts/smoke-*.mjs"
+      - "scripts/check-example-models*.mjs"
+      - "scripts/fixtures/example-catalogs.json"
+      - "scripts/lib/workflow-catalog.mjs"
+      - "scripts/lib/practice.mjs"
+      - "scripts/fixtures/clip*.mp4"
+      - "scripts/lib/companion-workflows.mjs"
+      - "scripts/lib/workflow-tutorial.mjs"
       - ".github/workflows/first-run.yml"
   workflow_dispatch:
 
@@ -28,7 +48,20 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: ${{ matrix.journey }} ${{ matrix.group }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - journey: first-run
+          - journey: workflow-pages
+          - journey: examples
+            group: links
+          - journey: examples
+            group: files
+          - journey: examples
+            group: companions
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,14 +72,23 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/nanoodle-browser" --no-save --package-lock=false playwright@1.62.1
           node "$RUNNER_TEMP/nanoodle-browser/node_modules/playwright/cli.js" install --with-deps chromium
-      - name: Desktop and mobile activation, sharing, export and OAuth
+      - name: Fetch example data from companion projects
+        if: matrix.group == 'companions'
+        run: |
+          mkdir -p "$RUNNER_TEMP/examples"
+          for repo in nanoodle-js nanoodle-py nanoodle-skill noodle-skills run-noodle-action built-with-nanoodle nanoodle-mcp; do
+            git clone -q --depth 1 "https://github.com/nanoodlecom/$repo.git" "$RUNNER_TEMP/examples/$repo"
+          done
+          echo "NANOODLE_COMPANIONS=$RUNNER_TEMP/examples" >> "$GITHUB_ENV"
+      - name: Check desktop and phone journeys
         env:
+          NANOODLE_TEST_GROUP: ${{ matrix.group == 'companions' && 'all' || matrix.group }}
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
           NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
-        run: node scripts/smoke-first-run.mjs
+        run: node scripts/smoke-${{ matrix.journey }}.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: first-run-browser
+          name: browser-${{ matrix.journey }}-${{ matrix.group || 'all' }}
           path: ${{ runner.temp }}/nanoodle-smoke-artifacts
           if-no-files-found: ignore

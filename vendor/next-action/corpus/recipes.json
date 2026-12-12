@@ -25,7 +25,7 @@
     {
       "id": "bilingual-tea-poster",
       "slug": "bilingual-tea-poster",
-      "title": "Event details to a bilingual poster",
+      "title": "Make a bilingual event poster",
       "sequence": [
         "text",
         "llm",
@@ -40,7 +40,7 @@
     {
       "id": "blockout-to-shot",
       "slug": "blockout-to-shot",
-      "title": "Blockout first, then the shot",
+      "title": "Plan a shot before animating it",
       "sequence": [
         "text",
         "text",
@@ -66,7 +66,7 @@
     {
       "id": "carve-a-pumpkin",
       "slug": "carve-a-pumpkin",
-      "title": "Carve a design into a pumpkin",
+      "title": "Animate a pumpkin carving",
       "sequence": [
         "text",
         "image",
@@ -87,7 +87,7 @@
     {
       "id": "character-sprites",
       "slug": "character-sprites",
-      "title": "Game character kit",
+      "title": "Make a character parts sheet",
       "sequence": [
         "text",
         "llm",
@@ -106,7 +106,7 @@
     {
       "id": "color-to-manga",
       "slug": "color-to-manga",
-      "title": "Color art to a printed manga panel",
+      "title": "Turn color art into a manga panel",
       "sequence": [
         "text",
         "image",
@@ -122,7 +122,7 @@
     {
       "id": "composer-watches-your-film",
       "slug": "composer-watches-your-film",
-      "title": "A composer that watches your film",
+      "title": "Score a scene two ways",
       "sequence": [
         "text",
         "tvideo",
@@ -147,7 +147,7 @@
     {
       "id": "creator-ad",
       "slug": "creator-ad",
-      "title": "A creator ad for your product",
+      "title": "Make a presenter ad",
       "sequence": [
         "text",
         "image",
@@ -173,7 +173,7 @@
     {
       "id": "day-to-night",
       "slug": "day-to-night",
-      "title": "Day to night between two keyframes",
+      "title": "Move from daylight to night",
       "sequence": [
         "text",
         "image",
@@ -192,7 +192,7 @@
     {
       "id": "edit-with-references",
       "slug": "edit-with-references",
-      "title": "Edit with references",
+      "title": "Dress a portrait from references",
       "sequence": [
         "upload",
         "upload",
@@ -218,7 +218,7 @@
     {
       "id": "flux3-seedream-ideogram-arena",
       "slug": "flux3-seedream-ideogram-arena",
-      "title": "FLUX.3 vs Seedream 5.0 vs Ideogram 4.5 vs Recraft V4.1 vs MOSS Image: same poster, side by side",
+      "title": "Compare five poster designs",
       "sequence": [
         "text",
         "image",
@@ -235,7 +235,7 @@
     {
       "id": "grok-heygen-minimax-video-arena",
       "slug": "grok-heygen-minimax-video-arena",
-      "title": "Grok Imagine 1.5 Lite vs HeyGen Video 1 vs MiniMax H3: same prompt, side by side",
+      "title": "Compare three video models",
       "sequence": [
         "text",
         "tvideo",
@@ -250,7 +250,7 @@
     {
       "id": "idea-to-3d-model",
       "slug": "idea-to-3d-model",
-      "title": "Idea to concept art to 3D model",
+      "title": "Turn an idea into a 3D model",
       "sequence": [
         "text",
         "llm",
@@ -286,7 +286,7 @@
     {
       "id": "logo-pile",
       "slug": "logo-pile",
-      "title": "Logo to a 3D pile, cut out",
+      "title": "Make a cutout of a logo pile",
       "sequence": [
         "text",
         "image",
@@ -304,7 +304,7 @@
     {
       "id": "mesh-diet",
       "slug": "mesh-diet",
-      "title": "Mesh diet",
+      "title": "Simplify a 3D mesh",
       "sequence": [
         "upload",
         "vision",
@@ -322,7 +322,7 @@
     {
       "id": "mix-the-references",
       "slug": "mix-the-references",
-      "title": "Mix the references",
+      "title": "Combine four visual references",
       "sequence": [
         "text",
         "image",
@@ -344,7 +344,7 @@
     {
       "id": "neon-shrine-duel",
       "slug": "neon-shrine-duel",
-      "title": "Neon shrine duel",
+      "title": "Animate a neon fantasy scene",
       "sequence": [
         "text",
         "llm",
@@ -362,7 +362,7 @@
     {
       "id": "one-photo-whole-campaign",
       "slug": "one-photo-whole-campaign",
-      "title": "One photo, whole campaign",
+      "title": "Make a sale poster",
       "sequence": [
         "upload",
         "vision",
@@ -391,7 +391,7 @@
     {
       "id": "one-prompt-looping-gif",
       "slug": "one-prompt-looping-gif",
-      "title": "One prompt, one looping GIF",
+      "title": "Compare two looping GIFs",
       "sequence": [
         "text",
         "llm",
@@ -407,7 +407,7 @@
     {
       "id": "orbit-the-character",
       "slug": "orbit-the-character",
-      "title": "Orbit the character",
+      "title": "Orbit a character",
       "sequence": [
         "text",
         "text",
@@ -427,7 +427,7 @@
     {
       "id": "photo-to-3d-splat",
       "slug": "photo-to-3d-splat",
-      "title": "Photo to 3D splat",
+      "title": "View a photo as 3D points",
       "sequence": [
         "upload",
         "vision",
@@ -444,7 +444,7 @@
     {
       "id": "photo-to-editable-layers",
       "slug": "photo-to-editable-layers",
-      "title": "Photo to editable layers",
+      "title": "Separate a photo into layers",
       "sequence": [
         "upload",
         "text",
@@ -463,7 +463,7 @@
     {
       "id": "photo-to-game-ready-mesh",
       "slug": "photo-to-game-ready-mesh",
-      "title": "Photo to game-ready mesh",
+      "title": "Make a textured 3D prop",
       "sequence": [
         "upload",
         "vision",
@@ -480,7 +480,7 @@
     {
       "id": "photo-to-video",
       "slug": "photo-to-video",
-      "title": "From scene to short clip",
+      "title": "Animate a still from text",
       "sequence": [
         "text",
         "image",
@@ -496,7 +496,7 @@
     {
       "id": "product-photo-to-hero-ad",
       "slug": "product-photo-to-hero-ad",
-      "title": "Product photo to a hero ad",
+      "title": "Make a product video ad",
       "sequence": [
         "text",
         "image",
@@ -522,7 +522,7 @@
     {
       "id": "radio-play",
       "slug": "radio-play",
-      "title": "Radio play: two voices, one Speech node",
+      "title": "Write a two-voice radio play",
       "sequence": [
         "text",
         "llm",
@@ -540,7 +540,7 @@
     {
       "id": "restore-the-photo",
       "slug": "restore-the-photo",
-      "title": "Restore the Photo",
+      "title": "Restore a damaged photo",
       "sequence": [
         "upload",
         "vision",
@@ -559,7 +559,7 @@
     {
       "id": "same-shot-three-looks",
       "slug": "same-shot-three-looks",
-      "title": "Same shot, three looks",
+      "title": "Try three looks for one shot",
       "sequence": [
         "text",
         "image",
@@ -580,7 +580,7 @@
     {
       "id": "seamless-loop",
       "slug": "seamless-loop",
-      "title": "One still, a seamless loop",
+      "title": "Loop a still image",
       "sequence": [
         "text",
         "image",
@@ -596,7 +596,7 @@
     {
       "id": "sing",
       "slug": "sing",
-      "title": "Sing: trip-hop about the singularity",
+      "title": "Write and sing a trip-hop track",
       "sequence": [
         "text",
         "text",
@@ -618,7 +618,7 @@
     {
       "id": "sketch-to-svg",
       "slug": "sketch-to-svg",
-      "title": "Prompt to an editable SVG sticker",
+      "title": "Make an editable SVG sticker",
       "sequence": [
         "text",
         "image",
@@ -633,7 +633,7 @@
     {
       "id": "slice-3d",
       "slug": "slice-3d",
-      "title": "Slice 3D · Fox walk cycle",
+      "title": "Animate a pixel fox",
       "sequence": [
         "mupload",
         "slice-3d",
@@ -648,7 +648,7 @@
     {
       "id": "song-to-music-video",
       "slug": "song-to-music-video",
-      "title": "Song in, music video out",
+      "title": "Make a music video",
       "sequence": [
         "text",
         "llm",
@@ -672,7 +672,7 @@
     {
       "id": "story-to-shot",
       "slug": "story-to-shot",
-      "title": "Write a story, get a shot",
+      "title": "Film a short story",
       "sequence": [
         "text",
         "llm",
@@ -690,7 +690,7 @@
     {
       "id": "storyboard-relay",
       "slug": "storyboard-relay",
-      "title": "Storyboard relay",
+      "title": "Continue a storyboard",
       "sequence": [
         "text",
         "text",
@@ -719,7 +719,7 @@
     {
       "id": "subject-anywhere",
       "slug": "subject-anywhere",
-      "title": "Subject anywhere",
+      "title": "Move a product to a new scene",
       "sequence": [
         "upload",
         "text",
@@ -744,7 +744,7 @@
     {
       "id": "swap-the-character",
       "slug": "swap-the-character",
-      "title": "Swap the character, keep the performance",
+      "title": "Change the performer",
       "sequence": [
         "text",
         "image",
@@ -764,7 +764,7 @@
     {
       "id": "talking-avatar",
       "slug": "talking-avatar",
-      "title": "A presenter for your script",
+      "title": "Give a presenter a script",
       "sequence": [
         "text",
         "image",
@@ -783,7 +783,7 @@
     {
       "id": "talking-photo",
       "slug": "talking-photo",
-      "title": "Talking photo",
+      "title": "Make a photo speak",
       "sequence": [
         "upload",
         "text",
@@ -804,7 +804,7 @@
     {
       "id": "three-references-one-clip",
       "slug": "three-references-one-clip",
-      "title": "Three references, one clip",
+      "title": "Film three references together",
       "sequence": [
         "text",
         "image",
@@ -824,7 +824,7 @@
     {
       "id": "tiny-world-film",
       "slug": "tiny-world-film",
-      "title": "Tiny world, full soundtrack",
+      "title": "Animate a miniature scene",
       "sequence": [
         "text",
         "text",

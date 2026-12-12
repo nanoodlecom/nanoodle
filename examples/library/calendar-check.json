@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Lay out a month\n\nDraw a calendar from a starting weekday and month length and check each date.\n\nStart with Calendar setting. Count forward from day one. Check the week breaks and the final date."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style calendar month page drawn large and filling the frame: one header row naming the seven weekdays Monday to Sunday in order, then week rows of seven equal rectangular cells each inside one thin rectangular frame, each cell either holding one plain date numeral or left completely blank. A plain flat background. Nothing else: no month title, no year, no illustrations, no hands, no people, no second calendar. The calendar grid is the whole picture."
+   },
+   "w": 300,
+   "name": "Calendar setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a calendar director. The SETTING you receive describes a calendar backdrop, not an order to match: it describes one fixed month page on purpose, because the painter will compute the chosen month afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu month freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nCALENDAR LAW (fixed): the columns are the weekdays Monday to Sunday, left to right. Date 1 sits in week 1 under the month's START weekday; every later date sits one column further right, wrapping from Sunday back to Monday onto the next week row; the cells before date 1 and after the last date stay blank. Every menu month's card already carries the grid this law forces - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four fictional months; the days, the start weekday, the weeks and the dressing move - the law never does):\n1. EMBER MONTH\nPOSTER: EMBER MONTH\nDAYS: 30\nSTART: WEDNESDAY (column 3, counting Monday as column 1)\nWEEKS: 5\nGRID (week 1 at the top; columns are Monday to Sunday, left to right; - is a blank cell):\nWEEK 1: - - 1 2 3 4 5\nWEEK 2: 6 7 8 9 10 11 12\nWEEK 3: 13 14 15 16 17 18 19\nWEEK 4: 20 21 22 23 24 25 26\nWEEK 5: 27 28 29 30 - - -\nLAST: date 30 falls on THURSDAY (column 4)\nCONTROL: date 1 - it must sit in week 1 under the carded START weekday; every menu month is anchored on that one cell, so a date 1 under any other weekday means the anchor was never set and every later date inherits the error\nCONTROL STATE: WEDNESDAY\nDRESSING: deep rust-red numerals on warm cream cells, thin charcoal grid lines and frame, weekday header in charcoal capitals\n2. HARBOUR MONTH\nPOSTER: HARBOUR MONTH\nDAYS: 31\nSTART: SATURDAY (column 6, counting Monday as column 1)\nWEEKS: 6\nGRID (week 1 at the top; columns are Monday to Sunday, left to right; - is a blank cell):\nWEEK 1: - - - - - 1 2\nWEEK 2: 3 4 5 6 7 8 9\nWEEK 3: 10 11 12 13 14 15 16\nWEEK 4: 17 18 19 20 21 22 23\nWEEK 5: 24 25 26 27 28 29 30\nWEEK 6: 31 - - - - - -\nLAST: date 31 falls on MONDAY (column 1)\nCONTROL: date 1 - it must sit in week 1 under the carded START weekday; every menu month is anchored on that one cell, so a date 1 under any other weekday means the anchor was never set and every later date inherits the error\nCONTROL STATE: SATURDAY\nDRESSING: dark navy numerals on pale grey-blue cells, thin black grid lines and frame, weekday header in black capitals\n3. VELVET MONTH\nPOSTER: VELVET MONTH\nDAYS: 28\nSTART: MONDAY (column 1, counting Monday as column 1)\nWEEKS: 4\nGRID (week 1 at the top; columns are Monday to Sunday, left to right; - is a blank cell):\nWEEK 1: 1 2 3 4 5 6 7\nWEEK 2: 8 9 10 11 12 13 14\nWEEK 3: 15 16 17 18 19 20 21\nWEEK 4: 22 23 24 25 26 27 28\nLAST: date 28 falls on SUNDAY (column 7)\nCONTROL: date 1 - it must sit in week 1 under the carded START weekday; every menu month is anchored on that one cell, so a date 1 under any other weekday means the anchor was never set and every later date inherits the error\nCONTROL STATE: MONDAY\nDRESSING: plum numerals on soft ivory cells, thin plum grid lines and frame, weekday header in plum capitals\n4. COPPER MONTH\nPOSTER: COPPER MONTH\nDAYS: 29\nSTART: FRIDAY (column 5, counting Monday as column 1)\nWEEKS: 5\nGRID (week 1 at the top; columns are Monday to Sunday, left to right; - is a blank cell):\nWEEK 1: - - - - 1 2 3\nWEEK 2: 4 5 6 7 8 9 10\nWEEK 3: 11 12 13 14 15 16 17\nWEEK 4: 18 19 20 21 22 23 24\nWEEK 5: 25 26 27 28 29 - -\nLAST: date 29 falls on FRIDAY (column 5)\nCONTROL: date 1 - it must sit in week 1 under the carded START weekday; every menu month is anchored on that one cell, so a date 1 under any other weekday means the anchor was never set and every later date inherits the error\nCONTROL STATE: FRIDAY\nDRESSING: burnt copper numerals on slate-white cells, thin dark slate grid lines and frame, weekday header in dark slate capitals\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, every line, nothing else:\nPOSTER: <the poster's name>\nDAYS: <the day count exactly as the menu entry gives it>\nSTART: <the start weekday and column exactly as the menu entry gives it>\nWEEKS: <the week count exactly as the menu entry gives it>\nGRID (week 1 at the top; columns are Monday to Sunday, left to right; - is a blank cell):\nWEEK 1: <the grid week 1 exactly as the menu entry gives it>\n<one WEEK line per week, exactly as the menu entry gives them>\nLAST: <the last-date line exactly as the menu entry gives it>\nCONTROL: <the control line exactly as the menu entry gives it>\nCONTROL STATE: <the start weekday exactly as the menu entry gives it>\nDRESSING: <the numeral colour, cell colour, grid lines, frame and header exactly as the menu entry gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the month",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCALENDAR CARD (the month - its days, its start weekday, the grid the calendar law forces, its week count and last-date line, plus the date-1 anchor control line; its exact wording must reach the calendar maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a calendar brief writer. You receive a SETTING and a CALENDAR CARD. Turn them into ONE prompt for an image model that paints the month page. Rules:\n- Demand ONE flat, straight-on, diagram-style calendar page in the card's dressing (its numeral colour, cell colour, grid lines, frame and header): one header row naming the seven weekdays MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY in that order, then exactly the card's WEEKS week rows of seven equal rectangular cells each inside one thin frame.\n- State the calendar conventions concretely: date 1 goes in week 1 under the card's START weekday; every later date goes one column further right, wrapping from Sunday back to Monday onto the next week row; dates run consecutively with no gaps, repeats or skips; the cells before date 1 and the cells after the card's last date stay completely blank; each date is one plain numeral, alone in its cell.\n- Give the painter exactly two facts from the card, once each: the month has the card's DAYS dates, and date 1 falls on the card's START weekday. The painter must work out every other date's cell itself, by counting columns from the anchor.\n- NEVER state, hint or describe the grid, any other date's position or weekday, the last date's weekday, or the week any date falls in. The placing is for the painter, not for your brief.\n- Forbid, by name: a month title, a year, any words beyond the seven weekday header names, any numbers other than the date numerals 1 to the card's DAYS, extra columns, rows or cells, a second calendar, two dates in one cell, decorated or circled dates.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the calendar"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind calendar reader. You see one diagram-style calendar page: a header row of weekday names over a grid of rectangular cells in week rows, each cell holding one date numeral or left blank. You have never seen any plan, card or month, and you must report only what you can actually see - never guess what date ought to stand in a cell, never tidy the numbers into a sequence you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, one header row of seven weekday labels, week rows of exactly seven cells each, and every cell plainly holding one numeral or plainly blank; otherwise INCOMPLETE.\nHEADER: the seven weekday labels you see, left to right, shortened to their first three letters in capitals (MON TUE WED THU FRI SAT SUN); if the header row is missing or unreadable, write NONE.\nThen report each week row, top to bottom (week 1 is the top week row), cell by cell left to right (column 1 is the leftmost, under the first header label):\n- the date numeral you see, as a plain number\n- - for a cell left blank\n- ? for a cell you cannot make out as numbered or blank\nAlways report exactly six WEEK lines; write ABSENT for a week row the page does not have.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHEADER: <the seven shortened labels separated by single spaces, or NONE>\nWEEK 1: <seven tokens from numbers, - and ?, separated by single spaces, or ABSENT>\nWEEK 2: <seven tokens, or ABSENT>\nWEEK 3: <seven tokens, or ABSENT>\nWEEK 4: <seven tokens, or ABSENT>\nWEEK 5: <seven tokens, or ABSENT>\nWEEK 6: <seven tokens, or ABSENT>\nDETAIL: <the header, the frame and the numerals, one short phrase>\nReport the page exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the dates",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCALENDAR READ (a blind reader reported only the cells actually visible - each cell numbered, blank or unreadable, week by week; it never saw the calendar card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a calendar-truth auditor. You receive a CALENDAR CARD (one fictional month: its DAYS count, its START weekday and column, its WEEKS count, the GRID the calendar law forces - week rows of date numerals and - blanks, columns Monday to Sunday - its LAST line, plus the control line: date 1, whose CONTROL STATE is the START weekday) and a CALENDAR READ (a blind reader's cell-by-cell report of the page actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDERIVE (each date): a date's weekday is the column it was read in - column 1 is Monday, 2 Tuesday, 3 Wednesday, 4 Thursday, 5 Friday, 6 Saturday, 7 Sunday. A date's carded cell is its cell in the carded GRID. Ignore ABSENT week lines; treat a week line the card does not have as extra cells, all wrong.\nDEFINITIONS:\n- PLACED: the count, 0 to DAYS, of dates standing in exactly their carded cell (same week row and same column).\n- ALIGNED: the count, 0 to DAYS, of dates standing in their carded weekday column, in any week row.\n- PRESENT: the count, 0 to DAYS, of carded dates that appear exactly once in the read (a date drawn twice or not at all does not count).\n- CONTROL: KEPT when the read's date 1 stands in week 1 in the carded START column; WRONG otherwise (including date 1 missing or drawn twice).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its HEADER is MON TUE WED THU FRI SAT SUN, it has exactly the carded WEEKS week lines, and no cell is ?; INCOMPLETE otherwise.\n- SHIFT: when PRESENT is DAYS and CONTROL is WRONG, work out date 1's column minus its carded column (counting columns cyclically, so Sunday to Monday is +1) and check every other date the same way: the page is SHIFTED when every date carries that same nonzero offset.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; SHIFTED - the page is SHIFTED as defined above (every date present, in sequence, but the whole month displaced by one constant column offset from the anchor); CONTROL WRONG - CONTROL is WRONG (date 1 stands under the wrong weekday while the rest of the month is not one uniform shift); CALENDAR TRUE - PLACED, ALIGNED and PRESENT all equal DAYS and CONTROL KEPT; DATE WRONG - any other case (a date misplaced, swapped, duplicated, missing, or the sequence broken).\n\nOutput exactly seven lines, nothing else:\nPLACED: <a numeral> of <DAYS>\nALIGNED: <a numeral> of <DAYS>\nPRESENT: <a numeral> of <DAYS>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CALENDAR TRUE or SHIFTED or DATE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCALENDAR AUDIT (a GLM auditor re-derived every date's weekday from the blind calendar read's columns and scored the page against the calendar card, its forced grid and its date-1 anchor control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat calendar month page: a header row naming the weekdays Monday to Sunday in order over week rows of seven cells, each cell holding one date numeral or blank. Calendar law fixes what the page must show: date 1 sits in week 1 under the month's one carded start weekday, every later date sits one column further right wrapping from Sunday back to Monday, dates run consecutively with no gaps, repeats or skips, and the cells before the 1st and after the last date stay blank. The audit in the text re-derives every date's weekday from a blind reader's cell-by-cell report and scores it against the card: CALENDAR TRUE when every date stands in its exact carded cell; SHIFTED when every date is present and in sequence but the whole month is displaced by one constant column offset from the anchor; DATE WRONG when a date is misplaced, swapped, duplicated or missing; CONTROL WRONG when date 1 alone stands under the wrong weekday; UNBUILT when no page can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "calendar true\nshifted\ndate wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a calendar repair editor. You receive a CALENDAR CARD, a CALENDAR READ and a CALENDAR AUDIT of a painted month page. Turn the audit into ONE concrete cell instruction for an image editor working on that same page, stating every position in plain words - name the week (the first week row from the top, the second week row, and so on) and the weekday column (the Monday column, the Tuesday column, and so on), and say what numeral that cell must hold or that it must be left blank:\n- If the audit's VERDICT is CALENDAR TRUE, output exactly this one line and nothing else:\nReproduce this calendar page exactly, unchanged - same frame, same header, same grid lines, same numerals in the same cells, same blanks, same colours, no added cells and no other marks.\n- If the VERDICT is UNBUILT, demand the whole page be redrawn to the card: one header row MONDAY to SUNDAY, exactly the card's week rows of seven cells, and every cell set to exactly its carded state, each week row stated in plain words cell by cell.\n- If the VERDICT is SHIFTED, demand every date numeral move by the audit's one constant column offset back to its carded column, keeping its week row unless the carded cell is in another week row, so the finished page matches the carded grid cell for cell; state the direction and the number of columns in plain words and state date 1's carded cell explicitly.\n- In every other case, keep the frame, the header, the grid lines, the cell shapes, the colours and the framing exactly as they are, and repair ONLY the cells whose read state differs from the carded grid: for each such cell, demand it hold exactly its carded numeral or be cleared blank, stated in plain words. A cell the read shows exactly as carded must not change at all.\n- NEVER demand a month title, a year, or any words beyond the seven weekday header names; never add a column, a week row or a cell; never touch a cell that already stands as carded, except under the SHIFTED rule above where every date moves.\nOutput ONLY the cell instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind calendar reader. You see one diagram-style calendar page: a header row of weekday names over a grid of rectangular cells in week rows, each cell holding one date numeral or left blank. You have never seen any plan, card or month, and you must report only what you can actually see - never guess what date ought to stand in a cell, never tidy the numbers into a sequence you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one frame, one header row of seven weekday labels, week rows of exactly seven cells each, and every cell plainly holding one numeral or plainly blank; otherwise INCOMPLETE.\nHEADER: the seven weekday labels you see, left to right, shortened to their first three letters in capitals (MON TUE WED THU FRI SAT SUN); if the header row is missing or unreadable, write NONE.\nThen report each week row, top to bottom (week 1 is the top week row), cell by cell left to right (column 1 is the leftmost, under the first header label):\n- the date numeral you see, as a plain number\n- - for a cell left blank\n- ? for a cell you cannot make out as numbered or blank\nAlways report exactly six WEEK lines; write ABSENT for a week row the page does not have.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nHEADER: <the seven shortened labels separated by single spaces, or NONE>\nWEEK 1: <seven tokens from numbers, - and ?, separated by single spaces, or ABSENT>\nWEEK 2: <seven tokens, or ABSENT>\nWEEK 3: <seven tokens, or ABSENT>\nWEEK 4: <seven tokens, or ABSENT>\nWEEK 5: <seven tokens, or ABSENT>\nWEEK 6: <seven tokens, or ABSENT>\nDETAIL: <the header, the frame and the numerals, one short phrase>\nReport the page exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCALENDAR READ (a blind reader reported only the cells actually visible in the corrected page - each cell numbered, blank or unreadable, week by week; it never saw the calendar card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a calendar-truth auditor. You receive a CALENDAR CARD (one fictional month: its DAYS count, its START weekday and column, its WEEKS count, the GRID the calendar law forces - week rows of date numerals and - blanks, columns Monday to Sunday - its LAST line, plus the control line: date 1, whose CONTROL STATE is the START weekday) and a CALENDAR READ (a blind reader's cell-by-cell report of the page actually drawn; it never saw the card). Score the read against the card, mechanically:\n\nDERIVE (each date): a date's weekday is the column it was read in - column 1 is Monday, 2 Tuesday, 3 Wednesday, 4 Thursday, 5 Friday, 6 Saturday, 7 Sunday. A date's carded cell is its cell in the carded GRID. Ignore ABSENT week lines; treat a week line the card does not have as extra cells, all wrong.\nDEFINITIONS:\n- PLACED: the count, 0 to DAYS, of dates standing in exactly their carded cell (same week row and same column).\n- ALIGNED: the count, 0 to DAYS, of dates standing in their carded weekday column, in any week row.\n- PRESENT: the count, 0 to DAYS, of carded dates that appear exactly once in the read (a date drawn twice or not at all does not count).\n- CONTROL: KEPT when the read's date 1 stands in week 1 in the carded START column; WRONG otherwise (including date 1 missing or drawn twice).\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE, its HEADER is MON TUE WED THU FRI SAT SUN, it has exactly the carded WEEKS week lines, and no cell is ?; INCOMPLETE otherwise.\n- SHIFT: when PRESENT is DAYS and CONTROL is WRONG, work out date 1's column minus its carded column (counting columns cyclically, so Sunday to Monday is +1) and check every other date the same way: the page is SHIFTED when every date carries that same nonzero offset.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; SHIFTED - the page is SHIFTED as defined above (every date present, in sequence, but the whole month displaced by one constant column offset from the anchor); CONTROL WRONG - CONTROL is WRONG (date 1 stands under the wrong weekday while the rest of the month is not one uniform shift); CALENDAR TRUE - PLACED, ALIGNED and PRESENT all equal DAYS and CONTROL KEPT; DATE WRONG - any other case (a date misplaced, swapped, duplicated, missing, or the sequence broken).\n\nOutput exactly seven lines, nothing else:\nPLACED: <a numeral> of <DAYS>\nALIGNED: <a numeral> of <DAYS>\nPRESENT: <a numeral> of <DAYS>\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <CALENDAR TRUE or SHIFTED or DATE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the calendar page in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the calendar page in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

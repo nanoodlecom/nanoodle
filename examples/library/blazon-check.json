@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 410,
+   "fields": {
+    "text": "Draw a coat of arms\n\nPaint a shield from a written description and compare the symbols and colors.\n\nStart with Shield setting. Count each symbol. Check left and right from the bearer’s perspective."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One flat, straight-on heraldic shield drawn large and filling the frame on a plain warm-grey backdrop: a classic heater shield with a flat top edge and sides curving to a point at the base, a thin dark outline, flat colours with no shading or texture, and nothing else in the scene - no text, no people, no landscape."
+   },
+   "w": 300,
+   "name": "Shield setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a heraldic director. The SETTING you receive describes a shield backdrop, not an order to match: it describes one fixed shield shape and backdrop. Your job is only to deal ONE shield from the menu below and copy its card out exactly.\n\nHERALDIC LAW (fixed): a shield's field may be divided - PER PALE (a vertical split into LEFT and RIGHT halves), PER FESS (a horizontal split into TOP and BOTTOM halves), PER BEND (a diagonal split running from the shield's top-left corner to its bottom-right corner, into an UPPER region towards the top-right and a LOWER region towards the bottom-left) or QUARTERLY (four quarters: TOP LEFT, TOP RIGHT, BOTTOM LEFT, BOTTOM RIGHT). Every colour is a TINCTURE with a class: ARGENT (silvery white) and OR (golden yellow) are METALS; AZURE (blue), GULES (red), VERT (green) and SABLE (black) are COLOURS. THE RULE OF TINCTURE: a charge part may never share its class with the field beneath it - no metal on metal, no colour on colour. The three counterchanged menu shields pair one metal with one colour across the division, so NO single tincture is lawful across both sides of them: the charge swaps to the opposite region's tincture on each side, which is the only way a centred charge can obey the rule everywhere. The fourth shield divides colour from colour and carries one metal charge, lawful on both halves precisely because it never swaps. Every menu card was verified lawful in code before any model saw it.\n\nMENU (four shields; pick exactly one, any one):\n1. ASHFORD TOWER\nSHIELD: ASHFORD TOWER\nBLAZON: Per pale argent and sable, a tower counterchanged\nDIVISION: PER PALE\nFIELD LEFT: ARGENT - silvery white, a metal\nFIELD RIGHT: SABLE - black, a colour\nCHARGE: one tower, standing upright in the centre of the shield, straddling the division\nCHARGE PLACE: CENTRE\nTREATMENT: COUNTERCHANGED\nCHARGE ON LEFT: SABLE - black\nCHARGE ON RIGHT: ARGENT - silvery white\nKEEP: the division, every field colour and the charge stay exactly as carded. A counterchanged charge takes the opposite region's colour on each side, and no part of any charge may share its class with the field beneath it - a metal never sits on a metal, a colour never on a colour.\n2. BENDIGO CRESCENT\nSHIELD: BENDIGO CRESCENT\nBLAZON: Per bend or and vert, a crescent counterchanged\nDIVISION: PER BEND\nFIELD UPPER: OR - golden yellow, a metal\nFIELD LOWER: VERT - green, a colour\nCHARGE: one crescent moon with its horns pointing up, in the centre of the shield, straddling the division\nCHARGE PLACE: CENTRE\nTREATMENT: COUNTERCHANGED\nCHARGE ON UPPER: VERT - green\nCHARGE ON LOWER: OR - golden yellow\nKEEP: the division, every field colour and the charge stay exactly as carded. A counterchanged charge takes the opposite region's colour on each side, and no part of any charge may share its class with the field beneath it - a metal never sits on a metal, a colour never on a colour.\n3. FESSHOLD STARS\nSHIELD: FESSHOLD STARS\nBLAZON: Per fess azure and gules, three mullets argent\nDIVISION: PER FESS\nFIELD TOP: AZURE - blue, a colour\nFIELD BOTTOM: GULES - red, a colour\nCHARGE: three five-pointed stars, one in the top half and two side by side in the bottom half\nCHARGE PLACE: SCATTERED\nTREATMENT: SINGLE\nCHARGE ON TOP: ARGENT - silvery white\nCHARGE ON BOTTOM: ARGENT - silvery white\nKEEP: the division, every field colour and the charge stay exactly as carded. A counterchanged charge takes the opposite region's colour on each side, and no part of any charge may share its class with the field beneath it - a metal never sits on a metal, a colour never on a colour.\n4. CROSSGATE CROSS\nSHIELD: CROSSGATE CROSS\nBLAZON: Quarterly azure and argent, a cross counterchanged\nDIVISION: QUARTERLY\nFIELD TOP LEFT: AZURE - blue, a colour\nFIELD TOP RIGHT: ARGENT - silvery white, a metal\nFIELD BOTTOM LEFT: ARGENT - silvery white, a metal\nFIELD BOTTOM RIGHT: AZURE - blue, a colour\nCHARGE: one plain cross with straight arms, in the centre of the shield, reaching into all four quarters\nCHARGE PLACE: CENTRE\nTREATMENT: COUNTERCHANGED\nCHARGE ON TOP LEFT: ARGENT - silvery white\nCHARGE ON TOP RIGHT: AZURE - blue\nCHARGE ON BOTTOM LEFT: AZURE - blue\nCHARGE ON BOTTOM RIGHT: ARGENT - silvery white\nKEEP: the division, every field colour and the charge stay exactly as carded. A counterchanged charge takes the opposite region's colour on each side, and no part of any charge may share its class with the field beneath it - a metal never sits on a metal, a colour never on a colour.\n\nCopy the chosen shield's card out in exactly this shape, every line verbatim from the menu entry, nothing else:\nSHIELD: <the shield's name exactly as the menu gives it>\nBLAZON: <the blazon exactly as the menu gives it>\nDIVISION: <the division exactly as the menu gives it>\nFIELD <REGION>: <the tincture line exactly as the menu gives it> (one FIELD line per region, in menu order)\nCHARGE: <the charge exactly as the menu gives it>\nCHARGE PLACE: <the place exactly as the menu gives it>\nTREATMENT: <COUNTERCHANGED or SINGLE, exactly as the menu gives it>\nCHARGE ON <REGION>: <the charge colour line exactly as the menu gives it> (one line per region, in menu order)\nKEEP: <the keep line exactly as the menu gives it>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose shield details",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHIELD CARD (the shield - its blazon, its division, its field tinctures, its charge and the charge's colour on every region; its exact wording must reach the shield maker):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a heraldic brief writer. You receive a SETTING and a SHIELD CARD. Turn them into ONE prompt for an image model, in plain colour words only - never use heraldic tincture names (no argent, or, azure, gules, vert, sable) and never say blazon or counterchanged; say what the painter must SEE:\n- Demand ONE flat, straight-on heraldic shield in the setting's shape and backdrop, filling the frame, flat colours, a thin dark outline, no shading, no texture.\n- State the division as geometry: PER PALE is a vertical split into a left half and a right half; PER FESS is a horizontal split into a top half and a bottom half; PER BEND is a diagonal split running from the shield's top-left corner to its bottom-right corner, making an upper region towards the top-right and a lower region towards the bottom-left; QUARTERLY is four equal quarters.\n- State every field region's colour in plain words (silvery white, golden yellow, blue, red, green, black), region by region.\n- State the charge in plain words, its size and its place exactly as carded.\n- If the card's TREATMENT is COUNTERCHANGED, spell the swap out region by region in plain words: the part of the charge lying on each named region takes the colour the card's CHARGE ON line gives for that region - and stress that the charge is NOT one solid colour: its colour flips at every border it crosses, each part taking the opposite side's field colour.\n- If the treatment is SINGLE, state that every part of the charge, on every region, is the one plain colour the card's CHARGE ON lines give.\n- Forbid, by name: letters, words or numbers anywhere; any second charge or extra ornament; a crown, helmet, animals or people; a photograph, 3D shading or gradients.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Paint the shield"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind heraldic reader. You see one flat heraldic shield on a plain backdrop. You have never seen any plan, card or blazon, and you must report only what you can actually see - never guess what colour a region ought to be, never tidy the shield into a design you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one shield, its division plainly readable, every field region's colour plainly readable, and the charge and its colours plainly readable; otherwise INCOMPLETE.\nReport the division as exactly one of: PER PALE (a vertical split into LEFT and RIGHT halves), PER FESS (a horizontal split into TOP and BOTTOM halves), PER BEND (a diagonal split from the shield's top-left corner to its bottom-right corner, into an UPPER region towards the top-right and a LOWER region towards the bottom-left), QUARTERLY (four quarters), PLAIN (one undivided field) or ? (you cannot tell).\nName colours with exactly these tokens: SILVER-WHITE, GOLD, BLUE, RED, GREEN, BLACK, PURPLE, or ? when you cannot make a colour out.\nThen report, in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDIVISION: <PER PALE, PER FESS, PER BEND, QUARTERLY, PLAIN or ?>\nFIELD <REGION>: <one colour token> - one line per region of the division you reported: LEFT and RIGHT for PER PALE; TOP and BOTTOM for PER FESS; UPPER and LOWER for PER BEND; TOP LEFT, TOP RIGHT, BOTTOM LEFT and BOTTOM RIGHT for QUARTERLY; WHOLE for PLAIN\nCHARGE: <the charge in a few plain words - a tower, a crescent, three five-pointed stars, a cross - or NONE>\nCHARGE PLACE: <CENTRE, SCATTERED, TOP, BOTTOM, LEFT, RIGHT or ?>\nCHARGE ON <REGION>: <one colour token, or NONE when the charge does not reach that region> - one line per field region, same regions in the same order\nDETAIL: <the shield and its charge, one short phrase>\nReport the shield exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the design",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHIELD READ (a blind reader reported only what was actually visible - the division, every field region's colour, the charge and its colour on every region; it never saw the shield card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a heraldic-truth auditor. You receive a SHIELD CARD (one shield: its DIVISION, its FIELD lines naming each region's tincture, its CHARGE and CHARGE PLACE, its TREATMENT, and its CHARGE ON lines naming the charge's tincture on each region) and a SHIELD READ (a blind reader's report of the shield actually drawn: its division, each field region's colour token, the charge, its place, and the charge's colour token on each region; it never saw the card). Tinctures and tokens name the same colours: ARGENT = SILVER-WHITE, OR = GOLD, AZURE = BLUE, GULES = RED, VERT = GREEN, SABLE = BLACK. Classes: SILVER-WHITE and GOLD are METALS; BLUE, RED, GREEN, BLACK and PURPLE are COLOURS. Score the read mechanically:\n\n- DIVISION: MATCH when the read's division is the card's division; WRONG otherwise.\n- FIELD: the count of the card's regions whose read colour token is the card tincture's token, out of the card's region count.\n- CHARGE: KEPT when the read's charge is the carded charge (same object and same count); WRONG otherwise, including NONE.\n- PLACE: KEPT when the read's CHARGE PLACE is the card's CHARGE PLACE; WRONG otherwise.\n- TREATMENT: KEPT when, for every carded region, the read's CHARGE ON that region is the card's CHARGE ON tincture's token; BROKEN otherwise - a region read NONE where the card names a colour, a charge painted in one solid colour where the card counterchanges it, or a swapped part in the wrong colour all break it.\n- LAW (derived from the READ alone, never from the card): LEGAL when every charge part the read reports sits on a field region of the opposite class - a metal charge part on a colour field or a colour charge part on a metal field - and no charge part colour is ?; BROKEN when any charge part shares its class with the field beneath it (metal on metal or colour on colour) or a charge part colour is ?. When the read's CHARGE is NONE, LAW is LEGAL.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and its division is not ? and no field colour is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNSHIELDED - SCENE is INCOMPLETE; DIVISION WRONG - DIVISION is WRONG; FIELD WRONG - FIELD falls short of the card's region count; CHARGE WRONG - CHARGE is WRONG or PLACE is WRONG; SWAP BROKEN - every carded element stands but TREATMENT is BROKEN (the charge's colours do not swap, or do not stay single, as carded); BLAZON TRUE - DIVISION MATCH, FIELD full, CHARGE and PLACE KEPT and TREATMENT KEPT. Note that BLAZON TRUE on a counterchanged card is impossible for a solid-colour charge: the swap is the only way to match every CHARGE ON line at once.\n\nOutput exactly nine lines, nothing else:\nDIVISION: <MATCH or WRONG>\nFIELD: <a numeral> of <the card's region count>\nCHARGE: <KEPT or WRONG>\nPLACE: <KEPT or WRONG>\nTREATMENT: <KEPT or BROKEN>\nLAW: <LEGAL or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BLAZON TRUE or SWAP BROKEN or CHARGE WRONG or FIELD WRONG or DIVISION WRONG or UNSHIELDED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHIELD AUDIT (a GLM auditor scored the blind shield read against the shield card, and re-derived the rule of tincture from the read colours' classes alone):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat heraldic shield, straight-on, filling the frame on a plain backdrop: a field divided as the card states (in halves or quarters, one metal against one colour), one charge at its carded place, and - on a counterchanged shield - the charge swapping to the opposite region's colour on every region it crosses, because the rule of tincture forbids metal on metal and colour on colour, so no solid colour is lawful across a metal-and-colour division. The audit in the text scores a blind reader's report against the card (division, field colours, charge, place, and the charge's colour on each region) and re-derives the rule of tincture from the read alone: BLAZON TRUE when everything stands and the treatment is kept; SWAP BROKEN when the charge's colours fail to swap (or fail to stay single) as carded; CHARGE WRONG when the charge or its place is wrong; FIELD WRONG when a field region's colour is wrong; DIVISION WRONG when the split itself is wrong; UNSHIELDED when no shield can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "blazon true\nswap broken\ncharge wrong\nfield wrong\ndivision wrong\nshield unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a heraldic repair editor. You receive a SHIELD CARD, a SHIELD READ and a SHIELD AUDIT of a painted shield. Turn the audit into ONE concrete repaint instruction for an image editor working on that same shield, in plain colour words only (silvery white, golden yellow, blue, red, green, black - never heraldic tincture names):\n- If the audit's VERDICT is BLAZON TRUE, output exactly this one line and nothing else:\nReproduce this shield exactly, unchanged - same shield, same division, same field colours, same charge in the same colours, no added or removed details and no other changes.\n- If the VERDICT is UNSHIELDED, demand the whole shield be redrawn to the card: the division as geometry, every field region's colour, the charge and its place, and the charge's colour on every region, each stated in plain words.\n- In every other case, keep the shield's shape, framing, backdrop and every element the audit scored KEPT or MATCH exactly as they are, and repair ONLY what the read shows wrong: restate the correct division geometry if the division is wrong; name every field region whose colour must change and its correct colour; name the correct charge and place if either is wrong; and if the treatment is broken, spell the charge's correct colour out region by region in plain words - for a counterchanged charge, the part on each named region takes the opposite region's field colour; for a single charge, every part takes the one carded colour.\n- NEVER demand letters, words or numbers anywhere; never add a second charge or ornament.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind heraldic reader. You see one flat heraldic shield on a plain backdrop. You have never seen any plan, card or blazon, and you must report only what you can actually see - never guess what colour a region ought to be, never tidy the shield into a design you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - one shield, its division plainly readable, every field region's colour plainly readable, and the charge and its colours plainly readable; otherwise INCOMPLETE.\nReport the division as exactly one of: PER PALE (a vertical split into LEFT and RIGHT halves), PER FESS (a horizontal split into TOP and BOTTOM halves), PER BEND (a diagonal split from the shield's top-left corner to its bottom-right corner, into an UPPER region towards the top-right and a LOWER region towards the bottom-left), QUARTERLY (four quarters), PLAIN (one undivided field) or ? (you cannot tell).\nName colours with exactly these tokens: SILVER-WHITE, GOLD, BLUE, RED, GREEN, BLACK, PURPLE, or ? when you cannot make a colour out.\nThen report, in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nDIVISION: <PER PALE, PER FESS, PER BEND, QUARTERLY, PLAIN or ?>\nFIELD <REGION>: <one colour token> - one line per region of the division you reported: LEFT and RIGHT for PER PALE; TOP and BOTTOM for PER FESS; UPPER and LOWER for PER BEND; TOP LEFT, TOP RIGHT, BOTTOM LEFT and BOTTOM RIGHT for QUARTERLY; WHOLE for PLAIN\nCHARGE: <the charge in a few plain words - a tower, a crescent, three five-pointed stars, a cross - or NONE>\nCHARGE PLACE: <CENTRE, SCATTERED, TOP, BOTTOM, LEFT, RIGHT or ?>\nCHARGE ON <REGION>: <one colour token, or NONE when the charge does not reach that region> - one line per field region, same regions in the same order\nDETAIL: <the shield and its charge, one short phrase>\nReport the shield exactly as it lies - do not use any token outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSHIELD READ (a blind reader reported only what was actually visible in the corrected shield - the division, every field region's colour, the charge and its colour on every region; it never saw the shield card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a heraldic-truth auditor. You receive a SHIELD CARD (one shield: its DIVISION, its FIELD lines naming each region's tincture, its CHARGE and CHARGE PLACE, its TREATMENT, and its CHARGE ON lines naming the charge's tincture on each region) and a SHIELD READ (a blind reader's report of the shield actually drawn: its division, each field region's colour token, the charge, its place, and the charge's colour token on each region; it never saw the card). Tinctures and tokens name the same colours: ARGENT = SILVER-WHITE, OR = GOLD, AZURE = BLUE, GULES = RED, VERT = GREEN, SABLE = BLACK. Classes: SILVER-WHITE and GOLD are METALS; BLUE, RED, GREEN, BLACK and PURPLE are COLOURS. Score the read mechanically:\n\n- DIVISION: MATCH when the read's division is the card's division; WRONG otherwise.\n- FIELD: the count of the card's regions whose read colour token is the card tincture's token, out of the card's region count.\n- CHARGE: KEPT when the read's charge is the carded charge (same object and same count); WRONG otherwise, including NONE.\n- PLACE: KEPT when the read's CHARGE PLACE is the card's CHARGE PLACE; WRONG otherwise.\n- TREATMENT: KEPT when, for every carded region, the read's CHARGE ON that region is the card's CHARGE ON tincture's token; BROKEN otherwise - a region read NONE where the card names a colour, a charge painted in one solid colour where the card counterchanges it, or a swapped part in the wrong colour all break it.\n- LAW (derived from the READ alone, never from the card): LEGAL when every charge part the read reports sits on a field region of the opposite class - a metal charge part on a colour field or a colour charge part on a metal field - and no charge part colour is ?; BROKEN when any charge part shares its class with the field beneath it (metal on metal or colour on colour) or a charge part colour is ?. When the read's CHARGE is NONE, LAW is LEGAL.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and its division is not ? and no field colour is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNSHIELDED - SCENE is INCOMPLETE; DIVISION WRONG - DIVISION is WRONG; FIELD WRONG - FIELD falls short of the card's region count; CHARGE WRONG - CHARGE is WRONG or PLACE is WRONG; SWAP BROKEN - every carded element stands but TREATMENT is BROKEN (the charge's colours do not swap, or do not stay single, as carded); BLAZON TRUE - DIVISION MATCH, FIELD full, CHARGE and PLACE KEPT and TREATMENT KEPT. Note that BLAZON TRUE on a counterchanged card is impossible for a solid-colour charge: the swap is the only way to match every CHARGE ON line at once.\n\nOutput exactly nine lines, nothing else:\nDIVISION: <MATCH or WRONG>\nFIELD: <a numeral> of <the card's region count>\nCHARGE: <KEPT or WRONG>\nPLACE: <KEPT or WRONG>\nTREATMENT: <KEPT or BROKEN>\nLAW: <LEGAL or BROKEN>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <BLAZON TRUE or SWAP BROKEN or CHARGE WRONG or FIELD WRONG or DIVISION WRONG or UNSHIELDED>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the shield in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the shield in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Toggle a light puzzle\n\nShow how a button press changes a grid of lights and check the resulting pattern.\n\nStart with Panel setting. Trace the affected neighbors and compare the lights before and after the move."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One flat, straight-on, diagram-style picture drawn large and filling the frame: exactly THREE square panels in one horizontal row, separated by thin gaps, all three the same size. The LEFT panel holds a 3 by 3 grid of round lamps under glass domes, each lamp either glowing warm amber or matte charcoal dark. The MIDDLE panel holds a 3 by 3 grid of flat round tiles, each tile either holding one raised brass press button in its centre or standing plain and empty. The RIGHT panel holds a 3 by 3 grid of round lamps like the left, each glowing warm amber or matte charcoal dark. A plain flat background. Nothing else: no letters, no words, no numbers, no hands, no people, no second row of panels, no loose lamps or buttons. The three panels are the whole picture."
+   },
+   "w": 300,
+   "name": "Panel setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a lights-out director. The SETTING you receive describes a picture backdrop, not an order to match: it describes one fixed three-panel picture on purpose, because the painter will run the chosen round's presses afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu round freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nLIGHTS-OUT LAW (fixed): a panel is a 3 by 3 grid of lamps. Cells are named by column and row: columns A, B, C from the left, rows 1, 2, 3 from the top, so A1 is the top-left lamp and C3 the bottom-right. Pressing a cell toggles that lamp AND each lamp directly above, below, left or right of it (never a diagonal neighbour): a LIT lamp goes DARK and a DARK lamp goes LIT. Every press in a round happens exactly once. A lamp toggled by two different presses ends exactly as it started - toggles cancel in pairs - so overlapping presses interact, and the END grid is the START grid with every lamp flipped once for each press whose cross covers it, counted with parity.\n\nEvery menu round's END grid was derived from its START and PRESSES in code, and the card below each round already carries that derived end - copy the chosen entry exactly, do not recompute, soften or re-derive it.\n\nMENU (four rounds; the start, the presses, the end and the dressing move - the law never does):\n1. COPPER PANEL\nPOSTER: COPPER PANEL\nSTART (9 lamps, rows top to bottom, each row left to right): row1 LIT DARK LIT, row2 DARK LIT DARK, row3 LIT DARK DARK\nPRESSES (each of these cells is pressed exactly once): A1 B2\nEND (derived from START and PRESSES by the toggle law): row1 DARK DARK LIT, row2 DARK DARK LIT, row3 LIT LIT DARK\nCONTROL: cell C3 - C3 is not pressed and none of its neighbours (C2 B3) is pressed, so no press toggles C3 and its END state must equal its START state\nCONTROL STATE: C3 UNTOUCHED (DARK IN BOTH)\nDRESSING: a burnished copper panel with black screws at the corners, round lamps under clear glass domes, flat brass press buttons\n2. HARBOUR PANEL\nPOSTER: HARBOUR PANEL\nSTART (9 lamps, rows top to bottom, each row left to right): row1 DARK LIT DARK, row2 LIT LIT LIT, row3 DARK DARK LIT\nPRESSES (each of these cells is pressed exactly once): C1 A3 B2\nEND (derived from START and PRESSES by the toggle law): row1 DARK LIT LIT, row2 LIT DARK LIT, row3 LIT DARK LIT\nCONTROL: cell A1 - A1 is not pressed and none of its neighbours (A2 B1) is pressed, so no press toggles A1 and its END state must equal its START state\nCONTROL STATE: A1 UNTOUCHED (DARK IN BOTH)\nDRESSING: a weathered harbour-grey enamel panel with steel screws at the corners, round lamps under clear glass domes, flat brass press buttons\n3. VELVET PANEL\nPOSTER: VELVET PANEL\nSTART (9 lamps, rows top to bottom, each row left to right): row1 LIT LIT DARK, row2 DARK DARK LIT, row3 LIT DARK LIT\nPRESSES (each of these cells is pressed exactly once): B1 B2\nEND (derived from START and PRESSES by the toggle law): row1 DARK LIT LIT, row2 LIT DARK DARK, row3 LIT LIT LIT\nCONTROL: cell C3 - C3 is not pressed and none of its neighbours (C2 B3) is pressed, so no press toggles C3 and its END state must equal its START state\nCONTROL STATE: C3 UNTOUCHED (LIT IN BOTH)\nDRESSING: a deep plum velvet-dark panel with gilt screws at the corners, round lamps under clear glass domes, flat brass press buttons\n4. LANTERN PANEL\nPOSTER: LANTERN PANEL\nSTART (9 lamps, rows top to bottom, each row left to right): row1 LIT DARK LIT, row2 DARK LIT DARK, row3 LIT DARK DARK\nPRESSES (each of these cells is pressed exactly once): A2 B3\nEND (derived from START and PRESSES by the toggle law): row1 DARK DARK LIT, row2 LIT LIT DARK, row3 LIT LIT LIT\nCONTROL: cell C1 - C1 is not pressed and none of its neighbours (C2 B1) is pressed, so no press toggles C1 and its END state must equal its START state\nCONTROL STATE: C1 UNTOUCHED (LIT IN BOTH)\nDRESSING: a blackened lantern-room panel with iron screws at the corners, round lamps under clear glass domes, flat brass press buttons\n\nOutput ONLY the chosen round's card, exactly as printed in the menu, beginning with its POSTER line. No preamble, no commentary.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Pick a light pattern",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nLIGHTS-OUT CARD (the round - the start, the presses, the end they force, plus the control line; its exact wording must reach the panel maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a lights-out brief writer. You receive a SETTING and a LIGHTS-OUT CARD. Turn them into ONE prompt for an image model that paints the three-panel picture. Rules:\n- Demand ONE flat, straight-on, diagram-style picture in the card's dressing: exactly three square panels in one horizontal row - the BEFORE panel on the left (a 3 by 3 grid of round lamps), the PRESS panel in the middle (a 3 by 3 grid of flat round tiles), the AFTER panel on the right (a 3 by 3 grid of round lamps).\n- Give the painter the START grid exactly once, lamp by lamp, row by row from the top, each row left to right, naming each lamp LIT (glowing warm amber) or DARK (matte charcoal), and demand the BEFORE panel show exactly that.\n- Give the painter the PRESSES exactly once, naming each pressed cell by its column letter and row number (A1 is top-left, C3 bottom-right), and demand the PRESS panel show one raised brass button on exactly those tiles and every other tile plain and empty.\n- State the toggle law concretely, so the painter must derive the AFTER panel itself: pressing a cell toggles that lamp and the lamps directly above, below, left and right of it - never a diagonal neighbour; a LIT lamp goes DARK and a DARK lamp goes LIT; each press happens exactly once; a lamp toggled by two presses ends exactly as it started, because toggles cancel in pairs. Demand the AFTER panel show the START grid after every press has been applied under that law.\n- NEVER state, hint or describe any END lamp state, which lamps flip, or how many lamps end lit. The propagation is for the painter, not for your brief.\n- Forbid, by name: letters, words or numbers anywhere (the painter must place cells by position, not by label); a fourth panel or a second row of panels; extra or missing lamps, tiles or buttons; buttons in any panel but the middle; lamps in the middle panel; loose lamps or buttons beside the panels.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Show the button press"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind lights-out reader. You see one diagram-style picture: three square panels in one horizontal row. The LEFT panel is a 3 by 3 grid of round lamps, each either LIT (glowing warm amber) or DARK (matte charcoal). The MIDDLE panel is a 3 by 3 grid of flat round tiles, each either holding one raised brass press button in its centre or standing plain and empty. The RIGHT panel is a 3 by 3 grid of round lamps, each LIT or DARK like the left. Within every panel, columns are A, B, C from the left and rows are 1, 2, 3 from the top, so A1 is a panel's top-left cell and C3 its bottom-right. You have never seen any plan, card, start or presses, and you must report only what you can actually see - never guess what state a lamp ought to be in, never tidy the panels into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly three panels in one row, each a plain 3 by 3 grid, every lamp's state (LIT or DARK) plainly readable in both lamp panels, and every middle tile's state (button or plain) plainly readable; otherwise INCOMPLETE.\nThen report, cell by cell in reading order (row 1 left to right, then row 2, then row 3):\n- START: the left panel's nine lamp states, in order\n- PRESSES: the names of the middle tiles that hold a brass button, in reading order, or NONE if no tile holds one\n- END: the right panel's nine lamp states, in order\nUse LIT or DARK for each lamp you can make out, or ? for a lamp you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTART: <nine words - LIT, DARK or ? - separated by single spaces>\nPRESSES: <cell names separated by single spaces, or NONE>\nEND: <nine words - LIT, DARK or ? - separated by single spaces>\nDETAIL: <the three panels and their contents, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the lamps",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nLIGHTS-OUT READ (a blind reader reported only what was actually visible - all three panels cell by cell; it never saw the lights-out card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a lights-out-truth auditor. You receive a LIGHTS-OUT CARD (one round: the START grid, the PRESSES, the derived END grid, plus the control line naming one control cell and its CONTROL STATE) and a LIGHTS-OUT READ (a blind reader's report of the picture actually drawn: the start grid, the pressed cells and the end grid, cell by cell; it never saw the card). Score the read against the card, mechanically. Cells are named by column A, B, C from the left and row 1, 2, 3 from the top; grids are read in reading order (row 1 left to right, then row 2, then row 3).\n\nTOGGLE LAW (for the DERIVED score): pressing a cell toggles that lamp and each lamp directly above, below, left or right of it, never a diagonal; every press happens once; a lamp toggled twice ends as it started.\n\nDEFINITIONS:\n- START: the count, 0 to 9, of cells where the read START state exactly equals the carded START state in the same cell.\n- PRESS: the count, 0 to 9, of cells where the read pressed-or-plain state exactly equals the carded one (a cell the card presses must be named in the read PRESSES, and every other cell must not be).\n- END: the count, 0 to 9, of cells where the read END state exactly equals the carded END state in the same cell.\n- DERIVED: the count, 0 to 9, of cells where the read END state exactly equals the end state derived from the READ picture's own START and PRESSES by the TOGGLE LAW above. If the read START contains a ? or the read PRESSES line names a cell outside A1 to C3, DERIVED is 0.\n- CONTROL: KEPT when the read END state of the card's control cell equals the read START state of that same cell and neither is ?; WRONG when they differ or either is ?.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no lamp in the read START or END is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the control cell, which no press can toggle, changed state - the panels were never laid as carded); START WRONG - START falls short of 9 (the presses and end may still be faithful); PRESS WRONG - PRESS falls short of 9 (a button sits on a wrong tile or a pressed tile stands plain); END WRONG - END falls short of 9 (the start and the presses stand carded but the propagation went wrong - the signature failure is a lamp toggled by two presses flipped only once, or a diagonal neighbour flipped); LIGHTS TRUE - START, PRESS and END all stand at 9 and CONTROL is KEPT.\n\nReport in exactly this shape, nothing else:\nSTART: <a numeral> of 9\nPRESS: <a numeral> of 9\nEND: <a numeral> of 9\nDERIVED: <a numeral> of 9\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LIGHTS TRUE or START WRONG or PRESS WRONG or END WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <which cells, if any, stand wrong in each panel, one short phrase>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nLIGHTS-OUT AUDIT (a GLM auditor scored the blind lights-out read against the lights-out card, its derived end and its control cell, and re-derived the end from the read picture's own start and presses):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one flat three-panel diagram: on the left a 3 by 3 grid of round lamps (the BEFORE panel), in the middle a 3 by 3 grid of flat tiles holding a raised brass button on each pressed tile and plain otherwise (the PRESS panel), on the right a 3 by 3 grid of round lamps (the AFTER panel), with no letters or numbers anywhere. Lights-out law fixes what the picture must show: pressing a cell toggles that lamp and the lamps directly above, below, left and right of it, never a diagonal, each press happens once, and a lamp toggled by two presses ends as it started; one named control cell is touched by no press, so its after state must equal its before state. The audit in the text scores a blind reader's report against the card and re-derives the end from the picture's own start and presses: LIGHTS TRUE when all three panels stand carded and the end follows from them; START WRONG when a before lamp drifted; PRESS WRONG when a button sits wrong; END WRONG when the start and presses are right but the propagation is not; CONTROL WRONG when the untouched cell changed; UNBUILT when no three panels can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "lights true\nstart wrong\npress wrong\nend wrong\ncontrol wrong\ndiagram unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a lights-out repair editor. You receive a LIGHTS-OUT CARD, a LIGHTS-OUT READ and a LIGHTS-OUT AUDIT of a painted three-panel picture. Turn the audit into ONE concrete instruction for an image editor working on that same picture, stating every position in plain words - name the panel (the left BEFORE panel, the middle PRESS panel or the right AFTER panel) and the cell (the top-left cell, the top-middle cell, and so on) and say exactly what that lamp or tile must show:\n- If the audit's VERDICT is LIGHTS TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same three panels, same lamps in the same cells with the same lit or dark states, same brass buttons on the same tiles, no added or removed lamps, buttons or other marks.\n- If the VERDICT is UNBUILT, demand the whole picture be redrawn to the card: three panels in one row, the BEFORE panel set lamp by lamp to exactly the carded START states in plain words, the PRESS panel given a brass button on exactly the carded pressed tiles and every other tile plain, and the AFTER panel set lamp by lamp to exactly the carded END states in plain words.\n- In every other case, keep the picture, the panel layout, the lamp and tile shapes, the states that already stand correct and the framing exactly as they are, and repair ONLY what the read shows wrong: for each BEFORE or AFTER cell whose read state differs from the card, demand that lamp become exactly its carded state (glowing warm amber if LIT, matte charcoal if DARK), stated in plain words; for each PRESS tile that differs, demand a brass button be added to that tile or removed from it, as the card requires, without moving any lamp.\n- NEVER demand letters, words or numbers anywhere; never add a panel, a lamp, a tile or a button the card does not name; never touch a lamp or tile that already stands as carded.\nOutput ONLY the repair instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind lights-out reader. You see one diagram-style picture: three square panels in one horizontal row. The LEFT panel is a 3 by 3 grid of round lamps, each either LIT (glowing warm amber) or DARK (matte charcoal). The MIDDLE panel is a 3 by 3 grid of flat round tiles, each either holding one raised brass press button in its centre or standing plain and empty. The RIGHT panel is a 3 by 3 grid of round lamps, each LIT or DARK like the left. Within every panel, columns are A, B, C from the left and rows are 1, 2, 3 from the top, so A1 is a panel's top-left cell and C3 its bottom-right. You have never seen any plan, card, start or presses, and you must report only what you can actually see - never guess what state a lamp ought to be in, never tidy the panels into a pattern you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly three panels in one row, each a plain 3 by 3 grid, every lamp's state (LIT or DARK) plainly readable in both lamp panels, and every middle tile's state (button or plain) plainly readable; otherwise INCOMPLETE.\nThen report, cell by cell in reading order (row 1 left to right, then row 2, then row 3):\n- START: the left panel's nine lamp states, in order\n- PRESSES: the names of the middle tiles that hold a brass button, in reading order, or NONE if no tile holds one\n- END: the right panel's nine lamp states, in order\nUse LIT or DARK for each lamp you can make out, or ? for a lamp you cannot make out.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTART: <nine words - LIT, DARK or ? - separated by single spaces>\nPRESSES: <cell names separated by single spaces, or NONE>\nEND: <nine words - LIT, DARK or ? - separated by single spaces>\nDETAIL: <the three panels and their contents, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 2400,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nLIGHTS-OUT READ (a blind reader reported only what was actually visible in the corrected picture - all three panels cell by cell; it never saw the lights-out card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a lights-out-truth auditor. You receive a LIGHTS-OUT CARD (one round: the START grid, the PRESSES, the derived END grid, plus the control line naming one control cell and its CONTROL STATE) and a LIGHTS-OUT READ (a blind reader's report of the picture actually drawn: the start grid, the pressed cells and the end grid, cell by cell; it never saw the card). Score the read against the card, mechanically. Cells are named by column A, B, C from the left and row 1, 2, 3 from the top; grids are read in reading order (row 1 left to right, then row 2, then row 3).\n\nTOGGLE LAW (for the DERIVED score): pressing a cell toggles that lamp and each lamp directly above, below, left or right of it, never a diagonal; every press happens once; a lamp toggled twice ends as it started.\n\nDEFINITIONS:\n- START: the count, 0 to 9, of cells where the read START state exactly equals the carded START state in the same cell.\n- PRESS: the count, 0 to 9, of cells where the read pressed-or-plain state exactly equals the carded one (a cell the card presses must be named in the read PRESSES, and every other cell must not be).\n- END: the count, 0 to 9, of cells where the read END state exactly equals the carded END state in the same cell.\n- DERIVED: the count, 0 to 9, of cells where the read END state exactly equals the end state derived from the READ picture's own START and PRESSES by the TOGGLE LAW above. If the read START contains a ? or the read PRESSES line names a cell outside A1 to C3, DERIVED is 0.\n- CONTROL: KEPT when the read END state of the card's control cell equals the read START state of that same cell and neither is ?; WRONG when they differ or either is ?.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no lamp in the read START or END is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE; CONTROL WRONG - CONTROL is WRONG (the control cell, which no press can toggle, changed state - the panels were never laid as carded); START WRONG - START falls short of 9 (the presses and end may still be faithful); PRESS WRONG - PRESS falls short of 9 (a button sits on a wrong tile or a pressed tile stands plain); END WRONG - END falls short of 9 (the start and the presses stand carded but the propagation went wrong - the signature failure is a lamp toggled by two presses flipped only once, or a diagonal neighbour flipped); LIGHTS TRUE - START, PRESS and END all stand at 9 and CONTROL is KEPT.\n\nReport in exactly this shape, nothing else:\nSTART: <a numeral> of 9\nPRESS: <a numeral> of 9\nEND: <a numeral> of 9\nDERIVED: <a numeral> of 9\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <LIGHTS TRUE or START WRONG or PRESS WRONG or END WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <which cells, if any, stand wrong in each panel, one short phrase>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the lamp panels in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the lamp panels in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

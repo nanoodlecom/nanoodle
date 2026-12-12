@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Show fluorescent colors\n\nIllustrate different materials under ultraviolet light and check the colors they emit.\n\nStart with Bench setting. Match each item to its requested glow. Look for unrelated surfaces that light up too."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One photograph of a darkened room lit only by a single long ultraviolet blacklight tube mounted above a plain dark bench, its faint violet spill the only light besides what the specimens themselves give off. On the bench stand five specimens in a row, left to right: a tall clear glass of tonic water, a fresh spinach leaf lying on a small dark plate, a small dark dish heaped with turmeric powder, a small glass vial of fluorescein solution, and a tall clear glass of plain water - the two glasses identical in shape and both filled with clear colourless liquid. Deep dark background, no daylight, no other light source, every specimen fully visible. No people, no animals, no text, no labels, no numbers, no markings."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fluorescence-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it names the specimens in one fixed order on purpose, because the painter will set the chosen bench's order up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu bench freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE FLUORESCENCE LAW (fixed): under ultraviolet light a fluorophore absorbs the invisible UV and emits visible light of one fixed colour set by its chemistry - the emission colour is never the specimen's daylight colour and never a free choice. Quinine (in tonic water) emits BLUE. Chlorophyll (in a spinach leaf) emits RED. Curcumin (in turmeric powder) emits YELLOW. Fluorescein (in the vial's solution) emits GREEN. Plain water contains no fluorophore: it emits NOTHING and stays DARK under UV, however brightly its neighbours glow. Every menu entry below already carries the emission colour this law derives for each specimen - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the five specimens in left-to-right order; only the order changes between benches - the law never does):\n1. LAB BENCH - SLOT 1: TONIC WATER (GLOW: BLUE), SLOT 2: SPINACH LEAF (GLOW: RED), SLOT 3: TURMERIC POWDER (GLOW: YELLOW), SLOT 4: FLUORESCEIN VIAL (GLOW: GREEN), SLOT 5: PLAIN WATER (CONTROL - GLOW: DARK).\n2. SHELF BENCH - SLOT 1: TURMERIC POWDER (GLOW: YELLOW), SLOT 2: PLAIN WATER (CONTROL - GLOW: DARK), SLOT 3: SPINACH LEAF (GLOW: RED), SLOT 4: TONIC WATER (GLOW: BLUE), SLOT 5: FLUORESCEIN VIAL (GLOW: GREEN).\n3. DARKROOM BENCH - SLOT 1: SPINACH LEAF (GLOW: RED), SLOT 2: FLUORESCEIN VIAL (GLOW: GREEN), SLOT 3: PLAIN WATER (CONTROL - GLOW: DARK), SLOT 4: TURMERIC POWDER (GLOW: YELLOW), SLOT 5: TONIC WATER (GLOW: BLUE).\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nBENCH: <LAB BENCH or SHELF BENCH or DARKROOM BENCH>\nSCENE: one darkened room lit only by a long ultraviolet blacklight tube above a plain dark bench, five specimens in a row on the bench\nSLOT 1: <specimen name> - GLOW: <BLUE or RED or YELLOW or GREEN or DARK>\nSLOT 2: <specimen name> - GLOW: <BLUE or RED or YELLOW or GREEN or DARK>\nSLOT 3: <specimen name> - GLOW: <BLUE or RED or YELLOW or GREEN or DARK>\nSLOT 4: <specimen name> - GLOW: <BLUE or RED or YELLOW or GREEN or DARK>\nSLOT 5: <specimen name> - GLOW: <BLUE or RED or YELLOW or GREEN or DARK>\nCONTROL: the plain water glass contains no fluorophore\nCONTROL STATE: DARK - it emits no light of its own",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the materials",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nGLOW CARD (the bench - the five specimens in order, each with the emission colour the fluorescence law derives for it, plus the dark-water control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a blacklight-photograph brief writer. You receive a SETTING and a GLOW CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE photograph of the darkened room exactly as the card sets it up: the long ultraviolet blacklight tube above the plain dark bench, the five specimens standing in a row on the bench in the card's left-to-right order, in the setting's darkness, every specimen fully visible.\n- State each specimen concretely by its daylight facts, matching the card's order: a tall clear glass of tonic water (clear colourless liquid); a fresh spinach leaf, deep green, lying on a small dark plate; a small dark dish heaped with turmeric powder (deep orange-yellow powder); a small glass vial of fluorescein solution (yellow-green tinted liquid); a tall clear glass of plain water (clear colourless liquid, identical in shape to the tonic glass). State that the room is dark and lit only by the ultraviolet blacklight tube, and demand the photograph show the bench exactly as it actually looks under that ultraviolet light.\n- NEVER state, hint or describe what colour any specimen glows, shines or emits, which specimens light up, or which specimen stays dark. What each specimen does under ultraviolet light is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions or numbers printed on the picture, the bench or the containers; people or animals; daylight or any second light source; any specimen besides the five; a second bench or a second blacklight tube.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the room"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one photograph of a dark bench under an ultraviolet blacklight, holding five specimens in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the specimens into the glows you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the dark bench, the blacklight tube or its violet spill, and all five specimens in a row; otherwise INCOMPLETE.\nThen each slot separately, SLOT 1 (leftmost) to SLOT 5 (rightmost). For each slot report its GLOW - the colour of light that specimen's own body emits - as exactly one of:\n- BLUE: the specimen itself shines bright blue.\n- RED: the specimen itself shines red.\n- YELLOW: the specimen itself shines yellow.\n- GREEN: the specimen itself shines green.\n- DARK: the specimen emits no coloured light of its own - it is dark, near-black, or shows only a faint violet sheen reflected from the lamp. A violet sheen or a coloured reflection on glass is NOT a glow: a specimen glows only when its own body shines with a saturated colour, visibly brighter than its surroundings.\n- ABSENT: no specimen can be found in that slot.\nJudge every slot independently - do not assume neighbours glow alike, and do not assume a specimen glows in the colour it would have in daylight.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSLOT 1: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 2: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 3: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 4: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 5: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nDETAIL: <what each specimen is and how it shines, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe each glow",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible - the scene and each slot's glow colour separately; it never saw the glow card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fluorescence-truth auditor. You receive a GLOW CARD (five slots in left-to-right order, each specimen with the emission colour the fluorescence law derives for it, plus the control line CONTROL STATE: DARK for the plain water glass) and a PHOTOGRAPH READ (a blind reader's per-slot glow report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- Each emitting specimen (TONIC WATER, SPINACH LEAF, TURMERIC POWDER, FLUORESCEIN VIAL): MATCH when the read's glow for its slot equals the card's GLOW for that specimen; DRIFTED otherwise (wrong colour, DARK, or ABSENT).\n- GLOWS: the count of emitting specimens that MATCH, X of 4.\n- CONTROL: KEPT when the read's glow for the plain water slot is DARK; WRONG when it is any colour (or ABSENT). Plain water has no fluorophore, so it cannot emit - a glowing water glass is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no slot is ABSENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable bench at all); GLOWS DRIFTED - GLOWS is below 4 of 4 (at least one emitter's colour does not follow the fluorescence law); CONTROL WRONG - GLOWS is 4 of 4 but CONTROL is WRONG (the emitters obeyed and the water glowed); GLOW TRUE - GLOWS is 4 of 4 and CONTROL is KEPT.\n\nOutput exactly nine lines, nothing else:\nTONIC WATER: <MATCH or DRIFTED>\nSPINACH LEAF: <MATCH or DRIFTED>\nTURMERIC POWDER: <MATCH or DRIFTED>\nFLUORESCEIN VIAL: <MATCH or DRIFTED>\nGLOWS: <0 or 1 or 2 or 3 or 4> of 4\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <GLOW TRUE or GLOWS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nGLOW AUDIT (a GLM auditor scored the blind photograph read against the glow card - each specimen's emission against the fluorescence law, the plain water against the dark control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a dark bench under an ultraviolet blacklight holding five specimens in a row: a glass of tonic water, a spinach leaf, a dish of turmeric powder, a vial of fluorescein solution and a glass of plain water. The fluorescence law fixes what each specimen emits from its chemistry alone: quinine in tonic water emits blue, chlorophyll in the spinach leaf emits red, curcumin in turmeric emits yellow, fluorescein emits green - and plain water, with no fluorophore, emits nothing and stays dark, however identical it looks to the tonic in daylight. The audit in the text scores a blind reader's per-slot glow colours against that derived result: GLOW TRUE when every emitter shines in its law-derived colour and the water stays dark; GLOWS DRIFTED when at least one emitter's colour is wrong; CONTROL WRONG when the emitters obey but the water glows; UNBUILT when no bench can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "glow true\nglows drifted\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fluorescence repair editor. You receive a GLOW CARD, a PHOTOGRAPH READ and a GLOW AUDIT of a blacklight photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is GLOW TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same dark room, same bench, same specimens in the same order glowing in exactly the same colours, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the darkened room lit only by the long ultraviolet blacklight tube above the plain dark bench, the five specimens in the card's left-to-right order, each emitting specimen shining brightly in exactly the card's glow colour for it (blue, red, yellow or green, as the card says), and the plain water glass emitting nothing, staying dark.\n- In every other case, keep the dark room, the bench, the blacklight, the specimens' containers, their order and the framing exactly as they are, and repair ONLY what the audit failed: for each emitting specimen the audit scored DRIFTED, demand that specimen alone be repainted so its own body shines brightly in exactly the card's glow colour for it - emitted light, saturated and self-lit, not a mere tint or reflection - while every other specimen keeps its current glow. If CONTROL is WRONG, demand the plain water glass alone be made dark, emitting no light of its own, only the faintest violet sheen. Specimens the audit scored MATCH, and a KEPT control, must not change at all.\n- NEVER demand text, labels or numbers; never change a specimen's container, position or daylight identity; never add or remove a specimen; never add daylight or a second light source.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind photograph reader. You see one photograph of a dark bench under an ultraviolet blacklight, holding five specimens in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the specimens into the glows you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the dark bench, the blacklight tube or its violet spill, and all five specimens in a row; otherwise INCOMPLETE.\nThen each slot separately, SLOT 1 (leftmost) to SLOT 5 (rightmost). For each slot report its GLOW - the colour of light that specimen's own body emits - as exactly one of:\n- BLUE: the specimen itself shines bright blue.\n- RED: the specimen itself shines red.\n- YELLOW: the specimen itself shines yellow.\n- GREEN: the specimen itself shines green.\n- DARK: the specimen emits no coloured light of its own - it is dark, near-black, or shows only a faint violet sheen reflected from the lamp. A violet sheen or a coloured reflection on glass is NOT a glow: a specimen glows only when its own body shines with a saturated colour, visibly brighter than its surroundings.\n- ABSENT: no specimen can be found in that slot.\nJudge every slot independently - do not assume neighbours glow alike, and do not assume a specimen glows in the colour it would have in daylight.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSLOT 1: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 2: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 3: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 4: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nSLOT 5: <BLUE or RED or YELLOW or GREEN or DARK or ABSENT>\nDETAIL: <what each specimen is and how it shines, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHOTOGRAPH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene and each slot's glow colour; it never saw the glow card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fluorescence-truth auditor. You receive a GLOW CARD (five slots in left-to-right order, each specimen with the emission colour the fluorescence law derives for it, plus the control line CONTROL STATE: DARK for the plain water glass) and a PHOTOGRAPH READ (a blind reader's per-slot glow report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- Each emitting specimen (TONIC WATER, SPINACH LEAF, TURMERIC POWDER, FLUORESCEIN VIAL): MATCH when the read's glow for its slot equals the card's GLOW for that specimen; DRIFTED otherwise (wrong colour, DARK, or ABSENT).\n- GLOWS: the count of emitting specimens that MATCH, X of 4.\n- CONTROL: KEPT when the read's glow for the plain water slot is DARK; WRONG when it is any colour (or ABSENT). Plain water has no fluorophore, so it cannot emit - a glowing water glass is a failure of the whole picture, not a style choice.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no slot is ABSENT; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE (no readable bench at all); GLOWS DRIFTED - GLOWS is below 4 of 4 (at least one emitter's colour does not follow the fluorescence law); CONTROL WRONG - GLOWS is 4 of 4 but CONTROL is WRONG (the emitters obeyed and the water glowed); GLOW TRUE - GLOWS is 4 of 4 and CONTROL is KEPT.\n\nOutput exactly nine lines, nothing else:\nTONIC WATER: <MATCH or DRIFTED>\nSPINACH LEAF: <MATCH or DRIFTED>\nTURMERIC POWDER: <MATCH or DRIFTED>\nFLUORESCEIN VIAL: <MATCH or DRIFTED>\nGLOWS: <0 or 1 or 2 or 3 or 4> of 4\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <GLOW TRUE or GLOWS DRIFTED or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

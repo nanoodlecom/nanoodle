@@ -1,5 +1,5 @@
-/* data-hash=bb42ce0e1c7ee2af */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-df67102c5eee (35 modules) */
+/* data-hash=d77d62008efadb1d */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-41ecc8f0adcd (37 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -39,6 +39,8 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("local-media.mjs"); __x.resizePlan = __m.resizePlan; __x.maskToSource = __m.maskToSource; __x.resizeCropImage = __m.resizeCropImage; __x.encodeWavMono = __m.encodeWavMono; }
 { const __m = __req("x402.mjs"); __x.parseNanoInvoice = __m.parseNanoInvoice; }
 { const __m = __req("qr.mjs"); __x.qrTerminal = __m.qrTerminal; __x.qrModules = __m.qrModules; }
+{ const __m = __req("browser-media.mjs"); __x.mediaArrayBuffer = __m.mediaArrayBuffer; __x.recordCombinedVideo = __m.recordCombinedVideo; __x.combineBrowserVideos = __m.combineBrowserVideos; __x.tryTimedSoundtrack = __m.tryTimedSoundtrack; }
+{ const __m = __req("mp4cat.mjs"); __x.MP4CAT = __m.MP4CAT; }
 
 });
 __def("workflow.mjs", function (__x, __req) {
@@ -75,7 +77,7 @@ function warnGraph(msg) {
 }
 
 /** Ports whose value is media a later node will fetch or inline. */
-const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|model)$|^(?:img|image|vid|clip|ref|frame)\d+$/;
+const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model)$|^(?:img|image|vid|clip|ref|frame)\d+$/;
 const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
 
 function mediaOutputKeys(node, out) {
@@ -248,7 +250,7 @@ class Workflow {
       payment: opts.payment, // accountless x402: a callback that sends the Nano invoice (never a seed)
     });
     /** [{ key, nodeId, field, kind, label, optional, def, options? }] */
-    this.inputs = deriveInputs(this.graph);
+    this.inputs = deriveInputs(this.graph, this.catalog);
     /** [{ key, nodeId, type, ports }] */
     this.outputs = deriveOutputs(this.graph);
     /** [{ key, nodeId, field, kind, def, options? }] */
@@ -534,7 +536,10 @@ class Workflow {
         let fields = effFields.get(n.id);
         for (const { link, value } of supplied) {
           const port = link.to.port;
-          if (isInputPort(n, port)) {
+          // The editor uses the same name for a mesh input and the model picker.
+          // A text/Choice wire selects a generator, a 3D output supplies geometry.
+          const modelChoice = n.type === "model3d" && port === "model" && link.from.port === "text";
+          if (isInputPort(n, port) && !modelChoice) {
             // Resolve an upstream provider's content URL before the consumer builds its payload.
             inp[port] = (typeof value === "string" && value && HANDED_MEDIA_PORT.test(port))
               ? await withSignal(() => this.client.resolveContentUrl(value, { signal: ac.signal }), ac.signal)
@@ -2205,7 +2210,7 @@ const NODE_TYPES = {
   tvideo:  { title: "Text→Video",      inputs: [], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
   ivideo:  { title: "Image→Video",     inputs: ["image", "endframe"], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
   model3d: { title: "3D model",        inputs: ["image", "model"], outputs: [{ name: "model", type: "model3d" }, { name: "depth", type: "image" }, { name: "normals", type: "image" }, { name: "mask", type: "image" }, { name: "points", type: "model3d" }, { name: "assets", type: "text" }], network: true },
-  vedit:   { title: "Video edit",      inputs: ["video", "image", "keyframe"], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
+  vedit:   { title: "Video edit",      inputs: ["video", "image", "keyframe", "background"], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
   vframes: { title: "Video → frames",  inputs: ["video"], outputs: [{ name: "frame1", type: "image" }], local: true, framesOut: true }, // dynamic frame1..N
   render3d: { title: "Render 3D",      inputs: ["model"], outputs: [{ name: "image", type: "image" }, { name: "video", type: "video" }], local: true },
   combine: { title: "Combine videos",  inputs: [], outputs: [{ name: "video", type: "video" }], local: true },
@@ -2450,7 +2455,7 @@ __def("nodes.mjs", function (__x, __req) {
 const { slice3d, renderSpriteStack } = __req("sprite-stack.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { catItem, chatModelCan, pricingAdvertisesRefs } = __req("catalog.mjs");
+const { catItem, chatModelCan, pricingAdvertisesRefs, model3dInputMods, MODEL3D_IMAGE_DEFAULT } = __req("catalog.mjs");
 const { IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE, optionalNode } = __req("graph.mjs");
 const { MEDIA_INLINE_MAX } = __req("media.mjs");
 const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, compositeImages, depthShiftVideo } = __req("local-media.mjs");
@@ -2973,6 +2978,13 @@ function videoOut(result) {
   return { video: result.url, ...assetOutputs(result.assets, result.url, "video") };
 }
 
+// Article downloads keep same-origin paths to avoid tracking on import. Only
+// resolve this narrow set of public samples when a run consumes the input.
+function articleMedia(value) {
+  return typeof value === "string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png|webp)$/.test(value)
+    ? "https://nanoodle.com/" + value : value;
+}
+
 /**
  * Per-node executors. Each: async run(node, inp, ctx) → out map keyed by output port name.
  * `node.fields` already carries wired field overrides + user inputs + settings.
@@ -2988,21 +3000,21 @@ const RUNNERS = {
       if (optionalNode(n)) return { image: "" }; // skipped optional input — consumers drop empty media (collectPorts)
       throw new NanoodleError("no image — this Image input has no image");
     }
-    return { image: n.fields.image };
+    return { image: articleMedia(n.fields.image) };
   },
   async aupload(n) {
     if (!n.fields.audio) {
       if (optionalNode(n)) return { audio: "" };
       throw new NanoodleError("no audio — this Audio input has no clip");
     }
-    return { audio: n.fields.audio };
+    return { audio: articleMedia(n.fields.audio) };
   },
   async vupload(n) {
     if (!n.fields.video) {
       if (optionalNode(n)) return { video: "" };
       throw new NanoodleError("no video — this Video input has no clip");
     }
-    return { video: n.fields.video };
+    return { video: articleMedia(n.fields.video) };
   },
   async mupload(n) {
     if (!n.fields.model) {
@@ -3078,17 +3090,10 @@ const RUNNERS = {
     const keys = Object.keys(inp)
       .filter((k) => CLIP_PORT_RE.test(k) || VID_PORT_RE.test(k))
       .sort((a, b) => portIdx(a) - portIdx(b) || a.localeCompare(b));
-    const clips = [];
-    const seen = new Set();
-    for (const k of keys) {
-      const v = inp[k];
-      if (!v || seen.has(v)) continue;
-      seen.add(v);
-      clips.push(v);
-    }
+    // Repeating a take on a later port is an edit. Keep every wired clip.
+    const clips = keys.map(k => inp[k]).filter(Boolean);
     if (clips.length < 2) throw new NanoodleError("wire at least two clips to combine");
-    const dedup = n.fields.dedup == null ? true
-      : !(n.fields.dedup === false || n.fields.dedup === "false" || n.fields.dedup === 0 || n.fields.dedup === "0");
+    const dedup = n.fields.dedup == null || /^(true|1)$/i.test(String(n.fields.dedup));
     const media = mediaOpts(ctx);
     return { video: await concatVideos(clips, dedup, { ...media, onProgress: ctx && ctx.progress }) };
   },
@@ -3096,7 +3101,7 @@ const RUNNERS = {
   async soundtrack(n, inp, ctx) {
     if (!inp.video) throw new NanoodleError("no video input");
     if (!inp.audio) throw new NanoodleError("no audio input");
-    const loop = n.fields.loop === true || n.fields.loop === "true" || n.fields.loop === 1 || n.fields.loop === "1";
+    const loop = /^(true|1)$/i.test(String(n.fields.loop));
     const media = mediaOpts(ctx);
     return { video: await muxSoundtrack(inp.video, inp.audio, loop, { ...media, onProgress: ctx && ctx.progress }) };
   },
@@ -3251,6 +3256,14 @@ const RUNNERS = {
     if (!inp.video) throw new NanoodleError("no video input");
     const prompt = promptOf(n, inp);
     const extra = { ...(n.fields.modelOpts || {}) };
+    const item = catItem(ctx && ctx.catalog, "video", n.fields.model);
+    const sp = item?.supported_parameters || {};
+    if (item && !(sp.parameters || sp).background_image) delete extra.background_image;
+    else if (inp.background) {
+      if ((extra.output_format || "mp4") !== "mp4") throw new NanoodleError("Choose MP4 to use a background image.");
+      if (!/^https:\/\/\S+$/i.test(inp.background)) throw new NanoodleError("Use the sample background or connect an image with a public HTTPS URL.");
+      extra.background_image = inp.background;
+    }
     // A model the catalog KNOWS lacks the keyframes param never receives one —
     // neither the wire (below) nor a stored modelOpts copy from an earlier
     // keyframes model. Catalog miss: unknowable, the blob rides as authored.
@@ -3382,7 +3395,7 @@ const RUNNERS = {
     const model = String((n.fields && n.fields.model) || "").trim() || MODEL3D_IMAGE_DEFAULT;
     const mods = model3dInputMods(ctx && ctx.catalog, model);
     const prompt = promptOf(n, inp);
-    const image = mods.image ? (inp.image || "") : "";
+    const image = mods.image ? (inp.image || n.fields.image || "") : "";
     const mesh = mods.mesh ? (inp.model || "") : "";
     if (inp.image && !mods.image && ctx && ctx.progress) {
       ctx.progress("This model takes text only — the image wire stays, but this run ignores it.");
@@ -3488,26 +3501,6 @@ function avatarNeedsPortrait(catalog, model) {
   return !m || !!((m.capabilities || {}).image_to_video) || !!m.i2v;
 }
 
-// Image→3D (Tripo) takes a photo only. Hunyuan Rapid takes text and an optional image.
-// Anything else, including a catalog miss, accepts either — the editor's same fallback.
-const MODEL3D_IMAGE_DEFAULT = "tripo3d/v2.5";
-const MODEL3D_TEXT_DEFAULT = "wavespeed-ai/hunyuan-3d-v3.1-rapid";
-
-function model3dInputMods(catalog, id) {
-  const it = catItem(catalog, "model3d", id);
-  const raw = it && (
-    (Array.isArray(it.modalities) && it.modalities)
-    || (it.architecture && Array.isArray(it.architecture.input_modalities) && it.architecture.input_modalities)
-  );
-  if (raw && raw.length) {
-    const mods = raw.filter((x) => x === "image" || x === "text" || x === "3d");
-    if (mods.length) return { image: mods.includes("image"), text: mods.includes("text"), mesh: mods.includes("3d") };
-  }
-  if (id === MODEL3D_IMAGE_DEFAULT) return { image: true, text: false, mesh: false };
-  if (id === MODEL3D_TEXT_DEFAULT) return { image: true, text: true, mesh: false };
-  return { image: true, text: true, mesh: false };
-}
-
 __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.loraParams = loraParams; __x.RUNNERS = RUNNERS; __x.vEditTakesImage = vEditTakesImage; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
 });
 __def("catalog.mjs", function (__x, __req) {
@@ -3553,9 +3546,33 @@ function chatModelCan(catalog, model, flag) {
   return !m || !!((m.capabilities || {})[flag]);
 }
 
-__x.catItem = catItem; __x.pricingAdvertisesRefs = pricingAdvertisesRefs; __x.chatModelCan = chatModelCan;
+// Image→3D (Tripo) takes a photo only. Hunyuan Rapid takes text and an optional image.
+// Mesh processors can be run offline from a saved graph without fetching the model list.
+const MODEL3D_IMAGE_DEFAULT = "tripo3d/v2.5";
+const MODEL3D_TEXT_DEFAULT = "wavespeed-ai/hunyuan-3d-v3.1-rapid";
+
+function model3dInputMods(catalog, id) {
+  const it = catItem(catalog, "model3d", id);
+  const raw = it && (
+    (Array.isArray(it.modalities) && it.modalities)
+    || (it.architecture && Array.isArray(it.architecture.input_modalities) && it.architecture.input_modalities)
+  );
+  if (raw && raw.length) {
+    const mods = raw.filter((x) => x === "image" || x === "text" || x === "3d");
+    if (mods.length) return { image: mods.includes("image"), text: mods.includes("text"), mesh: mods.includes("3d") };
+  }
+  if (id === "hyper3d/rigging") return { image: true, text: false, mesh: true };
+  if (id === "hyper3d/lowpoly") return { image: true, text: true, mesh: true };
+  if (id === "tripo3d/segment") return { image: false, text: false, mesh: true };
+  if (id === MODEL3D_IMAGE_DEFAULT) return { image: true, text: false, mesh: false };
+  if (id === MODEL3D_TEXT_DEFAULT) return { image: true, text: true, mesh: false };
+  return { image: true, text: true, mesh: false };
+}
+
+__x.catItem = catItem; __x.pricingAdvertisesRefs = pricingAdvertisesRefs; __x.chatModelCan = chatModelCan; __x.MODEL3D_IMAGE_DEFAULT = MODEL3D_IMAGE_DEFAULT; __x.model3dInputMods = model3dInputMods;
 });
 __def("io.mjs", function (__x, __req) {
+const { model3dInputMods } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
 const { NODE_TYPES, displayName, lockedNode, optionalNode, topoSort, wiredFramesFloor, MAX_FRAMES } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
@@ -3582,7 +3599,7 @@ const MEDIA_INPUT_KINDS = new Set(["image", "audio", "video", "model3d", "inpain
  * inpaint / choice special cases. Each entry gets a unique friendly `key`.
  * @returns [{ key, nodeId, field, kind, label, optional, def, options?, title }]
  */
-function deriveInputs(graph) {
+function deriveInputs(graph, catalog = null) {
   const fed = (id, port) => graph.links.some((l) => l.to.node === id && l.to.port === port);
   const entries = [];
   const mk = (n, field, label, kind, optional, specDef) => {
@@ -3598,6 +3615,14 @@ function deriveInputs(graph) {
     // fields.locked: the node's fields are fixed by the graph — never surfaced as inputs,
     // so runs use the stored values.
     if (lockedNode(n)) continue;
+    if (n.type === "model3d") {
+      const mods = model3dInputMods(catalog, n.fields.model);
+      if (mods.image && !fed(n.id, "image") && (mods.mesh || !mods.text || catalog || n.fields.image)) {
+        entries.push(mk(n, "image", "Image", "image", mods.text || mods.mesh));
+      }
+      if (mods.text && !fed(n.id, "prompt")) entries.push(mk(n, "prompt", "Prompt", "textarea", mods.image));
+      continue;
+    }
     if (n.type === "inpaint") {
       if (!fed(n.id, "prompt")) entries.push(mk(n, "prompt", "What to paint in", "textarea", false));
       // image and/or mask surface whenever not wired (SPEC-io). The app's combined brush widget
@@ -5089,10 +5114,8 @@ async function extractVideoFrames(url, { count = 1, gap = 0.5, dir = "end", stri
 
 /**
  * Concatenate clips in order — same dispatcher shape as play.html concatVideos:
- *   1. When every clip is mp4 with matching codec params → MP4CAT lossless remux
- *      (dedup is ignored on remux, as in the browser — dropping the first sample
- *      would kill the keyframe).
- *   2. Else re-encode via ffmpeg (browser falls back to MediaRecorder).
+ * Copy matching MP4s only when keeping every frame. Trimming a seam means
+ * decoding the next keyframe before dropping it, so use FFmpeg for that edit.
  */
 async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, signal } = {}) {
   if (!urls || urls.length < 2) throw new NanoodleError("wire at least two clips to combine");
@@ -5108,9 +5131,8 @@ async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, si
   }
   try {
     const bufs = clips.map(clip => clip.bytes);
-    if (bufs.every((b) => MP4CAT.isMp4(b)) && MP4CAT.mp4ParamsMatch(bufs)) {
+    if (!dedup && bufs.every((b) => MP4CAT.isMp4(b)) && MP4CAT.mp4ParamsMatch(bufs)) {
       if (onProgress) onProgress("combining…");
-      // Browser remux never applies dedup (would drop a keyframe).
       const out = MP4CAT.concatMp4(bufs, { dedup: false });
       return dataUrlFromBytes(out, "video/mp4");
     }
@@ -5122,54 +5144,76 @@ async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, si
   return concatVideosFfmpeg(clips, dedup, { onProgress, signal });
 }
 
+// The concat demuxer can succeed with truncated audio when sample rates differ.
+// Decode each input on its own clock, then join equal-sized pictures and PCM.
+async function probeClip(path, signal) {
+  const { stdout } = await runProc("ffprobe", [
+    "-v", "error", "-show_entries",
+    "stream=codec_type,width,height,duration,avg_frame_rate:stream_disposition=attached_pic:stream_side_data=rotation:format=duration",
+    "-of", "json", path,
+  ], { signal });
+  const { streams = [], format } = JSON.parse(stdout);
+  const v = streams.find(s => s.codec_type === "video" && !s.disposition?.attached_pic);
+  if (!v?.width || !v.height) throw new NanoodleError("clip has no video track");
+  const rotated = v.side_data_list?.some(s => Math.abs(s.rotation) % 180 === 90);
+  const [width, height] = rotated ? [v.height, v.width] : [v.width, v.height];
+  const duration = Number(v.duration) || Number(format?.duration);
+  const [n, d] = String(v.avg_frame_rate).split("/").map(Number);
+  const frame = n > 0 && d > 0 ? d / n : 1 / 30;
+  return { width, height, duration, frame, audio: streams.some(s => s.codec_type === "audio") };
+}
+
 async function concatVideosFfmpeg(clips, dedup, { onProgress, signal }) {
   return withTemp(async (dir) => {
-    const paths = [];
+    const args = ["-y", "-filter_complex_threads", "1"];
+    const info = [];
     for (const [i, clip] of clips.entries()) {
       throwIfAborted(signal);
-      paths.push(await writeInputBytes(dir, `c${i}`, clip.url, clip.bytes));
+      const path = await writeInputBytes(dir, `c${i}`, clip.url, clip.bytes);
       clip.bytes = null;
+      info.push(await probeClip(path, signal));
+      args.push("-threads", "2", "-i", path);
     }
 
-    // When dedup: trim ~1/30s from the start of clips 2..N (approximate seam-frame drop —
-    // MediaRecorder path equivalent; pure remux path above never drops frames).
-    const prepared = [];
-    for (let i = 0; i < paths.length; i++) {
-      throwIfAborted(signal);
-      if (dedup && i > 0) {
-        const trimmed = join(dir, `t${i}.mp4`);
-        await runProc("ffmpeg", [
-          "-y", "-ss", "0.033", "-i", paths[i],
-          "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
-          "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", trimmed,
-        ], { signal });
-        prepared.push(trimmed);
-      } else {
-        prepared.push(paths[i]);
+    const w = info[0].width + (info[0].width % 2);
+    const h = info[0].height + (info[0].height % 2);
+    const audio = info.some(c => c.audio);
+    const filters = [], parts = [];
+    for (const [i, c] of info.entries()) {
+      const skip = dedup && i > 0 && c.duration > c.frame;
+      filters.push(`[${i}:V:0]${skip ? "trim=start_frame=1," : ""}setpts=PTS-STARTPTS,` +
+        `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
+        `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`);
+      parts.push(`[v${i}]`);
+      if (audio) {
+        if (!Number.isFinite(c.duration) || c.duration <= 0) throw new NanoodleError("clip has no readable duration");
+        const length = (c.duration - (skip ? c.frame : 0)).toFixed(6);
+        // A silent clip must still occupy its place on the audio timeline.
+        const src = c.audio
+          ? `[${i}:a:0]${skip ? "atrim=start=" + c.frame.toFixed(6) + "," : ""}asetpts=PTS-STARTPTS,` +
+            "aresample=48000,aformat=channel_layouts=stereo,apad"
+          : "anullsrc=r=48000:cl=stereo";
+        filters.push(`${src},atrim=duration=${length}[a${i}]`);
+        parts.push(`[a${i}]`);
       }
     }
-
-    const listPath = join(dir, "list.txt");
-    const listBody = prepared.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n") + "\n";
-    await writeFile(listPath, listBody);
+    filters.push(`${parts.join("")}concat=n=${info.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`);
+    args.push("-filter_complex", filters.join(";"), "-map", "[v]");
+    // setpts may clear the nominal frame rate and leave the last frame with no duration.
+    const frame = info[0].frame;
+    if (frame >= 1 / 240 && frame <= 1 && info.every(c => c.frame === frame)) {
+      args.push("-r", String(1 / frame));
+    } else args.push("-fps_mode", "vfr");
+    args.push("-c:v", "libx264", "-threads", "4", "-preset", "ultrafast", "-crf", "18");
+    if (audio) args.push("-map", "[a]", "-c:a", "aac", "-b:a", "128k");
 
     const outPath = join(dir, "out.mp4");
     if (onProgress) onProgress("combining…");
-    try {
-      await runProc("ffmpeg", [
-        "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-c", "copy", "-movflags", "+faststart", outPath,
-      ], { signal });
-    } catch (e) {
-      if (e instanceof NanoodleError && (e.code === "aborted" || e.code === "timeout" || /aborted|timed out/i.test(e.message || ""))) throw e;
-      await runProc("ffmpeg", [
-        "-y", "-f", "concat", "-safe", "0", "-i", listPath,
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
-        "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", outPath,
-      ], { signal });
-    }
+    await runProc("ffmpeg", [...args, "-movflags", "+faststart", outPath], { signal });
     return dataUrlFromFile(outPath, "video/mp4");
   });
 }
+
 
 /* ---------- soundtrack mux (ffmpeg — no pure AAC encoder yet) -------------- */
 
@@ -5912,6 +5956,567 @@ function qrTerminal(text) {
 }
 
 __x.qrModules = qrModules; __x.qrTerminal = qrTerminal;
+});
+__def("browser-media.mjs", function (__x, __req) {
+// Browser-only media helpers used by the editor, the player and offline exports.
+// No DOM objects are created when importing the engine.
+const { dataUrlBytes } = __req("media.mjs");
+const { MP4CAT: mp4 } = __req("mp4cat.mjs");
+const { editMp4Timeline, waitForMedia } = __req("browser-mp4.mjs");
+
+/** An uploaded data URL is already local. fetch(data:...) can violate connect-src. */
+async function mediaArrayBuffer(url, signal) {
+  signal?.throwIfAborted();
+  if (url.startsWith("data:")) {
+    const { bytes } = dataUrlBytes(url);
+    return bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : bytes.slice().buffer;
+  }
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`could not read media (HTTP ${response.status})`);
+  return response.arrayBuffer();
+}
+
+/** Paint one prepared clip onto the shared recording canvas, fitting the first
+ * clip's aspect ratio without stretching the next shot. The editor can start a
+ * decoded audio buffer here. The player mixes audio from the element directly. */
+function recordCanvasClip(video, ctx, track, { skipFirst, onFirstFrame, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();
+    const { width, height } = ctx.canvas;
+    const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+    const w = video.videoWidth * scale, h = video.videoHeight * scale;
+    let finished = false, frame, timer;
+    const finish = error => {
+      if (finished) return;
+      finished = true;
+      signal?.removeEventListener("abort", abort);
+      clearTimeout(timer);
+      video.onended = video.onerror = video.ontimeupdate = null;
+      if (frame != null) video.cancelVideoFrameCallback(frame);
+      video.pause();
+      if (error) reject(error);
+      else resolve();
+    };
+    const abort = () => finish(signal.reason || new Error("recording cancelled"));
+    const paint = () => {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(video, (width-w)/2, (height-h)/2, w, h);
+      track.requestFrame();
+    };
+    const next = (_, metadata) => {
+      if (finished) return;
+      try {
+        if (!skipFirst || metadata.mediaTime > 0) paint();
+        frame = video.requestVideoFrameCallback(next);
+      } catch (error) { finish(error); }
+    };
+    video.ontimeupdate = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(new Error("The clip stopped playing. Keep this tab visible and try again.")), 30000);
+    };
+    video.ontimeupdate();
+    video.onended = () => finish();
+    video.onerror = () => finish(new Error("could not play a clip"));
+    signal?.addEventListener("abort", abort, { once:true });
+    try {
+      // loadeddata already supplied the first frame. A short, static clip can
+      // finish before its first requestVideoFrameCallback is delivered.
+      if (!skipFirst) paint();
+      onFirstFrame?.();
+      frame = video.requestVideoFrameCallback(next);
+      video.play().catch(finish);
+    } catch (error) { finish(error); }
+  });
+}
+
+
+// A successful MediaRecorder stop can produce a valid audio-only file when
+// the browser never painted the canvas. Don't publish that as a finished cut.
+async function verifiedVideoUrl(blob, signal) {
+  const url = URL.createObjectURL(blob);
+  const video = document.createElement("video");
+  try {
+    await new Promise((resolve, reject) => {
+      const fail = () => reject(new Error("No video frames were recorded. Keep this tab visible during Combine, or join the downloads with the Nanoodle CLI."));
+      signal?.throwIfAborted();
+      const abort = () => done(() => reject(signal.reason));
+      const timer = setTimeout(() => done(fail), 10000);
+      const done = fn => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", abort);
+        fn();
+      };
+      video.onloadedmetadata = () => done(video.videoWidth && video.videoHeight ? resolve : fail);
+      video.onerror = () => done(fail);
+      signal?.addEventListener("abort", abort, { once:true });
+      video.preload = "metadata";
+      video.src = url;
+    });
+    return url;
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  } finally {
+    video.onloadedmetadata = video.onerror = null;
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
+/** Join preloaded clips in real time. A silent keep-alive on the destination
+ * guarantees the audio clock runs even across shots with no soundtrack. */
+async function recordCombinedVideo(clips, { mime, destination, buffers, dedup, onProgress, signal }) {
+  signal?.throwIfAborted();
+  const canvas = document.createElement("canvas");
+  canvas.width = clips[0].videoWidth;
+  canvas.height = clips[0].videoHeight;
+  const ctx = canvas.getContext("2d", { alpha:false });
+  if (!ctx || !canvas.captureStream) throw new Error("This browser can’t record a canvas.");
+  const stream = canvas.captureStream(0);
+  const track = stream.getVideoTracks()[0];
+  let recorder;
+  try {
+    const audio = destination?.stream.getAudioTracks()[0];
+    if (audio) stream.addTrack(audio);
+    // ~0.2 bits/pixel/frame keeps the encoder running in real time at 720p.
+    const rate = Math.round(canvas.width * canvas.height * 30 * 0.2);
+    recorder = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:Math.max(3e6, Math.min(12e6, rate)) });
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+    let failure;
+    recorder.onerror = e => { failure = e.error || new Error("Recording failed"); };
+    const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+    recorder.start();
+    for (const [i, video] of clips.entries()) {
+      onProgress?.(`combining clip ${i + 1}/${clips.length}…`);
+      let source;
+      const onFirstFrame = buffers?.[i] && audio ? () => {
+        source = destination.context.createBufferSource();
+        source.buffer = buffers[i];
+        source.connect(destination);
+        source.start();
+      } : null;
+      try {
+        await recordCanvasClip(video, ctx, track, { skipFirst:dedup && i > 0, onFirstFrame, signal });
+      } finally { source?.disconnect(); }
+      if (failure) throw failure;
+    }
+    recorder.stop();
+    await waitForMedia(stopped, signal);
+    if (failure) throw failure;
+    return verifiedVideoUrl(new Blob(chunks, { type:mime.split(";")[0] }), signal);
+  } finally {
+    if (recorder?.state === "recording") recorder.stop();
+    for (const t of stream.getTracks()) t.stop();
+  }
+}
+
+
+const localSource = src => /^(?:data|blob):/.test(src);
+const videoUrl = bytes => URL.createObjectURL(new Blob([bytes], { type:"video/mp4" }));
+
+// A sandboxed player may only be allowed to play a provider URL with a
+// media element. Keep it on that path. Never refetch clips on fallback.
+async function combineBrowserVideos(urls, { localize, record, dedup, onProgress, signal }) {
+  const handles = [];
+  try {
+    for (const url of urls) {
+      signal?.throwIfAborted();
+      handles.push(await localize(url));
+    }
+    if (handles.every(h => localSource(h.src))) {
+      try {
+        const inputs = [];
+        for (const h of handles) inputs.push(new Uint8Array(await mediaArrayBuffer(h.src, signal)));
+        if (inputs.every(b => mp4.isMp4(b))) {
+          if (!dedup && mp4.mp4ParamsMatch(inputs)) {
+            // Never drop a keyframe on the lossless path.
+            onProgress?.("combining clips…");
+            return videoUrl(mp4.concatMp4(inputs, { dedup:false }));
+          }
+          const bytes = await editMp4Timeline(mp4, inputs, { dedup, onProgress, signal });
+          if (bytes) return videoUrl(bytes);
+        }
+      } catch (error) {
+        if (error?.name === "AbortError" || signal?.aborted) throw error;
+        // Unsupported sample table or codec. The recorder may still play it.
+      }
+    }
+    signal?.throwIfAborted();
+    return await record(handles, dedup, onProgress);
+  } finally { for (const h of handles) h.revoke?.(); }
+}
+
+async function tryTimedSoundtrack(video, audio, loop, signal) {
+  signal?.throwIfAborted();
+  if (!localSource(video) || !localSource(audio) || !globalThis.AudioEncoder) return null;
+  try {
+    const input = new Uint8Array(await mediaArrayBuffer(video, signal));
+    if (!mp4.isMp4(input)) return null;
+    const music = new Uint8Array(await mediaArrayBuffer(audio, signal));
+    const bytes = await editMp4Timeline(mp4, [input], { music, loop, signal });
+    if (bytes) return videoUrl(bytes);
+  } catch (error) {
+    if (error?.name === "AbortError" || signal?.aborted) throw error;
+  }
+  return null;
+}
+
+__x.mediaArrayBuffer = mediaArrayBuffer; __x.recordCombinedVideo = recordCombinedVideo; __x.combineBrowserVideos = combineBrowserVideos; __x.tryTimedSoundtrack = tryTimedSoundtrack;
+});
+__def("mp4cat.mjs", function (__x, __req) {
+/**
+ * MP4 reader and writer shared by the CLI, editor, player and offline apps.
+ * Copy compressed samples without decoding when the track settings match
+ * and all frames should be kept. Indexed frame reads use the edit list.
+ */
+const MP4CAT = (()=>{
+const fourcc = (dv, p) => String.fromCharCode(dv.getUint8(p), dv.getUint8(p+1), dv.getUint8(p+2), dv.getUint8(p+3));
+
+function walk(dv, start, end){
+  const out = [];
+  let p = start;
+  while(p + 8 <= end){
+    let size = dv.getUint32(p);
+    const type = fourcc(dv, p+4);
+    let hs = 8;
+    if(size === 1){ size = Number(dv.getBigUint64(p+8)); hs = 16; }
+    else if(size === 0){ size = end - p; }
+    if(size < 8 || p + size > end) break;
+    out.push({ type, start: p, end: p+size, body: p+hs });
+    p += size;
+  }
+  return out;
+}
+const find = (boxes, type) => boxes.find(b => b.type === type);
+
+// Scan a byte range for a box of the given 4cc and return its bytes (used to pull avcC/esds out of
+// an stsd for the match gate — the surrounding sample entry can carry clip-specific boxes like btrt).
+function scanForBox(u8, type){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  for(let p=0; p+8<=u8.length; p++){
+    if(fourcc(dv, p+4) === type){
+      const size = dv.getUint32(p);
+      if(size >= 8 && p + size <= u8.length) return u8.slice(p, p+size);
+    }
+  }
+  return null;
+}
+
+// Parse one mp4 into { moovTimescale, tracks:[{kind, timescale, stsdRaw, samples:[{offset,size,dur,cts,sync}], width,height}] }
+function parseMp4(u8, indexed){
+  // Array.map passes an index as its second argument. Only the exact-frame path opts in.
+  indexed = indexed === true;
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const top = walk(dv, 0, u8.byteLength);
+  if(top.some(b=>b.type==="moof")) throw new Error("fragmented MP4 is not supported");
+  const moov = find(top, "moov");
+  if(!moov) throw new Error("no moov");
+  const moovBoxes = walk(dv, moov.body, moov.end);
+  const traks = moovBoxes.filter(b => b.type === "trak");
+  const tracks = [];
+  for(const trak of traks){
+    const tb = walk(dv, trak.body, trak.end);
+    const mdia = find(tb, "mdia"); if(!mdia) continue;
+    const mb = walk(dv, mdia.body, mdia.end);
+    const mdhd = find(mb, "mdhd");
+    const hdlr = find(mb, "hdlr");
+    const mdhdV1 = dv.getUint8(mdhd.body) === 1;
+    // v0: [ver/flags 4][ctime 4][mtime 4][timescale 4]; v1: [ver/flags 4][ctime 8][mtime 8][timescale 4]
+    const timescale = dv.getUint32(mdhd.body + (mdhdV1 ? 20 : 12));
+    const handler = fourcc(dv, hdlr.body + 8); // after ver/flags(4)+pre_defined(4)
+    const kind = handler === "vide" ? "video" : handler === "soun" ? "audio" : handler;
+    if(indexed && kind!=="video") continue;
+    const minf = find(mb, "minf"); const minfB = walk(dv, minf.body, minf.end);
+    const stbl = find(minfB, "stbl"); const sb = walk(dv, stbl.body, stbl.end);
+    const stsd = find(sb, "stsd");
+    const stsdRaw = u8.slice(stsd.start, stsd.end); // whole stsd box, copied verbatim into output
+    // codec config only (SPS/PPS or audio decoder config) — the equality signal for the match gate,
+    // excluding clip-specific sample-entry boxes (btrt etc) that differ by content.
+    const codecCfg = scanForBox(stsdRaw, kind==="video" ? "avcC" : "esds")
+                  || scanForBox(stsdRaw, "hvcC") || scanForBox(stsdRaw, "vpcC") || scanForBox(stsdRaw, "av1C");
+    // video dims from tkhd
+    let width = 0, height = 0;
+    const tkhd = find(tb, "tkhd");
+    // Our writer emits an identity display matrix. Decode rotated phone video
+    // with a player or FFmpeg so a portrait shot does not turn sideways.
+    const transformed = kind === "video" && (!tkhd || tkhd.end - tkhd.body < 44 ||
+      [65536,0,0,0,65536,0,0,0,1073741824].some((v,i)=>dv.getInt32(tkhd.end - 44 + 4*i) !== v));
+    if(tkhd && kind === "video"){ width = dv.getUint16(tkhd.end - 8) ; height = dv.getUint16(tkhd.end - 4); }
+    // audio rate/channels from the mp4a sample entry (esds carries clip-specific bitrate, so it's not
+    // a stable equality signal — rate+channels is what decides concat compatibility).
+    let channels = 0, sampleRate = 0;
+    if(kind === "audio"){ const mp4a = scanForBox(stsdRaw, "mp4a"); if(mp4a){ const adv = new DataView(mp4a.buffer, mp4a.byteOffset, mp4a.byteLength); channels = adv.getUint16(24); sampleRate = adv.getUint16(32); } }
+
+    // --- sample tables ---
+    const stts = find(sb, "stts"), stsc = find(sb, "stsc"), stsz = find(sb, "stsz");
+    const stco = find(sb, "stco"), co64 = find(sb, "co64"), ctts = find(sb, "ctts"), stss = find(sb, "stss");
+
+    // stsz
+    const stszSampleSize = dv.getUint32(stsz.body + 4);
+    const sampleCount = dv.getUint32(stsz.body + 8);
+    if(indexed && sampleCount > 20000) throw new Error("video exceeds 20,000 source frames");
+    if(!sampleCount || sampleCount > 1000000 || sampleCount > u8.length ||
+       (stszSampleSize === 0 && stsz.body + 12 + sampleCount*4 > stsz.end))
+      throw new Error("unsupported MP4 sample table");
+    const sizes = new Array(sampleCount);
+    if(stszSampleSize === 0){ for(let i=0;i<sampleCount;i++) sizes[i] = dv.getUint32(stsz.body + 12 + i*4); }
+    else sizes.fill(stszSampleSize);
+
+    // stts -> per-sample duration
+    const sttsN = dv.getUint32(stts.body + 4);
+    const durs = new Array(sampleCount); let si = 0;
+    for(let e=0;e<sttsN;e++){ const cnt = dv.getUint32(stts.body + 8 + e*8); const delta = dv.getUint32(stts.body + 12 + e*8); for(let k=0;k<cnt && si<sampleCount;k++) durs[si++] = delta; }
+    while(si < sampleCount) durs[si++] = durs[si-2] || 0;
+
+    // ctts -> per-sample composition offset (may be signed in v1; treat as int32)
+    const cts = new Array(sampleCount).fill(0);
+    if(ctts){ const n = dv.getUint32(ctts.body + 4); let ci = 0; for(let e=0;e<n;e++){ const cnt = dv.getUint32(ctts.body + 8 + e*8); const off = dv.getInt32(ctts.body + 12 + e*8); for(let k=0;k<cnt && ci<sampleCount;k++) cts[ci++] = off; } }
+
+    // stss -> sync set (1-based). absent => all sync
+    let syncSet = null;
+    if(stss){ syncSet = new Set(); const n = dv.getUint32(stss.body + 4); for(let e=0;e<n;e++) syncSet.add(dv.getUint32(stss.body + 8 + e*4)); }
+
+    // chunk offsets
+    const co = stco || co64; const is64 = !!co64;
+    const coN = dv.getUint32(co.body + 4);
+    if(!coN || coN > sampleCount || co.body + 8 + coN*(is64 ? 8 : 4) > co.end) throw new Error("invalid MP4 chunk count");
+    const chunkOffsets = new Array(coN);
+    for(let e=0;e<coN;e++) chunkOffsets[e] = is64 ? Number(dv.getBigUint64(co.body + 8 + e*8)) : dv.getUint32(co.body + 8 + e*4);
+
+    // stsc -> samples per chunk
+    const stscN = dv.getUint32(stsc.body + 4);
+    if(!stscN || stscN > coN || stsc.body + 8 + stscN*12 > stsc.end) throw new Error("invalid MP4 sample mapping");
+    const stscEntries = [];
+    for(let e=0;e<stscN;e++) stscEntries.push({ first: dv.getUint32(stsc.body + 8 + e*12), spc: dv.getUint32(stsc.body + 12 + e*12) });
+
+    // compute per-sample file offset
+    const samples = [];
+    let sIdx = 0, run = 0;
+    for(let c=0;c<coN;c++){
+      // samples in this chunk = spc from the applicable stsc entry
+      while(run + 1 < stscEntries.length && stscEntries[run+1].first <= c+1) run++;
+      const spc = stscEntries[run].spc;
+      let off = chunkOffsets[c];
+      for(let k=0;k<spc && sIdx<sampleCount;k++){
+        if(off + sizes[sIdx] > u8.length) throw new Error("incomplete MP4 footage");
+        samples.push({ offset: off, size: sizes[sIdx], dur: durs[sIdx], cts: cts[sIdx], sync: syncSet ? syncSet.has(sIdx+1) : true });
+        off += sizes[sIdx];
+        sIdx++;
+      }
+    }
+    if(samples.length !== sampleCount) throw new Error("sample count mismatch " + samples.length + "/" + sampleCount);
+    tracks.push({ kind, timescale, stsdRaw, codecCfg, samples, width, height, channels, sampleRate, transformed });
+    if(indexed){
+      const track = tracks.at(-1);
+      track.editStart = -Infinity; track.editEnd = Infinity;
+      const edts = find(tb, "edts");
+      const edit = edts && find(walk(dv, edts.body, edts.end), "elst");
+      if(edit){
+        const v = dv.getUint8(edit.body);
+        if(v > 1 || dv.getUint32(edit.body + 4) !== 1) throw new Error("complex MP4 edits are not supported");
+        const mvhd = find(moovBoxes, "mvhd");
+        const movieScale = dv.getUint32(mvhd.body + (dv.getUint8(mvhd.body) === 1 ? 20 : 12));
+        const duration = v ? Number(dv.getBigUint64(edit.body + 8)) : dv.getUint32(edit.body + 8);
+        const start = v ? Number(dv.getBigInt64(edit.body + 16)) : dv.getInt32(edit.body + 12);
+        const rate = dv.getInt32(edit.body + (v ? 24 : 16));
+        if(start < 0 || rate !== 65536 || !movieScale || !Number.isSafeInteger(duration) || !Number.isSafeInteger(start)) {
+          throw new Error("complex MP4 edits are not supported");
+        }
+        track.editStart = start;
+        track.editEnd = start + duration * timescale / movieScale;
+      }
+      break;
+    }
+  }
+  return { tracks };
+}
+
+// ---- box writers ----
+const enc = (s) => Uint8Array.from(s, c => c.charCodeAt(0));
+function u32(n){ const a = new Uint8Array(4); new DataView(a.buffer).setUint32(0, n>>>0); return a; }
+function u16(n){ const a = new Uint8Array(2); new DataView(a.buffer).setUint16(0, n & 0xffff); return a; }
+function concat(arrs){ let len=0; for(const a of arrs) len += a.length; const out = new Uint8Array(len); let p=0; for(const a of arrs){ out.set(a, p); p += a.length; } return out; }
+function box(type, ...payload){ const body = concat(payload); return concat([u32(body.length + 8), enc(type), body]); }
+function fullbox(type, version, flags, ...payload){ return box(type, Uint8Array.from([version, (flags>>16)&255, (flags>>8)&255, flags&255]), ...payload); }
+
+function rle(values){ // -> [count,val] runs, returns entries array of Uint8Array pairs
+  const runs = []; let i=0;
+  while(i<values.length){ let j=i+1; while(j<values.length && values[j]===values[i]) j++; runs.push([j-i, values[i]]); i=j; }
+  return runs;
+}
+
+// Concatenate. buffers: array of Uint8Array (whole mp4 files). opts.dedup drops each later clip's first video sample.
+function concatMp4(buffers, opts){
+  const dedup = !!(opts && opts.dedup);
+  const parsed = buffers.map(parseMp4);
+  // gather track kinds present in clip0
+  const base = parsed[0];
+  const outTracks = [];
+  for(let ti=0; ti<base.tracks.length; ti++){
+    const kind = base.tracks[ti].kind;
+    if(kind !== "video" && kind !== "audio") continue;
+    const outTs = base.tracks[ti].timescale;
+    const merged = { kind, timescale: outTs, stsdRaw: base.tracks[ti].stsdRaw, width: base.tracks[ti].width, height: base.tracks[ti].height, samples: [] };
+    for(let ci=0; ci<parsed.length; ci++){
+      const t = parsed[ci].tracks.find(x => x.kind === kind);
+      if(!t){ throw new Error("clip "+ci+" missing "+kind+" track"); }
+      const scale = outTs / t.timescale;
+      let list = t.samples;
+      if(dedup && kind==="video" && ci>0) list = list.slice(1);
+      for(const s of list){
+        merged.samples.push({ bufIdx: ci, offset: s.offset, size: s.size, dur: Math.round(s.dur*scale), cts: Math.round(s.cts*scale), sync: s.sync });
+      }
+    }
+    outTracks.push(merged);
+  }
+
+  return muxTracks(buffers, outTracks);
+}
+
+// Both a lossless concat and a newly encoded sprite track use the same muxer.
+function muxTracks(buffers, outTracks, fastStart = false) {
+  // Build mdat first so chunk offsets are known. Layout: ftyp + mdat + moov.
+  const ftyp = box("ftyp", enc("isom"), u32(0x200), enc("isomiso2avc1mp41"));
+  // assemble mdat data, recording each sample's absolute offset
+  const mdatParts = [];
+  let cursor = ftyp.length + 8; // 8 = mdat header
+  for(const t of outTracks){
+    for(const s of t.samples){
+      s.newOffset = cursor;
+      const src = buffers[s.bufIdx].subarray(s.offset, s.offset + s.size);
+      mdatParts.push(src);
+      cursor += s.size;
+    }
+  }
+  if(cursor > 0xffffffff) throw new Error("MP4 exceeds 32-bit chunk offsets");
+  const mdatHeader = concat([u32(cursor - ftyp.length), enc("mdat")]);
+
+  let moov = movieBox(outTracks, 0);
+  if (cursor + moov.length > 0xffffffff) throw new Error("MP4 exceeds 32-bit file size");
+  if (fastStart) {
+    // All chunk offsets are fixed-width stco entries. Moving moov in
+    // front of mdat shifts each entry by exactly the size of moov.
+    moov = movieBox(outTracks, moov.length);
+    return concat([ftyp, moov, mdatHeader, ...mdatParts]);
+  }
+  return concat([ftyp, mdatHeader, ...mdatParts, moov]);
+}
+
+function movieBox(outTracks, chunkShift) {
+  const mvTimescale = 1000;
+  let maxDurMs = 0;
+  const trakBoxes = [];
+  let trackId = 1;
+  for(const t of outTracks){
+    const totalTicks = t.samples.reduce((a,s)=>a+s.dur, 0);
+    const durMs = Math.round(totalTicks / t.timescale * mvTimescale);
+    if(durMs > maxDurMs) maxDurMs = durMs;
+
+    // stbl children
+    const sttsRuns = rle(t.samples.map(s=>s.dur));
+    const stts = fullbox("stts", 0, 0, u32(sttsRuns.length), ...sttsRuns.map(r=>concat([u32(r[0]), u32(r[1])])));
+    const stsz = fullbox("stsz", 0, 0, u32(0), u32(t.samples.length), ...t.samples.map(s=>u32(s.size)));
+    const stsc = fullbox("stsc", 0, 0, u32(1), concat([u32(1), u32(1), u32(1)]));
+    const stco = fullbox("stco", 0, 0, u32(t.samples.length), ...t.samples.map(s=>u32(s.newOffset + chunkShift)));
+    const children = [t.stsdRaw, stts];
+    if(t.kind==="video"){
+      const anyCts = t.samples.some(s=>s.cts!==0);
+      if(anyCts){ const cttsRuns = rle(t.samples.map(s=>s.cts)); children.push(fullbox("ctts", 0, 0, u32(cttsRuns.length), ...cttsRuns.map(r=>concat([u32(r[0]), u32(r[1]>>>0)])))); }
+      const syncIdx = []; t.samples.forEach((s,i)=>{ if(s.sync) syncIdx.push(i+1); });
+      if(syncIdx.length && syncIdx.length !== t.samples.length) children.push(fullbox("stss", 0, 0, u32(syncIdx.length), ...syncIdx.map(u32)));
+    }
+    children.push(stsc, stsz, stco);
+    const stbl = box("stbl", ...children);
+
+    const mediaHeader = t.kind==="video"
+      ? box("vmhd", Uint8Array.from([0,0,0,1]), new Uint8Array(8))
+      : box("smhd", new Uint8Array(8));
+    const dref = fullbox("dref", 0, 0, u32(1), fullbox("url ", 0, 1));
+    const dinf = box("dinf", dref);
+    const minf = box("minf", mediaHeader, dinf, stbl);
+
+    const hdlrName = enc(t.kind==="video" ? "VideoHandler\0" : "SoundHandler\0");
+    const hdlr = fullbox("hdlr", 0, 0, u32(0), enc(t.kind==="video"?"vide":"soun"), new Uint8Array(12), hdlrName);
+    const mdhd = fullbox("mdhd", 0, 0, u32(0), u32(0), u32(t.timescale), u32(totalTicks), Uint8Array.from([0x55,0xc4,0,0]));
+    const mdia = box("mdia", mdhd, hdlr, minf);
+
+    // tkhd (enabled+in_movie flags=7)
+    const w = (t.width||0), h = (t.height||0);
+    const tkhdBody = concat([
+      u32(0), u32(0), u32(trackId), u32(0), u32(durMs),
+      new Uint8Array(8), u16(0), u16(0), u16(t.kind==="audio"?0x0100:0), u16(0),
+      // matrix
+      concat([u32(0x00010000),u32(0),u32(0),u32(0),u32(0x00010000),u32(0),u32(0),u32(0),u32(0x40000000)]),
+      u32(w<<16), u32(h<<16)
+    ]);
+    const tkhd = fullbox("tkhd", 0, 7, tkhdBody);
+    trakBoxes.push(box("trak", tkhd, mdia));
+    trackId++;
+  }
+  const mvhd = fullbox("mvhd", 0, 0, u32(0), u32(0), u32(mvTimescale), u32(maxDurMs),
+    u32(0x00010000), u16(0x0100), u16(0), new Uint8Array(8),
+    concat([u32(0x00010000),u32(0),u32(0),u32(0),u32(0x00010000),u32(0),u32(0),u32(0),u32(0x40000000)]),
+    new Uint8Array(24), u32(trackId));
+  return box("moov", mvhd, ...trakBoxes);
+}
+
+// quick sniff
+function isMp4(u8){ if(u8.length<12) return false; const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength); return fourcc(dv,4)==="ftyp"; }
+
+function bytesEqual(a, b){ if(!a || !b || a.length !== b.length) return false; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; }
+
+// Strict gate: every clip must have the same track shape and byte-identical codec config
+// (avcC / esds live in stsd). A false positive silently corrupts output, so default to NO on any doubt.
+function mp4ParamsMatch(bufs){
+  try{
+    if(bufs.length < 2) return false;
+    const ps = bufs.map(parseMp4);
+    const sig = (p)=>{
+      const vids = p.tracks.filter(t=>t.kind==="video");
+      const auds = p.tracks.filter(t=>t.kind==="audio");
+      if(vids.length !== 1 || vids[0].transformed) return null;
+      if(auds.length > 1) return null;
+      return { v: vids[0], a: auds[0] || null, na: auds.length };
+    };
+    const base = sig(ps[0]); if(!base) return false;
+    for(let i=1;i<ps.length;i++){
+      const s = sig(ps[i]); if(!s) return false;
+      if(s.na !== base.na) return false;                 // all-or-none audio
+      if(s.v.width !== base.v.width || s.v.height !== base.v.height) return false;
+      if(!bytesEqual(s.v.codecCfg, base.v.codecCfg)) return false;   // same video SPS/PPS (avcC)
+      if(base.a && (s.a.sampleRate !== base.a.sampleRate || s.a.channels !== base.a.channels)) return false; // audio concat-compatible
+    }
+    return true;
+  }catch(e){ return false; }
+}
+// A single AVC track, with one length-prefixed NAL per sample. Keep the
+// visual sample entry and AVC decoder configuration in the sample table.
+function muxAvc(samples, width, height, seconds, sps, pps) {
+  const avcC = box("avcC", Uint8Array.of(1, sps[1], sps[2], sps[3], 0xff, 0xe1),
+    u16(sps.length), sps, Uint8Array.of(1), u16(pps.length), pps);
+  const avc1 = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16),
+    u16(width), u16(height), u32(0x00480000), u32(0x00480000), u32(0),
+    u16(1), new Uint8Array(32), u16(24), u16(0xffff), avcC);
+  // Long source animations must also fit the version-0 mdhd duration field.
+  const timescale = Math.min(90000, Math.floor(0xffffffff / seconds));
+  const total = Math.round(seconds * timescale);
+  const buffers = samples.map(s => s.bytes);
+  const entries = samples.map((s, i) => ({
+    bufIdx: i, offset: 0, size: s.bytes.length, cts: 0, sync: s.sync,
+    dur: Math.round((i + 1) * total / samples.length) - Math.round(i * total / samples.length)
+  }));
+  return muxTracks(buffers, [{kind:"video", width, height, timescale,
+    stsdRaw:fullbox("stsd", 0, 0, u32(1), avc1), samples:entries}], true);
+}
+  return { concatMp4, isMp4, mp4ParamsMatch, parseMp4, muxAvc,
+    writer:{ box, fullbox, u16, u32, writeMp4:muxTracks } };
+})();
+
+
+__x.MP4CAT = MP4CAT;
+__x.default = MP4CAT;
 });
 __def("deadline.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -8060,324 +8665,221 @@ async function decodePngPixels(bytes, { maxDim, allowSpriteStrip, firstAnimation
 
 __x.decodePngPixels = decodePngPixels;
 });
-__def("mp4cat.mjs", function (__x, __req) {
-/**
- * Lossless in-browser mp4 concatenation (Combine node) — ported from nanoodle
- * play.html / index.html MP4CAT IIFE (keep in sync; see nanoodle/scripts/check-combine.mjs).
- *
- * Copies compressed H.264+AAC samples onto one timeline with no decode/re-encode.
- * Used when every clip is mp4 with matching codec params; concatVideos falls back
- * to ffmpeg otherwise (browser falls back to MediaRecorder).
- */
-const MP4CAT = (()=>{
-const fourcc = (dv, p) => String.fromCharCode(dv.getUint8(p), dv.getUint8(p+1), dv.getUint8(p+2), dv.getUint8(p+3));
+__def("browser-mp4.mjs", function (__x, __req) {
+// For short H.264 edits, take timing from the sample tables. Replaying each
+// source into a real-time MediaRecorder can stretch a 15 s sequence to 20 s
+// on a busy computer. The caller keeps that fallback for other formats.
+// Leave the recorder available if a browser advertises a codec that stalls.
+const STALL_MS = 30000;
 
-function walk(dv, start, end){
-  const out = [];
-  let p = start;
-  while(p + 8 <= end){
-    let size = dv.getUint32(p);
-    const type = fourcc(dv, p+4);
-    let hs = 8;
-    if(size === 1){ size = Number(dv.getBigUint64(p+8)); hs = 16; }
-    else if(size === 0){ size = end - p; }
-    if(size < 8 || p + size > end) break;
-    out.push({ type, start: p, end: p+size, body: p+hs });
-    p += size;
+// A platform codec can stop responding before it settles its promise. Abort
+// promptly on Stop and release listeners on success, failure or timeout.
+async function waitForMedia(work, signal, timeout = STALL_MS) {
+  let timer, abort;
+  const limit = new Promise((_, reject) => {
+    abort = () => reject(signal.reason);
+    if (signal?.aborted) return abort();
+    signal?.addEventListener("abort", abort, { once:true });
+    timer = setTimeout(() => reject(new Error("The browser stopped processing the video.")), timeout);
+  });
+  try { return await Promise.race([work, limit]); }
+  finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
   }
-  return out;
 }
-const find = (boxes, type) => boxes.find(b => b.type === type);
 
-// Scan a byte range for a box of the given 4cc and return its bytes (used to pull avcC/esds out of
-// an stsd for the match gate — the surrounding sample entry can carry clip-specific boxes like btrt).
-function scanForBox(u8, type){
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  for(let p=0; p+8<=u8.length; p++){
-    if(fourcc(dv, p+4) === type){
-      const size = dv.getUint32(p);
-      if(size >= 8 && p + size <= u8.length) return u8.slice(p, p+size);
+const RATE = 48000;
+const opus = { codec:"opus", sampleRate:RATE, numberOfChannels:2, bitrate:128000 };
+
+function indexClip(mp4, bytes, skip) {
+  const [track] = mp4.parseMp4(bytes, true).tracks;
+  const { width, height, timescale, codecCfg:cfg, samples } = track;
+  const ticks = samples[0]?.dur;
+  if (track.transformed || !timescale || !ticks || !samples[0].sync || timescale / ticks > 60 ||
+      !width || !height || width % 2 || height % 2 || width * height > 1920 * 1080 ||
+      !cfg || String.fromCharCode(...cfg.subarray(4, 8)) !== "avcC") throw new Error("Unsupported video track");
+  // Accept only complete constant-rate tracks. An edit list may account for
+  // B-frame preroll but must not cut the start or end of the shot.
+  const start = samples[0].cts;
+  const indices = new Set();
+  for (const [i, s] of samples.entries()) {
+    const pts = i * ticks + s.cts;
+    const frame = (pts - start) / ticks;
+    if (s.dur !== ticks || !Number.isInteger(frame) || frame < 0 || frame >= samples.length ||
+        indices.has(frame) || pts < track.editStart || pts >= track.editEnd ||
+        s.offset + s.size > bytes.length) throw new Error("Unsupported frame timing");
+    indices.add(frame);
+  }
+  const codec = "avc1." + Array.from(cfg.subarray(9, 12), n => n.toString(16).padStart(2, "0")).join("");
+  const drop = skip && samples.length > 1 ? 1 : 0;
+  return { bytes, track, config:{codec, description:cfg.subarray(8)}, drop, count:samples.length - drop,
+    fps:timescale / ticks, ticks };
+}
+
+function append(buffers, chunk, dur) {
+  const bytes = new Uint8Array(chunk.byteLength);
+  chunk.copyTo(bytes);
+  return { bufIdx:buffers.push(bytes)-1, offset:0, size:bytes.length, dur, cts:0, sync:chunk.type === "key" };
+}
+
+async function encodeShots(clips, buffers, writer, signal, progress) {
+  const { fps, ticks, track:{width, height, timescale} } = clips[0];
+  const settings = { codec:"avc1.42E034", width, height, framerate:fps,
+    bitrate:Math.max(200000, width * height * fps / 5), avc:{format:"avc"}, latencyMode:"quality" };
+  if (!(await waitForMedia(VideoEncoder.isConfigSupported(settings), signal)).supported) throw new Error("No H.264 encoder");
+  const output = [], canvas = new OffscreenCanvas(width,height);
+  const ctx = canvas.getContext("2d", {alpha:false});
+  let failure, description, frames = 0;
+  const error = e => { failure = e; };
+  const time = n => Math.round(n * 1e6 / fps);
+  const encoder = new VideoEncoder({ error, output(chunk, meta) {
+    if (meta.decoderConfig?.description) description = new Uint8Array(meta.decoderConfig.description);
+    if (chunk.timestamp !== time(output.length)) return error(new Error("Unexpected encoder frame order"));
+    output.push(append(buffers, chunk, ticks));
+  }});
+  try {
+    encoder.configure(settings);
+    for (const [i,clip] of clips.entries()) {
+      signal?.throwIfAborted();
+      progress?.(`combining clip ${i+1}/${clips.length}…`);
+      const { samples } = clip.track;
+      let shown = 0;
+      const decoder = new VideoDecoder({ error, output(frame) {
+        try {
+          if (signal?.aborted || failure || shown++ < clip.drop) return;
+          const w = frame.displayWidth, h = frame.displayHeight;
+          if (w !== clip.track.width || h !== clip.track.height) throw new Error("Unexpected display size");
+          if (w !== width || h !== height) {
+            const scale = Math.min(width / w, height / h);
+            ctx.fillRect(0,0,width,height);
+            ctx.drawImage(frame,(width-w*scale)/2,(height-h*scale)/2,w*scale,h*scale);
+          }
+          const source = w === width && h === height ? frame : canvas;
+          const next = new VideoFrame(source, { timestamp:time(frames), duration:time(frames+1)-time(frames) });
+          try { encoder.encode(next, { keyFrame:shown === clip.drop + 1 }); }
+          finally { next.close(); }
+          frames++;
+        } catch (e) { error(e); }
+        finally { frame.close(); }
+      }});
+      try {
+        decoder.configure(clip.config);
+        for (const [index,s] of samples.entries()) {
+          signal?.throwIfAborted();
+          // Limit memory on long shots. Never keep decoded frames in JS.
+          const start = performance.now();
+          while (!failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8)) {
+            if (performance.now() - start > STALL_MS) throw new Error("Video codec stalled");
+            await new Promise(resolve => setTimeout(resolve, 4));
+            signal?.throwIfAborted();
+          }
+          if (failure) throw failure;
+          const ts = time(index + (s.cts - samples[0].cts) / ticks);
+          decoder.decode(new EncodedVideoChunk({timestamp:ts, type:s.sync ? "key" : "delta",
+            data:clip.bytes.subarray(s.offset, s.offset+s.size)}));
+        }
+        await waitForMedia(decoder.flush(), signal);
+        if (failure) throw failure;
+        if (shown !== samples.length) throw new Error("Some frames did not decode");
+      } finally { if (decoder.state !== "closed") decoder.close(); }
     }
-  }
-  return null;
-}
-
-// Parse one mp4 into { moovTimescale, tracks:[{kind, timescale, stsdRaw, samples:[{offset,size,dur,cts,sync}], width,height}] }
-function parseMp4(u8){
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const top = walk(dv, 0, u8.byteLength);
-  const moov = find(top, "moov");
-  if(!moov) throw new Error("no moov");
-  const moovBoxes = walk(dv, moov.body, moov.end);
-  const traks = moovBoxes.filter(b => b.type === "trak");
-  const tracks = [];
-  for(const trak of traks){
-    const tb = walk(dv, trak.body, trak.end);
-    const mdia = find(tb, "mdia"); if(!mdia) continue;
-    const mb = walk(dv, mdia.body, mdia.end);
-    const mdhd = find(mb, "mdhd");
-    const hdlr = find(mb, "hdlr");
-    const mdhdV1 = dv.getUint8(mdhd.body) === 1;
-    // v0: [ver/flags 4][ctime 4][mtime 4][timescale 4]; v1: [ver/flags 4][ctime 8][mtime 8][timescale 4]
-    const timescale = dv.getUint32(mdhd.body + (mdhdV1 ? 20 : 12));
-    const handler = fourcc(dv, hdlr.body + 8); // after ver/flags(4)+pre_defined(4)
-    const kind = handler === "vide" ? "video" : handler === "soun" ? "audio" : handler;
-    const minf = find(mb, "minf"); const minfB = walk(dv, minf.body, minf.end);
-    const stbl = find(minfB, "stbl"); const sb = walk(dv, stbl.body, stbl.end);
-    const stsd = find(sb, "stsd");
-    const stsdRaw = u8.slice(stsd.start, stsd.end); // whole stsd box, copied verbatim into output
-    // codec config only (SPS/PPS or audio decoder config) — the equality signal for the match gate,
-    // excluding clip-specific sample-entry boxes (btrt etc) that differ by content.
-    const codecCfg = scanForBox(stsdRaw, kind==="video" ? "avcC" : "esds")
-                  || scanForBox(stsdRaw, "hvcC") || scanForBox(stsdRaw, "vpcC") || scanForBox(stsdRaw, "av1C");
-    // video dims from tkhd
-    let width = 0, height = 0;
-    const tkhd = find(tb, "tkhd");
-    if(tkhd && kind === "video"){ width = dv.getUint16(tkhd.end - 8) ; height = dv.getUint16(tkhd.end - 4); }
-    // audio rate/channels from the mp4a sample entry (esds carries clip-specific bitrate, so it's not
-    // a stable equality signal — rate+channels is what decides concat compatibility).
-    let channels = 0, sampleRate = 0;
-    if(kind === "audio"){ const mp4a = scanForBox(stsdRaw, "mp4a"); if(mp4a){ const adv = new DataView(mp4a.buffer, mp4a.byteOffset, mp4a.byteLength); channels = adv.getUint16(24); sampleRate = adv.getUint16(32); } }
-
-    // --- sample tables ---
-    const stts = find(sb, "stts"), stsc = find(sb, "stsc"), stsz = find(sb, "stsz");
-    const stco = find(sb, "stco"), co64 = find(sb, "co64"), ctts = find(sb, "ctts"), stss = find(sb, "stss");
-
-    // stsz
-    const stszSampleSize = dv.getUint32(stsz.body + 4);
-    const sampleCount = dv.getUint32(stsz.body + 8);
-    const sizes = new Array(sampleCount);
-    if(stszSampleSize === 0){ for(let i=0;i<sampleCount;i++) sizes[i] = dv.getUint32(stsz.body + 12 + i*4); }
-    else sizes.fill(stszSampleSize);
-
-    // stts -> per-sample duration
-    const sttsN = dv.getUint32(stts.body + 4);
-    const durs = new Array(sampleCount); let si = 0;
-    for(let e=0;e<sttsN;e++){ const cnt = dv.getUint32(stts.body + 8 + e*8); const delta = dv.getUint32(stts.body + 12 + e*8); for(let k=0;k<cnt && si<sampleCount;k++) durs[si++] = delta; }
-    while(si < sampleCount) durs[si++] = durs[si-2] || 0;
-
-    // ctts -> per-sample composition offset (may be signed in v1; treat as int32)
-    const cts = new Array(sampleCount).fill(0);
-    if(ctts){ const n = dv.getUint32(ctts.body + 4); let ci = 0; for(let e=0;e<n;e++){ const cnt = dv.getUint32(ctts.body + 8 + e*8); const off = dv.getInt32(ctts.body + 12 + e*8); for(let k=0;k<cnt && ci<sampleCount;k++) cts[ci++] = off; } }
-
-    // stss -> sync set (1-based). absent => all sync
-    let syncSet = null;
-    if(stss){ syncSet = new Set(); const n = dv.getUint32(stss.body + 4); for(let e=0;e<n;e++) syncSet.add(dv.getUint32(stss.body + 8 + e*4)); }
-
-    // chunk offsets
-    const co = stco || co64; const is64 = !!co64;
-    const coN = dv.getUint32(co.body + 4);
-    const chunkOffsets = new Array(coN);
-    for(let e=0;e<coN;e++) chunkOffsets[e] = is64 ? Number(dv.getBigUint64(co.body + 8 + e*8)) : dv.getUint32(co.body + 8 + e*4);
-
-    // stsc -> samples per chunk
-    const stscN = dv.getUint32(stsc.body + 4);
-    const stscEntries = [];
-    for(let e=0;e<stscN;e++) stscEntries.push({ first: dv.getUint32(stsc.body + 8 + e*12), spc: dv.getUint32(stsc.body + 12 + e*12) });
-
-    // compute per-sample file offset
-    const samples = [];
-    let sIdx = 0;
-    for(let c=0;c<coN;c++){
-      // samples in this chunk = spc from the applicable stsc entry
-      let spc = 1;
-      for(let e=stscEntries.length-1;e>=0;e--){ if((c+1) >= stscEntries[e].first){ spc = stscEntries[e].spc; break; } }
-      let off = chunkOffsets[c];
-      for(let k=0;k<spc && sIdx<sampleCount;k++){
-        samples.push({ offset: off, size: sizes[sIdx], dur: durs[sIdx], cts: cts[sIdx], sync: syncSet ? syncSet.has(sIdx+1) : true });
-        off += sizes[sIdx];
-        sIdx++;
-      }
-    }
-    if(samples.length !== sampleCount) throw new Error("sample count mismatch " + samples.length + "/" + sampleCount);
-    tracks.push({ kind, timescale, stsdRaw, codecCfg, samples, width, height, channels, sampleRate });
-  }
-  return { tracks };
-}
-
-// ---- box writers ----
-const enc = (s) => Uint8Array.from(s, c => c.charCodeAt(0));
-function u32(n){ const a = new Uint8Array(4); new DataView(a.buffer).setUint32(0, n>>>0); return a; }
-function u16(n){ const a = new Uint8Array(2); new DataView(a.buffer).setUint16(0, n & 0xffff); return a; }
-function concat(arrs){ let len=0; for(const a of arrs) len += a.length; const out = new Uint8Array(len); let p=0; for(const a of arrs){ out.set(a, p); p += a.length; } return out; }
-function box(type, ...payload){ const body = concat(payload); return concat([u32(body.length + 8), enc(type), body]); }
-function fullbox(type, version, flags, ...payload){ return box(type, Uint8Array.from([version, (flags>>16)&255, (flags>>8)&255, flags&255]), ...payload); }
-
-function rle(values){ // -> [count,val] runs, returns entries array of Uint8Array pairs
-  const runs = []; let i=0;
-  while(i<values.length){ let j=i+1; while(j<values.length && values[j]===values[i]) j++; runs.push([j-i, values[i]]); i=j; }
-  return runs;
-}
-
-// Concatenate. buffers: array of Uint8Array (whole mp4 files). opts.dedup drops each later clip's first video sample.
-function concatMp4(buffers, opts){
-  const dedup = !!(opts && opts.dedup);
-  const parsed = buffers.map(parseMp4);
-  // gather track kinds present in clip0
-  const base = parsed[0];
-  const outTracks = [];
-  for(let ti=0; ti<base.tracks.length; ti++){
-    const kind = base.tracks[ti].kind;
-    if(kind !== "video" && kind !== "audio") continue;
-    const outTs = base.tracks[ti].timescale;
-    const merged = { kind, timescale: outTs, stsdRaw: base.tracks[ti].stsdRaw, width: base.tracks[ti].width, height: base.tracks[ti].height, samples: [] };
-    for(let ci=0; ci<parsed.length; ci++){
-      const t = parsed[ci].tracks.find((x,i)=> x.kind===kind && (kind!=="video" || true) );
-      if(!t){ throw new Error("clip "+ci+" missing "+kind+" track"); }
-      const scale = outTs / t.timescale;
-      let list = t.samples;
-      if(dedup && kind==="video" && ci>0) list = list.slice(1);
-      for(const s of list){
-        merged.samples.push({ bufIdx: ci, offset: s.offset, size: s.size, dur: Math.round(s.dur*scale), cts: Math.round(s.cts*scale), sync: s.sync });
-      }
-    }
-    outTracks.push(merged);
-  }
-
-  return muxTracks(buffers, outTracks);
-}
-
-// Both a lossless concat and a newly encoded sprite track use the same muxer.
-function muxTracks(buffers, outTracks, fastStart = false) {
-  // Build mdat first so chunk offsets are known. Layout: ftyp + mdat + moov.
-  const ftyp = box("ftyp", enc("isom"), u32(0x200), enc("isomiso2avc1mp41"));
-  // assemble mdat data, recording each sample's absolute offset
-  const mdatParts = [];
-  let cursor = ftyp.length + 8; // 8 = mdat header
-  for(const t of outTracks){
-    for(const s of t.samples){
-      s.newOffset = cursor;
-      const src = buffers[s.bufIdx].subarray(s.offset, s.offset + s.size);
-      mdatParts.push(src);
-      cursor += s.size;
-    }
-  }
-  if(cursor > 0xffffffff) throw new Error("MP4 exceeds 32-bit chunk offsets");
-  const mdatHeader = concat([u32(cursor - ftyp.length), enc("mdat")]);
-
-  let moov = movieBox(outTracks, 0);
-  if (cursor + moov.length > 0xffffffff) throw new Error("MP4 exceeds 32-bit file size");
-  if (fastStart) {
-    // All chunk offsets are fixed-width stco entries. Moving moov in
-    // front of mdat shifts each entry by exactly the size of moov.
-    moov = movieBox(outTracks, moov.length);
-    return concat([ftyp, moov, mdatHeader, ...mdatParts]);
-  }
-  return concat([ftyp, mdatHeader, ...mdatParts, moov]);
-}
-
-function movieBox(outTracks, chunkShift) {
-  const mvTimescale = 1000;
-  let maxDurMs = 0;
-  const trakBoxes = [];
-  let trackId = 1;
-  for(const t of outTracks){
-    const totalTicks = t.samples.reduce((a,s)=>a+s.dur, 0);
-    const durMs = Math.round(totalTicks / t.timescale * mvTimescale);
-    if(durMs > maxDurMs) maxDurMs = durMs;
-
-    // stbl children
-    const sttsRuns = rle(t.samples.map(s=>s.dur));
-    const stts = fullbox("stts", 0, 0, u32(sttsRuns.length), ...sttsRuns.map(r=>concat([u32(r[0]), u32(r[1])])));
-    const stsz = fullbox("stsz", 0, 0, u32(0), u32(t.samples.length), ...t.samples.map(s=>u32(s.size)));
-    const stsc = fullbox("stsc", 0, 0, u32(1), concat([u32(1), u32(1), u32(1)]));
-    const stco = fullbox("stco", 0, 0, u32(t.samples.length), ...t.samples.map(s=>u32(s.newOffset + chunkShift)));
-    const children = [t.stsdRaw, stts];
-    if(t.kind==="video"){
-      const anyCts = t.samples.some(s=>s.cts!==0);
-      if(anyCts){ const cttsRuns = rle(t.samples.map(s=>s.cts)); children.push(fullbox("ctts", 0, 0, u32(cttsRuns.length), ...cttsRuns.map(r=>concat([u32(r[0]), u32(r[1]>>>0)])))); }
-      const syncIdx = []; t.samples.forEach((s,i)=>{ if(s.sync) syncIdx.push(i+1); });
-      if(syncIdx.length && syncIdx.length !== t.samples.length) children.push(fullbox("stss", 0, 0, u32(syncIdx.length), ...syncIdx.map(u32)));
-    }
-    children.push(stsc, stsz, stco);
-    const stbl = box("stbl", ...children);
-
-    const mediaHeader = t.kind==="video"
-      ? box("vmhd", Uint8Array.from([0,0,0,1]), new Uint8Array(8))
-      : box("smhd", new Uint8Array(8));
-    const dref = fullbox("dref", 0, 0, u32(1), fullbox("url ", 0, 1));
-    const dinf = box("dinf", dref);
-    const minf = box("minf", mediaHeader, dinf, stbl);
-
-    const hdlrName = enc(t.kind==="video" ? "VideoHandler\0" : "SoundHandler\0");
-    const hdlr = fullbox("hdlr", 0, 0, u32(0), enc(t.kind==="video"?"vide":"soun"), new Uint8Array(12), hdlrName);
-    const mdhd = fullbox("mdhd", 0, 0, u32(0), u32(0), u32(t.timescale), u32(totalTicks), Uint8Array.from([0x55,0xc4,0,0]));
-    const mdia = box("mdia", mdhd, hdlr, minf);
-
-    // tkhd (enabled+in_movie flags=7)
-    const w = (t.width||0), h = (t.height||0);
-    const tkhdBody = concat([
-      u32(0), u32(0), u32(trackId), u32(0), u32(durMs),
-      new Uint8Array(8), u16(0), u16(0), u16(t.kind==="audio"?0x0100:0), u16(0),
-      // matrix
-      concat([u32(0x00010000),u32(0),u32(0),u32(0),u32(0x00010000),u32(0),u32(0),u32(0),u32(0x40000000)]),
-      u32(w<<16), u32(h<<16)
-    ]);
-    const tkhd = fullbox("tkhd", 0, 7, tkhdBody);
-    trakBoxes.push(box("trak", tkhd, mdia));
-    trackId++;
-  }
-  const mvhd = fullbox("mvhd", 0, 0, u32(0), u32(0), u32(mvTimescale), u32(maxDurMs),
-    u32(0x00010000), u16(0x0100), u16(0), new Uint8Array(8),
-    concat([u32(0x00010000),u32(0),u32(0),u32(0),u32(0x00010000),u32(0),u32(0),u32(0),u32(0x40000000)]),
-    new Uint8Array(24), u32(trackId));
-  return box("moov", mvhd, ...trakBoxes);
-}
-
-// quick sniff
-function isMp4(u8){ if(u8.length<12) return false; const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength); return fourcc(dv,4)==="ftyp"; }
-
-function bytesEqual(a, b){ if(!a || !b || a.length !== b.length) return false; for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; }
-
-// Strict gate: every clip must have the same track shape and byte-identical codec config
-// (avcC / esds live in stsd). A false positive silently corrupts output, so default to NO on any doubt.
-function mp4ParamsMatch(bufs){
-  try{
-    if(bufs.length < 2) return false;
-    const ps = bufs.map(parseMp4);
-    const sig = (p)=>{
-      const vids = p.tracks.filter(t=>t.kind==="video");
-      const auds = p.tracks.filter(t=>t.kind==="audio");
-      if(vids.length !== 1) return null;                 // need exactly one video track
-      if(auds.length > 1) return null;
-      return { v: vids[0], a: auds[0] || null, na: auds.length };
-    };
-    const base = sig(ps[0]); if(!base) return false;
-    for(let i=1;i<ps.length;i++){
-      const s = sig(ps[i]); if(!s) return false;
-      if(s.na !== base.na) return false;                 // all-or-none audio
-      if(s.v.width !== base.v.width || s.v.height !== base.v.height) return false;
-      if(!bytesEqual(s.v.codecCfg, base.v.codecCfg)) return false;   // same video SPS/PPS (avcC)
-      if(base.a && (s.a.sampleRate !== base.a.sampleRate || s.a.channels !== base.a.channels)) return false; // audio concat-compatible
-    }
-    return true;
-  }catch(e){ return false; }
-}
-// A single AVC track, with one length-prefixed NAL per sample. Keep the
-// visual sample entry and AVC decoder configuration in the sample table.
-function muxAvc(samples, width, height, seconds, sps, pps) {
-  const avcC = box("avcC", Uint8Array.of(1, sps[1], sps[2], sps[3], 0xff, 0xe1),
-    u16(sps.length), sps, Uint8Array.of(1), u16(pps.length), pps);
+    await waitForMedia(encoder.flush(), signal);
+  } finally { if (encoder.state !== "closed") encoder.close(); }
+  if (failure) throw failure;
+  if (output.length !== frames || !description) throw new Error("Incomplete video");
+  const { box, fullbox, u16, u32 } = writer;
   const avc1 = box("avc1", new Uint8Array(6), u16(1), new Uint8Array(16),
-    u16(width), u16(height), u32(0x00480000), u32(0x00480000), u32(0),
-    u16(1), new Uint8Array(32), u16(24), u16(0xffff), avcC);
-  // Long source animations must also fit the version-0 mdhd duration field.
-  const timescale = Math.min(90000, Math.floor(0xffffffff / seconds));
-  const total = Math.round(seconds * timescale);
-  const buffers = samples.map(s => s.bytes);
-  const entries = samples.map((s, i) => ({
-    bufIdx: i, offset: 0, size: s.bytes.length, cts: 0, sync: s.sync,
-    dur: Math.round((i + 1) * total / samples.length) - Math.round(i * total / samples.length)
-  }));
-  return muxTracks(buffers, [{kind:"video", width, height, timescale,
-    stsdRaw:fullbox("stsd", 0, 0, u32(1), avc1), samples:entries}], true);
+    u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1),
+    new Uint8Array(32), u16(24), u16(0xffff), box("avcC",description));
+  return { kind:"video", width, height, timescale, samples:output,
+    stsdRaw:fullbox("stsd",0,0,u32(1),avc1) };
 }
-  return { concatMp4, isMp4, mp4ParamsMatch, parseMp4, muxAvc };
-})();
 
 
-__x.MP4CAT = MP4CAT;
-__x.default = MP4CAT;
+async function encodeSound(clips, music, loop, duration, buffers, writer, signal) {
+  const context = new OfflineAudioContext(2, Math.round(duration * RATE), RATE);
+  let start = 0;
+  for (const clip of clips) {
+    signal?.throwIfAborted();
+    const length = clip.count / clip.fps;
+    if (music || clip.audio) {
+      const src = context.createBufferSource();
+      const data = music || clip.bytes;
+      src.buffer = await waitForMedia(context.decodeAudioData(data.slice().buffer), signal);
+      src.loop = !!music && loop;
+      src.connect(context.destination);
+      src.start(start, clip.drop / clip.fps, length);
+    }
+    start += length;
+  }
+  const mix = await waitForMedia(context.startRendering(), signal);
+  const samples = [];
+  let failure, preSkip;
+  const encoder = new AudioEncoder({ error:e => { failure = e; }, output(chunk, meta) {
+    const header = meta.decoderConfig?.description;
+    if (header) preSkip = new DataView(header).getUint16(10, true); // OpusHead is little endian.
+    const ticks = Math.min(960, mix.length - samples.length * 960);
+    if (ticks > 0) samples.push(append(buffers, chunk, ticks));
+  }});
+  try {
+    encoder.configure(opus);
+    // One 20 ms Opus packet per block. The final packet may contain padding.
+    const pcm = new Float32Array(1920);
+    for (let offset = 0; offset < mix.length; offset += 960) {
+      signal?.throwIfAborted();
+      if (failure) throw failure;
+      pcm.fill(0);
+      for (let c = 0; c < 2; c++) mix.copyFromChannel(pcm.subarray(960*c,960*(c+1)), c, offset);
+      const data = new AudioData({ format:"f32-planar", sampleRate:RATE, numberOfFrames:960, numberOfChannels:2,
+        timestamp:offset * 1e6 / RATE, data:pcm });
+      try { encoder.encode(data); } finally { data.close(); }
+    }
+    await waitForMedia(encoder.flush(), signal);
+  } finally { if (encoder.state !== "closed") encoder.close(); }
+  if (failure) throw failure;
+  if (preSkip == null || samples.length !== Math.ceil(mix.length / 960)) throw new Error("Incomplete audio");
+  // Stereo mapping family 0. https://opus-codec.org/docs/opus_in_isobmff.html
+  const { box, fullbox, u16, u32 } = writer;
+  const dOps = box("dOps", Uint8Array.of(0,2), u16(preSkip), u32(RATE), u16(0), Uint8Array.of(0));
+  const entry = box("Opus", new Uint8Array(6), u16(1), new Uint8Array(8),
+    u16(2), u16(16), u32(0), u32(RATE*65536), dOps);
+  return { kind:"audio", timescale:RATE, stsdRaw:fullbox("stsd",0,0,u32(1),entry), samples };
+}
+
+/** Return a timed MP4, or null when this job needs the real-time recorder. */
+async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProgress } = {}) {
+  signal?.throwIfAborted();
+  if (!inputs.length || !globalThis.VideoDecoder || !globalThis.VideoEncoder || !globalThis.OffscreenCanvas ||
+      inputs.reduce((sum,b) => sum+b.length, music?.length || 0) > 64 * 1024 * 1024) return null;
+  const clips = inputs.map((b,i) => indexClip(mp4, b, dedup && i > 0));
+  const { fps,track } = clips[0];
+  const duration = clips.reduce((sum,c) => sum + c.count / c.fps, 0);
+  if (duration > 60 || clips.some(c => c.fps !== fps)) return null;
+  if (!music) for (const c of clips) {
+    c.audio = mp4.parseMp4(c.bytes).tracks.some(t => t.kind === "audio");
+  }
+  // A soundtrack can reuse one picture track with no leading edit.
+  if (music && (clips.length !== 1 || track.samples[0].cts !== 0)) return null;
+  const buffers = [], tracks = [];
+  if (music || clips.some(c => c.audio)) {
+    if (!globalThis.AudioEncoder || !document.createElement("video").canPlayType('video/mp4;codecs="avc1.42E01E,opus"') ||
+        !(await waitForMedia(AudioEncoder.isConfigSupported(opus), signal)).supported) return null;
+    tracks.push(await encodeSound(clips, music, !!loop, duration, buffers, mp4.writer, signal));
+  }
+  if (music) {
+    // Soundtrack can retain the picture without a second generation loss.
+    const bufIdx = buffers.push(inputs[0])-1;
+    for (const s of track.samples) s.bufIdx = bufIdx;
+    tracks.unshift(track);
+  } else {
+    tracks.unshift(await encodeShots(clips, buffers, mp4.writer, signal, onProgress));
+  }
+  signal?.throwIfAborted();
+  return mp4.writer.writeMp4(buffers, tracks);
+}
+
+__x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
 });
 __def("sprite-projection.mjs", function (__x, __req) {
 function number(fields, key, fallback, min, max, integer = false) {
@@ -9730,5 +10232,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-df67102c5eee";
+  window.NanoodleEngine.version = "src-41ecc8f0adcd";
 })();

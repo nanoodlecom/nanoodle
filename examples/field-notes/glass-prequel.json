@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Add a scene before an existing clip\n\nGenerate a lead-in that ends where the original glass-fall clip begins.\n\nPause at the join. Check the glass position, water level, lighting and sound."
+      }
+    },
+    {
+      "id": "clip",
+      "type": "vupload",
+      "x": 40,
+      "y": 430,
+      "w": 320,
+      "name": "Your clip",
+      "fields": {
+        "video": "examples/field-notes/media/03-clip.mp4"
+      }
+    },
+    {
+      "id": "before",
+      "type": "vedit",
+      "x": 460,
+      "y": 150,
+      "w": 380,
+      "name": "Lead-in · LTX 2.3 Quality",
+      "fields": {
+        "model": "ltx-2.3-quality",
+        "resolution": "auto",
+        "duration": "5",
+        "prompt": "Before this shot: a fluffy ginger cat walks in from the right along the wooden tabletop, sniffs the glass of water, then calmly pushes it toward the table's edge with one front paw, and steps back out of frame to the right, so the glass is left alone near the edge exactly as at the start of the clip. Same locked-off camera, same room and soft daylight. Sound: soft paw steps on wood, a quiet scrape of the glass sliding.",
+        "modelOpts": {
+          "mode": "extend",
+          "extend_mode": "start",
+          "generateAudio": true
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "clip",
+        "port": "video"
+      },
+      "to": {
+        "node": "before",
+        "port": "video"
+      }
+    }
+  ]
+}

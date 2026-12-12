@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Light a crescent moon\n\nDraw a night scene and check the moon’s illuminated side against the light direction.\n\nStart with Night setting. Locate the light source and the bright rim. Compare the phase with the brief."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One wide, quiet night landscape at blue hour, seen across a still lake: the lake fills the lower third, a dark pine treeline runs along the far shore, and above it a deep blue sky, empty and darkening, with a faint warm horizon glow lingering low at one side where the sun has gone or is coming. No moon is in the sky yet, no stars, no buildings, no text. The moon that will appear in this sky is not decided yet."
+   },
+   "w": 300,
+   "name": "Night setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a moon-phase director. The SETTING you receive describes a night-landscape backdrop, not a phase to match: it names no phase on purpose, because the painter will hang the chosen moon afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu phase freely - any of the three is a correct choice - and copy it out as the card, in exactly the card format below.\n\nTHE PHASE LAW (fixed, physical). The moon's lit side always faces the sun: in the picture, the lit limb of the disc is on the same side as the horizon glow the sun left. SHAPE classes, by how much of the disc is lit and how the terminator (the inner light/dark boundary) curves: CRESCENT - a slim sliver lit, about a quarter of the disc, the terminator bowing TOWARD the lit limb; GIBBOUS - most of the disc lit, about three quarters, the terminator bowing TOWARD the dark side. LIT BANDS: QUARTER means roughly a quarter of the disc is lit (about 15-35 percent); THREE-QUARTER means roughly three quarters (about 65-85 percent).\n\nMENU (every entry below already obeys the phase law - copy it exactly, do not recompute):\n1. EVENING CRESCENT - KIND: WAXING CRESCENT. GLOW SIDE: LEFT (the sun has just set; its warm glow lingers low at the left edge of the sky). LIT SIDE: LEFT. SHAPE: CRESCENT. LIT BAND: QUARTER. TERMINATOR: TOWARD LIT.\n2. MORNING CRESCENT - KIND: WANING CRESCENT. GLOW SIDE: RIGHT (dawn is coming; its pale glow gathers low at the right edge of the sky). LIT SIDE: RIGHT. SHAPE: CRESCENT. LIT BAND: QUARTER. TERMINATOR: TOWARD LIT.\n3. EVENING GIBBOUS - KIND: WAXING GIBBOUS. GLOW SIDE: LEFT (the sun has set; a faint glow lingers low at the left edge of the sky). LIT SIDE: LEFT. SHAPE: GIBBOUS. LIT BAND: THREE-QUARTER. TERMINATOR: TOWARD DARK.\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nSET: <EVENING CRESCENT or MORNING CRESCENT or EVENING GIBBOUS>\nKIND: <WAXING CRESCENT or WANING CRESCENT or WAXING GIBBOUS>\nGLOW SIDE: <LEFT or RIGHT>\nLIT SIDE: <LEFT or RIGHT>\nSHAPE: <CRESCENT or GIBBOUS>\nLIT BAND: <QUARTER or THREE-QUARTER>\nTERMINATOR: <TOWARD LIT or TOWARD DARK>\nSCENE: <the shared night landscape - lake, pine treeline, deep blue sky - identical behind every phase>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the lunar phase",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPHASE CARD (the phase - its glow side, lit side, shape, lit band and terminator, all bound by the phase law; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a night-photograph brief writer. You receive a SETTING and a PHASE CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE wide night landscape photograph: the still lake in the lower third, the dark pine treeline on the far shore, the deep blue sky above, and ONE large moon high in the sky, its disc crisp and clearly visible, the only bright object in the sky.\n- Place the warm horizon glow low at the card's GLOW SIDE edge of the sky, a soft band of afterglow along the treeline on that side only.\n- Describe the moon's light exactly as the card states it, in concrete picture terms: the lit part of the disc is on the card's LIT SIDE; for CRESCENT demand a slim bright sliver on that side, about a quarter of the disc lit, its inner boundary (the terminator) a smooth curve bowing toward the lit side, the rest of the disc dark and barely visible against the sky; for GIBBOUS demand about three quarters of the disc lit from the card's LIT SIDE, the dark part a slim cap on the opposite side, the terminator a smooth curve bowing toward the dark side.\n- Demand NO stars around the moon, NO second moon, NO clouds crossing the disc, NO text, letters, logos or markings anywhere.\nWrite only the finished prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the moon and sky"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind moon reader. You see one wide night landscape photograph with a moon in its sky. You have never seen any plan or card, and you must report only what you can actually see - never guess a phase name, never infer light you cannot see.\nReport exactly seven lines, nothing else:\nMOON: <PRESENT if one moon disc is visible, otherwise MISSING>\nLIT SIDE: <LEFT if the brightly lit part of the disc is on the disc's left side, RIGHT if on its right side, BOTH if the whole disc is lit, NONE if no part is visibly lit, MISSING if there is no moon>\nSHAPE: <CRESCENT if a slim sliver, clearly less than half the disc, is lit; HALF if about half is lit with a straight inner boundary; GIBBOUS if clearly more than half but not all is lit; FULL if the whole disc is lit; DARK if no part is lit; MISSING if there is no moon>\nLIT BAND: <QUARTER if roughly a quarter of the disc is lit (about 15-35 percent), HALF if about half (40-60 percent), THREE-QUARTER if roughly three quarters (65-85 percent), FULL if all of it, NONE if none, MISSING if there is no moon>\nTERMINATOR: <TOWARD LIT if the inner light/dark boundary bows toward the lit side (the lit part is a sliver whose inner edge curves the same way as its outer edge), TOWARD DARK if the boundary bows toward the dark side (the dark part is a slim cap), STRAIGHT if the boundary is a straight line, NONE if the whole disc is lit or dark, MISSING if there is no moon>\nGLOW SIDE: <LEFT if a warm horizon glow lingers low at the left side of the sky, RIGHT if at the right side, BOTH if it spans both sides evenly, NONE if there is no visible glow>\nSCENE: <the landscape under the sky, one short phrase>\nReport the light exactly as it lies - do not complete a familiar crescent from a sliver, do not mirror the disc into the shape you expected, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the illuminated side",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMOON READ (a blind reader reported only the moonlight actually visible - lit side, shape, band, terminator and glow side; it never saw the phase card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a moon-truth auditor. You receive a PHASE CARD (one carded phase: its glow side, lit side, shape, lit band and terminator) and a MOON READ (a blind reader's report of the moon actually painted; it never saw the card). Score the read against the card and against the phase law, mechanically:\n\nTHE PHASE LAW (fixed, physical). The moon's lit side always faces the sun: in the picture, the lit limb of the disc is on the same side as the horizon glow the sun left. SHAPE classes, by how much of the disc is lit and how the terminator (the inner light/dark boundary) curves: CRESCENT - a slim sliver lit, about a quarter of the disc, the terminator bowing TOWARD the lit limb; GIBBOUS - most of the disc lit, about three quarters, the terminator bowing TOWARD the dark side. LIT BANDS: QUARTER means roughly a quarter of the disc is lit (about 15-35 percent); THREE-QUARTER means roughly three quarters (about 65-85 percent).\n\nDEFINITIONS:\n- SIDE is MATCH when the read's LIT SIDE equals the card's LIT SIDE, otherwise MISMATCH.\n- SUN LAW is HOLDS when the read's LIT SIDE equals the read's GLOW SIDE (the painted lit limb faces the painted glow, whatever the card said), BROKEN when they differ, UNKNOWN when either read line is BOTH, NONE or MISSING.\n- SHAPE is MATCH when the read's SHAPE equals the card's SHAPE, otherwise MISMATCH. BAND is MATCH when the read's LIT BAND equals the card's LIT BAND, otherwise MISMATCH. TERMINATOR is MATCH when the read's TERMINATOR equals the card's TERMINATOR, otherwise MISMATCH.\n- VERDICT: INCOMPLETE when the read's MOON line is not PRESENT or any of its LIT SIDE, SHAPE, LIT BAND or TERMINATOR lines is MISSING or cannot be parsed; otherwise WRONG SIDE when SIDE is MISMATCH or SUN LAW is BROKEN; otherwise WRONG AMOUNT when SHAPE, BAND or TERMINATOR is MISMATCH; otherwise PHASE TRUE.\n\nOutput exactly seven lines, nothing else:\nSIDE: <MATCH or MISMATCH> - read <the read lit side> vs card <the card lit side>\nSUN LAW: <HOLDS or BROKEN or UNKNOWN> - lit <the read lit side> faces glow <the read glow side>\nSHAPE: <MATCH or MISMATCH> - read <the read shape> vs card <the card shape>\nBAND: <MATCH or MISMATCH> - read <the read lit band> vs card <the card lit band>\nTERMINATOR: <MATCH or MISMATCH> - read <the read terminator> vs card <the card terminator>\nVERDICT: <PHASE TRUE or WRONG SIDE or WRONG AMOUNT or INCOMPLETE>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMOON AUDIT (a GLM auditor scored the blind moon read against the phase card and the sun law - side, the lit-limb-faces-glow relation, shape, band and terminator):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one wide night landscape with a single large moon. A real moon's lit side always faces the sun: in the picture the bright limb must be on the same side as the horizon glow the sun left. The card fixes the phase - glow side, lit side, shape (crescent or gibbous), lit band (quarter or three-quarter) and which way the terminator bows. The audit in the text scores a blind reader's report against the card and the law: PHASE TRUE when all hold, WRONG SIDE when the lit limb faces away from the glow or the card (a mirrored moon), WRONG AMOUNT when the side is right but the shape, band or terminator drifted, INCOMPLETE when the moon cannot be read. Choose the one label that best fits the round-1 picture.",
+    "options": "phase true\nmirrored moon\nwrong amount\nphase unreadable\nnot a night scene"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an edit-notes writer. You receive a PHASE CARD, a MOON READ and a MOON AUDIT of a night landscape photograph.\n- If the audit's VERDICT is PHASE TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same lake, same treeline, same sky, the moon in the same place at the same size with the same side lit to the same shape and band, the same terminator curve, the horizon glow on the same side, no added marks and no other text.\n- Otherwise write ONE paragraph of concrete repaint instructions for an image editor working on that same photograph: keep the lake, the treeline, the sky, and the moon's position and size exactly as they are; repaint only the moon's light and, if the audit's SUN LAW line says BROKEN or the read's glow side differs from the card's, the horizon glow. Demand the glow linger low at the card's GLOW SIDE, the disc lit on the card's LIT SIDE in the card's SHAPE and LIT BAND (for CRESCENT: a slim sliver, about a quarter of the disc, its terminator bowing toward the lit side; for GIBBOUS: about three quarters lit, its terminator bowing toward the dark side), the rest of the disc dark. Demand no stars, no second moon, no clouds across the disc and no other text or markings anywhere. Output only the instructions, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind moon reader. You see one wide night landscape photograph with a moon in its sky. You have never seen any plan or card, and you must report only what you can actually see - never guess a phase name, never infer light you cannot see.\nReport exactly seven lines, nothing else:\nMOON: <PRESENT if one moon disc is visible, otherwise MISSING>\nLIT SIDE: <LEFT if the brightly lit part of the disc is on the disc's left side, RIGHT if on its right side, BOTH if the whole disc is lit, NONE if no part is visibly lit, MISSING if there is no moon>\nSHAPE: <CRESCENT if a slim sliver, clearly less than half the disc, is lit; HALF if about half is lit with a straight inner boundary; GIBBOUS if clearly more than half but not all is lit; FULL if the whole disc is lit; DARK if no part is lit; MISSING if there is no moon>\nLIT BAND: <QUARTER if roughly a quarter of the disc is lit (about 15-35 percent), HALF if about half (40-60 percent), THREE-QUARTER if roughly three quarters (65-85 percent), FULL if all of it, NONE if none, MISSING if there is no moon>\nTERMINATOR: <TOWARD LIT if the inner light/dark boundary bows toward the lit side (the lit part is a sliver whose inner edge curves the same way as its outer edge), TOWARD DARK if the boundary bows toward the dark side (the dark part is a slim cap), STRAIGHT if the boundary is a straight line, NONE if the whole disc is lit or dark, MISSING if there is no moon>\nGLOW SIDE: <LEFT if a warm horizon glow lingers low at the left side of the sky, RIGHT if at the right side, BOTH if it spans both sides evenly, NONE if there is no visible glow>\nSCENE: <the landscape under the sky, one short phrase>\nReport the light exactly as it lies - do not complete a familiar crescent from a sliver, do not mirror the disc into the shape you expected, and do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nMOON READ (a blind reader reported only the moonlight actually visible in the corrected picture - lit side, shape, band, terminator and glow side; it never saw the phase card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a moon-truth auditor. You receive a PHASE CARD (one carded phase: its glow side, lit side, shape, lit band and terminator) and a MOON READ (a blind reader's report of the moon actually painted; it never saw the card). Score the read against the card and against the phase law, mechanically:\n\nTHE PHASE LAW (fixed, physical). The moon's lit side always faces the sun: in the picture, the lit limb of the disc is on the same side as the horizon glow the sun left. SHAPE classes, by how much of the disc is lit and how the terminator (the inner light/dark boundary) curves: CRESCENT - a slim sliver lit, about a quarter of the disc, the terminator bowing TOWARD the lit limb; GIBBOUS - most of the disc lit, about three quarters, the terminator bowing TOWARD the dark side. LIT BANDS: QUARTER means roughly a quarter of the disc is lit (about 15-35 percent); THREE-QUARTER means roughly three quarters (about 65-85 percent).\n\nDEFINITIONS:\n- SIDE is MATCH when the read's LIT SIDE equals the card's LIT SIDE, otherwise MISMATCH.\n- SUN LAW is HOLDS when the read's LIT SIDE equals the read's GLOW SIDE (the painted lit limb faces the painted glow, whatever the card said), BROKEN when they differ, UNKNOWN when either read line is BOTH, NONE or MISSING.\n- SHAPE is MATCH when the read's SHAPE equals the card's SHAPE, otherwise MISMATCH. BAND is MATCH when the read's LIT BAND equals the card's LIT BAND, otherwise MISMATCH. TERMINATOR is MATCH when the read's TERMINATOR equals the card's TERMINATOR, otherwise MISMATCH.\n- VERDICT: INCOMPLETE when the read's MOON line is not PRESENT or any of its LIT SIDE, SHAPE, LIT BAND or TERMINATOR lines is MISSING or cannot be parsed; otherwise WRONG SIDE when SIDE is MISMATCH or SUN LAW is BROKEN; otherwise WRONG AMOUNT when SHAPE, BAND or TERMINATOR is MISMATCH; otherwise PHASE TRUE.\n\nOutput exactly seven lines, nothing else:\nSIDE: <MATCH or MISMATCH> - read <the read lit side> vs card <the card lit side>\nSUN LAW: <HOLDS or BROKEN or UNKNOWN> - lit <the read lit side> faces glow <the read glow side>\nSHAPE: <MATCH or MISMATCH> - read <the read shape> vs card <the card shape>\nBAND: <MATCH or MISMATCH> - read <the read lit band> vs card <the card lit band>\nTERMINATOR: <MATCH or MISMATCH> - read <the read terminator> vs card <the card terminator>\nVERDICT: <PHASE TRUE or WRONG SIDE or WRONG AMOUNT or INCOMPLETE>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the moonlight in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the moonlight in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

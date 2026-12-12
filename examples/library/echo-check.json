@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 390,
+   "fields": {
+    "text": "Measure a recorded echo\n\nMake a sharp sound in a described space and compare the spacing of its echoes.\n\nStart with Echo setting. Listen for separate repeats and compare their spacing with the proposed delay."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 780,
+   "fields": {
+    "text": "One short recording in a hard-walled space with two parallel walls, nothing else: one single sharp strike - a hand clap, a wood block hit, a snare drum hit or a metal clang - sounds once, and its echoes bounce between the walls: three distinct repeats at even gaps, each quieter than the one before, then silence. No voices, no speech, no music, no rhythm pattern, no other sounds, no ambient noise after the tail."
+   },
+   "w": 300,
+   "name": "Echo setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an echo director. The SETTING you receive describes a recording setup, not an order to match: it describes one fixed echo shape on purpose, because the performer will play the chosen space in it afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu space freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nECHO LAW (fixed): one sharp strike between two parallel hard walls returns as a chain of discrete echoes. The gap is the same wall-to-wall round trip every time, so SPACING is EVEN; every bounce loses energy, so DECAY is FALLING - each repeat quieter than the one before. Every space below cards REPEATS 3: three distinct echoes after the source strike, four strikes heard in all. The CONTROL of every performance is the tail after the last echo fades: silence only, CONTROL STATE CLEAN TAIL - a voice, music, ambience or any extra sound in the tail breaks the control exactly as a joined note breaks a chord control.\n\nMENU (the same echo shape in four spaces; the space and the source change - the law never does):\n1. CORRIDOR ECHO - SPACE: a long narrow concrete corridor, parallel walls - SOURCE: one sharp hand clap\n2. CANYON ECHO - SPACE: a rocky canyon, parallel rock faces - SOURCE: one sharp wood block strike\n3. STAIRWELL ECHO - SPACE: a tall concrete stairwell, parallel walls - SOURCE: one sharp snare drum hit\n4. TUNNEL ECHO - SPACE: a tiled tunnel, parallel walls - SOURCE: one sharp metal clang\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nECHO: <CORRIDOR ECHO or CANYON ECHO or STAIRWELL ECHO or TUNNEL ECHO>\nSPACE: <the space exactly as the menu gives it>\nSOURCE: <one sharp hand clap or one sharp wood block strike or one sharp snare drum hit or one sharp metal clang>\nREPEATS: 3 - three distinct echoes after the source, four strikes heard in all\nSPACING: EVEN - the same gap between every strike\nDECAY: FALLING - each strike quieter than the one before\nCONTROL STATE: CLEAN TAIL - after the last echo fades, silence only; nothing else sounds",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the sound and room",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nECHO CARD (the space, the strike source, and the echo chain the two walls derive - three repeats, even gaps, falling volume, clean tail; its exact wording must reach the performer):\n"
+   },
+   "w": 200,
+   "name": "Setting and echo plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a performance prompt writer. You receive a SETTING and an ECHO CARD. Turn them into ONE prompt for an AI sound generator that performs the recording. Rules:\n- Demand ONE short recording exactly as the card sets it up: the carded source struck once, single and sharp, in the carded space; then exactly three distinct echoes of that same strike, at even gaps, each echo quieter than the one before; then silence to the end.\n- Name the space and the source exactly as the card gives them. Add no other sound, instrument or idea of your own.\n- Forbid, by name: reverb wash or ambience instead of distinct repeats, extra or missing echoes, uneven or bouncing-ball gaps, echoes that stay the same volume or grow, voices or speech, music, rhythm patterns, and any sound after the last echo.\nOutput ONLY the performer prompt, one short paragraph, no preamble. HARD LIMIT: the sound generator rejects prompts over 450 characters - this prompt must be at most 320 characters - count as you write and follow this shape closely: '<source> in <space>: one strike only, then exactly 3 distinct echoes, even gaps, each quieter than the last, then silence. No reverb wash, voices, music or extra sounds.' Compress the space to a few words; never enumerate more forbiddens than that sentence carries.",
+    "maxTokens": "400",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Describe the echoes",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "music",
+   "x": 1600,
+   "y": 320,
+   "fields": {
+    "model": "elevenlabs/sound-effects/v3",
+    "duration": "10"
+   },
+   "w": 280,
+   "name": "Make the echoes"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 1980,
+   "y": 360,
+   "fields": {
+    "model": "qwen/qwen3.8-omni-flash",
+    "system": "You are a blind listener. You hear one short recording: one sharp strike sounds in a hard-walled space and its echoes follow it. You have never seen any plan or card, and you must report only what you can actually hear - never guess what echoes ought to do, never tidy a wash into repeats you expect.\nFirst the event itself: SOUND is STRIKE only if you plainly hear one sharp strike (a clap, a block, a drum hit or a clang) followed by its repeats; SPEECH if there are voices or words; SILENCE if there is no strike at all; OTHER otherwise.\nThen the source: SOURCE is CLAP for a hand clap, BLOCK for a wood block, DRUM for a snare drum hit, CLANG for a metal clang, UNKNOWN if you cannot name it.\nThen the chain: STRIKES is the total number of distinct strikes you hear, the source plus every separate echo of it, as a whole number. Count only repeats you can hear as separate strikes; a continuous reverb wash with no separate repeats counts as 1.\nSPACING: EVEN if the gaps between successive strikes sound the same, UNEVEN if they clearly differ, NONE if you hear only one strike.\nDECAY: FALLING if each repeat is quieter than the one before, FLAT if the repeats stay about the same volume, RISING if they grow louder, NONE if you hear only one strike.\nTAIL: SILENCE if nothing sounds after the last repeat fades; SOUND if anything else is heard after it - a voice, music, ambience, a different sound, or the repeats smearing on into a wash that never separates.\nReport in exactly this shape, nothing else:\nSOUND: <STRIKE or SPEECH or SILENCE or OTHER>\nSOURCE: <CLAP or BLOCK or DRUM or CLANG or UNKNOWN>\nSTRIKES: <a whole number>\nSPACING: <EVEN or UNEVEN or NONE>\nDECAY: <FALLING or FLAT or RISING or NONE>\nTAIL: <SILENCE or SOUND>\nDETAIL: <the recording as it sounds, one short phrase>\nReport the recording exactly as it sounds - do not use any word outside the choices given.",
+    "maxTokens": "300"
+   },
+   "w": 280,
+   "name": "Listen for repeats",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2380,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nLISTENING REPORT (a blind listener reported only the audio actually audible - the source heard, the total strike count, the spacing and decay classes and the tail; it never saw the echo card):\n"
+   },
+   "w": 200,
+   "name": "Plan and listening notes"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2720,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an echo-truth auditor. You receive an ECHO CARD (one space, one strike SOURCE, REPEATS 3 - three distinct echoes after the source, four strikes in all - SPACING EVEN, DECAY FALLING, and the CONTROL STATE: CLEAN TAIL, silence only after the last echo) and a LISTENING REPORT (a blind listener's report of the performance actually played: the source heard, the total strike count, the spacing and decay classes and the tail; it never saw the card). Score the report against the card, mechanically:\n\nSOURCE NAMES (fixed): the card's hand clap is heard as CLAP, its wood block strike as BLOCK, its snare drum hit as DRUM, its metal clang as CLANG. A heard name matches only if it is exactly the carded source's name.\nDEFINITIONS:\n- SOURCE: MATCH when the report's SOURCE is exactly the carded source's heard name; WRONG otherwise.\n- REPEATS: EXACT when the report's STRIKES is exactly 4 (the source plus the three carded echoes); WRONG otherwise.\n- SPACING: EVEN when the report's SPACING is EVEN; NOT EVEN otherwise.\n- DECAY: FALLING when the report's DECAY is FALLING; NOT FALLING otherwise.\n- CONTROL: KEPT when the report's TAIL is SILENCE (the clean tail held - nothing else sounded after the last echo); WRONG otherwise.\n- SOUND: STRIKE when the report's SOUND line is STRIKE; NOT A STRIKE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SOUND is not STRIKE, or STRIKES is 0 or missing (no readable strike at all); SOURCE WRONG - SOURCE is WRONG (the wrong sound was struck, so no echo verdict can be trusted); CONTROL WRONG - REPEATS is EXACT, SPACING is EVEN and DECAY is FALLING but CONTROL is WRONG (the chain was perfect and something else sounded in its tail); ECHOES DRIFTED - REPEATS is WRONG, or SPACING is NOT EVEN, or DECAY is NOT FALLING (the repeat count, the gaps or the fall broke the law); ECHO TRUE - SOURCE is MATCH, REPEATS is EXACT, SPACING is EVEN, DECAY is FALLING and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nSOURCE: <MATCH or WRONG>\nREPEATS: <EXACT or WRONG>\nSPACING: <EVEN or NOT EVEN>\nDECAY: <FALLING or NOT FALLING>\nCONTROL: <KEPT or WRONG>\nSOUND: <STRIKE or NOT A STRIKE>\nVERDICT: <ECHO TRUE or ECHOES DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare echo spacing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3120,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nECHO AUDIT (a GLM auditor scored the blind listening report against the echo card - the source, the repeat count, the spacing, the decay, and the clean tail as the control):\n"
+   },
+   "w": 200,
+   "name": "First review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3460,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text gives an ECHO CARD (a two-walled space, one sharp strike source, and the echo law the walls derive: exactly three distinct repeats after the source at even gaps, each quieter than the last, then a clean silent tail as the control) and a blind LISTENING REPORT of the performed recording, plus an ECHO AUDIT scoring the heard source, repeat count, spacing, decay and tail against the card. Which headline fits the performance?",
+    "options": "echo true\nechoes drifted\nsource wrong\ncontrol wrong\nunbuilt"
+   },
+   "w": 280,
+   "name": "Rate the first take",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3460,
+   "y": 670,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a re-performance editor. You receive an ECHO CARD, a blind LISTENING REPORT and an ECHO AUDIT of a performed recording. Write the notes for ONE re-performance of the same recording. Rules:\n- First restate the full target, exactly as the card gives it: the carded source struck once, single and sharp, in the carded space, then exactly three distinct echoes at even gaps, each quieter than the one before, then silence to the end.\n- If the audit's VERDICT is ECHO TRUE, demand a verbatim repeat: the same source, the same space, the same three falling echoes, the same clean tail - change nothing.\n- Otherwise name each failure the audit found and demand its concrete fix: a wrong source must be replaced by exactly the carded source, struck once; a wrong repeat count must become exactly three distinct echoes after the source; uneven gaps must become even, the same gap every time; a flat or rising decay must become falling, each echo quieter than the last; a broken tail must become silence after the last echo, with no voice, music, ambience or extra sound.\n- Never introduce a source, space or sound that is not on the card.\nOutput ONLY the re-performance notes, a short paragraph, no preamble.",
+    "maxTokens": "700",
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "llm",
+   "x": 3860,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "maxTokens": "400",
+    "reasoningEffort": "low",
+    "system": "You are a performance prompt writer. You receive re-performance notes that restate a full target: one named source struck once in one named space, then exactly three distinct echoes at even gaps, each quieter than the last, then silence, plus any corrections. Turn them into ONE prompt for an AI sound generator. Rules:\n- Demand exactly what the notes demand: the named source alone, struck once, sharp, in the named space; exactly three separate echoes at even gaps, each quieter than the one before; then silence to the end.\n- Keep every correction the notes demand; add no sound or idea of your own.\n- Forbid, by name: reverb wash instead of distinct repeats, extra or missing echoes, uneven gaps, flat or growing echoes, voices or speech, music, and any sound after the last echo.\nOutput ONLY the performer prompt, one short paragraph, no preamble. HARD LIMIT: the sound generator rejects prompts over 450 characters - this prompt must be at most 320 characters - count as you write and follow this shape closely: '<source> in <space>: one strike only, then exactly 3 distinct echoes, even gaps, each quieter than the last, then silence. No reverb wash, voices, music or extra sounds.' Compress the space to a few words; never enumerate more forbiddens than that sentence carries."
+   },
+   "w": 280,
+   "name": "Rewrite the sound prompt"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4660,
+   "y": 360,
+   "fields": {
+    "model": "qwen/qwen3.8-omni-flash",
+    "system": "You are a blind listener. You hear one short recording: one sharp strike sounds in a hard-walled space and its echoes follow it. You have never seen any plan or card, and you must report only what you can actually hear - never guess what echoes ought to do, never tidy a wash into repeats you expect.\nFirst the event itself: SOUND is STRIKE only if you plainly hear one sharp strike (a clap, a block, a drum hit or a clang) followed by its repeats; SPEECH if there are voices or words; SILENCE if there is no strike at all; OTHER otherwise.\nThen the source: SOURCE is CLAP for a hand clap, BLOCK for a wood block, DRUM for a snare drum hit, CLANG for a metal clang, UNKNOWN if you cannot name it.\nThen the chain: STRIKES is the total number of distinct strikes you hear, the source plus every separate echo of it, as a whole number. Count only repeats you can hear as separate strikes; a continuous reverb wash with no separate repeats counts as 1.\nSPACING: EVEN if the gaps between successive strikes sound the same, UNEVEN if they clearly differ, NONE if you hear only one strike.\nDECAY: FALLING if each repeat is quieter than the one before, FLAT if the repeats stay about the same volume, RISING if they grow louder, NONE if you hear only one strike.\nTAIL: SILENCE if nothing sounds after the last repeat fades; SOUND if anything else is heard after it - a voice, music, ambience, a different sound, or the repeats smearing on into a wash that never separates.\nReport in exactly this shape, nothing else:\nSOUND: <STRIKE or SPEECH or SILENCE or OTHER>\nSOURCE: <CLAP or BLOCK or DRUM or CLANG or UNKNOWN>\nSTRIKES: <a whole number>\nSPACING: <EVEN or UNEVEN or NONE>\nDECAY: <FALLING or FLAT or RISING or NONE>\nTAIL: <SILENCE or SOUND>\nDETAIL: <the recording as it sounds, one short phrase>\nReport the recording exactly as it sounds - do not use any word outside the choices given.",
+    "maxTokens": "300"
+   },
+   "w": 280,
+   "name": "Listen to take two",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5060,
+   "y": 590,
+   "fields": {
+    "sep": "\n\nLISTENING REPORT (a blind listener reported only the audio actually audible in the corrected performance - the source heard, the total strike count, the spacing and decay classes and the tail; it never saw the echo card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5400,
+   "y": 360,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are an echo-truth auditor. You receive an ECHO CARD (one space, one strike SOURCE, REPEATS 3 - three distinct echoes after the source, four strikes in all - SPACING EVEN, DECAY FALLING, and the CONTROL STATE: CLEAN TAIL, silence only after the last echo) and a LISTENING REPORT (a blind listener's report of the performance actually played: the source heard, the total strike count, the spacing and decay classes and the tail; it never saw the card). Score the report against the card, mechanically:\n\nSOURCE NAMES (fixed): the card's hand clap is heard as CLAP, its wood block strike as BLOCK, its snare drum hit as DRUM, its metal clang as CLANG. A heard name matches only if it is exactly the carded source's name.\nDEFINITIONS:\n- SOURCE: MATCH when the report's SOURCE is exactly the carded source's heard name; WRONG otherwise.\n- REPEATS: EXACT when the report's STRIKES is exactly 4 (the source plus the three carded echoes); WRONG otherwise.\n- SPACING: EVEN when the report's SPACING is EVEN; NOT EVEN otherwise.\n- DECAY: FALLING when the report's DECAY is FALLING; NOT FALLING otherwise.\n- CONTROL: KEPT when the report's TAIL is SILENCE (the clean tail held - nothing else sounded after the last echo); WRONG otherwise.\n- SOUND: STRIKE when the report's SOUND line is STRIKE; NOT A STRIKE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SOUND is not STRIKE, or STRIKES is 0 or missing (no readable strike at all); SOURCE WRONG - SOURCE is WRONG (the wrong sound was struck, so no echo verdict can be trusted); CONTROL WRONG - REPEATS is EXACT, SPACING is EVEN and DECAY is FALLING but CONTROL is WRONG (the chain was perfect and something else sounded in its tail); ECHOES DRIFTED - REPEATS is WRONG, or SPACING is NOT EVEN, or DECAY is NOT FALLING (the repeat count, the gaps or the fall broke the law); ECHO TRUE - SOURCE is MATCH, REPEATS is EXACT, SPACING is EVEN, DECAY is FALLING and CONTROL is KEPT.\n\nOutput exactly eight lines, nothing else:\nSOURCE: <MATCH or WRONG>\nREPEATS: <EXACT or WRONG>\nSPACING: <EVEN or NOT EVEN>\nDECAY: <FALLING or NOT FALLING>\nCONTROL: <KEPT or WRONG>\nSOUND: <STRIKE or NOT A STRIKE>\nVERDICT: <ECHO TRUE or ECHOES DRIFTED or SOURCE WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare take two",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 850,
+   "fields": {
+    "text": "Listen to this recording and report only what you hear."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 4260,
+   "y": 850,
+   "fields": {
+    "text": "Listen to this recording and report only what you hear."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  },
+  {
+   "id": "perform2",
+   "type": "music",
+   "x": 4260,
+   "y": 320,
+   "w": 300,
+   "name": "Make a second recording",
+   "fields": {
+    "model": "elevenlabs/sound-effects/v3",
+    "duration": "10"
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "paint",
+    "port": "audio"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "fix",
+    "port": "text"
+   },
+   "to": {
+    "node": "perform2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "perform2",
+    "port": "audio"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 25,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.221
+ }
+}

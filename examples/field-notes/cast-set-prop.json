@@ -1,0 +1,268 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "color": "yellow",
+        "text": "Keep a character consistent across three shots\n\nUse the same robot, set and boat pictures in wide, medium and close views.\n\nFollow the scarf, boat shape and rainy window through the cuts."
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "cast",
+      "type": "upload",
+      "x": 40,
+      "y": 410,
+      "w": 300,
+      "name": "The cast (tin robot)",
+      "fields": {
+        "image": "examples/field-notes/media/15-cast.jpg"
+      }
+    },
+    {
+      "id": "set",
+      "type": "upload",
+      "x": 40,
+      "y": 1500,
+      "w": 300,
+      "name": "The set (rainy windowsill)",
+      "fields": {
+        "image": "examples/field-notes/media/15-set.jpg"
+      }
+    },
+    {
+      "id": "prop",
+      "type": "upload",
+      "x": 40,
+      "y": 2590,
+      "w": 300,
+      "name": "The prop (paper boat)",
+      "fields": {
+        "image": "examples/field-notes/media/15-prop.jpg"
+      }
+    },
+    {
+      "id": "shot1_text",
+      "type": "text",
+      "x": 40,
+      "y": 1190,
+      "w": 340,
+      "name": "Shot 1 · wide — what happens",
+      "fields": {
+        "text": "Wide shot. The little mint-green wind-up tin robot with the glass dome head walks with small stiff clockwork steps along the rainy windowsill, past the terracotta pots of basil and rosemary, toward the sky-blue paper boat that sits on the sill beside the white saucer of rainwater. Rain streaks down the window glass, blurred city lights outside. Sound: steady rain tapping on the window, tiny metallic tick-tick footsteps, a soft clockwork whirr. Keep the robot, the windowsill and the paper boat exactly as in the reference pictures. Photoreal miniature, shallow depth of field, warm lamp light, no people, no text."
+      }
+    },
+    {
+      "id": "shot1",
+      "type": "tvideo",
+      "x": 480,
+      "y": 800,
+      "w": 340,
+      "name": "Shot 1",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "duration": "6",
+        "resolution": "768p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    },
+    {
+      "id": "shot2_text",
+      "type": "text",
+      "x": 40,
+      "y": 2280,
+      "w": 340,
+      "name": "Shot 2 · medium — what happens",
+      "fields": {
+        "text": "Medium shot on the same windowsill. The tin robot picks up the sky-blue paper boat in its little pincer hands and carefully sets it down on the water in the white saucer; small ripples spread. Rain runs down the glass behind. Sound: rain on glass, a soft paper rustle, a tiny water plop, a clockwork whirr. Keep the robot, the windowsill and the paper boat exactly as in the reference pictures. Photoreal miniature, shallow depth of field, warm lamp light, no people, no text."
+      }
+    },
+    {
+      "id": "shot2",
+      "type": "tvideo",
+      "x": 480,
+      "y": 1510,
+      "w": 340,
+      "name": "Shot 2",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "duration": "6",
+        "resolution": "768p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    },
+    {
+      "id": "shot3_text",
+      "type": "text",
+      "x": 40,
+      "y": 3370,
+      "w": 340,
+      "name": "Shot 3 · close-up — what happens",
+      "fields": {
+        "text": "Close-up at sill level. The sky-blue paper boat drifts slowly across the rainwater in the white saucer, falling drops make small rings, and the tin robot behind it leans in and claps its little hands; city lights glint in its glass dome. Sound: rain, gentle water lapping, two tiny metallic clinks of clapping, one soft music-box note. Keep the robot, the windowsill and the paper boat exactly as in the reference pictures. Photoreal miniature, shallow depth of field, warm lamp light, no people, no text."
+      }
+    },
+    {
+      "id": "shot3",
+      "type": "tvideo",
+      "x": 480,
+      "y": 2220,
+      "w": 340,
+      "name": "Shot 3",
+      "fields": {
+        "model": "minimax/h3-hyper",
+        "duration": "6",
+        "resolution": "768p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "pshot1",
+      "from": {
+        "node": "shot1_text",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "rshot10",
+      "from": {
+        "node": "cast",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot1",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "rshot11",
+      "from": {
+        "node": "set",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot1",
+        "port": "ref2"
+      }
+    },
+    {
+      "id": "rshot12",
+      "from": {
+        "node": "prop",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot1",
+        "port": "ref3"
+      }
+    },
+    {
+      "id": "pshot2",
+      "from": {
+        "node": "shot2_text",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "rshot20",
+      "from": {
+        "node": "cast",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot2",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "rshot21",
+      "from": {
+        "node": "set",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot2",
+        "port": "ref2"
+      }
+    },
+    {
+      "id": "rshot22",
+      "from": {
+        "node": "prop",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot2",
+        "port": "ref3"
+      }
+    },
+    {
+      "id": "pshot3",
+      "from": {
+        "node": "shot3_text",
+        "port": "text"
+      },
+      "to": {
+        "node": "shot3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "rshot30",
+      "from": {
+        "node": "cast",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot3",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "rshot31",
+      "from": {
+        "node": "set",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot3",
+        "port": "ref2"
+      }
+    },
+    {
+      "id": "rshot32",
+      "from": {
+        "node": "prop",
+        "port": "image"
+      },
+      "to": {
+        "node": "shot3",
+        "port": "ref3"
+      }
+    }
+  ]
+}

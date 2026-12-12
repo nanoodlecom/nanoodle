@@ -3,7 +3,7 @@
   "slug": "restore-the-photo",
   "title": "Restore the Photo",
   "date": "2026-11-22",
-  "review": "A torn, scratched, sepia-faded portrait comes back as a clean print \u2014 and an identity guard prints the repair ledger to prove nothing was invented.",
+  "review": "The damaged portrait was repaired. The comparison is a guide for a visual check and can miss new details.",
   "note": "Restoration is the oldest paid chore in photo editing \u2014 human studios charge $20\u201385 a photo \u2014 and its AI failure mode is famous: the tool 'fixes' grandma into a stranger. This workflow is built around that fear. A vision survey inventories the damage before anything is touched; Seedream 5.5 repairs under a hard no-inventions rule; a Pruna upscale returns the print at 2896\u00d72896; then an identity guard compares the result against the original face by face and object by object and prints a repair ledger \u2014 repaired, rebuilt, left alone \u2014 ending in a HELD or DRIFTED verdict. The demo portrait is a generated 1940s photograph with synthetic damage applied locally (three vertical scratches, one crossing the face; a torn bottom-left corner; a stain; a crease; sepia fade; dust), so the survey and ledger could be graded against known ground truth: the survey found every planted defect and the saved run's ledger keys to it item by item, verdict RESTORE: HELD. The honesty matters because the first probe run failed exactly the way users fear: the restorer invented a necklace the guard initially waved through. The prompts on both sides were hardened (no-additions clause for the restorer, adversarial neck/ears/wrists/background checks for the guard), and the shipped guide keeps the warning in plain sight: the guard is a check, not a guarantee \u2014 eyeball jewelry, hands and background yourself. A black-and-white original stays black-and-white; this workflow does not colorize.",
   "layout": "sequence",
   "costUsd": 0.0394326,
@@ -48,7 +48,8 @@
   ],
   "preview": "restore-the-photo/preview.webp",
   "workflow": "restore-the-photo/workflow.json",
-  "workflowSha256": "ab1f33018816426a5d41968e203cf3e3876ea0750ad35231eddeed771de98cab"
+  "workflowSha256": "958f2a6892b88041927ad19da6adda3fac38f8e9c2cfe6ce07f5b634c1f1d881",
+  "workflowNote": "The comparison now receives the scan as image 1 and the enlargement as image 2. This keeps both pictures connected when the workflow opens."
  },
  {
   "slug": "slice-3d",
@@ -150,7 +151,7 @@
   ],
   "preview": "photo-to-editable-layers/preview.webp",
   "workflow": "photo-to-editable-layers/workflow.json",
-  "workflowSha256": "baf2ae0c332bf62bac08c9846d6979686a164714f66378f95cc8ad9b1e38745f"
+  "workflowSha256": "e06ea177c17c1eea8322d427ba1d319175a871e61608e32e637262cb2e8ccae1"
  },
  {
   "slug": "talking-photo",
@@ -203,8 +204,8 @@
   ],
   "preview": "talking-photo/preview.webp",
   "workflow": "talking-photo/workflow.json",
-  "workflowSha256": "c20efcdcdb8cdb1b71ce2f39c808f1981f93168007746f6c523b8cb4cba06af6",
-  "workflowNote": "talking-photo.NOTE.txt"
+  "workflowSha256": "fbec431123effbac9eacc7cb26e27400931052a2706c12c53251b7f1e3b88769",
+  "workflowNote": "The editor graph also references the saved clip. Use a photo and script of your own to generate a new performance."
  },
  {
   "slug": "mesh-diet",
@@ -262,14 +263,14 @@
   ],
   "preview": "mesh-diet/preview.webp",
   "workflow": "mesh-diet/workflow.json",
-  "workflowSha256": "ecdae065d2147cd10ecc8e23be5bc273aa0620367d853fdfb45db556e56fed4a",
-  "workflowNote": "mesh-diet.NOTE.txt"
+  "workflowSha256": "4496a2b945ac66b9787803ece6f934de862eb880219c17cc27489e41cf44a317",
+  "workflowNote": "The editor includes a saved GLB preview. The simplifier now explicitly takes the mesh made in the previous step and carries its texture into the smaller model."
  },
  {
   "slug": "photo-to-game-ready-mesh",
   "title": "Photo to game-ready mesh",
   "date": "2026-11-18",
-  "review": "The same golden dragon photo as the splat example, rebuilt as a textured 30,000-triangle mesh \u2014 UVs, PBR maps, and surfaces a slicer, an engine and Blender all accept",
+  "review": "A 30,000-triangle textured mesh reconstructed from a single view of a golden dragon. Inspect the unseen surfaces before use.",
   "note": "Upload one photo of one object and get back a textured triangle mesh of it. Gemini first surveys the photo \u2014 the object, the view, its materials and colours, the sides the photo hides, and the fragile details. Idol Max Turbo (Sperid Labs' mesh line, landed on NanoGPT the same day this example shipped) rebuilds the object as a 30,000-triangle GLB with UVs and the textures embedded \u2014 2048px base-colour and normal maps plus metallic-roughness maps, PBR included in the $0.10. GLM then writes the guide: what you got, where it drops in, and the honest edges. In the saved run the golden dragon statue from Photo to 3D Splat \u2014 antiqued bronze with dark patina, wings spread, coiled on a dark grey stone plinth \u2014 came back as real surfaces: the wings, scales and plinth are geometry you can light, edit and print, and the guide names the invented sides (dorsal neck and spine, rear wing surfaces, the base's underside) as inventions. Flaws and limits: fine detail lives in the texture maps, not the geometry \u2014 30,000 triangles is a budget, so whiskers, horns and wing membranes are approximate; the mesh arrives unrigged (the model offers rigging as an option, left off here \u2014 a rigid statue may not rig, and a failed rig fails the generation); one object per run; scale is relative, not measured. The probe GLB parsed at exactly 30,000 triangles; the saved run's parses at 29,992. Unlike the splat, the mesh GLB is Y-up and renders in the stock viewer \u2014 no points path needed. The turntable is a plain flat-shaded render of the saved GLB with its own base-colour texture, not a beauty shot \u2014 orbit the workflow's sampled GLB in the editor for the real thing.",
   "layout": "sequence",
   "costUsd": 0.102948325,
@@ -313,14 +314,14 @@
   ],
   "preview": "photo-to-game-ready-mesh/preview.webp",
   "workflow": "photo-to-game-ready-mesh/workflow.json",
-  "workflowSha256": "8fbd2bbb29dff7407a6ddbb7a318d230c929c892108a2b09f444ac8036fc0e22",
-  "workflowNote": "photo-to-game-ready-mesh.NOTE.txt"
+  "workflowSha256": "77d4faccd4d48378d94b749169b9a17f6e2449eeb087c2549108ec735c7f94aa",
+  "workflowNote": "The editor includes a preview of the saved GLB. A new run uses the photo you supply."
  },
  {
   "slug": "one-photo-whole-campaign",
   "title": "One photo, whole campaign",
   "date": "2026-11-18",
-  "review": "One candle photo becomes a finished 12.12 sale poster in three chained Seedream 5.5 edits \u2014 backdrop, props, offer text \u2014 and the label reads word-for-word identical at the end; a drift report proves it instead of promising it",
+  "review": "Three edits turned a candle photo into a sale poster. The two readings of the label matched in this run.",
   "note": "Upload one product photo and write three edits \u2014 a backdrop, a set of props, the offer text \u2014 and Seedream 5.5 (bytedance/seedream-v5.5/edit) makes them one at a time, each round editing the previous round's result. Before the chain starts, a Gemini reader writes the product anchors, transcribing every word on the label; after it, a second Gemini re-reads the finished poster blind; a GLM drift report holds anchors, requested edits and re-read against each other and prints HELD, DRIFTED and CAMPAIGN: COMPLETE or INCOMPLETE. Why this model: Seedream 5.5 is ByteDance's November 2026 editor, sold on multi-round localized editing that leaves the rest of the picture alone \u2014 the exact claim a seller building a 12.12 campaign kit from one product shot is betting on \u2014 and ComfyUI took it as a Partner Node on Nov 11 while NanoGPT has carried it since Nov 6 at $0.028 per 1K edit. In the saved run the candle's label \u2014 EMBER & OAK / No. 12 / CEDAR + SMOKE / HAND POURED \u00b7 8 OZ \u2014 survives all three rounds word-for-word, the cedar discs and eucalyptus land beside it, and the poster text reads exactly as written. Flaws and limits, honestly: the drift report's two DRIFTED notes are about the readers' wording, not the pixels (one read called the lid 'open', the other did not; the re-read called the wall 'soft-focus' though no blur was requested) \u2014 the audit grades from text, so it flags wording wobble as readily as pixel drift. At pixel level the headline picked up a decorative opening quote mark the instruction never asked for; the words themselves are exact. The edit nodes' size is pinned to 1k \u2014 Seedream takes resolution tokens, not pixel sizes \u2014 and the model id is the /edit variant, the image-to-image route. A first full attempt billed $0.0591 before a service restart killed the runner and its outputs with it; the saved run is the re-run, and the probe that proved the endpoint first cost $0.028. The demo candle was painted by the media pipeline because the flow takes any upload \u2014 swap in a real product photo and it runs as saved.",
   "layout": "sequence",
   "costUsd": 0.09052,
@@ -397,8 +398,7 @@
    }
   ],
   "workflow": "one-photo-whole-campaign/workflow.json",
-  "workflowSha256": "4327853c9405720cfab12a5470b739d25b2ca7c339ca5627119af567cfd4fcab",
-  "workflowNote": "one-photo-whole-campaign.NOTE.txt"
+  "workflowSha256": "1fce3d7c1bfd480c99fecf0b55c384924413197e144bb7f3b74c32b7e679e655"
  },
  {
   "slug": "edit-with-references",
@@ -433,7 +433,7 @@
     "src": "edit-with-references/ref-puppy.webp"
    },
    {
-    "label": "Edit instruction (names each picture)",
+    "label": "How to use each photo",
     "text": "Picture 1 is the main photo. Keep the person in Picture 1 exactly as they are \u2014 same face, same long dark hair, same pose, same jeans and shoes, same plain grey wall behind them. Dress the person in the red leather jacket from Picture 2, worn open over the white t-shirt. Put the round gold-framed sunglasses from Picture 3 on the person's face. Sit the Dalmatian puppy from Picture 4 on the floor beside the person's legs, looking at the camera. One single photorealistic scene with soft, even light."
    }
   ],
@@ -472,8 +472,7 @@
   ],
   "preview": "edit-with-references/preview.webp",
   "workflow": "edit-with-references/workflow.json",
-  "workflowSha256": "b23b94d1cb73db1cf9c98633b1afc7b2b570b6d73d3fceb1b0c93d415f61db6e",
-  "workflowNote": "edit-with-references.NOTE.txt"
+  "workflowSha256": "444fc22ab578214b99e7863d1e5576474abf94d954e8619a7fafbb4ce8e0b245"
  },
  {
   "slug": "photo-to-3d-splat",
@@ -523,8 +522,8 @@
   ],
   "preview": "photo-to-3d-splat/preview.webp",
   "workflow": "photo-to-3d-splat/workflow.json",
-  "workflowSha256": "2b8276d213f3436ed723217e868a5d75af4975b91c2f599bf3521d1a9b762ff4",
-  "workflowNote": "The editor workflow also points the 3D node at the saved GLB as its sample, so you can orbit the result before running; \u25b6 Run replaces it. Everything else matches the sampled graph."
+  "workflowSha256": "02b3c3d2ce8bbdbfed1cd523053c364be76d58f59ee1ff4ab9d879d96d601855",
+  "workflowNote": "The editor includes a preview of the saved GLB. Rotate it before you run. A new run replaces the preview."
  },
  {
   "slug": "subject-anywhere",
@@ -598,7 +597,7 @@
   ],
   "preview": "subject-anywhere/preview.webp",
   "workflow": "subject-anywhere/workflow.json",
-  "workflowSha256": "1f3b35af6d7b9441ec2d41cafe8ea21505da842b67a18108dfe330b75a403d90"
+  "workflowSha256": "453efc8cb37acedef23ac0fbdd373141b5d3ab67052a621a3b6f4569f928a9a7"
  },
  {
   "slug": "storyboard-relay",
@@ -665,7 +664,7 @@
   ],
   "preview": "storyboard-relay/preview.webp",
   "workflow": "storyboard-relay/workflow.json",
-  "workflowSha256": "26835b6c71dcb4ee1558a01c662e4a6515663d042c914eaaf4f389da0369dea8",
+  "workflowSha256": "933c080d6b117850c62ad938d9b306bba9478228431ca7f7506de5248a2055de",
   "evidence": "https://github.com/nanoodlecom/awesome-noodles/tree/main/evidence/storyboard-relay/orbital-delivery-2026-09-12T14-01-14-715Z",
   "layout": "sequence",
   "alternates": [
@@ -739,8 +738,8 @@
     "previewSource": "storyboard-relay/alternates/salt-lagoon-kite/repair-image.webp",
     "graph": "storyboard-relay/alternates/salt-lagoon-kite/graph.json",
     "graphSha256": "3a86850f125e67ee226d30d2fbe9f906d6646edd1f66f132b20725dc39a6b39e",
-    "workflow": "storyboard-relay/alternates/salt-lagoon-kite/graph.json",
-    "workflowSha256": "3a86850f125e67ee226d30d2fbe9f906d6646edd1f66f132b20725dc39a6b39e",
+    "workflow": "storyboard-relay/alternates/salt-lagoon-kite/workflow.json",
+    "workflowSha256": "cf84a86e1a84c3fc5b72140bca5a34f1799edbd5afe13c038767285ca37def77",
     "sourceGraph": "storyboard-relay/alternates/salt-lagoon-kite/source-graph.json",
     "sourceGraphSha256": "26835b6c71dcb4ee1558a01c662e4a6515663d042c914eaaf4f389da0369dea8",
     "inputOverrides": "storyboard-relay/alternates/salt-lagoon-kite/inputs.json",
@@ -749,7 +748,8 @@
     "sourceRunSha256": "dae0220ccc2b3ba1f513965350d3bb0cb3c444db20bfedc50bacd1c06fd57592",
     "evidence": "https://github.com/nanoodlecom/awesome-noodles/tree/main/evidence/storyboard-relay/salt-lagoon-kite-2026-09-12T14-02-02-099Z",
     "evidencePath": "evidence/storyboard-relay/salt-lagoon-kite-2026-09-12T14-02-02-099Z",
-    "layout": "sequence"
+    "layout": "sequence",
+    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
    }
   ],
   "showcase": "An image mistake becomes a critique, a repair, and a fresh look."
@@ -800,7 +800,7 @@
   ],
   "preview": "tiny-world-film/preview.webp",
   "workflow": "tiny-world-film/workflow.json",
-  "workflowSha256": "71d5381cfb084f7caa7a57478a58dd8eda9f026cacfab222b381662a33c218c8",
+  "workflowSha256": "237507537f30e47b088201c117b4ab8817a0ab12cb09e6a9fd993a7011e72beb",
   "evidence": "https://github.com/nanoodlecom/awesome-noodles/tree/main/evidence/tiny-world-film/default-2026-09-12T13-56-05-839Z",
   "alternates": [
    {
@@ -861,8 +861,8 @@
     "previewSource": "tiny-world-film/alternates/alternate/n5-video.mp4",
     "graph": "tiny-world-film/alternates/alternate/graph.json",
     "graphSha256": "39c2465ca88e9af10c93bc5907097e1ffcfcbc3a050df313cb5aa036e9929ca9",
-    "workflow": "tiny-world-film/alternates/alternate/graph.json",
-    "workflowSha256": "39c2465ca88e9af10c93bc5907097e1ffcfcbc3a050df313cb5aa036e9929ca9",
+    "workflow": "tiny-world-film/alternates/alternate/workflow.json",
+    "workflowSha256": "20f1e2ba05c6e64c5386bdbcba61b708b3ca9fe7aa68d7eb972695a488957eb7",
     "sourceGraph": "tiny-world-film/alternates/alternate/source-graph.json",
     "sourceGraphSha256": "71d5381cfb084f7caa7a57478a58dd8eda9f026cacfab222b381662a33c218c8",
     "inputOverrides": "tiny-world-film/alternates/alternate/inputs.json",
@@ -880,10 +880,12 @@
      "costExact": true,
      "source": "tiny-world-film/alternates/alternate/audio-review.json",
      "sourceSha256": "361cffe37eb08835b78e72de45bef98cff76d4956816214f03addd663219fe17"
-    }
+    },
+    "workflowNote": "The editable version requests five seconds at 480p. The current video model sets the frame count and frame rate."
    }
   ],
-  "showcase": "A miniature grows motion and a soundtrack made from the video."
+  "showcase": "A miniature grows motion and a soundtrack made from the video.",
+  "workflowNote": "The editor requests five seconds at 480p. It leaves the exact frame count and frame rate to the current video model."
  },
  {
   "slug": "character-sprites",
@@ -921,7 +923,7 @@
   ],
   "preview": "character-sprites/preview.webp",
   "workflow": "character-sprites/workflow.json",
-  "workflowSha256": "920c00691cb05d9f1c7c5bfa5a4f7a675a23e73e9dafc9bb729dcb867ca72098"
+  "workflowSha256": "cbb3b0a71bd0cd53c7dddd617ec683df4feb2d8b349880b3986f447cc68b8683"
  },
  {
   "slug": "image-model-arena",
@@ -972,8 +974,8 @@
   ],
   "preview": "image-model-arena/preview.webp",
   "workflow": "image-model-arena/workflow.json",
-  "workflowSha256": "0525cf57fb694840520652446ab0c2e2939008f0db1065f5fb70e27e95556cbb",
-  "workflowNote": "The shared brief is unchanged. Contender 2 now uses Flare in place of Krea; its current output and run cost will differ from this saved comparison."
+  "workflowSha256": "46ae7e5db0893eee3d83df7e7b23135acfd224b68925e324068530946a3633b2",
+  "workflowNote": "The brief is unchanged. The second picture now uses Flare in place of Krea. The saved Krea picture and its price are from the original comparison."
  },
  {
   "slug": "photo-to-video",
@@ -1008,7 +1010,7 @@
   ],
   "preview": "photo-to-video/preview.webp",
   "workflow": "photo-to-video/workflow.json",
-  "workflowSha256": "e522772688956ca4bd236cc3478b68e3730b9d44c9cb618a03adf2d95f79022c"
+  "workflowSha256": "60b8a83886ffe75f9a133fe5839872e2c1a4f0e220b0860820a84e48e720b5ec"
  },
  {
   "slug": "sing",
@@ -1057,8 +1059,8 @@
   ],
   "preview": "sing/preview.svg",
   "workflow": "sing/workflow.json",
-  "workflowSha256": "885b76f4ca14e40e61f9dc819b04418d2b0afbdb2a48b0a422445d05f3550638",
-  "workflowNote": "The current workflow leaves the lyrics output-token budget at the provider default instead of the sampled run\u2019s 1,536-token cap. This updated preset has not been sampled; the saved recording and cost above belong to the original capped run.",
+  "workflowSha256": "81a2a8c9b02a5e118be2af27c3c5e58285a82d2f247a331ae45bbc3abf187490",
+  "workflowNote": "The recorded song used a 1,536-token limit for lyrics. The editor now leaves the limit to the provider. The updated preset has yet to be sampled.",
   "audioReview": {
    "src": "sing/audio-review.txt",
    "model": "gemini-2.5-flash",
@@ -1107,7 +1109,7 @@
    "costUsd": 0.0016437375
   },
   "workflow": "talking-avatar/workflow.json",
-  "workflowSha256": "e5109ad4fb991862c03dcd71da29d3bf2fe08c0f96e05fceacf492bdb3ece95b",
+  "workflowSha256": "2f069fe69e85ffb071c228cf581771192f55e0d0a9ccb06593324c3e8d97cf99",
   "workflowNote": "The current workflow uses the provider\u2019s renamed avatar model ID. The original sampled graph is preserved below."
  },
  {
@@ -1139,7 +1141,7 @@
   ],
   "preview": "neon-shrine-duel/preview.webp",
   "workflow": "neon-shrine-duel/workflow.json",
-  "workflowSha256": "6d597bb3a934242f2c0479d2fdae3dcbfa7b95ab709deed2421c5c9ae5ae1614"
+  "workflowSha256": "10b8ed38107605b251706e89dfe82b7cd60cd26d7a45b817a30e093bb66aa290"
  },
  {
   "slug": "flux3-seedream-ideogram-arena",
@@ -1202,7 +1204,7 @@
   ],
   "preview": "flux3-seedream-ideogram-arena/preview.webp",
   "workflow": "flux3-seedream-ideogram-arena/workflow.json",
-  "workflowSha256": "a118d62db010f27da2e95da06ada3ab74de4dc3bef906edf2d6db41aa02b5490"
+  "workflowSha256": "9e4db6d86539f720150f625de5aecc7a0b045ec185752391cf25eb1f559ebbf8"
  },
  {
   "slug": "grok-heygen-minimax-video-arena",
@@ -1249,7 +1251,7 @@
   ],
   "preview": "grok-heygen-minimax-video-arena/preview.webp",
   "workflow": "grok-heygen-minimax-video-arena/workflow.json",
-  "workflowSha256": "8363448659d2707604b7ce5cfac1be4974ff23acf3cf207a15125e03c606007c"
+  "workflowSha256": "e4ef510f1b46742b0099881cd2cd22234f70a7608b30b97a8d5eb3e64babbb83"
  },
  {
   "slug": "idea-to-3d-model",
@@ -1290,8 +1292,8 @@
   ],
   "preview": "idea-to-3d-model/preview.webp",
   "workflow": "idea-to-3d-model/workflow.json",
-  "workflowSha256": "e2b29e2f286570d4a6f67255708d02389c1f1933ca40e55a538821b585adf799",
-  "workflowNote": "The editor workflow also points the 3D node at the saved GLB as its sample, so you can orbit the result before running; \u25b6 Run replaces it. Everything else matches the sampled graph."
+  "workflowSha256": "0a21271db817e7fbf18e194349149ed3c995364fe2764b3758b9bc61d5c7a7ef",
+  "workflowNote": "The editor includes a preview of the saved GLB. Rotate it before you run. A new run replaces the preview."
  },
  {
   "slug": "blockout-to-shot",
@@ -1340,8 +1342,8 @@
   ],
   "preview": "blockout-to-shot/preview.webp",
   "workflow": "blockout-to-shot/workflow.json",
-  "workflowSha256": "753d4933a82803437e452efa2b19ed5fb6476ed3bf7caabbebe09f853cf30803",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowSha256": "5b972f6a5ce75bd66d34cc60f217030941ecb15eb53b0f536f961beef7f07ad4",
+  "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
  },
  {
   "slug": "story-to-shot",
@@ -1377,7 +1379,7 @@
   ],
   "preview": "story-to-shot/preview.webp",
   "workflow": "story-to-shot/workflow.json",
-  "workflowSha256": "f5bb481ef336ec8eaab63c9ecbcf18cbfb4c8091ac7d578f81345f0545be56f3",
+  "workflowSha256": "e96ad4f196d2d2072e0f5c606d4ec4c8636f84444883c9ab0c91761d068d83ed",
   "workflowNote": "Inspired by ComfyUI users who feed MiniMax H3 a plain story instead of camera angles (https://x.com/EndFolding79421/status/2109791105671700721). Original media not copied."
  },
  {
@@ -1423,7 +1425,7 @@
   ],
   "preview": "orbit-the-character/preview.webp",
   "workflow": "orbit-the-character/workflow.json",
-  "workflowSha256": "a0c007929f94b1d9e959745df168e8bc79ef4aa33cb5f31d8ecfd6051bdaf295",
+  "workflowSha256": "123d790660b73e09830fbcb6740fb2f3799b3606a37592c1e8eee1e0afb5ab71",
   "workflowNote": "Inspired by ComfyUI \"M\u00faltiplos \u00e2ngulos de personagens\" / multi-angle character workflows (https://x.com/ai_hakase_/status/2110356121911283849). Original media not copied."
  },
  {
@@ -1491,8 +1493,8 @@
   ],
   "preview": "same-shot-three-looks/preview.webp",
   "workflow": "same-shot-three-looks/workflow.json",
-  "workflowSha256": "19d4edacb6c5e6cae2e1bf451e2407d702a03cf7ef058ef28b14ba9ec7a08bbc",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowSha256": "67054b4c838f3a111e7a05bf026fa866311ec79e3f263e602273c87485951445",
+  "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
  },
  {
   "slug": "mix-the-references",
@@ -1569,7 +1571,7 @@
   ],
   "preview": "mix-the-references/preview.webp",
   "workflow": "mix-the-references/workflow.json",
-  "workflowSha256": "7f5bc2b9a22b96bad7f47e1935605383e89b7e66181cc7988af34b71bb6170a3"
+  "workflowSha256": "3113b49aad50ce38d23bf73ad9a031a9f59dc4b19350cce9653706b9526abfdc"
  },
  {
   "slug": "color-to-manga",
@@ -1613,13 +1615,13 @@
   ],
   "preview": "color-to-manga/preview.webp",
   "workflow": "color-to-manga/workflow.json",
-  "workflowSha256": "be601d1c94520cd2158419fc50b2390ad3b64f096b49dcd4467a873a8c61a696"
+  "workflowSha256": "63e208106c3cbd56c54e707e7678426fdd9c91c4be78d13958532890cdda3f32"
  },
  {
   "slug": "day-to-night",
   "title": "Day to night between two keyframes",
   "date": "2026-10-19",
-  "review": "A real sunset timelapse that lands on the night keyframe",
+  "review": "The transition moves from a generated day view to a matching night view.",
   "note": "Muse paints a paper-craft seaside village at midday: six card houses, a striped lighthouse, two folded paper boats and a paper sun. Muse Edit repaints the same shot at night, with lit windows, the lighthouse lamp on, a paper crescent moon and stars. MiniMax H3 Max gets the day still on its image port and the night still on its end-frame port. Across 5 seconds the camera holds still while the sun sinks behind the trees, the sky goes from blue through orange and pink to navy, the windows light up and the lighthouse switches on. The clip ends on the night keyframe. It is the gallery's first start + end frame example. Flaws: the night keyframe turned the layered paper waves into glossy real-looking water, so the water changes material during the clip. The moon and stars appear only in the last second instead of fading in, and the lighthouse gives a soft glow, not a sweeping beam. The 480p setting was dropped by the headless runner (it sends resolution only when it has the model catalog), so the clip rendered at H3 Max's default 768p for $0.40. The saved graph says 768p to match. H3 Max also added a faint ambient sound bed. Swap either keyframe for a \ud83d\udcf7 Image input to morph between your own before and after. Every keyframe and sampled video frame was checked and is SFW (paper scenery, no people). Inspired by @Audrius1454663's open-source rebuild of Higgsfield's VFX presets, Day\u2192Night among them, on the Comfy Developer Platform (https://x.com/Audrius1454663/status/2111177673842012349). No media from that post is used.",
   "layout": "sequence",
   "costUsd": 0.422,
@@ -1669,7 +1671,7 @@
   ],
   "preview": "day-to-night/preview.webp",
   "workflow": "day-to-night/workflow.json",
-  "workflowSha256": "e766e5fb1738468b9473298fed39acadb1a25d164513b9a33976e557aea1977b"
+  "workflowSha256": "ac8d82fd915593b1ed61ebba3cfe8d467bd394f1abab015a3c17bcc0aa704c04"
  },
  {
   "slug": "bilingual-tea-poster",
@@ -1709,7 +1711,7 @@
   ],
   "preview": "bilingual-tea-poster/preview.webp",
   "workflow": "bilingual-tea-poster/workflow.json",
-  "workflowSha256": "7ba85ed1c5af77c5f73efdc9d3edef45a7afe3c45c21c540cc6992eead97ea62"
+  "workflowSha256": "b47b8f6e1feb9e58126ca89c212daa183ec3fcb6e408e8ded7025dc32977fd87"
  },
  {
   "slug": "product-photo-to-hero-ad",
@@ -1784,8 +1786,8 @@
   ],
   "preview": "product-photo-to-hero-ad/preview.webp",
   "workflow": "product-photo-to-hero-ad/workflow.json",
-  "workflowSha256": "d55f852f86cabdc60d5c18b4af38cbf17f28a6b051eee3f939d1cd893f74e92d",
-  "workflowNote": "Current workflow uses catalog-supported Seedance 1.0 Lite at 720p for 5 seconds, with no audio, instead of retired Seedance 1.5 Pro. The saved media, original sampled graph and reported cost remain from the original model. The replacement has not been sampled; check the current estimate before running."
+  "workflowSha256": "2a6e3f18aaae9ac03201e2c06e8490f92474498a92ec7c05d11ab155ff4307bd",
+  "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
  },
  {
   "slug": "three-references-one-clip",
@@ -1851,7 +1853,7 @@
   ],
   "preview": "three-references-one-clip/preview.webp",
   "workflow": "three-references-one-clip/workflow.json",
-  "workflowSha256": "cde7e0259d8421d74a189f665744bd8bd462a3ef8f1bb2531a302567cc47ed80"
+  "workflowSha256": "16b170cf27b0fdc071b6b0d47aeb5a4f27efa37ea44d97ce89de8fced9c1f064"
  },
  {
   "slug": "seamless-loop",
@@ -1896,7 +1898,7 @@
   ],
   "preview": "seamless-loop/preview.webp",
   "workflow": "seamless-loop/workflow.json",
-  "workflowSha256": "0e9b0f97e8064aa5759f297c3cc38adfa150495773162c9f4e9803f3b0e6f5d3"
+  "workflowSha256": "957dff05fc51c15958a471c54a462c49f643c2f9a074974ebba9a0de1230e9ed"
  },
  {
   "slug": "add-snow-to-a-clip",
@@ -1952,7 +1954,7 @@
   ],
   "preview": "add-snow-to-a-clip/preview.webp",
   "workflow": "add-snow-to-a-clip/workflow.json",
-  "workflowSha256": "9e3d953f5693662da9075ffa74adab5cb43c7d9f9515b9d0b3c71c3867c555ad"
+  "workflowSha256": "f295b34d791130c51eac4dde838a8f66549874d7939662848ff35d7501a40d96"
  },
  {
   "slug": "logo-pile",
@@ -2008,7 +2010,7 @@
   ],
   "preview": "logo-pile/preview.webp",
   "workflow": "logo-pile/workflow.json",
-  "workflowSha256": "8cbfbdddb78f8978afb254f6cce7d43f77d05fe32eb17e937148bfbb7f2cab80"
+  "workflowSha256": "03b0ee75a0407dc7e3457fe8a7f6420aa88186a274cdd5b631639bfbb74dc24e"
  },
  {
   "slug": "radio-play",
@@ -2051,7 +2053,7 @@
   ],
   "preview": "radio-play/preview.svg",
   "workflow": "radio-play/workflow.json",
-  "workflowSha256": "79fe075fd1c168d62c1d3e30d70db5cb7e69ca5ccf6fee1b4873024572e50f72"
+  "workflowSha256": "68193496a95542243bc4de5027290cc648a6ca0fb6e26e287f9f52978cec26f1"
  },
  {
   "slug": "swap-the-character",
@@ -2114,7 +2116,7 @@
   ],
   "preview": "swap-the-character/preview.webp",
   "workflow": "swap-the-character/workflow.json",
-  "workflowSha256": "b2bd1e255afe40b96cd2492ff02f6039f05a4d536a9ed2d4d8f047bf32721c51"
+  "workflowSha256": "950282b3233044349210cd03b1863867e9d6071f7a055aed8c1f9d024f2ac2fb"
  },
  {
   "slug": "carve-a-pumpkin",
@@ -2182,7 +2184,7 @@
   ],
   "preview": "carve-a-pumpkin/preview.webp",
   "workflow": "carve-a-pumpkin/workflow.json",
-  "workflowSha256": "5872551f49ad5bbb32483b176dfa9c7a33280d156f114f4c9d41e7ced0f65ab9"
+  "workflowSha256": "52815958581e2bd77f2c6d9d8bcdf18827840cc51be2cafb40125022573419e7"
  },
  {
   "slug": "song-to-music-video",
@@ -2235,7 +2237,7 @@
   ],
   "preview": "song-to-music-video/preview.webp",
   "workflow": "song-to-music-video/workflow.json",
-  "workflowSha256": "9ac8ce047a657ffbf0632e324e66227d76a473395ff8e5d40ee8c7bb8bf1750a",
+  "workflowSha256": "c87e43b8550bce926b929e72b1ff5c4c5425aa769bbca11db3f6788c504c2313",
   "alternates": [
    {
     "id": "owl-lighthouse-lullaby",
@@ -2303,8 +2305,8 @@
     "previewSource": "song-to-music-video/alternates/owl-lighthouse-lullaby/still-image.webp",
     "graph": "song-to-music-video/alternates/owl-lighthouse-lullaby/graph.json",
     "graphSha256": "ce1cbfed213c43dade75c73f67adb97d2e838f25f729ef77cb5eaee1dcdeada0",
-    "workflow": "song-to-music-video/alternates/owl-lighthouse-lullaby/graph.json",
-    "workflowSha256": "ce1cbfed213c43dade75c73f67adb97d2e838f25f729ef77cb5eaee1dcdeada0",
+    "workflow": "song-to-music-video/alternates/owl-lighthouse-lullaby/workflow.json",
+    "workflowSha256": "bd55fc3488d6a56c2eb19af0e56d46f82f75087d3bbedf9b6fd1f4a40251e7cc",
     "sourceGraph": "song-to-music-video/alternates/owl-lighthouse-lullaby/source-graph.json",
     "sourceGraphSha256": "9ac8ce047a657ffbf0632e324e66227d76a473395ff8e5d40ee8c7bb8bf1750a",
     "inputOverrides": "song-to-music-video/alternates/owl-lighthouse-lullaby/inputs.json",
@@ -2324,7 +2326,8 @@
       "field": "prompt",
       "label": "Music video \u00b7 Music Video Generator \u00b7 prompt"
      }
-    ]
+    ],
+    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
    }
   ]
  },
@@ -2349,11 +2352,11 @@
     "text": "Night on a perfectly still mountain lake, deep blue darkness, stars reflected in the water. A single small unlit paper lantern floats in the centre. A firefly drifts down and lands on it, and the lantern glows warm orange. Then, one after another in a spreading wave, dozens of paper lanterns across the lake light up, and finally they all lift slowly off the water and rise into the sky. No people. Slow gentle push-in, one continuous shot."
    },
    {
-    "label": "Ask",
+    "label": "Task for the composer",
     "text": "Score this 10-second clip."
    },
    {
-    "label": "Blind brief (no frames)",
+    "label": "Music brief without pictures",
     "text": "An instrumental film score cue, exactly 10 seconds long, no vocals, for this scene: night on a still mountain lake; a firefly lights a paper lantern, a wave of lanterns lights up across the lake, and they all rise into the sky."
    }
   ],
@@ -2382,7 +2385,7 @@
   ],
   "preview": "composer-watches-your-film/preview.webp",
   "workflow": "composer-watches-your-film/workflow.json",
-  "workflowSha256": "95918db4d5efc8893618015c0017d608f9ac9a02aac57c3f8ec7afbfc440de17",
+  "workflowSha256": "f7f7ea5bf49f15905ee750c11c6cf5b99754f10ee8839be52938be5cabd07852",
   "alternates": [
    {
     "id": "domino-chain-bell",
@@ -2445,8 +2448,8 @@
     "previewSource": "composer-watches-your-film/alternates/domino-chain-bell/film-video.mp4",
     "graph": "composer-watches-your-film/alternates/domino-chain-bell/graph.json",
     "graphSha256": "a4535a5425e3dcc3af7a1a1075714e9fcce2bcaa97f05ea17bcd7b4f94918bb4",
-    "workflow": "composer-watches-your-film/alternates/domino-chain-bell/graph.json",
-    "workflowSha256": "a4535a5425e3dcc3af7a1a1075714e9fcce2bcaa97f05ea17bcd7b4f94918bb4",
+    "workflow": "composer-watches-your-film/alternates/domino-chain-bell/workflow.json",
+    "workflowSha256": "f169bfdf69e01ede459ca6473f1f58170fd671011326538291f70dc35819ff0e",
     "sourceGraph": "composer-watches-your-film/alternates/domino-chain-bell/source-graph.json",
     "sourceGraphSha256": "95918db4d5efc8893618015c0017d608f9ac9a02aac57c3f8ec7afbfc440de17",
     "inputOverrides": "composer-watches-your-film/alternates/domino-chain-bell/inputs.json",
@@ -2454,7 +2457,8 @@
     "sourceRun": "composer-watches-your-film/alternates/domino-chain-bell/source-run.json",
     "sourceRunSha256": "7021f17aa17de756b5a90fed100b3a1d56ad160c91040b8eea3a5c6d0fcb5ee2",
     "evidence": "https://github.com/nanoodlecom/awesome-noodles/blob/main/CURATION.md",
-    "evidencePath": "CURATION.md"
+    "evidencePath": "CURATION.md",
+    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
    }
   ]
  },
@@ -2463,7 +2467,7 @@
   "title": "Prompt to an editable SVG sticker",
   "date": "2026-10-30",
   "review": "A baby dragon sticker as a real SVG, 122 vector shapes and no embedded raster",
-  "note": "FLUX.3 Klein paints a sticker of a baby dragon holding a paper lantern in a flat style on a white background. Ideogram Vector, in convert mode with a blank prompt, turns that image into an SVG with 122 vector shapes and no embedded raster, so you can zoom to 8\u00d7 and the edges stay crisp, then edit the shapes in any vector tool. Flaws: the prompt asked for four flat colours, but FLUX added soft shading and a white sticker border, and the vectorizer kept them faithfully, so the SVG has about 25 fills and 5 gradients rather than a minimal palette. The sticker PNG was re-encoded to WebP for the gallery; the SVG is as returned. Inspired by @AllaAisling's Ideogram Vector post (https://x.com/AllaAisling/status/2113305041906061472). No media from that post is used. Every image was checked and is SFW (a cartoon dragon).",
+  "note": "FLUX.3 Klein paints a sticker of a baby dragon holding a paper lantern in a flat style on a white background. Ideogram Vector, in convert mode with a blank prompt, turns that image into an SVG with 122 vector shapes and no embedded raster, so you can zoom to 8\u00d7 and the edges stay crisp, then edit the shapes in any vector tool. The prompt asked for four flat colours. The SVG preserves the shading and white border and contains 27 distinct solid fill colours and five gradients. The gallery uses a WebP copy of the PNG and the original SVG. Inspired by @AllaAisling's Ideogram Vector post (https://x.com/AllaAisling/status/2113305041906061472). No media from that post is used. Every image was checked and is SFW (a cartoon dragon).",
   "layout": "sequence",
   "costUsd": 0.179,
   "costExact": true,
@@ -2496,7 +2500,7 @@
   ],
   "preview": "sketch-to-svg/preview.webp",
   "workflow": "sketch-to-svg/workflow.json",
-  "workflowSha256": "f9b6d657808269f4c2265a17460a4dc859e14e9585e5724f604c4d348f2382ff",
+  "workflowSha256": "9b6006aa1d2940dab43244fce7707b16419d78f7151c688d9caeab0ab68ab370",
   "alternates": [
    {
     "id": "camp-badge",
@@ -2538,8 +2542,8 @@
     "previewSource": "sketch-to-svg/alternates/camp-badge/vec-image.svg",
     "graph": "sketch-to-svg/alternates/camp-badge/graph.json",
     "graphSha256": "f8a9a23f26a290a3d6c3036bdfaec3ab13a097eb6f23d5c8989ac8b586bd7217",
-    "workflow": "sketch-to-svg/alternates/camp-badge/graph.json",
-    "workflowSha256": "f8a9a23f26a290a3d6c3036bdfaec3ab13a097eb6f23d5c8989ac8b586bd7217",
+    "workflow": "sketch-to-svg/alternates/camp-badge/workflow.json",
+    "workflowSha256": "542391c61dfcf9fb7eb1af38946ddce6fe26dcf24b3ffaac94afc672b0c98334",
     "sourceGraph": "sketch-to-svg/alternates/camp-badge/source-graph.json",
     "sourceGraphSha256": "f9b6d657808269f4c2265a17460a4dc859e14e9585e5724f604c4d348f2382ff",
     "inputOverrides": "sketch-to-svg/alternates/camp-badge/inputs.json",
@@ -2547,7 +2551,8 @@
     "sourceRun": "sketch-to-svg/alternates/camp-badge/source-run.json",
     "sourceRunSha256": "a7a20302b45bcc220d7a29ee2dc04456c22c86f4314010ed3b0eb0180834290a",
     "evidence": "https://github.com/nanoodlecom/awesome-noodles/blob/main/CURATION.md",
-    "evidencePath": "CURATION.md"
+    "evidencePath": "CURATION.md",
+    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
    }
   ]
  },
@@ -2629,7 +2634,7 @@
   ],
   "preview": "creator-ad/preview.webp",
   "workflow": "creator-ad/workflow.json",
-  "workflowSha256": "48b68f2dd19a9f234986e23722bf45723ec8908bff244b6f61f4de0aa289c2fc",
+  "workflowSha256": "04b30cd521bdb8cb37d9eb2bec6e87b527418afcca01d9ca969c6e1fee6894c8",
   "alternates": [
    {
     "id": "workshop-lunchbox",
@@ -2718,8 +2723,8 @@
     "previewSource": "creator-ad/alternates/workshop-lunchbox/mix-image.webp",
     "graph": "creator-ad/alternates/workshop-lunchbox/graph.json",
     "graphSha256": "7bd3dc4d167550083123f7fce5aba8e8f34021c9805082f14b05b87253bcd745",
-    "workflow": "creator-ad/alternates/workshop-lunchbox/graph.json",
-    "workflowSha256": "7bd3dc4d167550083123f7fce5aba8e8f34021c9805082f14b05b87253bcd745",
+    "workflow": "creator-ad/alternates/workshop-lunchbox/workflow.json",
+    "workflowSha256": "4d65a9718ee602dbd8783caffe6b55ac73d563acdf19062fdae24ceac37448d7",
     "sourceGraph": "creator-ad/alternates/workshop-lunchbox/source-graph.json",
     "sourceGraphSha256": "48b68f2dd19a9f234986e23722bf45723ec8908bff244b6f61f4de0aa289c2fc",
     "inputOverrides": "creator-ad/alternates/workshop-lunchbox/inputs.json",
@@ -2734,7 +2739,8 @@
       "field": "voice",
       "label": "Voice \u00b7 voice"
      }
-    ]
+    ],
+    "workflowNote": "The editable version keeps the saved inputs and settings with a new layout."
    }
   ]
  },
@@ -2784,7 +2790,7 @@
   ],
   "preview": "one-prompt-looping-gif/preview.webp",
   "workflow": "one-prompt-looping-gif/workflow.json",
-  "workflowSha256": "e9d81ec12d9fbf3275fa0776b873587764d0a043ddc30e9957e17144433c2296",
-  "workflowNote": "The saved run asked for 12-frame 512\u00d7512 GIFs. The current runnable workflow uses seven 960\u00d7960 frames, which fit NanoGPT's padded frame-sheet limits, with the same Flare and Sunburst models and opaque background. The editor and exported player preserve this custom size. The original sampled graph, GIFs and reported $0.19 cost remain unchanged. The current preset has not been generated for this example, so its output and cost may differ; check the estimate and GIF cost warning before running."
+  "workflowSha256": "d93c6001b2862e5dc25fef7c43ced6974bf96ec29355604b75b0db05595935a8",
+  "workflowNote": "The saved GIFs used twelve 512 \u00d7 512 frames. Both the prompt and image settings now ask for seven frames at 960 \u00d7 960 to fit the padded sheet limits. This preset has yet to be sampled. The saved cost applies to the original GIFs."
  }
 ]

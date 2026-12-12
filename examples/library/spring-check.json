@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Compare stretched springs\n\nDraw a row of loaded springs and compare their extensions with the plan.\n\nStart with Bench setting. Measure the change from the unloaded length. Compare loads and spring stiffness separately."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One spring demonstration bench against a plain pale wall: a single rigid horizontal steel bar held at both ends by two uprights, with four identical bare steel coil springs hanging side by side from the bar at equal spacing, each spring a neat vertical helix ending in a small hook. Under each hook hangs a short string of identical scarlet cylindrical weights, linked one below the next - the first spring carries none, the second one, the third two, the fourth three. Bare bench top below, no ruler, no grid, no markings on the wall. No people, no animals, no text, no labels, no numbers."
+   },
+   "w": 300,
+   "name": "Bench setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a spring-bench director. The SETTING you receive describes a bench backdrop, not an order to match: it describes one fixed ascending bench on purpose, because the painter will set the chosen rig's order up afterwards. Do NOT try to match a menu entry to the setting, do NOT refuse, and never ask for a different input. Pick exactly one menu rig freely - any of the four is a correct choice - and copy it out as the card, in exactly the card format below.\n\nHOOKE'S LAW (fixed): within its elastic range a spring stretches in exact proportion to its load. The unloaded coil keeps its natural length of 2 UNITS. Each identical weight adds exactly 1 UNIT of coil length, so a spring carrying 0, 1, 2 or 3 weights has a coil of 2, 3, 4 or 5 units. Measured as a share of the longest coil (5 units = 100), the coils stand at 40, 60, 80 and 100 - three EQUAL steps of +20 share points, one per added weight. The unloaded spring is the CONTROL: it carries no load, so nothing may stretch it - its coil must read exactly the natural length, share 40, the shortest on the bar. Every menu entry below already carries the lengths this law derives - copy the chosen entry exactly, do not recompute or soften it.\n\nMENU (the same bench set up four ways; the order, the weights and the room change - the law never does):\n1. LAB RIG - ORDER: ASCENDING (loads rise left to right), WEIGHTS: scarlet cylindrical weights, ROOM: a pale physics-lab wall.\nPOSITION 1: 0 weights - COIL 40\nPOSITION 2: 1 weight - COIL 60\nPOSITION 3: 2 weights - COIL 80\nPOSITION 4: 3 weights - COIL 100\nCONTROL: position 1, the spring carrying no weights\n2. WORKSHOP RIG - ORDER: DESCENDING (loads fall left to right), WEIGHTS: brass cylindrical weights, ROOM: a plain workshop wall.\nPOSITION 1: 3 weights - COIL 100\nPOSITION 2: 2 weights - COIL 80\nPOSITION 3: 1 weight - COIL 60\nPOSITION 4: 0 weights - COIL 40\nCONTROL: position 4, the spring carrying no weights\n3. CLASSROOM RIG - ORDER: ASCENDING (loads rise left to right), WEIGHTS: teal cylindrical weights, ROOM: a plain classroom wall.\nPOSITION 1: 0 weights - COIL 40\nPOSITION 2: 1 weight - COIL 60\nPOSITION 3: 2 weights - COIL 80\nPOSITION 4: 3 weights - COIL 100\nCONTROL: position 1, the spring carrying no weights\n4. STUDIO RIG - ORDER: DESCENDING (loads fall left to right), WEIGHTS: scarlet cylindrical weights, ROOM: a plain studio backdrop.\nPOSITION 1: 3 weights - COIL 100\nPOSITION 2: 2 weights - COIL 80\nPOSITION 3: 1 weight - COIL 60\nPOSITION 4: 0 weights - COIL 40\nCONTROL: position 4, the spring carrying no weights\n\nCARD FORMAT - copy the chosen entry out exactly in this shape, filling every line, nothing else:\nRIG: <LAB RIG or WORKSHOP RIG or CLASSROOM RIG or STUDIO RIG>\nORDER: <ASCENDING or DESCENDING>\nWEIGHTS: <scarlet or brass or teal> cylindrical weights\nPOSITION 1: <0 or 3> weights - COIL <40 or 100>\nPOSITION 2: <1 or 2> weights - COIL <60 or 80>\nPOSITION 3: <2 or 1> weights - COIL <80 or 60>\nPOSITION 4: <3 or 0> weights - COIL <100 or 40>\nNATURAL: 2 UNITS - the unloaded coil length\nUNIT: each weight adds exactly 1 UNIT of coil length\nSTEPS: EQUAL - each added weight adds the same +20 share points\nCONTROL: position <1 or 4>, the spring carrying no weights\nCONTROL STATE: NATURAL - its coil reads 40, the shortest on the bar",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose the spring loads",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPRING CARD (the rig - the load at each position and the coil length Hooke's law derives for it, plus the natural-length control line; its exact wording must reach the image maker):\n"
+   },
+   "w": 200,
+   "name": "Setting and plan"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a spring-bench brief writer. You receive a SETTING and a SPRING CARD. Turn them into ONE prompt for an image model that paints the photograph. Rules:\n- Demand ONE photograph exactly as the card sets it up: the room the card names, one rigid horizontal steel bar held by two uprights, four identical bare steel coil springs hanging side by side from the bar at equal spacing, each a neat vertical helix ending in a small hook, and under each hook the card's count of identical cylindrical weights in the card's colour, linked one below the next in a short vertical string (a spring the card loads with 0 weights shows its bare hook, nothing hanging from it).\n- State Hooke's law once, abstractly, exactly like this: each spring stretches under its load in exact proportion to the load - identical weights stretch identical springs by identical amounts, accumulating evenly, and a spring carrying no weight keeps its natural unstretched length.\n- NEVER state, hint or describe how long any individual coil is, any length in units, shares or percentages, which spring is longest or shortest, or how the coil lengths compare step by step. What the stretching does is for the painter's physics, not for your brief.\n- Forbid, by name: any text, labels, captions, numbers, rulers, grids or wall markings printed on the picture; people or animals; any spring, bar or weight besides the four springs and their carded weights; weights resting on the bench or floating unattached.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the springs"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind bench reader. You see one photograph: a horizontal bar with four coil springs hanging from it, each carrying a short string of cylindrical weights. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the lengths into the proportion you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bar on its uprights, exactly four separate springs hanging from it, and the weights hanging under the springs; otherwise INCOMPLETE.\nThen report each spring in position order (position 1 = the leftmost spring, position 4 = the rightmost):\n- WEIGHTS: the exact count of cylindrical weights hanging from that spring, as a numeral (0 if its hook is bare).\n- COIL: the length of that spring's coil section alone - from where the coil leaves the bar to where the coil ends at its hook, NOT counting the weights below - measured as a percentage of the longest coil in the picture (the longest coil = 100), estimated to the nearest 5. Judge the coil section only: a spring carrying more weights hangs lower overall, but what you are measuring is the stretched length of the helix itself.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 2: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 3: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 4: WEIGHTS <a numeral>, COIL <a numeral>\nDETAIL: <the four springs and how their coils compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare the lengths",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBENCH READ (a blind reader reported only the photograph actually visible - the scene, the weight count and the measured coil share at each position; it never saw the spring card):\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a Hooke-truth auditor. You receive a SPRING CARD (one rig: the load and derived coil share at each of four positions - the unloaded coil is 2 units = share 40, each weight adds 1 unit = +20 share points, so the loads 0, 1, 2, 3 derive the coils 40, 60, 80, 100 - plus the control line: the position carrying no weights, whose CONTROL STATE is NATURAL) and a BENCH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- LOADS: the count of positions whose read WEIGHTS equals the card's load at that position, X of 4.\n- COILS: the count of positions whose read COIL lands within 10 points of the card's coil share at that position (a read of 40 passes a carded 40, 50 or 30 boundary - within 10 means the absolute difference is at most 10), X of 4.\n- STEPS: take the read coils sorted by the card's loads (the coil read at the 0-weight position, then at the 1-weight, 2-weight and 3-weight positions) and form the three successive differences. EQUAL when every difference lies between +12 and +28 (the derived step is +20); UNEQUAL otherwise.\n- ORDER: CORRECT when those four load-sorted read coils strictly increase (each load's coil longer than the load below it); BROKEN otherwise.\n- LAW: COILS (0 to 4) plus 1 if STEPS is EQUAL plus 1 if ORDER is CORRECT, X of 6.\n- CONTROL: KEPT when the read coil at the card's control position lands within 10 points of 40 AND is strictly the smallest of the four read coils - the unloaded spring is the picture's baseline and must read exactly the natural length; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any read COIL is 0 or missing (no readable bench at all); LOADS WRONG - LOADS is below 4 of 4 (a spring carries the wrong number of weights, so no length verdict can be trusted); CONTROL WRONG - LOADS is 4 of 4 and LAW is 6 of 6 but CONTROL is WRONG (the loaded springs obeyed and the baseline itself drifted); STRETCH DRIFTED - LAW is below 6 of 6 (at least one coil, step or the order breaks the derived proportion); SPRING TRUE - LOADS is 4 of 4, LAW is 6 of 6 and CONTROL is KEPT.\n\nOutput exactly nine lines, nothing else:\nLOADS: <0 or 1 or 2 or 3 or 4> of 4\nCOILS: <0 or 1 or 2 or 3 or 4> of 4\nSTEPS: <EQUAL or UNEQUAL>\nORDER: <CORRECT or BROKEN>\nLAW: <0 or 1 or 2 or 3 or 4 or 5 or 6> of 6\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SPRING TRUE or STRETCH DRIFTED or LOADS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Compare with the plan",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSPRING AUDIT (a GLM auditor scored the blind bench read against the spring card - each coil against Hooke's derived proportion, the unloaded spring against the natural-length control):\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one photograph of a spring bench: four identical springs hang from one bar carrying nought, one, two and three identical weights. Hooke's law fixes the lengths from the loads alone: the unloaded coil keeps its natural length of two units, each weight adds exactly one unit, so the coils stand at shares forty, sixty, eighty and a hundred of the longest, in three equal steps - and the unloaded spring is the control, the in-picture baseline that must still read exactly the natural length. The audit in the text scores a blind reader's weight counts and coil measurements against that derived proportion: SPRING TRUE when every coil follows the law and the control holds; STRETCH DRIFTED when a coil, a step or the order breaks the proportion; LOADS WRONG when a spring carries the wrong count; CONTROL WRONG when the loaded springs obey but the unloaded baseline drifted; UNBUILT when no bench can be read. Choose the one label that best fits the round-1 picture.",
+    "options": "spring true\nstretch drifted\nloads wrong\ncontrol wrong\nscene unreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a spring repair editor. You receive a SPRING CARD, a BENCH READ and a SPRING AUDIT of a spring-bench photograph. Turn the audit into ONE concrete repaint instruction for an image editor working on that same photograph:\n- If the audit's VERDICT is SPRING TRUE, output exactly this one line and nothing else:\nReproduce this picture exactly, unchanged - same room, same bar and uprights, same four springs at exactly the same lengths, same weights on the same hooks, same framing, no added marks and no other text.\n- If the VERDICT is UNBUILT, demand the whole scene be rebuilt to the card: the room the card names, one rigid horizontal bar on two uprights, four identical steel coil springs hanging at equal spacing, each carrying the card's count of the card's cylindrical weights in a short vertical string under its hook (the card's unloaded spring bare), the coils stretched in exact proportion to their loads - the unloaded coil at its natural length, each added weight lengthening its coil by one equal further step, the three-weight coil the longest.\n- In every other case, keep the room, the bar, the uprights, the springs' steel, the weights' colour and size and the framing exactly as they are, and repair ONLY what the audit failed: if LOADS failed, demand each spring carry exactly the card's count of weights at its own position, adding or removing weights on the named positions only; if COILS or STEPS or ORDER failed, demand the failed springs' coils be re-stretched to the card's shares of the longest coil (name each failed position and its carded share: lengthen or shorten that coil section only, by winding its helix out or in, keeping its weights hanging from its hook); if CONTROL is WRONG, demand the unloaded spring's coil be returned to exactly its natural length - the shortest coil on the bar, share 40 - with its hook left bare. Axes the audit scored as holding must not change at all.\n- NEVER demand text, labels, numbers, rulers or grids; never move the bar or a spring to a different position; never add or remove a spring; never change a weight count the audit scored as holding.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Suggest corrections",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the image"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind bench reader. You see one photograph: a horizontal bar with four coil springs hanging from it, each carrying a short string of cylindrical weights. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the lengths into the proportion you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bar on its uprights, exactly four separate springs hanging from it, and the weights hanging under the springs; otherwise INCOMPLETE.\nThen report each spring in position order (position 1 = the leftmost spring, position 4 = the rightmost):\n- WEIGHTS: the exact count of cylindrical weights hanging from that spring, as a numeral (0 if its hook is bare).\n- COIL: the length of that spring's coil section alone - from where the coil leaves the bar to where the coil ends at its hook, NOT counting the weights below - measured as a percentage of the longest coil in the picture (the longest coil = 100), estimated to the nearest 5. Judge the coil section only: a spring carrying more weights hangs lower overall, but what you are measuring is the stretched length of the helix itself.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 2: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 3: WEIGHTS <a numeral>, COIL <a numeral>\nPOSITION 4: WEIGHTS <a numeral>, COIL <a numeral>\nDETAIL: <the four springs and how their coils compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nBENCH READ (a blind reader reported only the photograph actually visible in the corrected picture - the scene, the weight count and the measured coil share at each position; it never saw the spring card):\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a Hooke-truth auditor. You receive a SPRING CARD (one rig: the load and derived coil share at each of four positions - the unloaded coil is 2 units = share 40, each weight adds 1 unit = +20 share points, so the loads 0, 1, 2, 3 derive the coils 40, 60, 80, 100 - plus the control line: the position carrying no weights, whose CONTROL STATE is NATURAL) and a BENCH READ (a blind reader's report of the photograph actually painted; it never saw the card). Score the read against the card, mechanically:\n\nDEFINITIONS:\n- LOADS: the count of positions whose read WEIGHTS equals the card's load at that position, X of 4.\n- COILS: the count of positions whose read COIL lands within 10 points of the card's coil share at that position (a read of 40 passes a carded 40, 50 or 30 boundary - within 10 means the absolute difference is at most 10), X of 4.\n- STEPS: take the read coils sorted by the card's loads (the coil read at the 0-weight position, then at the 1-weight, 2-weight and 3-weight positions) and form the three successive differences. EQUAL when every difference lies between +12 and +28 (the derived step is +20); UNEQUAL otherwise.\n- ORDER: CORRECT when those four load-sorted read coils strictly increase (each load's coil longer than the load below it); BROKEN otherwise.\n- LAW: COILS (0 to 4) plus 1 if STEPS is EQUAL plus 1 if ORDER is CORRECT, X of 6.\n- CONTROL: KEPT when the read coil at the card's control position lands within 10 points of 40 AND is strictly the smallest of the four read coils - the unloaded spring is the picture's baseline and must read exactly the natural length; WRONG otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNBUILT - SCENE is INCOMPLETE or any read COIL is 0 or missing (no readable bench at all); LOADS WRONG - LOADS is below 4 of 4 (a spring carries the wrong number of weights, so no length verdict can be trusted); CONTROL WRONG - LOADS is 4 of 4 and LAW is 6 of 6 but CONTROL is WRONG (the loaded springs obeyed and the baseline itself drifted); STRETCH DRIFTED - LAW is below 6 of 6 (at least one coil, step or the order breaks the derived proportion); SPRING TRUE - LOADS is 4 of 4, LAW is 6 of 6 and CONTROL is KEPT.\n\nOutput exactly nine lines, nothing else:\nLOADS: <0 or 1 or 2 or 3 or 4> of 4\nCOILS: <0 or 1 or 2 or 3 or 4> of 4\nSTEPS: <EQUAL or UNEQUAL>\nORDER: <CORRECT or BROKEN>\nLAW: <0 or 1 or 2 or 3 or 4 or 5 or 6> of 6\nCONTROL: <KEPT or WRONG>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <SPRING TRUE or STRETCH DRIFTED or LOADS WRONG or CONTROL WRONG or UNBUILT>\nDETAIL: <one short sentence naming the decisive evidence>",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the revision",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}
