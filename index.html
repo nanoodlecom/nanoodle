@@ -655,7 +655,7 @@
     font-size:.84rem; line-height:1.45; touch-action:pan-y; overscroll-behavior:contain}
   /* Keep the title and Start actions in sight. Only long instructions
      need to scroll in the overview, especially on a short phone. */
-  #exampleguide:has(#egstart:not([hidden])){display:flex; flex-direction:column; max-height:max(9rem,58%)}
+  #exampleguide:not([hidden]):has(#egstart:not([hidden])){display:flex; flex-direction:column; max-height:max(9rem,58%)}
   .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem; flex:none}
   #egcopy{min-height:0; overflow:auto; overscroll-behavior:contain; user-select:text}
   #exampleguide #egcopy:focus-visible{outline-offset:-2px}

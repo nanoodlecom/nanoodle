@@ -627,6 +627,8 @@ async function exercise(width) {
             (copy.scrollHeight <= copy.clientHeight + 1 || copy.tabIndex === 0);
         });
         assert.ok(overview, language + ' start button and keyboard access to long reminders');
+        await page.locator('#egclose').click();
+        assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
         await page.setViewportSize({ width: 320, height: 670 });
         assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
         // A sample check must describe the files the reader actually has.
