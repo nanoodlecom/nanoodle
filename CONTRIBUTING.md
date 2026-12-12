@@ -91,10 +91,28 @@ uploads the practice files, plays both fox clips and checks the
 copied commands with a private clipboard and a fake key. A workflow that
 generates a 3D model should point to the editor instead of offering Run.
 
-To check saved media, run `node scripts/smoke-recordings.mjs`. This serves
+For each saved video or audio result, including alternative takes, record
+its SHA-256 in `examples/gallery/samples.json`. Add a short description
+to `examples/gallery/recordings.json`. Point out one change to watch or
+listen for. Use `silent` only for a video without a sound track.
+
+For `voice`, `song` or `scene`, add an English `.en.vtt` file beside the
+recording. Listen to the actual take. Include speech, lyrics, speaker changes
+and distinguishing sounds. Check the start and end of every cue against
+playback, including any cut-off words. Two takes can share a caption file
+only when the words, sounds and timing agree. The guide and gallery build
+readable transcripts from those same cues. Run both sync commands above.
+
+Run `node scripts/check-recording-notes.mjs` with `ffprobe` installed to
+check file hashes, audio tracks, timing and coverage. Keep cues in order
+without overlap. Use plain text, up to two lines of 42 characters each and
+a reading speed of at most 20 characters per second.
+
+Run `node scripts/smoke-recordings.mjs` to test playback. This serves
 each file as a whole, like the public host. The controls should load only the
 chosen recording, seek and replay without a second download. With scripting
-off, the browser's controls and the original download must still be available.
+off, the controls, transcript and original download must still be available.
+With scripting on, check that the first and last cues activate when seeking.
 The guides pin the exact contents of `examples/gallery/recording.js`. After
 editing it, run the two sync commands for the gallery and guides above.
 Review the new hash in `_headers`. To accept the updated content policy,

@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial } from "./lib/gallery-editorial.mjs";
+import { recordingNotes } from "./lib/recording-notes.mjs";
 import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -428,13 +429,15 @@ function renderMedia(s) {
       return `<figure${s.layout === "sequence" ? ' class="sequence-text"' : ""}>${content}<figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
     }
     if (o.kind === "video") {
+      const { track, notes } = recordingNotes(o);
       const path = o.src.replace(/\.mp4$/, "-poster.webp");
       const frame = path !== o.src && existsSync(join(GALLERY, path)) ? path : s.preview;
       const poster = frame ? ` poster="/examples/gallery/${esc(local(frame))}"` : "";
-      return `<figure><video controls playsinline${o.loop ? " loop" : ""} preload="none"${poster} aria-label="${esc(o.label + ' — ' + aria)}"><source src="${esc(src)}" type="video/mp4"></video><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
+      return `<figure><video controls playsinline${o.loop ? " loop" : ""} preload="none"${poster} aria-label="${esc(o.label + ' — ' + aria)}"><source src="${esc(src)}" type="video/mp4">${track}</video><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a>${notes}</figcaption></figure>`;
     }
     if (o.kind === "audio") {
-      return `<figure><audio controls preload="none" aria-label="${esc(aria)}"><source src="${esc(src)}" type="audio/mpeg"></audio><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
+      const { track, notes } = recordingNotes(o);
+      return `<figure><audio controls preload="none" aria-label="${esc(aria)}"><source src="${esc(src)}" type="audio/mpeg">${track}</audio><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a>${notes}</figcaption></figure>`;
     }
     return `<figure><a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(o.label + " — " + aria)}" loading="lazy" /></a><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
   }).join("\n          ");

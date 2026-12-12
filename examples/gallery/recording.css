@@ -63,3 +63,52 @@
 }
 .recording:not(.video) button { margin: .5rem 0; }
 .recording audio:not([controls]) { display: none; }
+
+/* Use the whole caption width, even on narrow side-by-side comparisons. */
+.output.media-audio figcaption, .output.media-video figcaption { flex-wrap: wrap; }
+.output.media-audio figcaption > span, .output.media-video figcaption > span {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.recording-notes {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin-top: .4rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .94rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.recording-notes > summary {
+  min-height: 44px;
+  padding: .65rem 0;
+  color: var(--nano-color-accent-ink);
+  cursor: pointer;
+  font-weight: 650;
+}
+.recording-notes > summary:hover { text-decoration: underline; }
+.recording-notes p { margin: .25rem 0 1rem; }
+.recording-notes ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recording-notes ol li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  margin: 0;
+  padding: .46rem 0;
+  border-top: 1px solid var(--line);
+}
+.recording-notes time {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.recording-notes a {
+  display: inline-block;
+  padding: .7rem 0;
+  color: var(--nano-color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}

@@ -1038,6 +1038,7 @@
   "outputs": [
    {
     "src": "sing/Song.mp3",
+    "sha256": "ab5a2ec66c42bd1b21818800b84d915d60c8c6e4ab1a35cc34f42c52790434f2",
     "kind": "audio",
     "label": "Generated song \u2014 2:35"
    },
@@ -1098,6 +1099,7 @@
   "outputs": [
    {
     "src": "talking-avatar/Avatar___lipsync.mp4",
+    "sha256": "cffd6bef038e68258abdb9b26986e5ad24ff5c87430e84c8f9d401e7030ba797",
     "kind": "video",
     "label": "Generated introduction"
    }
@@ -1135,6 +1137,7 @@
   "outputs": [
    {
     "src": "neon-shrine-duel/Animated_clip.mp4",
+    "sha256": "cfeba7c1a4b4ce8b1b0bbf0eb45c93ef00bf334ca5fbe96074af391ba69dada7",
     "kind": "video",
     "label": "Generated result"
    }

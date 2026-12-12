@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkPlayback } from './lib/recording-check.mjs';
 import { samples } from './lib/workflow-catalog.mjs';
+import { recordings, readCues } from './lib/recording-notes.mjs';
 import { site, serveExamples } from './lib/static-example-page.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -19,6 +20,29 @@ const browser = await playwright[engine].launch({
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const gallery = '/examples/gallery/';
 const guides = samples.map(s => '/guide/examples/' + s.slug);
+
+// Run this in the actual player after the switch to an in-memory source.
+// A linked VTT alone doesn't guarantee the browser can parse and show it.
+async function checkCaptions(el) {
+  const track = el.querySelector('track');
+  const until = async (test, message) => {
+    const deadline = performance.now() + 10000;
+    while (!test()) {
+      if (track.readyState === 3 || performance.now() > deadline) {
+        throw new Error(message + ' at ' + el.currentTime + 's, track state ' + track.readyState);
+      }
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+  };
+  track.track.mode = 'showing';
+  await until(() => track.readyState === 2 && track.track.cues?.length, 'No English captions');
+  const cues = Array.from(track.track.cues);
+  for (const cue of new Set([cues[0], cues.at(-1)])) {
+    el.currentTime = (cue.startTime + cue.endTime) / 2;
+    await until(() => !el.seeking && track.track.activeCues?.[0] === cue, 'Caption did not become active');
+  }
+  return cues.map(c => ({start: Math.round(c.startTime * 1000), end: Math.round(c.endTime * 1000), text: c.text.replaceAll('\n', ' ')}));
+}
 
 async function checkPages(width, paths, scripts) {
   const phone = width < 600;
@@ -45,6 +69,27 @@ async function checkPages(width, paths, scripts) {
         });
         assert(file.startsWith(gallery));
         files.push(file);
+        const note = recordings[file.slice(gallery.length)];
+        assert(note, file);
+        const cues = note.captions ? readCues(note.captions) : [];
+        const href = note.captions ? gallery + note.captions : null;
+        const text = await clip.evaluate(el => {
+          const box = el.closest('figure').querySelector('figcaption .recording-notes');
+          const title = box.querySelector('summary');
+          const label = title.getAttribute('aria-label');
+          if (!title.textContent || !label?.startsWith(title.textContent + ' · ')) throw new Error('Missing recording title');
+          if (title.getBoundingClientRect().height < 44 || box.scrollWidth > box.clientWidth + 1) throw new Error('Clipped recording notes');
+          return {
+            description: box.querySelector('p').textContent,
+            lines: [...box.querySelectorAll('li')].map(li => [li.querySelector('time').dateTime, li.querySelector('span').textContent]),
+            tracks: [...el.querySelectorAll('track')].map(t => [t.getAttribute('src'), t.kind, t.srclang, t.label]),
+            captions: box.querySelector('a[download]')?.getAttribute('href') ?? null,
+          };
+        });
+        assert.deepEqual(text, {
+          description: note.description, lines: cues.map(c => ['PT' + c.start / 1000 + 'S', c.text]),
+          tracks: href ? [[href, 'captions', 'en', 'English']] : [], captions: href,
+        }, file);
         if (scripts) {
           const button = clip.locator('..').getByRole('button', {name: /^Play (video|audio)/});
           // Center before tapping. A gallery can span hundreds of screens,
@@ -64,6 +109,7 @@ async function checkPages(width, paths, scripts) {
           } else if (phone) await button.tap();
           else await button.click();
           assert.equal(await clip.evaluate(checkPlayback, file), file);
+          if (href) assert.deepEqual(await clip.evaluate(checkCaptions), cues, href);
           assert.deepEqual(requests.splice(0), [file], file + ' should be read once');
         } else {
           assert(await clip.evaluate(el => el.controls && el.preload === 'none'), file);
@@ -87,9 +133,10 @@ async function checkPages(width, paths, scripts) {
 try {
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
+  assert.deepEqual(originals, Object.keys(recordings).map(src => gallery + src).sort());
   assert.deepEqual(await checkPages(390, [gallery], true), originals);
   assert.deepEqual(await checkPages(1440, guides, true), originals);
-  console.log(`✓ ${engine}: ${originals.length} recordings start, seek and replay in the gallery and guides`);
+  console.log(`✓ ${engine}: ${originals.length} recordings start, seek and replay with matching notes and captions in the gallery and guides`);
 } finally {
   await browser.close();
 }

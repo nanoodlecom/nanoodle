@@ -159,8 +159,9 @@ Replace the code with your own (or delete the parameter and use bare
   endpoint localhost contract, and a how-to for every reviewed gallery
   workflow (`/guide/examples/`). The guides work with JavaScript turned off.
   On audio and video pages, one integrity-checked control loads the recording
-  you select from the same site so you can seek and replay it. Download links
-  always point to the original file.
+  you select from the same site so you can seek and replay it. Open the notes
+  below a recording to read its transcript, lyrics or a description of a silent
+  clip. Download the original file or its English captions separately.
 - The rest is landing pages: comparisons (`nanoodle-vs-comfyui.html`,
   `nanoodle-vs-n8n.html`, `comfyui-alternative.html`,
   `comfyui-alternative-no-gpu.html`) and localized home pages (`es/`,
