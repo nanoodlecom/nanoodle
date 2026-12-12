@@ -305,6 +305,33 @@ python3 scripts/smoke-workflow-requests.py
 CI runs all three. A failure names the workflow so you can open its saved
 graph and follow the wires into the failed step.
 
+### Check the commands in a recipe
+
+Check out [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles),
+`nanoodle-js` and `nanoodle-py` beside this repository. Use the two runner
+revisions in the [terminal guide](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/README.md).
+Use Node.js 24, Python 3.11 or newer with Pillow, and FFmpeg with ffprobe.
+From this directory, try one recipe first.
+
+```sh
+node scripts/smoke-workflow-runs.mjs --recipes rewrite-check
+node scripts/smoke-workflow-runs.mjs --recipes
+```
+
+The second command checks the entire collection. For other checkout locations
+set `NANOODLE_RECIPES`, `NANOODLE_JS` and `NANOODLE_PY`. You can set `PYTHON`
+to the path of your Python executable.
+
+The check reads the four terminal examples on each recipe page and passes
+the documented arguments to the local runners. It uses a temporary folder,
+a local server and sample media. You don’t need a model account. Check the
+input names, requested models, printed results and files in `./out` if a
+recipe fails. Where the page offers a text edit, the test also checks that
+both runners send the new text and keep the first set of files. Use the
+original recording or a new run to judge the quality of the result.
+
+### Open companion examples
+
 To include starter apps, skills, MCP examples and the GitHub
 Action, run `NANOODLE_COMPANIONS=.. node scripts/smoke-examples.mjs` with
 the companion checkouts listed in the first-run workflow. That check reads the
