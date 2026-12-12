@@ -26,8 +26,26 @@ export async function verifyPractice(browser, { origin }) {
   } finally { await context.close(); }
 }
 
-async function verifyEdit(page, {slug, paths, sink, kind, expected, frames}) {
-  await page.locator("#egstep").selectOption(sink);
+async function verifyEdit(page, edit) {
+  const { slug, sink, copy } = edit;
+  const first = page.locator('#egstep');
+  await first.selectOption(copy.first);
+  assert.equal(await page.locator('#egsummary').innerText(), 'The sample files are ready. Choose Run, then check the last step.', slug);
+  await first.selectOption(sink);
+  assert.equal(await page.locator('#egsummary').innerText(), copy.practice.result, slug + ' sample result');
+  // page.evaluate can wait forever for a stalled media callback. Give
+  // CI a specific edit name and a chance to capture its current state.
+  let timer;
+  try {
+    await Promise.race([runAndCheck(page, edit), new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(slug + ' did not finish in 120 seconds')), 120000);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runAndCheck(page, {slug, paths, sink, kind, expected, frames}) {
   const result = await page.evaluate(async ({paths,sink,kind}) => {
     for (const [id, path] of Object.entries(paths)) {
       const n = byId(id);

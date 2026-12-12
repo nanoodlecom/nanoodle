@@ -56,6 +56,19 @@ The editor recognizes named links, exact portable copies and downloaded
 examples. A named library or article link also verifies the public file’s
 digest before opening it. Regenerate all outputs together after editing a file.
 
+The daily **Example model audit** also checks the published recipe source.
+To reproduce the comparison, add `--check` to the first command above. A new
+recipe can have a working portable link while its short link still needs a
+site update. Review the differences before importing the catalog and graphs.
+The audit only checks the files. It never publishes them.
+
+A rating can be a separate result. The `revision` field in the source
+catalog records which extra request a full run makes. Test the notice on
+the library card and in the editor before running. For a local edit, give
+`practice.result` a concrete check based on the saved inputs. **Use sample**
+fills empty slots. Replacing a clip or changing the settings should bring
+back the general result check.
+
 If an audio or video input changes, update its source entry in
 `examples/practice/sources.json` or `examples/field-notes/media/sources.json`.
 Then run `node scripts/sync-examples.mjs --previews` with FFmpeg and ffprobe

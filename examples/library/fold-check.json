@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Fold a sheet twice and check the dots\n\nPredict which dots stay visible on a folded sheet. Compare your answer with two drawings.\n\nStart with Paper setting. For each square, check the paper side and the dot. In the first drawing, the model counted two matches. All four squares showed the wrong side."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One finished folded paper packet lying flat on a plain light wooden desk against a soft grey studio backdrop, seen from directly above and filling the frame: a flat square divided by thin dark fold lines into a 2 by 2 grid of four equal cells. The sheet's printed front is white and its back is plain warm grey; the packet's cells show whichever side of the sheet faces up, with a coloured dot where one survives on a front cell. Nothing else in the scene: no hands, no people, no text, no loose sheets or other objects."
+   },
+   "w": 300,
+   "name": "Paper setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a puzzle director. The SETTING you receive describes a desk scene, not an order to match: it describes one folded paper packet in a fixed scene. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the fold law, fixed): the sheet is a square of paper ruled into a 4 by 4 grid of equal cells, lying flat with its printed FRONT side facing up: the front is white and carries six coloured dots in named cells; the BACK of the sheet is plain warm grey and carries nothing. The paper is opaque. A fold takes one half of the current packet along its midline and moves it onto the other half's footprint, either OVER it (the moving half lands on top) or UNDER it (the moving half slides underneath). Either way, three things happen to the moving half: it is mirrored onto the footprint of the half it joins; every layer in it turns over, so a side that faced up now faces down; and its stack of layers reverses its order, the layer that was on top ending up furthest from the half it joins. Layers already stacked move together as one flap. After the two folds the packet is 2 cells by 2 cells, four layers thick at every cell, and only the top layer of each cell can be seen: a dot is visible only where that top layer has its printed front facing up and that cell of the sheet carries the dot. Dots on every buried layer are hidden, so which of the sheet's four quadrants ends up on top decides which dots survive - the rest are folded away out of sight, and a packet can also end up showing only its blank grey back.\nEvery menu card was verified in code before any model saw it: its final map and its back-up, mirror and wrong-way maps were computed by a layer-stack simulator and are pairwise distinct on every card.\n\nMENU (four cards; pick exactly one, any one):\n1. FIRST EDITION\nCARD: FIRST EDITION\nDOTS: row 1 from the top, column 1 from the left: a gold dot; row 1 from the top, column 4 from the left: a red dot; row 2 from the top, column 2 from the left: a blue dot; row 3 from the top, column 1 from the left: a purple dot; row 3 from the top, column 2 from the left: a green dot; row 4 from the top, column 4 from the left: a black dot (six dots printed on the front of the flat 4 by 4 sheet, rows counted from the top, columns from the left; every other cell of the front is blank).\nFOLDS: 1. tuck the LEFT half of the sheet UNDER the right half along the vertical midline, sliding it behind the right half so the left half ends up underneath; then 2. fold the BOTTOM half of the folded sheet OVER the top half along the horizontal midline, so the bottom half lands on top of the top half.\nFINALMAP: front-none, front-none / front-green, front-purple (the finished packet seen from directly above, as two rows of two cells, the top row first and each row from the packet's left to its right; each cell names the side of the sheet facing up there - front or back - and the dot visible on it, or none; computed in code by a layer-stack simulator)\nBACKMAP: back-none, back-none / back-none, back-none (the packet if it ends up back-up - every cell showing the blank grey back; on this card that is also what making the two folds in the wrong order or the wrong way produces when the simulator says so)\nMIRRORMAP: front-none, front-none / front-red, front-none (the packet if both folds are made toward the mirror-image sides - a different packet)\nWRONGWAYMAP: front-none, front-red / front-none, front-none (the packet if the second fold tucked under instead of folded over - a different packet again)\nWRONGWAYVERDICT: FOLDED UNDER\nKEEP: the finished packet reads exactly the FINALMAP, its two folds were made in the card's order and each its carded way, and it does not read the BACKMAP, the MIRRORMAP or the WRONGWAYMAP.\n2. WEST WING\nCARD: WEST WING\nDOTS: row 1 from the top, column 2 from the left: a red dot; row 1 from the top, column 4 from the left: a black dot; row 2 from the top, column 3 from the left: a green dot; row 4 from the top, column 2 from the left: a gold dot; row 4 from the top, column 3 from the left: a purple dot; row 4 from the top, column 4 from the left: a blue dot (six dots printed on the front of the flat 4 by 4 sheet, rows counted from the top, columns from the left; every other cell of the front is blank).\nFOLDS: 1. tuck the RIGHT half of the sheet UNDER the left half along the vertical midline, sliding it behind the left half so the right half ends up underneath; then 2. fold the BOTTOM half of the folded sheet OVER the top half along the horizontal midline, so the bottom half lands on top of the top half.\nFINALMAP: front-blue, front-purple / front-none, front-none (the finished packet seen from directly above, as two rows of two cells, the top row first and each row from the packet's left to its right; each cell names the side of the sheet facing up there - front or back - and the dot visible on it, or none; computed in code by a layer-stack simulator)\nBACKMAP: back-none, back-none / back-none, back-none (the packet if it ends up back-up - every cell showing the blank grey back; on this card that is also what making the two folds in the wrong order or the wrong way produces when the simulator says so)\nMIRRORMAP: front-none, front-none / front-red, front-none (the packet if both folds are made toward the mirror-image sides - a different packet)\nWRONGWAYMAP: front-none, front-red / front-none, front-none (the packet if the second fold tucked under instead of folded over - a different packet again)\nWRONGWAYVERDICT: FOLDED UNDER\nKEEP: the finished packet reads exactly the FINALMAP, its two folds were made in the card's order and each its carded way, and it does not read the BACKMAP, the MIRRORMAP or the WRONGWAYMAP.\n3. NORTH LIGHT\nCARD: NORTH LIGHT\nDOTS: row 1 from the top, column 3 from the left: a blue dot; row 2 from the top, column 3 from the left: a red dot; row 2 from the top, column 4 from the left: a purple dot; row 3 from the top, column 1 from the left: a gold dot; row 3 from the top, column 3 from the left: a black dot; row 4 from the top, column 1 from the left: a green dot (six dots printed on the front of the flat 4 by 4 sheet, rows counted from the top, columns from the left; every other cell of the front is blank).\nFOLDS: 1. tuck the LEFT half of the sheet UNDER the right half along the vertical midline, sliding it behind the right half so the left half ends up underneath; then 2. tuck the BOTTOM half of the folded sheet UNDER the top half along the horizontal midline, sliding it behind the top half so the bottom half ends up underneath.\nFINALMAP: front-blue, front-none / front-red, front-purple (the finished packet seen from directly above, as two rows of two cells, the top row first and each row from the packet's left to its right; each cell names the side of the sheet facing up there - front or back - and the dot visible on it, or none; computed in code by a layer-stack simulator)\nBACKMAP: back-none, back-none / back-none, back-none (the packet if it ends up back-up - every cell showing the blank grey back; on this card that is also what making the two folds in the wrong order or the wrong way produces when the simulator says so)\nMIRRORMAP: front-gold, front-none / front-green, front-none (the packet if both folds are made toward the mirror-image sides - a different packet)\nWRONGWAYMAP: front-none, front-green / front-none, front-gold (the packet if the second fold folded over instead of tucked under - a different packet again)\nWRONGWAYVERDICT: FOLDED OVER\nKEEP: the finished packet reads exactly the FINALMAP, its two folds were made in the card's order and each its carded way, and it does not read the BACKMAP, the MIRRORMAP or the WRONGWAYMAP.\n4. LAST POST\nCARD: LAST POST\nDOTS: row 1 from the top, column 2 from the left: a blue dot; row 1 from the top, column 3 from the left: a purple dot; row 2 from the top, column 1 from the left: a gold dot; row 2 from the top, column 2 from the left: a red dot; row 2 from the top, column 4 from the left: a green dot; row 4 from the top, column 3 from the left: a black dot (six dots printed on the front of the flat 4 by 4 sheet, rows counted from the top, columns from the left; every other cell of the front is blank).\nFOLDS: 1. tuck the RIGHT half of the sheet UNDER the left half along the vertical midline, sliding it behind the left half so the right half ends up underneath; then 2. tuck the BOTTOM half of the folded sheet UNDER the top half along the horizontal midline, sliding it behind the top half so the bottom half ends up underneath.\nFINALMAP: front-none, front-blue / front-gold, front-red (the finished packet seen from directly above, as two rows of two cells, the top row first and each row from the packet's left to its right; each cell names the side of the sheet facing up there - front or back - and the dot visible on it, or none; computed in code by a layer-stack simulator)\nBACKMAP: back-none, back-none / back-none, back-none (the packet if it ends up back-up - every cell showing the blank grey back; on this card that is also what making the two folds in the wrong order or the wrong way produces when the simulator says so)\nMIRRORMAP: front-none, front-none / front-black, front-none (the packet if both folds are made toward the mirror-image sides - a different packet)\nWRONGWAYMAP: front-none, front-black / front-none, front-none (the packet if the second fold folded over instead of tucked under - a different packet again)\nWRONGWAYVERDICT: FOLDED OVER\nKEEP: the finished packet reads exactly the FINALMAP, its two folds were made in the card's order and each its carded way, and it does not read the BACKMAP, the MIRRORMAP or the WRONGWAYMAP.\n\nOutput ONLY the picked card, exactly as printed in the menu: the CARD, DOTS, FOLDS, FINALMAP, BACKMAP, MIRRORMAP, WRONGWAYMAP, WRONGWAYVERDICT and KEEP lines, word for word, no preamble and no other card.",
+    "maxTokens": 1600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a fold card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFOLD CARD (the card - its dot positions, its two folds in words, and its code-simulated final, back-up, mirror and wrong-way maps; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and folds"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fold-brief writer. You receive a SETTING and a FOLD CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must SIMULATE the folds itself under the law, so:\n- Demand ONE finished folded packet in the setting's scene, seen from directly above, filling the frame: a flat square packet divided into a 2 by 2 grid of four equal cells with thin dark fold lines between them, each cell plainly either the white printed FRONT of the sheet or the plain warm grey BACK, and a cell showing a coloured dot only where the law leaves one visible.\n- Describe the starting sheet in full: a square sheet ruled 4 by 4, printed front white with the card's six dots - state every dot's position (row from the top, column from the left) and colour exactly as the card gives them - and a plain warm grey back with nothing on it.\n- State the card's two FOLDS in order, in words, exactly as the card gives them, saying for each whether the half goes over or tucks under.\n- State the law in full, in words, exactly once: a fold moves one half onto the other half's footprint, over it or under it; the moving half is mirrored, every layer in it turns over so a side that faced up faces down, and its stack of layers reverses its order; layers already stacked move together; the paper is opaque, so a dot shows only where the topmost layer has its printed front facing up and that cell of the sheet carries the dot; after two folds the packet is 2 by 2 and four layers thick, and only the top layer of each cell can be seen, so most dots end up buried.\n- Demand the painter work the two folds out layer by layer from the flat sheet before drawing, tracking every cell's position, layer order and facing side, and draw ONLY the finished packet the folds reach - not the flat sheet, not an intermediate fold, not a plausible packet, and not every dot it was told about.\n- NEVER write any of the card's maps (FINALMAP, BACKMAP, MIRRORMAP, WRONGWAYMAP), never state what any cell of the finished packet shows, and never name the card.\n- Forbid, by name: any second sheet or packet; hands or people; text, letters or logos anywhere; a 3D origami figure or crane; a packet with other than four cells; scenery beyond the setting.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "1:1",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the folded sheet"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind packet reader. You see one picture of a single folded paper packet seen from directly above: a flat square divided into a 2 by 2 grid of four equal cells. The sheet's printed FRONT is white; its BACK is plain warm grey. You have never seen any plan, card or fold sequence. Report each cell exactly as it lies - never tidy the packet toward any folding you might guess, and never let one cell's contents change your report of another.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one packet, exactly four cells in a 2 by 2 grid, and every cell's facing side (white front or warm grey back) plainly distinguishable; otherwise INCOMPLETE.\nReport the cells in reading order: the TOP row first (the row furthest from the picture's bottom edge), within each row from the packet's LEFT to its RIGHT as drawn. For each cell report its side as front or back and its dot as one colour word - red, blue, green, gold, purple or black - or none if no dot is visible on it. If you seem to see a dot on a back cell, report it as you see it - the auditor, not you, decides what that means. If a cell's side or dot cannot be told, write ? for that cell - never guess.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <cell 1>, <cell 2>\nBOTTOM: <cell 1>, <cell 2>\nDETAIL: <the packet, one short phrase>\nWrite each cell as side-dot, for example front-red, back-none or front-none. Report the packet exactly as it lies - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the four squares",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPACKET READ (a blind reader reported only the cells actually drawn - side and visible dot per cell, in the card's map order; it never saw the fold card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fold-truth auditor. You receive a FOLD CARD (one card: its DOTS, its FOLDS, its FINALMAP - the finished packet a layer-stack simulator computed for the card's two folds made in order and each its carded way - its BACKMAP, MIRRORMAP and WRONGWAYMAP, the packets three named errors produce, and its WRONGWAYVERDICT, the verdict a wrong-way packet earns on this card) and a PACKET READ (a blind reader's report of the packet actually drawn: its scene and its TOP and BOTTOM rows of cells in the same order the card's maps use, each cell written side-dot; it never saw the card). Judge the read under this law, which is fixed: the paper is opaque, its back is blank warm grey, and a dot shows only on a front cell whose sheet cell carries it.\n\n- CELLS: the count of the four positions, in order, at which the read's cell (side and dot together) equals the card's FINALMAP cell at the same position, out of 4.\n- SIDES: the count of the four positions at which only the read's side (front or back) equals the FINALMAP side, out of 4.\n- BACK: ALL when all four read cells are back-none; NOT otherwise.\n- MIRRORED: MATCH when the read's four cells equal the card's MIRRORMAP at every position; NO otherwise.\n- WRONGWAY: MATCH when the read's four cells equal the card's WRONGWAYMAP at every position; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; FOLD TRUE - CELLS is 4 of 4; BACK UP - BACK is ALL (the packet finished showing only its blank back); MIRRORED - MIRRORED is MATCH (both folds made toward the wrong sides); the card's WRONGWAYVERDICT - WRONGWAY is MATCH (the second fold taken the wrong way); DOTS DRIFTED - anything else.\n\nOutput exactly eight lines, nothing else:\nCELLS: <a numeral> of 4\nSIDES: <a numeral> of 4\nBACK: <ALL or NOT>\nMIRRORED: <MATCH or NO>\nWRONGWAY: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FOLD TRUE, DOTS DRIFTED, BACK UP, MIRRORED, FOLDED UNDER, FOLDED OVER or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the first reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nFOLD AUDIT (a GLM auditor scored the blind cells against the fold card - cells and sides matched, back-up / mirror / wrong-way match or not):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one folded paper packet on a desk, seen from directly above: a flat square divided into a 2 by 2 grid of four cells, each cell showing either the sheet's white printed front (with a coloured dot or none) or its plain warm grey back (never a dot). The sheet started flat as a 4 by 4 grid with six coloured dots on its white front, and two halves were moved in a stated order, one fold over and the rest as carded; folding mirrors the moving half, turns its layers over and reverses their order, and the paper is opaque, so only one quadrant's dots can survive on top and the rest are buried. The audit in the text scores a blind reader's four cells against the final map a layer-stack simulator computed for the card, and tests the read against the back-up, mirror and wrong-way maps. FOLD TRUE when all four cells match the final map; DOTS DRIFTED when some cells are off but no named error matches; BACK UP when the packet shows only its blank back; MIRRORED when it is exactly the mirror-folds packet; FOLDED UNDER or FOLDED OVER when the second fold went the wrong way for its card; UNREADABLE when the packet cannot be read as four cells. Choose the one label that best fits the round-1 picture.",
+    "options": "fold true\ndots drifted\nback up\nmirrored\nfolded under\nfolded over\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fold repair editor. You receive a FOLD CARD, a PACKET READ and a FOLD AUDIT of a drawn packet. Turn the audit into ONE concrete repaint instruction for an image editor working on that same packet picture, in plain visual words only:\n- If the audit's VERDICT is FOLD TRUE, output exactly this one line and nothing else:\nReproduce this packet exactly, unchanged - same four cells with the same sides facing up and the same dots, same framing and scene, and no other changes.\n- For any other VERDICT, demand the packet be repainted to the card: spell out the card's FINALMAP cell by cell in the instruction (the top row's two cells from the packet's left to its right, then the bottom row's two cells - for each cell, whether the white printed front or the warm grey back faces up and which dot shows on it, or none), demand the same single flat packet seen from directly above in the same scene, and demand that no dot appears on any back cell and no buried dot is added.\n- NEVER demand any cell arrangement outside the card's FINALMAP, never add a second sheet, an origami figure, hands, text or any extra object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write repair instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the drawing"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind packet reader. You see one picture of a single folded paper packet seen from directly above: a flat square divided into a 2 by 2 grid of four equal cells. The sheet's printed FRONT is white; its BACK is plain warm grey. You have never seen any plan, card or fold sequence. Report each cell exactly as it lies - never tidy the packet toward any folding you might guess, and never let one cell's contents change your report of another.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one packet, exactly four cells in a 2 by 2 grid, and every cell's facing side (white front or warm grey back) plainly distinguishable; otherwise INCOMPLETE.\nReport the cells in reading order: the TOP row first (the row furthest from the picture's bottom edge), within each row from the packet's LEFT to its RIGHT as drawn. For each cell report its side as front or back and its dot as one colour word - red, blue, green, gold, purple or black - or none if no dot is visible on it. If you seem to see a dot on a back cell, report it as you see it - the auditor, not you, decides what that means. If a cell's side or dot cannot be told, write ? for that cell - never guess.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <cell 1>, <cell 2>\nBOTTOM: <cell 1>, <cell 2>\nDETAIL: <the packet, one short phrase>\nWrite each cell as side-dot, for example front-red, back-none or front-none. Report the packet exactly as it lies - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revised drawing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nPACKET READ (a blind reader reported only the cells actually drawn in the corrected packet - side and visible dot per cell, in the card's map order; it never saw the fold card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a fold-truth auditor. You receive a FOLD CARD (one card: its DOTS, its FOLDS, its FINALMAP - the finished packet a layer-stack simulator computed for the card's two folds made in order and each its carded way - its BACKMAP, MIRRORMAP and WRONGWAYMAP, the packets three named errors produce, and its WRONGWAYVERDICT, the verdict a wrong-way packet earns on this card) and a PACKET READ (a blind reader's report of the packet actually drawn: its scene and its TOP and BOTTOM rows of cells in the same order the card's maps use, each cell written side-dot; it never saw the card). Judge the read under this law, which is fixed: the paper is opaque, its back is blank warm grey, and a dot shows only on a front cell whose sheet cell carries it.\n\n- CELLS: the count of the four positions, in order, at which the read's cell (side and dot together) equals the card's FINALMAP cell at the same position, out of 4.\n- SIDES: the count of the four positions at which only the read's side (front or back) equals the FINALMAP side, out of 4.\n- BACK: ALL when all four read cells are back-none; NOT otherwise.\n- MIRRORED: MATCH when the read's four cells equal the card's MIRRORMAP at every position; NO otherwise.\n- WRONGWAY: MATCH when the read's four cells equal the card's WRONGWAYMAP at every position; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read cell is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; FOLD TRUE - CELLS is 4 of 4; BACK UP - BACK is ALL (the packet finished showing only its blank back); MIRRORED - MIRRORED is MATCH (both folds made toward the wrong sides); the card's WRONGWAYVERDICT - WRONGWAY is MATCH (the second fold taken the wrong way); DOTS DRIFTED - anything else.\n\nOutput exactly eight lines, nothing else:\nCELLS: <a numeral> of 4\nSIDES: <a numeral> of 4\nBACK: <ALL or NOT>\nMIRRORED: <MATCH or NO>\nWRONGWAY: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <FOLD TRUE, DOTS DRIFTED, BACK UP, MIRRORED, FOLDED UNDER, FOLDED OVER or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the second reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the packet in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the packet in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

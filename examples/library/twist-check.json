@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Turn a cube and check the stickers\n\nDraw a cube after a few turns. Compare the 27 visible stickers with the expected pattern.\n\nStart with Cube setting. Check the centers first. White stays on top, green in front and red on the right. In the original run, the repair turned the top center green."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One standard 3 by 3 twist puzzle cube with flat matte coloured stickers and thin dark gaps between them, resting on a plain light wooden desk against a soft grey studio backdrop, seen from a three-quarter angle above so exactly three faces show - the top, the front and the right - each face a clear 3 by 3 grid of nine square stickers. Nothing else in the scene: no hands, no people, no text, no other cubes or objects."
+   },
+   "w": 300,
+   "name": "Cube setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a puzzle director. The SETTING you receive describes a desk scene, not an order to match: it describes one twist cube in a fixed scene. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the twist-cube law, fixed): the cube is a standard 3 by 3 twist cube. Its solved colour scheme is fixed: UP white, FRONT green, RIGHT red, LEFT orange, BACK blue, DOWN yellow. A turn names a face and a direction: R turns the RIGHT face, U turns the UP face; a plain letter is one quarter-turn clockwise as seen looking straight at that face (for UP, looking down at the top face from above), and a letter with an apostrophe (R', U') is one quarter-turn anticlockwise. A quarter turn rotates that face's own nine stickers in place and carries the four adjoining strips of stickers around as one rigid ring, each strip keeping its internal order: a U clockwise turn cycles the top rows of the side faces - the FRONT top row moves to the LEFT face, the LEFT top row to the BACK, the BACK top row to the RIGHT and the RIGHT top row to the FRONT; an R clockwise turn cycles the strips around the right face - the UP right column moves to the BACK face, the BACK strip moves to the DOWN face, the DOWN right column moves to the FRONT and the FRONT right column moves to the UP face. Anticlockwise turns run the same cycles backwards. Turns compose in order and do NOT commute: applying the same turns in a different order ends on a different cube. One thing never changes under any turn: the centre sticker of each face stays in place with its solved colour - white centre on top, green in front, red on the right, always.\nEvery menu card was verified in code before any model saw it: its end map and its reversed-order map were simulated from its sequence by a facelet model that passes the cube's group identities.\n\nMENU (four cards; pick exactly one, any one):\n1. SEXY\nCARD: SEXY\nSEQUENCE: R U R' U'\nMOVES: 1. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 2. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 3. turn the RIGHT face one quarter-turn anticlockwise (as seen looking straight at the right face); 4. turn the UP face one quarter-turn anticlockwise (as seen looking down at the top face).\nENDMAP: TOP: white white orange / white white green / white white green; FRONT: green green yellow / green green white / green green green; RIGHT: red red white / blue red red / white red red (the three visible faces of the cube after the sequence is applied to a solved cube, simulated in code; TOP rows run from the back edge to the front edge, each row from the left edge to the right edge; FRONT rows run top to bottom, each row from the cube's left to its right; RIGHT rows run top to bottom, each row from the edge shared with the FRONT face to the back edge)\nREVERSED: TOP: white white red / white white white / red blue white; FRONT: green red orange / green green green / green green green; RIGHT: green green yellow / red red red / red red red (the three visible faces if the same turns are applied in reverse order - a different cube, because face turns do not commute)\nKEEP: the finished cube's three visible faces read exactly the ENDMAP, its three centres stay white on top, green in front and red on the right, and it does not read the REVERSED map.\n2. LEFT HAND\nCARD: LEFT HAND\nSEQUENCE: U R U' R'\nMOVES: 1. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 2. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 3. turn the UP face one quarter-turn anticlockwise (as seen looking down at the top face); 4. turn the RIGHT face one quarter-turn anticlockwise (as seen looking straight at the right face).\nENDMAP: TOP: red green white / white white white / white white red; FRONT: green green green / green green white / green green white; RIGHT: yellow blue blue / red red red / red red red (the three visible faces of the cube after the sequence is applied to a solved cube, simulated in code; TOP rows run from the back edge to the front edge, each row from the left edge to the right edge; FRONT rows run top to bottom, each row from the cube's left to its right; RIGHT rows run top to bottom, each row from the edge shared with the FRONT face to the back edge)\nREVERSED: TOP: white white blue / white white blue / white white orange; FRONT: red red green / green green green / green green green; RIGHT: white red red / red red green / red red white (the three visible faces if the same turns are applied in reverse order - a different cube, because face turns do not commute)\nKEEP: the finished cube's three visible faces read exactly the ENDMAP, its three centres stay white on top, green in front and red on the right, and it does not read the REVERSED map.\n3. DOUBLE TAP\nCARD: DOUBLE TAP\nSEQUENCE: R R U R U' R'\nMOVES: 1. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 2. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 3. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 4. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 5. turn the UP face one quarter-turn anticlockwise (as seen looking down at the top face); 6. turn the RIGHT face one quarter-turn anticlockwise (as seen looking straight at the right face).\nENDMAP: TOP: red blue white / white white white / white white red; FRONT: green green blue / green green yellow / green green yellow; RIGHT: white blue blue / red red red / red red red (the three visible faces of the cube after the sequence is applied to a solved cube, simulated in code; TOP rows run from the back edge to the front edge, each row from the left edge to the right edge; FRONT rows run top to bottom, each row from the cube's left to its right; RIGHT rows run top to bottom, each row from the edge shared with the FRONT face to the back edge)\nREVERSED: TOP: white white yellow / white white yellow / white white red; FRONT: red red blue / green green white / green green yellow; RIGHT: white red red / green red red / red red white (the three visible faces if the same turns are applied in reverse order - a different cube, because face turns do not commute)\nKEEP: the finished cube's three visible faces read exactly the ENDMAP, its three centres stay white on top, green in front and red on the right, and it does not read the REVERSED map.\n4. STAIRCASE\nCARD: STAIRCASE\nSEQUENCE: R U U R' U R U'\nMOVES: 1. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 2. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 3. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 4. turn the RIGHT face one quarter-turn anticlockwise (as seen looking straight at the right face); 5. turn the UP face one quarter-turn clockwise (as seen looking down at the top face); 6. turn the RIGHT face one quarter-turn clockwise (as seen looking straight at the right face); 7. turn the UP face one quarter-turn anticlockwise (as seen looking down at the top face).\nENDMAP: TOP: red white white / green white white / green white green; FRONT: white blue white / green green yellow / green green yellow; RIGHT: orange red blue / red red green / red red yellow (the three visible faces of the cube after the sequence is applied to a solved cube, simulated in code; TOP rows run from the back edge to the front edge, each row from the left edge to the right edge; FRONT rows run top to bottom, each row from the cube's left to its right; RIGHT rows run top to bottom, each row from the edge shared with the FRONT face to the back edge)\nREVERSED: TOP: blue green blue / white white white / white white orange; FRONT: red blue green / green green yellow / green green yellow; RIGHT: white red orange / red red orange / red red yellow (the three visible faces if the same turns are applied in reverse order - a different cube, because face turns do not commute)\nKEEP: the finished cube's three visible faces read exactly the ENDMAP, its three centres stay white on top, green in front and red on the right, and it does not read the REVERSED map.\n\nOutput ONLY the picked card, exactly as printed in the menu: the CARD, SEQUENCE, MOVES, ENDMAP, REVERSED and KEEP lines, word for word, no preamble and no other card.",
+    "maxTokens": 1600,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a turn sequence",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTWIST CARD (the card - its sequence, its turns in words, its code-simulated end map and its reversed-order map; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and turns"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cube-brief writer. You receive a SETTING and a TWIST CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must SIMULATE the turns itself under the law, so:\n- Demand ONE standard 3 by 3 twist cube in the setting's scene, seen from a three-quarter angle above so exactly three faces show - the TOP, the FRONT and the RIGHT - each face a flat 3 by 3 grid of nine square stickers with thin dark gaps between them, flat matte colours, no reflections hiding a sticker.\n- State the card's SEQUENCE, letter by letter, and spell every turn out in words in order (for example: turn the RIGHT face one quarter-turn clockwise, as seen looking straight at the right face).\n- State the law in full, in words, exactly once: the solved colour scheme (UP white, FRONT green, RIGHT red, LEFT orange, BACK blue, DOWN yellow); a plain letter is a quarter-turn clockwise as seen looking straight at that face (for UP, looking down from above) and an apostrophe is anticlockwise; a quarter turn rotates that face's own nine stickers in place and carries the four adjoining strips around as one rigid ring, each strip keeping its internal order - a U clockwise turn cycles the top rows FRONT to LEFT, LEFT to BACK, BACK to RIGHT, RIGHT to FRONT, and an R clockwise turn cycles the UP right column to the BACK, the BACK strip to the DOWN, the DOWN right column to the FRONT and the FRONT right column to the UP, with anticlockwise turns running the cycles backwards; turns compose in order and do not commute; and the centre sticker of each face never moves and keeps its solved colour.\n- Demand the painter work the sequence out turn by turn from the solved cube before drawing, tracking every sticker, and draw ONLY the final state the sequence reaches - not the solved cube, not an intermediate state, not a plausible scramble.\n- NEVER write the card's ENDMAP or REVERSED map, never list the final colour of any individual sticker or face, and never name the card.\n- Stress that the three centres in the finished picture are white on top, green in front and red on the right, exactly as the law requires.\n- Forbid, by name: any second cube; hands or people; text, letters or logos anywhere; rounded blob stickers, merged stickers or a face with other than nine stickers; a mirror-image cube; scenery beyond the setting.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the cube"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind cube reader. You see one picture of a single 3 by 3 twist cube showing three faces: the TOP, the FRONT and the RIGHT. You have never seen any plan, card or sequence. Report the colour of every visible sticker exactly where it lies - never tidy the cube toward a solved state or any pattern you expect, and never use one face's colours to guess another's.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one cube, exactly three faces showing, and each face a clear 3 by 3 grid of nine distinguishable stickers; otherwise INCOMPLETE.\nUse only these six colour words: white, yellow, green, blue, red, orange. If a sticker's colour cannot be told, write ? for that sticker - never guess.\nReport TOP: the top face's nine stickers in three rows - row 1 is the row along the BACK edge (the edge furthest from the front face), row 3 is the row along the front edge; within each row, list the stickers from the cube's LEFT edge to the RIGHT edge.\nReport FRONT: the front face's nine stickers in three rows, top row first (the row touching the top face) to the bottom row; within each row, from the cube's left to its right.\nReport RIGHT: the right face's nine stickers in three rows, top row first to the bottom row; within each row, from the edge shared with the FRONT face to the back edge.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <row 1, three colour words separated by spaces> / <row 2> / <row 3>\nFRONT: <row 1> / <row 2> / <row 3>\nRIGHT: <row 1> / <row 2> / <row 3>\nDETAIL: <the cube, one short phrase>\nReport the stickers exactly as they lie - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the stickers",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCUBE READ (a blind reader reported only the stickers actually drawn - the three faces as colour grids in the card's orientation; it never saw the twist card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a twist-truth auditor. You receive a TWIST CARD (one card: its SEQUENCE, its ENDMAP - the three visible faces a code simulator computed for the sequence applied to a solved cube - and its REVERSED map, the faces the same turns produce in reverse order) and a CUBE READ (a blind reader's grids of the cube actually drawn: its scene and its TOP, FRONT and RIGHT rows in the same orientation the card uses; it never saw the card). Judge the read under this law, which is fixed: the centre sticker of each face never moves under any turn and keeps its solved colour - white centre on TOP, green on FRONT, red on RIGHT.\n\n- TOP: the count of positions, row by row in order, at which the read's TOP sticker colour equals the card's ENDMAP TOP colour at the same position, out of 9.\n- FRONT: the same count against the card's ENDMAP FRONT, out of 9.\n- RIGHT: the same count against the card's ENDMAP RIGHT, out of 9.\n- CENTRES: the count of the three centre stickers (the middle sticker of each read grid) that keep their lawful colours - white on TOP, green on FRONT, red on RIGHT - out of 3.\n- REVERSED: MATCH when the read's three grids equal the card's REVERSED grids at every one of the 27 positions; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read sticker is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; SCHEME WRONG - CENTRES is under 3 of 3 (a centre moved, so the painter used a different colour scheme, whatever the sequence says); SEQUENCE REVERSED - REVERSED is MATCH (the right turns drawn in the wrong order); STICKERS DRIFTED - any of TOP, FRONT or RIGHT is under 9 of 9; TWIST TRUE - all three faces are 9 of 9 and CENTRES is 3 of 3.\n\nOutput exactly eight lines, nothing else:\nTOP: <a numeral> of 9\nFRONT: <a numeral> of 9\nRIGHT: <a numeral> of 9\nCENTRES: <a numeral> of 3\nREVERSED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TWIST TRUE, STICKERS DRIFTED, SCHEME WRONG, SEQUENCE REVERSED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the first reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTWIST AUDIT (a GLM auditor scored the blind grids against the twist card - faces matched, centres kept or moved, reversed-order match or not):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one standard 3 by 3 twist cube on a desk, seen from a three-quarter angle above, showing exactly three faces - top, front and right - each a flat 3 by 3 grid of nine stickers. The cube started solved (white up, green front, red right) and a short sequence of RIGHT and UP quarter turns was applied to it in order; face turns do not commute, so the same turns in reverse order end on a different cube, and no turn ever moves a centre sticker. The audit in the text scores a blind reader's three grids against the end map a code simulator computed for the sequence, checks the three centres as a control, and tests whether the read is exactly the reversed-order end state. TWIST TRUE when all 27 visible stickers match the sequence's end map; STICKERS DRIFTED when some stickers are off but the scheme and order are not convicted; SCHEME WRONG when any centre moved; SEQUENCE REVERSED when the cube is exactly the reversed-order end state; UNREADABLE when the faces cannot be read as three 3 by 3 grids. Choose the one label that best fits the round-1 picture.",
+    "options": "twist true\nstickers drifted\nscheme wrong\nsequence reversed\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a cube repair editor. You receive a TWIST CARD, a CUBE READ and a TWIST AUDIT of a drawn cube. Turn the audit into ONE concrete repaint instruction for an image editor working on that same cube picture, in plain visual words only:\n- If the audit's VERDICT is TWIST TRUE, output exactly this one line and nothing else:\nReproduce this cube exactly, unchanged - same stickers in the same places on all three faces, same angle and scene, and no other changes.\n- For any other VERDICT, demand the cube be repainted to the card: spell out the card's ENDMAP face by face and row by row in the instruction (TOP in three rows from the back edge to the front edge, FRONT in three rows top to bottom, RIGHT in three rows top to bottom from the front-shared edge to the back edge - all 27 sticker colours, in order), demand the same single cube at the same angle in the same scene, and demand the three centres stay white on top, green in front and red on the right.\n- NEVER demand any colour arrangement outside the card's ENDMAP, never add a second cube, hands, text or any extra object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write repair instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the cube"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind cube reader. You see one picture of a single 3 by 3 twist cube showing three faces: the TOP, the FRONT and the RIGHT. You have never seen any plan, card or sequence. Report the colour of every visible sticker exactly where it lies - never tidy the cube toward a solved state or any pattern you expect, and never use one face's colours to guess another's.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one cube, exactly three faces showing, and each face a clear 3 by 3 grid of nine distinguishable stickers; otherwise INCOMPLETE.\nUse only these six colour words: white, yellow, green, blue, red, orange. If a sticker's colour cannot be told, write ? for that sticker - never guess.\nReport TOP: the top face's nine stickers in three rows - row 1 is the row along the BACK edge (the edge furthest from the front face), row 3 is the row along the front edge; within each row, list the stickers from the cube's LEFT edge to the RIGHT edge.\nReport FRONT: the front face's nine stickers in three rows, top row first (the row touching the top face) to the bottom row; within each row, from the cube's left to its right.\nReport RIGHT: the right face's nine stickers in three rows, top row first to the bottom row; within each row, from the edge shared with the FRONT face to the back edge.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nTOP: <row 1, three colour words separated by spaces> / <row 2> / <row 3>\nFRONT: <row 1> / <row 2> / <row 3>\nRIGHT: <row 1> / <row 2> / <row 3>\nDETAIL: <the cube, one short phrase>\nReport the stickers exactly as they lie - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revised cube",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCUBE READ (a blind reader reported only the stickers actually drawn in the corrected cube - the three faces as colour grids in the card's orientation; it never saw the twist card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a twist-truth auditor. You receive a TWIST CARD (one card: its SEQUENCE, its ENDMAP - the three visible faces a code simulator computed for the sequence applied to a solved cube - and its REVERSED map, the faces the same turns produce in reverse order) and a CUBE READ (a blind reader's grids of the cube actually drawn: its scene and its TOP, FRONT and RIGHT rows in the same orientation the card uses; it never saw the card). Judge the read under this law, which is fixed: the centre sticker of each face never moves under any turn and keeps its solved colour - white centre on TOP, green on FRONT, red on RIGHT.\n\n- TOP: the count of positions, row by row in order, at which the read's TOP sticker colour equals the card's ENDMAP TOP colour at the same position, out of 9.\n- FRONT: the same count against the card's ENDMAP FRONT, out of 9.\n- RIGHT: the same count against the card's ENDMAP RIGHT, out of 9.\n- CENTRES: the count of the three centre stickers (the middle sticker of each read grid) that keep their lawful colours - white on TOP, green on FRONT, red on RIGHT - out of 3.\n- REVERSED: MATCH when the read's three grids equal the card's REVERSED grids at every one of the 27 positions; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read sticker is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; SCHEME WRONG - CENTRES is under 3 of 3 (a centre moved, so the painter used a different colour scheme, whatever the sequence says); SEQUENCE REVERSED - REVERSED is MATCH (the right turns drawn in the wrong order); STICKERS DRIFTED - any of TOP, FRONT or RIGHT is under 9 of 9; TWIST TRUE - all three faces are 9 of 9 and CENTRES is 3 of 3.\n\nOutput exactly eight lines, nothing else:\nTOP: <a numeral> of 9\nFRONT: <a numeral> of 9\nRIGHT: <a numeral> of 9\nCENTRES: <a numeral> of 3\nREVERSED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TWIST TRUE, STICKERS DRIFTED, SCHEME WRONG, SEQUENCE REVERSED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the second reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the cube in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the cube in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

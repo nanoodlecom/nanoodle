@@ -9,6 +9,7 @@
 // implicit network access or dependency on a sibling checkout during CI.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { beforeRunning } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -83,9 +84,11 @@ function registerGuide(graph, slug, copy, kind) {
   const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
   const prefix = kind === "library" ? "Start with " + step.name + ". " : "";
   assert.equal(note?.fields.text, [title, task, prefix + check].join("\n\n"), slug + " Start here note differs from catalog");
-  let clips;
+  let clips, sampleFields;
   if (copy.practice) {
-    assert(kind === "library");
+    assert(kind === "library" && copy.practice.result?.trim(), slug + " needs a sample check");
+    sampleFields = Object.fromEntries(graph.nodes.filter(n => n.type !== "comment" && !copy.practice.files[n.id])
+      .map(n => [n.id, n.fields]));
     clips = Object.fromEntries(Object.entries(copy.practice.files).map(([id, url]) => {
       const input = graph.nodes.find(n => n.id === id);
       const name = url.split("/").at(-1);
@@ -93,7 +96,8 @@ function registerGuide(graph, slug, copy, kind) {
       return [id, "examples/practice/" + name];
     }));
   }
-  register(graph, { kind, slug, first, edit, clips });
+  register(graph, { kind, slug, first, edit, clips, sampleFields,
+    result: copy.practice?.result, caution: beforeRunning(copy) });
 }
 
 const library = new Map();

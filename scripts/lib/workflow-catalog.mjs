@@ -13,6 +13,19 @@ export const cards = json("cards.json");
 export const fieldNotes = json("field-notes/catalog.json");
 export const library = json("library/catalog.json");
 
+// These are the separate ratings verified by awesome-noodles. Distinguish
+// an extra request from a branch that can skip one of the paid steps.
+const revisions = {
+  edit: "A full run requests an image edit even if the first attempt passes.",
+  music: "A full run requests a second music track even if the first attempt passes.",
+  tts: "A full run requests a second reading even if the first attempt passes.",
+  ivideo: "A full run requests a second video even if the first attempt passes.",
+};
+export function beforeRunning({ revision, caution }) {
+  if (revision && !Object.hasOwn(revisions, revision)) throw new Error("Unknown revision type " + revision);
+  return [revision && revisions[revision], caution].filter(Boolean).join(" ") || undefined;
+}
+
 function entries(catalog, kind, dir) {
   return Object.entries(catalog).flatMap(([group, items]) =>
     Object.entries(items).map(([slug, copy]) => {

@@ -328,6 +328,14 @@ try {
         }
         assert(peak > 3, id + ' silent last second');
         if (kind === 'video') {
+          // The rain file loops after 5 s. Repeating MP3 timestamps
+          // can leave holes in AAC playback even when the end time fits.
+          if (slug === 'loop-a-soundtrack') {
+            const { packets } = JSON.parse(run('ffprobe', ['-v','error','-of','json',
+              '-select_streams','a:0','-show_entries','packet=duration',primary]));
+            assert(packets.length > 200 && packets.slice(1, -1).every(p => +p.duration === 1024),
+              id + ' gap in the rain at the MP3 seam');
+          }
           const video = streams.find(s => s.codec_type === 'video');
           assert.deepEqual([video.width, video.height], dimensions, id + ' frame shape');
           assert.equal(Number(video.nb_frames), frames, slug + ' ' + lang);
