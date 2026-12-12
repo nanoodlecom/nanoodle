@@ -478,6 +478,19 @@
     }
   },
   "Story and motion": {
+    "clay-kitten": {
+      "title": "Make a scene from six thumps",
+      "task": "Give the video model a sound and a setting. See what it thinks made each noise.",
+      "edit": "Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.",
+      "check": "Play the clip twice. Count the thumps, then look for a visible cause for each one. The saved kitten reaches the door on hits four and five.",
+      "change": "The original graph can also make a new sound, but its video step always uses a saved MP3. This version keeps the saved six thumps and makes only the video request.",
+      "date": "2026-12-12",
+      "url": "https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+      "first": "shotprompt",
+      "sha256": "e2b894a6db116ac9717addd3284e5bbe7ac75b5272759f820a774f5873c598ef",
+      "thumb": "articles-media/clay-kitten.webp",
+      "referenceAudio": "62-six-thumps.mp3"
+    },
     "pencil-penguin": {
       "title": "Finish a pencil animation",
       "task": "Turn a rough penguin drawing into a movement test and then a finished skating clip.",

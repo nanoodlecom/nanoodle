@@ -162,5 +162,12 @@
     "bytes": 4167728,
     "article": "chest",
     "url": "https://media.nanoodle.com/subnano/2026-10-16-idea-to-3d-model/output/model.glb"
+  },
+  "62-six-thumps.mp3": {
+    "sha256": "ceaf721d928f0496ffcc3a792945319d1f572dc9b7f9ed6b90e07593440cfdcb",
+    "bytes": 81127,
+    "article": "clay-kitten",
+    "url": "https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3",
+    "seconds": 5.041633
   }
 }

@@ -256,13 +256,29 @@ export function auditPins(pins, catalogs, rules = {}) {
     }
     if (pin.kind === 'video') {
       check('resolution', options(pp.resolution));
-      check('duration', options(pp.duration || pp.seconds));
+      const seconds = pp.duration || pp.seconds;
+      check('duration', options(seconds));
+      if (fields.duration != null && fields.duration !== '' && ['integer','number'].includes(seconds?.type)) {
+        const n = Number(fields.duration);
+        if (!Number.isFinite(n) || (seconds.type === 'integer' && !Number.isInteger(n)) ||
+          (seconds.min != null && n < seconds.min) || (seconds.max != null && n > seconds.max)) {
+          fail(`unsupported duration=${fields.duration} for ${seconds.type} seconds (${seconds.min ?? '?'}–${seconds.max ?? '?'})`);
+        }
+      }
       check('aspect', options(pp.aspect_ratio || pp.orientation || pp.resolution_ratio));
       check('fps', options(pp.fps || pp.frames_per_second));
       for (const [key, value] of Object.entries(fields.modelOpts || {})) {
         if (key === 'people' || value == null || value === '') continue;
         const allowed = options(pp[key]);
         if (key === 'mode' && !pp.mode) fail('selected mode no longer available');
+        if (key === 'reference_audios') {
+          const spec = pp.reference_audios;
+          if (spec?.type !== 'array' || !input.includes('audio')) fail('video model no longer accepts reference audio');
+          else if (!Array.isArray(value) || !value.length || value.length > spec.max_items ||
+            value.some(url => typeof url !== 'string' || !/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*\.(mp3|wav)$/.test(url))) {
+            fail('invalid saved reference audio or too many tracks');
+          }
+        }
         if (allowed?.length && !allowed.some(o => String(o) === String(value))) fail(`unsupported ${key}=${JSON.stringify(value)}`);
       }
       const people = fields.modelOpts?.people;

@@ -1,0 +1,64 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Make a scene from six thumps\n\nGive the video model a sound and a setting. See what it thinks made each noise.\n\nPlay the clip twice. Count the thumps, then look for a visible cause for each one. The saved kitten reaches the door on hits four and five."
+      }
+    },
+    {
+      "id": "shotprompt",
+      "type": "text",
+      "x": 40,
+      "y": 435,
+      "w": 350,
+      "name": "Choose the setting",
+      "fields": {
+        "text": "Stop-motion claymation, a cosy cottage kitchen at night lit by one warm lamp, static wide shot, handmade clay-and-felt look, soft shadows. Audio 1 is the complete soundtrack: play audio 1 exactly as it is, with nothing added, no music and no voices. Every sound you hear in audio 1 is made by something visible on screen, and it happens on screen at the exact moment it sounds."
+      }
+    },
+    {
+      "id": "film",
+      "type": "tvideo",
+      "x": 490,
+      "y": 435,
+      "w": 385,
+      "name": "Turn the six thumps into a scene",
+      "fields": {
+        "model": "blackforestlabs/flux-3.1-video",
+        "prompt": "",
+        "duration": "5",
+        "resolution": "720p",
+        "aspect": "16:9",
+        "modelOpts": {
+          "mode": "reference-to-video",
+          "quality": "fast",
+          "reference_audios": [
+            "https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3"
+          ]
+        },
+        "loras": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l2",
+      "from": {
+        "node": "shotprompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "film",
+        "port": "prompt"
+      }
+    }
+  ]
+}

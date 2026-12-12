@@ -345,3 +345,21 @@ test('an unsupported reasoning level can silently change when opening a workflow
   assert.match(audit({ format:'JSON' })[0].reason, /JSON output/);
   assert.deepEqual(audit({ format:'JSON' }, { structured_output:true }), []);
 });
+
+test('sound-first video keeps its audio input, reference count and duration', () => {
+  const params = { reference_audios:{ type:'array', max_items:1 }, duration:{ type:'integer', min:5, max:20 } };
+  const model = { id:'v', capabilities:{ text_to_video:true }, architecture:{ modality:'text+audio->video' },
+    supported_parameters:{ parameters:params } };
+  const mp3 = 'https://media.nanoodle.com/subnano/example/six.mp3';
+  const problems = (duration = '5', list = [mp3]) => auditPins([pin('tvideo',
+    { model:'v', duration, modelOpts:{ reference_audios:list } })], { video:[model] });
+  assert.deepEqual(problems(), []);
+  for (const d of ['4','11.5','21']) assert.match(problems(d)[0].reason, /duration/);
+  for (const list of [[], mp3, [mp3,mp3], ['https://unreviewed.invalid/sample.mp3']])
+    assert.match(problems('10',list)[0].reason, /reference audio/);
+  model.architecture.modality = 'text->video';
+  assert.match(problems()[0].reason, /no longer accepts/);
+  model.architecture.modality = 'text+audio->video';
+  delete params.reference_audios;
+  assert.match(problems()[0].reason, /no longer accepts/);
+});

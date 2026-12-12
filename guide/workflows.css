@@ -51,3 +51,4 @@
   .wf-jumps a,.wf-card a{min-height:44px}
   .wf-card summary{padding:.5rem 0}
 }
+.wf-card audio { display:block; width:100%; max-width:24rem; margin:0 0 .5rem; }

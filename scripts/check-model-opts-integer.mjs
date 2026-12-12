@@ -44,6 +44,7 @@ const bundle = [
   grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
+  extractFn(IDX, "savedVideoSounds"),
   extractFn(IDX, "refreshModelOpts"),
   "globalThis.__t = { videoOptDefs, refreshModelOpts };",
 ].join("\n");

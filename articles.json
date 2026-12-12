@@ -1,5 +1,14 @@
 [
   {
+    "key": "clay-kitten",
+    "date": "2026-12-12",
+    "url": "https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+    "title": "Make a scene from six thumps",
+    "ability": "Story and motion",
+    "thumb": "articles-media/clay-kitten.webp",
+    "blurb": "Give the video model a sound and a setting. See what it thinks made each noise."
+  },
+  {
     "key": "gingerbread-train",
     "date": "2026-12-11",
     "url": "https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072",

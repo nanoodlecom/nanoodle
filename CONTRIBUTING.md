@@ -114,6 +114,15 @@ uploads the practice files, plays both fox clips and checks the
 copied commands with a private clipboard and a fake key. A workflow that
 generates a 3D model should point to the editor instead of offering Run.
 
+A video can also use an existing sound as a reference. For example,
+[the six thumps](https://nanoodle.com/guide/field-notes/#clay-kitten)
+have a local listening copy and a public MP3 URL for the video model.
+Keep the two files identical. Running this workflow should request only
+a video. The editor and the downloaded app use the same preview and
+price calculation. Edit `scripts/lib/video-reference.js`, run
+`node scripts/sync-video-reference.mjs` and check both copies with
+`node scripts/check-sound-first-video.mjs`.
+
 For each saved video or audio result, including alternative takes, record
 its SHA-256 in `examples/gallery/samples.json`. Add a short description
 to `examples/gallery/recordings.json`. Point out one change to watch or

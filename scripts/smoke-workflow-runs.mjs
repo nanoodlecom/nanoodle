@@ -116,6 +116,18 @@ function provider(slug, { models, heard }, checkBrief, files = media) {
       case '/v1/images/generations':
         return ok({ data: Array.from({ length: body.n || 1 }, () => ({ b64_json: inline.image.split(',')[1] })) });
       case '/api/generate-video': {
+        if (slug === 'field/clay-kitten') {
+          assert.equal(body.model, 'blackforestlabs/flux-3.1-video');
+          assert.equal(body.mode, 'reference-to-video');
+          assert.equal(body.quality, 'fast');
+          assert.equal(body.resolution, '720p');
+          assert.equal(Number(body.duration), 5);
+          assert.equal(body.aspect_ratio, '16:9');
+          assert.match(body.prompt, /audio 1/i);
+          assert.deepEqual(body.reference_audios, [
+            'https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3',
+          ]);
+        }
         if (knight && body.model === 'speridlabs/idol/max/turbo') {
           assert.equal(body.rig, true);
           assert.deepEqual(body.animations, ['walk', 'idle']);

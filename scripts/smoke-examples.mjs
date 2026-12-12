@@ -849,6 +849,45 @@ async function exercise(width) {
       }
     }
     assert.deepEqual(errors, []);
+    label = 'sound-first';
+    const clip = json('field-notes/clay-kitten.json');
+    const audioUrl = clip.nodes.find(n => n.id === 'film').fields.modelOpts.reference_audios[0];
+    async function listen(root) {
+      const audio = root.locator('.saved-sound audio');
+      await audio.waitFor({state:'attached'});
+      assert.equal(await audio.getAttribute('preload'), 'none');
+      assert.equal(await audio.getAttribute('src'), audioUrl);
+      assert.equal(await audio.getAttribute('aria-label'), 'Saved sound for the video · Audio 1');
+      // Earlier requests hit the deny-by-default handler. Only after
+      // opening the page do we supply the reviewed file from disk.
+      assert.deepEqual(errors, []);
+      assert.equal(await audio.evaluate(a => a.readyState), 0);
+      let reads = 0;
+      await page.route(audioUrl, route => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        reads++;
+        return route.fulfill({ path:resolve(base, 'examples/field-notes/media/62-six-thumps.mp3') });
+      });
+      const duration = await audio.evaluate(async a => {
+        await Promise.race([a.play(),new Promise((_, reject) =>
+          setTimeout(() => reject(Error('Saved sound did not play')), 10000))]);
+        a.pause();
+        return a.duration;
+      });
+      assert(reads > 0 && Math.abs(duration - 5) < 0.08);
+    }
+    await fresh('/#field=clay-kitten');
+    await page.locator('#egstart').click();
+    await page.locator('#egstep').selectOption('film');
+    await listen(page);
+    assert.equal(await page.evaluate(() => workflowCost().usd), 0.55);
+    await page.locator('[data-id="film"] [data-of="quality"]').selectOption('quality');
+    assert.equal(await page.evaluate(() => workflowCost().usd), 0.65);
+    await fresh('/play#g=' + gzipSync(JSON.stringify(clip)).toString('base64url'));
+    const kitten = page.frameLocator('#appframe');
+    await listen(kitten);
+    await kitten.locator('.rc-amt').filter({hasText:'$0.55'}).first().waitFor({state:'attached'});
+    assert.deepEqual(errors, []);
     label = 'style-adapter';
     await fresh('/#example=grok-heygen-minimax-video-arena');
     await page.locator('#egstart').click();

@@ -103,6 +103,7 @@ const bundle = [
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
   extractFn(IDX, "showWhenOK"),
+  extractFn(IDX, "savedVideoSounds"),
   extractFn(IDX, "refreshModelOpts"),
   extractFn(IDX, "dimDefs"),
   "globalThis.__t = { videoOptDefs, refreshModelOpts, dimDefs };",
