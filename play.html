@@ -17059,6 +17059,7 @@ const PROMPT_CAPS = {
         const row = el.closest(".field");
         const model = it.node.fields.model;
         const paint = function(spec){
+          if(it.node.fields.model!==model) return;
           if(row) row.hidden = !spec;
           if(!spec || el.tagName!=="SELECT") return;
           const opts = spec.options;
@@ -17066,23 +17067,32 @@ const PROMPT_CAPS = {
           const def = spec.def;
           if(cur!=null && cur!=="" && !opts.some(function(o){ return String(o[0])===String(cur); })){
             const next = nearestDimOption(cur, opts, def);
-            cur = next; it.node.fields.aspect = next;
-            checkDirty(); refreshRunCost();
+            it.node.fields.aspect = next;
+            checkDirty(it, cur); refreshRunCost();
+            cur = next;
           }
-          if(cur==null || cur===""){ cur = def; it.node.fields.aspect = def; }
+          if(cur==null || cur===""){
+            it.node.fields.aspect = def;
+            checkDirty(it, cur);
+            cur = def;
+          }
           el.innerHTML = opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>'; }).join("");
         };
         rawCatItem("image", model).then(function(m){ paint(imageAspectFor(model, m)); }).catch(function(){ paint(imageAspectSpec(model)); });
         return;
       }
       if(it.node.type==="image" && it.field==="variations"){
-        rawCatItem("image", it.node.fields.model).then(m=>{
+        const model = it.node.fields.model;
+        rawCatItem("image", model).then(m=>{
+          if(it.node.fields.model!==model) return;
           const fixed = (m && m.supported_parameters && m.supported_parameters.fixed_image_count) || 0;
           const el = document.getElementById("set_"+i); if(!el) return;
           const row = el.closest(".field");
           el.disabled = fixed > 1;
           if(fixed > 1){
+            const cur = it.node.fields.variations;
             el.value = String(fixed); it.node.fields.variations = String(fixed);
+            checkDirty(it, cur);
             if(row && !row.querySelector(".fixedhint")){
               const h = document.createElement("div");
               h.className = "fhint fixedhint";
@@ -17095,7 +17105,9 @@ const PROMPT_CAPS = {
       }
       if(it.kind!=="select" || !DIM_FIELDS[it.field]) return;
       const kind = SETTING_MODEL_KIND[it.node.type]; if(!kind) return;
-      rawCatItem(kind, it.node.fields.model).then(m=>{
+      const model = it.node.fields.model;
+      rawCatItem(kind, model).then(m=>{
+        if(it.node.fields.model!==model) return;
         const pack = dimOptionsFromItem(it.node.type, m);
         const opts = pack[it.field];
         const el = document.getElementById("set_"+i);
@@ -17123,8 +17135,9 @@ const PROMPT_CAPS = {
           list = [[String(cur), cur+" sec"]].concat(opts);   // in-range fractional length from the editor (12.5s): keep it, don't snap
         else if(cur!=null && cur!=="" && !opts.some(o=> String(o[0])===String(cur))){
           const next = nearestDimOption(cur, opts, def);
-          cur = next; it.node.fields[it.field] = next;
-          checkDirty(); refreshRunCost();
+          it.node.fields[it.field] = next;
+          checkDirty(it, cur); refreshRunCost();
+          cur = next;
         }
         el.innerHTML = list.map(o=> '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>').join("");
       }).catch(()=>{});
@@ -17149,7 +17162,9 @@ const PROMPT_CAPS = {
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
       if(it.node.type!=="transcribe" || it.field!=="language") return;
-      rawCatItem("audio", it.node.fields.model).then(m=>{
+      const model = it.node.fields.model;
+      rawCatItem("audio", model).then(m=>{
+        if(it.node.fields.model!==model) return;
         const el = document.getElementById("set_"+i); if(!el) return;
         const sp = (m && m.supported_parameters) || {};
         const langs = Array.isArray(sp.supported_languages) ? sp.supported_languages.filter(x=>typeof x==="string") : [];
@@ -17191,7 +17206,7 @@ const PROMPT_CAPS = {
         const unset = cur==null || cur==="" || (cur==="default" && cat.indexOf("default")<0);
         let picked = (!unset && cat.indexOf(String(cur))>=0) ? String(cur)
                    : (cat.indexOf("medium")>=0 ? "medium" : cat[0]);
-        if(it.node.fields[it.field] !== picked){ it.node.fields[it.field] = picked; checkDirty(); }
+        if(it.node.fields[it.field] !== picked){ it.node.fields[it.field] = picked; checkDirty(it, cur); }
         el.innerHTML = cat.map(o=> '<option value="'+esc(o)+'"'+(o===picked?" selected":"")+'>'+esc(o)+'</option>').join("");
       }).catch(()=>{});
     });
@@ -17302,24 +17317,41 @@ const PROMPT_CAPS = {
      silently dropped from a share link. We diff the editable, bakeable fields
      against the as-loaded baseline and tell the parent chrome to flag Share
      (only when EMBEDDED — a standalone/exported app has no chrome to flag). */
-  let DIRTY_TRACK = [];    // [{node, field, base}] — fields we watch for divergence
-  let LAST_DIRTY = false;  // last reported state, so we only post on a flip
+  let DIRTY_TRACK = [], USAGE_TRACK = [];
+  let LAST_DIRTY = false, LAST_USAGE = false;
   const fieldStr = (n, f)=> { const v = n.fields[f]; return v == null ? "" : String(v); };
   function buildDirtyTrack(){
-    DIRTY_TRACK = []; LAST_DIRTY = false;
-    // uploads are blanked from every share by shareableGraph(), so flagging them
-    // would be noise that contradicts the share contract — skip those kinds.
-    const skip = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
-    (STATE.settings || []).forEach(it=>{ if(!skip[it.kind]) DIRTY_TRACK.push(it); });
-    // a blank required input shipped empty → filling it is "usage", not a template
-    // change; only watch inputs the author pre-filled (a non-empty baseline).
-    (STATE.inputs || []).forEach(it=>{ if(!skip[it.kind] && fieldStr(it.node, it.field) !== "") DIRTY_TRACK.push(it); });
-    DIRTY_TRACK.forEach(it=>{ it.__base = fieldStr(it.node, it.field); });
-  }
-  function checkDirty(){
+    DIRTY_TRACK = []; USAGE_TRACK = []; LAST_DIRTY = false; LAST_USAGE = false;
     if(!EMBEDDED) return;
-    const d = DIRTY_TRACK.some(it=> fieldStr(it.node, it.field) !== it.__base);
-    if(d !== LAST_DIRTY){ LAST_DIRTY = d; try{ window.parent.postMessage({ type:"__dirty__", dirty:d }, "*"); }catch(_){} }
+    // Protect empty prompts and uploads from a second link, too. Filling
+    // them is normal use, so it should never light up the Share warning.
+    const media = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
+    function watch(it, setting){
+      it.__base = fieldStr(it.node, it.field);
+      it.__model = it.node.fields.model;
+      if(!media[it.kind] && (setting || it.__base!=="")) DIRTY_TRACK.push(it);
+      else USAGE_TRACK.push(it);
+      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask")});
+    }
+    (STATE.settings || []).forEach(it=>watch(it, true));
+    (STATE.inputs || []).forEach(it=>watch(it, false));
+  }
+  function checkDirty(automatic, previous){
+    if(!EMBEDDED) return;
+    // Catalog options arrive after the first paint. Adopt a default only
+    // for the unchanged field on its original model. Taking a fresh snapshot
+    // of the whole form here would forget edits made while the list loaded.
+    if(automatic && automatic.node.fields.model===automatic.__model && automatic.__base===String(previous ?? ""))
+      automatic.__base = fieldStr(automatic.node, automatic.field);
+    const changed = it=>fieldStr(it.node, it.field) !== it.__base;
+    const dirty = DIRTY_TRACK.some(changed);
+    // Protect a file as soon as it is selected, even while the reader is
+    // still decoding it. Only flags cross the iframe boundary.
+    const usage = USAGE_TRACK.some(changed) ||
+      Array.from(document.querySelectorAll('#app-inputs input[type="file"]')).some(el=>el.files?.length);
+    if(dirty===LAST_DIRTY && usage===LAST_USAGE) return;
+    LAST_DIRTY = dirty; LAST_USAGE = usage;
+    try{ window.parent.postMessage({ type:"__dirty__", mount:window.NOODLE_PREVIEW_MOUNT, dirty, usage }, "*"); }catch(_){}
   }
 
   function fileToDataUrl(file){
@@ -17564,7 +17596,7 @@ const PROMPT_CAPS = {
       const it = itemAt(el); if(!it) return;
       if(el.type==="file"){
         el.addEventListener("change", async ()=>{
-          const f = el.files && el.files[0]; if(!f) return;
+          const f = el.files && el.files[0]; if(!f){ checkDirty(); return; }
           // Audio/video are sent inline; the run-time gate rejects a base64 payload over
           // MEDIA_INLINE_MAX (~1.37x the raw file). Warn early at that PROJECTED size — 4 base64
           // chars per 3 bytes plus the "data:<mime>;base64," prefix — so the advisory matches the
@@ -17580,10 +17612,11 @@ const PROMPT_CAPS = {
               statusLine(warning,"warn", t("that {field} is ~{mb} MB — over the 4 MB send limit; use a shorter clip or it won’t reach the model").replace("{field}", ()=>it.kind).replace("{mb}", ()=>(proj/1048576).toFixed(1)));
           }
           if(it.kind==="model3d" && f.size>32*1024*1024){
-            el.value=""; it.node.fields[it.field]="";
+            el.value=""; it.node.fields[it.field]=""; checkDirty();
             statusLine(warning,"error",t("Choose a 3D file up to 32 MB."));
             return;
           }
+          checkDirty();
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
@@ -17706,7 +17739,7 @@ const PROMPT_CAPS = {
     const ptr = (e)=>{ const cv=overlay(), r=cv.getBoundingClientRect(); const sx=off.width/r.width, sy=off.height/r.height;
       return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy, s:Math.max(sx,sy) }; };
     const dab = (p)=>{ octx.beginPath(); octx.arc(p.x,p.y,(brush*p.s)/2,0,7); octx.fill(); };
-    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; };
+    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; checkDirty(); };
     const bind = ()=>{ const cv=overlay(); if(!cv) return; cv.width=off.width; cv.height=off.height;
       cv.addEventListener('pointerdown', e=>{ if(!off) return; e.preventDefault(); cv.setPointerCapture?.(e.pointerId); drawing=true; last=ptr(e); dab(last); tint(); });
       cv.addEventListener('pointermove', e=>{ if(!drawing) return; const p=ptr(e); octx.lineWidth=brush*p.s; octx.beginPath(); octx.moveTo(last.x,last.y); octx.lineTo(p.x,p.y); octx.stroke(); dab(p); last=p; tint(); });
@@ -17719,10 +17752,10 @@ const PROMPT_CAPS = {
         else bind();
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
-    fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0]; if(!f) return;
+    fileEl?.addEventListener('change', async ()=>{ checkDirty(); const f=fileEl.files&&fileEl.files[0]; if(!f) return;
       const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=null; loadSource(url); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
-    clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); });
+    clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
   }
 
@@ -20311,13 +20344,14 @@ function withPreamble(html, mount){
 // so the key never enters the frame and shared apps still run with the viewer's key. -----
 // Share uses the saved form. Results from the current session can still
 // reveal edits. Flag this both beside Share and in the dialog.
-let appDirty = false;
+let appDirty = false, appHasInput = false;
 let previewMount = 0;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
-function setShareDirty(on){
+function setShareDirty(on, usage){
   appDirty = !!on;
+  appHasInput = !!usage;
   const h = $("sharehint"); if(h) h.hidden = !appDirty;
   const b = $("share"); if(!b) return;
   if(shareTitleDefault == null) shareTitleDefault = b.title;
@@ -20736,7 +20770,10 @@ addEventListener("message", async (e) => {
   }
   // the running app diverged from (or returned to) its template — flag/unflag Share so a
   // viewer who swapped a model or edited a prefilled prompt knows the link copies the app, not their session
-  if(d && d.type === "__dirty__"){ setShareDirty(d.dirty); return; }
+  if(d && d.type === "__dirty__"){
+    if(d.mount==null || d.mount===previewMount) setShareDirty(d.dirty, d.usage);
+    return;
+  }
   if(d === "__share__" || (d && d.type === "__share__")) doShare();   // app owns the button, parent owns the link
   else if(d === "__esc__" || (d && d.type === "__escape__")){ if(document.fullscreenElement) document.exitFullscreen(); }
 });
@@ -23346,7 +23383,7 @@ async function boot(){
 // carry over. Leave an active workspace or a user's edits in place.
 if(!IN_EDITOR) window.addEventListener("hashchange", event=>{
   if(event.newURL!==location.href || !location.hash.startsWith("#a=")) return;
-  if(busy || appDirty || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()){
+  if(busy || appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()){
     showLinkError(tB("Your current app is still open. Open the new link in a separate tab to keep your work here."));
     return;
   }

@@ -879,9 +879,12 @@ async function fillDimListsCheck(fail) {
   };
   const row = mkRow();
   const el = { tagName: "SELECT", value: "1", disabled: false, innerHTML: "", closest: () => row };
+  const messages = [];
   const ctx = {
-    console, STATE: { settings: [] },
+    console, STATE: { settings: [] }, EMBEDDED: true,
+    window: { parent: { postMessage: message => messages.push(message) } },
     document: {
+      querySelectorAll: () => [],
       getElementById: (id) => (id === "set_0" ? el : null),
       createElement: () => ({ className: "", textContent: "", remove() { const i = this.parentRow.kids.indexOf(this); if (i >= 0) this.parentRow.kids.splice(i, 1); } }),
     },
@@ -896,12 +899,14 @@ async function fillDimListsCheck(fail) {
     plainmodel: { supported_parameters: { max_output_images: 4 } },
   };
   vm.createContext(ctx);
-  new vm.Script(extractRuntimeFn(PLAY_SRC, "fillDimLists") + "\nglobalThis.__fill = fillDimLists;",
+  const tracking = PLAY_SRC.slice(PLAY_SRC.indexOf("  let DIRTY_TRACK ="), PLAY_SRC.indexOf("  function fileToDataUrl("));
+  new vm.Script(tracking + extractRuntimeFn(PLAY_SRC, "fillDimLists") + "\nglobalThis.__fill = fillDimLists;",
     { filename: "play.html#fillDimLists" }).runInContext(ctx);
 
   const drive = async (model) => {
     const nd = { type: "image", fields: { model, variations: "1" } };
     ctx.STATE.settings = [{ node: nd, field: "variations", kind: "select" }];
+    ctx.buildDirtyTrack();
     ctx.__fill();
     await new Promise((r) => setImmediate(r));
     await new Promise((r) => setImmediate(r));
@@ -910,6 +915,14 @@ async function fillDimListsCheck(fail) {
   const hint = () => row.querySelector(".fixedhint");
 
   const n4 = await drive("fix4model");
+  ctx.checkDirty();
+  if (messages.length) fail("a forced image count should be the starting value");
+  n4.fields.variations = "3";
+  ctx.checkDirty();
+  n4.fields.variations = "4";
+  ctx.checkDirty();
+  if (messages.length !== 2 || messages[0].dirty !== true || messages[1].dirty !== false)
+    fail("changing and restoring a loaded setting should turn the Share warning on and off");
   if (el.disabled !== true) fail("fixed_image_count must DISABLE the variations box (it is not a choice)");
   if (el.value !== "4") fail(`the box must be pinned to the forced count, got ${JSON.stringify(el.value)}`);
   if (n4.fields.variations !== "4") fail(`the graph field must be pinned too (the estimate reads it), got ${JSON.stringify(n4.fields.variations)}`);
@@ -926,6 +939,11 @@ async function fillDimListsCheck(fail) {
   await drive("fix1model");
   if (el.disabled !== false) fail("fixed_image_count:1 must NOT lock the box (fixed>1 is the predicate)");
   if (hint()) fail("fixed_image_count:1 must not claim the model always returns 1");
+
+  const pending = drive("fix4model");
+  ctx.STATE.settings[0].node.fields.model = "plainmodel";
+  const swapped = await pending;
+  if (swapped.fields.variations !== "1" || el.disabled || hint()) fail("late catalog answer changed the new model");
 }
 
 // Editor twin of the leftover-language send-path clamp. play's collectAudioParams is driven via

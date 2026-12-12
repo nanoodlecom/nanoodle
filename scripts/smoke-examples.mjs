@@ -48,7 +48,7 @@ async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
   let context, page, label = 'start', tamper = false, delay, videoGate;
-  async function fresh(href) {
+  async function fresh(href, chatGate) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
       ...(engine === 'firefox' ? {} : { isMobile: phone }), hasTouch: phone, locale: 'en-US' });
@@ -68,6 +68,7 @@ async function exercise(browser, width) {
       if (u.protocol === 'blob:') return route.continue();
       if (u.origin === 'https://nano-gpt.com' && kind) {
         if (kind === 'video' && videoGate) await videoGate;
+        if (kind === 'chat' && chatGate) await chatGate;
         return route.fulfill({ json: { data: catalogs[kind] } });
       }
       if (u.origin !== origin) {
@@ -314,11 +315,11 @@ async function exercise(browser, width) {
         return page;
       } });
       const { checkPlayerGuidance } = await import('./lib/player-guidance.mjs');
-      await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href) => {
+      await checkPlayerGuidance({ width, cards, mediaOnly: group === 'media', open: async (id, href, chatGate) => {
         assert.deepEqual(errors, [], label);
         label = 'app-' + id;
         console.log(width + 'px: opening shared form for ' + id);
-        await fresh(href);
+        await fresh(href, chatGate);
         return page;
       } });
       assert.deepEqual(errors, [], label);
@@ -383,7 +384,14 @@ async function exercise(browser, width) {
       for (const app of companion.apps) {
         label = 'showcase-' + app.slug;
         await page.goto(origin + app.href, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(name => document.getElementById('bar-title')?.textContent.includes(name), app.slug);
+        await page.waitForFunction(name => document.getElementById('bar-title')?.textContent.includes(name)
+          || document.getElementById('linkerr')?.hidden === false, app.slug);
+        assert.equal(await page.locator('#linkerr').isVisible(), false, label + ' blocked');
+        const form = page.frameLocator('#appframe');
+        await form.locator('#app-title').filter({ hasText: app.slug }).waitFor();
+        await form.locator('#app-inputs [data-ns="in"]').first().waitFor({ state: 'attached' });
+        await form.locator('#app-run').waitFor();
+        assert.ok(await page.locator('#sharehint').evaluate(el => el.hidden), label + ' opened as edited');
         const state = await page.evaluate(() => JSON.parse(localStorage.getItem('noodle_app_state')));
         assert.deepEqual(state.graph, app.graph, label);
       }
@@ -391,8 +399,9 @@ async function exercise(browser, width) {
       for (const [i, guard] of ['dirty', 'customizing', 'armed'].entries()) {
         label = 'showcase-' + last.slug + '-' + guard;
         if (guard === 'dirty') {
-          const frame = await (await page.locator('#appframe').elementHandle()).contentFrame();
-          await frame.evaluate(() => parent.postMessage({ type: '__dirty__', dirty: true }, '*'));
+          const form = page.frameLocator('#appframe');
+          await form.locator('#app-inputs details.opt > summary').click();
+          await form.locator('#app-inputs .modelsel').first().fill('another-model');
           await page.waitForFunction(() => !document.getElementById('sharehint').hidden);
         } else {
           // Seed the consent fixture in the new document. The previous page
@@ -412,6 +421,9 @@ async function exercise(browser, width) {
         await page.goto(origin + companion.apps[i].href);
         await page.waitForFunction(() => !document.getElementById('linkerr').hidden);
         assert.ok((await page.locator('#bar-title').textContent()).includes(last.slug), guard + ' app replaced');
+        if (guard === 'dirty') {
+          assert.equal(await page.frameLocator('#appframe').locator('#app-inputs .modelsel').first().inputValue(), 'another-model');
+        }
       }
       assert.deepEqual(errors, []);
       console.log(`${width}px: ${companion.graphs.length} companion graphs and ${companion.apps.length} apps opened`);
