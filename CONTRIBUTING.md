@@ -156,6 +156,36 @@ practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
 example changes.
 
+For **Video → frames**, check which pictures appear as well as how many.
+The 60 fps test clip lasts one second. Reading backward with a 0.1 second
+gap should give pictures 59, 53, 47, 41, 35, 29 and 23, counting from zero.
+The first-visit test reads the clip through the browser’s native player.
+It also uploads the clip to a shared app and runs its downloaded HTML
+offline. The media test checks a link to the same file and counts downloads.
+
+To recreate `scripts/fixtures/rotoscope/fast.mp4`, run this from the site
+root. Each picture is a different shade from its neighbors. Keep the
+formula in sync with `scripts/lib/frame-check.mjs`. This replaces the clip.
+
+```sh
+python3 - <<'PY'
+import subprocess
+
+pixels = bytearray()
+for index in range(60):
+    gray = 24 + 16 * ((index * 5) % 13)
+    pixels.extend(bytes([gray]) * 3 * 32 * 32)
+
+subprocess.run([
+    "ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo",
+    "-pix_fmt", "rgb24", "-s", "32x32", "-r", "60", "-i", "pipe:0",
+    "-an", "-c:v", "libx264", "-threads", "1", "-qp", "1", "-g", "15",
+    "-bf", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    "scripts/fixtures/rotoscope/fast.mp4",
+], input=pixels, check=True)
+PY
+```
+
 The free 3D tutorial in `guide/run-headless.html` uses `guide/fox-view.json`.
 Render the gallery’s `Fox.glb` at 35° and 125° to reproduce the two PNGs.
 The kettle comparison shows frames from the last step of
@@ -234,10 +264,11 @@ assets. The constraints are deliberate, not accidental:
 - **Two single-file apps.** `index.html` (the editor) and `play.html` (the
   app builder / exported-app runtime) each carry their entire UI and run
   engine inline. No bundler, no build step — what's in git is what ships.
-- **The one vendored artifact** is `vendor/njs-engine.js` (plus its twin
-  block inside `play.html`), generated from the sibling
-  [nanoodle-js](https://github.com/nanoodlecom/nanoodle-js) repo — never
-  edited by hand (see below).
+- **Shared browser code** comes from
+  [nanoodle-js](https://github.com/nanoodlecom/nanoodle-js). The editor
+  loads `vendor/njs-engine.js` and the player carries an inline copy.
+  Regenerate both after changing the source. The player also bundles the
+  local video reader and 3D scene so an exported app can run offline.
 
 
 ## Client helper nets (`vendor/smallnet`)
@@ -321,6 +352,15 @@ Both artifacts embed a `data-hash` of their own payload plus the sibling
 commit stamp; `--check` regenerates in memory and fails on any drift. With
 no sibling checkout, `--check` still verifies the shipped artifacts are
 self-consistent (content matches `data-hash`, play block == vendor file).
+
+If you change `vendor/rotoscope-local.mjs` or the local 3D renderer, rebuild
+the player scripts with esbuild 0.28.2. Put it on `PATH` or point `ESBUILD`
+at the executable. Verification uses Node alone.
+
+```sh
+node scripts/gen-rotoscope-player.mjs
+node scripts/gen-rotoscope-player.mjs --check
+```
 
 ## Pre-commit hook
 

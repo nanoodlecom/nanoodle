@@ -9,6 +9,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { verifyLinkedFrames } from "./lib/frame-check.mjs";
 import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
@@ -336,6 +337,7 @@ async function verifyRotoscope(browser) {
         frames:Object.keys(frames.out||{}), errors:[render,frames].filter(n=>n.el.dataset.status!=="done").map(n=>n.el.innerText) };
     });
     assert.deepEqual(chain,{mime:"data:video/mp4;base64,",width:160,height:120,samples:4,frames:["frame1","frame2","frame3"],errors:[]});
+    await verifyLinkedFrames(page, { native:true });
     const results = await page.evaluate(async cases=>{
       const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
       async function pixels(url) {
@@ -345,7 +347,8 @@ async function verifyRotoscope(browser) {
         return ctx.getImageData(0,0,canvas.width,canvas.height).data;
       }
       const probe = async (file, fields)=>{
-        const out = await NODE_TYPES.vframes.run({id:"frames",fields},{video:cases+file+".mp4"});
+        const video = cases+file+".mp4";
+        const out = await NODE_TYPES.vframes.run({id:"frames",fields},{video});
         return Promise.all(Object.values(out).map(async image=>(await pixels(image))[0]));
       };
       const cfr = await probe("cfr",{frames:99,stride:1,dir:"start"});

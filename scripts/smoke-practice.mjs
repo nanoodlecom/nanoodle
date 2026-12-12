@@ -1,6 +1,7 @@
 // The same public clips as the articles. Nothing in these workflows needs a key.
 // Run with the local origin and delivery policy supplied by smoke-first-run.
 import assert from "node:assert/strict";
+import { verifyLinkedFrames } from "./lib/frame-check.mjs";
 import { checkPlayback, durationOf } from "./lib/recording-check.mjs";
 import { fieldWorkflows } from "./lib/workflow-catalog.mjs";
 import { edits } from "./lib/practice.mjs";
@@ -103,7 +104,10 @@ export async function verifyInputPreviews({ open, requests, width }) {
       seen.add(path);
     }
     // Test each editor result once per browser, with no credentials.
-    if (local && width < 600) await verifyEdit(page, flow);
+    if (local && width < 600) {
+      await verifyEdit(page, flow);
+      if (flow.slug === "inspect-four-frames") await verifyLinkedFrames(page);
+    }
   }
   console.log(width + "px: played, sought and replayed " + seen.size + " original inputs");
 }

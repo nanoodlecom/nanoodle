@@ -73,7 +73,7 @@ const CASES = [
   },
   {
     name: "extract row 7 — local media recorder path",
-    why: "remove both recorder pipelines through audio polling, without swallowing seekVideo",
+    why: "remove both recorder pipelines through audio polling, without swallowing toLocalMediaUrl",
     idx: [through("pickVideoMime", "pollAudio")],
     play: [fn("pickVideoMime"), fn("loadVideoMeta"), through("prepClip", "pollAudio")],
     expect: { exit: 0 },
@@ -128,7 +128,7 @@ const CASES = [
   {
     name: "new duplication", why: "a previously editor-only line is pasted into the player",
     edits: [{ file: "play.html", from: DEPENDENCIES, to: DEPENDENCIES + "\n" +
-      "    // Seek a <video> to a time and resolve once that frame is decoded and drawable. Falls back" }],
+      "    // Give any media URL a same-origin handle we can paint to a canvas without tainting it." }],
     expect: { exit: 1, growth: 1 },
   },
 ];

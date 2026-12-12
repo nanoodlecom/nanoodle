@@ -1,5 +1,5 @@
-/* data-hash=ba7743d8b708041b */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-43bd0c5acf23 (37 modules) */
+/* data-hash=f81268b3d958132e */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-081548c2bdf7 (37 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -39,7 +39,7 @@ __def("browser.mjs", function (__x, __req) {
 { const __m = __req("local-media.mjs"); __x.resizePlan = __m.resizePlan; __x.maskToSource = __m.maskToSource; __x.resizeCropImage = __m.resizeCropImage; __x.encodeWavMono = __m.encodeWavMono; }
 { const __m = __req("x402.mjs"); __x.parseNanoInvoice = __m.parseNanoInvoice; }
 { const __m = __req("qr.mjs"); __x.qrTerminal = __m.qrTerminal; __x.qrModules = __m.qrModules; }
-{ const __m = __req("browser-media.mjs"); __x.mediaArrayBuffer = __m.mediaArrayBuffer; __x.watchLocalVideo = __m.watchLocalVideo; __x.recordCombinedVideo = __m.recordCombinedVideo; __x.combineBrowserVideos = __m.combineBrowserVideos; __x.tryTimedSoundtrack = __m.tryTimedSoundtrack; }
+{ const __m = __req("browser-media.mjs"); __x.mediaArrayBuffer = __m.mediaArrayBuffer; __x.watchLocalVideo = __m.watchLocalVideo; __x.extractBrowserFrames = __m.extractBrowserFrames; __x.recordCombinedVideo = __m.recordCombinedVideo; __x.combineBrowserVideos = __m.combineBrowserVideos; __x.tryTimedSoundtrack = __m.tryTimedSoundtrack; }
 { const __m = __req("mp4cat.mjs"); __x.MP4CAT = __m.MP4CAT; }
 
 });
@@ -4983,7 +4983,7 @@ function frameRangeValue(value, name) {
 async function extractIndexedFrames(inPath, dir, { n, stride, gap, start, end, fromEnd, onProgress, signal }) {
   if (onProgress) onProgress("reading frame timestamps…");
   const { stdout } = await runProc("ffprobe", [
-    "-v", "error", "-select_streams", "v:0", "-show_frames",
+    "-v", "error", "-select_streams", "V:0", "-show_frames",
     "-show_entries", "stream=time_base:frame=best_effort_timestamp", "-of", "json", inPath,
   ], { signal });
   let probe;
@@ -5023,7 +5023,7 @@ async function extractIndexedFrames(inPath, dir, { n, stride, gap, start, end, f
   const filter = selected.map(index => `eq(n,${index})`).join("+");
   if (onProgress) onProgress(`extracting ${selected.length} frames…`);
   await runProc("ffmpeg", [
-    "-y", "-i", inPath, "-map", "0:v:0", "-vf", `select='${filter}'`,
+    "-y", "-i", inPath, "-map", "0:V:0", "-vf", `select='${filter}'`,
     "-fps_mode", "passthrough", "-frames:v", String(selected.length), "-q:v", "2",
     "-start_number", "1", join(dir, "frame-%d.jpg"),
   ], { signal });
@@ -5061,7 +5061,7 @@ async function extractVideoFrames(url, { count = 1, gap = 0.5, dir = "end", stri
       });
     }
     const pr = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "v:0",
+      "-v", "error", "-select_streams", "V:0",
       "-show_entries", "stream=duration,avg_frame_rate", "-show_entries", "format=duration",
       "-of", "json", inPath,
     ], { signal });
@@ -5080,11 +5080,14 @@ async function extractVideoFrames(url, { count = 1, gap = 0.5, dir = "end", stri
     // selection). 1.5 frames at the probed rate; 0.1s when the rate is unreadable.
     const rate = String(v0.avg_frame_rate || "").split("/").map(Number);
     const fps = rate.length === 2 && rate[0] > 0 && rate[1] > 0 ? rate[0] / rate[1] : 0;
-    const EPS = fps > 0 ? Math.max(0.04, 1.5 / fps) : 0.1;
+    const EPS = fps > 0 ? 1.5 / fps : 0.1;
 
     const grab = async (t, framePath) => {
+      // FFmpeg 8 needs an explicit JPEG format when a late seek has
+      // no picture to negotiate one from. The timestamp fallback follows.
       await runProc("ffmpeg", [
-        "-y", "-ss", String(t), "-i", inPath, "-frames:v", "1", "-q:v", "2", framePath,
+        "-y", "-ss", String(t), "-i", inPath, "-map", "0:V:0",
+        "-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "2", framePath,
       ], { signal });
     };
     // Keep the legacy gap-only sampling for existing graphs.
@@ -5104,7 +5107,22 @@ async function extractVideoFrames(url, { count = 1, gap = 0.5, dir = "end", stri
         if (t <= 0) throw e;
         await grab(Math.max(0, t - 0.5), framePath);
       }
-      out["frame" + (i + 1)] = await dataUrlFromFile(framePath, "image/jpeg");
+      const bytes = await readFile(framePath).catch(error => {
+        if (error.code !== "ENOENT") throw error;
+      });
+      if (!bytes?.length) {
+        // A muxer can report only the container duration, including an audio
+        // tail. FFmpeg may exit successfully without writing a picture.
+        // Count back from the actual final frame. For a forward seek past
+        // the end, repeat that picture to fill the remaining output ports.
+        const tail = Object.values(await extractIndexedFrames(inPath, dir, {
+          n: fromEnd && stepSec ? n - i : 1, gap: stepSec, start: 0, end: Infinity,
+          fromEnd: true, onProgress, signal,
+        }));
+        for (let j = 0; j < n - i; j++) out[`frame${i + j + 1}`] = tail[Math.min(j, tail.length - 1)];
+        break;
+      }
+      out["frame" + (i + 1)] = dataUrlFromBytes(bytes, "image/jpeg");
     }
     return out;
   });
@@ -5960,6 +5978,7 @@ __x.qrModules = qrModules; __x.qrTerminal = qrTerminal;
 __def("browser-media.mjs", function (__x, __req) {
 // Browser-only media helpers used by the editor, the player and offline exports.
 // No DOM objects are created when importing the engine.
+const { MAX_FRAMES } = __req("graph.mjs");
 const { dataUrlBytes } = __req("media.mjs");
 const { MP4CAT: mp4 } = __req("mp4cat.mjs");
 const { editMp4Timeline, waitForMedia } = __req("browser-mp4.mjs");
@@ -5988,15 +6007,31 @@ function watchLocalVideo(video) {
   if (video?.loop && /^(blob:|data:video\/)/.test(src)) {
     video.loop = false;
     video.addEventListener("ended", () => {
-      if (video.isConnected && video.ended) video.play().catch(() => {});
+      if (video.isConnected && video.ended && video.currentTime !== 0) video.play().catch(() => {});
     });
   }
-  if (!src?.startsWith("blob:") || video.readyState || video.preload === "none") return;
-  const pending = () => video.isConnected && video.getAttribute("src") === src && !video.readyState;
-  const timer = setTimeout(retry, 3000);
+  // A blob can report HAVE_ENOUGH_DATA and even "playing" with a
+  // zero-size picture. WebKit then ends it immediately at time zero.
+  // Conversely, WebKit can expose a nonzero size after a load error.
+  // Require HAVE_CURRENT_DATA as well before dropping the fallback.
+  const dimensions = () => video.videoWidth > 0 && video.videoHeight > 0;
+  const picture = () => !video.error && video.readyState >= 2 && dimensions();
+  if (!src?.startsWith("blob:") || picture() || video.preload === "none") return;
+  const pending = () => video.isConnected && video.getAttribute("src") === src && !picture();
+  const timer = setTimeout(() => {
+    // A paused, metadata-only preview can wait for Play. Keep watching
+    // for the first picture or an error without copying those bytes now.
+    if (video.paused && !video.error && video.readyState === 1 && dimensions()) return;
+    return retry();
+  }, 3000);
+  function inspect() {
+    if (picture()) stop();
+    else if (video.readyState >= 2) retry();
+  }
   function stop() {
     clearTimeout(timer);
-    video.removeEventListener("loadedmetadata", stop);
+    video.removeEventListener("loadedmetadata", inspect);
+    video.removeEventListener("loadeddata", inspect);
     video.removeEventListener("error", retry);
   }
   async function retry() {
@@ -6012,7 +6047,7 @@ function watchLocalVideo(video) {
       const reader = new FileReader();
       reader.onload = () => {
         if (!pending()) return;
-        const playing = !video.paused;
+        const playing = !video.paused || (video.ended && video.currentTime === 0);
         video.src = reader.result;
         if (playing) video.play().catch(() => {});
       };
@@ -6021,8 +6056,144 @@ function watchLocalVideo(video) {
       // A closed tab or replaced result may already have released the URL.
     }
   }
-  video.addEventListener("loadedmetadata", stop);
+  video.addEventListener("loadedmetadata", inspect);
+  video.addEventListener("loadeddata", inspect);
   video.addEventListener("error", retry);
+}
+
+// A paused video can report seeked and HAVE_ENOUGH_DATA while drawImage
+// still sees black or the previous picture. Listen before seeking because
+// the new frame may reach the compositor before the seeked event.
+async function seekPicture(video, time, signal) {
+  signal?.throwIfAborted();
+  const start = video.currentTime;
+  let callback, fallback;
+  try {
+    await waitForMedia(new Promise((resolve, reject) => {
+      let sought = false, presented = false;
+      function frame(now, { mediaTime }) {
+        // A callback for the old position can already be in flight.
+        if (mediaTime > time + 1e-6 || (time > start && mediaTime <= start)) {
+          callback = video.requestVideoFrameCallback(frame);
+          return;
+        }
+        presented = true;
+        if (sought) resolve();
+      }
+      function seeked() {
+        video.onseeked = null;
+        sought = true;
+        if (presented) resolve();
+        // The target may share the same picture as the old position.
+        // Older browsers and background tabs may send no callback.
+        else fallback = setTimeout(resolve, 200);
+      }
+      video.onerror = () => reject(new Error("The browser could not decode this video frame."));
+      callback = video.requestVideoFrameCallback?.(frame);
+      if (Math.abs(start - time) < 1e-6 && !video.seeking && video.readyState >= 2) seeked();
+      else {
+        video.onseeked = seeked;
+        video.currentTime = time;
+      }
+    }), signal, 10000);
+    if (video.seeking || video.readyState < 2) throw new Error("The video frame is not ready. Try opening the clip again.");
+  } finally {
+    video.onseeked = video.onerror = null;
+    if (callback != null) video.cancelVideoFrameCallback(callback);
+    clearTimeout(fallback);
+  }
+}
+
+// Some WebKit video surfaces report ready but paint a transparent canvas.
+// An opaque codec must give us opaque pixels, even for an all-black scene.
+// Keep the ordinary path for browsers without a VideoFrame constructor.
+function paintPicture(ctx, video, width, height) {
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(video, 0, 0, width, height);
+  const transparent = () => ctx.getImageData(0, 0, 1, 1).data[3] === 0;
+  if (typeof VideoFrame === "undefined" || !transparent()) return;
+  const frame = new VideoFrame(video);
+  try {
+    ctx.drawImage(frame, 0, 0, width, height);
+    if (frame.format && !frame.format.includes("A") && transparent()) {
+      throw new Error("The browser could not draw this video. Try uploading an H.264 MP4 or using the Nanoodle CLI.");
+    }
+  } finally {
+    frame.close();
+  }
+}
+
+/** One download for the editor, shared player and offline app. Exact
+ * ranges go straight to the bounded reader. By-time sampling tries
+ * that reader on a local handle, then reuses the handle for native seeks. */
+async function extractBrowserFrames(url, fields, {
+  count, localize, indexedFrames, exact, onProgress, signal,
+}) {
+  signal?.throwIfAborted();
+  if (!Number.isInteger(count) || count < 1 || count > MAX_FRAMES) throw new Error("Choose between 1 and " + MAX_FRAMES + " frames.");
+  const media = exact ? { src:url } : await localize(url);
+  let video;
+  try {
+    signal?.throwIfAborted();
+    if (indexedFrames) {
+      const frames = await indexedFrames(media.src, fields, {
+        parseMp4:mp4.parseMp4, decodeData:dataUrlBytes, count, signal, progress:onProgress || (() => {}),
+      });
+      if (frames) return frames;
+    }
+    if (exact) throw new Error("The video reader could not load. Refresh Nanoodle and try again.");
+    signal?.throwIfAborted();
+    video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.crossOrigin = "anonymous";
+    await waitForMedia(new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = () => reject(new Error("Could not load that video."));
+      video.src = media.src;
+    }), signal);
+    return await sampleByTime(video, fields, { count, onProgress, signal });
+  } finally {
+    media.revoke?.();
+    if (video) {
+      video.onloadedmetadata = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+    }
+  }
+}
+
+// A zero gap or a time beyond either end repeats the boundary picture.
+async function sampleByTime(video, fields, { count, onProgress, signal }) {
+  const { duration, videoWidth:width, videoHeight:height } = video;
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error("Video has no readable duration.");
+  if (!width || !height) throw new Error("Choose a video with a picture track.");
+  const gap = parseFloat(fields.gap);
+  const step = Number.isFinite(gap) ? Math.max(0, gap) : 0.5;
+  const fromEnd = (fields.dir || "end") === "end";
+  // Stay inside the last picture even at 60 or 120 fps.
+  const end = Math.max(0, duration - 0.001);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently:true });
+  const out = {};
+  let previous, picture;
+  for (let i = 0; i < count; i++) {
+    signal?.throwIfAborted();
+    onProgress?.("Extracting frame " + (i + 1) + "/" + count + "…");
+    const time = fromEnd ? Math.max(0, end - i * step) : Math.min(end, i * step);
+    if (time !== previous) {
+      await seekPicture(video, time, signal);
+      paintPicture(ctx, video, width, height);
+      picture = canvas.toDataURL("image/jpeg", 0.9);
+      if (picture === "data:,") throw new Error("This video frame is too large for the browser. Try a smaller clip.");
+      previous = time;
+    }
+    out["frame" + (i + 1)] = picture;
+  }
+  return out;
 }
 
 /** Paint one prepared clip onto the shared recording canvas, fitting the first
@@ -6212,7 +6383,7 @@ async function tryTimedSoundtrack(video, audio, loop, signal) {
   return null;
 }
 
-__x.mediaArrayBuffer = mediaArrayBuffer; __x.watchLocalVideo = watchLocalVideo; __x.recordCombinedVideo = recordCombinedVideo; __x.combineBrowserVideos = combineBrowserVideos; __x.tryTimedSoundtrack = tryTimedSoundtrack;
+__x.mediaArrayBuffer = mediaArrayBuffer; __x.watchLocalVideo = watchLocalVideo; __x.extractBrowserFrames = extractBrowserFrames; __x.recordCombinedVideo = recordCombinedVideo; __x.combineBrowserVideos = combineBrowserVideos; __x.tryTimedSoundtrack = tryTimedSoundtrack;
 });
 __def("mp4cat.mjs", function (__x, __req) {
 /**
@@ -10284,5 +10455,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-43bd0c5acf23";
+  window.NanoodleEngine.version = "src-081548c2bdf7";
 })();
