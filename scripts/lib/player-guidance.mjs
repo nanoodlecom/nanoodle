@@ -150,6 +150,18 @@ async function checkLocal(app, slug, graph, inputs) {
     assert.match(await app.locator('#app-output-empty').innerText(), /Your results will appear here/);
   }
   const latest = app.locator('#app-output .card.nd-latest');
+  if (fox) {
+    // Record step changes as they happen. If WebKit stops responding,
+    // a later poll or screenshot may never see the last active step.
+    await app.locator('#app-status').evaluate(box => {
+      let last;
+      new MutationObserver(() => {
+        const step = box.querySelector('.prog-node')?.textContent;
+        if (step && step !== last) console.log('[fox] ' + step);
+        last = step;
+      }).observe(box, { childList: true, subtree: true });
+    });
+  }
   const trials = fox ? [['Walk', 0.7084], ['Run', 1.1584]] : [['', edit.expected]];
   for (const [clipName, expected] of trials) {
     if (fox) {
