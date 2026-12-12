@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
-import { read, json } from './workflow-catalog.mjs';
+import { read, json, otherWorkflows, samples, cards } from './workflow-catalog.mjs';
+
+// Keep the runner interface checks and the offline replays on the same
+// set of published inputs. Use today's workflow files for saved results.
+export function workflowFixtures(greeting = greetingTutorial().greeting) {
+  return [
+    { slug: 'greeting', graph: greeting },
+    { slug: 'fox-view', graph: foxTutorial().graph },
+    { slug: 'starter', graph: json('../noodle-graph.json') },
+    ...Object.keys(cards).map(slug => {
+      const s = samples.find(c => c.slug === slug);
+      return { slug, graph: json(s ? 'gallery/' + s.workflow : 'teaching/' + slug + '.json') };
+    }),
+    ...otherWorkflows.map(({ kind, slug, graph }) => ({ slug: kind + '/' + slug, graph })),
+  ];
+}
 
 export function snippets(page) {
   return Array.from(page.matchAll(/<pre><code>([\s\S]+?)<\/code><\/pre>/g), ([, body]) =>

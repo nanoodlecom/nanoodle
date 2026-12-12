@@ -145,10 +145,18 @@ The kettle comparison shows frames from the last step of
 the article as the input to **Render 3D**. Arrange the eight frames in two
 rows of four, in playback order. No generation call is needed.
 
-Run `python3 scripts/smoke-workflow-requests.py` to compare the image and video
-requests each CLI builds for real article workflows. The loopback server returns
-stand-in images and decisions and stops before any video generation. Both
-scripts accept `NANOODLE_JS` and `NANOODLE_PY` paths.
+Use `node scripts/smoke-workflow-runs.mjs` for an offline replay of every
+published example with the JavaScript runner. Install FFmpeg, ffprobe and
+Chromium. Set `NANOODLE_CHROME` to the browser executable if it isn’t on
+your path. This checks each step, Join text, model choices and final outputs.
+Empty media inputs get local files. Simulated provider responses exercise
+the wiring. Use a real saved output to judge the quality of a model’s work.
+
+Run `python3 scripts/smoke-workflow-requests.py` to compare the requests each
+CLI builds for the article workflows. It also checks that the five writers get
+the same brief and that the right reply follows each label. The loopback server
+returns stand-in text, images and decisions and stops before video generation.
+Set `NANOODLE_JS` or `NANOODLE_PY` to use checkouts in other directories.
 
 To check Rust too, run `cargo build --locked` in the current
 [Rust runner](https://github.com/nanoodlecom/nanoodle-rs) checkout. Back in

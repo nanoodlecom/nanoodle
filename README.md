@@ -17,13 +17,13 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 | --- | --- | --- |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
-| Try a short text task | [Write a reply](https://nanoodle.com/#library=humanize-comment). Replace the bookshop’s message with a fictional one. | Read the draft aloud. Did it promise anything you didn’t say? |
+| Compare five replies | [Open the bookshop example](https://nanoodle.com/#library=humanize-comment). Ask for one sentence in **Guidance**. | Check the chosen reply in the JSON field `text`. Did it keep the Saturday promise and the side door? |
 | Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
 
 [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 
-On the canvas, the **Start here** note suggests one change. Select **Start
-with…** to focus on the first step. The arrows walk through the whole workflow.
+On the canvas, the **Start here** note tells you what to check. Select
+**Start with…** to focus on the first step. The arrows walk through the whole workflow.
 Use **Connections** to follow a wire. In the two-camera edit, follow the first
 shot to **Both shots**, then trace its other input back to **Second shot**.
 

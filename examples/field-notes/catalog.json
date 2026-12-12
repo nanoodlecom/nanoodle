@@ -196,12 +196,12 @@
       "title": "Compare five rewrites of a reply",
       "task": "Give five writers one draft, its context and a short style instruction. Inspect the selected reply.",
       "edit": "Replace the fictional bookshop reply and its context together. Keep private details out of the prompt.",
-      "check": "Compare each version with the draft. Remove invented commitments before reusing a reply.",
-      "change": "The two formerly empty text inputs now have a fictional example. This is a writing aid. Posting the reply is a separate decision.",
+      "check": "Read “text” in the JSON result. Check who made the promise, when it applies and where the bike rack will go.",
+      "change": "The two empty inputs now include a fictional bookshop reply and its context. The writers use the speaker in the draft. The last step compares the replies by letter. It can keep the original. Nothing is posted.",
       "date": "2026-11-20",
       "url": "https://subnano.ai/@nano_maxi/five-writers-one-decider-00023-and-00020-in-nano-how-i-humanize-my-own-comments-now",
       "first": "draft",
-      "sha256": "50992730b9f64680d73622a3abfc4f376630b32a0b25c9c84acc572fc469db04"
+      "sha256": "6ad998dcc11a68d75be980f509c08acfc82e36bd96d33ec1d5e61d3f7ce62abc"
     },
     "call-the-noodles": {
       "title": "Write a song and make its cover art",

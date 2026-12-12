@@ -209,8 +209,9 @@
       "task": "Give five writers the same draft and context, then compare their rewrites.",
       "first": "draft",
       "edit": "Replace the bookshop reply with a short draft. Give the reader’s question in Context and your preferred tone in Guidance.",
-      "check": "Check the chosen version for new claims and changes in tone before using it.",
-      "sha256": "12225b0e6748d2040ef1b13608526585da1ff7693ea1f6275bd84b731718905d"
+      "check": "In the JSON result, read “text” and check who is promising what, where and when.",
+      "caution": "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.",
+      "sha256": "42e9ff578c8fe57539770b0f5f13bcaf19c6ef9e2ab441db4db0bc60fe8bb903"
     },
     "bar-chart-audit": {
       "title": "Check a bar chart",

@@ -1,0 +1,222 @@
+#!/usr/bin/env node
+// Run the same files as smoke-workflow-cli, using the real scheduler,
+// request builders, joins and local codecs. The responses below exercise
+// delivery of results to downstream steps. They cannot grade model quality.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { root, json } from './lib/workflow-catalog.mjs';
+import { workflowFixtures } from './lib/workflow-tutorial.mjs';
+
+const unexpected = [];
+globalThis.fetch = async () => {
+  unexpected.push('global fetch');
+  throw new Error('All requests must go through the offline provider');
+};
+const js = resolve(process.env.NANOODLE_JS || resolve(root, '../../nanoodle-js'));
+const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
+const catalog = json('../scripts/fixtures/example-catalogs.json');
+const api = 'https://models.invalid';
+const media = 'https://assets.invalid';
+const samples = {
+  image: 'gallery/slice-3d/preview.png',
+  video: 'practice/video.mp4',
+  audio: 'practice/score-mureka-head20s.mp3',
+  model3d: 'gallery/slice-3d/Fox.glb',
+};
+const mime = {
+  jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', glb: 'model/gltf-binary',
+  mp4: 'video/mp4', wav: 'audio/wav', mp3: 'audio/mpeg',
+};
+const bytes = file => readFileSync(resolve(root, file));
+const type = file => mime[file.split('.').at(-1)];
+const inline = Object.fromEntries(Object.entries(samples).map(([kind, file]) =>
+  [kind, 'data:' + type(file) + ';base64,' + bytes(file).toString('base64')]));
+
+function asset(file, knight) {
+  const data = bytes(file);
+  if (knight && file === samples.model3d) {
+    // The knight requests a clip called "walk". Reuse the fox's motion
+    // in the response with the requested name. Same byte count in the
+    // JSON chunk, no changes to the source file or the workflow.
+    const at = data.indexOf('"name":"Walk"');
+    assert(at >= 20 && at < 20 + data.readUInt32LE(12));
+    data.write('"name":"walk"', at);
+  }
+  return new Response(data, { headers: { 'content-type': type(file) } });
+}
+
+const ok = payload => Response.json({ usage: { cost: 0 }, ...payload });
+function decide(question) {
+  const { type, criteria } = question;
+  if (type === 'choice') {
+    const choice = Object.keys(criteria)[0];
+    assert(choice);
+    return { type, choice, confidence: 1, probabilities: { [choice]: 1 } };
+  }
+  if (type === 'score') return { type, score: 0, confidence: 1 };
+  assert.equal(type, 'noul');
+  return { type, noul: 1, confidence: 1 };
+}
+
+function provider(slug, models, checkBrief) {
+  const jobs = new Map();
+  const knight = slug === 'field/knight-sprite-stack';
+  return async (url, options = {}) => {
+    const { origin, pathname, searchParams } = new URL(url);
+    const method = options.method || 'GET';
+    if (method === 'GET' && origin === media && Object.hasOwn(samples, pathname.slice(1))) {
+      return asset(samples[pathname.slice(1)], knight);
+    }
+    if (method === 'GET' && origin === 'https://nanoodle.com' && pathname === '/examples/' + samples.model3d) {
+      return asset(samples.model3d);
+    }
+    if (method === 'GET' && origin === 'https://nanoodle.com' &&
+        /^\/examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:mp3|wav|mp4|png|webp|jpg|glb)$/.test(pathname)) {
+      return asset(pathname.slice('/examples/'.length));
+    }
+    if (method === 'POST' && origin === 'https://httpbingo.org' && slug === 'custom-endpoint') {
+      assert.equal(pathname, '/post');
+      return Response.json({ json: JSON.parse(options.body), data: options.body });
+    }
+    assert.equal(origin, api);
+    if (method === 'GET' && pathname === '/api/video/status') {
+      const model = jobs.get(searchParams.get('requestId'));
+      assert(model, 'unknown job');
+      const mesh = catalog.model3d.some(m => m.id === model);
+      const output = mesh
+        ? { kind: '3d', model_url: media + '/model3d', model_mesh: { url: media + '/model3d' } }
+        : { video: { url: media + '/video' } };
+      return ok({ status: 'COMPLETED', output });
+    }
+    assert.equal(method, 'POST');
+    const body = options.body instanceof FormData ? Object.fromEntries(options.body) : JSON.parse(options.body);
+    assert(body.model && body.model !== 'undefined', pathname + ' missing model');
+    models.push(body.model);
+    switch (pathname) {
+      case '/api/v1/chat/completions':
+        assert(body.messages?.length);
+        if (checkBrief) checkBrief(body.messages);
+        return ok({ choices: [{ message: { content: 'Sample reply ' + models.length } }] });
+      case '/api/v1/decisions':
+        return ok({ answers: { answer: decide(body.questions.answer) } });
+      case '/v1/images/generations':
+        return ok({ data: Array.from({ length: body.n || 1 }, () => ({ b64_json: inline.image.split(',')[1] })) });
+      case '/api/generate-video': {
+        if (knight && body.model === 'speridlabs/idol/max/turbo') {
+          assert.equal(body.rig, true);
+          assert.deepEqual(body.animations, ['walk', 'idle']);
+        }
+        const runId = 'job-' + (jobs.size + 1);
+        jobs.set(runId, body.model);
+        return ok({ runId });
+      }
+      case '/api/v1/audio/speech':
+        return ok({ url: media + '/audio' });
+      case '/api/v1/audio/transcriptions':
+        assert(body.file?.size > 0);
+        return ok({ transcription: 'A voice in the room.' });
+      default:
+        throw new Error('unexpected endpoint ' + pathname);
+    }
+  };
+}
+
+// Fill only empty media inputs through the public run interface.
+// Keep the author's default text and published article inputs intact.
+function mediaInputs(workflow) {
+  const inputs = {};
+  for (const { key, kind, nodeId, field } of workflow.inputs) {
+    if (!Object.hasOwn(samples, kind)) continue;
+    const source = workflow.graph.nodes.find(n => n.id === nodeId).fields[field];
+    if (!source) inputs[key] = inline[kind];
+  }
+  return inputs;
+}
+
+function checkJoin(graph, result, node) {
+  const source = port => {
+    const wire = graph.links.find(l => l.to.node === node.id && l.to.port === port);
+    assert(wire, node.id + ' missing input ' + port);
+    const value = result.nodes[wire.from.node].out[wire.from.port];
+    assert.equal(typeof value, 'string', node.id + ' input ' + port);
+    return value;
+  };
+  const separator = (node.fields.sep ?? ' ').replace(/\\n/g, '\n');
+  const text = [source('a'), source('b')].filter(Boolean).join(separator);
+  assert.equal(result.nodes[node.id].out.text, text, node.id + ' changed text or spacing');
+}
+
+// A choice or decision can override the stored model name at run time.
+// Picture comparisons send both orders, so expect two requests for a pick.
+function expectedModels(graph, result) {
+  const models = [];
+  for (const node of graph.nodes) {
+    if (!node.fields?.model || node.type === 'mupload') continue;
+    const selection = graph.links.find(l => l.to.node === node.id && l.to.port === 'model' && l.from.port === 'text');
+    const id = selection ? result.nodes[selection.from.node].out.text : node.fields.model;
+    models.push(id);
+    if (node.type === 'decide' && node.fields.mode === 'pick') models.push(id);
+  }
+  return models;
+}
+
+// Try the first edit in the README. The three CLI checks cover the
+// published defaults. Make sure every writer and the judge see the edit.
+function oneSentence(graph) {
+  const fields = id => graph.nodes.find(n => n.id === id).fields;
+  const Guidance = 'Keep the reply to one sentence.';
+  assert.notEqual(fields('guidance').text, Guidance);
+  const brief = fields('context').text + '\n\n[GUIDANCE]\n' + Guidance + '\n\n[ORIGINAL]\n' + fields('draft').text;
+  return {
+    inputs: { Guidance },
+    checkBrief(messages) {
+      const content = messages.find(m => m.role === 'user').content;
+      assert(content === brief || content.startsWith(brief + '\n\n[A]\n'), 'lost the Guidance edit');
+    },
+  };
+}
+
+async function replay({ slug, graph }) {
+  const models = [];
+  const edit = slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
+  const workflow = Workflow.fromJSON(graph, {
+    apiKey: 'test-only', baseUrl: api, fetch: provider(slug, models, edit.checkBrief), catalog, quiet: true,
+    pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
+  });
+  assert.deepEqual(workflow.warnings, []);
+  const inputs = { ...mediaInputs(workflow), ...edit.inputs };
+  const result = await workflow.run(inputs, { timeoutMs: 120000 });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.costUsd, 0);
+  assert.deepEqual(models.sort(), expectedModels(graph, result).sort(), 'model requests or branch changed');
+  const steps = graph.nodes.filter(n => n.type !== 'comment');
+  for (const n of steps) {
+    const step = result.nodes[n.id];
+    assert.equal(step.status, 'done', n.id);
+    assert(Object.keys(step.out).length, n.id + ' produced no outputs');
+    if (n.type === 'join') checkJoin(graph, result, n);
+  }
+  assert(workflow.outputs.length, 'workflow has no result');
+  for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
+  return { steps: steps.length, requests: models.length };
+}
+
+const fixtures = workflowFixtures();
+let steps = 0, requests = 0;
+for (const [i, example] of fixtures.entries()) {
+  if (i && i % 50 === 0) console.log(`Replayed ${i}/${fixtures.length} workflows`);
+  try {
+    const counts = await replay(example);
+    steps += counts.steps;
+    requests += counts.requests;
+  } catch (error) {
+    const details = error.result?.errors?.map(e => e.nodeId + ': ' + e.message).join(', ');
+    // A failed run can carry megabytes of media in its partial result.
+    const reason = (details || error.stack || String(error)).slice(0, 3000);
+    throw new Error(example.slug + ': ' + reason);
+  }
+}
+assert.deepEqual(unexpected, []);
+console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
