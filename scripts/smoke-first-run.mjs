@@ -751,7 +751,7 @@ try {
       };
       const settle = () => tabPage.evaluate(() => settleWorkspaceStorage());
       try {
-        await tabPage.goto(origin, {waitUntil:storageDenied ? "networkidle" : "domcontentloaded"});
+        await tabPage.goto(origin, {waitUntil:"domcontentloaded"});
         if (slowStorage) {
           assert.equal(await tabPage.locator("#world .node").count(), 0, "the stored graph has not restored yet");
           await openBlank();
@@ -772,6 +772,15 @@ try {
           assert.equal(await tabPage.locator("#wstabs .wstab.on").getAttribute("data-id"), "w1");
           assert.match(await tabPage.locator("#workspaces").innerText(), /Blank canvas/);
         } else {
+          // Network activity can settle before IndexedDB restores the graph.
+          // Boot marks the canvas ready after finishInitialCanvas, even when
+          // the empty-canvas overlay itself is hidden.
+          const canvasReady = () => tabPage.locator('#emptycanvas[data-ready="1"]').waitFor({state:"attached"});
+          const reloadWorkspace = async () => {
+            await tabPage.reload({waitUntil:"domcontentloaded"});
+            await canvasReady();
+          };
+          await canvasReady();
           const original = await tabPage.evaluate(() => {
             flushSave();
             const usage = Object.keys(localStorage).reduce((n,k) => n + k.length + localStorage.getItem(k).length, 0);
@@ -804,7 +813,7 @@ try {
           await tabPage.waitForFunction(() => graph.nodes.some(n => n.id === "upload-test"));
           assert.equal((await settle()).mode, "browser", "Load persists immediately while local storage stays full");
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "Save → Load restores the complete workflow");
-          await tabPage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace();
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "refresh restores the loaded workspace from browser storage");
 
           // A second independent storage failure must keep usable tabs and offer
@@ -829,14 +838,14 @@ try {
           await tabPage.evaluate(() => { window.__denyWorkspaceDatabase = false; });
           await tabPage.locator("#wspersistence-retry").click();
           assert.equal((await settle()).mode, "browser", "Retry saving commits the current state after recovery");
-          await tabPage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace();
           assert.equal(await tabPage.evaluate(() => graph.nodes.find(n => n.id === "n1").fields.text), "EVEN NEWER SONG IDEA", "recovery never overwrites newer edits with an old backup");
           await openBlank();
           const legacyFile = resolve(root, "scripts/fixtures/legacy-noodle-graph.json");
           await tabPage.locator("#loadfile").setInputFiles(legacyFile);
           await tabPage.waitForFunction(() => graph.nodes.some(n => n.name === "Night desk"));
           await settle();
-          await tabPage.reload({waitUntil:"networkidle"});
+          await reloadWorkspace();
           const oldWorkflow = JSON.parse(await readFile(legacyFile, "utf8"));
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(oldWorkflow), "old imported workflows and their uploads survive Load and refresh");
           await switchToOriginal();
