@@ -42,12 +42,9 @@ const cases = group === 'files' ? files : group === 'links' ? links : [...links,
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
 assert.ok(engine === 'chromium' || (group === 'media' && ['firefox', 'webkit'].includes(engine)));
-const browser = await playwright[engine].launch({
-  executablePath: engine === 'chromium' ? process.env.NANOODLE_CHROMIUM : undefined, headless: true,
-});
 const failures = [];
 
-async function exercise(width) {
+async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
   let context, page, label = 'start', tamper = false, delay, videoGate;
@@ -102,6 +99,7 @@ async function exercise(width) {
     page.setDefaultTimeout(group === 'media' ? 30000 : 15000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => {
+      if (m.text().startsWith('[fox] ')) console.log(width + 'px', m.text());
       if (/Content Security Policy.*invalid source/i.test(m.text())) errors.push(m.text().slice(0, 240));
     });
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
@@ -1063,17 +1061,24 @@ async function exercise(width) {
     if (context) await context.close();
   }
 }
-try {
-  // Exercise the same input files one viewport at a time on the extra
-  // engines so the encoders don't compete for the runner's memory.
-  if (group === 'media') {
-    await exercise(390);
-    await exercise(1440);
-  } else {
-    const results = await Promise.allSettled([exercise(1440), exercise(390)]);
+async function runWidths(...widths) {
+  const browser = await playwright[engine].launch({
+    executablePath: engine === 'chromium' ? process.env.NANOODLE_CHROMIUM : undefined, headless: true,
+  });
+  try {
+    const results = await Promise.allSettled(widths.map(width => exercise(browser, width)));
     for (const r of results) if (r.status === 'rejected') failures.push(r.reason.stack + '\n' + r.reason.cause?.stack);
+  } finally {
+    await browser.close();
   }
-  assert.equal(failures.length, 0, failures.slice(0, 12).join('\n'));
-} finally {
-  await browser.close();
 }
+
+// Keep the extra engines' media runs sequential. Release their media
+// processes between viewports too. A fresh context alone shares them.
+if (group === 'media') {
+  await runWidths(390);
+  await runWidths(1440);
+} else {
+  await runWidths(1440, 390);
+}
+assert.equal(failures.length, 0, failures.slice(0, 12).join('\n'));

@@ -29,13 +29,15 @@ async function checkCommands(page, graph, needs, slug) {
   const copy = page.locator('#agentcopy');
   await mode.waitFor();
   assert.equal(await mode.inputValue(), needs.local ? 'run' : 'inspect');
-  async function copied() {
+  const stepChoices = page.locator('#agentstepchoices');
+  if (!needs.local) assert(await page.locator('#agentsteps').isHidden(), slug + ' inspect must not offer files');
+  async function copied(keeping = false) {
     await copy.click();
     const text = await page.evaluate(() => window.copied);
     assert.equal(await page.locator('#agentraw').textContent(), text);
     assert.doesNotMatch(text, /NANOGPT_API_KEY|fake-credential|your-key|…|\n/);
     const [, option, action, payload, args] = text.match(/^npx (?:--package=(\S+) )?nanoodle (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
-    const media = ['slice-3d', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
+    const media = keeping || ['slice-3d', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
     assert.equal(!!option, media, slug);
     assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
     if (option) {
@@ -74,6 +76,42 @@ async function checkCommands(page, graph, needs, slug) {
   await review.click();
   await page.locator('#agentraw').waitFor();
   await review.click();
+  if (['greeting', 'named-inputs', 'fold-check'].includes(slug)) {
+    await page.locator('#agentsteps summary').click();
+    if (slug === 'greeting') {
+      assert.deepEqual(await stepChoices.locator('label span').allTextContents(), ['First text', 'Second text']);
+    }
+    if (slug === 'named-inputs') {
+      // Only plain IDs can go into the command. A name is display text.
+      assert.deepEqual(await stepChoices.locator('label span').allTextContents(), ['Who & where?']);
+      assert.deepEqual(await stepChoices.locator('code').allTextContents(), ['n2']);
+    }
+    const targets = slug === 'fold-check' ? ['paint', 'fix'] : ['n2'];
+    const choices = await stepChoices.locator('input').evaluateAll(els => els.map(el => el.value));
+    const used = new Set(graph.links.map(l => l.from.node));
+    assert(choices.every(id => used.has(id)), slug + ' final results are already kept');
+    for (const id of targets) {
+      const box = stepChoices.locator('input[value="' + id + '"]');
+      await box.focus();
+      await box.press('Space');
+      assert(await box.isChecked(), slug + ' ' + id);
+      assert(await box.evaluate(el => el === document.activeElement), 'keep focus on the selected step');
+    }
+    const kept = await copied(true);
+    assert.equal(kept, args + targets.map(id => ' --save-step ' + id).join(''));
+    await mode.selectOption('inspect');
+    assert.equal(await copied(), '');
+    assert(await page.locator('#agentsteps').isHidden());
+    await mode.selectOption('run');
+    assert.equal(await copied(true), kept);
+    await page.keyboard.press('Escape');
+    if (mobile) await more.click();
+    await button.click();
+    if (!needs.local) await mode.selectOption('run');
+    assert.equal(await copied(), args, 'do not carry a selection into a new panel');
+    assert.equal(await stepChoices.locator(':checked').count(), 0);
+  }
+  if (slug === 'join-two-shots') assert(await page.locator('#agentsteps').isHidden(), 'no upload or final file choices');
   await page.locator('#agentmcp summary').click();
   await page.locator('#agentmcpcopy').click();
   assert.equal(await page.evaluate(() => window.copied), 'claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles');
@@ -112,6 +150,18 @@ async function checkLocal(app, slug, graph, inputs) {
     assert.match(await app.locator('#app-output-empty').innerText(), /Your results will appear here/);
   }
   const latest = app.locator('#app-output .card.nd-latest');
+  if (fox) {
+    // Record step changes as they happen. If WebKit stops responding,
+    // a later poll or screenshot may never see the last active step.
+    await app.locator('#app-status').evaluate(box => {
+      let last;
+      new MutationObserver(() => {
+        const step = box.querySelector('.prog-node')?.textContent;
+        if (step && step !== last) console.log('[fox] ' + step);
+        last = step;
+      }).observe(box, { childList: true, subtree: true });
+    });
+  }
   const trials = fox ? [['Walk', 0.7084], ['Run', 1.1584]] : [['', edit.expected]];
   for (const [clipName, expected] of trials) {
     if (fox) {
@@ -246,18 +296,72 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     assert.equal(await app.locator('#app-auth').innerText(), local);
     assert.equal(await app.locator('.nd-sample .run-badge').innerText(), 'Sample. Run to try your inputs.');
     assert.equal(await app.getByLabel('First text').inputValue(), 'Hello');
+    // Opening the link keeps a working copy. Only a deliberate, successful
+    // run should add this local app to the library. It must stay unarmed.
+    const savedApps = () => page.evaluate(() => JSON.parse(localStorage.getItem('noodle_apps') || '[]')
+      .map(({ title, ranOnce, armed, graph }) => [title, ranOnce, armed, graph.nodes.find(n => n.id === 'n2')?.fields.text]));
+    assert.deepEqual(await savedApps(), []);
+    assert.match(await page.locator('#toast').textContent(), /Run to save this app in My apps/);
+    if (width >= 600) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await app.locator('.nd-sample').waitFor();
+      assert.deepEqual(await savedApps(), [], 'a reload alone must not save');
+    }
     const who = app.getByLabel('Second text');
     assert.equal(await who.inputValue(), 'world!');
     for (const word of ['world!', 'everyone!']) {
       await who.fill(word);
-      await app.locator('#app-run').click();
+      if (word === 'world!') await app.locator('#app-run').click();
+      else await who.press('Control+Enter');
       const latest = app.locator('#app-output .card.nd-latest');
       await latest.getByText('Hello, ' + word, { exact: true }).waitFor();
       assert.match(await latest.locator('.rhead').innerText(), /Greeting/);
       assert.equal(await app.locator('.nd-sample').count(), 0);
+      await page.locator('#myapps').waitFor();
+      assert.deepEqual(await savedApps(), [['Greeting', true, false, 'world!']]);
+      assert(await page.locator('#toast').evaluate(el => !el.textContent || el.style.opacity === '0'));
     }
     assert.match(await app.locator('#app-output .card.nd-earlier').textContent(), /Hello, world!/);
+    // The app can show the earlier word even after another local run.
+    const peek = app.locator('#app-prog [data-open-lane]');
+    assert.match(await peek.innerText(), /3 steps/);
+    await peek.press('Enter');
+    const sheet = app.getByRole('dialog', { name: 'Run steps' });
+    const hasFocus = locator => locator.evaluate(el => document.activeElement === el);
+    assert(await hasFocus(sheet.locator('.nd-x')));
+    assert.equal(await sheet.locator('.nd-sub').innerText(), '3 steps');
+    const labels = await sheet.locator('.nd-lbl').allTextContents();
+    assert(labels.some(text => text.endsWith('First text')));
+    assert(labels.some(text => text.endsWith('Second text')));
+    const second = sheet.locator('.nd-step').filter({ hasText: 'Second text' });
+    await second.locator('summary').filter({ hasText: 'everyone!' }).press('Enter');
+    await sheet.locator('.text').filter({ hasText: /^everyone!$/ }).waitFor();
+    await sheet.locator('summary').filter({ hasText: 'Combined text' }).press('Enter');
+    await sheet.locator('.text').filter({ hasText: /^Hello, everyone!$/ }).waitFor();
+    assert(await sheet.evaluate(el => Array.from(el.querySelectorAll('.nd-panel,.nd-body,.nd-step'))
+      .every(box => box.scrollWidth <= box.clientWidth + 1)), 'run steps fit the screen');
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    assert(await hasFocus(peek));
+    await peek.click();
+    await sheet.locator('.nd-x').click();
+    await sheet.waitFor({ state: 'hidden' });
+    assert(await hasFocus(peek));
     await checkCommands(page, greeting, engine.runRequirements(engine.materialize(greeting)), 'greeting');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await app.getByLabel('Second text').waitFor();
+    assert.equal(await app.getByLabel('Second text').inputValue(), 'world!');
+    assert.deepEqual(await savedApps(), [['Greeting', true, false, 'world!']]);
+    await page.locator('#myapps').click();
+    assert.equal(await page.locator('#am-list .am-row').count(), 1);
+    assert.match(await page.locator('#am-list .am-main').innerText(), /Greeting/);
+  }
+  {
+    const graph = structuredClone(greeting);
+    graph.nodes[0].id = graph.links[0].from.node = 'first word';
+    graph.nodes[1].name = 'Who & where?';
+    const { page } = await shared('Named inputs', graph);
+    await checkCommands(page, graph, engine.runRequirements(engine.materialize(graph)), 'named-inputs');
   }
   {
     const { graph } = foxTutorial();
@@ -268,6 +372,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     const { page, app } = await shared('Echo', card('custom-endpoint'), [sample('n5', 'endpoint')]);
     assert.ok(await page.locator('#recwelcome').isHidden());
     assert.equal(await app.locator('#app-auth').innerText(), endpoint);
+    assert.doesNotMatch(await page.locator('#toast').textContent(), /Run to save/);
     assert.equal(await app.locator('.nd-sample .run-badge').innerText(), 'Sample. Run to try your inputs.');
   }
   {
@@ -371,7 +476,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
       if (width < 500) await checkBar(page);
       await checkComposer(page);
     }
-    if (needs.local || ['custom-endpoint', 'photo-to-video', 'product-photo-to-hero-ad'].includes(slug)) {
+    if (needs.local || ['custom-endpoint', 'photo-to-video', 'product-photo-to-hero-ad', 'fold-check'].includes(slug)) {
       await checkCommands(page, graph, needs, slug);
     }
     if (needs.local) {
