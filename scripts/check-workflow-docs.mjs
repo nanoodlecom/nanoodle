@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
+import { edits, changes } from './lib/practice.mjs';
 import { snippets, greetingTutorial, foxTutorial, writerTutorial } from './lib/workflow-tutorial.mjs';
 
 const { cli } = greetingTutorial();
@@ -21,6 +22,68 @@ for (const section of ['greeting', 'choose-a-writer']) {
   }
 }
 assert(home.includes('href="/guide/run-headless#render-3d"'));
+// The browser and the three CLI tests rerun the same edits. Keep the
+// commands, downloads and expected results readers see in sync with them.
+const lessons = read('../guide/local-edits.html');
+assert(home.includes('href="/guide/local-edits"'));
+assert(cli.includes('href="/guide/local-edits"'));
+for (const file of ['README.md','llms.txt']) {
+  assert(read('../' + file).includes('https://nanoodle.com/guide/local-edits)'), file + ' link to local edits');
+}
+const folders = {
+  'join-two-shots':['both','trimmed'],
+  'inspect-four-frames':['stills','backward'],
+  'save-a-sound-bite':['short','sentence'],
+  'loop-a-soundtrack':['loop','quiet'],
+  'score-three-scenes':['score','all-frames'],
+};
+for (const { slug, file, paths, graph, sink, kind, expected, copy, frames, preview } of edits) {
+  const [first, second] = folders[slug];
+  assert(lessons.includes('href="#' + slug + '"'));
+  assert(lessons.includes('href="/guide/field-notes/#' + copy.practice.story + '"'));
+  const page = lessons.split('<h2 id="' + slug + '">')[1].split('</section>')[0];
+  const name = graph.nodes.find(n => n.id === sink).name;
+  assert(page.includes('href="/#library=' + slug + '"'));
+  assert(page.includes('<strong>' + name + '</strong>'));
+  for (const path of ['examples/' + file, ...Object.values(paths)]) assert(page.includes('href="/' + path + '" download'));
+  const run = ' run ' + file.split('/').pop() + Object.entries(paths).map(([id, path]) =>
+    ' --input ' + id + (path.endsWith('.mp3') ? '.audio' : '.video') + '=@' + path.split('/').pop()).join('');
+  const replacement = Object.entries(changes[slug].set).map(pair => '--set ' + pair.join('=')).join(' ');
+  assert.deepEqual(snippets(page), [
+    'npx nanoodle' + run + ' --out ./' + first,
+    'python -m nanoodle' + run + ' --out ./' + first,
+    replacement + ' --out ./' + second,
+  ], slug + ' terminal instructions');
+  if (kind === 'images') {
+    for (const command of ['npx nanoodle', 'python -m nanoodle']) {
+      assert(page.includes('<code>' + command + ' inspect inspect-four-frames.json</code>'));
+    }
+    assert(page.includes('href="/guide/run-headless#current-runner"'));
+    assert(page.includes('frames.stride'));
+    const pictures = [...page.matchAll(/src="\/guide\/lighthouse-(\d+)\.jpg" alt="[^"]+"/g)];
+    assert.deepEqual(pictures.map(m => Number(m[1])), Array.from({length:expected}, (_, i) => i));
+    assert.equal(changes[slug].expected, 3);
+  } else if (kind === 'video') {
+    const path = '/examples/gallery/local-edits/' + preview;
+    assert(page.includes('poster="' + path + '.jpg"'));
+    assert(page.includes('<source src="' + path + '.mp4" type="video/mp4">'));
+    assert(page.includes('src="' + path + '.en.vtt"'));
+    assert(read('..' + path + '.en.vtt').startsWith('WEBVTT'));
+    if (sink !== 'mix') {
+      assert(page.includes(String(frames)));
+      assert(page.includes(String(changes[slug].frames)));
+    }
+  } else {
+    for (const [take, seconds] of [['cut', expected], ['sentence', changes[slug].expected]]) {
+      const path = '/guide/train-' + take + '.wav';
+      assert(page.includes('src="' + path + '"'));
+      const audio = readFileSync(new URL('..' + path, import.meta.url));
+      assert.equal(audio.toString('ascii', 0, 4), 'RIFF');
+      assert.equal(audio.toString('ascii', 8, 12), 'WAVE');
+      assert.equal((audio.length - 44) / audio.readUInt32LE(28), seconds);
+    }
+  }
+}
 assert(format.includes('<samp>Hello, reader!</samp>'));
 // The article's original six-second run stays separate from the smaller
 // workflow whose eight frames are shown in the guide, including the rear.
@@ -100,4 +163,4 @@ for (const [exe, args] of [
     await done;
   }
 }
-console.log('Greeting, fox, three writers, editor links, CLI downloads and JavaScript and Python echo servers checked.');
+console.log('Greeting, fox, video frames, audio cuts, three writers, editor links, CLI downloads and both echo servers checked.');

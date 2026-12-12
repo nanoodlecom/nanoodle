@@ -101,6 +101,9 @@ async function exercise(width) {
     });
     page.setDefaultTimeout(group === 'media' ? 30000 : 15000);
     page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => {
+      if (/Content Security Policy.*invalid source/i.test(m.text())) errors.push(m.text().slice(0, 240));
+    });
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
     await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
     if (href.startsWith('/play#')) return;
@@ -631,8 +634,14 @@ async function exercise(width) {
         assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
         await page.setViewportSize({ width: 320, height: 670 });
         assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
+        const lesson = page.locator('#eglesson');
+        const label = await lesson.innerText();
+        if (language !== 'en') assert(!label.includes('See the sample result'), language);
+        assert.equal(await lesson.getAttribute('href'), '/guide/local-edits#join-two-shots');
+        assert(await lesson.evaluate(a => a.offsetHeight >= 32 && a.scrollWidth <= a.clientWidth + 1));
         // A sample check must describe the files the reader actually has.
         await page.locator('#egsample').click();
+        assert(await lesson.isHidden());
         const ready = await page.locator('#egsummary').innerText();
         assert.equal(ready, await page.evaluate(() => t('The sample files are ready. Choose Run, then check the last step.')));
         const untranslated = await page.evaluate(() => Object.values(EXAMPLE_LINKS)
@@ -640,6 +649,8 @@ async function exercise(width) {
         if (language !== 'en') assert.deepEqual(untranslated, [], language);
         await page.locator('#egstep').selectOption('combine');
         assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(exampleGuide.copy.result)));
+        assert(await lesson.isVisible());
+        assert.equal(await lesson.innerText(), label);
         await page.locator('[data-id="combine"] [data-f="dedup"]').check();
         await page.waitForFunction(() => $('egsummary').textContent === t(exampleGuide.copy.check));
       }
@@ -875,6 +886,13 @@ async function exercise(width) {
         return a.duration;
       });
       assert(reads > 0 && Math.abs(duration - 5) < 0.08);
+      if (root === page) {
+        // Price and catalog refreshes can finish while a visitor is
+        // listening. Replacing the player here interrupts the recording.
+        const saved = await audio.elementHandle();
+        await page.evaluate(() => refreshModelOpts(byId('film')));
+        assert(await saved.evaluate(a => a.isConnected && a.readyState > 0), 'Saved audio lost on catalog refresh');
+      }
     }
     await fresh('/#field=clay-kitten');
     await page.locator('#egstart').click();
@@ -883,6 +901,14 @@ async function exercise(width) {
     assert.equal(await page.evaluate(() => workflowCost().usd), 0.55);
     await page.locator('[data-id="film"] [data-of="quality"]').selectOption('quality');
     assert.equal(await page.evaluate(() => workflowCost().usd), 0.65);
+    assert(await page.locator('#eglesson').isHidden());
+    assert.equal(await page.locator('.saved-sound audio').count(), 1);
+    await page.evaluate(() => {
+      const n = byId('film');
+      delete n.fields.modelOpts.reference_audios;
+      refreshModelOpts(n);
+    });
+    assert.equal(await page.locator('.saved-sound audio').count(), 0);
     await fresh('/play#g=' + gzipSync(JSON.stringify(clip)).toString('base64url'));
     const kitten = page.frameLocator('#appframe');
     await listen(kitten);
@@ -990,6 +1016,8 @@ async function exercise(width) {
     await page.locator('#egstep').selectOption('combine');
     const ownEdit = libraryWorkflows.find(x => x.slug === 'join-two-shots');
     assert.equal(await page.locator('#egsummary').innerText(), ownEdit.copy.check, 'custom clip should get general instructions');
+    assert(await page.locator('#eglesson').isHidden(), 'comparison with unrelated footage');
+    assert.equal(await page.locator('#eglesson').getAttribute('href'), null);
     const sample = 'examples/practice/cam-c-h3lite.mp4';
     assert.equal(await page.evaluate(() => byId('cam-c').fields.video), sample);
     // A failed request should be retryable. A late retry must never replace a
@@ -997,13 +1025,18 @@ async function exercise(width) {
     await page.locator('#egstep').selectOption('cam-c');
     await page.route('**/' + sample, r => r.fulfill({ status: 503 }), { times: 1 });
     const retry = page.locator('[data-id="cam-c"] [data-play-sample]');
+    const playLabel = await retry.getAttribute('aria-label');
     await retry.click();
     await page.locator('[data-id="cam-c"] [data-play-sample]:not([aria-busy])').waitFor();
+    assert.equal(await retry.getAttribute('aria-label'), playLabel);
     const [read, preserved] = await Promise.all([
       page.waitForResponse('**/' + sample),
       retry.evaluate(async button => {
         const node = byId('cam-c'), replacement = byId('take').fields.video;
         const pending = button.onclick(new MouseEvent('click'));
+        if (!button.getAttribute('aria-label').startsWith(button.querySelector('span').textContent)) {
+          throw Error('Missing loading state for the sample');
+        }
         node._setSampleMedia(replacement);
         await pending;
         return node.fields.video === replacement && node.el.querySelector('[data-uprev] video').src === replacement;

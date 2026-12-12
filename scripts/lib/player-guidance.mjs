@@ -112,16 +112,30 @@ async function checkLocal(app, slug, graph, inputs) {
     assert.match(await app.locator('#app-output-empty').innerText(), /Your results will appear here/);
   }
   const latest = app.locator('#app-output .card.nd-latest');
-  for (const expected of fox ? [0.7084, 1.1584] : [edit.expected]) {
+  const trials = fox ? [['Walk', 0.7084], ['Run', 1.1584]] : [['', edit.expected]];
+  for (const [clipName, expected] of trials) {
     if (fox) {
+      console.log('Starting fox animation ' + clipName);
       await app.locator('details.opt > summary').click();
       const clip = app.getByLabel('Animation clip', { exact: true });
-      if (expected === 0.7084) assert.equal(await clip.inputValue(), 'Walk');
-      else await clip.fill('Run');
+      if (clipName === 'Walk') assert.equal(await clip.inputValue(), clipName);
+      else await clip.fill(clipName);
       await app.locator('details.opt > summary').click();
     }
+    const start = Date.now();
     await app.locator('#app-run').click();
-    await app.locator('#app-run:not(.stop)').waitFor({ timeout: 120000 });
+    // A stalled browser may also fail to take a screenshot on timeout.
+    // Keep a record of which stage was running while the tab responds.
+    const slow = setTimeout(async () => {
+      const status = await app.locator('#app-status').innerText({ timeout: 5000 }).catch(() => 'tab unresponsive');
+      console.log(slug, clipName, 'still running', status.slice(0, 240));
+    }, 20000);
+    try {
+      await app.locator('#app-run:not(.stop)').waitFor({ timeout: 120000 });
+    } finally {
+      clearTimeout(slow);
+    }
+    if (fox) console.log('Finished fox animation', clipName, Date.now() - start, 'ms');
     assert.equal(await latest.count(), 1, slug + ': ' + await app.locator('#app-status').innerText());
     const kind = fox ? 'video' : edit.kind;
     if (kind === 'images') {

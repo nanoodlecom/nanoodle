@@ -18,6 +18,10 @@ export async function verifyPractice(browser, { origin }) {
     for (const edit of edits) {
       const page = await context.newPage();
       await page.goto(origin+"/?product=off&na=0"+edit.href.slice(1), {waitUntil:"domcontentloaded"});
+      const link = page.getByRole('link', {name:/See the sample result/});
+      assert.equal(await link.getAttribute('href'), '/guide/local-edits#' + edit.slug, edit.slug);
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.equal(await link.getAttribute('rel'), 'noopener');
       await page.locator("#egsample").click();
       await verifyEdit(page, edit);
       assert.deepEqual(writes,[]);
@@ -29,10 +33,14 @@ export async function verifyPractice(browser, { origin }) {
 async function verifyEdit(page, edit) {
   const { slug, sink, copy } = edit;
   const first = page.locator('#egstep');
+  const comparison = page.locator('#eglesson');
   await first.selectOption(copy.first);
+  assert(await comparison.isHidden(), slug + ' first step');
   assert.equal(await page.locator('#egsummary').innerText(), 'The sample files are ready. Choose Run, then check the last step.', slug);
   await first.selectOption(sink);
   assert.equal(await page.locator('#egsummary').innerText(), copy.practice.result, slug + ' sample result');
+  assert(await comparison.isVisible(), slug + ' sample result link');
+  assert.equal(await comparison.getAttribute('href'), '/guide/local-edits#' + slug);
   const original = await timedRun(page, edit);
   const changed = changes[slug];
   for (const [key, value] of Object.entries(changed.set)) {
@@ -47,6 +55,7 @@ async function verifyEdit(page, edit) {
     await input.blur();
   }
   await first.selectOption(sink);
+  assert(await comparison.isVisible(), slug + ' compare edited settings');
   const revised = await page.locator('#egsummary').innerText();
   assert.notEqual(revised, copy.practice.result, slug + ' stale sample check');
   if (sink === 'frames') assert.match(revised, /fewer pictures/);
@@ -87,20 +96,22 @@ async function runAndCheck(page, {slug, paths, sink, kind, expected, frames}) {
     if (errors.length) return { errors };
     const out = byId(sink).out;
     if (kind === "images") {
+      // Compare the actual JPEGs a reader can save. Redrawing successive
+      // thumbnails into one small canvas can repeat the previous picture
+      // on WebKit, and unrelated pictures can have the same pixel sum.
       const files = Object.values(out), pictures = [];
-      const canvas = document.createElement('canvas');
-      canvas.width = 24;
-      canvas.height = 14;
-      const ctx = canvas.getContext('2d', {willReadFrequently:true});
-      for (const url of files) {
-        const img = new Image();
-        img.src = url;
+      const previews = byId(sink).el.querySelectorAll('.result img');
+      for (const [i, url] of files.entries()) {
+        const img = previews[i];
+        if (!img || img.getAttribute('src') !== url) throw new Error("Missing preview for picture " + (i + 1));
         await img.decode();
         if (img.naturalWidth !== 640 || img.naturalHeight !== 360) throw new Error("Unexpected still size");
-        ctx.drawImage(img,0,0,24,14);
-        pictures.push(ctx.getImageData(0,0,24,14).data.reduce((a,b) => a+b,0));
+        const { bytes } = window.NanoodleEngine.dataUrlBytes(url);
+        if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error("Expected a JPEG");
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        pictures.push(Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join(''));
       }
-      return { frames:new Set(files).size, pictures, previews:byId(sink).el.querySelectorAll('.result img').length };
+      return { frames:new Set(pictures).size, pictures, previews:previews.length };
     }
     const bytes = await (await fetch(out[kind])).arrayBuffer();
     const frames = kind === "video" ? window.NanoodleEngine.MP4CAT.parseMp4(new Uint8Array(bytes), true).tracks[0].samples.length : null;
@@ -146,6 +157,8 @@ export async function verifyInputPreviews({ open, requests, width }) {
       const button = node.getByRole("button", { name: new RegExp("^Play " + kind) });
       if (kind === "video") await button.locator("img").evaluate(img => img.decode());
       assert(await button.evaluate(b => b.offsetHeight >= 44), path + " play target");
+      assert(await button.evaluate(b => b.getAttribute("aria-label").startsWith(b.textContent.trim() + " · ")),
+        path + " play control must start with its visible action and duration");
       assert.deepEqual(recordings().slice(before), pressed, path + " loaded before Play");
       if (width < 600) await button.click();
       else await button.press("Enter");

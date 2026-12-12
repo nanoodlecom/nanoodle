@@ -21,12 +21,14 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 | --- | --- | --- |
 | Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). Change **Second word** to `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
+| Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
+| Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
 | Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
 | Compare five replies | [Open the bookshop example](https://nanoodle.com/#library=humanize-comment). Ask for one sentence in **Guidance**. | Check the chosen reply in the JSON field `text`. Did it keep the Saturday promise and the side door? |
 | Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
 
-[Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
+[Five free edits](https://nanoodle.com/guide/local-edits) · [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 
 On the canvas, the **Start here** note tells you what to check. Select
 **Start with…** to focus on the first step. The arrows walk through the whole workflow.
@@ -417,6 +419,26 @@ on failure.
 - `--timeout ms` — deadline for the run and its media downloads, in decimal milliseconds from `0` to `2147483647`. Omit it or pass `0` to run without this deadline.
 - `--json` — quiet mode: skip the stderr progress lines (the JSON summary is printed either way)
 - `--env-file path` — load `NANOGPT_API_KEY` from a `.env`-style file (`--key` wins if both are set)
+
+#### Check the spacing between pictures
+
+[Open the lighthouse example](https://nanoodle.com/#library=inspect-four-frames)
+and choose **Use sample**, then **Run**. You should see the dark tower, a wave,
+a paw at the switch and a beam of light. To try it in a terminal, save
+[inspect-four-frames.json](https://nanoodle.com/examples/library/inspect-four-frames.json)
+and [1-pixverse-multi-clip.mp4](https://nanoodle.com/examples/practice/1-pixverse-multi-clip.mp4)
+in one folder. Use the [current runner](#install) with FFmpeg and ffprobe.
+
+```bash
+npx nanoodle inspect inspect-four-frames.json
+npx nanoodle run inspect-four-frames.json --input take.video=@1-pixverse-multi-clip.mp4 --out ./stills
+```
+
+Look for four JPEGs in `stills`. In the inspection report, `frames.gap` is 2.5 seconds
+and `frames.stride` has no value. A stride counts frames and takes priority over
+the gap. To take four consecutive pictures, add `--set frames.stride=1` and change
+the output folder to `./close`. Now all four should show the dark tower.
+If the stride line is missing, follow the [source installation instructions](#install).
 
 #### Use the selected video settings
 
@@ -837,6 +859,26 @@ is `0.0`, and the reason is in `errors[0].message`:
 
 When an output cannot be saved, the CLI continues saving the other media.
 `--json` reports the save error and the unsaved output’s URL alongside the run result.
+
+#### Check the spacing between pictures
+
+[Open the lighthouse example](https://nanoodle.com/#library=inspect-four-frames)
+and choose **Use sample**, then **Run**. You should see the dark tower, a wave,
+a paw at the switch and a beam of light. To try it in a terminal, save
+[inspect-four-frames.json](https://nanoodle.com/examples/library/inspect-four-frames.json)
+and [1-pixverse-multi-clip.mp4](https://nanoodle.com/examples/practice/1-pixverse-multi-clip.mp4)
+in one folder. Use the [current runner](#install) with FFmpeg and ffprobe.
+
+```bash
+python -m nanoodle inspect inspect-four-frames.json
+python -m nanoodle run inspect-four-frames.json --input take.video=@1-pixverse-multi-clip.mp4 --out ./stills
+```
+
+Look for four JPEGs in `stills`. In the inspection report, `frames.gap` is 2.5 seconds
+and `frames.stride` has no value. A stride counts frames and takes priority over
+the gap. To take four consecutive pictures, add `--set frames.stride=1` and change
+the output folder to `./close`. Now all four should show the dark tower.
+If the stride line is missing, follow the [source installation instructions](#install).
 
 #### Use the selected video settings
 

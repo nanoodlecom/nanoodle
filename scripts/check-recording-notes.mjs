@@ -7,12 +7,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { root, samples } from './lib/workflow-catalog.mjs';
-import { recordings, readCues, recordingNotes } from './lib/recording-notes.mjs';
+import { recordings, localPreviews, readCues, recordingNotes } from './lib/recording-notes.mjs';
 
 const dir = join(root, 'gallery');
 const media = samples.flatMap(s => [s, ...(s.alternates || [])])
   .flatMap(take => take.outputs.filter(o => ['audio', 'video'].includes(o.kind)));
 assert(media.length);
+media.push(...localPreviews);
 assert.deepEqual(Object.keys(recordings).sort(), media.map(o => o.src).sort(), 'Match every recording to exactly one note');
 const tracks = new Set();
 const probe = spawnSync('ffprobe', ['-version']).status === 0;

@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkPlayback } from './lib/recording-check.mjs';
 import { samples } from './lib/workflow-catalog.mjs';
-import { recordings, readCues } from './lib/recording-notes.mjs';
+import { recordings, localPreviews, readCues } from './lib/recording-notes.mjs';
 import { site, serveExamples } from './lib/static-example-page.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -171,10 +171,79 @@ async function checkPages(width, paths, scripts) {
   }
 }
 
+// The practice guide compares edits made with the same clips as the editor.
+// Its video previews need the same single download and working captions as the gallery.
+async function checkEdits(width, scripts) {
+  const phone = width < 600;
+  const ctx = await browser.newContext({ viewport: {width, height: phone ? 844 : 920},
+    javaScriptEnabled: scripts, ...(engine === 'firefox' ? {} : {isMobile: phone}), hasTouch: phone });
+  const failures = [], requests = [];
+  try {
+    await serveExamples(ctx, failures, requests);
+    const page = await ctx.newPage();
+    page.on('pageerror', e => failures.push(e.message));
+    await page.goto(site + '/guide/local-edits');
+    assert.deepEqual(requests, [], 'Preview loaded before Play');
+    assert.equal(await page.locator('figure video').count(), 3);
+    for (const {name, src} of localPreviews) {
+      const path = 'local-edits/' + name;
+      const file = gallery + path + '.mp4';
+      const clip = page.locator('figure video').filter({ has: page.locator('source[src="' + file + '"]') });
+      const figure = clip.locator('xpath=ancestor::figure[1]');
+      assert.equal(await figure.getByRole('link', {name:'Save the preview'}).getAttribute('href'), file);
+      const notes = figure.locator('details.recording-notes');
+      await notes.locator('summary').click();
+      const cues = readCues(path + '.en.vtt');
+      assert.equal(await notes.locator('p').innerText(), recordings[src].description);
+      assert.deepEqual(await notes.locator('li span').allTextContents(), cues.map(c => c.text));
+      assert.equal(await notes.locator('a[download]').getAttribute('href'), gallery + path + '.en.vtt');
+      await notes.locator('summary').click();
+      assert.equal(await clip.locator('track[kind=captions][srclang=en]').getAttribute('src'), gallery + path + '.en.vtt');
+      assert(await clip.getAttribute('aria-label'));
+      if (!scripts) {
+        assert(await clip.evaluate(el => el.controls && el.preload === 'none'), file);
+        continue;
+      }
+      const button = figure.getByRole('button', {name: /^Play video/});
+      await button.evaluate(b => b.scrollIntoView({block: 'center', behavior: 'instant'}));
+      if (phone) await button.tap();
+      else await button.click();
+      assert.equal(await clip.evaluate(checkPlayback, file), file);
+      assert.deepEqual(await clip.evaluate(checkCaptions), cues, file);
+      assert(Math.abs(await clip.evaluate(el => el.duration) - cues.at(-1).end / 1000) < .1, file);
+      assert.deepEqual(requests.splice(0), [file], file + ' should be read once');
+    }
+    const sounds = {'train-cut':3, 'train-sentence':4.4, 'local-media/rain-loop':1.011, 'local-media/rain-tail':1.011};
+    assert.equal(await page.locator('figure audio').count(), Object.keys(sounds).length);
+    for (const [name, seconds] of Object.entries(sounds)) {
+      const sound = page.locator('figure audio[src="/guide/' + name + '.wav"]');
+      assert(await sound.evaluate(el => el.controls && el.preload === 'none' && !!el.getAttribute('aria-label')), name);
+      if (!scripts) continue;
+      const duration = await sound.evaluate(async el => {
+        const started = new Promise(resolve => el.addEventListener('timeupdate', () => {
+          if (el.currentTime > .04) resolve();
+        }));
+        await Promise.race([Promise.all([el.play(), started]), new Promise((_, reject) =>
+          setTimeout(() => reject(Error('Failed to play ' + el.src)), 10000))]);
+        el.pause();
+        return el.duration;
+      });
+      assert(Math.abs(duration - seconds) < .01, name + ' duration ' + duration);
+    }
+    assert.deepEqual(failures, []);
+    console.log(`${width}px ${engine}: 3 practice previews and 4 sound comparisons (${scripts ? 'playback' : 'native controls'})`);
+  } finally {
+    await ctx.close();
+  }
+}
+
 try {
+  await checkEdits(390, false);
+  for (const width of [390, 1440]) await checkEdits(width, true);
   const originals = await checkPages(390, [gallery], false);
   assert(originals.length > 0);
-  assert.deepEqual(originals, Object.keys(recordings).map(src => gallery + src).sort());
+  assert.deepEqual([...originals, ...localPreviews.map(p => gallery + p.src)].sort(),
+    Object.keys(recordings).map(src => gallery + src).sort());
   assert.deepEqual(await checkPages(390, [gallery], true), originals);
   assert.deepEqual(await checkPages(1440, guides, true), originals);
   console.log(`✓ ${engine}: ${originals.length} recordings start, seek and replay with matching notes and captions in the gallery and guides`);

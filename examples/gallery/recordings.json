@@ -87,6 +87,30 @@
     "kind": "silent",
     "description": "A striped teal submarine turns against a dark background. Count the round windows on one side, then compare the other side as it comes into view."
   },
+  "local-edits/rain.mp4": {
+    "kind": "scene",
+    "label": "Rain on a café window",
+    "caption": "Rain taps against the window behind a lamp, a cup and a stack of books. The sound lasts to the end.",
+    "description": "Streetlights shine through the wet glass. A brass lamp lights a white cup beside a stack of books. Steam curls up from the cup.",
+    "captions": "local-edits/rain.en.vtt",
+    "sha256": "f84f3350890c6e8f7bfcc45eaf5cbb18b94b37c89855e87d9ac631b4ca7d3803"
+  },
+  "local-edits/seasons.mp4": {
+    "kind": "scene",
+    "label": "Cable car in summer, winter and autumn",
+    "caption": "Green slopes turn snowy, then orange. A single piano melody continues through both changes.",
+    "description": "A red cable car crosses a green valley in daylight. After the first cut, snow covers the cabin and the valley is dark. After the second, the sun is low over a hillside of orange trees.",
+    "captions": "local-edits/seasons.en.vtt",
+    "sha256": "59fc39f87097a2526accaca3639f7e18566c8b36679af6b8c00124cfc95f4792"
+  },
+  "local-edits/train.mp4": {
+    "kind": "scene",
+    "label": "Toy train from two angles",
+    "caption": "The engine moves to the right, then drives toward you. The soft notes start again at the cut.",
+    "description": "Steam rises as the red engine passes a blue teapot and a bowl of oranges. At the cut we are beside the wooden track, looking at the front of the engine.",
+    "captions": "local-edits/train.en.vtt",
+    "sha256": "fad9775b680af550bd21246a3362b7bb420523975815859040fc47d9eec62c59"
+  },
   "mesh-diet/turntable.mp4": {
     "kind": "silent",
     "description": "A bronze dragon turns on a square base. Follow the wing tips and horns through the side and back views to check the outline."

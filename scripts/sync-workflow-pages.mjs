@@ -62,7 +62,8 @@ ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(prac
   <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` + (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
+  <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
+    (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') + (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
 </article>`;
 }
 function article({ slug, copy: c, href, file }) {

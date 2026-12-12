@@ -563,6 +563,7 @@ console.log("• live localhost chat server");
   const empty = ctx.previewCspForGraph(null);
   ok(/127\.0\.0\.1:\*/.test(empty) && /localhost:\*/.test(empty),
     "preview CSP always allows localhost wildcards");
+  ok(!empty.includes("[::1]"), "the default preview uses valid CSP hosts even without a custom endpoint");
   ok(!/httpbingo/.test(empty), "null graph does not invent httpbingo");
   const withHost = ctx.previewCspForGraph({
     nodes: [{ type: "endpoint", fields: { url: "https://httpbingo.org", mode: "json" } }],

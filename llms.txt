@@ -8,6 +8,7 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 - [nanoodle on Base](https://nanoodle.com/base): the Base front door — agent payments in USDC on Base over x402, in preparation (the adapter is qualified offline; live settlement and any marketplace listing are not open yet).
 - [Editor](https://nanoodle.com/): the node editor (also reachable at /app and /editor). Build and run workflows; share a graph as a URL.
 - [App builder](https://nanoodle.com/play) creates a form with inputs, Run and results. Share the link or export HTML. [Try the local greeting](https://nanoodle.com/guide/share-links#greeting). Generate new 3D models in the editor. Apps can take existing models through a 3D input.
+- Try [five free media edits](https://nanoodle.com/guide/local-edits). Compare [four stills from a video](https://nanoodle.com/guide/local-edits#inspect-four-frames) or [two cuts of a sentence](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Both lessons include the input, settings and local results. No model key is needed.
 - Run a saved workflow in JavaScript, Python, or Rust. All three packages are named `nanoodle` and the examples use the same local graph. [Scripting guide](https://nanoodle.com/guide/run-headless)
 - [Terms, Privacy & FAQ](https://nanoodle.com/legal): how it works and what it does (and does not) collect.
 

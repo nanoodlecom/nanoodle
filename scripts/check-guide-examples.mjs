@@ -119,6 +119,7 @@ function checkPageLinks(page, route) {
 checkPageLinks(hub, "/guide/examples/");
 checkPageLinks(read("guide/index.html"), "/guide/");
 checkPageLinks(read("guide/run-headless.html"), "/guide/run-headless");
+checkPageLinks(read("guide/local-edits.html"), "/guide/local-edits");
 for (const sample of samples) {
   const page = read(`guide/examples/${sample.slug}.html`);
   const route = "/guide/examples/" + sample.slug;
