@@ -61,12 +61,20 @@ pre{ background:var(--panel2); border:1px solid var(--line); border-radius:.6rem
      padding:.9rem 1.1rem; margin:0 0 1.2rem; white-space:pre-wrap; overflow-wrap:anywhere; }
 pre code{ background:none; border:none; padding:0; color:#dbe2ef; font-size:.84rem; }
 
-.tablewrap{ overflow-x:auto; margin:0 0 1.2rem; border:1px solid var(--line); border-radius:.6rem; }
+.tablewrap{ overflow-x:auto; overflow-wrap:normal; margin:0 0 1.2rem; border:1px solid var(--line); border-radius:.6rem; }
+.tablewrap[aria-labelledby="node-types"] table{ min-width:55rem; }
+/* Keep the type in view when reading the last columns. Leave room for
+   long field names and larger text on very narrow screens. */
+@media(min-width:28rem){
+  .tablewrap[aria-labelledby="node-types"] tr > :first-child{
+    position:sticky; left:0; background:var(--panel2); box-shadow:1px 0 var(--line);
+  }
+}
 table{ border-collapse:collapse; width:100%; font-size:.86rem; }
 th,td{ text-align:left; padding:.5rem .7rem; border-bottom:1px solid var(--line); vertical-align:top; }
 th{ color:var(--ink); background:var(--panel2); font-weight:700; white-space:nowrap; }
 tr:last-child td{ border-bottom:none; }
-td code{ white-space:nowrap; }
+td code{ white-space:normal; }
 
 .cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:.8rem; margin:0 0 1.4rem; }
 .card{ display:block; background:var(--panel2); border:1px solid var(--line); border-radius:.7rem;

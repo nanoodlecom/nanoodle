@@ -75,88 +75,98 @@
 
       <h2 id="top-level-fields">Top-level fields</h2>
       <div class="tablewrap" role="region" aria-labelledby="top-level-fields" tabindex="0"><table>
-        <tr><th>key</th><th>meaning</th></tr>
-        <tr><td><code>v</code></td><td>Format version — always <code>1</code>.</td></tr>
-        <tr><td><code>nodes</code></td><td>Array of node objects (below). The only key a loader strictly requires.</td></tr>
-        <tr><td><code>links</code></td><td>Array of wires: <code>{ "id", "from": {"node","port"}, "to": {"node","port"} }</code>.</td></tr>
-        <tr><td><code>nid</code>, <code>lid</code></td><td>Next node/link id counters, so newly added nodes never collide with loaded ids. Loaders recompute them from the ids anyway.</td></tr>
-        <tr><td><code>view</code></td><td>Editor camera: <code>{ "panX", "panY", "scale" }</code>. Layout only — irrelevant to execution.</td></tr>
+        <tr><th>Key</th><th>What it stores</th></tr>
+        <tr><td><code>v</code></td><td>File format version. Use <code>1</code>.</td></tr>
+        <tr><td><code>nodes</code></td><td>Required list of steps. In the greeting, these are two Text steps and one Join.</td></tr>
+        <tr><td><code>links</code></td><td>Wires between steps. Each link has an ID, a source (<code>from</code>) and a destination (<code>to</code>). Use an empty list for independent steps.</td></tr>
+        <tr><td><code>nid</code>, <code>lid</code></td><td>Counters the editor uses to make new node and link IDs.</td></tr>
+        <tr><td><code>view</code></td><td>Canvas position (<code>panX</code>, <code>panY</code>) and zoom (<code>scale</code>). These only affect the view.</td></tr>
       </table></div>
 
       <h2 id="node-objects">Node objects</h2>
       <div class="tablewrap" role="region" aria-labelledby="node-objects" tabindex="0"><table>
-        <tr><th>key</th><th>meaning</th></tr>
-        <tr><td><code>id</code></td><td>String id, <code>"n1"</code>, <code>"n2"</code>, … referenced by links.</td></tr>
-        <tr><td><code>type</code></td><td>One of the node types in the table below.</td></tr>
-        <tr><td><code>fields</code></td><td>The node's parameter bag — type-specific (model, prompt, size, …). Uploaded media (image/audio/video/mask fields) is stored inline as <code>data:</code> URLs; share links may blank these to <code>""</code> (see <a href="/guide/share-links">share links</a>).</td></tr>
-        <tr><td><code>name</code></td><td>Optional user-given label. Display name resolution everywhere is: <code>name</code> (trimmed, if set) → the type's title → the type key.</td></tr>
-        <tr><td><code>x</code>, <code>y</code>, <code>w</code>, <code>sizes</code></td><td>Canvas position, node width, per-textarea heights. Layout only — executors ignore them.</td></tr>
+        <tr><th>Key</th><th>What it stores</th></tr>
+        <tr><td><code>id</code></td><td>Give each step a unique ID such as <code>n1</code>. Use the same ID in its links.</td></tr>
+        <tr><td><code>type</code></td><td>Which operation to run. Copy the first column of the <a href="#node-types">node table</a> exactly.</td></tr>
+        <tr><td><code>fields</code></td><td>Settings for this step. For example, <code>sep</code> is the separator on a Join. Uploads can include the file itself.</td></tr>
+        <tr><td><code>name</code></td><td>Optional display name, such as <code>Greeting</code>. Renaming a step leaves its links intact.</td></tr>
+        <tr><td><code>x</code>, <code>y</code>, <code>w</code>, <code>sizes</code></td><td>Position, width and the heights of text boxes you resized. These only affect the layout.</td></tr>
       </table></div>
-      <p>Generated results are <strong>not</strong> part of the format: the serializer never
-      persists node outputs, so a saved file contains your workflow, not your previous runs.</p>
+      <p><strong>Save</strong> keeps the workflow and its inputs. Download any generated
+      images, videos, audio or other results separately before you leave.</p>
 
       <h2>Ports and wires</h2>
-      <p>Every port has one of five kinds — <code>text</code>, <code>image</code>,
-      <code>audio</code>, <code>video</code>, <code>model3d</code> — and only matching kinds connect. A link's
-      <code>from.port</code> names an output port on the source node; <code>to.port</code> names
-      an input on the target.</p>
-      <p>Two kinds of input ports exist:</p>
+      <p>A port is a named socket on a step. Follow link <code>l1</code> above.
+      <code>from.node</code> and <code>from.port</code> read the <code>text</code> output of
+      <code>n1</code>. <code>to.node</code> and <code>to.port</code> send it to input
+      <code>a</code> on <code>n3</code>.</p>
+      <p>Match the kind of data on each end of a wire. The five kinds are <code>text</code>,
+      <code>image</code>, <code>audio</code>, <code>video</code> and <code>model3d</code>.
+      A port name can differ from its kind. A 3D input sends <code>model3d</code> data
+      through a port named <code>model</code>.</p>
       <ul>
-        <li><strong>Declared inputs</strong> — fixed per type (e.g. <code>inpaint</code> takes
-        <code>image</code> and <code>mask</code>), plus dynamic families that grow as you wire
-        more: <code>img1</code>, <code>img2</code>, … (LLM vision references, Decide candidates),
-        <code>image</code>, <code>image2</code>, … (Edit references), <code>ref1</code>, …
-        (Text→Video references), <code>clip1</code>, … (Combine), and <code>endframe</code>
-        (Image→Video) / <code>audio</code> (LLM audio input).</li>
-        <li><strong>Field overrides</strong> — every multi-line text field is also a wireable
-        text port whose port name equals the field name (<code>prompt</code>,
-        <code>system</code>, <code>lyrics</code>, <code>q</code>, …). A wire into a field port
-        overrides the typed value at run time. Exceptions: the <code>text</code> /
-        <code>choice</code> / <code>comment</code> nodes' own fields and <code>extraJson</code>
-        are not wireable.</li>
+        <li><strong>Numbered inputs.</strong> Connect the first video to <code>clip1</code>
+        on Combine videos, then the next to <code>clip2</code>. Some models also accept
+        numbered image references. Edit starts at <code>image</code>, then <code>image2</code>.
+        Other steps use <code>img1</code> or <code>ref1</code>. Check the sockets on the
+        selected model before wiring it.</li>
+        <li><strong>Inputs beside fields.</strong> A wire to <code>prompt</code> supplies
+        the prompt at run time. Disconnect it to use the value typed in the box again.
+        The same pattern works for fields with sockets, including the model picker.
+        Text, Choice and Comment have no input sockets in the editor.</li>
       </ul>
 
       <h2 id="node-types">Node types</h2>
-      <p>"local" runs without any network call; "NanoGPT" calls the API (and spends);
-      "local media" nodes process media on your own machine and never spend. The browser app
-      does that work with canvas, Web Audio and MediaRecorder. The headless executors run the
-      same 6 node types, but some of them need <code>ffmpeg</code> and <code>ffprobe</code> on
-      <code>PATH</code> — see <a href="/guide/run-headless#what-runs-where">what runs where</a>
-      for the per-node detail.</p>
+      <p><strong>Local</strong> steps process your inputs on your device. A sample file
+      or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
+      to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
+      the configured URL. Check that address, the inputs and any service charges before running.</p>
+      <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
+      connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
+      feeds the <code>sheet</code> input of Sprite stack render.</p>
+      <p>Scroll across the table for the inputs, outputs and fields. With a keyboard,
+      press Tab to focus the table, then use the left and right arrow keys.</p>
       <div class="tablewrap" role="region" aria-labelledby="node-types" tabindex="0"><table>
-        <tr><th>type</th><th>node</th><th>runs</th><th>inputs</th><th>outputs</th><th>key fields</th></tr>
+        <tr><th>Type</th><th>Editor name</th><th>Runs with</th><th>Inputs</th><th>Outputs</th><th>Key fields</th></tr>
         <tr><td><code>text</code></td><td>Text</td><td>local</td><td>—</td><td>text</td><td><code>text</code></td></tr>
         <tr><td><code>upload</code></td><td>Image input</td><td>local</td><td>—</td><td>image</td><td><code>image</code> (data: URL)</td></tr>
         <tr><td><code>aupload</code></td><td>Audio input</td><td>local</td><td>—</td><td>audio</td><td><code>audio</code> (data: URL)</td></tr>
         <tr><td><code>vupload</code></td><td>Video input</td><td>local</td><td>—</td><td>video</td><td><code>video</code> (data: URL)</td></tr>
         <tr><td><code>mupload</code></td><td>3D input</td><td>local</td><td>—</td><td>model (<code>model3d</code>)</td><td><code>model</code> (data: URL)</td></tr>
+        <tr><td><code>slice-3d</code></td><td>Slice 3D</td><td>local</td><td>model, optional paletteImage</td><td>sheet, layout, image</td><td><code>preset</code>, <code>clip</code>, <code>frames</code>, <code>slices</code>, <code>resolution</code>, <code>palette</code>, <code>outline</code>, <code>upAxis</code></td></tr>
+        <tr><td><code>sprite-stack-render</code></td><td>Sprite stack render</td><td>local</td><td>sheet</td><td>image, video for animation</td><td><code>yaw</code>, <code>pitch</code>, <code>spacing</code>, <code>scale</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
+        <tr><td><code>render3d</code></td><td>Render 3D</td><td>local</td><td>model</td><td>image or video</td><td><code>mode</code>, <code>width</code>, <code>height</code>, <code>azimuth</code>, <code>elevation</code>, <code>distance</code>, <code>background</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
         <tr><td><code>choice</code></td><td>Choice</td><td>local</td><td>—</td><td>text</td><td><code>options</code>, <code>selected</code></td></tr>
         <tr><td><code>join</code></td><td>Join</td><td>local</td><td>a, b (text)</td><td>text</td><td><code>sep</code></td></tr>
         <tr><td><code>llm</code></td><td>LLM</td><td>NanoGPT</td><td>img1… (image), audio</td><td>text</td><td><code>model</code>, <code>system</code>, <code>prompt</code>, <code>temperature</code>, <code>format</code>, <code>reasoningEffort</code>, <code>showThinking</code>, <code>maxTokens</code> (optional output cap)</td></tr>
         <tr><td><code>image</code></td><td>Image</td><td>NanoGPT</td><td>—</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code>, <code>customCivitaiAir</code>, <code>negativePrompt</code></td></tr>
         <tr><td><code>edit</code></td><td>Edit</td><td>NanoGPT</td><td>image, image2…</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>
         <tr><td><code>inpaint</code></td><td>Inpaint</td><td>NanoGPT</td><td>image, mask</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>
-        <tr><td><code>resize</code></td><td>Resize / crop</td><td>local media</td><td>image</td><td>image</td><td><code>mode</code>, <code>width</code>, <code>height</code></td></tr>
+        <tr><td><code>resize</code></td><td>Resize / crop</td><td>local</td><td>image</td><td>image</td><td><code>mode</code>, <code>width</code>, <code>height</code></td></tr>
         <tr><td><code>vision</code></td><td>Vision</td><td>NanoGPT</td><td>image</td><td>text</td><td><code>model</code>, <code>q</code></td></tr>
         <tr><td><code>decide</code></td><td>Decide</td><td>NanoGPT (decision models)</td><td>text, img1… (image)</td><td>text, image</td><td><code>model</code>, <code>mode</code> (<code>pick</code> / <code>choose</code> / <code>score</code> / <code>yesno</code>), <code>question</code>, <code>options</code>, <code>levels</code>, <code>gate</code></td></tr>
         <tr><td><code>tvideo</code></td><td>Text→Video</td><td>NanoGPT</td><td>ref1… (image)</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>ivideo</code></td><td>Image→Video</td><td>NanoGPT</td><td>image, endframe</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>duration</code>, <code>aspect</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>model3d</code></td><td>3D model</td><td>NanoGPT</td><td>image, text or a 3D model, depending on the selected model</td><td>model (<code>model3d</code>)</td><td><code>model</code>, <code>prompt</code>, <code>modelOpts</code></td></tr>
-        <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video, plus keyframes or a <code>background</code> image when supported</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
-        <tr><td><code>vframes</code></td><td>Video → frames</td><td>local media</td><td>video</td><td>frame1…frameN (image)</td><td><code>frames</code>, <code>gap</code>, <code>dir</code></td></tr>
-        <tr><td><code>combine</code></td><td>Combine videos</td><td>local media</td><td>clip1… (video)</td><td>video</td><td><code>dedup</code></td></tr>
-        <tr><td><code>soundtrack</code></td><td>Soundtrack</td><td>local media</td><td>video, audio</td><td>video</td><td><code>loop</code></td></tr>
+        <tr><td><code>vedit</code></td><td>Video edit</td><td>NanoGPT</td><td>video, plus <code>keyframe</code> or <code>background</code> when supported</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
+        <tr><td><code>vframes</code></td><td>Video → frames</td><td>local</td><td>video</td><td>frame1…frameN (image)</td><td><code>frames</code>, <code>gap</code>, <code>dir</code>, <code>stride</code>, <code>startSec</code>, <code>endSec</code></td></tr>
+        <tr><td><code>combine</code></td><td>Combine videos</td><td>local</td><td>clip1… (video)</td><td>video</td><td><code>dedup</code></td></tr>
+        <tr><td><code>soundtrack</code></td><td>Soundtrack</td><td>local</td><td>video, audio</td><td>video</td><td><code>loop</code></td></tr>
         <tr><td><code>lipsync</code></td><td>Avatar / lipsync</td><td>NanoGPT</td><td>image, audio</td><td>video</td><td><code>model</code>, <code>prompt</code>, <code>resolution</code>, <code>modelOpts</code></td></tr>
         <tr><td><code>music</code></td><td>Music</td><td>NanoGPT</td><td>—</td><td>audio</td><td><code>model</code>, <code>prompt</code>, <code>lyrics</code>, <code>instrumental</code>, <code>duration</code>, <code>negative_prompt</code>, <code>seed</code>, <code>extraJson</code></td></tr>
         <tr><td><code>remix</code></td><td>Remix audio</td><td>NanoGPT</td><td>audio</td><td>audio</td><td><code>model</code>, <code>prompt</code>, <code>lyrics</code>, <code>duration</code>, <code>extraJson</code></td></tr>
         <tr><td><code>tts</code></td><td>Speech</td><td>NanoGPT</td><td>—</td><td>audio</td><td><code>model</code>, <code>prompt</code>, <code>voice</code>, <code>speed</code>, <code>instructions</code>, <code>extraJson</code></td></tr>
-        <tr><td><code>trim</code></td><td>Trim audio</td><td>local media</td><td>audio</td><td>audio</td><td><code>start</code>, <code>length</code></td></tr>
-        <tr><td><code>extractaudio</code></td><td>Extract audio</td><td>local media</td><td>video</td><td>audio</td><td><code>start</code>, <code>length</code></td></tr>
+        <tr><td><code>trim</code></td><td>Trim audio</td><td>local</td><td>audio</td><td>audio</td><td><code>start</code>, <code>length</code></td></tr>
+        <tr><td><code>extractaudio</code></td><td>Extract audio</td><td>local</td><td>video</td><td>audio</td><td><code>start</code>, <code>length</code></td></tr>
         <tr><td><code>transcribe</code></td><td>Transcribe</td><td>NanoGPT</td><td>audio</td><td>text</td><td><code>model</code>, <code>language</code></td></tr>
         <tr><td><code>cleanvoice</code></td><td>Clean voice</td><td>NanoGPT (noise_reduction models; hosted http(s) sources only)</td><td>audio, video; field port <code>url</code></td><td>audio</td><td><code>model</code>, <code>url</code></td></tr>
-        <tr><td><code>endpoint</code></td><td>Custom endpoint</td><td>local (BYO URL)</td><td>text, image, audio, video; field ports <code>url</code>, <code>mode</code>, <code>prompt</code>, <code>system</code></td><td>follows <code>mode</code></td><td><code>url</code>, <code>mode</code>, <code>prompt</code>, <code>auth</code>, <code>model</code></td></tr>
+        <tr><td><code>endpoint</code></td><td>Custom endpoint</td><td>your URL</td><td>text, image, audio, video; field ports <code>url</code>, <code>mode</code>, <code>prompt</code>, <code>system</code></td><td>follows <code>mode</code></td><td><code>url</code>, <code>mode</code>, <code>prompt</code>, <code>auth</code>, <code>model</code></td></tr>
         <tr><td><code>comment</code></td><td>Comment</td><td>local (never runs)</td><td>—</td><td>—</td><td><code>text</code>, <code>color</code></td></tr>
       </table></div>
+      <p>For a Yes/No decision with branching enabled, the editor saves Decide as
+      <code>decide-branch</code>. Wire the <code>yes</code> and <code>no</code> outputs to
+      different steps. The selected output passes on the input text or, if there is none,
+      the answer. The other route stays inactive.</p>
       <p>Check the <a href="/guide/run-headless#what-runs-where">executor requirements</a>
       before running media workflows. Some editor features depend on the version you installed.</p>
 
@@ -169,32 +179,27 @@
       original clip and one still. The edited still feeds a keyframe on the video step.
       If you replace the clip, update the still and timestamp too.</p>
 
-      <h2>Loader rules</h2>
-      <p>If you write your own reader, these are the rules the editor and the headless
-      executors already follow:</p>
+      <h2>What happens when you load a file</h2>
       <ul>
-        <li>Only <code>nodes</code> is required; treat <code>links</code> and everything else
-        as optional (<code>{"nodes": [...], "links": [...]}</code> is a valid minimal graph).</li>
-        <li>Legacy alias: node type <code>audio</code> loads as <code>tts</code> (older graphs
-        had a single combined audio node).</li>
-        <li>Unknown node types don't crash a load — the editor skips them; the headless
-        libraries keep them, warn, and fail fast at run time.</li>
-        <li>Retired type: <code>draw</code> (🎨 Draw) retired on 2026-07-22, because its
-        Gemini omni model left the NanoGPT catalog. It is not in the table above and you
-        cannot add it. A graph saved before that date still loads — the editor skips the
-        node and the headless libraries warn on load, then refuse the run. To repair such a
-        graph, replace the <code>draw</code> node with <code>image</code> (generate) or
-        <code>edit</code> (edit an image you wire in).</li>
-        <li>Keep a link only if <em>both</em> endpoint nodes exist after filtering.</li>
-        <li>Migration: a link into a <code>music</code> or <code>tts</code> node's
-        <code>"text"</code> port is rewritten to <code>"prompt"</code>.</li>
+        <li>Start with a <code>nodes</code> array. A single Text node needs no links.
+        Each node needs an ID and a type. The editor also accepts numeric IDs and
+        converts them to strings.</li>
+        <li>The editor can open a workflow with unsupported steps or broken wires.
+        It keeps them visible for repair and preserves them in a local backup.
+        Resolve the reported problems before running. Share links omit the private
+        settings of an unsupported step.</li>
+        <li>If an older graph contains a retired <code>draw</code> step, replace it
+        with <code>image</code> to generate a picture or <code>edit</code> to change one.
+        Reconnect the wires and choose a current model.</li>
+        <li>The old <code>audio</code> type loads as <code>tts</code>. The editor
+        redirects older <code>text</code> inputs on <code>music</code> and
+        <code>tts</code> to <code>prompt</code>.</li>
       </ul>
 
-      <p>The normative spec — including execution semantics (topological order, concurrent
-      lanes) and the exact NanoGPT request each node produces — lives with the executors:
-      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-format.md" target="_blank" rel="noopener">SPEC-format.md</a>,
-      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md" target="_blank" rel="noopener">SPEC-engine.md</a> and
-      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-io.md" target="_blank" rel="noopener">SPEC-io.md</a>.</p>
+      <p>For runner details, see the
+      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-format.md">file format</a>,
+      <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md">execution order</a>
+      and <a href="https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-io.md">model requests</a>.</p>
 
       <nav class="next" aria-label="Related guides">
         <a href="/guide/">← Guide</a>

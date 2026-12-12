@@ -332,10 +332,12 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       <code>Shared test brief</code> or its stable key <code>n2.text</code>.
       Use <code>--set</code> with a setting such as <code>n3.size</code> to change one
       model step. Use the exact output name, such as <code>Contender 1</code>, to save a result.</p>
-      <p>Media inputs take a local file (<code>mediaFromFile</code> /
-      <code>media_from_file</code>), a hosted URL, or raw bytes (MIME sniffed). Media is sent
-      inline as base64 (NanoGPT has no upload endpoint); files over ~4.4&nbsp;MB (~3.5&nbsp;MB
-      for transcription) are refused locally with a clear error before any paid call.</p>
+      <p>In JavaScript and Python, use <code>mediaFromFile</code> or
+      <code>media_from_file</code> for a file on disk. You can also pass bytes or a
+      hosted URL where the model accepts one. A file sent inline expands by roughly
+      a third when encoded as base64. The runners check the size of that encoded
+      value, so even a file smaller than 4 MB can be too large. If a step rejects
+      your file, trim or compress it before trying again.</p>
 
       <div class="callout">
         <p><strong>Inspect first.</strong> Checking the graph locally can catch a missing input or
@@ -370,48 +372,51 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       still or an H.264 turntable locally. This graph runs without an API key or a separate
       FFmpeg installation.</p>
       <p><strong>Render 3D</strong> draws a GLB as a still or video. In the editor this
-      runs in your browser. The JavaScript and Python executors use local Chromium
+      runs in your browser. The JavaScript, Python and Rust runners use local Chromium
       and need <code>ffmpeg</code> for video. <a href="#render-3d">Test a local still</a>
       before making a long turntable. Set <code>NANOODLE_CHROME</code> to the
       browser executable if needed. For Python, install the optional
       <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">renderer from source</a>
       before running the workflow. Generating a new mesh with a model still costs money.</p>
-      <p>Text, uploads, choice, join and comments run locally. Generation nodes
-      (llm, image, edit, inpaint, vision, video, lipsync, music, remix, tts, transcribe)
-      call NanoGPT. The six media-processing nodes (resize, vframes, combine, soundtrack, trim,
-      extractaudio) also run headlessly. They do their work on your machine and never spend.
-      Some of them need <code>ffmpeg</code> and <code>ffprobe</code> on <code>PATH</code>:</p>
+      <p><strong>Text</strong>, <strong>Choice</strong> and <strong>Join</strong>
+      work locally. Input steps provide your files and comments add notes.
+      Steps that use NanoGPT can spend credit. A custom endpoint calls the URL you supply.
+      See the <a href="/guide/graph-format#node-types">node table</a> to check each step.</p>
+      <p>For the six editing steps below, install <code>ffmpeg</code> and
+      <code>ffprobe</code> together and put them on your <code>PATH</code>.
+      Check both with <code>ffmpeg -version</code> and <code>ffprobe -version</code>.
+      If you need to run without them, the table shows which inputs the current
+      JavaScript and Rust runners can process on their own.</p>
       <div class="tablewrap" role="region" aria-labelledby="what-runs-where" tabindex="0"><table>
-        <tr><th>node</th><th>JavaScript</th><th>Python</th></tr>
-        <tr><td><code>resize</code></td><td>Pure JS for a PNG source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
-        <tr><td><code>trim</code></td><td>Pure JS for a PCM WAV source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
-        <tr><td><code>combine</code></td><td>Matching MP4 tracks can be copied in JavaScript with <code>dedup: false</code>. Seam trimming, rotation and mixed formats need ffmpeg and ffprobe.</td><td>ffmpeg and ffprobe</td></tr>
-        <tr><td><code>vframes</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
-        <tr><td><code>soundtrack</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
-        <tr><td><code>extractaudio</code></td><td>ffmpeg</td><td>ffmpeg</td></tr>
+        <tr><th>Step</th><th>JavaScript and Rust</th><th>Python</th></tr>
+        <tr><td><code>resize</code></td><td>Built-in decoder for supported PNG files. Use FFmpeg for other formats.</td><td>FFmpeg tools</td></tr>
+        <tr><td><code>trim</code></td><td>Built-in decoder for supported PCM WAV files. Use FFmpeg for compressed audio.</td><td>FFmpeg tools</td></tr>
+        <tr><td><code>combine</code></td><td>Matching MP4 tracks can be copied with <code>dedup: false</code>. Seam trimming, rotation and mixed formats need the FFmpeg tools.</td><td>FFmpeg tools</td></tr>
+        <tr><td><code>vframes</code></td><td>FFmpeg tools</td><td>FFmpeg tools</td></tr>
+        <tr><td><code>soundtrack</code></td><td>FFmpeg tools</td><td>FFmpeg tools</td></tr>
+        <tr><td><code>extractaudio</code></td><td>FFmpeg tools</td><td>FFmpeg tools</td></tr>
       </table></div>
       <p>Try <a href="/examples/library/#topic-local-video-editing">local video editing</a>
       with the saved clips. Combine keeps the first shot’s frame shape. When sizes or audio
       rates differ, the runners fit the other shots inside that frame and resample the audio.
       Check the last shot for sound. A silent input keeps its place in the sequence.</p>
-      <p>When Video to frames is a final output, use <code>--out</code> to save the stills.
-      The first image keeps the output name. Newer runners save the rest with suffixes such as
-      <code>_frame2.jpg</code> and list the set under <code>frameFiles</code> in the JSON summary.
-      If you see just the first image from an older package, use the
-      <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a> or
-      <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a> source checkout.</p>
-      <p>Install the FFmpeg tools separately with
-      <code>apt install ffmpeg</code> or <code>brew install ffmpeg</code>. If a node needs it
-      and it is absent, that node stops the run with a clear error that names it. The error
-      arrives when the node's turn comes, so paid nodes earlier in the graph have already
-      spent — run a media-only graph once to prove your setup before you wire a paid node in
-      front of it.</p>
-      <p>The ⚖️ <code>decide</code> node (NanoGPT decision models) runs headless too, with the
-      same requests and costs as the editor. Text-only decisions need nothing extra. Wired images
-      are shrunk with ffmpeg. A yes/no <strong>gate</strong> that answers no is a result, not a failure:
-      that node reports <code>gated</code> and everything behind it reports <code>skipped</code>
-      (never run, never billed). The run succeeds and the CLI exits 0 with a <code>gated</code>
-      list in its JSON summary.</p>
+      <p>When <strong>Video → frames</strong> is the last step, the current
+      <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a> and
+      <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a> CLIs accept
+      <code>--out</code> to save the stills. The first image keeps the output name.
+      The rest have suffixes such as <code>_frame2.jpg</code>. Look for
+      <code>frameFiles</code> in the JSON summary. If an older package saves only
+      the first image, use the source version.</p>
+      <p>The <a href="https://github.com/nanoodlecom/nanoodle-rs#look-at-four-stills">Rust CLI</a>
+      returns the stills as data URLs. In the four-frame example, read the first
+      from <code>outputs.frames</code> and the rest from <code>extraOutputs.frames</code>.</p>
+      <p>Install the tools with <code>apt install ffmpeg</code> or <code>brew install ffmpeg</code>.
+      Try a local edit first. If a later step needs a missing tool, earlier model
+      calls may already have been billed.</p>
+      <p><strong>Decide</strong> asks a model to choose. For a Yes/No gate,
+      a No answer marks the step <code>gated</code>. Steps that depend on it are
+      skipped. If you want both answers to lead somewhere, enable Yes/No branching
+      and connect each output to its own route.</p>
       <p>The executors also support <code>cleanvoice</code> for voice isolation,
       <code>model3d</code> for 3D generation, <code>mupload</code> for 3D inputs,
       and <code>endpoint</code> for custom endpoints.</p>
