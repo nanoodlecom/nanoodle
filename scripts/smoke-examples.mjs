@@ -260,18 +260,24 @@ async function exercise(width) {
       }
       const last = companion.apps.at(-1);
       for (const [i, guard] of ['dirty', 'customizing', 'armed'].entries()) {
+        label = 'showcase-' + last.slug + '-' + guard;
         if (guard === 'dirty') {
           const frame = await (await page.locator('#appframe').elementHandle()).contentFrame();
           await frame.evaluate(() => parent.postMessage({ type: '__dirty__', dirty: true }, '*'));
           await page.waitForFunction(() => !document.getElementById('sharehint').hidden);
         } else {
-          await page.evaluate(armed => {
+          // Seed the consent fixture in the new document. The previous page
+          // can still autosave an unarmed draft while the reload is starting.
+          if (guard === 'armed') await page.addInitScript(() => {
+            if (window !== top || location.pathname !== '/play' || location.hash) return;
             const key = 'noodle_app_state', state = JSON.parse(localStorage.getItem(key));
-            localStorage.setItem(key, JSON.stringify({ ...state, armed }));
-            history.replaceState({}, '', '/play');
-          }, guard === 'armed');
+            localStorage.setItem(key, JSON.stringify({ ...state, armed: true }));
+          });
+          await page.evaluate(() => history.replaceState({}, '', '/play'));
           await page.reload({ waitUntil: 'domcontentloaded' });
           await page.waitForFunction(name => document.getElementById('bar-title')?.textContent.includes(name), last.slug);
+          assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('noodle_app_state')).armed),
+            guard === 'armed', label + ' initial consent');
           if (guard === 'customizing') await page.locator('#goal').evaluate(n => n.value = 'A new heading');
         }
         await page.goto(origin + companion.apps[i].href);

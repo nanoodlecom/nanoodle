@@ -76,7 +76,7 @@ print(result["Greeting"])</code></pre>
       <h3 id="rust">Rust</h3>
       <p>In a Cargo binary project, run <code>cargo add nanoodle serde_json</code>.
       Save this as <code>src/main.rs</code> and run <code>cargo run</code> from the
-      directory containing <code>greeting.json</code>. <a href="https://crates.io/crates/nanoodle">Package on crates.io ↗</a></p></p>
+      directory containing <code>greeting.json</code>. <a href="https://crates.io/crates/nanoodle">Package on crates.io ↗</a></p>
 <pre><code>use nanoodle::{materialize, run, Ctx};
 use std::{env, error::Error, fs};
 
@@ -90,8 +90,14 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     Ok(())
 }</code></pre>
       <p>For shell scripts, install the Rust CLI with <code>cargo install nanoodle --locked</code>.
-      Run the example with <code>nanoodle-rs run greeting.json</code>. For a graph that
-      calls models, pass <code>--api-key "$NANOGPT_API_KEY"</code>.</p>
+      Check the file with <code>nanoodle-rs load greeting.json</code>. Look for three nodes
+      and zero warnings. Then run <code>nanoodle-rs run greeting.json</code> and find
+      <samp>Hello, world!</samp> under <code>outputs.Greeting</code>. This costs nothing.</p>
+      <p>For workflows that call models, pass <code>--api-key "$NANOGPT_API_KEY"</code>
+      on a trusted machine. See the <a href="https://github.com/nanoodlecom/nanoodle-rs#try-a-saved-example">Rust guide</a>
+      for the video catalog and the source install needed for the
+      <a href="/#field=fox-beach">fox on the beach</a> and
+      <a href="/#field=vibemv-kid">music video</a> examples.</p>
     </section>
 
     <section>
