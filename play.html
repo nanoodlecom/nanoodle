@@ -11339,6 +11339,8 @@ window.NoodleApp = (function () {
   const PLAY_I18N = {
   "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
+  "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
+  "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
   "Choose a video.":{es:"Elige un vídeo.",fr:"Choisissez une vidéo.",de:"Wähle ein Video.",pt:"Escolha um vídeo.",ja:"動画を選択してください。"},
   "Choose an audio file.":{es:"Elige un archivo de audio.",fr:"Choisissez un fichier audio.",de:"Wähle eine Audiodatei.",pt:"Escolha um arquivo de áudio.",ja:"音声ファイルを選択してください。"},
   "Animation clip":{es:"Clip de animación",fr:"Clip d’animation",de:"Animationsclip",pt:"Clipe de animação",ja:"アニメーションクリップ"},
@@ -17099,11 +17101,14 @@ const PROMPT_CAPS = {
     let cur = it.node.fields[it.field];
     // Optional fields / settings ship pre-filled with a sensible default so they
     // read as ready-to-go (and are written onto the graph so a run uses them as-is).
-    if((it.optional || ns==="set") && (cur==null || cur==="") && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
+    const separator = it.node.type==="join" && it.field==="sep";
+    if((it.optional || ns==="set") && (cur==null || (cur==="" && !separator)) && it.def!=null){ cur = it.def; it.node.fields[it.field] = it.def; }
     let ctrl, ownLabel = false;
-    if(it.kind==="textarea"){
-      const ph = (it.node && it.node.name && String(it.node.name).trim()) || it.example || it.label;
-      ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">'+esc(cur||"")+'</textarea>';
+    if(it.kind==="textarea" || separator){
+      const ph = separator ? "No separator" : (it.node && it.node.name && String(it.node.name).trim()) || it.example || it.label;
+      // HTML discards one leading newline in a textarea. Keep the user's
+      // own first line intact, including intentional blank lines in Join.
+      ctrl = '<textarea id="'+id+'" '+di+' placeholder="'+esc(t(ph))+'">\n'+esc(cur||"")+'</textarea>';
     }
     else if(it.kind==="model3d")
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
@@ -17173,7 +17178,7 @@ const PROMPT_CAPS = {
     const tag = (!grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim())) ? esc(it.em)+' ' : "";
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
     // so localize at the call site — renderInputs runs after the boot translateTree pass.
-    const labText = (labelHtml != null) ? labelHtml : esc(t(it.label));
+    const labText = (labelHtml != null) ? labelHtml : esc(t(separator ? "Separator between the two texts" : it.label));
     return '<div class="field"><label for="'+id+'">'+tag+labText+'</label>'+ctrl+'</div>';
   }
   // resolve a control's (ns, index) back to its live item in STATE

@@ -656,21 +656,37 @@
   .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem}
   .eg-head strong{flex:1; min-width:0; font-size:.96rem; overflow-wrap:anywhere}
   #egsummary{color:var(--dim); overflow-wrap:anywhere}
+  #exampleguide #egread{padding:0 .15rem; border:0; color:var(--ink); background:none; min-height:28px;
+    text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:3px; font-weight:600}
+  #egreader{box-sizing:border-box; width:min(42rem,calc(100% - 24px)); padding:0; color:var(--ink);
+    background:var(--panel); border:1px solid var(--line); border-radius:1rem; overflow-wrap:anywhere}
+  #egreader::backdrop{background:#000b}
+  #egreader[open]{display:flex; flex-direction:column; max-height:84vh; max-height:84dvh}
+  #egreader .eg-head{padding:.6rem 1rem; border-bottom:1px solid var(--line)}
+  #egreader h2{margin:0; flex:1; font-size:1.05rem; min-width:0; overflow:auto; max-height:20vh}
+  #egreadclose{min-height:44px}
+  #egtext{overflow:auto; padding:1rem 1.25rem; font-size:1rem; line-height:1.6; overscroll-behavior:contain; user-select:text}
+  #egtext h3{margin:0; color:var(--dim); font-size:.87rem}
+  #egtext h3:not(:first-child){margin-top:1.1rem}
+  #egtext h3::first-letter{text-transform:uppercase}
+  #egtext div{white-space:pre-wrap}
   #egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
   .eg-actions{margin-top:.55rem}
-  #exampleguide button,#egstep{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
+  #exampleguide button,#egstep,#egwires{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
     border:1px solid var(--line); border-radius:.6rem; min-height:40px; min-width:40px; padding:.4rem .65rem; cursor:pointer}
   #exampleguide #egclose{margin-right:-.4rem; border:0; background:transparent; font-size:1.15rem; color:var(--dim)}
   #exampleguide #egstart{font-weight:700; background:var(--accent); color:var(--nano-color-on-accent,#101221); border:0}
-  #exampleguide button:hover, #egstep:hover{border-color:var(--accent); filter:brightness(1.15)}
+  #exampleguide button:hover, #egstep:hover, #egwires:hover{border-color:var(--accent); filter:brightness(1.15)}
   #exampleguide button:disabled{opacity:.4; cursor:default}
   #egstep{flex:1; min-width:0; text-overflow:ellipsis}
+  #egwires{font-size:.81rem; max-width:44%; width:9rem; min-width:0; text-overflow:ellipsis}
   .node.eg-current{outline:3px solid var(--accent); outline-offset:4px}
   @media (max-width:540px){
     #exampleguide{top:7px; font-size:.81rem; padding:.2rem .65rem .6rem}
-    #exampleguide button,#egstep{min-height:44px; padding:.4rem .52rem}
+    #exampleguide button,#egstep,#egwires{min-height:44px; padding:.4rem .52rem}
     #exampleguide #egstart{flex:1; min-width:0}
     #egfit,#egsample{max-width:40%}
+    #exampleguide #egwires{font-size:.79rem}
   }
 
   #canvashint[hidden], #connecthint[hidden]{ display:none }
@@ -1670,6 +1686,13 @@
 </div>
 
 <!-- Create-app popup: play.html embedded over the editor -->
+<dialog id="egreader" aria-labelledby="egreadtitle">
+  <div class="eg-head">
+    <h2 id="egreadtitle" data-no-i18n></h2>
+    <button type="button" id="egreadclose" autofocus>Close</button>
+  </div>
+  <div id="egtext" data-no-i18n tabindex="0"></div>
+</dialog>
 <dialog id="appnamedialog" aria-labelledby="appnamelabel">
   <form id="appnameform">
     <label id="appnamelabel" for="appname">App name</label>
@@ -1768,9 +1791,13 @@
   <aside id="exampleguide" hidden aria-label="Workflow guide">
     <div class="eg-head">
       <strong id="egtitle" data-no-i18n></strong>
+      <select id="egwires" aria-label="Jump to a connected step" hidden></select>
       <button id="egclose" type="button" aria-label="Dismiss">×</button>
     </div>
-    <div id="egsummary" aria-live="polite" data-no-i18n></div>
+    <div>
+      <span id="egsummary" aria-live="polite" data-no-i18n></span>
+      <button id="egread" type="button" aria-haspopup="dialog" aria-controls="egreader" hidden>Read text</button>
+    </div>
     <div id="egruninfo" data-no-i18n></div>
     <div class="eg-actions">
       <button id="egstart" type="button"></button>
@@ -1873,6 +1900,44 @@ const I18N = {
     "Workflow guide":"Guía del flujo",
     "Previous step":"Paso anterior",
     "Next step":"Paso siguiente",
+    "Read text":"Leer el texto",
+    "Connections":"Conexiones",
+    "Jump to a connected step":"Ir a un paso conectado",
+    "Receives from":"Recibe de",
+    "Sends to":"Envía a",
+    "Edit this text to change what the connected steps receive.":"Edita este texto para cambiar lo que reciben los pasos conectados.",
+    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Une los textos de los pasos {a} y {b}, en ese orden. El separador va entre ambos.",
+    "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lee las instrucciones. Compara la respuesta con el original, sobre todo los nombres y las cifras.",
+    "Read the question, then check which details you can actually see in the picture.":"Lee la pregunta y comprueba qué detalles se ven realmente en la imagen.",
+    "Compare the pictures against the question. The chosen picture can feed the next step.":"Compara las imágenes según la pregunta. La imagen elegida puede pasar al siguiente paso.",
+    "Read the question and the possible labels. Can two labels describe the same input?":"Lee la pregunta y las etiquetas. ¿Pueden dos etiquetas describir la misma entrada?",
+    "Check what counts as yes. Try a clear no to test the boundary.":"Comprueba qué cuenta como sí. Prueba un no claro para ver dónde está el límite.",
+    "Check the scale before reading the score. The first level is 1.":"Revisa la escala antes de interpretar la puntuación. El primer nivel es 1.",
+    "Check the framing. Choose a different picture here to replace the reference.":"Revisa el encuadre. Elige otra imagen aquí para sustituir la referencia.",
+    "Check the description and image size. Compare the result with the details you asked for.":"Revisa la descripción y el tamaño. Compara el resultado con los detalles que pediste.",
+    "Compare the result with the source. Which details changed, and which should have stayed the same?":"Compara el resultado con el original. ¿Qué cambió y qué debía quedar igual?",
+    "Check the width, height and edges. A crop can cut off part of the subject.":"Revisa el ancho, el alto y los bordes. El recorte puede cortar parte del sujeto.",
+    "Inspect the mask. Check the edge of the repaired area against the original.":"Revisa la máscara y compara el borde de la zona reparada con el original.",
+    "Check the start and end of the clip. Upload a video here to replace it.":"Revisa el inicio y el final del clip. Sube otro vídeo aquí para sustituirlo.",
+    "Listen to the track and check its length against the video.":"Escucha la pista y compara su duración con la del vídeo.",
+    "The clips play in input order. Check each cut for a repeated frame or a jump in sound.":"Los clips siguen el orden de las entradas. Busca fotogramas repetidos o saltos de sonido en cada corte.",
+    "This takes the sound from the video. Listen for the part you want to keep.":"Este paso extrae el audio del vídeo. Localiza la parte que quieres conservar.",
+    "Check which end the count starts from and how far apart the stills are.":"Revisa desde qué extremo empieza el recuento y la separación entre fotogramas.",
+    "Compare the animation with the starting picture. Watch which parts move and which stay still.":"Compara la animación con la imagen inicial. Fíjate en qué se mueve y qué queda quieto.",
+    "Read the motion prompt. Can the action fit into the selected clip length?":"Lee la descripción del movimiento. ¿Cabe la acción en la duración elegida?",
+    "Compare the same moment in the source and the edit. Check movement as well as appearance.":"Compara el mismo instante del original y de la edición. Revisa el movimiento y el aspecto.",
+    "This replaces the original audio. Listen at the end to check that the sound lasts long enough.":"Este paso sustituye el audio original. Escucha el final para comprobar que el sonido dura lo suficiente.",
+    "Watch the face while listening to the words. Do the mouth movements line up with the sound?":"Mira la cara mientras escuchas las palabras. ¿Coinciden los labios con el sonido?",
+    "Check the style and any lyrics. Listen for the beat or phrase you want to use.":"Revisa el estilo y la letra, si la hay. Busca el ritmo o la frase que quieres usar.",
+    "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.":"Lee el guion en voz alta. Compara el ritmo, las pausas y la pronunciación con la grabación.",
+    "Set the start time and length. Listen for words or notes cut off at either end.":"Ajusta el inicio y la duración. Escucha si se cortan palabras o notas al principio o al final.",
+    "Read the transcript while listening. Mark any words the model missed or changed.":"Lee la transcripción mientras escuchas. Señala las palabras omitidas o cambiadas.",
+    "Listen for background noise, then make sure quiet syllables survived the cleanup.":"Escucha el ruido de fondo y comprueba que se conservan las sílabas más suaves.",
+    "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.":"Compara la misma frase en ambas versiones. Escucha los cambios de melodía, voz y ritmo.",
+    "Turn the model around. Check the back, the outline and fine details from more than one angle.":"Gira el modelo. Revisa la parte posterior, el contorno y los detalles desde varios ángulos.",
+    "Inspect the supplied model. Choose a different file here to try another character.":"Revisa el modelo incluido. Elige otro archivo para probar con otro personaje.",
+    "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Revisa el ángulo de la cámara. Mira el clip entero para comprobar si algo sale del encuadre.",
+    "This step cuts the model into layers. Check the animation name and the number of poses.":"Este paso divide el modelo en capas. Revisa el nombre de la animación y el número de poses.",
     "Workflow step":"Paso del flujo",
     "Start with {name}":"Empezar por {name}",
     "Use sample":"Usar muestra",
@@ -2418,7 +2483,7 @@ const I18N = {
     "— add options above —":"— añade opciones arriba —",
     "watercolor\noil painting\npixel art":"acuarela\npintura al óleo\npixel art",
     "no separator":"sin separador",
-    "Goes between a and b — a space by default; type \\n for a new line.":"Va entre a y b — un espacio por defecto; escribe \\n para un salto de línea.",
+    "Press Enter for a line break. Clear the field to join without a space.":"Pulsa Intro para cambiar de línea. Borra el contenido para unir sin espacio.",
     "size":"tamaño",
     "edit instruction":"instrucción de edición",
     "question":"pregunta",
@@ -2745,6 +2810,44 @@ const I18N = {
     "Workflow guide":"Guide du flux",
     "Previous step":"Étape précédente",
     "Next step":"Étape suivante",
+    "Read text":"Lire le texte",
+    "Connections":"Connexions",
+    "Jump to a connected step":"Aller à une étape liée",
+    "Receives from":"Reçoit de",
+    "Sends to":"Envoie à",
+    "Edit this text to change what the connected steps receive.":"Modifiez ce texte pour changer ce que reçoivent les étapes liées.",
+    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Assemblez les textes des étapes {a} et {b}, dans cet ordre. Le séparateur s’insère entre les deux.",
+    "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lisez les consignes. Comparez la réponse à la source, surtout les noms et les chiffres.",
+    "Read the question, then check which details you can actually see in the picture.":"Lisez la question et vérifiez quels détails sont réellement visibles sur l’image.",
+    "Compare the pictures against the question. The chosen picture can feed the next step.":"Comparez les images selon la question. L’image retenue peut servir à l’étape suivante.",
+    "Read the question and the possible labels. Can two labels describe the same input?":"Lisez la question et les étiquettes. Deux d’entre elles peuvent-elles décrire la même entrée ?",
+    "Check what counts as yes. Try a clear no to test the boundary.":"Vérifiez ce qui justifie un oui. Essayez ensuite un cas où la réponse est clairement non.",
+    "Check the scale before reading the score. The first level is 1.":"Vérifiez le barème avant de lire la note. Le premier niveau vaut 1.",
+    "Check the framing. Choose a different picture here to replace the reference.":"Vérifiez le cadrage. Choisissez une autre image ici pour remplacer la référence.",
+    "Check the description and image size. Compare the result with the details you asked for.":"Vérifiez la description et la taille. Comparez le résultat aux détails demandés.",
+    "Compare the result with the source. Which details changed, and which should have stayed the same?":"Comparez le résultat à l’original. Quels détails ont changé et lesquels devaient rester identiques ?",
+    "Check the width, height and edges. A crop can cut off part of the subject.":"Vérifiez la largeur, la hauteur et les bords. Le recadrage peut couper le sujet.",
+    "Inspect the mask. Check the edge of the repaired area against the original.":"Examinez le masque. Comparez le bord de la zone retouchée à l’original.",
+    "Check the start and end of the clip. Upload a video here to replace it.":"Vérifiez le début et la fin de la vidéo. Importez-en une autre ici pour la remplacer.",
+    "Listen to the track and check its length against the video.":"Écoutez la piste et comparez sa durée à celle de la vidéo.",
+    "The clips play in input order. Check each cut for a repeated frame or a jump in sound.":"Les vidéos suivent l’ordre des entrées. Vérifiez les raccords pour repérer une image répétée ou une coupure du son.",
+    "This takes the sound from the video. Listen for the part you want to keep.":"Cette étape extrait le son de la vidéo. Repérez le passage à garder.",
+    "Check which end the count starts from and how far apart the stills are.":"Vérifiez le sens de lecture et l’intervalle entre les images extraites.",
+    "Compare the animation with the starting picture. Watch which parts move and which stay still.":"Comparez l’animation à l’image de départ. Repérez les éléments qui bougent et ceux qui restent fixes.",
+    "Read the motion prompt. Can the action fit into the selected clip length?":"Lisez la description du mouvement. L’action tient-elle dans la durée choisie ?",
+    "Compare the same moment in the source and the edit. Check movement as well as appearance.":"Comparez le même instant avant et après la retouche. Vérifiez le mouvement et l’apparence.",
+    "This replaces the original audio. Listen at the end to check that the sound lasts long enough.":"Cette étape remplace le son d’origine. Écoutez la fin pour vérifier que la piste est assez longue.",
+    "Watch the face while listening to the words. Do the mouth movements line up with the sound?":"Observez le visage en écoutant les mots. Les lèvres suivent-elles le son ?",
+    "Check the style and any lyrics. Listen for the beat or phrase you want to use.":"Vérifiez le style et les paroles éventuelles. Repérez le rythme ou la phrase à utiliser.",
+    "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.":"Lisez le texte à voix haute. Comparez le rythme, les pauses et la prononciation à l’enregistrement.",
+    "Set the start time and length. Listen for words or notes cut off at either end.":"Réglez le début et la durée. Écoutez si des mots ou des notes sont coupés aux extrémités.",
+    "Read the transcript while listening. Mark any words the model missed or changed.":"Lisez la transcription en écoutant. Repérez les mots oubliés ou modifiés.",
+    "Listen for background noise, then make sure quiet syllables survived the cleanup.":"Écoutez le bruit de fond et vérifiez que les syllabes discrètes restent audibles après le nettoyage.",
+    "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.":"Comparez une phrase dans les deux versions. Repérez les changements de mélodie, de voix et de rythme.",
+    "Turn the model around. Check the back, the outline and fine details from more than one angle.":"Faites pivoter le modèle. Vérifiez le dos, les contours et les détails sous plusieurs angles.",
+    "Inspect the supplied model. Choose a different file here to try another character.":"Examinez le modèle fourni. Choisissez un autre fichier ici pour essayer un autre personnage.",
+    "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Vérifiez l’angle de la caméra. Regardez toute la vidéo pour voir si un élément sort du cadre.",
+    "This step cuts the model into layers. Check the animation name and the number of poses.":"Cette étape découpe le modèle en couches. Vérifiez le nom de l’animation et le nombre de poses.",
     "Workflow step":"Étape du flux",
     "Start with {name}":"Commencer par {name}",
     "Use sample":"Utiliser l’exemple",
@@ -3290,7 +3393,7 @@ const I18N = {
     "— add options above —":"— ajoutez des options ci-dessus —",
     "watercolor\noil painting\npixel art":"aquarelle\npeinture à l'huile\npixel art",
     "no separator":"sans séparateur",
-    "Goes between a and b — a space by default; type \\n for a new line.":"S'insère entre a et b — un espace par défaut ; tapez \\n pour un saut de ligne.",
+    "Press Enter for a line break. Clear the field to join without a space.":"Appuyez sur Entrée pour passer à la ligne. Videz le champ pour joindre sans espace.",
     "size":"taille",
     "edit instruction":"instruction de modification",
     "question":"question",
@@ -3617,6 +3720,44 @@ const I18N = {
     "Workflow guide":"Anleitung zum Workflow",
     "Previous step":"Vorheriger Schritt",
     "Next step":"Nächster Schritt",
+    "Read text":"Text lesen",
+    "Connections":"Verbindungen",
+    "Jump to a connected step":"Zu einem verbundenen Schritt springen",
+    "Receives from":"Eingabe von",
+    "Sends to":"Ausgabe an",
+    "Edit this text to change what the connected steps receive.":"Ändere den Text, den die verbundenen Schritte erhalten.",
+    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Verbinde die Texte aus Schritt {a} und {b} in dieser Reihenfolge. Der Trenner steht dazwischen.",
+    "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lies die Anweisungen. Vergleiche die Antwort mit der Vorlage, besonders Namen und Zahlen.",
+    "Read the question, then check which details you can actually see in the picture.":"Lies die Frage. Welche Details kannst du im Bild tatsächlich erkennen?",
+    "Compare the pictures against the question. The chosen picture can feed the next step.":"Vergleiche die Bilder anhand der Frage. Das gewählte Bild kann an den nächsten Schritt gehen.",
+    "Read the question and the possible labels. Can two labels describe the same input?":"Lies die Frage und die Optionen. Passen zwei davon auf dieselbe Eingabe?",
+    "Check what counts as yes. Try a clear no to test the boundary.":"Prüfe, was als Ja zählt. Probiere dann einen klaren Nein-Fall aus.",
+    "Check the scale before reading the score. The first level is 1.":"Prüfe die Skala, bevor du die Bewertung liest. Die erste Stufe ist 1.",
+    "Check the framing. Choose a different picture here to replace the reference.":"Prüfe den Bildausschnitt. Hier kannst du das Referenzbild ersetzen.",
+    "Check the description and image size. Compare the result with the details you asked for.":"Prüfe Beschreibung und Bildgröße. Vergleiche das Ergebnis mit den gewünschten Details.",
+    "Compare the result with the source. Which details changed, and which should have stayed the same?":"Vergleiche das Ergebnis mit dem Original. Was hat sich geändert und was sollte gleich bleiben?",
+    "Check the width, height and edges. A crop can cut off part of the subject.":"Prüfe Breite, Höhe und Ränder. Beim Zuschneiden können Teile des Motivs fehlen.",
+    "Inspect the mask. Check the edge of the repaired area against the original.":"Prüfe die Maske. Vergleiche den Rand der bearbeiteten Fläche mit dem Original.",
+    "Check the start and end of the clip. Upload a video here to replace it.":"Prüfe Anfang und Ende des Clips. Lade hier ein anderes Video hoch, um ihn zu ersetzen.",
+    "Listen to the track and check its length against the video.":"Hör dir die Tonspur an und vergleiche ihre Länge mit dem Video.",
+    "The clips play in input order. Check each cut for a repeated frame or a jump in sound.":"Die Clips folgen der Eingabereihenfolge. Achte an den Schnitten auf doppelte Bilder oder Tonsprünge.",
+    "This takes the sound from the video. Listen for the part you want to keep.":"Dieser Schritt liest die Tonspur des Videos aus. Hör nach, welche Stelle du behalten willst.",
+    "Check which end the count starts from and how far apart the stills are.":"Prüfe, an welchem Ende die Zählung beginnt und wie weit die Einzelbilder auseinanderliegen.",
+    "Compare the animation with the starting picture. Watch which parts move and which stay still.":"Vergleiche die Animation mit dem Ausgangsbild. Was bewegt sich, was bleibt stehen?",
+    "Read the motion prompt. Can the action fit into the selected clip length?":"Lies die Bewegungsbeschreibung. Passt die Handlung in die gewählte Cliplänge?",
+    "Compare the same moment in the source and the edit. Check movement as well as appearance.":"Vergleiche dieselbe Stelle vor und nach der Bearbeitung. Achte auf Bewegung und Aussehen.",
+    "This replaces the original audio. Listen at the end to check that the sound lasts long enough.":"Die neue Tonspur ersetzt den Originalton. Hör am Ende nach, ob sie lang genug ist.",
+    "Watch the face while listening to the words. Do the mouth movements line up with the sound?":"Achte beim Zuhören auf das Gesicht. Passen die Mundbewegungen zum Ton?",
+    "Check the style and any lyrics. Listen for the beat or phrase you want to use.":"Prüfe den Stil und gegebenenfalls den Text. Hör auf den Rhythmus oder die Zeile, die du verwenden willst.",
+    "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.":"Lies den Text laut vor. Vergleiche Tempo, Pausen und Aussprache mit der Aufnahme.",
+    "Set the start time and length. Listen for words or notes cut off at either end.":"Lege Startzeit und Länge fest. Achte an beiden Enden auf abgeschnittene Wörter oder Töne.",
+    "Read the transcript while listening. Mark any words the model missed or changed.":"Lies beim Zuhören mit. Achte auf ausgelassene oder veränderte Wörter.",
+    "Listen for background noise, then make sure quiet syllables survived the cleanup.":"Achte auf Hintergrundgeräusche. Sind leise Silben nach der Bereinigung noch zu hören?",
+    "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.":"Vergleiche dieselbe Zeile in beiden Fassungen. Achte auf Melodie, Stimme und Timing.",
+    "Turn the model around. Check the back, the outline and fine details from more than one angle.":"Drehe das Modell. Prüfe Rückseite, Umriss und feine Details aus mehreren Blickwinkeln.",
+    "Inspect the supplied model. Choose a different file here to try another character.":"Sieh dir das mitgelieferte Modell an. Wähle hier eine andere Datei, um eine neue Figur auszuprobieren.",
+    "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Prüfe den Kamerawinkel. Achte im ganzen Clip darauf, ob Teile aus dem Bild geraten.",
+    "This step cuts the model into layers. Check the animation name and the number of poses.":"Dieser Schritt teilt das Modell in Schichten. Prüfe den Namen der Animation und die Anzahl der Posen.",
     "Workflow step":"Schritt im Workflow",
     "Start with {name}":"Mit {name} beginnen",
     "Use sample":"Beispiel nutzen",
@@ -4162,7 +4303,7 @@ const I18N = {
     "— add options above —":"— oben Optionen hinzufügen —",
     "watercolor\noil painting\npixel art":"Aquarell\nÖlgemälde\nPixel-Art",
     "no separator":"kein Trennzeichen",
-    "Goes between a and b — a space by default; type \\n for a new line.":"Steht zwischen a und b — standardmäßig ein Leerzeichen; \\n eingeben für einen Zeilenumbruch.",
+    "Press Enter for a line break. Clear the field to join without a space.":"Drücke die Eingabetaste für einen Zeilenumbruch. Leere das Feld, um die Texte ohne Leerzeichen zu verbinden.",
     "size":"Größe",
     "edit instruction":"Bearbeitungsanweisung",
     "question":"Frage",
@@ -4489,6 +4630,44 @@ const I18N = {
     "Workflow guide":"Guia do fluxo",
     "Previous step":"Etapa anterior",
     "Next step":"Próxima etapa",
+    "Read text":"Ler o texto",
+    "Connections":"Ligações",
+    "Jump to a connected step":"Ir para uma etapa ligada",
+    "Receives from":"Recebe de",
+    "Sends to":"Envia para",
+    "Edit this text to change what the connected steps receive.":"Edite este texto para alterar o que as etapas ligadas recebem.",
+    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Junte os textos das etapas {a} e {b}, por esta ordem. O separador fica entre ambos.",
+    "Read the instructions. Check the answer against the original material, especially names and numbers.":"Leia as instruções. Compare a resposta com o original, sobretudo os nomes e os números.",
+    "Read the question, then check which details you can actually see in the picture.":"Leia a pergunta e confirme que detalhes consegue ver na imagem.",
+    "Compare the pictures against the question. The chosen picture can feed the next step.":"Compare as imagens de acordo com a pergunta. A imagem escolhida pode passar à etapa seguinte.",
+    "Read the question and the possible labels. Can two labels describe the same input?":"Leia a pergunta e as opções. Duas delas podem descrever a mesma entrada?",
+    "Check what counts as yes. Try a clear no to test the boundary.":"Confirme o que conta como sim. Experimente um caso em que a resposta seja claramente não.",
+    "Check the scale before reading the score. The first level is 1.":"Veja a escala antes de interpretar o resultado. O primeiro nível é 1.",
+    "Check the framing. Choose a different picture here to replace the reference.":"Verifique o enquadramento. Escolha outra imagem aqui para substituir a referência.",
+    "Check the description and image size. Compare the result with the details you asked for.":"Veja a descrição e o tamanho da imagem. Compare o resultado com os detalhes que pediu.",
+    "Compare the result with the source. Which details changed, and which should have stayed the same?":"Compare o resultado com o original. O que mudou e o que devia ter ficado igual?",
+    "Check the width, height and edges. A crop can cut off part of the subject.":"Verifique a largura, a altura e as margens. O corte pode excluir parte do motivo.",
+    "Inspect the mask. Check the edge of the repaired area against the original.":"Verifique a máscara. Compare a margem da área retocada com o original.",
+    "Check the start and end of the clip. Upload a video here to replace it.":"Veja o início e o fim do vídeo. Carregue outro aqui para o substituir.",
+    "Listen to the track and check its length against the video.":"Ouça a faixa e compare a duração com a do vídeo.",
+    "The clips play in input order. Check each cut for a repeated frame or a jump in sound.":"Os vídeos seguem a ordem das entradas. Verifique se há imagens repetidas ou falhas no som em cada corte.",
+    "This takes the sound from the video. Listen for the part you want to keep.":"Esta etapa extrai o som do vídeo. Ouça a parte que quer manter.",
+    "Check which end the count starts from and how far apart the stills are.":"Confirme em que extremo começa a contagem e o intervalo entre os fotogramas.",
+    "Compare the animation with the starting picture. Watch which parts move and which stay still.":"Compare a animação com a imagem inicial. Veja o que se move e o que fica parado.",
+    "Read the motion prompt. Can the action fit into the selected clip length?":"Leia a descrição do movimento. A ação cabe na duração escolhida?",
+    "Compare the same moment in the source and the edit. Check movement as well as appearance.":"Compare o mesmo instante antes e depois da edição. Veja o movimento e o aspeto.",
+    "This replaces the original audio. Listen at the end to check that the sound lasts long enough.":"Esta etapa substitui o áudio original. Ouça o fim para confirmar se a faixa é longa o suficiente.",
+    "Watch the face while listening to the words. Do the mouth movements line up with the sound?":"Observe o rosto enquanto ouve as palavras. Os lábios acompanham o som?",
+    "Check the style and any lyrics. Listen for the beat or phrase you want to use.":"Verifique o estilo e a letra, se houver. Procure o ritmo ou a frase que quer usar.",
+    "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.":"Leia o texto em voz alta. Compare o ritmo, as pausas e a pronúncia com a gravação.",
+    "Set the start time and length. Listen for words or notes cut off at either end.":"Defina o início e a duração. Ouça se há palavras ou notas cortadas nas extremidades.",
+    "Read the transcript while listening. Mark any words the model missed or changed.":"Leia a transcrição enquanto ouve. Identifique palavras omitidas ou alteradas.",
+    "Listen for background noise, then make sure quiet syllables survived the cleanup.":"Ouça o ruído de fundo e confirme se as sílabas mais baixas continuam audíveis.",
+    "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.":"Compare uma frase nas duas versões. Ouça as mudanças na melodia, na voz e no ritmo.",
+    "Turn the model around. Check the back, the outline and fine details from more than one angle.":"Rode o modelo. Veja a parte de trás, o contorno e os pormenores de vários ângulos.",
+    "Inspect the supplied model. Choose a different file here to try another character.":"Examine o modelo incluído. Escolha outro ficheiro para experimentar outra personagem.",
+    "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Verifique o ângulo da câmara. Veja o vídeo inteiro para confirmar se alguma parte sai do enquadramento.",
+    "This step cuts the model into layers. Check the animation name and the number of poses.":"Esta etapa divide o modelo em camadas. Verifique o nome da animação e o número de poses.",
     "Workflow step":"Etapa do fluxo",
     "Start with {name}":"Começar por {name}",
     "Use sample":"Usar exemplo",
@@ -5034,7 +5213,7 @@ const I18N = {
     "— add options above —":"— adicione opções acima —",
     "watercolor\noil painting\npixel art":"aquarela\npintura a óleo\npixel art",
     "no separator":"sem separador",
-    "Goes between a and b — a space by default; type \\n for a new line.":"Fica entre a e b — um espaço por padrão; digite \\n para uma nova linha.",
+    "Press Enter for a line break. Clear the field to join without a space.":"Prima Enter para mudar de linha. Limpe o campo para juntar sem espaços.",
     "size":"tamanho",
     "edit instruction":"instrução de edição",
     "question":"pergunta",
@@ -5361,6 +5540,44 @@ const I18N = {
     "Workflow guide":"ワークフローガイド",
     "Previous step":"前のステップ",
     "Next step":"次のステップ",
+    "Read text":"全文を読む",
+    "Connections":"接続先",
+    "Jump to a connected step":"接続されたステップに移動",
+    "Receives from":"入力元",
+    "Sends to":"出力先",
+    "Edit this text to change what the connected steps receive.":"ここでテキストを編集すると、接続先に渡す内容が変わります。",
+    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"ステップ{a}、{b}の順にテキストをつなぎます。間に区切り文字が入ります。",
+    "Read the instructions. Check the answer against the original material, especially names and numbers.":"指示を読み、回答を元の資料と照らし合わせます。特に名前と数字を確認しましょう。",
+    "Read the question, then check which details you can actually see in the picture.":"質問を読み、画像に実際に写っているものと回答を比べます。",
+    "Compare the pictures against the question. The chosen picture can feed the next step.":"質問に沿って画像を比べます。選ばれた画像は次のステップに渡せます。",
+    "Read the question and the possible labels. Can two labels describe the same input?":"質問とラベルを読み、同じ入力に複数のラベルが当てはまらないか確認します。",
+    "Check what counts as yes. Try a clear no to test the boundary.":"「はい」の条件を確認し、明らかに「いいえ」になる例でも試します。",
+    "Check the scale before reading the score. The first level is 1.":"評価の前に尺度を確認します。最初の段階が1です。",
+    "Check the framing. Choose a different picture here to replace the reference.":"構図を確認します。別の画像を選ぶと参照画像を差し替えられます。",
+    "Check the description and image size. Compare the result with the details you asked for.":"説明と画像サイズを確認し、指定した細部が結果に反映されたか比べます。",
+    "Compare the result with the source. Which details changed, and which should have stayed the same?":"元画像と比べ、変わった部分とそのまま残したかった部分を確認します。",
+    "Check the width, height and edges. A crop can cut off part of the subject.":"幅、高さ、端を確認します。切り抜きで被写体の一部が欠けていないか見ましょう。",
+    "Inspect the mask. Check the edge of the repaired area against the original.":"マスクを確認し、修正部分の境界を元の画像と比べます。",
+    "Check the start and end of the clip. Upload a video here to replace it.":"動画の最初と最後を確認します。ここで別の動画を選ぶと差し替えられます。",
+    "Listen to the track and check its length against the video.":"音声を聴き、動画と長さを比べます。",
+    "The clips play in input order. Check each cut for a repeated frame or a jump in sound.":"入力順に動画をつなぎます。切り替わるところで映像が重なったり音が飛んだりしないか確認します。",
+    "This takes the sound from the video. Listen for the part you want to keep.":"動画から音声を取り出します。残したい部分を聴いて確認します。",
+    "Check which end the count starts from and how far apart the stills are.":"どちらの端から数えるか、静止画をどの間隔で取り出すかを確認します。",
+    "Compare the animation with the starting picture. Watch which parts move and which stay still.":"最初の画像とアニメーションを比べ、動く部分と静止したままの部分を確認します。",
+    "Read the motion prompt. Can the action fit into the selected clip length?":"動きの指示を読みます。選んだ長さの中に動作が収まるか確認しましょう。",
+    "Compare the same moment in the source and the edit. Check movement as well as appearance.":"編集前後の同じ時点を比べ、見た目と動きの両方を確認します。",
+    "This replaces the original audio. Listen at the end to check that the sound lasts long enough.":"元の音声を差し替えます。最後まで音声が続くか確認します。",
+    "Watch the face while listening to the words. Do the mouth movements line up with the sound?":"言葉を聴きながら顔を見て、口の動きと音声が合っているか確認します。",
+    "Check the style and any lyrics. Listen for the beat or phrase you want to use.":"曲調と歌詞があればその内容も確認し、使いたいリズムやフレーズを聴き取ります。",
+    "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.":"台本を声に出して読み、録音と速さ、間の取り方、発音を比べます。",
+    "Set the start time and length. Listen for words or notes cut off at either end.":"開始位置と長さを設定し、両端で言葉や音が途切れていないか聴きます。",
+    "Read the transcript while listening. Mark any words the model missed or changed.":"音声を聴きながら文字起こしを読み、抜けた言葉や変わった言葉を探します。",
+    "Listen for background noise, then make sure quiet syllables survived the cleanup.":"背景の雑音を確認し、処理後も小さな声が聞き取れるか確かめます。",
+    "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.":"両方の同じフレーズを聴き、メロディー、声、タイミングの違いを比べます。",
+    "Turn the model around. Check the back, the outline and fine details from more than one angle.":"モデルを回し、背面、輪郭、細部をさまざまな角度から確認します。",
+    "Inspect the supplied model. Choose a different file here to try another character.":"付属のモデルを確認します。別のファイルを選ぶとほかのキャラクターを試せます。",
+    "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"カメラの角度を確認します。動画の途中で画面からはみ出す部分がないか最後まで見ましょう。",
+    "This step cuts the model into layers. Check the animation name and the number of poses.":"モデルを層に分けます。アニメーション名とポーズの数を確認します。",
     "Workflow step":"ワークフローのステップ",
     "Start with {name}":"{name} から開始",
     "Use sample":"サンプルを使う",
@@ -5906,7 +6123,7 @@ const I18N = {
     "— add options above —":"— 上に選択肢を追加 —",
     "watercolor\noil painting\npixel art":"水彩\n油絵\nピクセルアート",
     "no separator":"区切りなし",
-    "Goes between a and b — a space by default; type \\n for a new line.":"a と b の間に入ります — 既定は半角スペース。改行にするには \\n と入力。",
+    "Press Enter for a line break. Clear the field to join without a space.":"Enterで改行します。空白を入れずにつなぐには、欄を空にします。",
     "size":"サイズ",
     "edit instruction":"編集指示",
     "question":"質問",
@@ -10981,8 +11198,8 @@ const NODE_TYPES = {
     inputs:[{name:"a", type:"text"},{name:"b", type:"text"}],
     outputs:[{name:"text", type:"text"}], preview:"text",
     body:(n)=>`<div><label>separator</label>
-      <input data-f="sep" value="${esc(n.fields.sep ?? " ")}" placeholder="no separator" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:.45rem;padding:.35rem .5rem"/>
-      <div class="fhint">Goes between a and b — a space by default; type \\n for a new line.</div></div>`,
+      <textarea data-f="sep" aria-label="separator" rows="5" placeholder="no separator">${esc(n.fields.sep ?? " ")}</textarea>
+      <div class="fhint">Press Enter for a line break. Clear the field to join without a space.</div></div>`,
     async run(n, inp){
       const sep = (n.fields.sep ?? " ").replace(/\\n/g,"\n");
       return { text: [inp.a, inp.b].filter(v=>v!=null && v!=="").join(sep) };
@@ -11895,6 +12112,9 @@ function buildNodeEl(n){
   // field bindings
   el.querySelectorAll("[data-f]").forEach(inp=>{
     const f = inp.dataset.f;
+    // HTML discards a textarea's first line break. Restore it before
+    // displaying a saved separator, prompt or other multiline field.
+    if(inp.tagName==="TEXTAREA" && typeof n.fields[f]==="string" && /^[\r\n]/.test(n.fields[f])) inp.value=n.fields[f];
     const ev = (inp.tagName==="SELECT" || inp.type==="checkbox") ? "change" : "input";
     inp.addEventListener(ev, ()=>{
       if(String(inp.value || "").trim()) inp.removeAttribute("aria-invalid");
@@ -19509,6 +19729,7 @@ function save(){
   refreshRunEstimate();                 // keep the bottom-right run cost live as the graph is edited
   refreshPromptCaps();                  // …and the prompt-room notes: model swaps, typing and wiring all land here
   refreshAppButton();                   // update Open/Update as edits diverge from the app's saved graph
+  if(typeof refreshExampleStep==="function") refreshExampleStep();
   clearTimeout(saveT);
   if(typeof markWorkspaceDirty==="function") markWorkspaceDirty();
   saveT = setTimeout(()=>{
@@ -23156,6 +23377,7 @@ function closeExampleGuide(){
   const guide = exampleGuide;
   if(!guide) return;
   guide.observer?.disconnect();
+  if($("egreader").open) $("egreader").close();
   guide.current?.el?.classList.remove("eg-current");
   $("exampleguide").hidden = true;
   exampleGuide = null;
@@ -23203,6 +23425,142 @@ function emptySamples(copy){
   }
   return empty;
 }
+// Describe the step's job, not its label. In particular, a Join can
+// receive text from two branches several steps apart in the walkthrough.
+const EXAMPLE_STEP_TIPS = {
+  "text": "Edit this text to change what the connected steps receive.",
+  "join": "Join the text from steps {a} and {b}, in that order. The separator goes between them.",
+  "llm": "Read the instructions. Check the answer against the original material, especially names and numbers.",
+  "vision": "Read the question, then check which details you can actually see in the picture.",
+  "pick": "Compare the pictures against the question. The chosen picture can feed the next step.",
+  "choose": "Read the question and the possible labels. Can two labels describe the same input?",
+  "yesno": "Check what counts as yes. Try a clear no to test the boundary.",
+  "score": "Check the scale before reading the score. The first level is 1.",
+  "upload": "Check the framing. Choose a different picture here to replace the reference.",
+  "image": "Check the description and image size. Compare the result with the details you asked for.",
+  "edit": "Compare the result with the source. Which details changed, and which should have stayed the same?",
+  "resize": "Check the width, height and edges. A crop can cut off part of the subject.",
+  "inpaint": "Inspect the mask. Check the edge of the repaired area against the original.",
+  "vupload": "Check the start and end of the clip. Upload a video here to replace it.",
+  "aupload": "Listen to the track and check its length against the video.",
+  "combine": "The clips play in input order. Check each cut for a repeated frame or a jump in sound.",
+  "extractaudio": "This takes the sound from the video. Listen for the part you want to keep.",
+  "vframes": "Check which end the count starts from and how far apart the stills are.",
+  "ivideo": "Compare the animation with the starting picture. Watch which parts move and which stay still.",
+  "tvideo": "Read the motion prompt. Can the action fit into the selected clip length?",
+  "vedit": "Compare the same moment in the source and the edit. Check movement as well as appearance.",
+  "soundtrack": "This replaces the original audio. Listen at the end to check that the sound lasts long enough.",
+  "lipsync": "Watch the face while listening to the words. Do the mouth movements line up with the sound?",
+  "music": "Check the style and any lyrics. Listen for the beat or phrase you want to use.",
+  "tts": "Read the script aloud. Compare the pacing, pauses and pronunciation with the recording.",
+  "trim": "Set the start time and length. Listen for words or notes cut off at either end.",
+  "transcribe": "Read the transcript while listening. Mark any words the model missed or changed.",
+  "cleanvoice": "Listen for background noise, then make sure quiet syllables survived the cleanup.",
+  "remix": "Compare one phrase in both versions. Listen for changes in the melody, voice and timing.",
+  "model3d": "Turn the model around. Check the back, the outline and fine details from more than one angle.",
+  "mupload": "Inspect the supplied model. Choose a different file here to try another character.",
+  "render3d": "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.",
+  "slice-3d": "This step cuts the model into layers. Check the animation name and the number of poses."
+};
+function exampleStepTip(g, n, index){
+  if(g.copy.starter) return t(g.copy.tips[n.type] || NODE_TYPES[n.type].desc);
+  if(index===0) return t(g.copy.edit || g.copy.task);
+  if(index===g.ids.length-1) return t(g.copy.check);
+  const role = n.type==="decide" ? decideMode(n.fields) : n.type;
+  const tip = t(EXAMPLE_STEP_TIPS[role] || NODE_TYPES[n.type].desc);
+  if(role!=="join") return tip;
+  const step = port=>{
+    const link = graph.links.find(l=>l.to.node===n.id && l.to.port===port);
+    return link ? g.ids.indexOf(link.from.node)+1 : 0;
+  };
+  const a=step("a"), b=step("b");
+  if(!a || !b) return t(NODE_TYPES.join.desc);
+  return tip.replace("{a}",a).replace("{b}",b);
+}
+
+// Give long prompts a readable width without changing the zoom or running
+// the workflow. Only show this step's editable text. A wire replaces the
+// underlying field, so its saved fallback would be misleading here.
+function exampleTextFields(n){
+  return [...n.el.querySelectorAll("textarea[data-f]")].filter(el=>
+    /^(text|prompt|system|sep|q|question|options|levels)$/.test(el.dataset.f) &&
+    !el.disabled && !el.closest("[hidden]") && el.value.trim());
+}
+$("egread").onclick=()=>{
+  const g=exampleGuide;
+  if(!g?.current || g.canvas!==graph) return;
+  const fields=exampleTextFields(g.current);
+  if(!fields.length) return;
+  const body=$("egtext");
+  $("egreadtitle").textContent=$("egtitle").textContent;
+  body.replaceChildren();
+  for(const field of fields){
+    const label=document.createElement("h3"), text=document.createElement("div");
+    label.textContent=field.parentElement.querySelector("label")?.textContent.trim() || t("Text");
+    text.dir="auto";
+    text.textContent=field.value;
+    body.append(label,text);
+  }
+  $("egreader").showModal();
+  body.scrollTop=0;
+};
+$("egreadclose").onclick=()=>$("egreader").close();
+$("egreader").addEventListener("keydown",e=>e.stopPropagation());
+$("egreader").addEventListener("close",()=>{
+  if($("egreader").open) return;
+  $("egreadtitle").textContent="";
+  $("egtext").replaceChildren();
+});
+
+// Previous and Next walk the whole guide. Connections follows one wire.
+// Only list other steps in this guide. A single step can supply several ports.
+function refreshExampleStep(){
+  const g=exampleGuide, n=g?.current;
+  if(!g || g.canvas!==graph) return;
+  if(!n){
+    const first=byId(g.ids[0]);
+    if(first){
+      const label=t("Start with {name}").replace("{name}",()=>exampleFirstLabel(first));
+      if($("egstart").textContent!==label) $("egstart").textContent=label;
+    }
+    return;
+  }
+  const index=g.ids.indexOf(n.id);
+  const incoming=new Set(), outgoing=new Set();
+  for(const link of graph.links){
+    if(link.to.node===n.id) incoming.add(link.from.node);
+    if(link.from.node===n.id) outgoing.add(link.to.node);
+  }
+  const names=g.ids.map(id=>{
+    const step=byId(id);
+    return (typeof step?.name==="string" && step.name.trim()) || t(NODE_TYPES[step?.type]?.title || id);
+  });
+  const title=g.copy.starter ? t(NODE_TYPES[n.type].title) : names[index];
+  const tip=exampleStepTip(g,n,index);
+  $("egread").hidden=!exampleTextFields(n).length;
+  // Typing in a prompt or moving a node shouldn't reset the menus or
+  // repeat unchanged instructions in the live region.
+  const key=JSON.stringify([index,title,tip,names,[...incoming],[...outgoing]]);
+  if(g.stepKey===key) return;
+  g.stepKey=key;
+  $("egtitle").textContent=title;
+  $("egsummary").textContent=tip;
+  const menu=$("egwires");
+  const placeholder=new Option(t("Connections"),"",true,true);
+  placeholder.disabled=true;
+  menu.replaceChildren(placeholder);
+  const steps=$("egstep");
+  for(const [links,label] of [[incoming,"Receives from"],[outgoing,"Sends to"]]){
+    const group=document.createElement("optgroup");
+    group.label=t(label);
+    for(const [i,id] of g.ids.entries()){
+      if(links.has(id) && id!==n.id) group.appendChild(new Option((i+1)+" · "+names[i],id));
+    }
+    if(group.children.length) menu.appendChild(group);
+  }
+  menu.hidden=g.ids.length<3 || menu.options.length<2;
+  for(const [i,name] of names.entries()) steps.options[i].text=(i+1)+"/"+names.length+" · "+name;
+}
 function exampleStep(index, keepView=false){
   const g = exampleGuide;
   if(!g || g.canvas!==graph) return closeExampleGuide();
@@ -23216,10 +23574,13 @@ function exampleStep(index, keepView=false){
   if(!n) refreshRunGuidance(inDemoRun());
   $("egsample").hidden = !!n || !emptySamples(g.copy).length;
   for(const id of ["egfit","egprev","egnext","egstep"]) $(id).hidden = !n;
-  $("egtitle").textContent = n && g.copy.starter ? t(NODE_TYPES[n.type].title) : t(g.copy.title);
-  const summary = $("egsummary");
   if(!n){
-    summary.textContent = t(g.copy.desc || g.copy.task);
+    g.stepKey=null;
+    refreshExampleStep();
+    $("egwires").hidden=true;
+    $("egread").hidden=true;
+    $("egtitle").textContent=t(g.copy.title);
+    $("egsummary").textContent=t(g.copy.desc || g.copy.task);
     if(!keepView) fitView();
     return;
   }
@@ -23227,11 +23588,7 @@ function exampleStep(index, keepView=false){
   $("egstep").value = n.id;
   $("egprev").disabled = index===0;
   $("egnext").disabled = index===g.ids.length-1;
-  const name = liveNodeLabel(n).name;
-  summary.textContent = g.copy.tips?.[n.type] ? t(g.copy.tips[n.type])
-    : index===0 ? t(g.copy.edit || g.copy.task)
-    : index===g.ids.length-1 ? t(g.copy.check)
-    : name + (name===NODE_TYPES[n.type].title ? "" : " · " + t(NODE_TYPES[n.type].title));
+  refreshExampleStep();
   if(keepView) return;
   // Prioritize readable controls over fitting an entire tall settings panel.
   // Pan normally to reach the lower controls. Overview restores the full map.
@@ -23266,7 +23623,6 @@ function startExampleGuide(copy, fresh=true, resume=null){
   const g=exampleGuide={canvas:graph,copy,ids,current:null,observer:null};
   $("canvashint").hidden = $("connecthint").hidden = true;
   picker.replaceChildren(...ids.map((id,i)=>new Option((i+1)+"/"+ids.length+" · "+exampleFirstLabel(byId(id)), id)));
-  $("egstart").textContent = t("Start with {name}").replace("{name}",()=>exampleFirstLabel(first));
   box.hidden=false;
   box.scrollTop=0;
   if(fresh){
@@ -23295,6 +23651,10 @@ function startExampleGuide(copy, fresh=true, resume=null){
 }
 $("egstart").onclick=()=>exampleStep(0);
 $("egstep").onchange=e=>exampleStep(exampleGuide.ids.indexOf(e.target.value));
+$("egwires").onchange=e=>{
+  const i=exampleGuide.ids.indexOf(e.target.value);
+  if(i>=0) exampleStep(i);
+};
 $("egprev").onclick=()=>exampleStep($("egstep").selectedIndex-1);
 $("egnext").onclick=()=>exampleStep($("egstep").selectedIndex+1);
 $("egfit").onclick=()=>exampleStep(-1);

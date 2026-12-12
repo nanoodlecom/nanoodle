@@ -26,9 +26,15 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 
-On the canvas, **Start here** tells you what to change. Use the step menu to
-move between the inputs and the result. In the video edits, press **Play** on
-a still to preview that file. **Upload video** lets you try your own shot.
+On the canvas, the **Start here** note suggests one change. Select **Start
+with…** to focus on the first step. The arrows walk through the whole workflow.
+Use **Connections** to follow a wire. In the two-camera edit, follow the first
+shot to **Both shots**, then trace its other input back to **Second shot**.
+
+Choose **Read text** to see a long prompt or the text between two inputs in
+a Join step. In the video edits, press **Play** on a still to preview that file.
+**Upload video** lets you try your own shot.
+
 Choose **Save** to keep the JSON file or **Create app** to turn the inputs and
 outputs into a form you can run again. [Try the three-step greeting](https://nanoodle.com/guide/share-links#greeting)
 without an account. To generate a 3D model, use the editor. For an app that

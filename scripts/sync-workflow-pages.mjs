@@ -138,7 +138,8 @@ ${isLibrary ? '<script src="/examples/library/search.js" defer></script>' : ''}
 <main>
 <h1>${title}</h1>
 <p class="lede">${esc(description)}</p>
-<aside class="callout"><p>${start} Opening a workflow is free. Running a model sends inputs to the provider and can spend NanoGPT balance. Review the cost before you run.</p></aside>
+<aside class="callout"><p>${start} Opening a workflow is free. Running a model sends inputs to the provider and can spend NanoGPT balance. Review the cost before you run.</p>
+<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt.</p></aside>
 ${isLibrary ? filters : ''}
 <nav class="wf-jumps" aria-label="Browse by subject">
 ${Object.entries(groups).map(([g, entries]) => `<a href="#topic-${key(g)}">${esc(g)} <span>${entries.length}</span></a>`).join('\n')}
