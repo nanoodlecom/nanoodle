@@ -54,8 +54,14 @@ node scripts/sync-gallery-samples.mjs
 node scripts/sync-guide-examples.mjs
 node scripts/gen-changelog.mjs
 node scripts/check-workflow-library.mjs
+node scripts/check-i18n-coverage.mjs
 node scripts/check-example-models-offline.mjs
 ```
+
+Translate new sample results and before-run warnings in the five language
+maps in `index.html`. The warning can combine the cost of a second attempt
+with a recipe note. Use the complete English sentence or paragraph that
+`check-i18n-coverage.mjs` prints as the key.
 
 The editor recognizes named links, exact portable copies and downloaded
 examples. A named library or article link also verifies the public file’s
