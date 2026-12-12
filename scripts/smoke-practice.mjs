@@ -18,6 +18,10 @@ export async function verifyPractice(browser, { origin }) {
     for (const edit of edits) {
       const page = await context.newPage();
       await page.goto(origin+"/?product=off&na=0"+edit.href.slice(1), {waitUntil:"domcontentloaded"});
+      const link = page.getByRole('link', {name:/See the sample result/});
+      assert.equal(await link.getAttribute('href'), '/guide/local-edits#' + edit.slug, edit.slug);
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.equal(await link.getAttribute('rel'), 'noopener');
       await page.locator("#egsample").click();
       await verifyEdit(page, edit);
       assert.deepEqual(writes,[]);
@@ -29,10 +33,14 @@ export async function verifyPractice(browser, { origin }) {
 async function verifyEdit(page, edit) {
   const { slug, sink, copy } = edit;
   const first = page.locator('#egstep');
+  const comparison = page.locator('#eglesson');
   await first.selectOption(copy.first);
+  assert(await comparison.isHidden(), slug + ' first step');
   assert.equal(await page.locator('#egsummary').innerText(), 'The sample files are ready. Choose Run, then check the last step.', slug);
   await first.selectOption(sink);
   assert.equal(await page.locator('#egsummary').innerText(), copy.practice.result, slug + ' sample result');
+  assert(await comparison.isVisible(), slug + ' sample result link');
+  assert.equal(await comparison.getAttribute('href'), '/guide/local-edits#' + slug);
   const original = await timedRun(page, edit);
   const changed = changes[slug];
   for (const [key, value] of Object.entries(changed.set)) {
@@ -47,6 +55,7 @@ async function verifyEdit(page, edit) {
     await input.blur();
   }
   await first.selectOption(sink);
+  assert(await comparison.isVisible(), slug + ' compare edited settings');
   const revised = await page.locator('#egsummary').innerText();
   assert.notEqual(revised, copy.practice.result, slug + ' stale sample check');
   if (sink === 'frames') assert.match(revised, /fewer pictures/);
@@ -146,6 +155,8 @@ export async function verifyInputPreviews({ open, requests, width }) {
       const button = node.getByRole("button", { name: new RegExp("^Play " + kind) });
       if (kind === "video") await button.locator("img").evaluate(img => img.decode());
       assert(await button.evaluate(b => b.offsetHeight >= 44), path + " play target");
+      assert(await button.evaluate(b => b.getAttribute("aria-label").startsWith(b.textContent.trim() + " · ")),
+        path + " play control must start with its visible action and duration");
       assert.deepEqual(recordings().slice(before), pressed, path + " loaded before Play");
       if (width < 600) await button.click();
       else await button.press("Enter");

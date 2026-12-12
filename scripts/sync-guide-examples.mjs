@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
-import { recordingNotes } from "./lib/recording-notes.mjs";
+import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -710,6 +710,33 @@ const updated = current.replace(policy, `$1'${recording}';`);
 if (updated !== current) {
   if (process.argv.includes("--check")) throw new Error("Refresh the recording hash with node scripts/sync-guide-examples.mjs");
   writeFileSync(headerPath, updated);
+}
+const editFile = join(ROOT, "guide/local-edits.html");
+const lesson = readFileSync(editFile, "utf8");
+const script = /(<script defer src="\/examples\/gallery\/recording\.js" integrity=")sha256-[\w+/=]+"/;
+if (!script.test(lesson)) throw new Error("Missing local edit player");
+let pinned = lesson.replace(script, `$1${recording}"`);
+for (const preview of localPreviews) {
+  const opening = `<figure class="media" data-preview="${preview.name}">`;
+  const parts = pinned.split(opening);
+  if (parts.length !== 2 || !parts[1].includes("</figure>")) throw new Error("Missing or repeated " + opening);
+  const poster = preview.src.replace(/\.mp4$/, ".jpg");
+  const { track, notes } = recordingNotes(preview);
+  const src = "/examples/gallery/" + preview.src;
+  pinned = parts[0] + opening + `
+        <video controls playsinline preload="none" ${imageDimensions(join(GALLERY, poster))}
+          aria-label="${esc(preview.label)}" poster="/examples/gallery/${poster}">
+          <source src="${src}" type="video/mp4">
+          ${track}
+        </video>
+        <figcaption>${esc(preview.caption)}
+        <a href="${src}" download>Save the preview</a>
+        ${notes}</figcaption>
+      ` + parts[1].slice(parts[1].indexOf("</figure>"));
+}
+if (pinned !== lesson) {
+  if (process.argv.includes("--check")) throw new Error("Refresh the local edit player with node scripts/sync-guide-examples.mjs");
+  writeFileSync(editFile, pinned);
 }
 const pages = build();
 mkdirSync(OUT, { recursive: true });

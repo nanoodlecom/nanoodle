@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Five video and audio edits you can run for free — nanoodle guide</title>
+<meta name="description" content="Join two shots, save stills, trim speech, loop rain or score a sequence. Compare saved results and try the files in a browser without signing in." />
+
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="nanoodle" />
+<meta property="og:title" content="Five video and audio edits you can run for free" />
+<meta property="og:description" content="Join two shots, save stills, trim speech, loop rain or score a sequence. Compare saved results and try the files in a browser without signing in." />
+<meta property="og:url" content="https://nanoodle.com/guide/local-edits" />
+<meta property="og:image" content="https://nanoodle.com/og-card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Five video and audio edits you can run for free" />
+<meta name="twitter:description" content="Join two shots, save stills, trim speech, loop rain or score a sequence. Compare saved results and try the files in a browser without signing in." />
+<meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
+
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#0b0d12" />
+<link rel="canonical" href="https://nanoodle.com/guide/local-edits" />
+<link rel="stylesheet" href="/guide/guide.css" />
+<link rel="stylesheet" href="/examples/gallery/recording.css" />
+<script defer src="/examples/gallery/recording.js" integrity="sha256-kMSnPBXiola8srGQSBf38eOX3d8b3ta+3CenYYH0c0k="></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
+    <div class="spacer"></div>
+    <a class="ghost" href="/">Open editor →</a>
+  </header>
+
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Local edits</span></nav>
+
+  <main>
+    <h1>Five edits you can <span class="grad">run for free</span></h1>
+    <p class="lede compact">Pick a clip and compare your result with the one here.
+    The editor runs these steps on your device. You don’t need an account or a key.</p>
+    <nav class="next topics" aria-label="Choose an edit">
+      <a href="#join-two-shots">Join two shots</a>
+      <a href="#inspect-four-frames">Pick four frames</a>
+      <a href="#save-a-sound-bite">Trim a voice</a>
+      <a href="#loop-a-soundtrack">Repeat a sound</a>
+      <a href="#score-three-scenes">Add a score</a>
+    </nav>
+    <p>Keep the editor tab visible while it runs. To use your own files, start a
+    fresh copy and choose the first input instead of <strong>Use sample</strong>.</p>
+
+    <section class="walkthrough">
+      <h2 id="join-two-shots">Cut to a second camera</h2>
+      <p>The toy train rounds the bend on a kitchen table. Just after five seconds,
+      the camera drops to track level. Can you hear the wheels in both shots?</p>
+      <figure class="media" data-preview="train">
+        <video controls playsinline preload="none" width="636" height="360"
+          aria-label="Toy train from two angles" poster="/examples/gallery/local-edits/train.jpg">
+          <source src="/examples/gallery/local-edits/train.mp4" type="video/mp4">
+          <track src="/examples/gallery/local-edits/train.en.vtt" kind="captions" srclang="en" label="English">
+        </video>
+        <figcaption>The engine moves to the right, then drives toward you. The soft notes start again at the cut.
+        <a href="/examples/gallery/local-edits/train.mp4" download>Save the preview</a>
+        <details class="recording-notes"><summary aria-label="Follow the picture and sound · Toy train from two angles">Follow the picture and sound</summary><p>Steam rises as the red engine passes a blue teapot and a bowl of oranges. At the cut we are beside the wooden track, looking at the front of the engine.</p><ol><li><time datetime="PT0S">0.0s</time><span>[Soft musical notes and a quiet clatter]</span></li>
+<li><time datetime="PT2.3S">2.3s</time><span>[Wheels rattle along the wooden track]</span></li>
+<li><time datetime="PT5.042S">5.0s</time><span>[The soft notes start again at the cut]</span></li>
+<li><time datetime="PT7.7S">7.7s</time><span>[Clicking wheels and a low rumble]</span></li></ol><a href="/examples/gallery/local-edits/train.en.vtt" download>Download English captions (.vtt)</a></details></figcaption>
+      </figure>
+      <ol class="steps">
+        <li><a href="/#library=join-two-shots">Open the two-camera edit</a>.
+        Choose <strong>Use sample</strong>, then <strong>Run</strong>.</li>
+        <li>Watch <strong>Both shots</strong>. The wide view plays first.
+        The track fills the foreground in the second shot. You should get about 10 seconds of video.</li>
+        <li>Turn on <strong>trim duplicate seam frame</strong> and run again.
+        The editor drops the first frame of the second shot. At 24 frames per second
+        that shortens the clip by about 0.04 seconds, from 245 frames to 244.</li>
+      </ol>
+      <p>Leave this option off for <a href="/guide/field-notes/#second-angle">separate camera angles</a>.
+      It removes a frame even when the two shots are different. Use it when the next clip starts
+      with the last picture of the previous clip.</p>
+      <details>
+        <summary>Save both versions from a terminal</summary>
+        <p><a href="/guide/run-headless#current-runner">Choose a current runner</a> and install
+        <a href="/guide/run-headless#media-tools">FFmpeg and ffprobe</a>.
+        Download these files into one folder and run one of the commands there.</p>
+        <p><a href="/examples/library/join-two-shots.json" download>join-two-shots.json</a>,
+        <a href="/examples/practice/cam-a-take-grok.mp4" download>cam-a-take-grok.mp4</a> and
+        <a href="/examples/practice/cam-c-h3lite.mp4" download>cam-c-h3lite.mp4</a></p>
+        <div class="twins">
+          <figure>
+            <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run join-two-shots.json --input take.video=@cam-a-take-grok.mp4 --input cam-c.video=@cam-c-h3lite.mp4 --out ./both</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run join-two-shots.json --input take.video=@cam-a-take-grok.mp4 --input cam-c.video=@cam-c-h3lite.mp4 --out ./both</code></pre>
+          </figure>
+        </div>
+        <p>For the second version, replace <code>--out ./both</code> with this text.</p>
+<pre><code>--set combine.dedup=true --out ./trimmed</code></pre>
+      </details>
+    </section>
+
+    <section class="walkthrough">
+      <h2 id="inspect-four-frames">Find the moment the light comes on</h2>
+      <p>What happens between the dark lighthouse and the beam? Take four pictures from
+      the <a href="/guide/field-notes/#lighthouse-cat">lighthouse video</a> to find out.</p>
+      <ol class="steps">
+        <li><a href="/#library=inspect-four-frames">Open the four-frame workflow</a>.
+        Choose <strong>Use sample</strong>, then <strong>Run</strong>. This edit runs on your device without a key.</li>
+        <li>Look at the results in <strong>Four stills</strong>. The first two look similar.
+        Check the water around the rocks. The third picture explains the fourth.</li>
+      </ol>
+      <div class="media comparison proof">
+        <figure><img loading="lazy" width="640" height="360" src="/guide/lighthouse-0.jpg" alt="A red-roofed lighthouse stands dark in heavy rain.">
+          <figcaption>0 s · The lamp is off.</figcaption></figure>
+        <figure><img loading="lazy" width="640" height="360" src="/guide/lighthouse-1.jpg" alt="White foam spreads across the rocks below the dark tower.">
+          <figcaption>2.5 s · A wave breaks.</figcaption></figure>
+        <figure><img loading="lazy" width="640" height="360" src="/guide/lighthouse-2.jpg" alt="An orange cat’s paw covers the brass switch.">
+          <figcaption>5 s · The cat flips the switch.</figcaption></figure>
+        <figure><img loading="lazy" width="640" height="360" src="/guide/lighthouse-3.jpg" alt="A yellow beam shines left across the sea.">
+          <figcaption>7.5 s · The lamp is on.</figcaption></figure>
+      </div>
+      <h3>Work backward from the beam</h3>
+      <p>In <strong>Four stills</strong>, change <strong>start from</strong> to
+      <strong>last frame</strong>. Leave <strong>how many frames</strong> at 4.
+      Open <strong>Exact frame selection</strong> and enter these values.</p>
+      <ul class="steps">
+        <li><strong>Frame stride</strong> of <strong>60</strong> takes one picture every 60 frames.
+        This clip runs at 24 frames per second, so that is one picture every 2.5 seconds.
+        Stride overrides the gap in seconds.</li>
+        <li>Set <strong>Range start (s)</strong> to <strong>2.5</strong> and
+        <strong>Range end (s)</strong> to <strong>7.5</strong>.</li>
+      </ul>
+      <p>Choose <strong>Run</strong> again. Expect <strong>three</strong> pictures in order.
+      Look for the beam, the paw and the wave. Four is the maximum. The first picture at 0 seconds
+      falls outside the range.</p>
+      <p>Exact selection needs a browser that can decode this H.264 clip with WebCodecs.
+      If it’s unavailable, clear the stride and both range fields and start from the beginning
+      to try the first run again, or use the terminal below.</p>
+      <details>
+        <summary>Save the pictures from a terminal</summary>
+        <p><a href="/guide/run-headless#current-runner">Check your runner</a> and install
+        <a href="/guide/run-headless#media-tools">FFmpeg and ffprobe</a>. Save
+        <a href="/examples/library/inspect-four-frames.json" download>inspect-four-frames.json</a>
+        and <a href="/examples/practice/1-pixverse-multi-clip.mp4" download>1-pixverse-multi-clip.mp4</a>
+        in one folder.</p>
+        <p>In that folder, run <code>npx nanoodle inspect inspect-four-frames.json</code> or
+        <code>python -m nanoodle inspect inspect-four-frames.json</code>.
+        Look for <code>frames.stride</code> in Settings. If that line is missing,
+        <a href="/guide/run-headless#current-runner">install from source</a>. Older versions can save
+        just the first picture. Once you see the setting, use one command below.</p>
+        <div class="twins">
+          <figure>
+            <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run inspect-four-frames.json --input take.video=@1-pixverse-multi-clip.mp4 --out ./stills</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run inspect-four-frames.json --input take.video=@1-pixverse-multi-clip.mp4 --out ./stills</code></pre>
+          </figure>
+        </div>
+        <p>Look for four JPEGs in <code>stills</code>. To keep the three pictures in reverse order
+        in a separate folder, replace <code>--out ./stills</code> with this text.</p>
+<pre><code>--set frames.dir=end --set frames.stride=60 --set frames.startSec=2.5 --set frames.endSec=7.5 --out ./backward</code></pre>
+        <p>Check the <a href="/guide/run-headless#still-files">output names</a> if you see only one picture.</p>
+      </details>
+    </section>
+
+    <section class="walkthrough">
+      <h2 id="save-a-sound-bite">Keep the whole sentence</h2>
+      <p>A three-second cut of the <a href="/guide/field-notes/#second-angle">train video</a>
+      drops the end of a sentence. Play the two cuts and listen for the last word.</p>
+      <div class="media comparison proof">
+        <figure>
+          <audio controls preload="none" aria-label="Original three-second cut" src="/guide/train-cut.wav"></audio>
+          <figcaption>1 to 4 s · “One five-second take of a toy…”</figcaption>
+        </figure>
+        <figure>
+          <audio controls preload="none" aria-label="Full sentence" src="/guide/train-sentence.wav"></audio>
+          <figcaption>1.6 to 6 s · “One five-second take of a toy train crossing a kitchen table.”</figcaption>
+        </figure>
+      </div>
+      <ol class="steps">
+        <li><a href="/#library=save-a-sound-bite">Open the sound bite workflow</a>. Choose
+        <strong>Use sample</strong>, then <strong>Run</strong>. The edit is free and uses your browser.</li>
+        <li>In the last step, <strong>Three-second clip</strong>, change <strong>start (sec)</strong>
+        to <strong>1.6</strong> and <strong>length (sec)</strong> to <strong>4.4</strong>.
+        Length is how much audio to keep. The cut ends 6 seconds into the recording.</li>
+        <li>Run again. You should hear the whole word “table” followed by a short pause.</li>
+      </ol>
+      <details>
+        <summary>Save both WAV files from a terminal</summary>
+        <p>Use the same <a href="/guide/run-headless#media-tools">media tools</a> as for the stills.
+        Download <a href="/examples/library/save-a-sound-bite.json" download>save-a-sound-bite.json</a>
+        and <a href="/examples/practice/video.mp4" download>video.mp4</a> into one folder.
+        Use one command below to save the short cut.</p>
+        <div class="twins">
+          <figure>
+            <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run save-a-sound-bite.json --input source.video=@video.mp4 --out ./short</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run save-a-sound-bite.json --input source.video=@video.mp4 --out ./short</code></pre>
+          </figure>
+        </div>
+        <p>To save the complete sentence, replace <code>--out ./short</code> with this text.</p>
+<pre><code>--set short.start=1.6 --set short.length=4.4 --out ./sentence</code></pre>
+        <p>Both folders contain <code>Three-second_clip.wav</code>. The filename comes from
+        the step name, so the longer recording keeps the same name.</p>
+      </details>
+    </section>
+
+    <section class="walkthrough">
+      <h2 id="loop-a-soundtrack">Keep the rain going</h2>
+      <p>The <a href="/guide/field-notes/#rainy-window">window shot</a> lasts about 5.17 seconds.
+      The recording lasts 5 seconds. What should you hear in the last fraction of a second?</p>
+      <figure class="media" data-preview="rain">
+        <video controls playsinline preload="none" width="480" height="480"
+          aria-label="Rain on a café window" poster="/examples/gallery/local-edits/rain.jpg">
+          <source src="/examples/gallery/local-edits/rain.mp4" type="video/mp4">
+          <track src="/examples/gallery/local-edits/rain.en.vtt" kind="captions" srclang="en" label="English">
+        </video>
+        <figcaption>Rain taps against the window behind a lamp, a cup and a stack of books. The sound lasts to the end.
+        <a href="/examples/gallery/local-edits/rain.mp4" download>Save the preview</a>
+        <details class="recording-notes"><summary aria-label="Follow the picture and sound · Rain on a café window">Follow the picture and sound</summary><p>Streetlights shine through the wet glass. A brass lamp lights a white cup beside a stack of books. Steam curls up from the cup.</p><ol><li><time datetime="PT0S">0.0s</time><span>[Steady rain patters against the window]</span></li>
+<li><time datetime="PT2.5S">2.5s</time><span>[Heavier drops tap over the steady rain]</span></li></ol><a href="/examples/gallery/local-edits/rain.en.vtt" download>Download English captions (.vtt)</a></details></figcaption>
+      </figure>
+      <ol class="steps">
+        <li><a href="/#library=loop-a-soundtrack">Open the rain workflow</a>.
+        Choose <strong>Use sample</strong> and <strong>Run</strong>.</li>
+        <li>In <strong>Video with sound</strong>, leave <strong>loop audio to fill video</strong>
+        on for the first run. The sound starts again when it runs out.</li>
+        <li>Turn the option off and run again. Listen to the two endings below.
+        The picture stays the same length in both versions.</li>
+      </ol>
+      <div class="media comparison proof">
+        <figure>
+          <audio controls preload="none" aria-label="End of the rain with looping on" src="/guide/local-media/rain-loop.wav"></audio>
+          <figcaption>Loop on · Rain continues to the end.</figcaption>
+        </figure>
+        <figure>
+          <audio controls preload="none" aria-label="End of the rain with looping off" src="/guide/local-media/rain-tail.wav"></audio>
+          <figcaption>Loop off · Rain stops just before the end.</figcaption>
+        </figure>
+      </div>
+      <details>
+        <summary>Save both versions from a terminal</summary>
+        <p><a href="/guide/run-headless#current-runner">Choose a current runner</a> and install
+        <a href="/guide/run-headless#media-tools">FFmpeg and ffprobe</a>.
+        Download these files into one folder and run one of the commands there.</p>
+        <p><a href="/examples/library/loop-a-soundtrack.json" download>loop-a-soundtrack.json</a>,
+        <a href="/examples/practice/2-loop-pixelcut.mp4" download>2-loop-pixelcut.mp4</a> and
+        <a href="/examples/practice/3-rain-sfx-loop.mp3" download>3-rain-sfx-loop.mp3</a></p>
+        <div class="twins">
+          <figure>
+            <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run loop-a-soundtrack.json --input loop.video=@2-loop-pixelcut.mp4 --input ambience.audio=@3-rain-sfx-loop.mp3 --out ./loop</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run loop-a-soundtrack.json --input loop.video=@2-loop-pixelcut.mp4 --input ambience.audio=@3-rain-sfx-loop.mp3 --out ./loop</code></pre>
+          </figure>
+        </div>
+        <p>For the second version, replace <code>--out ./loop</code> with this text.</p>
+<pre><code>--set mix.loop=false --out ./quiet</code></pre>
+      </details>
+    </section>
+
+    <section class="walkthrough">
+      <h2 id="score-three-scenes">Play one score across three scenes</h2>
+      <p>The same <a href="/guide/field-notes/#three-seasons">cable car</a> makes three trips.
+      Listen for what changes at the cuts and what carries on.</p>
+      <figure class="media" data-preview="seasons">
+        <video controls playsinline preload="none" width="640" height="360"
+          aria-label="Cable car in summer, winter and autumn" poster="/examples/gallery/local-edits/seasons.jpg">
+          <source src="/examples/gallery/local-edits/seasons.mp4" type="video/mp4">
+          <track src="/examples/gallery/local-edits/seasons.en.vtt" kind="captions" srclang="en" label="English">
+        </video>
+        <figcaption>Green slopes turn snowy, then orange. A single piano melody continues through both changes.
+        <a href="/examples/gallery/local-edits/seasons.mp4" download>Save the preview</a>
+        <details class="recording-notes"><summary aria-label="Follow the picture and sound · Cable car in summer, winter and autumn">Follow the picture and sound</summary><p>A red cable car crosses a green valley in daylight. After the first cut, snow covers the cabin and the valley is dark. After the second, the sun is low over a hillside of orange trees.</p><ol><li><time datetime="PT0S">0.0s</time><span>[A slow piano melody starts over soft sustained chords]</span></li>
+<li><time datetime="PT5.042S">5.0s</time><span>[Music continues through the cut to snow]</span></li>
+<li><time datetime="PT10.042S">10.0s</time><span>[Higher piano notes ring out over the autumn scene]</span></li></ol><a href="/examples/gallery/local-edits/seasons.en.vtt" download>Download English captions (.vtt)</a></details></figcaption>
+      </figure>
+      <ol class="steps">
+        <li><a href="/#library=score-three-scenes">Open the three scenes</a>. Choose
+        <strong>Use sample</strong>, then <strong>Run</strong>.</li>
+        <li>Look at <strong>Three scenes</strong> to see the joined clips.
+        Compare that with <strong>Scored video</strong>. The music replaces the original audio
+        across all three clips. It should last about 15 seconds.</li>
+        <li>In <strong>Three scenes</strong>, turn off <strong>trim duplicate seam frame</strong>
+        and run again. You keep one more frame at each cut.
+        That gives you 363 frames instead of 361. The music still plays straight through.</li>
+      </ol>
+      <details>
+        <summary>Save both versions from a terminal</summary>
+        <p><a href="/guide/run-headless#current-runner">Choose a current runner</a> and install
+        <a href="/guide/run-headless#media-tools">FFmpeg and ffprobe</a>.
+        Download these files into one folder and run one of the commands there.</p>
+        <p><a href="/examples/library/score-three-scenes.json" download>score-three-scenes.json</a>,
+        <a href="/examples/practice/take-summer-grok.mp4" download>take-summer-grok.mp4</a>,
+        <a href="/examples/practice/winter-flux.mp4" download>winter-flux.mp4</a>,
+        <a href="/examples/practice/autumn-flux.mp4" download>autumn-flux.mp4</a> and
+        <a href="/examples/practice/score-mureka-head20s.mp3" download>score-mureka-head20s.mp3</a></p>
+        <div class="twins">
+          <figure>
+            <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run score-three-scenes.json --input take.video=@take-summer-grok.mp4 --input winter.video=@winter-flux.mp4 --input autumn.video=@autumn-flux.mp4 --input score.audio=@score-mureka-head20s.mp3 --out ./score</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run score-three-scenes.json --input take.video=@take-summer-grok.mp4 --input winter.video=@winter-flux.mp4 --input autumn.video=@autumn-flux.mp4 --input score.audio=@score-mureka-head20s.mp3 --out ./score</code></pre>
+          </figure>
+        </div>
+        <p>For the second version, replace <code>--out ./score</code> with this text.</p>
+<pre><code>--set combine.dedup=false --out ./all-frames</code></pre>
+      </details>
+    </section>
+
+    <section>
+      <h2>Try another edit</h2>
+      <p>Find the input files in the
+      <a href="/examples/library/#topic-local-video-editing">workflow library</a>.
+      The videos on this page are smaller copies of results from the JavaScript runner.
+      They keep the sound and frame timing of the originals. We also check the edits
+      in the browser and with the Python and Rust runners.</p>
+      <p>For more detail, see <a href="/guide/run-headless#what-runs-where">what runs where</a>
+      and the <a href="https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes">step-by-step recipes</a>.</p>
+      <p><a href="#join-two-shots">Back to the train</a></p>
+    </section>
+  </main>
+  <nav class="langrow" aria-label="Editor languages">Editor languages · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></nav>
+
+  <footer>
+    <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
+    <span>· 100% in your browser, no server</span>
+    <div class="spacer"></div>
+    <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://www.reddit.com/user/dividebynano" target="_blank" rel="noopener">Contact</a>
+    <a href="https://branding.nanoodle.com/">Brand guidelines</a>
+    <a href="/">Home</a>
+  </footer>
+
+</div>
+</body>
+</html>

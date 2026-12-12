@@ -5,6 +5,16 @@ import assert from 'node:assert/strict';
 import { json, read } from './workflow-catalog.mjs';
 
 export const recordings = json('gallery/recordings.json');
+// The shorter comparisons on the local editing page have no gallery card.
+// Check and render them with the same notes and cue reader as the originals.
+export const localPreviews = Object.entries(recordings)
+  .filter(([src]) => src.startsWith('local-edits/'))
+  .map(([src, note]) => {
+    const name = src.match(/^local-edits\/([a-z-]+)\.mp4$/)?.[1];
+    assert(name && note.kind === 'scene' && note.label && note.caption, src);
+    assert.equal(note.captions, 'local-edits/' + name + '.en.vtt');
+    return {src, name, kind:'video', label:note.label, caption:note.caption, sha256:note.sha256};
+  });
 const labels = {
   voice: 'Read the transcript',
   song: 'Read the lyrics and sound cues',

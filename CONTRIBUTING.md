@@ -145,6 +145,11 @@ each file as a whole, like the public host. The controls should load only the
 chosen recording, seek and replay without a second download. With scripting
 off, the controls, transcript and original download must still be available.
 With scripting on, check that the first and last cues activate when seeking.
+The [local edits](https://nanoodle.com/guide/local-edits) use the same player for
+the three video comparisons. Keep their posters, MP4s and English captions in
+`examples/gallery/local-edits/`. Four short WAV files demonstrate the two
+voice cuts and the ends of the rain tracks. Test these on the same page.
+
 The guides pin the exact contents of `examples/gallery/recording.js`. After
 editing it, run the two sync commands for the gallery and guides above.
 Review the new hash in `_headers`. To accept the updated content policy,
@@ -269,8 +274,13 @@ python3 scripts/smoke-workflow-requests.py
 ```
 
 1. The CLI check compares the exposed inputs and outputs, runs both greetings
-   and replays five local edits with two sets of inputs. It decodes the four
-   lighthouse stills and compares the individual poses of the animated fox.
+   and replays five local edits with the samples, different inputs and one
+   change to each edit. Compare the commands in the guide with
+   `scripts/lib/practice.mjs` when updating a lesson. The test checks all
+   four lighthouse stills, reverse selection, the words kept in each cut,
+   the rain at the end and the individual poses of the animated fox. It
+   compares each preview with a fresh run, frame by frame at reduced size,
+   and compares the decoded audio in half-second windows.
    It also loads the original graphs from recorded runs and the branching
    example. Keep the recorded graphs intact when updating a current example.
 2. The full replay checks every step and final result in JavaScript, Python

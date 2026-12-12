@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { edits } from './lib/practice.mjs';
+import { edits, changes } from './lib/practice.mjs';
 import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -126,6 +126,11 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
   const example = (python ? 'python -m nanoodle ' : 'npx nanoodle ') + help.join(' ');
   assert.ok(read('../guide/run-headless.html').includes('<code>' + example + '</code>'), example);
   assert.match(run(command, [...args, ...help]), /--video-models\b/, example);
+  const settings = run(command, [...args, 'inspect', 'examples/library/inspect-four-frames.json']);
+  const stride = settings.split('\n').find(s => s.trim().startsWith('frames.stride '));
+  assert(stride, 'The runner must support frame selection');
+  assert(!stride.includes('current'), 'The lighthouse uses a gap in seconds. Stride is unset.');
+  assert.match(settings, /frames\.gap.*current[:=]\s*['"]2\.5['"]/);
   for (const graph of ['guide/fox-view.json', foxTutorial().link]) {
     const info = run(command, [...args, 'inspect', graph]);
     for (const key of ['fox.model', 'view.azimuth', 'View', 'render3d']) assert.ok(info.includes(key), key);
@@ -177,11 +182,16 @@ const shapes = {
 const cases = edits.flatMap(e => [
   { ...e, dimensions:shapes[e.slug], version:'sample' },
   { ...e, ...alt[e.slug], version:'changed' },
+  { ...e, dimensions:shapes[e.slug], ...changes[e.slug], version:'settings' },
 ]);
 // The Rust CLI takes media in the graph and returns data URLs. Put the
 // primary result and all remaining frames through the same checks as --out.
-function rustEdit({graph, paths, kind, sink, expected}, dir) {
+function rustEdit({graph, paths, kind, sink, expected, set}, dir) {
   const input = structuredClone(graph);
+  for (const [key, value] of Object.entries(set || {})) {
+    const [id, field] = key.split('.');
+    input.nodes.find(n => n.id === id).fields[field] = value;
+  }
   for (const [id, path] of Object.entries(paths)) {
     const [field, mime] = path.endsWith('.mp3') ? ['audio', 'audio/mpeg'] : ['video', 'video/mp4'];
     const node = input.nodes.find(n => n.id === id);
@@ -224,6 +234,7 @@ function runEdit(edit, lang, dir) {
   for (const [id, path] of Object.entries(paths)) {
     args.push('--input', id + (path.endsWith('.mp3') ? '.audio' : '.video') + '=@' + path);
   }
+  for (const [key, value] of Object.entries(edit.set || {})) args.push('--set', key + '=' + value);
   const result = JSON.parse(execFileSync(cmd, [...args, '--out', dir], {
     cwd: site, encoding: 'utf8', timeout: 150000,
     env: { PATH:env.PATH, HOME:work, PYTHONPATH:env.PYTHONPATH, PYTHONDONTWRITEBYTECODE:'1' },
@@ -233,6 +244,75 @@ function runEdit(edit, lang, dir) {
   const [key] = Object.keys(result.outputs);
   const primary = lang === 'js' ? result.outputs[key] : result.outputs[key].file;
   return { primary, list:result.frameFiles?.[key] };
+}
+
+function peak(samples) {
+  let value = 0;
+  for (let i = 0; i < samples.length; i += 2) value = Math.max(value, Math.abs(samples.readInt16LE(i)));
+  return value;
+}
+
+// A small image comparison tolerates differences in JPEG encoders while
+// catching a stale illustration, a missed seek or two pictures swapped.
+function matchPicture(file, example, id) {
+  const pixels = f => execFileSync('ffmpeg', ['-v','error','-xerror','-i',f,
+    '-frames:v','1','-vf','scale=32:18','-pix_fmt','rgb24','-f','rawvideo','pipe:1']);
+  const a = pixels(file), b = pixels(example);
+  assert.equal(a.length, 32 * 18 * 3);
+  assert.equal(a.length, b.length);
+  const difference = a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  assert(difference < 4, id + ' does not match ' + example + ' (mean difference ' + difference + ')');
+}
+
+// Compare every frame in the smaller guide videos to the local run. At
+// this scale a recompression is minor, but changing shots or moving a cut
+// changes an entire frame. Also check the poster and the decoded soundtrack.
+function matchPreview(edit, file, audio, id) {
+  const path = resolve(root, 'gallery/local-edits/' + edit.preview);
+  const pixels = f => execFileSync('ffmpeg', ['-v','error','-xerror','-threads','2','-i',f,
+    '-vf','scale=16:12','-pix_fmt','rgb24','-threads','2','-f','rawvideo','pipe:1']);
+  const frameSize = 16 * 12 * 3, original = pixels(file), preview = pixels(path + '.mp4');
+  assert.equal(original.length, frameSize * edit.frames, id);
+  assert.equal(preview.length, original.length, id + ' preview length');
+  const match = (i, frame, limit) => {
+    assert.equal(frame.length, frameSize);
+    const offset = i * frameSize;
+    const mean = frame.reduce((sum, v, j) => sum + Math.abs(v - original[offset + j]), 0) / frameSize;
+    assert(mean < limit, id + ' preview differs at frame ' + i + ' by ' + mean);
+  };
+  for (let i = 0; i < edit.frames; i++) match(i, preview.subarray(i * frameSize, (i + 1) * frameSize), 4);
+  match(edit.posterFrame, pixels(path + '.jpg'), 6);
+  const sound = decodeSound(path + '.mp4');
+  assert(Math.abs(sound.length - audio.length) < 800, id + ' preview audio length');
+  // FFmpeg releases make slightly different AAC encoding decisions.
+  // Compare half-second windows at 8 kHz against the energy of the
+  // recording. A single threshold for the whole file misses short gaps
+  // and penalizes loud music more than quiet rain.
+  const length = Math.min(sound.length, audio.length);
+  assert(length >= 8000, id + ' missing audio');
+  for (let start = 0; start < length; start += 8000) {
+    const end = Math.min(start + 8000, length);
+    let error = 0, energy = 0;
+    for (let i = end - 8000; i < end; i += 2) {
+      const sample = sound.readInt16LE(i);
+      energy += sample ** 2;
+      error += (sample - audio.readInt16LE(i)) ** 2;
+    }
+    assert(error <= energy * .04 + 4000 * 8 ** 2, id + ' soundtrack differs near ' + end / 16000 + 's');
+  }
+}
+
+function decodeSound(file) {
+  return execFileSync('ffmpeg', ['-v','error','-xerror','-i',file,'-map','0:a:0',
+    '-ac','1','-ar','8000','-f','s16le','pipe:1']);
+}
+
+function matchSound(audio, guide, id) {
+  assert.equal(audio.length, guide.length, id + ' guide duration');
+  let error = 0;
+  for (let i = 0; i < audio.length; i += 2) error += Math.abs(audio.readInt16LE(i) - guide.readInt16LE(i));
+  const mean = error * 2 / audio.length;
+  assert(mean < 32, id + ' guide audio differs by ' + mean + ' per sample');
 }
 
 // The fox has a fixed camera and a moving rig. A successful process and a
@@ -296,7 +376,7 @@ try {
     assert.deepEqual(changed, runFrames, lang + ' fox Run clip mismatch');
   }
   console.log(`${runners.join(', ')} saved both fox posters and all 12 poses of Walk and Run.`);
-  const originals = new Map();
+  const originals = new Map(), stills = new Map(), excerpts = new Map();
   for (const edit of cases) {
     const {slug, kind, expected, frames, dimensions, version} = edit;
     for (const lang of runners) {
@@ -312,6 +392,16 @@ try {
         assert.deepEqual([...list].sort(), files.sort());
         assert.equal(new Set(files.map(f => readFileSync(f, 'base64'))).size, expected);
         for (const f of files) run('ffmpeg', ['-v','error','-xerror','-i',f,'-f','null','-']);
+        if (version === 'sample') {
+          stills.set(id, list);
+          list.forEach((file, i) => matchPicture(file, resolve(site, 'guide/lighthouse-' + i + '.jpg'), id));
+        }
+        if (version === 'settings') {
+          const reversed = stills.get(id).slice(1).reverse();
+          assert.equal(list.length, reversed.length, id);
+          list.forEach((file, i) => assert(readFileSync(file).equals(readFileSync(reversed[i])),
+            id + ' reverse selection at index ' + i));
+        }
       } else {
         assert.deepEqual(files, [primary]);
         const { streams } = JSON.parse(run('ffprobe', ['-v','error','-of','json',
@@ -319,14 +409,33 @@ try {
         const sound = Number(streams.find(s => s.codec_type === 'audio').duration);
         assert(Math.abs(sound - expected) < 0.15, slug + ' ' + lang + ' audio duration ' + sound);
         // Inspect decoded samples too. A declared duration can hide a silent tail.
-        const tail = execFileSync('ffmpeg', ['-v','error','-xerror','-i',primary,'-map','0:a:0',
-          '-ac','1','-ar','8000','-f','s16le','pipe:1']);
+        const tail = decodeSound(primary);
         assert(tail.length / 16000 > expected - 0.15, id + ' short audio');
-        let peak = 0;
-        for (let i = tail.length - 16000; i < tail.length; i += 2) {
-          peak = Math.max(peak, Math.abs(tail.readInt16LE(i)));
+        assert(peak(tail.subarray(-16000)) > 3, id + ' silent last second');
+        if (kind === 'audio') {
+          if (version !== 'changed') {
+            const guide = resolve(site, version === 'sample' ? 'guide/train-cut.wav' : 'guide/train-sentence.wav');
+            matchSound(tail, decodeSound(guide), id);
+            if (lang !== 'rs') assert(primary.endsWith('/Three-second_clip.wav'), primary);
+          }
+          if (version === 'sample') excerpts.set(id, tail);
+          if (version === 'settings') {
+            // The new cut starts 0.6s later. Allow the resampler to settle
+            // before checking the overlap at 8 kHz and a quiet end.
+            const initial = excerpts.get(id).subarray(9600);
+            assert(initial.subarray(800, -800).equals(tail.subarray(800, initial.length - 800)), id + ' shifted line');
+            assert(peak(tail.subarray(3.5*16000, 3.7*16000)) > 300 && peak(tail.subarray(-4000)) < 8,
+              id + ' expected the end of the sentence followed by quiet');
+          }
         }
-        assert(peak > 3, id + ' silent last second');
+        if (slug === 'loop-a-soundtrack' && version !== 'changed') {
+          const excerpt = version === 'sample' ? 'rain-loop.wav' : 'rain-tail.wav';
+          const guide = decodeSound(resolve(site, 'guide/local-media', excerpt));
+          const audible = samples => peak(samples.subarray(-1200)) > 3;
+          assert(peak(guide.subarray(0, 8000)) > 3 && audible(guide) === audible(tail), id + ' wrong rain comparison');
+          const end = peak(tail.subarray(-1200));
+          assert(version === 'sample' ? end > 3 : end <= 3, id + ' rain ending ' + version + ': ' + end);
+        }
         if (kind === 'video') {
           // The rain file loops after 5 s. Repeating MP3 timestamps
           // can leave holes in AAC playback even when the end time fits.
@@ -336,6 +445,7 @@ try {
             assert(packets.length > 200 && packets.slice(1, -1).every(p => +p.duration === 1024),
               id + ' gap in the rain at the MP3 seam');
           }
+          if (version === 'sample') matchPreview(edit, primary, tail, id);
           const video = streams.find(s => s.codec_type === 'video');
           assert.deepEqual([video.width, video.height], dimensions, id + ' frame shape');
           assert.equal(Number(video.nb_frames), frames, slug + ' ' + lang);
@@ -345,7 +455,7 @@ try {
       }
     }
   }
-  console.log(`${runners.join(', ')} ran ${edits.length} local edits with original and alternate inputs at zero model cost.`);
+  console.log(`${runners.join(', ')} ran ${edits.length} local edits with original inputs, alternate files and revised settings at zero model cost.`);
 } finally {
   rmSync(work, { recursive:true, force:true });
 }

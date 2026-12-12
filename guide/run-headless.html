@@ -45,6 +45,8 @@
     <p class="lede">Build a workflow in the editor, then run the saved graph in a batch job,
     on a schedule, or from your own app. Choose <a href="#javascript">JavaScript</a>,
     <a href="#python">Python</a>, or <a href="#rust">Rust</a>.</p>
+    <p>Try <a href="/guide/local-edits">five local video and audio edits</a> without a key.
+    Each lesson includes a saved result and commands you can run.</p>
 
     <section>
       <h2>Try the same graph in each language</h2>
@@ -130,6 +132,30 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       or <code>#field=</code>? These names open a maintained workflow in the editor.
       Open it and choose <strong>Save</strong> to get a file for the command line.
       <a href="/guide/share-links">Learn what each link contains</a>.</p>
+    </section>
+
+    <section>
+      <h2 id="current-runner">Check your runner before a media edit</h2>
+      <p>In a browser, skip this setup. For the JavaScript or Python commands below,
+      check that the runner can save several pictures, select frames by number and render a 3D model.</p>
+      <p>Look for <code>--video-models</code> in <code>npx nanoodle --help</code>
+      or <code>python -m nanoodle inspect --help</code>. If it is missing, install the
+      current source using Git. Choose the command for your language, then check the help again.
+      The version number can stay the same.</p>
+      <details>
+        <summary>Install from source</summary>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-js#install">JavaScript</a>,
+        run this in your project folder.</p>
+<pre><code>npm install github:nanoodlecom/nanoodle-js</code></pre>
+        <p>For <a href="https://github.com/nanoodlecom/nanoodle-py#install">Python</a>,
+        activate a virtual environment for this project. This command replaces Nanoodle
+        and its dependencies in that environment.</p>
+<pre><code>python -m pip install --force-reinstall git+https://github.com/nanoodlecom/nanoodle-py.git</code></pre>
+      </details>
+      <p>The <a href="#render-3d">fox</a> needs Chromium.
+      The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
+      exercises need <a href="#media-tools">FFmpeg and ffprobe</a> in a terminal.
+      All three run locally and use no model credit.</p>
     </section>
 
     <section>
@@ -287,18 +313,8 @@ print(result.cost_usd)</code></pre>
         <li>Save your workflow as <code>film.json</code> in the same folder.
         Look for <code>--video-models</code> in <code>npx nanoodle --help</code> or
         <code>python -m nanoodle inspect --help</code>.
-        <details>
-          <summary>My CLI is missing the video option</summary>
-          <p>With Git installed, use the current source for your language. The package
-          version can stay the same, so check the help again after installation.</p>
-          <p>For <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a>,
-          run this in your project folder.</p>
-<pre><code>npm install github:nanoodlecom/nanoodle-js</code></pre>
-          <p>For <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a>,
-          activate a virtual environment for this project. This command replaces
-          Nanoodle and its dependencies in that environment.</p>
-<pre><code>python -m pip install --force-reinstall git+https://github.com/nanoodlecom/nanoodle-py.git</code></pre>
-        </details></li>
+        If it is missing, <a href="#current-runner">install the current runner</a>
+        and check again.</li>
         <li>Use either inspection command. Both read the file locally.</li>
       </ol>
 <pre><code>npx nanoodle inspect film.json --video-models video-models.json
@@ -382,6 +398,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       work locally. Input steps provide your files and comments add notes.
       Steps that use NanoGPT can spend credit. A custom endpoint calls the URL you supply.
       See the <a href="/guide/graph-format#node-types">node table</a> to check each step.</p>
+      <h3 id="media-tools">Local media tools</h3>
       <p>For the six editing steps below, install <code>ffmpeg</code> and
       <code>ffprobe</code> together and put them on your <code>PATH</code>.
       Check both with <code>ffmpeg -version</code> and <code>ffprobe -version</code>.
@@ -400,15 +417,16 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       with the saved clips. Combine keeps the first shot’s frame shape. When sizes or audio
       rates differ, the runners fit the other shots inside that frame and resample the audio.
       Check the last shot for sound. A silent input keeps its place in the sequence.</p>
+      <h3 id="still-files">Where to find your stills</h3>
       <p>When <strong>Video → frames</strong> is the last step, the current
       <a href="https://github.com/nanoodlecom/nanoodle-js">JavaScript</a> and
       <a href="https://github.com/nanoodlecom/nanoodle-py">Python</a> CLIs accept
       <code>--out</code> to save the stills. The first image keeps the output name.
       The rest have suffixes such as <code>_frame2.jpg</code>. Look for
       <code>frameFiles</code> in the JSON summary. If an older package saves only
-      the first image, use the source version.</p>
+      the first image, <a href="#current-runner">install from source</a>.</p>
       <p>The <a href="https://github.com/nanoodlecom/nanoodle-rs#look-at-four-stills">Rust CLI</a>
-      returns the stills as data URLs. In the four-frame example, read the first
+      returns the stills as data URLs. In the <a href="/guide/local-edits#inspect-four-frames">four-frame example</a>, read the first
       from <code>outputs.frames</code> and the rest from <code>extraOutputs.frames</code>.</p>
       <p>Install the tools with <code>apt install ffmpeg</code> or <code>brew install ffmpeg</code>.
       Try a local edit first. If a later step needs a missing tool, earlier model

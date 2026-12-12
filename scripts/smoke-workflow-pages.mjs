@@ -91,9 +91,11 @@ async function browse(width, scripts) {
     assert.equal(await visible(library), libraryWorkflows.length);
     const reminders = await page.locator(library).evaluateAll(cards => cards.map(card => [
       card.id, card.querySelector('.wf-caution')?.textContent || '', card.querySelector('.wf-result')?.textContent || '',
+      card.querySelector('.wf-links a[href^="/guide/local-edits#"]')?.getAttribute('href') ?? null,
     ]));
     assert.deepEqual(reminders, libraryWorkflows.map(({ slug, copy }) => [
       slug, beforeRunning(copy) || '', copy.practice ? 'With the sample ' + copy.practice.result : '',
+      copy.practice ? '/guide/local-edits#' + slug : null,
     ]));
     assert.equal(await page.locator('#wf-filters').isVisible(), scripts);
     if (scripts) {
@@ -116,7 +118,8 @@ async function browse(width, scripts) {
     assert.equal(await visible('#mesh-diet a[download]'), 1);
     await fit();
     // The first lessons should also be reachable with scripting turned off.
-    for (const target of ['graph-format#greeting', 'run-headless#render-3d', 'graph-format#choose-a-writer']) {
+    for (const target of ['graph-format#greeting', 'run-headless#render-3d', 'local-edits#inspect-four-frames',
+      'local-edits#save-a-sound-bite', 'graph-format#choose-a-writer']) {
       await visit('/guide/');
       const path = '/guide/' + target;
       await page.locator('a[href="' + path + '"]').click();
@@ -127,7 +130,33 @@ async function browse(width, scripts) {
         const box = el.getBoundingClientRect();
         return box.bottom > 0 && box.top < innerHeight;
       }), 'The lesson title should be in view at ' + path);
-      await fit();
+      if (target === 'local-edits#inspect-four-frames') {
+        const frames = page.locator('img[src^="/guide/lighthouse-"]');
+        assert.equal(await frames.count(), 4);
+        for (const frame of await frames.all()) {
+          await frame.scrollIntoViewIfNeeded();
+          assert.deepEqual(await frame.evaluate(async img => {
+            await img.decode();
+            return [img.naturalWidth, img.naturalHeight, !!img.alt.trim()];
+          }), [640, 360, true]);
+        }
+      }
+      if (target === 'local-edits#save-a-sound-bite') {
+        for (const [suffix, seconds] of [['cut',3],['sentence',4.4]]) {
+          const clip = page.locator('audio[src="/guide/train-' + suffix + '.wav"]');
+          assert(await clip.getAttribute('aria-label'));
+          assert.equal(await clip.getAttribute('preload'), 'none');
+          assert.equal(await clip.evaluate(a => a.readyState), 0, 'Audio loaded before Play');
+          const duration = await clip.evaluate(async a => {
+            await Promise.race([a.play(),new Promise((_, reject) =>
+              setTimeout(() => reject(Error('Guide audio did not start')), 10000))]);
+            a.pause();
+            return a.duration;
+          });
+          assert(Math.abs(duration - seconds) < 0.01, 'Unexpected audio duration ' + duration);
+        }
+      }
+      await fit(true);
     }
     await visit('/guide/field-notes/#fox-beach');
     assert.equal(await visible(library), articles.length);
