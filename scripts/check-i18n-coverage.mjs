@@ -112,14 +112,14 @@ function parsePlayDict(marker) {
 }
 const playRun = parsePlayDict("const PLAY_I18N = {");
 const playBld = parsePlayDict("const PLAY_I18N_B = {");
-// play-only allowlist (kept SHORT). The goal field's static placeholder is overwritten at
-// boot by newSuggestion()'s rotating idea (itself an AI-prompt seed, not chrome), so the
-// static value is never shown long enough to translate — localizing the suggestion list is
-// a separate, larger effort.
-const PLAY_ALLOW = new Set([
-  "e.g. “add presets”",
-]);
-const playCovered = (s) => playRun.has(s) || playBld.has(s) || ALLOW.has(s) || PLAY_ALLOW.has(s);
+// The idea shown in the builder and the draft it inserts should be in
+// the same language as the rest of the controls.
+const suggestions = JSON.parse(play.match(/const SUGGESTIONS = (\[[\s\S]*?\]);/)[1]);
+if (suggestions.length < 2) fail('Shuffle needs at least two suggestions');
+for (const s of [...suggestions.flat(), 'Try', 'Another idea', 'Apply or Enter sends your edit to a model and uses your NanoGPT balance.']) {
+  if (!playBld.has(s)) fail('Missing customization translation for ' + s);
+}
+const playCovered = (s) => playRun.has(s) || playBld.has(s) || ALLOW.has(s);
 
 // static chrome-attr coverage. Dynamic attrs are built with t()/tB() at the call
 // site — after wiring, those read as `title="'+t("…")+'"`, i.e. they contain a

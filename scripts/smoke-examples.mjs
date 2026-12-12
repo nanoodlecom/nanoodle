@@ -37,7 +37,7 @@ const files = [...libraryWorkflows, ...fieldWorkflows, ...alternates,
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
-assert.ok(['all', 'links', 'files'].includes(group), 'Unknown workflow test group ' + group);
+assert.ok(['all', 'links', 'files', 'apps'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? files : group === 'links' ? links : [...links, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHROMIUM, headless: true });
@@ -97,6 +97,7 @@ async function exercise(width) {
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
     await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
+    if (href.startsWith('/play#')) return;
     await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
     await page.evaluate(async pending => {
       await document.fonts.ready;
@@ -201,6 +202,17 @@ async function exercise(width) {
   }
 
   try {
+    if (!companion && (group === 'apps' || group === 'all')) {
+      const { checkPlayerGuidance } = await import('./lib/player-guidance.mjs');
+      await checkPlayerGuidance({ width, cards, open: async (id, href) => {
+        assert.deepEqual(errors, [], label);
+        label = 'app-' + id;
+        await fresh(href);
+        return page;
+      } });
+      assert.deepEqual(errors, [], label);
+      if (group === 'apps') return;
+    }
     if (companion) {
       for (const [i, x] of companion.graphs.entries()) {
         label = x.slug.replaceAll('/', '-');

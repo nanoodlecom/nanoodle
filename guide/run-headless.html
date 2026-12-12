@@ -101,6 +101,22 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     </section>
 
     <section>
+      <h2 id="app-command">Copy a command from an app</h2>
+      <p>Open the <a href="/guide/share-links#greeting">shared greeting</a>. Choose
+      <strong>Agent</strong> in the top bar. On a phone, open <strong>⋯</strong> first.
+      Select <strong>Inspect inputs and outputs</strong> to check the steps without running them.
+      Select <strong>Run workflow</strong> and copy the command to try it in a terminal with Node.js.
+      This greeting runs locally and prints <samp>Hello, world!</samp>.</p>
+      <p>The command uses the saved workflow. If you typed <code>everyone!</code>
+      in the form, add <code>--input "n2.text=everyone!"</code> to the end of the command
+      to make the same change in your terminal. To use your own files, replace
+      names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
+      Look for saved media in <code>noodle-out/</code>.</p>
+      <p>Review the saved prompts and endpoint URLs before sharing a command.
+      It includes the full link. Your browser sign-in and file uploads stay in the browser.
+      For a model call, review the cost in the editor, then set <code>NANOGPT_API_KEY</code>
+      in your terminal. Check where an endpoint sends data before you run it.</p>
+
       <h2>Inspect a share link without spending</h2>
       <p>Open <a href="https://nanoodle.com/#g=H4sIAAAAAAAC_5WPQQ7CIBBFr6KzZmGpKy6gdzAuapgalEJDibZpuLszaUgxaUxcDR8-b_6f4QWqEuCMBnUUYHnWpL3GAdRlBr4AV4GAOPVI54hjJDWS_yBgWkZr0Gr6MC_PCs5orYeURCbIn4QtxNsHq_clo14ZD28cKdd0rE4BMRp3z9QFK-UXdsCerGJHxCs3dc-ioeWGbfAdO7l9bt37EHPmROt9aahXQ1MEtXIDJv-A3Thj-gDGxx5TnQEAAA">the greeting workflow</a> in the editor and choose
       <strong>Share workflow</strong>. Copy the full link. In a Bash terminal, run <code>read -r link</code>,
@@ -329,6 +345,24 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
     </section>
 
     <section>
+      <h2 id="media-runner">Why the media command includes a GitHub link</h2>
+      <p>For videos, sprite animations and Render 3D, the app’s <strong>Agent</strong>
+      command uses <code>npx --package=…</code> to fetch
+      <a href="https://github.com/nanoodlecom/nanoodle-js/archive/8aa474579d2aec180cea7d1257e01a8f46a014ac.tar.gz">a tested JavaScript runner</a>
+      from GitHub. Older packages can save just one image from an animation or cut off
+      the sound in a joined video. The first use needs an internet connection.
+      For local video editing, also check the <a href="#what-runs-where">FFmpeg requirements</a>.</p>
+      <p>Try the <a href="/guide/examples/slice-3d">walking fox</a>. If the command
+      says <code>@model1.glb</code>, download
+      <a href="/examples/gallery/slice-3d/Fox.glb" download>Fox.glb</a> and change that
+      part to <code>@Fox.glb</code>. Look inside <code>noodle-out/</code> for
+      an MP4 with 12 poses and a PNG of the first pose. Add <code>--set slice.clip=Run</code>
+      and <code>--out ./run</code> to save a second loop for comparison.</p>
+      <p>To start from the workflow file, follow the fox example in
+      <a href="https://github.com/nanoodlecom/nanoodle-js#make-a-sprite-animation">JavaScript</a>,
+      <a href="https://github.com/nanoodlecom/nanoodle-py#make-a-sprite-animation">Python</a> or
+      <a href="https://github.com/nanoodlecom/nanoodle-rs#watch-a-fox-walk">Rust</a>.</p>
+
       <h2 id="what-runs-where">What runs where</h2>
       <p>For sprite stacking, connect the 3D input’s <code>model</code> output to
       <strong>Slice 3D</strong>, then connect its <code>sheet</code> output to

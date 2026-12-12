@@ -25,7 +25,14 @@ export function greetingTutorial() {
     return url;
   });
   assert.equal(link, also);
-  return { greeting, link, cli };
+  const shares = read('../guide/share-links.html');
+  const [, appLink, payload] = shares.match(/href="(https:\/\/nanoodle\.com\/play#a=([\w-]+))"/);
+  const app = JSON.parse(gunzipSync(Buffer.from(payload, 'base64url'), { maxOutputLength: 65536 }));
+  assert.deepEqual(app, { v: 1, name: 'Greeting', graph: greeting,
+    samples: [{ id: 'n3', type: 'join', port: 'text', ptype: 'text', v: 'Hello, reader!' }] },
+  'The app in the sharing guide must use the same local greeting');
+  for (const who of ['reader!', 'world!', 'everyone!']) assert(shares.includes('<samp>Hello, ' + who + '</samp>'));
+  return { greeting, link, cli, appLink };
 }
 
 // Check the exact two local steps before passing the graph to the browser.

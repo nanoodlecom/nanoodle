@@ -33,6 +33,8 @@ async function replay(app, root) {
     await app.getByLabel(file.toUpperCase()+" source")
       .setInputFiles(join(root,"scripts/fixtures/rotoscope",file+".mp4"));
   }
+  assert.equal(await app.locator("#app-auth").innerText(), "Runs on this device. No model charge.");
+  assert.equal(await app.locator("#app-auth a, #app-auth button").count(), 0);
   const previews = app.locator("#app-inputs video");
   await previews.nth(fixtures.length-1).waitFor({state:"attached",timeout:10000});
   await app.locator("#app-run").click();

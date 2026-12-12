@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
@@ -19,12 +20,15 @@ on:
       - "scripts/fixtures/clip*.mp4"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/lib/workflow-tutorial.mjs"
+      - "scripts/lib/player-guidance.mjs"
+      - "scripts/play-engine.mjs"
       - ".github/workflows/first-run.yml"
   push:
     branches: [main]
     paths:
       - "index.html"
       - "play.html"
+      - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
@@ -39,6 +43,8 @@ on:
       - "scripts/fixtures/clip*.mp4"
       - "scripts/lib/companion-workflows.mjs"
       - "scripts/lib/workflow-tutorial.mjs"
+      - "scripts/lib/player-guidance.mjs"
+      - "scripts/play-engine.mjs"
       - ".github/workflows/first-run.yml"
   workflow_dispatch:
 
@@ -60,6 +66,8 @@ jobs:
             group: links
           - journey: examples
             group: files
+          - journey: examples
+            group: apps
           - journey: examples
             group: companions
     steps:

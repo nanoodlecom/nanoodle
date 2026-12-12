@@ -42,9 +42,24 @@
 
   <main>
     <h1>How <span class="grad">share links</span> work</h1>
-    <p class="lede">Send a maintained example to teach a task. Share a copy of the graph when someone needs your changes.</p>
+    <p class="lede">Send an example link to teach a task, a workflow link to share your edits or an app link to let someone try the inputs.</p>
 
     <section>
+      <h2 id="greeting">Try a shared app for free</h2>
+      <ol>
+        <li><a href="https://nanoodle.com/play#a=H4sIAAAAAAAAA5WRQWrDMBBFr5L89SwaOStdoL1DyUJFk9StLAlZpDZGdy_TRESmptDVgPR5_Dez4Ap9IHgzMDSeE3Pu_QWESzLxHXqpgd5CHwlOZkfwwfII_bpAHuAPIOQ5CiTzlEGYoI9PhPk2zj07Owrv51vjhZ0LKIUqQf1J2EJ8heTsvmV0D8ZH6D22xKY7boZWaoUdOUKDdijlJKb-szF0YnhOYZCk2FfrGFKunQshhzbQPQKmKerUBkz9A_YmHQthNEN0q0P8XkHLJMT1jq_1FLRLbCynPcqpfAPeXMcAFwIAAA">Open the greeting app</a>. The saved sample says
+        <samp>Hello, reader!</samp>. It shows an earlier result.</li>
+        <li>Choose <strong>Run</strong>. The app joins the two texts on your device.
+        You should see <samp>Hello, world!</samp>. You can run it without an account.</li>
+        <li>Change <strong>Second text</strong> to <code>everyone!</code> and run again.
+        Look for <samp>Hello, everyone!</samp> above the earlier result.</li>
+      </ol>
+      <p><a href="/guide/graph-format">See the three steps behind this app</a>
+      or <a href="/guide/run-headless#app-command">run the greeting in your terminal</a>.</p>
+      <p>To make a form of your own, open a workflow in the editor and choose <strong>Create app</strong>.
+      Generate new 3D models in the editor. For an app that takes a saved model, use
+      <strong>3D input</strong> as in the <a href="/#example=slice-3d">fox animation</a>.</p>
+
       <h2>Open a published example</h2>
       <ul>
         <li><a href="/#example=slice-3d"><code>#example=slice-3d</code></a> opens a built-in example with its walk cycle.</li>
@@ -56,15 +71,16 @@
       Changes you make stay in your workspace.</p>
       <h2>Share your own copy</h2>
       <ul>
-        <li><strong><code>#g=</code> — a workflow link.</strong> Opens the <a href="/">editor</a>
-        with the shared graph on the canvas, ready to remix. This is what the 🔗 Share button
-        makes by default.</li>
-        <li><strong><code>#a=</code> — an app link.</strong> Opens the
-        <a href="/play">app player</a> with a standalone, ready-to-run app: auto-generated
-        inputs, a Run button, outputs. Beyond the graph it can carry the app's name or its
-        customized HTML/CSS, the creator's language choice, and small sample outputs shown as a
-        preview before the recipient signs in.</li>
+        <li>Choose <strong>Share workflow</strong> in the <a href="/">editor</a> for a
+        <code>#g=</code> link. The recipient can edit the steps and wires on the canvas.</li>
+        <li>Choose <strong>Share</strong> in the <a href="/play">app builder</a> for an
+        <code>#a=</code> link. The recipient sees a form with inputs, a Run button and space
+        for results. The link can include a name, custom layout, language and saved samples.</li>
       </ul>
+      <p>Opening the form or looking at its samples costs nothing. Model calls use the
+      recipient’s NanoGPT balance. If the workflow uses a
+      <a href="/guide/custom-endpoint">custom endpoint</a>, check the destination and
+      what it will receive before running.</p>
       <p>In both cases the payload is the serialized graph or app, gzip-compressed and
       base64url-encoded into the URL <em>fragment</em> — the part after <code>#</code>. (When
       compression isn't available there are uncompressed fallbacks: <code>#j=</code> for
@@ -79,10 +95,10 @@
       <h2>What the editor leaves out</h2>
       <ul>
         <li><strong>Your API key.</strong> It is not part of the graph and is never serialized
-        into a link or an exported app. Recipients bring their own key.</li>
-        <li><strong>Your uploaded media.</strong> Photos, audio and video you dropped into
-        upload nodes (and inpaint sources/masks) are blanked out of share links and exported
-        apps — they stay in your local save only.</li>
+        into a link or an exported app. Recipients sign in with their own account to run models.</li>
+        <li><strong>Uploaded files.</strong> The editor clears image, audio, video and 3D inputs,
+        plus inpainting images and masks, from shared copies and exported apps. Send a named
+        example link when you want someone to try the original sample files.</li>
         <li><strong>Your previous results.</strong> Generated outputs aren't part of the saved
         graph format (app links may carry the small preview samples the creator chose to
         include).</li>
@@ -91,24 +107,14 @@
       The editor removes external URLs in upload fields on import. Built-in examples
       can reference sample files under <code>examples/</code> on this site.</p>
 
-      <h2>Shortening — first-party too</h2>
-      <p>Because the whole workflow rides in the URL, links can get long — too long for some
-      chat apps and social sites. The share dialog has an opt-in <strong>✂ Shorten</strong>
-      button using <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">nanolink</a>,
-      nanoodle’s own self-hosted shortener (a tiny Cloudflare Worker + KV with no analytics and
-      no logs) — it handles even very long links.</p>
-      <div class="callout">
-        <p><strong>No third party in the path:</strong> a shortener works by storing your full
-        long URL — including the fragment — and bouncing visitors to it. nanolink is nanoodle
-        infrastructure, so no external service ever holds a copy of the link (or the workflow
-        encoded in it); earlier versions used third-party shorteners (da.gd/TinyURL), and those
-        are gone. Nothing is sent anywhere unless you click Shorten — and if the shortener is
-        unreachable, the dialog simply keeps offering the plain long link, which keeps the
-        fragment-never-leaves-the-browser property end to end.</p>
-      </div>
-      <p>When an app link with inline preview images gets unwieldy, the share
-      flow re-encodes the preview smaller or drops it — and tells you it did — rather than
-      failing silently.</p>
+      <h2>When to shorten a link</h2>
+      <p>If a message cuts off a long link, choose <strong>Shorten</strong> in the share
+      dialog. This sends the complete link, including everything after <code>#</code>, to
+      <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">nanolink</a>,
+      Nanoodle’s shortener. It stores that link so it can redirect visitors. Use the full
+      link if you want to keep the workflow off the shortener.</p>
+      <p>If shortening fails, copy the full link. Check the message in the share dialog
+      before sending it. Large previews may be reduced or left out.</p>
 
       <h2>Where shared apps end up</h2>
       <p>To submit an app to
