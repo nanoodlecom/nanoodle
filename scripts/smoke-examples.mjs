@@ -147,6 +147,22 @@ async function exercise(width) {
         const box = n.el.getBoundingClientRect();
         expect(n.type === before?.type && !n._unsupportedNode, 'unknown node ' + n.id);
         expect(!modelDrifted(n) && !missingRequiredPrompt(n), 'preflight ' + n.id);
+        const group = n.el.getAttribute('aria-label');
+        expect(n.el.getAttribute('role') === 'group' && group && (!n.name || group.includes(n.name.trim())), 'step name ' + n.id);
+        for (const field of n.el.querySelectorAll('select, textarea, input:not([type=hidden])')) {
+          if (field.hidden && field.matches('[data-upfile]')) continue; // opened by the upload button
+          const caption = document.getElementById(field.getAttribute('aria-labelledby'));
+          const named = field.getAttribute('aria-label')?.trim() || caption?.textContent.trim() ||
+            [...field.labels].some(l => l.control === field && l.textContent.trim());
+          expect(named, 'unnamed control at ' + n.id + ': ' + field.outerHTML.slice(0, 72));
+        }
+        for (const socket of n.el.querySelectorAll('.port')) {
+          const label = socket.getAttribute('aria-label');
+          const direction = socket.dataset.dir === 'in' ? 'Input' : 'Output';
+          expect(socket.getAttribute('role') === 'group' && label?.startsWith(direction + ' · ' + socket.dataset.port),
+            n.id + ' socket name ' + label);
+          if (socket.matches('.disabled, .filled')) expect(socket.tabIndex < 0, n.id + ' inactive tab stop');
+        }
         expect(box.left >= rect.left - 1 && box.right <= rect.right + 1 &&
           box.top >= floor - 1 && box.bottom <= rect.bottom + 1, 'outside overview ' + n.id);
         for (const [key, value] of Object.entries(before?.fields || {})) {
@@ -451,6 +467,7 @@ async function exercise(width) {
     await rename.fill('Context for the reply');
     await rename.press('Enter');
     assert.equal(await page.locator('#egtitle').textContent(), 'Context for the reply');
+    assert.match(await page.locator('.eg-current').getAttribute('aria-label'), /^Context for the reply/);
     await menu.selectOption('j-in');
     assert.match(await joined.textContent(), /Context for the reply$/);
     const connectedHint = await page.locator('#egsummary').textContent();
@@ -481,6 +498,26 @@ async function exercise(width) {
     await rename.fill('Message to a neighbor');
     await page.locator('#egfit').click();
     assert.equal(await page.locator('#egstart').textContent(), 'Start with Message to a neighbor');
+    const workspace = page.locator('.wstab.on');
+    if (phone) {
+      await page.locator('#wsdrop').press('Enter');
+      await page.getByRole('dialog', { name: 'Workspaces' }).waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'wsdropmenu');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'wsdrop');
+    } else {
+      const switcher = workspace.getByRole('button', { pressed: true });
+      const name = await switcher.innerText();
+      await switcher.press('Tab');
+      const close = workspace.locator('.wsx:focus');
+      assert.equal(await close.getAttribute('aria-label'), 'Close workspace · ' + name);
+      await page.keyboard.press('Shift+Tab');
+      assert(await switcher.evaluate(el => el === document.activeElement));
+      await page.keyboard.press('F2');
+      await workspace.getByLabel('Rename workspace').waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await switcher.innerText(), name);
+    }
     assert.equal(await page.evaluate(() => runningNodes.size), 0);
     label = 'greeting';
     const { link } = greetingTutorial();
@@ -492,10 +529,20 @@ async function exercise(width) {
         assert.equal(await page.locator('#hintsample').innerText(), 'Runs on this device. No model charge.');
         assert.ok(await page.locator('#hintsample').isVisible());
       }
-      await page.evaluate(async () => {
+      const names = await page.evaluate(async () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
+        const play = byId('n3').el.querySelector('[data-act=run]');
+        const seen = [play.getAttribute('aria-label')];
+        const observer = new MutationObserver(records => seen.push(...records.map(r => r.oldValue)));
+        observer.observe(play, { attributes: true, attributeFilter: ['aria-label'], attributeOldValue: true });
         await runGroup(['n3'], {});
+        observer.disconnect();
+        seen.push(play.getAttribute('aria-label'));
+        return seen;
       });
+      assert.equal(names[0], 'run this branch');
+      assert(names.includes('Stop this branch'), 'missing stop instruction during local run');
+      assert.equal(names.at(-1), names[0]);
       const [hello, gap] = await page.evaluate(() => {
         const a = byId('n1').el.getBoundingClientRect(), b = byId('n2').el.getBoundingClientRect();
         return [byId('n3').out?.text, b.top - a.bottom];

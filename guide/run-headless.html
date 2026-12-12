@@ -38,7 +38,7 @@
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-    <nav class="crumbs"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Run from a script</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Run from a script</span></nav>
 
   <main>
     <h1>Run a workflow <span class="grad">from a script</span></h1>
@@ -381,7 +381,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       call NanoGPT. The six media-processing nodes (resize, vframes, combine, soundtrack, trim,
       extractaudio) also run headlessly. They do their work on your machine and never spend.
       Some of them need <code>ffmpeg</code> and <code>ffprobe</code> on <code>PATH</code>:</p>
-      <div class="tablewrap"><table>
+      <div class="tablewrap" role="region" aria-labelledby="what-runs-where" tabindex="0"><table>
         <tr><th>node</th><th>JavaScript</th><th>Python</th></tr>
         <tr><td><code>resize</code></td><td>Pure JS for a PNG source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
         <tr><td><code>trim</code></td><td>Pure JS for a PCM WAV source; ffmpeg for any other format</td><td>ffmpeg</td></tr>
@@ -457,7 +457,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       ·
       <a href="https://github.com/nanoodlecom/nanoodle-py/tree/main/examples/x402" target="_blank" rel="noopener">nanoodle-py/examples/x402</a>.</p>
 
-      <nav class="next">
+      <nav class="next" aria-label="Related guides">
         <a href="/guide/">← Guide</a>
         <a href="/guide/examples/">Worked examples</a>
         <a href="/guide/graph-format">The workflow file format</a>
@@ -466,7 +466,7 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       </nav>
     </section>
   </main>
-  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
+  <nav class="langrow" aria-label="Editor languages">Editor languages · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></nav>
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
