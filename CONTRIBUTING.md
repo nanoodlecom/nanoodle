@@ -185,20 +185,38 @@ compare what the command-line runners send to a local test server. Set
 The server returns recordings and generated test tones for these checks.
 It stops other video requests at submission. No model account is needed.
 
-To check Rust too, run `cargo build --locked` in the current
-[Rust runner](https://github.com/nanoodlecom/nanoodle-rs) checkout. Back in
-this repo, point `NANOODLE_RS` at the compiled binary. The first check loads all the
-workflows in Rust, runs both versions of the greeting and replays the five
-local edits with two sets of inputs. It decodes all four stills and compares
-each pose of the fox animation across the three runners. The second check
-compares the requests they would send. CI builds the Rust CLI before running
-both checks.
+### Replay the catalog in all three languages
+
+Build the current [Rust runner](https://github.com/nanoodlecom/nanoodle-rs)
+with `cargo build --locked`. Activate a Python 3.11 or newer virtual environment
+and install the [Python runner](https://github.com/nanoodlecom/nanoodle-py)
+with its optional rendering tools. From this repository, with the other
+checkouts next to it, run the following commands.
 
 ```sh
+python3 -m pip install -e '../nanoodle-py[render3d]'
+python3 -m playwright install chromium
+export NANOODLE_CHROME="$(python3 -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')"
 export NANOODLE_RS=../nanoodle-rs/target/debug/nanoodle-rs
 node scripts/smoke-workflow-cli.mjs
+node scripts/smoke-workflow-runs.mjs --all-runners
 python3 scripts/smoke-workflow-requests.py
 ```
+
+1. The CLI check compares the exposed inputs and outputs, runs both greetings
+   and replays five local edits with two sets of inputs. It decodes the four
+   lighthouse stills and compares the individual poses of the animated fox.
+   It also loads the original graphs from recorded runs and the branching
+   example. Keep the recorded graphs intact when updating a current example.
+2. The full replay checks every step and final result in JavaScript, Python
+   and Rust. The same local provider supplies the responses. The test
+   compares the models each workflow requests and checks which recording
+   reaches each listening step.
+3. The request check follows selected examples in more detail, including
+   the saved files and the audio in the final movie.
+
+CI runs all three. A failure names the workflow so you can open its saved
+graph and follow the wires into the failed step.
 
 To include starter apps, skills, MCP examples and the GitHub
 Action, run `NANOODLE_COMPANIONS=.. node scripts/smoke-examples.mjs` with

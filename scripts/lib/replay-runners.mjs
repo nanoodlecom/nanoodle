@@ -1,0 +1,122 @@
+// Give the Python SDK and the Rust CLI the same provider responses as the
+// JavaScript replay. The file and server live only for this example.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { root } from './workflow-catalog.mjs';
+
+const site = resolve(root, '..');
+const python = resolve(process.env.NANOODLE_PY || resolve(site, '../nanoodle-py'));
+const rust = process.env.NANOODLE_RS && resolve(process.env.NANOODLE_RS);
+const run = promisify(execFile);
+
+async function forward(req, res, fetch) {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  const { method, headers } = req;
+  const file = method === 'GET' && !url.pathname.startsWith('/api/');
+  const echo = url.pathname === '/post';
+  if (file || echo) {
+    assert(!headers.authorization && !headers['x-api-key'], 'provider key sent to a file or custom endpoint');
+  }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks);
+  const body = headers['content-type']?.startsWith('multipart/form-data')
+    ? await new Response(raw, { headers }).formData() : raw.toString();
+  const host = echo ? 'https://httpbingo.org' : file ? 'https://assets.invalid' : 'https://models.invalid';
+  const answer = await fetch(host + url.pathname + url.search, { method, body });
+  const bytes = Buffer.from(await answer.arrayBuffer());
+  res.writeHead(answer.status, { ...Object.fromEntries(answer.headers), 'content-length': bytes.length });
+  res.end(bytes);
+}
+
+function prepare(graph, origin, inline) {
+  const copy = structuredClone(graph);
+  const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' };
+  for (const { type, fields } of copy.nodes) {
+    // The Rust CLI reads the fields directly. Keep the saved article
+    // references sent to models and supply the bundled fox for local 3D.
+    const field = media[type];
+    if (field && !fields[field]) fields[field] = inline[field === 'model' ? 'model3d' : field];
+    if (type === 'mupload' && fields.model === 'examples/gallery/slice-3d/Fox.glb') {
+      fields.model = inline.model3d;
+    }
+    if (type === 'endpoint') {
+      assert.equal(fields.url, 'https://httpbingo.org');
+      fields.url = origin;
+    }
+  }
+  return copy;
+}
+
+async function check(language, dir, origin, graph) {
+  const file = resolve(dir, 'workflow.json');
+  const catalog = resolve(site, 'scripts/fixtures/example-catalogs.json');
+  const env = { PATH: process.env.PATH, HOME: dir, PYTHONPATH: resolve(python, 'src'),
+    NANOODLE_CHROME: process.env.NANOODLE_CHROME };
+  const command = language === 'Python'
+    ? [process.env.PYTHON || 'python3', resolve(site, 'scripts/lib/replay-workflow.py'), file, catalog, origin]
+    : [rust, 'run', file, '--base-url', origin, '--catalog', catalog, '--api-key', 'test-only'];
+  let report;
+  try {
+    const { stdout } = await run(command[0], command.slice(1), {
+      cwd: dir, env, encoding: 'utf8', timeout: 200000, maxBuffer: 128 * 1024 * 1024,
+    });
+    report = JSON.parse(stdout);
+  } catch (error) {
+    // Failed Rust runs can include many megabytes of completed outputs.
+    let reason = error.stderr || error.message;
+    if (language === 'Rust' && error.stdout) {
+      try { reason = JSON.parse(error.stdout).runError || reason; } catch { /* keep process error */ }
+    }
+    throw new Error(language + ': ' + reason.slice(-2000));
+  }
+  assert.deepEqual(report.loadWarnings, []);
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.cost, 0);
+  for (const { type, id } of graph.nodes) {
+    if (type !== 'comment') assert.equal(report.nodes[id]?.status, 'done', language + ' step ' + id);
+  }
+  assert(Object.keys(report.outputs).length, language + ' produced no results');
+  for (const [key, value] of Object.entries(report.outputs)) assert(value, language + ' missing result ' + key);
+}
+
+export async function replayRunners(graph, inline, expected, provider) {
+  assert(rust && existsSync(rust), 'Set NANOODLE_RS to a compiled nanoodle-rs binary');
+  assert(existsSync(resolve(python, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
+  const dir = mkdtempSync(resolve(tmpdir(), 'nanoodle-replay-'));
+  let fetch, failure;
+  const server = createServer((req, res) => {
+    forward(req, res, fetch).catch(error => {
+      failure ||= error;
+      res.writeHead(400).end();
+    });
+  });
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline)));
+    for (const language of ['Python', 'Rust']) {
+      const calls = { models: [], heard: [] };
+      fetch = provider(calls, origin);
+      try {
+        await check(language, dir, origin, graph);
+      } catch (error) {
+        throw failure || error;
+      }
+      if (failure) throw failure;
+      assert.deepEqual(calls.models.sort(), expected.models, language + ' model requests or branch changed');
+      assert.deepEqual(calls.heard.sort(), expected.heard, language + ' lost a wired recording');
+    }
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
