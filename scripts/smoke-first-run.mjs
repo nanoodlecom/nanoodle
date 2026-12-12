@@ -913,6 +913,16 @@ try {
           assert.equal((await settle()).mode, "browser", "Load persists immediately while local storage stays full");
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "Save → Load restores the complete workflow");
           await reloadWorkspace(tabPage);
+          // Simulate a late font changing the five rows of a Join separator.
+          // ResizeObserver must not turn that reflow into a saved user edit.
+          const reflow = await tabPage.evaluate(async () => {
+            const ta = document.querySelector('#world textarea[data-f="sep"]');
+            const before = ta.offsetHeight;
+            ta.style.lineHeight = "40px";
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return ta.offsetHeight > before;
+          });
+          assert.ok(reflow, "the separator really grew after reload");
           assert.deepEqual(graphContent(JSON.parse(await tabPage.evaluate(() => JSON.stringify(serializeGraph())))), graphContent(saved), "refresh restores the loaded workspace from browser storage");
 
           // A second independent storage failure must keep usable tabs and offer

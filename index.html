@@ -12581,13 +12581,17 @@ function prepTextareas(n){
     if(n.sizes && n.sizes[field] && !ta.style.height) ta.style.height = n.sizes[field]+"px";
     if(ta.dataset.htObserved) return;      // one observer per element (survives param rebuilds)
     ta.dataset.htObserved = "1";
-    let lastH = ta.offsetHeight;
+    // Native resizes write an inline height. Loading fonts, showing the node
+    // and CSS reflows also fire ResizeObserver, but must never edit a workflow.
+    let lastHeight = ta.style.height;
     new ResizeObserver(()=>{
+      const height = ta.style.height;
+      if(!height || height===lastHeight){ lastHeight = height; return; }
       const h = ta.offsetHeight;
-      if(h===lastH) return;                // width-only reflow (card resize) — don't touch height
       if(ta.hidden || h < 1) return;       // a wired field collapses to display:none — don't store 0 over a real height
       if(ta.classList.contains("cmttext")) return;   // a note's editor height is content-derived (mountComment) — never persist it
-      lastH = h; (n.sizes ||= {})[field] = h; save();
+      lastHeight = height;
+      if(n.sizes?.[field] !== h){ (n.sizes ||= {})[field] = h; save(); }
     }).observe(ta);
   });
 }
