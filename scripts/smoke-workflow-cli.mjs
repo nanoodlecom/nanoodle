@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Test the actual published files in both executors. This is a development
+// Test the actual published files in the executors. This is a development
 // check, with the same sibling checkouts used to build llms-full.txt.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -14,6 +14,7 @@ import { root, read, json, otherWorkflows, samples, cards } from './lib/workflow
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
 const py = resolve(process.env.NANOODLE_PY || resolve(site, '../nanoodle-py'));
+const rust = process.env.NANOODLE_RS && resolve(process.env.NANOODLE_RS);
 const pyBin = process.env.PYTHON || 'python3';
 const env = { ...process.env, NANOGPT_API_KEY: '', PYTHONPATH: resolve(py, 'src') };
 const run = (command, args, input) => execFileSync(command, args, {
@@ -76,6 +77,30 @@ for (const file of assets(scenes[0])) {
 // no user settings, no keys, and no dependency on globally installed versions.
 const project = mkdtempSync(resolve(tmpdir(), 'nanoodle-tutorial-'));
 try {
+  if (rust) {
+    // Rust reports the node inventory and warnings on load. It has no
+    // equivalent of the JS/Python named input and output inspection API.
+    const file = resolve(project, 'workflow.json');
+    const invoke = mode => JSON.parse(execFileSync(rust, [mode, file], {
+      cwd: project, encoding: 'utf8', timeout: 30000, env: { PATH: env.PATH, HOME: project },
+    }));
+    for (const { slug, graph } of fixtures) {
+      writeFileSync(file, JSON.stringify(graph));
+      const { loadOnly, loadWarnings } = invoke('load');
+      assert.deepEqual(loadWarnings, [], slug);
+      assert.deepEqual(loadOnly.types, graph.nodes.map(n => n.type).sort(), slug);
+    }
+    for (const word of ['world!', 'reader!']) {
+      const graph = structuredClone(greeting);
+      graph.nodes.find(n => n.id === 'n2').fields.text = word;
+      writeFileSync(file, JSON.stringify(graph));
+      const result = invoke('run');
+      assert.equal(result.outputs.Greeting, 'Hello, ' + word);
+      assert.deepEqual(result.errors, []);
+      assert.equal(result.cost, 0);
+    }
+    console.log(`Rust loaded ${fixtures.length} workflows and ran both greetings at zero model cost.`);
+  }
   const [node, python] = snippets(cli);
   mkdirSync(resolve(project, 'node_modules'));
   symlinkSync(js, resolve(project, 'node_modules/nanoodle'), 'junction');
@@ -114,7 +139,7 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
     }
   }
 }
-console.log(`${fixtures.length} workflow interfaces match. Both CLIs ran the greeting file and share link with and without an override.`);
+console.log(`${fixtures.length} workflow interfaces match. JavaScript and Python ran the greeting file and share link with and without an override.`);
 
 
 // Replay the public edits against the same local video and sound files as
@@ -148,30 +173,75 @@ const cases = edits.flatMap(e => [
   { ...e, dimensions:shapes[e.slug], version:'sample' },
   { ...e, ...alt[e.slug], version:'changed' },
 ]);
+// The Rust runner takes media in the graph and returns a data URL for
+// each primary output. Put that file through the same checks as --out.
+function rustEdit({graph, paths, kind, sink}, dir) {
+  const input = structuredClone(graph);
+  for (const [id, path] of Object.entries(paths)) {
+    const [field, mime] = path.endsWith('.mp3') ? ['audio', 'audio/mpeg'] : ['video', 'video/mp4'];
+    const node = input.nodes.find(n => n.id === id);
+    node.fields[field] = 'data:' + mime + ';base64,' + readFileSync(resolve(site, path), 'base64');
+  }
+  const file = resolve(work, 'edit.json');
+  writeFileSync(file, JSON.stringify(input));
+  const result = JSON.parse(execFileSync(rust, ['run', file], {
+    cwd:work, encoding:'utf8', timeout:180000, maxBuffer:128 * 1024 * 1024,
+    env:{PATH:env.PATH, HOME:work},
+  }));
+  assert.deepEqual(result.loadWarnings, []);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.cost, 0);
+  const [ext, mime] = { images:['jpg','image/jpeg'], video:['mp4','video/mp4'], audio:['wav','audio/wav'] }[kind];
+  const [header, data] = result.outputs[sink].split(',');
+  assert.equal(header, 'data:' + mime + ';base64');
+  const primary = resolve(dir, 'result.' + ext);
+  mkdirSync(dir, { recursive:true });
+  writeFileSync(primary, Buffer.from(data, 'base64'));
+  return { primary };
+}
+
+function runEdit(edit, lang, dir) {
+  if (lang === 'rs') return rustEdit(edit, dir);
+  const {file, paths} = edit;
+  const [cmd, ...args] = lang === 'js'
+    ? [process.execPath, resolve(js, 'bin/nanoodle.mjs')]
+    : [pyBin, '-m', 'nanoodle'];
+  args.push('run', 'examples/' + file, '--json');
+  for (const [id, path] of Object.entries(paths)) {
+    args.push('--input', id + (path.endsWith('.mp3') ? '.audio' : '.video') + '=@' + path);
+  }
+  const result = JSON.parse(execFileSync(cmd, [...args, '--out', dir], {
+    cwd: site, encoding: 'utf8', timeout: 150000,
+    env: { PATH:env.PATH, HOME:work, PYTHONPATH:env.PYTHONPATH, PYTHONDONTWRITEBYTECODE:'1' },
+  }));
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.costUsd, 0);
+  const [key] = Object.keys(result.outputs);
+  const primary = lang === 'js' ? result.outputs[key] : result.outputs[key].file;
+  return { primary, list:result.frameFiles?.[key] };
+}
+
+const runners = rust ? ['js', 'py', 'rs'] : ['js', 'py'];
 const work = mkdtempSync(resolve(tmpdir(), 'nanoodle-practice-'));
 try {
   const originals = new Map();
-  for (const {slug, file, paths, kind, expected, frames, dimensions, version} of cases) {
-    const args = ['run', 'examples/' + file, '--json'];
-    for (const [id, path] of Object.entries(paths)) {
-      args.push('--input', id + (path.endsWith('.mp3') ? '.audio' : '.video') + '=@' + path);
-    }
-    for (const [cmd, prefix, lang] of [[process.execPath, [resolve(js,'bin/nanoodle.mjs')], 'js'], [pyBin, ['-m','nanoodle'], 'py']]) {
+  for (const edit of cases) {
+    const {slug, kind, expected, frames, dimensions, version} = edit;
+    for (const lang of runners) {
       const dir = resolve(work, slug, lang, version);
-      const result = JSON.parse(execFileSync(cmd, [...prefix, ...args, '--out', dir], {
-        cwd: site, encoding: 'utf8', timeout: 150000,
-        env: { PATH:env.PATH, HOME:work, PYTHONPATH:env.PYTHONPATH, PYTHONDONTWRITEBYTECODE:'1' },
-      }));
-      assert.deepEqual(result.errors, []);
-      assert.equal(result.costUsd, 0);
+      const { primary, list } = runEdit(edit, lang, dir);
       const files = readdirSync(dir).map(name => resolve(dir, name));
-      const [key] = Object.keys(result.outputs);
-      const primary = lang === 'js' ? result.outputs[key] : result.outputs[key].file;
       const id = slug + '/' + lang;
       if (version === 'sample') originals.set(id, primary);
       else assert(!readFileSync(primary).equals(readFileSync(originals.get(id))), id + ' ignored a changed input');
       if (kind === 'images') {
-        const list = result.frameFiles[key];
+        // Rust exposes the remaining ports on RunResult.nodes. Its crate
+        // tests verify all four frames in the lighthouse example.
+        if (lang === 'rs') {
+          assert.deepEqual(files, [primary]);
+          run('ffmpeg', ['-v','error','-xerror','-i',primary,'-f','null','-']);
+          continue;
+        }
         assert.equal(list.length, expected);
         assert.equal(list[0], primary);
         assert.deepEqual([...list].sort(), files.sort());
@@ -183,7 +253,7 @@ try {
         const sound = Number(streams.find(s => s.codec_type === 'audio').duration);
         assert(Math.abs(sound - expected) < 0.15, slug + ' ' + lang + ' audio duration ' + sound);
         // Inspect decoded samples too. A declared duration can hide a silent tail.
-        const tail = execFileSync('ffmpeg', ['-v','error','-i',primary,'-map','0:a:0',
+        const tail = execFileSync('ffmpeg', ['-v','error','-xerror','-i',primary,'-map','0:a:0',
           '-ac','1','-ar','8000','-f','s16le','pipe:1']);
         assert(tail.length / 16000 > expected - 0.15, id + ' short audio');
         let peak = 0;
@@ -201,7 +271,7 @@ try {
       }
     }
   }
-  console.log(`Both CLIs ran ${edits.length} local video edits with original and alternate inputs at zero model cost.`);
+  console.log(`${runners.join(', ')} ran ${edits.length} local edits with original and alternate inputs at zero model cost.`);
 } finally {
   rmSync(work, { recursive:true, force:true });
 }

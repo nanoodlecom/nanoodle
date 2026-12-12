@@ -67,6 +67,24 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
+After publishing a field note, check what a signed-out reader sees on
+[Subnano](https://subnano.ai/@nano_maxi). Use the same Playwright setup.
+For [the train](https://nanoodle.com/guide/field-notes/#gingerbread-train),
+use `gingerbread-train`. Find other slugs in `examples/field-notes/catalog.json`.
+
+```sh
+node scripts/smoke-field-notes.mjs gingerbread-train
+node scripts/smoke-field-notes.mjs --desktop three-new-inputs
+NANOODLE_CHROMIUM=/path/to/chrome node scripts/smoke-field-notes.mjs --play domino-material-sounds
+```
+
+The default check uses a phone viewport. It checks the headline, canonical
+URL, workflow and download links, gallery variants, image descriptions and
+table width. `--play` also decodes the pictures and starts every embedded
+video in a browser with H.264 support. Omit the slugs to check the whole
+collection. This makes live requests for public content and can transfer
+hundreds of megabytes. It needs no login and makes no generation calls.
+
 Run `node scripts/check-workflow-docs.mjs` for the greeting and both loopback
 servers printed in the guide. Use `node scripts/smoke-workflow-cli.mjs` with
 sibling checkouts of `nanoodle-js` and `nanoodle-py` to compare workflow
@@ -87,6 +105,19 @@ Run `python3 scripts/smoke-workflow-requests.py` to compare the image and video
 requests each CLI builds for real article workflows. The loopback server returns
 stand-in images and decisions and stops before any video generation. Both
 scripts accept `NANOODLE_JS` and `NANOODLE_PY` paths.
+
+To check Rust too, run `cargo build --locked` in the current
+[Rust runner](https://github.com/nanoodlecom/nanoodle-rs) checkout. Back in
+this repo, point `NANOODLE_RS` at the compiled binary. The first check loads all the
+workflows in Rust, runs both versions of the greeting and replays the five
+local edits. It checks Rust's primary outputs. The Rust crate tests cover the
+remaining stills. The second check compares requests from all three runners.
+
+```sh
+export NANOODLE_RS=../nanoodle-rs/target/debug/nanoodle-rs
+node scripts/smoke-workflow-cli.mjs
+python3 scripts/smoke-workflow-requests.py
+```
 
 To include starter apps, skills, MCP examples and the GitHub
 Action, run `NANOODLE_COMPANIONS=.. node scripts/smoke-examples.mjs` with
