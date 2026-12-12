@@ -234,6 +234,15 @@
     }
   },
   {
+    "key": "rocket-ride",
+    "date": "2026-11-13",
+    "url": "https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle",
+    "title": "Launch a robot on a noodle rocket",
+    "ability": "Images and design",
+    "thumb": "articles-media/rocket-ride.jpg",
+    "blurb": "Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene."
+  },
+  {
     "key": "robot-two-scenes",
     "date": "2026-11-12",
     "url": "https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano",

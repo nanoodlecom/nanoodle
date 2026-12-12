@@ -35,14 +35,14 @@ async function forward(req, res, fetch) {
   res.end(bytes);
 }
 
-function prepare(graph, origin, inline) {
+function prepare(graph, origin, inline, uploads) {
   const copy = structuredClone(graph);
   const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' };
-  for (const { type, fields } of copy.nodes) {
+  for (const { id, type, fields } of copy.nodes) {
     // The Rust CLI reads the fields directly. Keep the saved article
     // references sent to models and supply the bundled fox for local 3D.
     const field = media[type];
-    if (field && !fields[field]) fields[field] = inline[field === 'model' ? 'model3d' : field];
+    if (field && !fields[field]) fields[field] = uploads[id] ?? inline[field === 'model' ? 'model3d' : field];
     if (type === 'mupload' && fields.model === 'examples/gallery/slice-3d/Fox.glb') {
       fields.model = inline.model3d;
     }
@@ -113,11 +113,11 @@ export async function withReplayServer(exercise) {
   }
 }
 
-export async function replayRunners(graph, inline, expected, provider) {
+export async function replayRunners(graph, inline, expected, provider, uploads = {}) {
   assert(rust && existsSync(rust), 'Set NANOODLE_RS to a compiled nanoodle-rs binary');
   assert(existsSync(resolve(python, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
   await withReplayServer(async ({ dir, origin, respond }) => {
-    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline)));
+    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline, uploads)));
     for (const language of ['Python', 'Rust']) {
       const calls = { models: [], heard: [] };
       respond(provider(calls, origin));
