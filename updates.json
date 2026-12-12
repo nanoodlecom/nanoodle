@@ -45,7 +45,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/gingerbread-train.en.vtt"
+        "en": "updates-media/gingerbread-train.en.vtt",
+        "es": "updates-media/gingerbread-train.es.vtt",
+        "fr": "updates-media/gingerbread-train.fr.vtt",
+        "de": "updates-media/gingerbread-train.de.vtt",
+        "pt": "updates-media/gingerbread-train.pt.vtt",
+        "ja": "updates-media/gingerbread-train.ja.vtt"
       }
     },
     "i18n": {
