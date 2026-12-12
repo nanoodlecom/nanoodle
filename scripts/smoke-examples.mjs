@@ -116,7 +116,7 @@ async function exercise(width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check }) => {
+    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, runInfo }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -126,6 +126,8 @@ async function exercise(width) {
       expect(graph.nodes.length === g.nodes.length && graph.links.length === g.links.length, 'graph size changed');
       expect(!area.hidden && $('egtitle').textContent === title, 'wrong guide or title');
       expect(area.scrollWidth <= area.clientWidth + 1, 'guide overflows');
+      const notice = $('egruninfo');
+      expect(notice.offsetHeight && notice.textContent === runInfo, 'wrong run guidance');
       expect($('egsample').hidden === !hasSample, 'sample button');
       expect($('egstep').options.length === graph.nodes.filter(n => n.type !== 'comment').length, 'incomplete step list');
       expect(!runningNodes.size, 'automatic run');
@@ -166,6 +168,7 @@ async function exercise(width) {
           expect(step.top >= area.getBoundingClientRect().bottom && step.top < rect.bottom - 40 &&
             step.left >= rect.left && step.right <= rect.right && scale >= .65, 'unreadable first step');
         }
+        expect(notice.hidden, 'run reminder covers the edit');
         expect(!$('egsummary').textContent.includes('undefined') && !!$('egsummary').textContent.trim(), 'empty hint');
         if (edit) expect($('egsummary').textContent === edit, 'wrong first edit');
         expect(area.scrollWidth <= area.clientWidth + 1, 'step controls overflow');
@@ -181,11 +184,14 @@ async function exercise(width) {
         expect($('egnext').disabled && !$('egprev').disabled, 'last step');
         expect($('egsummary').textContent === check, 'wrong result check');
         $('egfit').click();
-        expect(!$('egstart').hidden, 'overview');
+        expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check,
-      hasSample: !!related.practice || !!Object.keys(related.photos || {}).length });
+      hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
+      runInfo: related.practice || x.slug === 'slice-3d' ? 'Runs on this device. No model charge.'
+        : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
+        : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];
     if (problems.length) {
       failures.push(`${width} ${label}: ${problems.join(', ')}`);
@@ -347,6 +353,10 @@ async function exercise(width) {
       await fresh(fromFile ? '/' : '/' + new URL(link).hash);
       if (fromFile) await page.locator('#loadfile').setInputFiles(resolve(base, 'guide/greeting.json'));
       await page.waitForFunction(() => byId('n3')?.name === 'Greeting');
+      if (!fromFile) {
+        assert.equal(await page.locator('#hintsample').innerText(), 'Runs on this device. No model charge.');
+        assert.ok(await page.locator('#hintsample').isVisible());
+      }
       await page.evaluate(async () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
         await runGroup(['n3'], {});
@@ -358,6 +368,97 @@ async function exercise(width) {
       assert.equal(hello, 'Hello, world!');
       assert(gap > 0, 'Greeting inputs overlap');
     }
+    label = 'run-guidance';
+    await fresh('/' + new URL(link).hash);
+    const local = 'Runs on this device. No model charge.';
+    const endpoint = 'Check the custom endpoint URL before sending data.';
+    const models = 'Sign in to run models. Calls use your NanoGPT balance.';
+    const changes = await page.evaluate(() => {
+      const notice = () => $('hintsample').textContent;
+      const states = [notice()];
+      const service = addNode('endpoint', 20, 600);
+      states.push(notice());
+      const chat = addNode('llm', 400, 600);
+      states.push(notice());
+      removeNode(service.id);
+      states.push(notice());
+      removeNode(chat.id);
+      states.push(notice());
+      return states;
+    });
+    assert.deepEqual(changes, [local, endpoint, models + ' ' + endpoint, models, local]);
+    async function signedInMessage(id) {
+      return page.evaluate(target => {
+        localStorage.setItem('ngpt_key', 'test-only');
+        try {
+          refreshRunEstimate();
+          return $(target).textContent;
+        } finally {
+          localStorage.removeItem('ngpt_key');
+          refreshRunEstimate();
+        }
+      }, id);
+    }
+    const signedIn = 'Model calls use your NanoGPT balance.';
+    await fresh('/#example=photo-to-video');
+    assert.equal(await signedInMessage('egruninfo'), signedIn);
+    assert.equal(await page.locator('#egruninfo').innerText(), models);
+    await fresh('/');
+    assert.equal(await signedInMessage('hintsample'), signedIn);
+    assert.match(await page.locator('#hintsample').innerText(), /recorded sample for free/);
+    for (const language of ['en', 'es', 'fr', 'de', 'pt', 'ja']) {
+      await fresh('/?lang=' + language + '#library=join-two-shots');
+      const text = await page.locator('#egruninfo').innerText();
+      if (language !== 'en') assert(text && text !== local, language + ' missing translation');
+      assert.equal(text, await page.evaluate(message => t(message), local));
+      assert.equal(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+      // The full toolbar can fit even when its Run label clips. Also test
+      // the edges of the footer links, where GitHub used to cover Guide.
+      await fresh('/?lang=' + language);
+      const sample = await page.locator('#hintsample').innerText();
+      assert(sample && (language === 'en' || !sample.includes('recorded sample')), language + ' starter');
+      assert.ok(await page.locator('#hintsteps').isVisible());
+      for (const w of phone ? [320, 361, 390, 416, 421, 520] : [width]) {
+        await page.setViewportSize({ ...page.viewportSize(), width: w });
+        const issues = await page.evaluate(async () => {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const clipped = [], run = $('run'), original = run.innerHTML;
+          for (const label of [t('▶ Run'), t('■ Stop')]) {
+            run.textContent = label;
+            for (const el of [run, $('top')]) {
+              if (el.scrollWidth > el.clientWidth + 1) clipped.push(el.id + ' clips ' + label);
+            }
+          }
+          run.innerHTML = original;
+          for (const id of ['guidelink', 'legallink', 'examples', 'githublink', 'runest', 'hintagents', 'hintexamples', 'hintsteps', 'hintrun']) {
+            const el = $(id), b = el.getBoundingClientRect();
+            if (id === 'runest' && el.hidden) continue;
+            if (b.height < 24 || b.left < 0 || b.right > innerWidth) clipped.push(id + ' size');
+            const rows = el.closest('#sitelinks') ? [b.top + 2, b.bottom - 2] : [b.top + b.height / 2];
+            for (const x of [b.left + 4, b.right - 4]) for (const y of rows) {
+              if (!el.contains(document.elementFromPoint(x, y))) clipped.push(id + ' covered');
+            }
+          }
+          return clipped;
+        });
+        assert.deepEqual(issues, [], language + ' editor controls at ' + w + 'px');
+      }
+      if (phone) {
+        await page.setViewportSize({width:320, height:670});
+        await page.locator('#hintsteps').click();
+        assert.equal(await page.locator('#egstep option').count(), 6);
+        const sketch = await page.evaluate(() => {
+          const panel = $('exampleguide'), n = byId($('egstep').value);
+          const photo = n.el.querySelector('[data-uprev]').getBoundingClientRect();
+          const upload = n.el.querySelector('[data-up=file]').getBoundingClientRect();
+          return n.type === 'upload' && panel.scrollWidth <= panel.clientWidth + 1 &&
+            photo.top >= panel.getBoundingClientRect().bottom && photo.width > 175 &&
+            upload.bottom <= $('controlbar').getBoundingClientRect().top;
+        });
+        assert.ok(sketch, language + ' drawing and upload control fit on a phone');
+      }
+    }
+    assert.deepEqual(errors, []);
     label = 'late-starter';
     await fresh('/');
     await page.waitForFunction(() => typeof window.replayFit === 'function');

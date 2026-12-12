@@ -104,7 +104,8 @@
   button:hover:not(:disabled){border-color:#3a425a}
   button:disabled{opacity:.45; cursor:default}
   button.primary{ background:var(--accent); border:none; color:var(--nano-color-on-accent,#0b0d12); font-weight:700;}
-  #run{ min-height:var(--nano-control-height,44px); min-width:5.4rem; text-align:center; }    /* fixed width so ▶ Run ↔ ■ Stop never resizes the toolbar */
+  /* Let layoutBar measure the full translated Run/Stop label. */
+  #run{ flex:none; min-height:var(--nano-control-height,44px); min-width:5.4rem; text-align:center }
   #run.running{ background:var(--bad); }          /* same button morphs into a stop affordance (red), same size */
   #run.running:hover:not(:disabled){ background:#ff5252; }
   button.link{background:none;border:none;color:var(--accent);padding:0;font-size:.8rem}
@@ -568,21 +569,22 @@
 
   /* ---------- editor surface ---------- */
   /* the quiet site-links row: Terms/Privacy. */
-  #sitelinks{ position:fixed; right:.9rem; bottom:calc(var(--db-h,3rem) + .35rem); z-index:20;
-              display:flex; gap:.7rem; font-size:.62rem; line-height:1; pointer-events:auto; }   /* right-aligned under the control bar's right edge, clear of the lifted row */
-  #sitelinks a{ color:var(--dim); opacity:.4; text-decoration:none }
-  #sitelinks a:hover{ opacity:.85; text-decoration:underline }
+  #sitelinks{ position:fixed; right:.9rem; bottom:calc(var(--db-h,3rem) + .15rem); z-index:20;
+              display:flex; align-items:center; gap:.7rem; font-size:.76rem; line-height:1.2 }
+  #sitelinks a{ display:flex; align-items:center; min-height:24px; color:var(--dim); text-decoration:none }
+  #sitelinks a:is(:hover,:focus-visible){ color:var(--ink); text-decoration:underline }
   /* Bottom-right cluster: the persistent run-cost pill owns the corner (the value people care about,
      always visible), and the transient ↺ ↻ ⊡ canvas controls flow in to its LEFT on hover — so the
      pill never floats orphaned when the buttons are hidden, and nothing shifts when they appear. */
-  #controlbar{ position:fixed; right:.9rem; bottom:calc(var(--db-h,3rem) + 1rem); z-index:30;
-               display:flex; align-items:center; gap:.5rem; pointer-events:none; }
+  #controlbar{ position:fixed; right:.9rem; bottom:calc(var(--db-h,3rem) + 2rem); z-index:30;
+               display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.5rem;
+               max-width:calc(100vw - 1.8rem); pointer-events:none; }
   #runest{ cursor:pointer; flex:0 0 auto; order:2;   /* rightmost → sits in the corner */
-           display:flex; align-items:center; gap:.4rem; height:2.3rem; box-sizing:border-box;
-           font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.78rem; line-height:1; color:var(--dim);
+           display:flex; align-items:center; gap:.4rem; min-height:2.3rem; max-width:100%; box-sizing:border-box;
+           font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.78rem; line-height:1.2; color:var(--dim);
            background:var(--panel2,#1a1d24); border:1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
            border-radius:.6rem; padding:0 .7rem; box-shadow:0 4px 16px #0006, 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
-           pointer-events:auto; user-select:none; white-space:nowrap;
+           pointer-events:auto; user-select:none; white-space:normal;
            transition:border-color .12s ease, box-shadow .12s ease, color .12s ease; }
   /* it looks like a button, so it IS one — click = ▶ Run all (delegates to #run) */
   #runest:hover{ color:var(--ink); border-color:color-mix(in srgb, var(--accent) 70%, var(--line));
@@ -658,6 +660,7 @@
   .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem}
   .eg-head strong{flex:1; min-width:0; font-size:.96rem; overflow-wrap:anywhere}
   #egsummary{color:var(--dim); overflow-wrap:anywhere}
+  #egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
   .eg-actions{margin-top:.55rem}
   #exampleguide button,#egstep{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
     border:1px solid var(--line); border-radius:.6rem; min-height:40px; min-width:40px; padding:.4rem .65rem; cursor:pointer}
@@ -689,25 +692,39 @@
                display:flex; align-items:center; gap:.5rem; max-width:min(calc(100% - 1.5rem), 640px);
                background:var(--panel); border:1px solid var(--line); border-radius:2rem;
                padding:.4rem .45rem .4rem .85rem; font-size:.82rem; color:var(--dim); box-shadow:0 6px 22px #0007 }
-  #canvashint .ht{ flex:1; min-width:0 }   /* the sentence fills the row as one wrapping block; the × stays pinned right */
-  #canvashint{ flex-wrap:wrap }
-  #canvashint .ht2{ flex-basis:100%; margin-top:.15rem; font-size:.74rem; line-height:1.3; opacity:.85 }   /* pay-per-use pitch wraps to its own full-width row */
-  /* Inline actions reuse the existing Run and Examples flows. */
-  #canvashint .link{ font-weight:600; white-space:nowrap; font-size:inherit; cursor:pointer }
+  #canvashint .ht{ flex:1; min-width:0; font-weight:600; text-wrap:balance; color:var(--ink) }
+  #canvashint{ flex-wrap:wrap; border-radius:1rem }
+  #canvashint .ht2{ flex-basis:100%; font-size:.8rem; line-height:1.35 }
+  #hintsample:empty{ display:none }
+  #hintactions{ display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .95rem }
+  #canvashint .link{ min-height:26px; font-weight:600; font-size:inherit; cursor:pointer }
   .script-guide{ color:var(--accent); text-underline-offset:.15em }
   #canvashint .link:hover{ text-decoration:underline }
   #connecthint b{ color:var(--accent); font-weight:600 }   /* the ● reads as a port dot */
   #connecthint span{ min-width:0 }   /* keep the sentence flowing as prose (not split flex columns) on narrow screens */
-  #canvashint #hintx, #connecthint #connecthintx{ border:none; background:none; color:var(--dim); cursor:pointer; font-size:1rem; line-height:1; padding:.1rem .4rem; border-radius:.4rem }
+  #canvashint #hintx, #connecthint #connecthintx{ min-width:24px; min-height:24px; border:none; background:none; color:var(--dim); cursor:pointer; font-size:1rem; line-height:1; padding:.1rem .4rem; border-radius:.4rem }
   #canvashint #hintx:hover, #connecthint #connecthintx:hover{ background:var(--panel2); color:var(--ink) }
   /* Keep the starter's advanced controls and field hints folded until the
      first-visit banner is dismissed. Imported and restored graphs use the full editor. */
   body:has(#canvashint:not([hidden])) #world.starter-resting .node :is(.adv,.fhint,.capnote){ display:none }
-  /* Phone widths: the right-anchored control bar and the left-hand corner pills share the bottom
-     band. On narrow screens a full ↺↻⊡ + pill row could meet the pills mid-screen, so lift the whole
-     bar above their row — it clears the corner pills and the Terms/Privacy link. */
+  /* Keep both links tappable beside Examples and GitHub. The estimate and
+     undo buttons can each take a whole row in the longer translations. */
+  @media (max-width:680px){
+    #controlbar{ bottom:calc(var(--db-h,3rem) + 4rem); }
+    /* Give the selected step space for its inputs and media controls.
+       Overview or closing the guide restores the navigation row. */
+    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) :is(#cornerpills,#sitelinks){ display:none }
+    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) #controlbar{ bottom:calc(var(--db-h,3rem) + .55rem) }
+    #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
+    #sitelinks > span{ display:none }
+  }
+  @media (max-width:415px){
+    #cornerpills{ left:.5rem; gap:.3rem }
+    #examples, #githublink{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
+    #cornerpills [aria-hidden]{ display:none }
+    #sitelinks{ font-size:.73rem }
+  }
   @media (max-width:480px){
-    #controlbar{ bottom:calc(var(--db-h,3rem) + 3.2rem); }
     /* fill the width so the orientation line flows across the screen instead of into a narrow column,
        and compact it hard: on a phone the full sentence was ~5 lines eating the top third of the
        viewport before the graph. Smaller type + tighter leading/padding halves its footprint so the
@@ -1080,12 +1097,12 @@
 
   /* ---------- sample-run pill (signed-out Run) — same shelf as #keyrow ---------- */
   #demopop{ position:fixed; top:calc(60px + var(--ws-h)); left:50%; transform:translateX(-50%); z-index:49; display:flex; flex-direction:column; gap:.55rem;
-            max-width:min(480px, calc(100vw - .5rem));
+            width:min(480px, calc(100vw - 1rem)); box-sizing:border-box;
             background:var(--panel); border:1px solid var(--line); border-radius:.6rem; padding:.65rem 2.2rem .65rem .8rem; box-shadow:0 12px 40px #0008 }
   #demopop[hidden]{ display:none }
   #demopop .dp-txt{ font-size:.76rem; color:var(--dim); line-height:1.45 }
-  #demopop .dp-txt b{ color:var(--accent); white-space:nowrap }
-  #demopop .dp-actions{ display:flex; align-items:center; gap:.8rem; flex-wrap:wrap }
+  #demopop .dp-txt b{ display:block; color:var(--accent) }
+  #demopop .dp-actions{ display:flex; align-items:center; gap:.4rem .8rem; flex-wrap:wrap }
   #demosignin{ background:linear-gradient(90deg,#67e8f9,var(--accent)); color:#0b0d12; font-weight:700; border:none;
                border-radius:.45rem; padding:.45rem .7rem; cursor:pointer; white-space:nowrap }
   #demosignin:hover{ filter:brightness(1.12) }
@@ -1094,10 +1111,10 @@
               cursor:pointer; font-size:.74rem; padding:.3rem 0; white-space:nowrap }
   #demopaste:hover{ color:var(--ink) }
   /* the way back to the one free-sample graph — an action, so accent-coloured, but still a quiet link */
-  #demostarter{ border:none; background:none; color:var(--accent); text-decoration:underline; text-underline-offset:2px;
+  #demostarter, #demosteps{ border:none; background:none; color:var(--accent); text-decoration:underline; text-underline-offset:2px;
               cursor:pointer; font-size:.74rem; padding:.3rem 0; white-space:nowrap }
-  #demostarter:hover{ color:var(--ink) }
-  #demostarter[hidden]{ display:none }
+  #demostarter:hover, #demosteps:hover{ color:var(--ink) }
+  #demostarter[hidden], #demosteps[hidden]{ display:none }
   #demox{ position:absolute; top:.3rem; right:.35rem; display:inline-flex; align-items:center; justify-content:center;
           min-width:36px; min-height:36px; border:none; background:none; color:var(--dim); cursor:pointer;
           font-size:1.2rem; line-height:1; padding:.2rem; border-radius:.4rem }
@@ -1108,7 +1125,7 @@
   /* Ghosted teaser of what ▶ Run produces — shown on the pristine, signed-out starter so the reward
      is visible at rest, not just the apparatus. Clearly a preview: faded, dashed, captioned. */
   .result .ghostwrap{ position:relative; border:1px dashed var(--line); border-radius:.45rem; overflow:hidden;
-                      cursor:pointer }
+                      display:block; width:100%; padding:0; background:none; color:inherit; font:inherit; cursor:pointer }
   .result .ghostwrap img{ width:100%; display:block; opacity:.4; filter:saturate(.85) }
   .result .ghostwrap:hover img{ opacity:.55 }
   .result .ghostcap{ position:absolute; left:0; right:0; bottom:0; padding:.5rem .5rem .4rem; text-align:center;
@@ -1201,7 +1218,11 @@
        overflow, so the ⋯ menu appears exactly when the one-line bar wouldn't fit — at any auth state
        or app-title width, not a guessed pixel breakpoint. Never scroll sideways. ---------- */
   body.narrowbar #top{ gap:.45rem; padding:0 max(.55rem,env(safe-area-inset-left)) 0 max(.55rem,env(safe-area-inset-right)) }
-  body.narrowbar #top .logo{ font-size:1.05rem; margin-right:.1rem }
+  /* Keep the icon and hide the whole wordmark when it wraps. The exact
+     width depends on language and can change between Run and Stop. */
+  body.narrowbar #top .logo{ font-size:1.05rem; margin-right:.1rem; flex-wrap:wrap; align-content:flex-start;
+    min-width:22px; max-height:22px; line-height:22px; overflow:hidden }
+  body.narrowbar #top .logo > span{ flex:none }
   body.narrowbar #addbtn .lbl{ display:none }          /* ＋ ▾ only — the popover lists every node anyway */
   body.narrowbar #run{ min-width:3.3rem }
   body.narrowbar #agentbtn .lbl{ display:none }
@@ -1218,6 +1239,9 @@
   }
   @media (max-width:360px){
     body.narrowbar #top .logo > span{ display:none }
+    body.narrowbar #top{ gap:.2rem; padding-inline:max(.3rem, env(safe-area-inset-left)) max(.3rem, env(safe-area-inset-right)) }
+    body.narrowbar :is(#addbtn,#run,#agentbtn){ padding-inline:.3rem }
+    body.narrowbar #langbtn{ padding-inline:.18rem; min-height:40px }
   }
   body.narrowbar #top .sep{ display:none }
   body.narrowbar #cost{ display:none }                 /* balance is non-essential chrome when the bar is tight */
@@ -1550,11 +1574,12 @@
 
 <!-- Signed-out Run → the workflow plays a canned sample; this pill says so and offers the two real ways in. -->
 <div id="demopop" hidden>
-  <div class="dp-txt"><b>Sample run</b> — <span>results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.</span></div>
+  <div class="dp-txt"><b>Sample run</b> <span>This sample is a free recording. Sign in to create new results with your NanoGPT balance.</span></div>
   <div class="dp-actions">
     <button id="demosignin">Sign in with NanoGPT</button>
-    <button id="demostarter" hidden>Back to the starter sample</button>
     <button id="demopaste">or paste a key</button>
+    <button id="demosteps" hidden>See steps</button>
+    <button id="demostarter" hidden>Back to the starter sample</button>
   </div>
   <button id="demox" title="Close" aria-label="Close">×</button>
 </div>
@@ -1665,7 +1690,7 @@
 
 <!-- bottom-left corner pills -->
 <div id="cornerpills">
-<button id="examples" title="Load a ready-made example workflow">📚 <span>Examples</span></button>
+<button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true">📚</span> <span>Examples</span></button>
 <a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true">⭐</span> <span data-no-i18n>GitHub</span></a>
 </div>
 
@@ -1737,6 +1762,7 @@
       <button id="egclose" type="button" aria-label="Dismiss">×</button>
     </div>
     <div id="egsummary" aria-live="polite" data-no-i18n></div>
+    <div id="egruninfo" data-no-i18n></div>
     <div class="eg-actions">
       <button id="egstart" type="button"></button>
       <button id="egsample" type="button" hidden>Use sample</button>
@@ -1747,7 +1773,17 @@
     </div>
   </aside>
 
-  <div id="canvashint" hidden><span class="ht">Build with NanoGPT. Run hosted workflows over MCP.</span><button id="hintx" title="Got it" aria-label="Dismiss">×</button><span class="ht2"><span>Edit anything</span> → <button id="hintrun" class="link">▶ Run</button></span><span class="ht2"><span id="hintsample">Signed out? Run previews a prerecorded sample.</span> <span>Pick a ready-made task in</span> <button id="hintexamples" class="link">📚 Examples</button>.</span></div>
+  <div id="canvashint" hidden>
+    <span class="ht" id="hinttitle">Each line carries a result to the next step.</span>
+    <button id="hintx" title="Got it" aria-label="Dismiss">×</button>
+    <span class="ht2" id="hintsample" data-no-i18n></span>
+    <span class="ht2" id="hintactions">
+      <button id="hintrun" class="link">▶ Run</button>
+      <button id="hintsteps" class="link" hidden>See steps</button>
+      <button id="hintexamples" class="link">📚 Examples</button>
+      <button id="hintagents" class="link" aria-haspopup="dialog" aria-controls="agentpop">Agents (MCP)</button>
+    </span>
+  </div>
   <div id="emptycanvas" hidden>
     <div class="ec-card" role="group" aria-label="This workspace is empty">
       <div class="ec-title">This workspace is empty</div>
@@ -1775,7 +1811,7 @@
 <!-- Live run HUD: which nodes are mid-call right now (large graphs lose the on-card spinner). -->
 <div id="runlive" hidden role="status" aria-live="polite" aria-label="Currently running nodes"></div>
 <div id="sitelinks">
-  <a id="guidelink" href="/guide/" target="_blank" rel="noopener">Guide</a> · <a id="legallink" href="/legal" target="_blank" rel="noopener">Terms · Privacy</a>
+  <a id="guidelink" href="/guide/" target="_blank" rel="noopener">Guide</a> <span aria-hidden="true">·</span> <a id="legallink" href="/legal" target="_blank" rel="noopener">Terms · Privacy</a>
 </div>
 
 <script>
@@ -1943,8 +1979,8 @@ const I18N = {
     "Enable Yes/No branching":"Activar la bifurcación Sí/No",
     "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"Los puertos sí y no controlan qué ruta se ejecuta. Los puertos de texto e imagen transmiten datos.",
     "Disconnect the yes and no wires before turning branching off.":"Desconecta los cables de sí y no antes de desactivar la bifurcación.",
-    "to run for real":"para ejecutar de verdad",
-    "The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.":"Los resultados de muestra son pregrabados, así que esta ejecución no se cobra. Esto es lo que cuesta ejecutar el flujo con tu propia clave.",
+    "with live models":"con modelos en vivo",
+    "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Esta grabación es gratuita. La estimación corresponde a ejecutar el flujo con tu saldo de NanoGPT.",
     "Estimated cost to ▶ Run all — {n} paid node":"Coste estimado de ▶ Ejecutar todo — {n} nodo de pago",
     "Estimated cost to ▶ Run all — {n} paid nodes":"Coste estimado de ▶ Ejecutar todo — {n} nodos de pago",
     ", plus {n} with no listed price":", más {n} sin precio listado",
@@ -2023,11 +2059,25 @@ const I18N = {
     "1:1 (Square)":"1:1 (Cuadrado)",
     "A live AI workflow. Press":"Un flujo de IA en vivo. Pulsa",
     "Run a workflow in JavaScript, Python, or Rust":"Ejecuta un flujo en JavaScript, Python o Rust",
-    "Build with NanoGPT. Run hosted workflows over MCP.":"Crea con NanoGPT. Ejecuta flujos alojados mediante MCP.",
+    "Each line carries a result to the next step.":"Cada línea lleva un resultado al siguiente paso.",
+    "A sketch becomes a story, a video and a voice track.":"Un dibujo se convierte en un cuento, un video y una narración.",
     "Edit the prompt":"Edita el prompt",
     "to save and share.":"para guardar y compartir.",
-    "Signed out? Run previews a prerecorded sample.":"¿Sin sesión? Ejecutar muestra un ejemplo pregrabado.",
-    "Pick a ready-made task in":"Elige una tarea preparada en",
+    "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.":"Ejecutar reproduce gratis una muestra grabada. Inicia sesión en NanoGPT para probar con tu dibujo.",
+    "Runs on this device. No model charge.":"Se ejecuta en este dispositivo sin pagar por modelos.",
+    "Sign in to run models. Calls use your NanoGPT balance.":"Inicia sesión para usar modelos. Las llamadas consumen tu saldo de NanoGPT.",
+    "Model calls use your NanoGPT balance.":"Las llamadas a modelos consumen tu saldo de NanoGPT.",
+    "Check the custom endpoint URL before sending data.":"Revisa la URL del endpoint personalizado antes de enviar datos.",
+    "Agents (MCP)":"Agentes (MCP)",
+    "See steps":"Ver pasos",
+    "Sketch to story":"Del dibujo al cuento",
+    "Start with the sketch. Follow the picture and the narration along separate branches.":"Empieza con el dibujo. Sigue por separado las ramas de la imagen y de la narración.",
+    "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Sube tu propio dibujo si quieres. La muestra gratuita siempre usa el dibujo original.",
+    "The vision model describes the drawing in words. Does it spot the cat?":"El modelo de visión describe el dibujo con palabras. ¿Ve al gato?",
+    "The text model turns the description into a story. It sends the same words to the illustrator and the narrator.":"El modelo de texto convierte la descripción en un cuento. Envía el mismo texto al ilustrador y al narrador.",
+    "The image model illustrates the story. Compare the house and the cat with the original drawing.":"El modelo de imagen ilustra el cuento. Compara la casa y el gato con el dibujo original.",
+    "The illustration is the first frame. The motion prompt tells the video model what should move.":"La ilustración es el primer fotograma. El texto de movimiento indica al modelo de video qué debe moverse.",
+    "The voice reads the story aloud. Press play on the audio to hear it separately from the video.":"La voz lee el cuento. Reproduce el audio para oírlo por separado del video.",
     "Pick a task, change the inputs, and run it on your NanoGPT balance. Create app saves a reusable version you can share.":"Elige una tarea, cambia las entradas y ejecútala con tu saldo NanoGPT. Crear app guarda una versión reutilizable que puedes compartir.",
     "Start with a task":"Empieza con una tarea",
     "Compare image models":"Compara modelos de imagen",
@@ -2042,8 +2092,8 @@ const I18N = {
     "for a free sample, or browse":"para una muestra gratis, o explora",
     "turns this into a shareable mini app.":"lo convierte en una mini app compartible.",
     "Sample preview":"Vista previa de muestra",
-    "your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key.":"tus cambios aún no se reflejan — abajo sigue la muestra del ejemplo inicial. Inicia sesión para ejecutar TU prompt de verdad, pago por uso con tu propia clave.",
-    "the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key.":"el clip de abajo es un ejemplo enlatado de lo que hace Imagen→Vídeo, no tu prompt. Inicia sesión para ejecutar TU flujo de verdad, pago por uso con tu propia clave.",
+    "These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance.":"Estos resultados grabados usan los datos originales. Inicia sesión para ejecutar tus cambios con tu saldo de NanoGPT.",
+    "This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance.":"Este video de muestra usa la instrucción original. Inicia sesión para crear un video con tu instrucción y tu saldo de NanoGPT.",
     "This is your app.":"Esta es tu app.",
     "restyles it;":"la rediseña;",
     "returns to the graph and keeps this app bound.":"vuelve al grafo y mantiene esta app vinculada.",
@@ -2255,14 +2305,15 @@ const I18N = {
     "Sign in with NanoGPT":"Iniciar sesión con NanoGPT",
     "Sample run":"Ejecución de muestra",
     "Run your workflow":"Ejecuta tu flujo",
-    "the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key.":"la muestra solo cubre el ejemplo inicial — inicia sesión para ejecutar tu propio grafo de verdad, pago por uso con tu propia clave.",
+    "Sign in to use models with your NanoGPT balance, or try the free starter recording.":"Inicia sesión para usar modelos con tu saldo de NanoGPT o prueba gratis la grabación inicial.",
     "loading sample…":"cargando muestra…",
     "or paste a key":"o pega una clave",
-    "results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.":"los resultados de abajo son ejemplos pregrabados, no IA en vivo — inicia sesión para ejecutarlo de verdad, pago por uso con tu propia clave.",
-    "sample result — sign in to run it for real":"resultado de muestra — inicia sesión para ejecutarlo de verdad",
-    "Run to make your own":"Ejecuta para crear el tuyo",
-    "the sample doesn't cover this node — sign in to run it for real":"la muestra no cubre este nodo — inicia sesión para ejecutarlo de verdad",
-    "the sample clip couldn't load — sign in to run this node for real":"no se pudo cargar el clip de muestra — inicia sesión para ejecutar este nodo de verdad",
+    "This sample is a free recording. Sign in to create new results with your NanoGPT balance.":"Has visto una grabación gratuita. Inicia sesión para crear nuevos resultados con tu saldo de NanoGPT.",
+    "Recorded sample":"Muestra grabada",
+    "Play free sample":"Ver muestra gratis",
+    "This step has no recorded sample. Sign in to run it with your NanoGPT balance.":"Este paso no tiene una muestra grabada. Inicia sesión para ejecutarlo con tu saldo de NanoGPT.",
+    "The sample video did not load. Check your connection and run the sample again.":"No se pudo cargar el video de muestra. Revisa tu conexión y vuelve a probar.",
+    "The sample narration did not load. Check your connection and run the sample again.":"No se pudo cargar la narración de muestra. Revisa tu conexión y vuelve a probar.",
     "more sign-in options":"más opciones de inicio de sesión",
     "sign out":"cerrar sesión",
     "checking…":"comprobando…",
@@ -2801,8 +2852,8 @@ const I18N = {
     "Enable Yes/No branching":"Activer les branches Oui/Non",
     "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"Les ports oui et non choisissent le chemin à exécuter. Les ports texte et image transmettent des données.",
     "Disconnect the yes and no wires before turning branching off.":"Débranchez les fils oui et non avant de désactiver les branches.",
-    "to run for real":"pour exécuter vraiment",
-    "The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.":"Les résultats d’exemple sont préenregistrés, donc cette exécution n’est pas facturée. Voici ce que coûte l’exécution du graphe avec votre propre clé.",
+    "with live models":"avec les modèles",
+    "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Cet enregistrement est gratuit. L’estimation concerne une exécution avec votre solde NanoGPT.",
     "Estimated cost to ▶ Run all — {n} paid node":"Coût estimé de ▶ Tout exécuter — {n} nœud payant",
     "Estimated cost to ▶ Run all — {n} paid nodes":"Coût estimé de ▶ Tout exécuter — {n} nœuds payants",
     ", plus {n} with no listed price":", plus {n} sans prix affiché",
@@ -2889,11 +2940,25 @@ const I18N = {
     "1:1 (Square)":"1:1 (Carré)",
     "A live AI workflow. Press":"Un workflow d’IA en direct. Appuyez sur",
     "Run a workflow in JavaScript, Python, or Rust":"Exécuter un workflow en JavaScript, Python ou Rust",
-    "Build with NanoGPT. Run hosted workflows over MCP.":"Créez avec NanoGPT. Exécutez des workflows hébergés via MCP.",
+    "Each line carries a result to the next step.":"Chaque ligne transmet un résultat à l’étape suivante.",
+    "A sketch becomes a story, a video and a voice track.":"Un dessin devient un récit, une vidéo et une narration audio.",
     "Edit the prompt":"Modifiez le prompt",
     "to save and share.":"pour enregistrer et partager.",
-    "Signed out? Run previews a prerecorded sample.":"Sans connexion ? Exécuter affiche un exemple préenregistré.",
-    "Pick a ready-made task in":"Choisissez une tâche prête à l’emploi dans",
+    "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.":"Exécuter lance gratuitement une démo enregistrée. Connectez-vous à NanoGPT pour essayer avec votre dessin.",
+    "Runs on this device. No model charge.":"Exécution sur cet appareil, sans frais de modèle.",
+    "Sign in to run models. Calls use your NanoGPT balance.":"Connectez-vous pour utiliser les modèles. Les appels sont déduits de votre solde NanoGPT.",
+    "Model calls use your NanoGPT balance.":"Les appels aux modèles sont déduits de votre solde NanoGPT.",
+    "Check the custom endpoint URL before sending data.":"Vérifiez l’URL du point de terminaison personnalisé avant d’envoyer des données.",
+    "Agents (MCP)":"Agents (MCP)",
+    "See steps":"Étapes",
+    "Sketch to story":"Du dessin au récit",
+    "Start with the sketch. Follow the picture and the narration along separate branches.":"Partez du dessin. Suivez séparément le chemin de l’image et celui de la narration.",
+    "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Vous pouvez importer votre dessin. La démo gratuite utilise toujours le dessin d’origine.",
+    "The vision model describes the drawing in words. Does it spot the cat?":"Le modèle de vision décrit le dessin avec des mots. A-t-il repéré le chat ?",
+    "The text model turns the description into a story. It sends the same words to the illustrator and the narrator.":"Le modèle de texte transforme la description en récit. Il envoie les mêmes mots à l’illustrateur et au narrateur.",
+    "The image model illustrates the story. Compare the house and the cat with the original drawing.":"Le modèle d’image illustre le récit. Comparez la maison et le chat au dessin d’origine.",
+    "The illustration is the first frame. The motion prompt tells the video model what should move.":"L’illustration est la première image de la vidéo. La consigne de mouvement précise les éléments à animer.",
+    "The voice reads the story aloud. Press play on the audio to hear it separately from the video.":"La voix lit le récit. Lancez la lecture audio pour l’écouter séparément de la vidéo.",
     "Pick a task, change the inputs, and run it on your NanoGPT balance. Create app saves a reusable version you can share.":"Choisissez une tâche, modifiez les entrées et utilisez votre solde NanoGPT pour l’exécuter. Créer une app enregistre une version réutilisable à partager.",
     "Start with a task":"Commencez par une tâche",
     "Compare image models":"Comparez des modèles d’image",
@@ -2908,8 +2973,8 @@ const I18N = {
     "for a free sample, or browse":"pour un échantillon gratuit, ou parcourir",
     "turns this into a shareable mini app.":"en fait une mini app partageable.",
     "Sample preview":"Aperçu d’exemple",
-    "your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key.":"vos modifications ne sont pas encore prises en compte — les résultats ci-dessous restent l’exemple de départ. Connectez-vous pour exécuter VOTRE prompt pour de vrai, paiement à l’usage avec votre clé.",
-    "the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key.":"le clip ci-dessous est un exemple préenregistré de ce que fait Image→Vidéo, pas votre prompt. Connectez-vous pour exécuter VOTRE graphe pour de vrai, paiement à l’usage avec votre clé.",
+    "These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance.":"Ces résultats enregistrés utilisent les données d’origine. Connectez-vous pour tester vos modifications avec votre solde NanoGPT.",
+    "This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance.":"Cet extrait utilise la consigne d’origine. Connectez-vous pour créer une vidéo avec votre consigne et votre solde NanoGPT.",
     "This is your app.":"Voici votre app.",
     "restyles it;":"la restyle ;",
     "returns to the graph and keeps this app bound.":"revient au graphe et garde cette app liée.",
@@ -3113,14 +3178,15 @@ const I18N = {
     "Sign in with NanoGPT":"Se connecter avec NanoGPT",
     "Sample run":"Exécution d’exemple",
     "Run your workflow":"Lancez votre workflow",
-    "the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key.":"l’exemple ne couvre que le graphe de départ — connectez-vous pour exécuter votre propre graphe pour de vrai, paiement à l’usage avec votre propre clé.",
+    "Sign in to use models with your NanoGPT balance, or try the free starter recording.":"Connectez-vous pour utiliser les modèles avec votre solde NanoGPT ou regardez la démo gratuite.",
     "loading sample…":"chargement de l’exemple…",
     "or paste a key":"ou collez une clé",
-    "results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.":"les résultats ci-dessous sont des exemples préenregistrés, pas de l’IA en direct — connectez-vous pour l’exécuter vraiment, paiement à l’usage avec votre propre clé.",
-    "sample result — sign in to run it for real":"résultat d’exemple — connectez-vous pour l’exécuter vraiment",
-    "Run to make your own":"Lancez pour créer le vôtre",
-    "the sample doesn't cover this node — sign in to run it for real":"l’exemple ne couvre pas ce nœud — connectez-vous pour l’exécuter pour de vrai",
-    "the sample clip couldn't load — sign in to run this node for real":"le clip d’exemple n’a pas pu être chargé — connectez-vous pour exécuter ce nœud pour de vrai",
+    "This sample is a free recording. Sign in to create new results with your NanoGPT balance.":"Vous venez de voir une démo gratuite enregistrée. Connectez-vous pour créer de nouveaux résultats avec votre solde NanoGPT.",
+    "Recorded sample":"Exemple enregistré",
+    "Play free sample":"Voir la démo gratuite",
+    "This step has no recorded sample. Sign in to run it with your NanoGPT balance.":"Aucun exemple enregistré pour cette étape. Connectez-vous pour l’exécuter avec votre solde NanoGPT.",
+    "The sample video did not load. Check your connection and run the sample again.":"La vidéo de démonstration n’a pas chargé. Vérifiez votre connexion et relancez la démo.",
+    "The sample narration did not load. Check your connection and run the sample again.":"La narration de démonstration n’a pas chargé. Vérifiez votre connexion et relancez la démo.",
     "more sign-in options":"autres options de connexion",
     "sign out":"se déconnecter",
     "checking…":"vérification…",
@@ -3659,8 +3725,8 @@ const I18N = {
     "Enable Yes/No branching":"Ja/Nein-Verzweigung aktivieren",
     "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"Die Ja- und Nein-Anschlüsse steuern den ausgeführten Pfad. Die Text- und Bildanschlüsse übertragen Daten.",
     "Disconnect the yes and no wires before turning branching off.":"Trenne die Ja- und Nein-Verbindungen, bevor du die Verzweigung deaktivierst.",
-    "to run for real":"um wirklich auszuführen",
-    "The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.":"Die Beispielergebnisse sind vorbereitet, deshalb wird dieser Lauf nicht berechnet. So viel kostet es, den Graphen mit eigenem Schlüssel auszuführen.",
+    "with live models":"mit Live-Modellen",
+    "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Die Aufzeichnung ist kostenlos. Die Schätzung gilt für eine Ausführung mit deinem NanoGPT-Guthaben.",
     "Estimated cost to ▶ Run all — {n} paid node":"Geschätzte Kosten für ▶ Alles ausführen — {n} kostenpflichtiger Node",
     "Estimated cost to ▶ Run all — {n} paid nodes":"Geschätzte Kosten für ▶ Alles ausführen — {n} kostenpflichtige Nodes",
     ", plus {n} with no listed price":", plus {n} ohne gelisteten Preis",
@@ -3747,11 +3813,25 @@ const I18N = {
     "1:1 (Square)":"1:1 (Quadratisch)",
     "A live AI workflow. Press":"Ein live KI-Workflow. Drücke",
     "Run a workflow in JavaScript, Python, or Rust":"Einen Workflow mit JavaScript, Python oder Rust ausführen",
-    "Build with NanoGPT. Run hosted workflows over MCP.":"Erstelle Workflows mit NanoGPT. Starte gehostete Workflows per MCP.",
+    "Each line carries a result to the next step.":"Jede Linie gibt ein Ergebnis an den nächsten Schritt weiter.",
+    "A sketch becomes a story, a video and a voice track.":"Aus einer Zeichnung entstehen eine Geschichte, ein Video und eine Tonspur mit Erzählerstimme.",
     "Edit the prompt":"Bearbeite den Prompt",
     "to save and share.":"zum Speichern und Teilen.",
-    "Signed out? Run previews a prerecorded sample.":"Abgemeldet? Ausführen zeigt ein vorab aufgenommenes Beispiel.",
-    "Pick a ready-made task in":"Wähle eine fertige Aufgabe unter",
+    "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.":"Ausführen zeigt eine kostenlose Aufzeichnung. Melde dich bei NanoGPT an, um deine eigene Zeichnung auszuprobieren.",
+    "Runs on this device. No model charge.":"Läuft auf diesem Gerät. Keine Modellkosten.",
+    "Sign in to run models. Calls use your NanoGPT balance.":"Melde dich an, um Modelle zu nutzen. Aufrufe verbrauchen NanoGPT-Guthaben.",
+    "Model calls use your NanoGPT balance.":"Modellaufrufe verbrauchen dein NanoGPT-Guthaben.",
+    "Check the custom endpoint URL before sending data.":"Prüfe vor dem Senden von Daten die URL des eigenen Endpunkts.",
+    "Agents (MCP)":"Agenten (MCP)",
+    "See steps":"Schritte",
+    "Sketch to story":"Vom Bild zur Geschichte",
+    "Start with the sketch. Follow the picture and the narration along separate branches.":"Beginne mit der Zeichnung. Folge den beiden Zweigen für Bild und Erzählung.",
+    "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Du kannst eine eigene Zeichnung hochladen. Die kostenlose Demo zeigt immer das Original.",
+    "The vision model describes the drawing in words. Does it spot the cat?":"Das Bildmodell beschreibt die Zeichnung in Worten. Erkennt es die Katze?",
+    "The text model turns the description into a story. It sends the same words to the illustrator and the narrator.":"Das Textmodell macht aus der Beschreibung eine Geschichte. Die Bild- und Sprachausgabe erhalten denselben Text.",
+    "The image model illustrates the story. Compare the house and the cat with the original drawing.":"Das Bildmodell illustriert die Geschichte. Vergleiche das Haus und die Katze mit der Zeichnung.",
+    "The illustration is the first frame. The motion prompt tells the video model what should move.":"Die Illustration ist das erste Videobild. Die Bewegungsanweisung beschreibt, was sich bewegen soll.",
+    "The voice reads the story aloud. Press play on the audio to hear it separately from the video.":"Die Stimme liest die Geschichte vor. Spiele die Tonspur ab, um sie getrennt vom Video zu hören.",
     "Pick a task, change the inputs, and run it on your NanoGPT balance. Create app saves a reusable version you can share.":"Wähle eine Aufgabe, ändere die Eingaben und führe sie mit deinem NanoGPT-Guthaben aus. App erstellen speichert eine wiederverwendbare Version zum Teilen.",
     "Start with a task":"Starte mit einer Aufgabe",
     "Compare image models":"Vergleiche Bildmodelle",
@@ -3766,8 +3846,8 @@ const I18N = {
     "for a free sample, or browse":"für ein kostenloses Beispiel, oder durchstöbere",
     "turns this into a shareable mini app.":"macht daraus eine teilbare Mini-App.",
     "Sample preview":"Beispiel-Vorschau",
-    "your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key.":"deine Änderungen sind noch nicht drin — unten ist noch das Starter-Beispiel. Melde dich an, um DEINEN Prompt wirklich auszuführen, Bezahlung pro Nutzung mit eigenem Schlüssel.",
-    "the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key.":"der Clip unten ist ein vorgefertigtes Beispiel dafür, was Bild→Video macht, nicht dein Prompt. Melde dich an, um DEINEN Graphen wirklich auszuführen, Bezahlung pro Nutzung mit eigenem Schlüssel.",
+    "These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance.":"Die Aufnahme zeigt die ursprünglichen Eingaben. Melde dich an, um deine Änderungen mit deinem NanoGPT-Guthaben auszuführen.",
+    "This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance.":"Der Beispielclip nutzt die ursprüngliche Beschreibung. Melde dich an, um mit deinem NanoGPT-Guthaben ein Video aus deinem Text zu erstellen.",
     "This is your app.":"Das ist deine App.",
     "restyles it;":"gestaltet sie um;",
     "returns to the graph and keeps this app bound.":"kehrt zum Graph zurück und behält diese App gebunden.",
@@ -3971,14 +4051,15 @@ const I18N = {
     "Sign in with NanoGPT":"Mit NanoGPT anmelden",
     "Sample run":"Beispiel-Lauf",
     "Run your workflow":"Deinen Workflow ausführen",
-    "the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key.":"das Beispiel deckt nur den Starter-Graphen ab — melde dich an, um deinen eigenen Graphen wirklich auszuführen, Bezahlung pro Nutzung mit eigenem Schlüssel.",
+    "Sign in to use models with your NanoGPT balance, or try the free starter recording.":"Melde dich an, um Modelle mit deinem NanoGPT-Guthaben zu nutzen, oder sieh dir die kostenlose Demo an.",
     "loading sample…":"Beispiel wird geladen…",
     "or paste a key":"oder Schlüssel einfügen",
-    "results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.":"die Ergebnisse unten sind vorbereitete Beispiele, keine echte KI — melde dich an, um es wirklich auszuführen, Bezahlung pro Nutzung mit eigenem Schlüssel.",
-    "sample result — sign in to run it for real":"Beispielergebnis — melde dich an, um es wirklich auszuführen",
-    "Run to make your own":"Starte, um dein eigenes zu erstellen",
-    "the sample doesn't cover this node — sign in to run it for real":"das Beispiel deckt diesen Knoten nicht ab — melde dich an, um ihn wirklich auszuführen",
-    "the sample clip couldn't load — sign in to run this node for real":"der Beispielclip konnte nicht geladen werden — melde dich an, um diesen Knoten wirklich auszuführen",
+    "This sample is a free recording. Sign in to create new results with your NanoGPT balance.":"Du hast eine kostenlose Aufzeichnung gesehen. Melde dich an, um mit deinem NanoGPT-Guthaben neue Ergebnisse zu erstellen.",
+    "Recorded sample":"Aufgezeichnetes Beispiel",
+    "Play free sample":"Kostenlose Demo abspielen",
+    "This step has no recorded sample. Sign in to run it with your NanoGPT balance.":"Für diesen Schritt gibt es keine Aufnahme. Melde dich an, um ihn mit deinem NanoGPT-Guthaben auszuführen.",
+    "The sample video did not load. Check your connection and run the sample again.":"Das Beispielvideo wurde nicht geladen. Prüfe deine Verbindung und starte die Demo erneut.",
+    "The sample narration did not load. Check your connection and run the sample again.":"Die Beispielaufnahme wurde nicht geladen. Prüfe deine Verbindung und starte die Demo erneut.",
     "more sign-in options":"weitere Anmeldeoptionen",
     "sign out":"abmelden",
     "checking…":"wird geprüft…",
@@ -4517,8 +4598,8 @@ const I18N = {
     "Enable Yes/No branching":"Ativar a bifurcação Sim/Não",
     "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"As portas sim e não controlam qual caminho é executado. As portas de texto e imagem transmitem dados.",
     "Disconnect the yes and no wires before turning branching off.":"Desconecte os fios de sim e não antes de desativar a bifurcação.",
-    "to run for real":"para executar de verdade",
-    "The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.":"Os resultados de amostra são pré-gravados, por isso esta execução não é cobrada. Isto é o que custa executar o fluxo com a sua própria chave.",
+    "with live models":"com os modelos",
+    "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Esta gravação é gratuita. A estimativa vale para uma execução com seu saldo do NanoGPT.",
     "Estimated cost to ▶ Run all — {n} paid node":"Custo estimado de ▶ Executar tudo — {n} nó pago",
     "Estimated cost to ▶ Run all — {n} paid nodes":"Custo estimado de ▶ Executar tudo — {n} nós pagos",
     ", plus {n} with no listed price":", mais {n} sem preço listado",
@@ -4598,11 +4679,25 @@ const I18N = {
     "1:1 (Square)":"1:1 (Quadrado)",
     "A live AI workflow. Press":"Um fluxo de IA ao vivo. Pressione",
     "Run a workflow in JavaScript, Python, or Rust":"Execute um fluxo em JavaScript, Python ou Rust",
-    "Build with NanoGPT. Run hosted workflows over MCP.":"Crie com NanoGPT. Execute fluxos hospedados via MCP.",
+    "Each line carries a result to the next step.":"Cada linha leva um resultado à etapa seguinte.",
+    "A sketch becomes a story, a video and a voice track.":"Um desenho vira uma história, um vídeo e uma narração.",
     "Edit the prompt":"Edite o prompt",
     "to save and share.":"para salvar e compartilhar.",
-    "Signed out? Run previews a prerecorded sample.":"Sem sessão? Executar mostra uma amostra pré-gravada.",
-    "Pick a ready-made task in":"Escolha uma tarefa pronta em",
+    "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.":"Executar reproduz uma demonstração gravada sem custo. Entre no NanoGPT para testar seu próprio desenho.",
+    "Runs on this device. No model charge.":"Roda neste dispositivo sem custo de modelo.",
+    "Sign in to run models. Calls use your NanoGPT balance.":"Entre para usar modelos. As chamadas usam seu saldo do NanoGPT.",
+    "Model calls use your NanoGPT balance.":"As chamadas aos modelos usam seu saldo do NanoGPT.",
+    "Check the custom endpoint URL before sending data.":"Confira a URL do endpoint personalizado antes de enviar dados.",
+    "Agents (MCP)":"Agentes (MCP)",
+    "See steps":"Ver etapas",
+    "Sketch to story":"Do desenho à história",
+    "Start with the sketch. Follow the picture and the narration along separate branches.":"Comece pelo desenho. A imagem e a narração seguem caminhos diferentes.",
+    "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Você pode enviar seu desenho. A demonstração gratuita sempre usa o desenho original.",
+    "The vision model describes the drawing in words. Does it spot the cat?":"O modelo de visão descreve o desenho em palavras. Ele percebeu o gato?",
+    "The text model turns the description into a story. It sends the same words to the illustrator and the narrator.":"O modelo de texto transforma a descrição em uma história. Ele envia as mesmas palavras ao ilustrador e ao narrador.",
+    "The image model illustrates the story. Compare the house and the cat with the original drawing.":"O modelo de imagem ilustra a história. Compare a casa e o gato com o desenho original.",
+    "The illustration is the first frame. The motion prompt tells the video model what should move.":"A ilustração é o primeiro quadro. O texto de movimento indica ao modelo de vídeo o que deve se mover.",
+    "The voice reads the story aloud. Press play on the audio to hear it separately from the video.":"A voz lê a história. Reproduza o áudio para ouvi-lo separadamente do vídeo.",
     "Pick a task, change the inputs, and run it on your NanoGPT balance. Create app saves a reusable version you can share.":"Escolha uma tarefa, altere as entradas e execute com seu saldo NanoGPT. Criar app salva uma versão reutilizável que você pode compartilhar.",
     "Start with a task":"Comece com uma tarefa",
     "Compare image models":"Compare modelos de imagem",
@@ -4617,8 +4712,8 @@ const I18N = {
     "for a free sample, or browse":"para uma amostra grátis, ou explore",
     "turns this into a shareable mini app.":"transforma isto numa mini app partilhável.",
     "Sample preview":"Pré-visualização de amostra",
-    "your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key.":"as suas edições ainda não se reflectem — abaixo continua a amostra inicial. Entre para executar O SEU prompt de verdade, pagamento por uso com a sua própria chave.",
-    "the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key.":"o clipe abaixo é um exemplo pré-gravado do que Imagem→Vídeo faz, não o seu prompt. Entre para executar O SEU fluxo de verdade, pagamento por uso com a sua própria chave.",
+    "These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance.":"Os resultados gravados usam os dados originais. Entre para testar suas alterações com seu saldo do NanoGPT.",
+    "This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance.":"O vídeo de exemplo usa o texto original. Entre para criar um vídeo com seu próprio texto e seu saldo do NanoGPT.",
     "This is your app.":"Esta é a sua app.",
     "restyles it;":"redesenha-a;",
     "returns to the graph and keeps this app bound.":"volta ao grafo e mantém esta app ligada.",
@@ -4829,14 +4924,15 @@ const I18N = {
     "Sign in with NanoGPT":"Entrar com NanoGPT",
     "Sample run":"Execução de amostra",
     "Run your workflow":"Execute o seu fluxo",
-    "the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key.":"a amostra cobre apenas o grafo inicial — entre para executar o seu próprio grafo de verdade, pagamento por uso com a sua própria chave.",
+    "Sign in to use models with your NanoGPT balance, or try the free starter recording.":"Entre para usar modelos com seu saldo do NanoGPT ou veja a demonstração gratuita.",
     "loading sample…":"a carregar amostra…",
     "or paste a key":"ou cole uma chave",
-    "results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.":"os resultados abaixo são exemplos pré-gravados, não IA ao vivo — entre para executar de verdade, pagamento por uso com a sua própria chave.",
-    "sample result — sign in to run it for real":"resultado de amostra — entre para executar de verdade",
-    "Run to make your own":"Execute para criar o seu",
-    "the sample doesn't cover this node — sign in to run it for real":"a amostra não cobre este nó — entre para executá-lo de verdade",
-    "the sample clip couldn't load — sign in to run this node for real":"não foi possível carregar o clipe de amostra — entre para executar este nó de verdade",
+    "This sample is a free recording. Sign in to create new results with your NanoGPT balance.":"Você viu uma gravação gratuita. Entre para gerar novos resultados com seu saldo do NanoGPT.",
+    "Recorded sample":"Amostra gravada",
+    "Play free sample":"Ver exemplo grátis",
+    "This step has no recorded sample. Sign in to run it with your NanoGPT balance.":"Esta etapa não tem exemplo gravado. Entre para executá-la com seu saldo do NanoGPT.",
+    "The sample video did not load. Check your connection and run the sample again.":"O vídeo de exemplo não carregou. Confira a conexão e tente de novo.",
+    "The sample narration did not load. Check your connection and run the sample again.":"A narração de exemplo não carregou. Confira a conexão e tente de novo.",
     "more sign-in options":"mais opções de login",
     "sign out":"sair",
     "checking…":"verificando…",
@@ -5375,8 +5471,8 @@ const I18N = {
     "Enable Yes/No branching":"はい／いいえの分岐を有効にする",
     "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"はい／いいえのポートで実行する経路を選びます。テキストと画像のポートはデータを渡します。",
     "Disconnect the yes and no wires before turning branching off.":"分岐を無効にする前に、はい／いいえのワイヤーを外してください。",
-    "to run for real":"を実際に実行",
-    "The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.":"サンプル結果はあらかじめ用意されたものなので、この実行は課金されません。自分のキーでこのグラフを実行するとこの費用がかかります。",
+    "with live models":"モデル実行時",
+    "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"録画の再生は無料です。見積額は NanoGPT の残高を使ってワークフローを実行する場合のものです。",
     "Estimated cost to ▶ Run all — {n} paid node":"▶ すべて実行の推定コスト — 有料ノード {n} 個",
     "Estimated cost to ▶ Run all — {n} paid nodes":"▶ すべて実行の推定コスト — 有料ノード {n} 個",
     ", plus {n} with no listed price":"、ほかに価格未掲載 {n} 個",
@@ -5452,11 +5548,25 @@ const I18N = {
     "1:1 (Square)":"1:1 (スクエア)",
     "A live AI workflow. Press":"ライブのAIワークフローです。",
     "Run a workflow in JavaScript, Python, or Rust":"JavaScript、Python、Rust でワークフローを実行",
-    "Build with NanoGPT. Run hosted workflows over MCP.":"NanoGPT で作成。MCP でホスト済みのワークフローを実行。",
+    "Each line carries a result to the next step.":"線を通って、あるステップの結果が次のステップに渡ります。",
+    "A sketch becomes a story, a video and a voice track.":"1枚の絵から物語、動画、ナレーションを作ります。",
     "Edit the prompt":"プロンプトを編集",
     "to save and share.":"で保存・共有できます。",
-    "Signed out? Run previews a prerecorded sample.":"未サインイン時の実行は、事前に生成したサンプルを表示します。",
-    "Pick a ready-made task in":"すぐ使えるタスクはこちら：",
+    "Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.":"「実行」で録画済みのサンプルを無料で再生します。自分の絵で試すには NanoGPT にログインしてください。",
+    "Runs on this device. No model charge.":"この端末で実行します。モデル使用料はかかりません。",
+    "Sign in to run models. Calls use your NanoGPT balance.":"モデルの実行にはログインが必要です。利用料は NanoGPT の残高から引かれます。",
+    "Model calls use your NanoGPT balance.":"モデルの利用料は NanoGPT の残高から引かれます。",
+    "Check the custom endpoint URL before sending data.":"データを送信する前にカスタムエンドポイントの URL を確認してください。",
+    "Agents (MCP)":"エージェント (MCP)",
+    "See steps":"手順を見る",
+    "Sketch to story":"絵から物語へ",
+    "Start with the sketch. Follow the picture and the narration along separate branches.":"絵から始めます。画像とナレーションの2つの流れをたどってみましょう。",
+    "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"自分の絵をアップロードできます。無料サンプルでは常に元の絵を使います。",
+    "The vision model describes the drawing in words. Does it spot the cat?":"画像認識モデルが絵の内容を言葉にします。猫に気づいたでしょうか。",
+    "The text model turns the description into a story. It sends the same words to the illustrator and the narrator.":"文章生成モデルが説明を物語に変えます。同じ文章が挿絵とナレーションのステップに渡ります。",
+    "The image model illustrates the story. Compare the house and the cat with the original drawing.":"画像生成モデルが物語の挿絵を描きます。家と猫を元の絵と見比べてみましょう。",
+    "The illustration is the first frame. The motion prompt tells the video model what should move.":"挿絵が動画の最初のフレームになります。動きの指示で何を動かすかを伝えます。",
+    "The voice reads the story aloud. Press play on the audio to hear it separately from the video.":"音声モデルが物語を読み上げます。動画とは別に音声を再生して聞いてみましょう。",
     "Pick a task, change the inputs, and run it on your NanoGPT balance. Create app saves a reusable version you can share.":"タスクを選び、入力を変え、NanoGPTの残高で実行します。「アプリを作成」で繰り返し使える形に保存・共有できます。",
     "Start with a task":"タスクから始める",
     "Compare image models":"画像モデルを比較",
@@ -5471,8 +5581,8 @@ const I18N = {
     "for a free sample, or browse":"で無料サンプルを試すか、",
     "turns this into a shareable mini app.":"で共有できるミニアプリにします。",
     "Sample preview":"サンプルプレビュー",
-    "your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key.":"編集はまだ反映されていません — 下はスターターのサンプルのままです。サインインすると自分のプロンプトを本当に実行できます(自分のキーで従量課金)。",
-    "the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key.":"下のクリップは画像→動画の出力例(録画済み)で、あなたのプロンプトの結果ではありません。サインインすると自分のグラフを本当に実行できます(自分のキーで従量課金)。",
+    "These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance.":"この記録は元の入力を使った結果です。編集した内容で実行するにはログインしてください。NanoGPT の残高を使います。",
+    "This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance.":"サンプル動画は元の指示で作られています。自分の指示で動画を作るにはログインしてください。NanoGPT の残高を使います。",
     "This is your app.":"これがあなたのアプリです。",
     "restyles it;":"見た目を変え、",
     "returns to the graph and keeps this app bound.":"でグラフに戻り、このアプリの紐づけは保たれます。",
@@ -5687,14 +5797,15 @@ const I18N = {
     "Sign in with NanoGPT":"NanoGPTでサインイン",
     "Sample run":"サンプル実行",
     "Run your workflow":"自分のワークフローを実行",
-    "the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key.":"サンプルはスターターのグラフのみ対応 — サインインすると自分のグラフを本当に実行できます(自分のキーで従量課金)。",
+    "Sign in to use models with your NanoGPT balance, or try the free starter recording.":"モデルを使うにはログインしてください。NanoGPT の残高を使います。最初のサンプルは無料で再生できます。",
     "loading sample…":"サンプルを読み込み中…",
     "or paste a key":"またはキーを貼り付け",
-    "results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key.":"以下の結果はあらかじめ用意されたサンプルで、実際のAIではありません — サインインすると自分のキーで本当に実行できます(従量課金)。",
-    "sample result — sign in to run it for real":"サンプル結果 — サインインすると本当に実行できます",
-    "Run to make your own":"実行して自分だけの作品を",
-    "the sample doesn't cover this node — sign in to run it for real":"このノードはサンプルの対象外です — サインインすると本当に実行できます",
-    "the sample clip couldn't load — sign in to run this node for real":"サンプル動画を読み込めませんでした — サインインするとこのノードを本当に実行できます",
+    "This sample is a free recording. Sign in to create new results with your NanoGPT balance.":"無料のサンプルを再生しました。新しい結果を作るにはログインしてください。NanoGPT の残高を使います。",
+    "Recorded sample":"記録済みのサンプル",
+    "Play free sample":"無料サンプルを再生",
+    "This step has no recorded sample. Sign in to run it with your NanoGPT balance.":"このステップにはサンプルがありません。実行するにはログインしてください。NanoGPT の残高を使います。",
+    "The sample video did not load. Check your connection and run the sample again.":"サンプル動画を読み込めませんでした。接続を確認して再生し直してください。",
+    "The sample narration did not load. Check your connection and run the sample again.":"サンプルのナレーションを読み込めませんでした。接続を確認して再生し直してください。",
     "more sign-in options":"その他のサインイン方法",
     "sign out":"サインアウト",
     "checking…":"確認中…",
@@ -9697,7 +9808,7 @@ function workflowCost(){
 const fmtUsd = (v)=> v>=0.01 ? `$${v.toFixed(2)}` : v>0 ? `<$0.01` : `$0.00`;
 // True while a signed-out visitor can still free-sample Run (pristine starter, same topology with
 // only field tweaks, or the covered Image→Video extension — see demoMode). The run-cost chip stays
-// VISIBLE here, relabelled "to run for real": this click is not billed, but the figure is exactly
+// VISIBLE here, relabelled "with live models": this click is not billed, but the figure is exactly
 // what the visitor wants before they sign in. See refreshRunEstimate.
 function inDemoRun(){ return !getKey() && !!demoMode(); }
 // Paint a faded, captioned teaser of what ▶ Run produces into an output node's result area, so a
@@ -9709,19 +9820,43 @@ async function showDemoGhost(n){
   const url = await demoImage();
   if(r.dataset.ghost !== "1") return;                     // state flipped mid-await (ran / signed in) → drop it
   r.classList.add("show","ghost");
-  r.innerHTML = `<div class="ghostwrap" title="${esc(t("Run to make your own"))}">`
-    + `<img src="${esc(url)}" alt="sample output"/>`
-    + `<div class="ghostcap">▶&nbsp;${esc(t("Run to make your own"))}</div></div>`;
+  r.innerHTML = `<button class="ghostwrap" type="button"><img src="${esc(url)}" alt=""/>`
+    + `<span class="ghostcap">▶&nbsp;${esc(t("Play free sample"))}</span></button>`;
   const w = r.querySelector(".ghostwrap"); if(w) w.onclick = ()=> runAll();
 }
 function clearDemoGhost(n){
   const r = n.el && n.el.querySelector(".result"); if(!r || !r.dataset.ghost) return;
   delete r.dataset.ghost; r.classList.remove("show","ghost"); r.innerHTML = "";
 }
+// The starter is the only signed-out model preview. Other workflows
+// either run locally, send data to a custom URL, or use NanoGPT credit.
+function runGuidance(nodes, preview, signedIn){
+  if(preview) return t("Run plays a recorded sample for free. Sign in to NanoGPT to try your own drawing.");
+  const steps = nodes.filter(n=>n.type!=="comment");
+  if(!steps.length || steps.some(n=>n._unsupportedNode || !Object.hasOwn(NODE_TYPES,n.type))) return "";
+  const info = [];
+  if(steps.some(n=>isPaidNanoType(n.type))){
+    info.push(signedIn ? t("Model calls use your NanoGPT balance.") : t("Sign in to run models. Calls use your NanoGPT balance."));
+  }
+  if(steps.some(n=>n.type==="endpoint")) info.push(t("Check the custom endpoint URL before sending data."));
+  return info.length ? info.join(" ") : t("Runs on this device. No model charge.");
+}
+function refreshRunGuidance(preview){
+  const first = $("canvashint"), example = $("exampleguide");
+  if(first.hidden && example.hidden) return;
+  const text = runGuidance(graph.nodes, preview, !!getKey());
+  if(!first.hidden){
+    $("hinttitle").textContent = preview ? t("A sketch becomes a story, a video and a voice track.") : t("Each line carries a result to the next step.");
+    $("hintsample").textContent = text;
+    $("hintsteps").hidden = !preview;
+  }
+  if(!example.hidden) $("egruninfo").textContent = text;
+}
 // Sync every image-output node's teaser to the current demo state. Piggybacks on refreshRunEstimate,
 // which already fires at the three sites where the demo state can flip (load, edit, sign in/out).
 function refreshDemoGhosts(){
   const on = inDemoRun();
+  refreshRunGuidance(on);
   for(const n of graph.nodes){
     const ty = NODE_TYPES[n.type];
     const preview = ty && (typeof ty.preview==="function" ? ty.preview(n) : ty.preview);
@@ -9750,9 +9885,9 @@ function refreshRunEstimate(){
   // When any image node asks for GIF, the dollar figure is only the priced subtotal — label it so.
   el.innerHTML = videoUnknown ? amt + esc(t(priced ? "subtotal + unknown video" : "Video duration needed")) : gifUnknown
     ? amt + `${esc(t("subtotal + unknown GIF"))}`
-    : (demo ? amt + `${esc(t("to run for real"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
+    : (demo ? amt + `${esc(t("with live models"))}` : branching ? amt + `${esc(t("all branches"))}` : amt + `${esc(t("to run"))}`);
   el.title = (demo
-      ? t("The sample results are canned, so this run isn’t billed. This is what running the graph on your own key costs.")
+      ? t("This recording is free. The estimate is for running the workflow with your NanoGPT balance.")
       : t(priced>1 ? "Estimated cost to ▶ Run all — {n} paid nodes" : "Estimated cost to ▶ Run all — {n} paid node").replace("{n}",()=>priced)
         + (unpriced ? t(", plus {n} with no listed price").replace("{n}",()=>unpriced) : "")
         + ".")
@@ -10640,7 +10775,10 @@ async function sampleInput(value, kind){
   // Provider video nodes accept HTTPS sources, including paired clips + stills.
   if(value==="examples/field-notes/media/11-background.png" || kind!=="image" && /^examples\/field-notes\/media\/[a-zA-Z0-9._-]+\.(?:wav|mp3|mp4)$/.test(value))
     return "https://nanoodle.com/"+value;
-  const response = await fetch(value,{mode:"same-origin",credentials:"omit",redirect:"error",signal:runSignal()});
+  return loadSampleDataUrl(value,kind,runSignal());
+}
+async function loadSampleDataUrl(value, kind, signal){
+  const response = await fetch(value,{mode:"same-origin",credentials:"omit",redirect:"error",signal});
   if(!response.ok) throw new Error(t("Couldn’t read the sample. Choose your own file or try again."));
   const blob=await response.blob();
   if(!blob.size || !blob.type.startsWith(kind+"/")) throw new Error(t("Couldn’t read the sample. Choose your own file or try again."));
@@ -14651,7 +14789,7 @@ function fitView(topPad=0){
   const b=graphBBox(); if(!b) return;
   const ed = editor.getBoundingClientRect();
   let bottom = editor.clientHeight;
-  for(const id of ["describebar","cornerpills","controlbar","delnode","canvashint","connecthint","exampleguide","demopop","wscloseundo"]){
+  for(const id of ["describebar","cornerpills","sitelinks","controlbar","delnode","canvashint","connecthint","exampleguide","demopop","wscloseundo"]){
     const el = $(id);
     if(!el || !el.offsetHeight) continue;
     const r = el.getBoundingClientRect();
@@ -16662,51 +16800,24 @@ const DEMO_VISION_TEXT = "Under a radiant orange sun and a single blue-lined clo
 const DEMO_LLM_TEXT = "Beneath a radiant orange sun glowing through warm afternoon light, a single soft blue-lined cloud drifts across the honeyed sky, where a charming brown house stands with its bright red roof freshly painted in rich terracotta strokes, a circular blue window shimmering like polished glass, and a solitary wooden door gleaming with a tiny brass handle. On the green-tufted grass, lush and sun-dappled, a round blue cat with pointed ears stands watch near a leafy green tree layered in deep emerald foliage, its curious gaze gentle and bright, every detail of this peaceful scene feeling safely, warmly at home.";
 // Fallback when demo-sample.jpg can't be fetched (file:// open) — a labeled stand-in, never a broken img.
 const DEMO_IMG_FALLBACK = "data:image/svg+xml," + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512"><rect width="768" height="512" fill="#12151d"/><text x="384" y="240" fill="#67e8f9" font-family="sans-serif" font-size="28" text-anchor="middle">🎨 sample painting</text><text x="384" y="282" fill="#8b93a7" font-family="sans-serif" font-size="18" text-anchor="middle">sign in to generate for real</text></svg>');
-let _demoImgUrl = null;
-async function demoImage(){                        // shipped alongside the page → data URL, so ⬇ save etc. behave like a real result
-  if(_demoImgUrl) return _demoImgUrl;
-  try{
-    const blob = await (await fetch("demo-sample.jpg")).blob();
-    _demoImgUrl = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
-  }catch(_){ _demoImgUrl = DEMO_IMG_FALLBACK; }
-  return _demoImgUrl;
+  '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512"><rect width="768" height="512" fill="#12151d"/><text x="384" y="240" fill="#67e8f9" font-family="sans-serif" font-size="28" text-anchor="middle">Sample image unavailable</text><text x="384" y="282" fill="#8b93a7" font-family="sans-serif" font-size="18" text-anchor="middle">Check your connection and try again</text></svg>');
+// A host can return the HTML app shell with status 200 for a missing file.
+// Cache only valid media. If a request fails, the next Run can try again.
+// A labelled illustration can stand in for a missing image, while video
+// and narration must come from the original recording.
+const demoMedia = new Map();
+function recordedMedia(path, kind, fallback=null){
+  if(!demoMedia.has(path)){
+    demoMedia.set(path, loadSampleDataUrl(path,kind).catch(()=>{
+      demoMedia.delete(path);
+      return fallback;
+    }));
+  }
+  return demoMedia.get(path);
 }
-// The clip half of the sample, same contract as demoImage(): shipped next to the page and read
-// into a data URL, so ⬇ save / ↗ open behave exactly like a real result.
-// No stand-in here, unlike DEMO_IMG_FALLBACK: a <video> cannot render a labelled SVG, and a
-// placeholder clip would be us faking what the model makes. So a missing/blocked file resolves to
-// null and the caller falls back to the sign-in wall — never a broken player.
-// The content-type test is load-bearing: a static host answers an absent path with the SPA's
-// index.html at status 200, which would otherwise become a data:text/html "video".
-let _demoClipUrl;
-async function demoClip(){
-  if(_demoClipUrl !== undefined) return _demoClipUrl;
-  try{
-    const r = await fetch("demo-sample.mp4");
-    if(!r.ok) throw new Error(String(r.status));
-    const blob = await r.blob();
-    if(!blob.size || !/^video\//.test(blob.type)) throw new Error("not a clip");
-    _demoClipUrl = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
-  }catch(_){ _demoClipUrl = null; }
-  return _demoClipUrl;
-}
-let _demoNarrationUrl;
-// The narration half of the sample, same contract as demoClip(): shipped next to the page
-// and read into a data URL. It is the starter's own TTS model reading DEMO_LLM_TEXT —
-// provenance in scripts/gen-demo-narration.mjs. No stand-in if it can't load: a voice
-// result that isn't the real sample would be a fake, so the node errors instead.
-async function demoNarration(){
-  if(_demoNarrationUrl !== undefined) return _demoNarrationUrl;
-  try{
-    const r = await fetch("demo-narration.mp3");
-    if(!r.ok) throw new Error(String(r.status));
-    const blob = await r.blob();
-    if(!blob.size || !/^audio\//.test(blob.type)) throw new Error("not audio");
-    _demoNarrationUrl = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload = ()=> res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
-  }catch(_){ _demoNarrationUrl = null; }
-  return _demoNarrationUrl;
-}
+function demoImage(){ return recordedMedia("demo-sample.jpg","image",DEMO_IMG_FALLBACK); }
+function demoClip(){ return recordedMedia("demo-sample.mp4","video"); }
+function demoNarration(){ return recordedMedia("demo-narration.mp3","audio"); }
 // A believable pause that still honors ■ Stop (rejects as AbortError, same as a real fetch).
 const demoPause = (ms)=> new Promise((res, rej)=>{
   const s = runSignal();
@@ -16714,7 +16825,7 @@ const demoPause = (ms)=> new Promise((res, rej)=>{
   const id = setTimeout(res, ms);
   s?.addEventListener("abort", ()=>{ clearTimeout(id); rej(new DOMException("Aborted", "AbortError")); }, { once:true });
 });
-const demoDeny = async ()=>{ await demoPause(600); throw new Error(t("the sample doesn't cover this node — sign in to run it for real")); };
+const demoDeny = async ()=>{ await demoPause(600); throw new Error(t("This step has no recorded sample. Sign in to run it with your NanoGPT balance.")); };
 // The starter's OWN 📽️ Image→Video node, covered when the canvas IS the starter shape
 // (field tweaks included): the video node belongs to the shipped graph, so the canned
 // clip — a real render of the shipped still — is about exactly this canvas. Returns the
@@ -16749,7 +16860,7 @@ const DEMO_CTX = { ...CTX, demo:true,
     const v = demoVideoNode() || demoStarterVideoNode();
     if(!v || !opts || opts.runKey !== v.id) return demoDeny();
     const [url] = await Promise.all([demoClip(), demoPause(4200 + Math.random()*1800)]);   // longer than the image beat: rendering a clip really does take longer
-    if(!url) throw new Error(t("the sample clip couldn't load — sign in to run this node for real"));
+    if(!url) throw new Error(t("The sample video did not load. Check your connection and run the sample again."));
     return url;
   },
   // The starter's 🗣️ Speech node is covered by the canned narration; every other audio
@@ -16760,7 +16871,7 @@ const DEMO_CTX = { ...CTX, demo:true,
   async genAudio(model, input, extra, onProgress, runKey){
     if(!demoMode()) return demoDeny();
     const [url] = await Promise.all([demoNarration(), demoPause(5200 + Math.random()*1200)]);
-    if(!url) throw new Error(t("the sample narration couldn't load — sign in to run this node for real"));
+    if(!url) throw new Error(t("The sample narration did not load. Check your connection and run the sample again."));
     return url;
   },
   transcribe: demoDeny, genDecision: demoDeny,
@@ -16776,7 +16887,7 @@ function markDemoResult(n){
   // their drawing was fake too. Smoke first-run expects all five generated outputs
   // of the sketch starter (vision + LLM + image + video + speech) to be labeled.
   if(!NODE_TYPES[n.type] || !NODE_TYPES[n.type].modelKind) return;
-  r.insertAdjacentHTML("beforeend", `<div class="demobadge">✨ ${esc(t("sample result — sign in to run it for real"))}</div>`);
+  r.insertAdjacentHTML("beforeend", `<div class="demobadge">✨ ${esc(t("Recorded sample"))}</div>`);
   // The painting is the arc's first wow — the deferred sample pop follows it
   // (see runGroup's deferral; wall pops never defer). typeof guard for
   // harnesses that extract this fn alone.
@@ -16818,20 +16929,22 @@ function openDemoPop(mode){
   if(mode === false) mode = "exact";
   const p = $("demopop"); if(!p) return;
   $("demosignin").style.display = /^https?:$/.test(location.protocol) ? "" : "none";   // OAuth needs http(s); file:// keeps paste-key only
+  const steps = $("demosteps"); if(steps) steps.hidden = !mode;
+  if(mode && typeof exampleGuide!=="undefined" && exampleGuide?.copy.starter) closeExampleGuide();
   const sb = $("demostarter"); if(sb) sb.hidden = !!mode;   // the way back to the sample matters only at the wall (mode null); on the starter itself it would point at the canvas already showing
   const ch = $("connecthint"); if(ch && !ch.hidden) ch.hidden = true;   // don't stack teaching pills behind the sample pitch (no flag — it can return next load)
   const txt = p.querySelector(".dp-txt");
   if(txt){
     if(!mode){
-      txt.innerHTML = `<b>${esc(t("Run your workflow"))}</b> — ${esc(t("the sample only covers the starter — sign in to run your own graph for real, pay-per-use on your own key."))}`;
+      txt.innerHTML = `<b>${esc(t("Run your workflow"))}</b> ${esc(t("Sign in to use models with your NanoGPT balance, or try the free starter recording."))}`;
     }else if(mode === "shape"){
-      txt.innerHTML = `<b>${esc(t("Sample preview"))}</b> — ${esc(t("your edits aren’t reflected yet — results below are still the starter sample. Sign in to run YOUR prompt for real, pay-per-use on your own key."))}`;
+      txt.innerHTML = `<b>${esc(t("Sample preview"))}</b> ${esc(t("These recorded results use the original inputs. Sign in to run your edits with your NanoGPT balance."))}`;
     }else if(mode === "video"){
       // The motion prompt on an appended video node is always the visitor's own and the clip always
       // ignores it, so this copy states that outright — the badge alone would be too quiet here.
-      txt.innerHTML = `<b>${esc(t("Sample preview"))}</b> — ${esc(t("the clip below is a canned example of what Image→Video makes, not your prompt. Sign in to run YOUR graph for real, pay-per-use on your own key."))}`;
+      txt.innerHTML = `<b>${esc(t("Sample preview"))}</b> ${esc(t("This sample clip uses the original prompt. Sign in to make a video from your prompt with your NanoGPT balance."))}`;
     }else{
-      txt.innerHTML = `<b>${esc(t("Sample run"))}</b> — ${esc(t("results below are canned examples, not live AI — sign in to run it for real, pay-per-use on your own key."))}`;
+      txt.innerHTML = `<b>${esc(t("Sample run"))}</b> ${esc(t("This sample is a free recording. Sign in to create new results with your NanoGPT balance."))}`;
     }
   }
   p.hidden = false;
@@ -22910,7 +23023,7 @@ function seed(){
     const ttl = (n.el && n.type === "comment") ? n.el.querySelector("header .ttl") : null;   // a note's header IS its name (buildNodeEl) — the post-build rename must reach it
     if(ttl) ttl.textContent = name;
   };
-  const note = addNode("comment", 40, -170, { text:"A child's crayon sketch goes down the line and comes back as a tiny film — read, reimagined, painted, set moving, told aloud. Press ▶ Run: the sample is free. Then drop in a drawing of your own and sign in to run it for real.", color:"#2a1f14" });
+  const note = addNode("comment", 40, -170, { text:"A sketch becomes a story. One branch illustrates it and animates the picture. The other reads it aloud. Signed out, Run plays a free sample. Signed in, Run uses your NanoGPT balance.", color:"#2a1f14" });
   nameNode(note, "Sketch → story");
   const sketch = addNode("upload", 40, 210, { image:"demo-seed.jpg" });
   nameNode(sketch, "The sketch");
@@ -22955,6 +23068,33 @@ function closeExampleGuide(){
   $("exampleguide").hidden = true;
   exampleGuide = null;
 }
+// Zoom into the starter without swapping workspaces, running anything or
+// changing saved node positions. Walk left to right so the two branches
+// stay together: illustration and film first, then the voice track.
+function showStarterSteps(results){
+  if(!inDemoRun()) return;
+  const drawing = graph.nodes.find(n=>n.type==="upload");
+  if(!drawing) return;
+  $("demopop").hidden = true;
+  startExampleGuide({
+    starter:true, first:drawing.id, title:"Sketch to story",
+    desc:"Start with the sketch. Follow the picture and the narration along separate branches.",
+    tips:{
+      upload:"Start with a drawing. You can upload your own, but the free sample always uses the original sketch.",
+      vision:"The vision model describes the drawing in words. Does it spot the cat?",
+      llm:"The text model turns the description into a story. It sends the same words to the illustrator and the narrator.",
+      image:"The image model illustrates the story. Compare the house and the cat with the original drawing.",
+      ivideo:"The illustration is the first frame. The motion prompt tells the video model what should move.",
+      tts:"The voice reads the story aloud. Press play on the audio to hear it separately from the video."
+    }
+  },false);
+  if(!exampleGuide) return;
+  const i = results ? exampleGuide.ids.findIndex(id=>byId(id).type==="image") : 0;
+  exampleStep(Math.max(0,i));
+  $("egstep").focus({preventScroll:true});
+}
+$("hintsteps").onclick=()=>showStarterSteps(false);
+$("demosteps").onclick=()=>showStarterSteps(true);
 function exampleFirstLabel(n){
   return liveNodeLabel(n).name.split(/\s+[·—–-]\s+/)[0].trim();
 }
@@ -22980,9 +23120,11 @@ function exampleStep(index, keepView=false){
   g.current?.el?.classList.remove("eg-current");
   g.current = n || null;
   $("egstart").hidden = !!n;
+  $("egruninfo").hidden = !!n;
+  if(!n) refreshRunGuidance(inDemoRun());
   $("egsample").hidden = !!n || !emptySamples(g.copy).length;
   for(const id of ["egfit","egprev","egnext","egstep"]) $(id).hidden = !n;
-  $("egtitle").textContent = t(g.copy.title);
+  $("egtitle").textContent = n && g.copy.starter ? t(NODE_TYPES[n.type].title) : t(g.copy.title);
   const summary = $("egsummary");
   if(!n){
     summary.textContent = t(g.copy.desc || g.copy.task);
@@ -22994,17 +23136,31 @@ function exampleStep(index, keepView=false){
   $("egprev").disabled = index===0;
   $("egnext").disabled = index===g.ids.length-1;
   const name = liveNodeLabel(n).name;
-  summary.textContent = index===0 ? t(g.copy.edit || g.copy.task)
+  summary.textContent = g.copy.tips?.[n.type] ? t(g.copy.tips[n.type])
+    : index===0 ? t(g.copy.edit || g.copy.task)
     : index===g.ids.length-1 ? t(g.copy.check)
     : name + (name===NODE_TYPES[n.type].title ? "" : " · " + t(NODE_TYPES[n.type].title));
   if(keepView) return;
   // Prioritize readable controls over fitting an entire tall settings panel.
   // Pan normally to reach the lower controls. Overview restores the full map.
   const top = $("exampleguide").offsetTop + $("exampleguide").offsetHeight + 16;
-  const w = editor.clientWidth, avail = Math.max(120, editor.clientHeight - top - 110);
-  scale = Math.min(1, (w-32)/n.el.offsetWidth, Math.max(.84,avail/n.el.offsetHeight));
+  const w = editor.clientWidth, reserve = w<=680 ? Math.max(60,$("controlbar").offsetHeight+22) : 110;
+  const avail = Math.max(120, editor.clientHeight - top - reserve);
+  // Tall starter settings can push the very thing the tip is about
+  // off the screen. Frame the input or its recorded result instead.
+  let target = n.el, last = n.el;
+  if(g.copy.starter){
+    const field = {vision:"q", llm:"system", ivideo:"prompt"}[n.type];
+    const input = field && n.el.querySelector(`textarea[data-f="${field}"]`)?.parentElement;
+    const preview = n.el.querySelector("[data-uprev]");
+    target = n.el.querySelector(".result.show") || preview || input || n.el;
+    last = target===preview ? n.el.querySelector("[data-up=file]") || target : target;
+  }
+  const dy = (target.getBoundingClientRect().top-n.el.getBoundingClientRect().top)/scale;
+  const height = (last.getBoundingClientRect().bottom-target.getBoundingClientRect().top)/scale;
+  scale = Math.min(1, (w-32)/n.el.offsetWidth, Math.max(.84,avail/height));
   panX = (w - n.el.offsetWidth*scale)/2 - n.x*scale;
-  panY = top + Math.max(0, (avail - n.el.offsetHeight*scale)/2) - n.y*scale;
+  panY = top + Math.max(0, (avail - height*scale)/2) - (n.y+dy)*scale;
   applyWorld(); redraw();
 }
 function startExampleGuide(copy, fresh=true, resume=null){
@@ -23012,7 +23168,8 @@ function startExampleGuide(copy, fresh=true, resume=null){
   const first = byId(copy.first);
   if(!first?.el) return;
   const {order} = topoOrder(new Set(graph.nodes.filter(n=>n.type!=="comment").map(n=>n.id)));
-  const ids = [first.id,...order.filter(id=>id!==first.id)];
+  const ids = copy.starter ? graph.nodes.filter(n=>n.type!=="comment").map(n=>n.id)
+    : [first.id,...order.filter(id=>id!==first.id)];
   const box=$("exampleguide"), picker=$("egstep");
   const g=exampleGuide={canvas:graph,copy,ids,current:null,observer:null};
   $("canvashint").hidden = $("connecthint").hidden = true;
@@ -24587,19 +24744,22 @@ $("examplesmodal").addEventListener("click", e=>{ if(e.target.id==="examplesmoda
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("examplesmodal").hidden) closeExamples(); });
 
 /* Hosted MCP and local agent setup. */
-function setAgentPop(open){
+let agentTrigger;
+function setAgentPop(open, from=$("agentbtn")){
   const panel = $("agentpop");
-  const trigger = $("agentbtn");
+  if(open) agentTrigger = from;
   const restoreFocus = !open && panel.contains(document.activeElement);
   panel.hidden = !open;
-  trigger.setAttribute("aria-expanded", String(open));
+  $("agentbtn").setAttribute("aria-expanded", String(open));
+  $("hintagents").setAttribute("aria-expanded", String(open));
   if(open){
     renderAgentMcp();
     panel.scrollTop = 0;
     panel.querySelector(".ap-hosted").focus();
   }
-  if(restoreFocus) trigger.focus();
+  if(restoreFocus) (agentTrigger?.offsetWidth ? agentTrigger : $("agentbtn")).focus();
 }
+$("hintagents").onclick = e=> setAgentPop(true, e.currentTarget);
 $("agentbtn").onclick = ()=> setAgentPop($("agentpop").hidden);
 document.addEventListener("click", e=>{ if(!$("agentpop").hidden && !$("agentmenu").contains(e.target)) setAgentPop(false); }, true);
 addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("agentpop").hidden) setAgentPop(false); });
@@ -24638,7 +24798,6 @@ function renderAuth(){
   $("status").textContent = ok ? t("ready ✓") : t("not signed in");
   $("signin").style.display = ok?"none":""; $("pastebtn").style.display = ok?"none":""; $("signout").style.display = ok?"":"none";
   $("authmenu").style.display = ok?"none":"";   // the split-button shell (caret + popover) has no signed-in job; "" defers to the stylesheet (flex, or narrowbar's none)
-  $("hintsample").hidden = ok;
   if(ok){ const dp = $("demopop"); if(dp) dp.hidden = true; }   // signed in → the sample-run pitch is over
   layoutBar();   // auth controls differ in width between states → re-measure the bar's fit
 }
