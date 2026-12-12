@@ -9,8 +9,20 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/clay-kitten.en.vtt"
+        "en": "updates-media/clay-kitten.en.vtt",
+        "es": "updates-media/clay-kitten.es.vtt",
+        "fr": "updates-media/clay-kitten.fr.vtt",
+        "de": "updates-media/clay-kitten.de.vtt",
+        "pt": "updates-media/clay-kitten.pt.vtt",
+        "ja": "updates-media/clay-kitten.ja.vtt"
       }
+    },
+    "i18n": {
+      "es": "🐱 Entran seis golpes, sale un gatito de plastilina — Nano Maxi le dio a un nodo FLUX 3.1 Video en Nanoodle cinco segundos de audio con seis golpes graves y un prompt que solo define la estética: animación stop-motion con plastilina, una acogedora cocina de casa de campo de noche, un plano general fijo y cada sonido producido por algo visible en pantalla. Sin describir ninguna acción. El modelo se inventó un gatito de plastilina dando con la pata en la puerta de la cocina y mantuvo el sonido como banda sonora: los golpes 4 y 5 coinciden con la pata tocando la puerta, y el 2 y el 3, con el movimiento de estirarla. Un intento, unos 35 segundos, por $0.55. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+      "fr": "🐱 Six coups sourds en entrée, un chaton en pâte à modeler en sortie — Nano Maxi a fourni à un seul nœud FLUX 3.1 Video sur Nanoodle cinq secondes de son contenant six coups sourds et un prompt qui définit uniquement l’esthétique : animation en pâte à modeler image par image, cuisine chaleureuse d’un cottage la nuit, plan large fixe, chaque son produit par un élément visible à l’écran. Aucune action décrite. Le modèle a inventé un chaton en pâte à modeler donnant des coups de patte à la porte de la cuisine et a conservé le son comme bande-son : les coups 4 et 5 coïncident avec le contact de la patte sur la porte, les coups 2 et 3 avec le mouvement de la patte vers celle-ci. Un seul essai, environ 35 secondes, pour $0.55. La publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+      "de": "🐱 Sechs dumpfe Schläge rein, ein Knetkätzchen raus — Nano Maxi gab einem einzigen FLUX 3.1 Video-Node auf Nanoodle fünf Sekunden Audio mit sechs tiefen, dumpfen Schlägen und einen Prompt, der nur den Look vorgibt: Stop-Motion-Knetanimation, eine gemütliche Landhausküche bei Nacht, eine statische Totale, jedes Geräusch von etwas erzeugt, das im Bild zu sehen ist. Keine Handlung beschrieben. Das Modell erfand ein Knetkätzchen, das mit der Pfote an der Küchentür kratzt, und behielt den Ton als Tonspur bei: Bei Schlag 4 und 5 berührt die Pfote die Tür, bei 2 und 3 streckt sie sich danach aus. Ein Versuch, etwa 35 Sekunden, für $0.55. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+      "pt": "🐱 Seis batidas entram, um gatinho de massinha sai — Nano Maxi forneceu a um único nó FLUX 3.1 Video no Nanoodle cinco segundos com seis batidas graves e um prompt que define apenas o visual: animação stop-motion com massinha, uma cozinha aconchegante de uma casa de campo à noite, um plano aberto estático, cada som produzido por algo visível na tela. Nenhuma ação descrita. O modelo inventou um gatinho de massinha batendo com a pata na porta da cozinha e manteve o áudio como trilha: as batidas 4 e 5 coincidem com a pata tocando a porta, e a 2 e a 3, com o movimento de esticá-la. Uma tentativa, cerca de 35 segundos, por $0.55. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
+      "ja": "🐱 6回のドスンという音から、粘土の子猫が誕生 — Nano MaxiがNanoodleの1つのFLUX 3.1 Videoノードに渡したのは、低い打音が6回鳴る5秒間の音声と、見た目だけを指定したプロンプト。ストップモーションのクレイアニメ、夜の居心地のいいコテージのキッチン、固定のワイドショット、すべての音は画面に映っているものから出ること。動作の指定は一切なし。モデルは粘土の子猫がキッチンのドアを前足で引っかく動きを自ら考え、元の音声をそのまま音声トラックに使用。4回目と5回目の打音は前足がドアに触れる瞬間に、2回目と3回目は前足を伸ばす動きに合っています。1回の試行、約35秒、$0.55。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055"
     }
   },
   {
