@@ -1180,10 +1180,10 @@
   @keyframes fadeIn{ from{ opacity:0 } to{ opacity:1 } }
   #addpop.open, #quickadd.open, #selmenu.open, #langpop.open, #authpop.open, #keyrow.open, #morepop.open,
   #mpick.open, #sharemenu:not([hidden]){ animation:popIn .16s ease }
-  #mpickback.show, #shareback:not([hidden]){ animation:fadeIn .15s ease }
+  #mpickback.show{ animation:fadeIn .15s ease }
   @media (prefers-reduced-motion: reduce){
     #addpop.open, #quickadd.open, #selmenu.open, #langpop.open, #authpop.open, #keyrow.open, #morepop.open,
-    #mpick.open, #mpickback.show, #shareback:not([hidden]), #sharemenu:not([hidden]){ animation:none }
+    #mpick.open, #mpickback.show, #sharemenu:not([hidden]){ animation:none }
   }
   #mpick .mphead{ display:flex; align-items:center; gap:.5rem; padding:.6rem .7rem; border-bottom:1px solid var(--line) }
   #mpick .mphead .spacer{ flex:1 }
@@ -1323,14 +1323,15 @@
   }
 
   /* ---------- share popover (ported from play.html's app share) ---------- */
-  #shareback{ position:fixed; inset:0; z-index:190; }
-  #sharemenu{ position:fixed; right:.6rem; top:calc(52px + var(--ws-h) + .35rem); z-index:191; width:min(360px,94vw);
+  #sharemenu::backdrop{ background:#02040966; }
+  #sharemenu{ margin:0; left:auto; bottom:auto; color:var(--ink); font:inherit;
+              position:fixed; right:.6rem; top:calc(52px + var(--ws-h) + .35rem); z-index:191; width:min(360px,94vw);
               max-height:80vh; overflow:auto; background:var(--panel); border:1px solid var(--line);
               border-radius:.7rem; box-shadow:0 18px 50px rgba(0,0,0,.5); padding:.55rem .6rem; }
   @media (max-height:650px){
     #sharemenu{ max-height:calc(100dvh - 52px - var(--ws-h) - 1rem) }
   }
-  #sharemenu[hidden], #shareback[hidden]{ display:none; }
+  #sharemenu[hidden]{ display:none; }
   .sm-head{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); padding:.3rem .5rem .35rem; }
   #sharemenu .sm-header{ display:flex; justify-content:space-between; align-items:center; gap:.4rem; margin-bottom:.35rem }
   #shareclose{ background:none; color:var(--dim); padding:.2rem .6rem }
@@ -1343,8 +1344,10 @@
   @media (pointer:coarse){ #shareclose, #sharemenu .sm-apps button{ min-height:44px } }
   .sm-urlrow{ display:flex; gap:.4rem; align-items:center; }
   .sm-copy{ flex:none; }
-  .sm-note{ font-size:.74rem; color:var(--dim); margin:.4rem .15rem .1rem; line-height:1.4; }
-  .sm-warn{ font-size:.74rem; color:var(--dim); margin:.15rem .15rem .35rem; line-height:1.45;
+  #sharemenu #sm-feedback{ color:var(--ink); }
+  #sharemenu .sm-warn a,#sharemenu .sm-note a{ text-decoration:underline; text-underline-offset:.17em; }
+  .sm-note{ font-size:.8rem; color:var(--dim); margin:.4rem .15rem .1rem; line-height:1.4; }
+  .sm-warn{ font-size:.8rem; color:var(--dim); margin:.15rem .15rem .35rem; line-height:1.45;
             border-left:2px solid var(--accent); padding:.1rem .5rem; }
   .sm-svc, .sm-social:not([hidden]){ display:flex; gap:.4rem; flex-wrap:wrap; }   /* :not([hidden]) — a bare display rule would defeat the hidden attr when the social row is blanked */
   .sm-svc button, .sm-social a{ font-size:.82rem; padding:.4rem .6rem; border-radius:.5rem; cursor:pointer;
@@ -1758,16 +1761,17 @@
 </div>
 
 <!-- SHARE popover — copy / shorten (opt-in, first-party nanolink) / share-to-social. Same as the app share. -->
-<div id="sharemenu" hidden role="dialog" aria-labelledby="sharetitle">
+<dialog id="sharemenu" hidden aria-labelledby="sharetitle">
   <div class="sm-header">
     <div id="sharetitle" class="sm-head">Share this workflow</div>
     <button id="shareclose" type="button" aria-label="Close" title="Close">×</button>
   </div>
   <div class="sm-urlrow">
-    <input id="sm-url" class="sm-url" readonly />
+    <input id="sm-url" class="sm-url" readonly aria-labelledby="sharetitle" />
     <button id="sm-copy" class="sm-copy">Copy</button>
   </div>
-  <p class="sm-note">This link opens your exact workflow for anyone to run or remix. <a class="script-guide" href="/guide/run-headless" target="_blank" rel="noopener">Run a workflow in JavaScript, Python, or Rust</a>.</p>
+  <p id="sm-feedback" class="sm-note" role="status"></p>
+  <p class="sm-note">Anyone with the link can read your prompts and settings. They may need to upload their own files. <a class="script-guide" href="/guide/run-headless" target="_blank" rel="noopener">Run a workflow in JavaScript, Python, or Rust</a>.</p>
   <div class="sm-apps">
     <p id="appcontext" hidden></p>
     <button id="makeapp" type="button" title="App builder" disabled>Loading app…</button>
@@ -1777,7 +1781,7 @@
   </div>
 
   <div class="sm-head">Make it shorter — optional</div>
-  <p class="sm-warn">nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens. <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">view nanolink source</a></p>
+  <p class="sm-warn">The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink. <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">view nanolink source</a></p>
   <div class="sm-svc">
     <button data-svc="nanolink" class="sm-primary" title="nanoodle’s own first-party shortener — handles very long links (workflow links can get big)">nanolink</button>
     <button data-svc="dagd" title="Third-party alternative — handles links up to ~9 kB">da.gd</button>
@@ -1791,8 +1795,7 @@
     <a data-soc="facebook" target="_blank" rel="noopener">Facebook</a>
     <a data-soc="email">Email</a>
   </div>
-</div>
-<div id="shareback" hidden></div>
+</dialog>
 
 <main id="editor" aria-label="Workflow canvas">
   <svg id="wires"></svg>
@@ -2288,7 +2291,12 @@ const I18N = {
     "Open one of your saved apps — created or imported":"Abre una de tus apps guardadas — creadas o importadas",
     "A new app starts with the default layout. Future updates from this workflow go to the new app.":"La nueva app empieza con el diseño predeterminado. Las próximas actualizaciones de este flujo se aplicarán a la nueva app.",
     "Search nodes… (image, voice, video)":"Buscar nodos… (imagen, voz, vídeo)",
-    "nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens.":"nanolink es el acortador propio de nanoodle — un Cloudflare Worker + KV sin registros ni analíticas. da.gd es un servicio independiente de terceros que ve y guarda cada enlace que acorta.",
+    "This link is too long to shorten.":"Este enlace es demasiado largo para acortarlo.",
+    "Couldn’t shorten the link. Copy the full link above.":"No se pudo acortar el enlace. Copia el enlace completo de arriba.",
+    "Short link copied.":"Enlace corto copiado.",
+    "Select the link above and copy it.":"Selecciona el enlace de arriba y cópialo.",
+    "Put the full link in a text file to keep it intact.":"Guarda el enlace completo en un archivo de texto para que no se corte.",
+    "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":"El acortador guarda el enlace completo. Nanoodle gestiona nanolink y un tercero gestiona da.gd. Con enlaces largos, los botones de X, Reddit y Facebook usan nanolink.",
     "view nanolink source":"ver el código de nanolink",
     "Third-party alternative — handles links up to ~9 kB":"Alternativa de terceros — admite enlaces de hasta ~9 kB",
     "Got it":"Entendido",
@@ -2299,7 +2307,7 @@ const I18N = {
     "Share to":"Compartir en",
     "Share workflow":"Compartir flujo",
     "Text (+ images, audio) → text — any chat model":"Texto (+ imágenes, audio) → texto — cualquier modelo de chat",
-    "This link opens your exact workflow for anyone to run or remix.":"Este enlace abre tu flujo exacto para que cualquiera lo ejecute o remezcle.",
+    "Anyone with the link can read your prompts and settings. They may need to upload their own files.":"Cualquiera con el enlace puede leer tus instrucciones y ajustes. Quizá deba subir sus propios archivos.",
     "Trim audio":"Recortar audio",
     "Updates":"Novedades",
     "Loading…":"Cargando…",
@@ -3251,7 +3259,12 @@ const I18N = {
     "Open one of your saved apps — created or imported":"Ouvrez une de vos apps enregistrées — créées ou importées",
     "A new app starts with the default layout. Future updates from this workflow go to the new app.":"La nouvelle app utilise la mise en page par défaut. Les prochaines mises à jour de ce flux s’appliqueront à la nouvelle app.",
     "Search nodes… (image, voice, video)":"Rechercher des nœuds… (image, voix, vidéo)",
-    "nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens.":"nanolink est le raccourcisseur maison de nanoodle — un Worker Cloudflare + KV, sans journaux ni analytique. da.gd est un service tiers indépendant qui voit et conserve chaque lien qu’il raccourcit.",
+    "This link is too long to shorten.":"Ce lien est trop long pour le service de raccourcissement.",
+    "Couldn’t shorten the link. Copy the full link above.":"Impossible de raccourcir le lien. Copiez le lien complet ci-dessus.",
+    "Short link copied.":"Lien court copié.",
+    "Select the link above and copy it.":"Sélectionnez le lien ci-dessus et copiez-le.",
+    "Put the full link in a text file to keep it intact.":"Placez le lien complet dans un fichier texte pour éviter toute coupure.",
+    "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":"Le service conserve le lien complet. Nanoodle gère nanolink et un tiers gère da.gd. Pour les liens longs, les boutons X, Reddit et Facebook utilisent nanolink.",
     "view nanolink source":"voir le code de nanolink",
     "Third-party alternative — handles links up to ~9 kB":"Alternative tierce — gère les liens jusqu’à ~9 ko",
     "Got it":"Compris",
@@ -3262,7 +3275,7 @@ const I18N = {
     "Share to":"Partager sur",
     "Share workflow":"Partager le workflow",
     "Text (+ images, audio) → text — any chat model":"Texte (+ images, audio) → texte — tout modèle chat",
-    "This link opens your exact workflow for anyone to run or remix.":"Ce lien ouvre votre workflow exact pour que quiconque puisse l’exécuter ou le remixer.",
+    "Anyone with the link can read your prompts and settings. They may need to upload their own files.":"Toute personne ayant ce lien peut lire vos consignes et réglages. Elle devra parfois fournir ses propres fichiers.",
     "Trim audio":"Rogner l’audio",
     "Updates":"Mises à jour",
     "Loading…":"Chargement…",
@@ -4206,7 +4219,12 @@ const I18N = {
     "Open one of your saved apps — created or imported":"Öffne eine deiner gespeicherten Apps — erstellt oder importiert",
     "A new app starts with the default layout. Future updates from this workflow go to the new app.":"Die neue App verwendet das Standardlayout. Künftige Aktualisierungen aus diesem Workflow gelten für die neue App.",
     "Search nodes… (image, voice, video)":"Nodes suchen… (Bild, Stimme, Video)",
-    "nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens.":"nanolink ist nanoodles eigener Kürzungsdienst — ein Cloudflare Worker + KV, ohne Logs und ohne Analytics. da.gd ist ein unabhängiger Drittanbieter-Dienst, der jeden gekürzten Link sieht und speichert.",
+    "This link is too long to shorten.":"Dieser Link ist zu lang zum Kürzen.",
+    "Couldn’t shorten the link. Copy the full link above.":"Der Link ließ sich nicht kürzen. Kopiere den vollständigen Link oben.",
+    "Short link copied.":"Kurzlink kopiert.",
+    "Select the link above and copy it.":"Wähle den Link oben aus und kopiere ihn.",
+    "Put the full link in a text file to keep it intact.":"Speichere den vollständigen Link in einer Textdatei, damit er nicht abgeschnitten wird.",
+    "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":"Der Dienst speichert den vollständigen Link. Nanoodle betreibt nanolink. Ein Drittanbieter betreibt da.gd. Bei langen Links nutzen die Schaltflächen für X, Reddit und Facebook nanolink.",
     "view nanolink source":"Quellcode von nanolink ansehen",
     "Third-party alternative — handles links up to ~9 kB":"Drittanbieter-Alternative — verarbeitet Links bis ~9 kB",
     "Got it":"Alles klar",
@@ -4217,7 +4235,7 @@ const I18N = {
     "Share to":"Teilen auf",
     "Share workflow":"Workflow teilen",
     "Text (+ images, audio) → text — any chat model":"Text (+ Bilder, Audio) → Text — beliebiges Chat-Modell",
-    "This link opens your exact workflow for anyone to run or remix.":"Dieser Link öffnet deinen genauen Workflow, damit ihn jeder ausführen oder remixen kann.",
+    "Anyone with the link can read your prompts and settings. They may need to upload their own files.":"Wer den Link hat, kann deine Anweisungen und Einstellungen sehen und muss eventuell eigene Dateien hochladen.",
     "Trim audio":"Audio zuschneiden",
     "Video model":"Video-Modell",
     "Video → frames":"Video → Frames",
@@ -5154,7 +5172,12 @@ const I18N = {
     "Open one of your saved apps — created or imported":"Abra um dos seus apps salvos — criados ou importados",
     "A new app starts with the default layout. Future updates from this workflow go to the new app.":"O novo app começa com o layout padrão. As próximas atualizações deste fluxo serão aplicadas ao novo app.",
     "Search nodes… (image, voice, video)":"Buscar nós… (imagem, voz, vídeo)",
-    "nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens.":"nanolink é o encurtador próprio do nanoodle — um Cloudflare Worker + KV, sem logs e sem analytics. da.gd é um serviço independente de terceiros que vê e guarda cada link que encurta.",
+    "This link is too long to shorten.":"Este link é longo demais para o encurtador.",
+    "Couldn’t shorten the link. Copy the full link above.":"Não foi possível encurtar o link. Copie o link completo acima.",
+    "Short link copied.":"Link curto copiado.",
+    "Select the link above and copy it.":"Selecione o link acima e copie.",
+    "Put the full link in a text file to keep it intact.":"Salve o link completo em um arquivo de texto para que ele não seja cortado.",
+    "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":"O encurtador guarda o link completo. A Nanoodle opera o nanolink e um terceiro opera o da.gd. Para links longos, os botões do X, Reddit e Facebook usam o nanolink.",
     "view nanolink source":"ver o código do nanolink",
     "Third-party alternative — handles links up to ~9 kB":"Alternativa de terceiros — aceita links de até ~9 kB",
     "Got it":"Entendi",
@@ -5165,7 +5188,7 @@ const I18N = {
     "Share to":"Compartilhar em",
     "Share workflow":"Compartilhar fluxo",
     "Text (+ images, audio) → text — any chat model":"Texto (+ imagens, áudio) → texto — qualquer modelo de chat",
-    "This link opens your exact workflow for anyone to run or remix.":"Este link abre exatamente seu fluxo para qualquer pessoa executar ou remixar.",
+    "Anyone with the link can read your prompts and settings. They may need to upload their own files.":"Quem tem o link pode ler suas instruções e configurações. Talvez precise enviar os próprios arquivos.",
     "Trim audio":"Cortar áudio",
     "Updates":"Atualizações",
     "Loading…":"Carregando…",
@@ -6106,7 +6129,12 @@ const I18N = {
     "Open one of your saved apps — created or imported":"保存したアプリを開く — 作成またはインポートしたもの",
     "A new app starts with the default layout. Future updates from this workflow go to the new app.":"新しいアプリには既定のレイアウトが使われます。以後、このワークフローからの更新は新しいアプリに適用されます。",
     "Search nodes… (image, voice, video)":"ノードを検索… (画像、音声、動画)",
-    "nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens.":"nanolinkはnanoodle自身の短縮サービス（Cloudflare Worker + KV）です — ログも解析もありません。da.gdは独立した第三者のサービスで、短縮するすべてのリンクを閲覧・保存します。",
+    "This link is too long to shorten.":"リンクが長すぎて短縮できません。",
+    "Couldn’t shorten the link. Copy the full link above.":"リンクを短縮できませんでした。上のリンク全体をコピーしてください。",
+    "Short link copied.":"短縮リンクをコピーしました。",
+    "Select the link above and copy it.":"上のリンクを選択してコピーしてください。",
+    "Put the full link in a text file to keep it intact.":"途中で切れないよう、リンク全体をテキストファイルに保存してください。",
+    "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":"短縮サービスはリンク全体を保存します。nanolink は Nanoodle が、da.gd は第三者が運営しています。X、Reddit、Facebook のボタンは長いリンクを nanolink で短縮します。",
     "view nanolink source":"nanolinkのソースを見る",
     "Third-party alternative — handles links up to ~9 kB":"第三者の代替サービス — 約9 kBまでのリンクに対応",
     "Got it":"了解",
@@ -6117,7 +6145,7 @@ const I18N = {
     "Share to":"共有先",
     "Share workflow":"ワークフローを共有",
     "Text (+ images, audio) → text — any chat model":"テキスト (+ 画像、音声) → テキスト — 任意のチャットモデル",
-    "This link opens your exact workflow for anyone to run or remix.":"このリンクは、誰でも実行またはリミックスできるあなたのワークフローそのものを開きます。",
+    "Anyone with the link can read your prompts and settings. They may need to upload their own files.":"リンクを知る人は指示や設定を確認できます。実行するには自分のファイルをアップロードする必要がある場合があります。",
     "Trim audio":"音声をトリム",
     "Updates":"アップデート",
     "Loading…":"読み込み中…",
@@ -20387,6 +20415,12 @@ async function packShareFit(base, samples, urlPrefix, shrinkMedia){
   for(const t of tiers) packed.push({ ...t, url: await pack(t.s.length ? { ...base, samples:t.s } : base) });
   const fitT = packed.find(p=> p.url.length <= SHARE_FIT_MAX) || packed[0];
   const out = { url: fitT.url, hasSample: fitT.s.length>0, stripped: fitT.stripped };
+  // The last tier has no samples, including text and short media URLs.
+  // If even the compact samples were dropped, let the sender opt back in.
+  if(all.length){
+    const preview = fitT.s.length ? fitT : packed[packed.length-2];
+    out.previews = { with:preview.url, without:packed[packed.length-1].url };
+  }
   if(hasMedia){
     const isMediaTier = (p)=> p.stripped===null || p.stripped==="shrunk";
     const withMedia = packed.filter(isMediaTier), sansMedia = packed.filter(p=> !isMediaTier(p));
@@ -20539,7 +20573,7 @@ function drawShareCard(graph){
   g.font="600 34px system-ui, sans-serif"; g.fillStyle="#f4f4f8";
   g.fillText("🍜 nanoodle", PAD-20, H-46);
   g.font="22px system-ui, sans-serif"; g.fillStyle="#9a9aa8"; g.textAlign="right";
-  g.fillText("runs in your browser — bring your own key", W-PAD+20, H-46);
+  g.fillText("check the steps before you run", W-PAD+20, H-46);
   return c;
 }
 async function shareCardB64(longUrl){
@@ -20585,7 +20619,7 @@ let curLongShareUrl = ""; // the FULL long link the popover was opened with — 
 // Build the share-to-<service> intent URLs for a given link. Factored out so the social
 // buttons can rebuild them against a freshly-shortened link at click time (see below).
 function socLinks(u){
-  const text = "Built this workflow with nanoodle — open it to remix (bring your own key, runs in your browser):";
+  const text = "Open this Nanoodle workflow to see how it works.";
   const eu = encodeURIComponent(u), et = encodeURIComponent(text), ti = encodeURIComponent("A nanoodle workflow");
   return {
     x:        `https://twitter.com/intent/tweet?text=${et}&url=${eu}`,
@@ -20611,7 +20645,8 @@ function syncShortenButtons(){
   document.querySelectorAll("#sharemenu .sm-svc button").forEach(b=> b.disabled = len > (SHORTEN_CEILING[b.dataset.svc] || Infinity));
   const note = $("sm-toolong");
   note.hidden = !over;
-  if(over) note.textContent = `Too long to shorten (${(len/1024).toFixed(0)} kB — baked-in images do that). Chat apps can also cut a link this long — ✨ Create app, then Export it as a file, to share something this big.`;
+  if(over) note.textContent = (len/1024).toFixed(0) + " kB. " + t("This link is too long to shorten.") + " " +
+    (t("Put the full link in a text file to keep it intact."));
   // Social intents need a short link, and past the nanolink ceiling no shortener can make one — the
   // whole "Share to" row is a guaranteed dead end (X/Reddit/Facebook reject multi-kB URLs, mail
   // clients cut multi-kB bodies). Blank the row (and its heading) rather than dangle broken buttons.
@@ -20620,17 +20655,19 @@ function syncShortenButtons(){
 }
 function openShareMenu(url){
   curLongShareUrl = url;
+  $("sm-feedback").textContent = "";
+  $("sharemenu").scrollTop = 0;
   setShareUrl(url);
   syncShortenButtons();
   $("sharemenu").hidden = false;
-  $("shareback").hidden = false;
+  $("sharemenu").showModal();
   $("share").setAttribute("aria-expanded", "true");
 }
 function closeShareMenu(){
   const panel = $("sharemenu");
   const restoreFocus = !panel.hidden && panel.contains(document.activeElement);
+  panel.close();
   panel.hidden = true;
-  $("shareback").hidden = true;
   $("share").setAttribute("aria-expanded", "false");
   if(restoreFocus) $("share").focus();
 }
@@ -23321,28 +23358,39 @@ $("share").onclick = async ()=>{
   }catch(e){ flash(t("share failed")+": "+e.message); }
 };
 $("shareclose").onclick = closeShareMenu;
-$("shareback").onclick = closeShareMenu;
+$("sharemenu").oncancel = e => { e.preventDefault(); closeShareMenu(); };
+$("sharemenu").onclick = e => {
+  if(e.target !== e.currentTarget) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeShareMenu();
+};
 $("sm-copy").onclick = async ()=>{
-  const ok = await copyText(curShareUrl);
+  const url = curShareUrl;
+  const ok = await copyText(url);
+  if(curShareUrl!==url || $("sharemenu").hidden) return;
   if(!ok){ $("sm-url").focus(); $("sm-url").select(); }
-  toast(ok?t("✓ Copied"):t("copy failed"), ok?"":"err");
+  $("sm-feedback").textContent = ok ? t("✓ Copied") : t("Select the link above and copy it.");
 };
 $("sm-url").onclick = ()=> $("sm-url").select();
 document.querySelectorAll("#sharemenu .sm-svc button").forEach(btn => btn.onclick = async ()=>{
-  const svc = btn.dataset.svc, label = btn.textContent.trim();
+  const svc = btn.dataset.svc;
   const longUrl = curLongShareUrl || (location.origin + location.pathname + location.search + location.hash);   // the full link the popover was opened with (NOT location.hash — the editor URL is kept clean)
   const others = [...document.querySelectorAll("#sharemenu .sm-svc button")];
   others.forEach(b=> b.disabled = true);
   const o = btn.textContent; btn.textContent = "…";
   try{
     const short = await shortenWith(svc, longUrl);
+    // A late response must not replace a different link or its copy status.
+    if(curLongShareUrl!==longUrl || $("sharemenu").hidden) return;
     setShareUrl(short);
+    $("sm-feedback").textContent = "";
     const ok = await copyText(short);
-    toast(ok ? `✓ Short link copied — via ${label}` : `Short link ready — copy it above`, ok?"":"err");
-  }catch(e){
-    toast(longUrl.length > SHORTEN_CEILING.nanolink
-      ? `Too long to shorten (${(longUrl.length/1024).toFixed(0)} kB) — share the full link, or ✨ Create app + Export to share a file`
-      : `${label} couldn't shorten it (${e.message}) — share the full link instead, it always works`, "err");
+    if(curShareUrl!==short || $("sharemenu").hidden) return;
+    $("sm-feedback").textContent = ok ? t("Short link copied.") : t("Select the link above and copy it.");
+  }catch{
+    if(curLongShareUrl!==longUrl || $("sharemenu").hidden) return;
+    setShareUrl(longUrl);
+    $("sm-feedback").textContent = t("Couldn’t shorten the link. Copy the full link above.");
   }finally{ btn.textContent = o; syncShortenButtons(); }
 });
 document.querySelectorAll('#sharemenu .sm-social a[data-soc="email"]').forEach(a=> a.onclick = ()=> closeShareMenu());

@@ -124,6 +124,109 @@ async function checkCommands(page, graph, needs, slug) {
   await page.evaluate(() => localStorage.removeItem('ngpt_key'));
 }
 
+// Follow an edited result from Share to the clipboard and each social
+// link. A late response from a shortener must not undo the user's choice.
+async function checkSharedResult(page, graph) {
+  const more = page.locator('#barmore'), share = page.locator('#share');
+  const mobile = await more.isVisible();
+  await page.getByRole('main').waitFor();
+  await page.getByRole('region', { name: /Customize this app/ }).waitFor();
+  if (mobile) await more.click();
+  await share.click();
+  const dialog = page.getByRole('dialog', { name: 'Share this app' });
+  const feedback = dialog.getByRole('status');
+  const include = dialog.getByRole('checkbox', { name: 'Include sample results' });
+  const hasFocus = el => el.evaluate(e => e === document.activeElement);
+  await dialog.waitFor();
+  assert(await hasFocus(dialog.locator('#sm-copy')));
+  assert(await dialog.evaluate(el => el.matches(':modal')), 'Share keeps background controls out of the tab order');
+  assert(await page.locator('#sm-edits').isVisible());
+  assert(await include.isChecked());
+  assert(await page.locator('#sm-preview').isHidden());
+  assert(await dialog.evaluate(box => box.scrollWidth <= box.clientWidth + 1 &&
+    box.getBoundingClientRect().bottom <= innerHeight + 1), 'Share panel fits the screen');
+
+  async function checkLink(withSample) {
+    const url = await dialog.locator('#sm-url').inputValue();
+    const hash = new URL(url).hash;
+    assert(hash.startsWith('#a='));
+    const data = JSON.parse(gunzipSync(Buffer.from(hash.slice(3), 'base64url')));
+    assert.deepEqual(data.graph, graph);
+    assert.deepEqual(data.samples?.map(s => s.v), withSample ? ['Hello, everyone!'] : undefined);
+    assert.equal(await page.evaluate(() => window.copied), url);
+    const targets = await dialog.locator('a[data-soc]').evaluateAll(links => links.map(a => a.href));
+    assert.equal(targets.length, 4);
+    for (const href of targets) assert(decodeURIComponent(href).includes(url));
+    assert.equal(await feedback.innerText(), withSample ? 'Copied with sample results.' : 'Copied without sample results.');
+    return url;
+  }
+
+  const full = await checkLink(true);
+  // Mock only this explicit click. All other requests still go through
+  // the GET-only test router and the page is reloaded after this check.
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = (url, options) => {
+      if (url !== 'https://da.gd/shorten') return original(url, options);
+      window.requestedLink = new URLSearchParams(options.body).get('url');
+      return new Promise(resolve => {
+        window.finishShortLink = () => resolve(new Response('https://example.invalid/stale'));
+      });
+    };
+  });
+  const shorten = dialog.locator('button[data-svc="dagd"]');
+  await shorten.click();
+  assert.equal(await page.evaluate(() => window.requestedLink), full);
+  await include.press('Space');
+  const bare = await checkLink(false);
+  assert.notEqual(bare, full);
+  await page.evaluate(() => window.finishShortLink());
+  await shorten.filter({ hasText: 'da.gd' }).waitFor();
+  assert.equal(await checkLink(false), bare);
+  await include.check();
+  assert.equal(await checkLink(true), full);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert(await hasFocus(mobile ? more : share));
+  // With clipboard access denied, the fallback is a selectable URL.
+  // In particular, a reload must not import a second copy of this app.
+  const address = page.url();
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard disabled'); };
+    document.execCommand = () => false;
+  });
+  if (mobile) await more.click();
+  await share.click();
+  await dialog.waitFor();
+  assert.equal(await feedback.innerText(), 'Select the link above and copy it.');
+  assert.equal(page.url(), address);
+  await include.uncheck();
+  await feedback.filter({ hasText: 'Select the link above and copy it.' }).waitFor();
+  assert.equal(await dialog.locator('#sm-url').inputValue(), bare);
+  assert.equal(page.url(), address);
+  await page.mouse.click(4, 15);
+  await dialog.waitFor({ state: 'hidden' });
+  return { full, bare };
+}
+
+// Open exactly what the sender copied in a fresh context. Only the
+// sample should change. The recipient still runs the saved greeting.
+async function checkReceivedGreeting(open, { full, bare }) {
+  for (const url of [bare, full]) {
+    const name = url === bare ? 'without-sample' : 'with-sample';
+    const page = await open('greeting-' + name, '/play' + new URL(url).hash);
+    const app = frame(page);
+    const sample = app.locator('#app-output .nd-sample');
+    const run = app.locator('#app-run');
+    await run.waitFor();
+    assert.equal(await app.getByLabel('Second text').inputValue(), 'world!');
+    if (url === bare) assert.equal(await sample.count(), 0);
+    else await sample.getByText('Hello, everyone!', { exact: true }).waitFor();
+    await run.click();
+    await app.locator('#app-output .nd-latest').getByText('Hello, world!', { exact: true }).waitFor();
+  }
+}
+
 // Exercise the same files as the editor, through the generated app's
 // file controls. Keep this allowlist separate from the UI's cost hints.
 async function checkLocal(app, slug, graph, inputs) {
@@ -348,6 +451,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     await sheet.waitFor({ state: 'hidden' });
     assert(await hasFocus(peek));
     await checkCommands(page, greeting, engine.runRequirements(engine.materialize(greeting)), 'greeting');
+    const links = await checkSharedResult(page, greeting);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await app.getByLabel('Second text').waitFor();
     assert.equal(await app.getByLabel('Second text').inputValue(), 'world!');
@@ -355,6 +459,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     await page.locator('#myapps').click();
     assert.equal(await page.locator('#am-list .am-row').count(), 1);
     assert.match(await page.locator('#am-list .am-main').innerText(), /Greeting/);
+    await checkReceivedGreeting(open, links);
   }
   {
     const graph = structuredClone(greeting);
@@ -406,7 +511,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     assert.match(await page.locator('#recwelcome').innerText(), /NanoGPT balance/);
     assert.equal(await app.locator('#auth-embed-signin').count(), 0);
   }
-  console.log(`${width}px: shared app samples, sign-in states and two local greetings checked`);
+  console.log(`${width}px: shared app samples, sign-in states, edited and reopened greetings checked`);
 
 
   // Exercise the editor's graph handoff, including files a reader pastes

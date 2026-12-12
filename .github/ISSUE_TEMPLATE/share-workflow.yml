@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This becomes public when you submit it on GitHub. Share only a graph and media you are happy to publish; remove private inputs, API keys, and OAuth tokens. Nothing is submitted automatically.
+        This becomes public when you submit it on GitHub. Share only a graph and media you are happy to publish. Remove private inputs, API keys, and OAuth tokens. Nothing is submitted automatically.
   - type: textarea
     id: task
     attributes:
@@ -18,7 +18,10 @@ body:
     id: share_link
     attributes:
       label: Full workflow or app link
-      description: Paste the full nanoodle share link, including its fragment. Use the full link rather than a shortened link so the maintainer can inspect the graph.
+      description: |
+        Paste the full link, including everything after `#`, so the maintainer can inspect the steps.
+        In an app, Share can include a saved result. Clear **Include sample results** to copy a link without it.
+        [Check the link in a private window](https://nanoodle.com/guide/share-links#samples) before posting.
       placeholder: https://nanoodle.com/#g=… or https://nanoodle.com/play#a=…
     validations:
       required: true

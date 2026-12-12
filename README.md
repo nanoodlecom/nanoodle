@@ -55,37 +55,39 @@ works with a saved model, use **3D input** as in the fox example.
 
 ## Privacy architecture
 
-nanoodle is a folder of static HTML pages — three core pages plus a
-changelog, guides and landing pages. The editor and its apps run in the
-browser; model generation happens at NanoGPT:
+The editor runs in your browser. What leaves your device depends on the
+steps you run and the way you share the result.
 
-- **No analytics, no tracking, no third-party scripts.**
-  The only dependency that isn't hand-written is vendored into `vendor/` and
-  served from the same origin — no CDNs, no external gateways.
-- **Model calls go directly from your browser to [NanoGPT](https://nano-gpt.com)**
-  using your OAuth token or API key. NanoGPT receives the inputs and
-  credentials needed for those calls; there is no nanoodle backend in that
-  path receiving your prompts, outputs, or credentials.
-- **Your browser stores your key and workflows on this device.** The editor
-  uses localStorage and IndexedDB. Use **Save** for a backup before clearing
-  site data, changing devices or closing a visit with a storage warning.
-  Backups can include your uploads.
-- **Exported apps are self-contained files with no key inside.** To run
-  models, the recipient signs in with NanoGPT or supplies their own key.
-  A local edit works without signing in. The recipient supplies the inputs. Share
-  links (`#g=` / `#a=`) encode the graph in the URL fragment, which browsers
-  omit from requests to the hosting server. Anyone you give the full link
-  to can read its graph and any included inputs or samples. Public example
-  shortcuts open a maintained copy. The library and article shortcuts fetch
-  the corresponding public JSON file from the site.
-- A per-path Content-Security-Policy (`_headers`) pins which origins each
-  page may talk to, so "no tracking" is enforced by the browser, not just
-  promised in a README.
+- **Try a local example.** The [greeting app](https://nanoodle.com/guide/share-links#greeting)
+  joins two pieces of text on your device. Opening an example can still
+  fetch public files, model lists or media from the web.
+- **Run a model.** The browser sends the inputs and your NanoGPT
+  credentials directly to [NanoGPT](https://nano-gpt.com). If a workflow
+  includes a [custom endpoint](https://nanoodle.com/guide/custom-endpoint),
+  check its destination and the inputs wired into it before you run.
+- **Keep a backup.** Nanoodle uses localStorage and IndexedDB. Use
+  **Save** before clearing site data, switching devices or closing a
+  session with a storage warning. Treat that JSON file as private.
+  It can contain your uploaded files.
+- **Share a workflow.** Choose **Share workflow** and **Copy** in the
+  editor. Upload fields are cleared. Anyone with the link can read
+  prompts, settings, notes and URLs. Check all four before sharing.
+- **Share an app.** **Share** tries to copy a link to the saved form.
+  It can also include a result from a session where you changed the
+  inputs. Clear **Include sample results** to copy a link without that
+  preview. **Export** creates a separate HTML file that can still
+  include samples. Both leave out your NanoGPT sign-in credentials.
+  Recipients use their own account for model calls.
+- **Send a link.** A full link carries its data after `#`. Browsers leave
+  that part off the request for the page. A shortener receives and stores
+  the full link. The X, Reddit and Facebook buttons use nanolink for long
+  links. [See what a recipient gets](https://nanoodle.com/guide/share-links#samples).
 
-These promises describe the browser editor and its apps. The separate
-hosted service at `mcp.nanoodle.com` receives the inputs for tools called
-there; see its own documentation before using it. The privacy page at
-`/legal` describes the browser path in plain terms.
+The site serves its scripts from the same origin. Its
+[security headers](_headers) set browser permissions for each page. The
+[privacy page](https://nanoodle.com/legal) covers the browser experience.
+The [hosted MCP service](https://mcp.nanoodle.com/llms.txt) receives the
+inputs for tools called there.
 
 ## Share something useful or report a problem
 

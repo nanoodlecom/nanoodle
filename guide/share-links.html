@@ -4,12 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>How share links work (#g= and #a=) — nanoodle guide</title>
-<meta name="description" content="nanoodle share links carry the entire workflow or app inside the URL fragment — the part browsers never send to any server. What's in a #g= or #a= link, what's deliberately left out, and what shortening does." />
+<meta name="description" content="Try the free greeting app. Choose which results to share, see what a link contains and learn when a shortener gets a copy." />
 
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="nanoodle" />
 <meta property="og:title" content="How nanoodle share links work (#g= and #a=)" />
-<meta property="og:description" content="The whole workflow rides in the URL fragment, which never reaches a server. No key, none of your uploads — here's exactly what a share link contains." />
+<meta property="og:description" content="Try the free greeting app. Choose which results to share, see what a link contains and learn when a shortener gets a copy." />
 <meta property="og:url" content="https://nanoodle.com/guide/share-links" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="How nanoodle share links work (#g= and #a=)" />
-<meta name="twitter:description" content="The whole workflow rides in the URL fragment, which never reaches a server." />
+<meta name="twitter:description" content="Try the free greeting app. Choose which results to share, see what a link contains and learn when a shortener gets a copy." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -56,6 +56,13 @@
         <li>Choose <strong>3 steps</strong>. Expand the line under <strong>Second text</strong>
         to see <samp>everyone!</samp> on its own. Choose <strong>Combined text</strong>
         under <strong>Greeting</strong> to see both words together.</li>
+        <li>Close the steps. Choose <strong>Share</strong> in the top bar. On a phone,
+        open <strong>More</strong> first. The link can show <samp>Hello, everyone!</samp>
+        as a sample. The form still opens with <samp>world!</samp> in the second box.</li>
+        <li>Clear <strong>Include sample results</strong>. Wait for
+        <samp>Copied without sample results.</samp> If your browser blocks copying,
+        select the link and copy it yourself. Open that link in a private window.
+        You should see the same form with no sample. Run it to get <samp>Hello, world!</samp>.</li>
       </ol>
       <p>After a successful run, you can find <strong>Greeting</strong> under
       <strong>My apps</strong> in this browser. The form opens with the original words.
@@ -87,40 +94,62 @@
       recipient’s NanoGPT balance. If the workflow uses a
       <a href="/guide/custom-endpoint">custom endpoint</a>, check the destination and
       what it will receive before running.</p>
-      <p>In both cases the payload is the serialized graph or app, gzip-compressed and
-      base64url-encoded into the URL <em>fragment</em> — the part after <code>#</code>. (When
-      compression isn't available there are uncompressed fallbacks: <code>#j=</code> for
-      workflows, a <code>u</code>-prefixed <code>#a=</code> for apps.)</p>
+      <h2 id="samples">Choose what a reader sees</h2>
+      <p>In an app, <strong>Share</strong> tries to copy a link right away. It can include
+      a preview of the latest result or an earlier saved sample. A sample can reveal text
+      you typed or an image you used, even when the form opens with the original inputs.</p>
+      <ul>
+        <li><strong>Include sample results</strong> controls the samples in this link.
+        Changing it copies a new link. Anyone with an earlier copy can still use it.</li>
+        <li>Large previews may be compressed or left out. If the link can carry text
+        separately, clear <strong>Keep the preview image in the link</strong> to keep
+        the text and drop the large image.</li>
+        <li><strong>Export</strong> downloads a separate HTML app. It can include
+        samples even if you removed them from a link. Open the file and check it
+        before you send it.</li>
+      </ul>
 
       <h2>Who can read your copy?</h2>
-      <p>Browsers leave the fragment off the request for the page. A direct graph link
-      decodes in the recipient’s browser. Anyone with the complete link can read its prompts
-      and settings. Check text, comments, URLs and preview images for private details before
-      sharing. Shortening the link sends the whole URL to the shortener.</p>
-
-      <h2>What the editor leaves out</h2>
+      <p>Anyone with the full link can read the saved prompts, settings, notes and
+      included samples. Review them before sharing. Look for personal details, private
+      URLs and secrets you may have pasted into text fields.</p>
       <ul>
-        <li><strong>Your API key.</strong> It is not part of the graph and is never serialized
-        into a link or an exported app. Recipients sign in with their own account to run models.</li>
-        <li><strong>Uploaded files.</strong> The editor clears image, audio, video and 3D inputs,
-        plus inpainting images and masks, from shared copies and exported apps. Send a named
-        example link when you want someone to try the original sample files.</li>
-        <li><strong>Your previous results.</strong> Generated outputs aren't part of the saved
-        graph format (app links may carry the small preview samples the creator chose to
-        include).</li>
+        <li>Signing in or entering a NanoGPT key in the account controls keeps that key
+        out of the shared workflow. Nanoodle also clears the custom endpoint’s
+        authorization field. The endpoint URL itself travels with the workflow.</li>
+        <li>Sharing clears file inputs for images, audio, video and 3D models, along
+        with inpainting images and masks. A recipient may need to upload their own files.
+        A 3D workflow link can still include the file name and size.</li>
+        <li>In the editor, <strong>Save</strong> downloads a JSON backup that can
+        include your uploads. Use <strong>Share workflow</strong> to send a link with
+        those inputs cleared.</li>
       </ul>
-      <p>When you send your own copy, the recipient may need to provide new uploads.
-      The editor removes external URLs in upload fields on import. Built-in examples
-      can reference sample files under <code>examples/</code> on this site.</p>
+      <p>A full workflow or app link carries the data after <code>#</code>. The browser
+      requests the page without that part, then reads it on the device. Opening the
+      page can still load model lists, sample files or media from the web.</p>
+      <details>
+        <summary>What do the letters after # mean?</summary>
+        <p><code>#g=</code> carries a compressed workflow and <code>#j=</code> carries
+        an uncompressed one. <code>#a=</code> carries an app, including its workflow.
+        The app can use an uncompressed fallback. Compression and encoding make the
+        data fit in a link. Anyone who has it can decode it.</p>
+      </details>
 
-      <h2>When to shorten a link</h2>
-      <p>If a message cuts off a long link, choose <strong>Shorten</strong> in the share
-      dialog. This sends the complete link, including everything after <code>#</code>, to
-      <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">nanolink</a>,
-      Nanoodle’s shortener. It stores that link so it can redirect visitors. Use the full
-      link if you want to keep the workflow off the shortener.</p>
-      <p>If shortening fails, copy the full link. Check the message in the share dialog
-      before sending it. Large previews may be reduced or left out.</p>
+      <h2 id="short-links">When to shorten a link</h2>
+      <p>Use <strong>Copy</strong> to send the link shown. If a message cuts off a long
+      link, paste the full link into a text file and send the file. You can also use
+      a shortener if you are comfortable giving that service the full link, including
+      everything after <code>#</code>.</p>
+      <ul>
+        <li><a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">nanolink</a>
+        is Nanoodle’s shortener. <strong>da.gd</strong> is a third-party service.
+        Both store the destination so a short link can open it.</li>
+        <li>The <strong>X</strong>, <strong>Reddit</strong> and <strong>Facebook</strong>
+        buttons use nanolink for links over 2,000 characters. <strong>Email</strong>
+        puts the displayed link into a message in your mail app.</li>
+      </ul>
+      <p>If shortening fails, copy the full link. To check a copy, open it in a private
+      window and look at the inputs and any samples before sending it.</p>
 
       <h2>Where shared apps end up</h2>
       <p>To submit an app to
@@ -132,13 +161,13 @@
       <p>The JavaScript and Python packages can inspect a full <code>#g=</code>,
       <code>#j=</code> or <code>#a=</code> link offline. For a named example, open it
       in the editor first. Choose <strong>Save</strong> for a JSON file or
-      <strong>Share workflow</strong> to copy the full link. Quote links in shell commands.
+      <strong>Share workflow</strong> and then <strong>Copy</strong> for the full link. Quote links in shell commands.
       <a href="/guide/run-headless">Try a local run</a>.</p>
 
       <h2>For recipients</h2>
-      <p>Treat shared apps as untrusted, like any web page. Shared apps run sandboxed and never
-      carry the sharer's key; review what an app does before connecting your own key and
-      running it. Nothing runs or spends without your explicit Run.</p>
+      <p>Open links from people you trust. Choose <strong>Edit workflow</strong> to
+      review an app’s steps in the editor. Check where prompts, uploads and results go
+      before signing in or choosing <strong>Run</strong>.</p>
 
       <nav class="next" aria-label="Related guides">
         <a href="/guide/">← Guide</a>

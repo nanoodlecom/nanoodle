@@ -33,9 +33,10 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 - [App showcase](https://github.com/nanoodlecom/built-with-nanoodle): try finished browser apps or download their exact graphs.
 
 ## Sharing and data
-- [Choose a link](https://nanoodle.com/guide/share-links). The editor opens `#example=`, `#library=` and `#field=` names. For JavaScript or Python use Save for JSON or Share workflow for a full `#g=` or `#j=` link. An `#a=` link includes an app.
-- [Browser privacy](https://nanoodle.com/legal): browser credentials are stored locally and not embedded in exports. A custom endpoint node in the editor sends its inputs to the destination you configure, without sending the NanoGPT API key.
-- [Full and shortened links](https://github.com/nanoodlecom/nanolink): a full editor or app link carries the graph in its URL fragment, which is not sent to the web host. Anyone you share it with can decode it, including defaults. Shortening opts into sending the full link and any preview to the first-party link service. Remove secrets and private samples before sharing or uploading.
+- [Choose a link](https://nanoodle.com/guide/share-links). The editor opens `#example=`, `#library=` and `#field=` names. For JavaScript or Python use Save for a JSON backup, which can include uploads, or Share workflow then Copy for a full `#g=` or `#j=` link with upload fields cleared.
+- [Check an app link](https://nanoodle.com/guide/share-links#samples). An `#a=` link carries the saved form and can include results from edited inputs. Clear Include sample results to copy a link without those previews. An exported HTML app can still include samples.
+- [Browser privacy](https://nanoodle.com/legal). The editor keeps your NanoGPT sign-in credentials out of exports. Check pasted text, URLs and settings for secrets. A custom endpoint sends inputs to its configured destination.
+- [Full and shortened links](https://nanoodle.com/guide/share-links#short-links). Anyone with the full link can decode the fragment. Browsers omit it from the page request. Shortening sends the full link to nanolink or to the third-party service da.gd. The X, Reddit and Facebook buttons use nanolink for long links.
 - [Hosted MCP privacy and outputs](https://mcp.nanoodle.com/llms.txt): inputs pass through the hosted operator; hosted media is delivered via temporary URLs. This is not the browser privacy model.
 
 ## Optional

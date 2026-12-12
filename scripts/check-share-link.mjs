@@ -1,29 +1,14 @@
 #!/usr/bin/env node
-// Verifies the SHARE → SHORTEN flow in index.html AND play.html hands the
-// shortener the FULL payload-bearing link — not a bare URL.
-//
-// The regression this pins (fixed 2026-06-30): the share flow strips the
-// #a=/#g= payload back out of the address bar right after copying (so a
-// leftover handoff hash isn't re-imported as a duplicate on reload). The
-// "Shorten" button used to rebuild the URL from location.hash — empty by
-// then — so the shortener received a bare page and returned a short link to
-// an EMPTY app. Every prettified share link (the ones people actually paste
-// into Reddit/Discord/tweets) silently pointed at nothing.
-//
-// Also pinned here (2026-07-10, reworked 2026-07-16 for the first-party
-// nanolink shortener that replaced TinyURL/da.gd):
-//   - packShareFit strips baked-in media samples (never the compact text ones)
-//     when the link would overflow the SHARE_FIT_MAX raw-link budget, and
-//     REPORTS the cut so the share toast can tell the creator.
-//   - past the nanolink store ceiling (128 KiB) the shorten button greys out
-//     with a note, and the social row blanks (X/Reddit/Facebook reject
-//     multi-kB URLs outright).
+// Shorten the entire link offered in the editor or app dialog. The
+// address bar may have no fragment when the user clicks the button.
+// Check what both services can accept, the note when neither can help,
+// and the actual contents of links with and without sample results.
 //
 // No browser, no network, no inference. We lift the shipped code pieces
 // out of the HTML as text and run them against stubs, reproducing the exact
 // bug condition:
 //   1. openShareMenu(LONG_URL_WITH_FRAGMENT)  — the popover captures the link
-//   2. location.hash = ""                     — the share flow strips it
+//   2. location.hash = ""                     — the address bar has no payload
 //   3. fire the shortener button's click handler
 //   4. assert the URL passed to the shortener STILL carries the fragment
 // Old code (longUrl from location.hash) fails step 4; the fix passes it.
@@ -138,14 +123,14 @@ async function checkFile(file) {
   // memoized per-id elements so assertions can observe what the shipped code set
   const els = {};
   const stubs = {
-    $: (id) => els[id] || (els[id] = { hidden: false, value: "", textContent: "", select() {}, setAttribute() {} }),
-    setShareUrl: () => {},
+    $: (id) => els[id] || (els[id] = { hidden: false, value: "", textContent: "", select() {}, setAttribute() {}, showModal() {} }),
+    t: str => str, tB: str => str,
     copyText: async () => true,
     toast: () => {},
     shortenWith: async (_svc, url) => { shortenCalls.push(url); return "https://sh.rt/x"; },
     location: { origin: "https://nanoodle.example", pathname: "/APP", search: "", hash: "" },
   };
-  // the (single, first-party nanolink) shorten button + the social row syncShortenButtons
+  // The first-party nanolink button + the social row syncShortenButtons
   // blanks when no shortener can serve the link (social intents reject multi-kB URLs outright)
   const btn = { dataset: { svc: "nanolink" }, textContent: "nanolink", disabled: false };
   const socialHead = { hidden: false };
@@ -161,7 +146,9 @@ async function checkFile(file) {
   // the buttons must grey out and the "too long" note must appear (2026-07-10 fix:
   // baked-in-image links used to surface the services' raw HTML error pages).
   const program =
-    `let ${capVar} = "";\n` +
+    `let ${capVar} = "", curShareUrl, shareUrl, shareAlt, sharePreviews;\n` +
+    extractFunction(src, "socLinks") + "\n" +
+    extractFunction(src, "setShareUrl") + "\n" +
     ceilings + "\n" +
     syncFn + "\n" +
     openFn + "\n" +
@@ -169,25 +156,28 @@ async function checkFile(file) {
     `return (async () => {\n` +
     `  openShareMenu(FRAG);\n` +           // popover captures the full link
     `  const socialSmall = socialRow.hidden;\n` +  // a shortenable link must keep the social row
-    `  location.hash = "";\n` +            // share flow strips the address-bar hash
+    `  location.hash = "";\n` +            // the address bar has no payload
     `  await __click(btn);\n` +            // user clicks "Shorten"
     `  const got = ${capVar};\n` +
+    `  const url = $("sm-url").value, feedback = $("sm-feedback").textContent;\n` +
     `  openShareMenu(BIG);\n` +            // media-heavy link: past the 128 KiB nanolink ceiling
-    `  return { got, socialSmall };\n` +
+    `  return { got, socialSmall, url, feedback };\n` +
     `})();`;
 
   const BIG = "https://nanoodle.example/APP#a=" + "A".repeat(140000);
   const extras = { btn, FRAG, BIG, socialRow };
   const names = Object.keys(stubs).concat(Object.keys(extras));
-  let captured, socialSmall;
+  let captured, socialSmall, url, feedback;
   try {
     const fn = new Function(...names, program);
-    ({ got: captured, socialSmall } = await fn(...names.map((k) => (k in extras ? extras[k] : stubs[k]))));
+    ({ got: captured, socialSmall, url, feedback } = await fn(...names.map((k) => (k in extras ? extras[k] : stubs[k]))));
   } catch (e) {
     fail(file, "share/shorten flow threw: " + (e && e.message ? e.message : e));
     return;
   }
 
+  if (url !== "https://sh.rt/x" || feedback !== "Short link copied.")
+    fail(file, "the short link or its copy status did not reach the reader");
   if (captured !== FRAG)
     fail(file, `openShareMenu did not capture the full link (${capVar}=${JSON.stringify(captured)})`);
   if (socialSmall !== false)
@@ -234,7 +224,7 @@ async function checkPackFit(file) {
   // Node-native stand-ins for the browser helpers packShareFit leans on (matchBrace can't
   // lex the shipped bytesToB64url — its /\//g regex literal reads as a line comment — and
   // their exact bytes aren't the contract here; the tiering logic is).
-  const { gzipSync } = await import("node:zlib");
+  const { gzipSync, gunzipSync } = await import("node:zlib");
   const gzip = async (str) => gzipSync(Buffer.from(str));
   const bytesToB64url = (bytes) => Buffer.from(bytes).toString("base64url");
   const run = (base, samples, shrinkMedia) =>
@@ -278,6 +268,21 @@ async function checkPackFit(file) {
     const bare = await run(base, []);
     if (bare.stripped !== null || bare.hasSample !== false || !bare.url.includes("#a="))
       fail(file, "packShareFit mishandled a sample-less share");
+    if (bare.previews) fail(file, "no sample to include or remove");
+    const decode = url => JSON.parse(gunzipSync(Buffer.from(new URL(url).hash.slice(3), "base64url")));
+    const mediaOnly = await run(base, [mediaSample]);
+    const remote = { ...mediaSample, v: "https://example.invalid/sample.png" };
+    for (const [fit, samples] of [
+      [stripped, [textSample]], [fits, [textSample]], [mediaOnly, [mediaSample]],
+      [await run(base, [remote]), [remote]], [shrunk, [{ ...mediaSample, v: "data:image/jpeg;base64," + junk(2000) }, textSample]],
+    ]) {
+      if (fit.previews.without !== bare.url || JSON.stringify(decode(fit.previews.without)) !== JSON.stringify(base))
+        fail(file, "clearing sample results must leave just the original app");
+      if (JSON.stringify(decode(fit.previews.with)) !== JSON.stringify({ ...base, samples }))
+        fail(file, "the preview checkbox would restore the wrong sample");
+      if (fit.url !== (fit.hasSample ? fit.previews.with : fit.previews.without))
+        fail(file, "the initial link and the checkbox would disagree");
+    }
     // even the bare app overflows → return the full-fidelity link (popover greys the dead ends)
     const huge = await run({ ...base, files: { "index.html": junk(120000) } }, [mediaSample]);
     if (huge.stripped !== null || huge.url.length <= FIT)

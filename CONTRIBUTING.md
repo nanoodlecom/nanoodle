@@ -5,19 +5,24 @@
 If you use NanoGPT, your next useful app is a good contribution. Use the
 [workflow form](https://github.com/nanoodlecom/nanoodle/issues/new?template=share-workflow.yml)
 to share what it does and its full nanoodle share link. A short task
-description is enough; run cost and whether you have used it again are
+description is enough. Run cost and whether you have used it again are
 optional. The maintainer can review submissions for the examples or app
 showcase with credit to the author.
 
 For a failed run or a confusing step, use the
 [problem form](https://github.com/nanoodlecom/nanoodle/issues/new?template=workflow-problem.yml).
 Describe what you tried, what you expected, and what happened. A share
-link is optional; a small reproducible example helps if it is safe to share.
+link is optional. A small reproducible example helps if it is safe to share.
 
 GitHub issues are public after you submit them. A full share link contains
 the graph and may include prompts, inputs, or samples. Remove private
 material, API keys, and OAuth tokens before posting. The editor does not
 send your workflow or feedback to GitHub automatically.
+
+In an app, **Share** can copy a link with a previous result, even if the
+form still shows its original inputs. To leave that result out, clear
+**Include sample results** and use the new link. Check the copy in a
+private window. [Try this with the greeting app](https://nanoodle.com/guide/share-links#greeting).
 
 ## Update an example
 
