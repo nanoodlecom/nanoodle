@@ -14,6 +14,17 @@
     }
   },
   {
+    "date": "2026-12-11",
+    "text": "Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.",
+    "i18n": {
+      "es": "Actualizado: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) ya está incluido en la suscripción con un multiplicador de 2x para los tokens de entrada dentro de la cuota de tu plan habitual.",
+      "fr": "Mise à jour : Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) est désormais inclus dans l’abonnement avec un multiplicateur de 2x sur les tokens d’entrée, dans les limites de votre forfait habituel.",
+      "de": "Aktualisiert: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) ist jetzt im Abo enthalten, mit einem 2x-Multiplikator für Eingabe-Tokens innerhalb deines regulären Tarifkontingents.",
+      "pt": "Atualizado: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) agora está incluído na assinatura com um multiplicador de 2x para tokens de entrada, dentro da franquia normal do seu plano.",
+      "ja": "更新：Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) がサブスクリプションに含まれるようになりました。通常のプラン利用枠内で、入力トークンは2倍換算されます。"
+    }
+  },
+  {
     "date": "2026-12-10",
     "text": "🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072",
     "media": {
@@ -70,6 +81,72 @@
       "de": "Neues Videotool: PixVerse VibeMV verwandelt einen MP3- oder WAV-Track (10 Sekunden bis 6 Minuten) in ein zum Beat synchronisiertes Musikvideo — wähle eine visuelle Vorlage oder ein eigenes Stilbild, füge optional eine Charakterreferenz hinzu oder gib Songtexte als Orientierung vor. $0.06 pro Sekunde bei 720p, $0.09 bei 1080p.",
       "pt": "Nova ferramenta de vídeo: PixVerse VibeMV transforma uma faixa MP3 ou WAV (de 10 segundos a 6 minutos) em um videoclipe sincronizado com a batida — escolha um preset visual ou uma imagem de estilo personalizado, adicione uma referência de personagem opcional ou forneça a letra da música como orientação. $0.06 por segundo em 720p, $0.09 em 1080p.",
       "ja": "新しい動画ツール：PixVerse VibeMVはMP3やWAVの楽曲（10秒～6分）を、ビートに同期したミュージックビデオに変換。ビジュアルプリセットや独自のスタイル画像を選び、任意でキャラクターの参照画像を追加したり、歌詞をガイドとして入力したりできます。1秒あたり720pで$0.06、1080pで$0.09。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "Retired: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) is no longer available from our providers.",
+    "i18n": {
+      "es": "Retirado: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) ya no está disponible a través de nuestros proveedores.",
+      "fr": "Retrait : LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) n’est plus disponible auprès de nos fournisseurs.",
+      "de": "Nicht mehr verfügbar: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) ist bei unseren Anbietern nicht mehr verfügbar.",
+      "pt": "Descontinuado: LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) não está mais disponível nos nossos provedores.",
+      "ja": "提供終了：LongCat 2.5 Preview — LongCat 2.5 Preview (meituan/longcat-2.5-preview) は、利用しているプロバイダーでの提供が終了しました。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New LLM model: Cyber v1 (Nodecode) — Cyber v1 is a managed reasoning model with tool calling, prompt caching, a 1,048,576-token context window, and up to 131,072 output tokens.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Cyber v1 (Nodecode) — Cyber v1 es un modelo de razonamiento gestionado con llamadas a herramientas, caché de prompts, una ventana de contexto de 1.048.576 tokens y hasta 131.072 tokens de salida.",
+      "fr": "Nouveau modèle LLM : Cyber v1 (Nodecode) — Cyber v1 est un modèle de raisonnement géré avec appels d’outils, mise en cache des prompts, une fenêtre de contexte de 1 048 576 tokens et jusqu’à 131 072 tokens en sortie.",
+      "de": "Neues LLM-Modell: Cyber v1 (Nodecode) — Cyber v1 ist ein verwaltetes Reasoning-Modell mit Tool-Aufrufen, Prompt-Caching, einem Kontextfenster von 1.048.576 Tokens und bis zu 131.072 Ausgabe-Tokens.",
+      "pt": "Novo modelo LLM: Cyber v1 (Nodecode) — Cyber v1 é um modelo de raciocínio gerenciado com chamadas de ferramentas, cache de prompts, janela de contexto de 1.048.576 tokens e até 131.072 tokens de saída.",
+      "ja": "新しいLLMモデル：Cyber v1 (Nodecode) — Cyber v1は、ツール呼び出し、プロンプトキャッシュ、1,048,576トークンのコンテキストウィンドウ、最大131,072トークンの出力に対応したマネージド推論モデルです。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New LLM model: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) is now available on pay-as-you-go.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) ya está disponible con pago por uso.",
+      "fr": "Nouveau modèle LLM : LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) est désormais disponible avec une facturation à l’usage.",
+      "de": "Neues LLM-Modell: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) ist jetzt mit nutzungsbasierter Abrechnung verfügbar.",
+      "pt": "Novo modelo LLM: LongCat 2.5 — LongCat 2.5 (meituan/longcat-2.5) agora está disponível com pagamento por uso.",
+      "ja": "新しいLLMモデル：LongCat 2.5 — LongCat 2.5（meituan/longcat-2.5）が従量課金で利用可能になりました。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "Retired: Private GLM 5.1, Kimi K2.6 and DeepSeek V3.2 retire December 11 — At 00:00 UTC on December 11, 2026, NanoGPT will retire private GLM 5.1 (TEE/glm-5.1 and TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6), and DeepSeek V3.2 (TEE/deepseek-v3.2), along with Qwen/Qwen3.5-397B-A17B-TEE…",
+    "i18n": {
+      "es": "Retirados: GLM 5.1 privado, Kimi K2.6 y DeepSeek V3.2 se retiran el 11 de diciembre — A las 00:00 UTC del 11 de diciembre de 2026, NanoGPT retirará GLM 5.1 privado (TEE/glm-5.1 y TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) y DeepSeek V3.2 (TEE/deepseek-v3.2), junto con Qwen/Qwen3.5-397B-A17B-TEE…",
+      "fr": "Retrait : les modèles privés GLM 5.1, Kimi K2.6 et DeepSeek V3.2 seront retirés le 11 décembre — Le 11 décembre 2026 à 00:00 UTC, NanoGPT retirera les modèles privés GLM 5.1 (TEE/glm-5.1 et TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) et DeepSeek V3.2 (TEE/deepseek-v3.2), ainsi que Qwen/Qwen3.5-397B-A17B-TEE…",
+      "de": "Eingestellt: Private GLM 5.1, Kimi K2.6 und DeepSeek V3.2 werden am 11. Dezember eingestellt — Am 11. Dezember 2026 um 00:00 UTC stellt NanoGPT die privaten Modelle GLM 5.1 (TEE/glm-5.1 und TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) und DeepSeek V3.2 (TEE/deepseek-v3.2) sowie Qwen/Qwen3.5-397B-A17B-TEE… ein.",
+      "pt": "Descontinuados: GLM 5.1, Kimi K2.6 e DeepSeek V3.2 privados serão descontinuados em 11 de dezembro — Às 00:00 UTC de 11 de dezembro de 2026, o NanoGPT descontinuará os modelos privados GLM 5.1 (TEE/glm-5.1 e TEE/glm-5.1-thinking), Kimi K2.6 (TEE/kimi-k2.6) e DeepSeek V3.2 (TEE/deepseek-v3.2), junto com Qwen/Qwen3.5-397B-A17B-TEE…",
+      "ja": "提供終了：プライベート版GLM 5.1、Kimi K2.6、DeepSeek V3.2が12月11日に提供終了 — NanoGPTは2026年12月11日00:00 UTCに、プライベート版GLM 5.1（TEE/glm-5.1およびTEE/glm-5.1-thinking）、Kimi K2.6（TEE/kimi-k2.6）、DeepSeek V3.2（TEE/deepseek-v3.2）と、Qwen/Qwen3.5-397B-A17B-TEE…の提供を終了します。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New audio model: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) is Sonilo's newest music model, supporting both text-to-music and video-to-music in one unified model.",
+    "i18n": {
+      "es": "Nuevo modelo de audio: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) es el modelo musical más reciente de Sonilo y permite generar música a partir de texto o vídeo en un único modelo unificado.",
+      "fr": "Nouveau modèle audio : Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) est le tout dernier modèle musical de Sonilo. Il permet de créer de la musique à partir de texte ou de vidéo au sein d’un même modèle.",
+      "de": "Neues Audiomodell: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) ist Sonilos neuestes Musikmodell und unterstützt sowohl Text-zu-Musik als auch Video-zu-Musik in einem einheitlichen Modell.",
+      "pt": "Novo modelo de áudio: Sonilo Music 1.1 — Sonilo Music 1.1 (sonilo/v1.1/music) é o mais novo modelo de música da Sonilo, com suporte à geração de música a partir de texto e de vídeo em um único modelo unificado.",
+      "ja": "新しい音声モデル：Sonilo Music 1.1 — Sonilo Music 1.1（sonilo/v1.1/music）はSoniloの最新音楽モデルで、テキストからの音楽生成と動画からの音楽生成を1つの統合モデルでサポートします。"
+    }
+  },
+  {
+    "date": "2026-12-10",
+    "text": "New audio model: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) is Sonilo's sound effects model, with three modes in one unified model.",
+    "i18n": {
+      "es": "Nuevo modelo de audio: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) es el modelo de efectos de sonido de Sonilo, con tres modos en un único modelo unificado.",
+      "fr": "Nouveau modèle audio : Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) est le modèle d’effets sonores de Sonilo, avec trois modes réunis dans un même modèle.",
+      "de": "Neues Audiomodell: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) ist Sonilos Modell für Soundeffekte mit drei Modi in einem einheitlichen Modell.",
+      "pt": "Novo modelo de áudio: Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0 (sonilo/v1.1/sound-effects) é o modelo de efeitos sonoros da Sonilo, com três modos em um único modelo unificado.",
+      "ja": "新しい音声モデル：Sonilo Sound Effects 1.0 — Sonilo Sound Effects 1.0（sonilo/v1.1/sound-effects）はSoniloの効果音モデルで、1つの統合モデルに3つのモードを備えています。"
     }
   },
   {
@@ -143,6 +220,61 @@
     }
   },
   {
+    "date": "2026-12-09",
+    "text": "Retired: Gemma 4 31B Heretic TEE — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) has retired because its only host stopped serving it. Requests to it now return a clear \"retired\" error. Please choose another model.",
+    "i18n": {
+      "es": "Retirado: Gemma 4 31B Heretic TEE — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) se ha retirado porque el único proveedor que lo alojaba ha dejado de ofrecerlo. Las solicitudes a este modelo ahora devuelven un error claro de «retirado». Elige otro modelo.",
+      "fr": "Retrait : Gemma 4 31B Heretic TEE a été retiré — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) a été retiré car son seul hébergeur a cessé de le proposer. Les requêtes qui lui sont adressées renvoient désormais une erreur explicite « modèle retiré ». Veuillez choisir un autre modèle.",
+      "de": "Eingestellt: Gemma 4 31B Heretic TEE wurde eingestellt — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) wurde eingestellt, weil der einzige Hosting-Anbieter es nicht mehr bereitstellt. Anfragen liefern jetzt eine eindeutige Fehlermeldung „eingestellt“. Bitte wähle ein anderes Modell.",
+      "pt": "Descontinuado: Gemma 4 31B Heretic TEE foi descontinuado — Gemma 4 31B Heretic TEE (TEE/gemma4-31b-heretic) foi descontinuado porque seu único provedor de hospedagem deixou de oferecê-lo. As solicitações a ele agora retornam um erro claro de \"descontinuado\". Escolha outro modelo.",
+      "ja": "提供終了：Gemma 4 31B Heretic TEE — Gemma 4 31B Heretic TEE（TEE/gemma4-31b-heretic）は、唯一のホストが配信を停止したため提供を終了しました。現在、このモデルへのリクエストには、提供終了を明示する「retired」エラーが返されます。別のモデルを選んでください。"
+    }
+  },
+  {
+    "date": "2026-12-09",
+    "text": "New LLM model: ERNIE 5.5 Flash Preview — It supports tool calling (including parallel tool calls), structured output, a 1,024,000-token context window, and selectable reasoning effort (high, medium, low, or none).",
+    "i18n": {
+      "es": "Nuevo modelo LLM: ERNIE 5.5 Flash Preview — Admite llamadas a herramientas (incluidas llamadas en paralelo), salida estructurada, una ventana de contexto de 1.024.000 tokens y un esfuerzo de razonamiento configurable (alto, medio, bajo o ninguno).",
+      "fr": "Nouveau modèle LLM : ERNIE 5.5 Flash Preview — Il prend en charge les appels d’outils (y compris en parallèle), les sorties structurées, une fenêtre de contexte de 1 024 000 tokens et un effort de raisonnement au choix (élevé, moyen, faible ou aucun).",
+      "de": "Neues LLM-Modell: ERNIE 5.5 Flash Preview — Es unterstützt Tool-Aufrufe (einschließlich paralleler Tool-Aufrufe), strukturierte Ausgaben, ein Kontextfenster von 1.024.000 Tokens und einen wählbaren Reasoning-Aufwand (hoch, mittel, niedrig oder keiner).",
+      "pt": "Novo modelo LLM: ERNIE 5.5 Flash Preview — Ele oferece suporte a chamadas de ferramentas (incluindo chamadas em paralelo), saída estruturada, janela de contexto de 1.024.000 tokens e nível de esforço de raciocínio selecionável (alto, médio, baixo ou nenhum).",
+      "ja": "新しいLLMモデル：ERNIE 5.5 Flash Preview — ツール呼び出し（並列呼び出しを含む）、構造化出力、1,024,000トークンのコンテキストウィンドウに対応し、推論の強度を高・中・低・なしから選べます。"
+    }
+  },
+  {
+    "date": "2026-12-09",
+    "text": "New LLM model: Muse Ember 1.1 — It updates Meta's smallest and most efficient Muse model for high-volume agentic work, coding subtasks, tool calling, routing, and structured extraction, with a 1,048,576-token context window, up to 524,288 output…",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Muse Ember 1.1 — Actualiza el modelo Muse más pequeño y eficiente de Meta para trabajo con agentes a gran escala, subtareas de programación, llamadas a herramientas, enrutamiento y extracción estructurada, con una ventana de contexto de 1.048.576 tokens y hasta 524.288 de salida…",
+      "fr": "Nouveau modèle LLM : Muse Ember 1.1 — Il met à jour le modèle Muse le plus petit et le plus efficace de Meta pour les tâches agentiques à grande échelle, les sous-tâches de programmation, les appels d’outils, le routage et l’extraction structurée, avec une fenêtre de contexte de 1 048 576 tokens et jusqu’à 524 288 en sortie…",
+      "de": "Neues LLM-Modell: Muse Ember 1.1 — Es aktualisiert Metas kleinstes und effizientestes Muse-Modell für agentische Aufgaben in großem Umfang, Programmier-Teilaufgaben, Tool-Aufrufe, Routing und strukturierte Extraktion, mit einem Kontextfenster von 1.048.576 Tokens und bis zu 524.288 Ausgabe…",
+      "pt": "Novo modelo LLM: Muse Ember 1.1 — Ele atualiza o menor e mais eficiente modelo Muse da Meta para tarefas de agentes em alto volume, subtarefas de programação, chamadas de ferramentas, roteamento e extração estruturada, com uma janela de contexto de 1.048.576 tokens e até 524.288 tokens de saída…",
+      "ja": "新しいLLMモデル：Muse Ember 1.1 — 大量のエージェント処理、コーディングのサブタスク、ツール呼び出し、ルーティング、構造化抽出向けに、Metaの最小かつ最も効率的なMuseモデルをアップデート。1,048,576トークンのコンテキストウィンドウ、最大524,288の出力…"
+    }
+  },
+  {
+    "date": "2026-12-09",
+    "text": "New audio model: Lyria 3 Pro — Choose 30-second clip in Lyria 3 Pro to turn a text prompt into a short music track for $0.04. Full-track generation is still available.",
+    "i18n": {
+      "es": "Nuevo modelo de audio: Lyria 3 Pro — Elige el clip de 30 segundos en Lyria 3 Pro para convertir un prompt de texto en una pista musical corta por $0.04. La generación de pistas completas sigue disponible.",
+      "fr": "Nouveau modèle audio : Lyria 3 Pro — Choisissez un extrait de 30 secondes dans Lyria 3 Pro pour transformer un prompt textuel en une courte piste musicale pour $0.04. La génération de pistes complètes reste disponible.",
+      "de": "Neues Audiomodell: Lyria 3 Pro — Wähle in Lyria 3 Pro einen 30-Sekunden-Clip, um einen Textprompt für $0.04 in einen kurzen Musiktrack zu verwandeln. Die Generierung vollständiger Tracks ist weiterhin verfügbar.",
+      "pt": "Novo modelo de áudio: Lyria 3 Pro — Escolha um clipe de 30 segundos no Lyria 3 Pro para transformar um prompt de texto em uma faixa musical curta por $0.04. A geração de faixas completas continua disponível.",
+      "ja": "新しい音声モデル：Lyria 3 Pro — Lyria 3 Proで30秒クリップを選ぶと、テキストプロンプトから短い楽曲を$0.04で生成できます。フルトラックの生成も引き続き利用できます。"
+    }
+  },
+  {
+    "date": "2026-12-09",
+    "text": "Retired: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) and MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) are no longer available from our providers.",
+    "i18n": {
+      "es": "Retirado: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) y MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) ya no están disponibles a través de nuestros proveedores.",
+      "fr": "Retrait : MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) et MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) ne sont plus disponibles auprès de nos fournisseurs.",
+      "de": "Nicht mehr verfügbar: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) und MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) sind bei unseren Anbietern nicht mehr verfügbar.",
+      "pt": "Descontinuado: MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) e MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) não estão mais disponíveis nos nossos provedores.",
+      "ja": "提供終了：MiMo V2.5 Pro — MiMo V2.5 Pro (xiaomi/mimo-v2.5-pro) と MiMo V2.5 Pro Thinking (xiaomi/mimo-v2.5-pro:thinking) は、利用しているプロバイダーでの提供が終了しました。"
+    }
+  },
+  {
     "date": "2026-12-08",
     "text": "🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents",
     "media": {
@@ -169,6 +301,39 @@
     }
   },
   {
+    "date": "2026-12-08",
+    "text": "Pricing: Kimi K2.5 & Kimi K2.5 Thinking — Starting at 10:00 UTC on December 8, 2026, cached input pricing for Kimi K2.5 and Kimi K2.5 Thinking is $0.16 per million tokens (previously $0.0912 and $0.1053 per million) to match current upstream cached-input rates.",
+    "i18n": {
+      "es": "Precios: Kimi K2.5 y Kimi K2.5 Thinking — A partir de las 10:00 UTC del 8 de diciembre de 2026, el precio de los tokens de entrada en caché de Kimi K2.5 y Kimi K2.5 Thinking será de $0.16 por millón de tokens (antes $0.0912 y $0.1053 por millón) para ajustarse a las tarifas actuales de entrada en caché del proveedor.",
+      "fr": "Tarifs : Kimi K2.5 et Kimi K2.5 Thinking — À partir du 8 décembre 2026 à 10:00 UTC, le tarif des tokens d’entrée mis en cache pour Kimi K2.5 et Kimi K2.5 Thinking sera de $0.16 par million de tokens (contre $0.0912 et $0.1053 par million auparavant), pour s’aligner sur les tarifs actuels des fournisseurs en amont.",
+      "de": "Preise: Kimi K2.5 & Kimi K2.5 Thinking — Ab dem 8. Dezember 2026 um 10:00 UTC kosten gecachte Eingaben für Kimi K2.5 und Kimi K2.5 Thinking $0.16 pro Million Tokens (zuvor $0.0912 bzw. $0.1053 pro Million), entsprechend den aktuellen Preisen der vorgelagerten Anbieter für gecachte Eingaben.",
+      "pt": "Preços: Kimi K2.5 e Kimi K2.5 Thinking — A partir das 10:00 UTC de 8 de dezembro de 2026, o preço dos tokens de entrada em cache de Kimi K2.5 e Kimi K2.5 Thinking será de $0.16 por milhão de tokens (antes, $0.0912 e $0.1053 por milhão), para acompanhar as tarifas atuais de entrada em cache dos fornecedores.",
+      "ja": "料金：Kimi K2.5 & Kimi K2.5 Thinking — 2026年12月8日10:00 UTCより、提供元の現在のキャッシュ入力料金に合わせ、Kimi K2.5とKimi K2.5 Thinkingのキャッシュ入力料金が100万トークンあたり$0.16になります（従来はそれぞれ100万トークンあたり$0.0912と$0.1053）。"
+    }
+  },
+  {
+    "date": "2026-12-08",
+    "text": "New LLM model: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding is now live via Alibaba Cloud Model Studio (Singapore) for multilingual ASR, speaker-diarized transcription, music and sound-event analysis, and audio question answering.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding ya está disponible a través de Alibaba Cloud Model Studio (Singapur) para reconocimiento automático de voz multilingüe, transcripción con identificación de hablantes, análisis de música y eventos sonoros, y respuestas a preguntas sobre audio.",
+      "fr": "Nouveau modèle LLM : Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding est désormais disponible via Alibaba Cloud Model Studio (Singapour) pour la reconnaissance vocale multilingue, la transcription avec identification des locuteurs, l’analyse de musique et d’événements sonores, et les réponses aux questions sur l’audio.",
+      "de": "Neues LLM-Modell: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding ist jetzt über Alibaba Cloud Model Studio (Singapur) verfügbar: für mehrsprachige automatische Spracherkennung, Transkription mit Sprecherzuordnung, Musik- und Klangereignisanalyse sowie die Beantwortung von Fragen zu Audio.",
+      "pt": "Novo modelo LLM: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding já está disponível via Alibaba Cloud Model Studio (Singapura) para reconhecimento automático de fala multilíngue, transcrição com identificação de falantes, análise de música e eventos sonoros e respostas a perguntas sobre áudio.",
+      "ja": "新しいLLMモデル：Qwen Audio 3.1 Understanding — Qwen Audio 3.1 UnderstandingがAlibaba Cloud Model Studio（シンガポール）経由で利用可能になりました。多言語ASR、話者ごとに分けた文字起こし、音楽・音響イベントの分析、音声に関する質問応答に対応します。"
+    }
+  },
+  {
+    "date": "2026-12-08",
+    "text": "New LLM model: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B is a cybersecurity model built on Qwen4 35B A3B for authorized security research, vulnerability analysis, code auditing and tool use.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B es un modelo de ciberseguridad basado en Qwen4 35B A3B para investigación de seguridad autorizada, análisis de vulnerabilidades, auditoría de código y uso de herramientas.",
+      "fr": "Nouveau modèle LLM : OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B est un modèle de cybersécurité basé sur Qwen4 35B A3B, conçu pour la recherche en sécurité autorisée, l’analyse de vulnérabilités, l’audit de code et l’utilisation d’outils.",
+      "de": "Neues LLM-Modell: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B ist ein Cybersicherheitsmodell auf Basis von Qwen4 35B A3B für autorisierte Sicherheitsforschung, Schwachstellenanalyse, Code-Audits und Tool-Nutzung.",
+      "pt": "Novo modelo LLM: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B é um modelo de cibersegurança baseado em Qwen4 35B A3B para pesquisa de segurança autorizada, análise de vulnerabilidades, auditoria de código e uso de ferramentas.",
+      "ja": "新しいLLMモデル：OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3Bは、Qwen4 35B A3Bをベースにしたサイバーセキュリティモデルです。許可を得たセキュリティ研究、脆弱性分析、コード監査、ツール利用向けに設計されています。"
+    }
+  },
+  {
     "date": "2026-12-07",
     "text": "💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it's spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
     "media": {
@@ -192,6 +357,17 @@
       "de": "💬 Ein Node versieht einen Clip mit gesprochenem Text mit Untertiteln — AI Video Captioner auf Nanoodle brennt wortweise synchronisierte Untertitel direkt ins Bild ein: Jedes Wort leuchtet auf, sobald es gesprochen wird, Schlüsselwörter erscheinen farbig mit Emoji, und eine SRT-Datei gibt’s auch dazu, für $0.08 pro angefangener Minute. Ein zweiter Node übersetzt dieselben Untertitel ins Spanische. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
       "pt": "💬 Um único nó legenda um vídeo com fala — o AI Video Captioner no Nanoodle incorpora legendas sincronizadas palavra por palavra diretamente na imagem: cada palavra se ilumina ao ser falada, as palavras-chave aparecem em cores com emoji, e um arquivo SRT também é gerado, por $0.08 por minuto iniciado. Um segundo nó traduz as mesmas legendas para espanhol. Publicação de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008",
       "ja": "💬 1つのノードでトーク動画に字幕を追加 — NanoodleのAI Video Captionerは、単語ごとの発話タイミングに合わせた字幕を映像に直接焼き込みます。話している単語がハイライトされ、キーワードは絵文字付きでカラー表示されます。SRTファイルも出力され、料金は1分あたり$0.08（端数切り上げ）。2つ目のノードで同じ字幕をスペイン語に翻訳します。SubnanoでのNano Maxiの投稿: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008"
+    }
+  },
+  {
+    "date": "2026-12-07",
+    "text": "Retired: Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) has retired because its only host stopped serving it. Requests to it now return a clear \"retired\" error. Please choose another model.",
+    "i18n": {
+      "es": "Retirado: Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) se ha retirado porque el único proveedor que lo alojaba ha dejado de ofrecerlo. Las solicitudes a este modelo ahora devuelven un error claro de «retirado». Elige otro modelo.",
+      "fr": "Retrait : Inkling 2 Mini Uncensored TEE a été retiré — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) a été retiré car son seul hébergeur a cessé de le proposer. Les requêtes qui lui sont adressées renvoient désormais une erreur explicite « modèle retiré ». Veuillez choisir un autre modèle.",
+      "de": "Eingestellt: Inkling 2 Mini Uncensored TEE wurde eingestellt — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) wurde eingestellt, weil der einzige Hosting-Anbieter es nicht mehr bereitstellt. Anfragen liefern jetzt eine eindeutige Fehlermeldung „eingestellt“. Bitte wähle ein anderes Modell.",
+      "pt": "Descontinuado: Inkling 2 Mini Uncensored TEE foi descontinuado — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) foi descontinuado porque seu único provedor de hospedagem deixou de oferecê-lo. As solicitações a ele agora retornam um erro claro de \"descontinuado\". Escolha outro modelo.",
+      "ja": "提供終了：Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE（TEE/inkling-2-mini-uncensored）は、唯一のホストが配信を停止したため提供を終了しました。現在、このモデルへのリクエストには、提供終了を明示する「retired」エラーが返されます。別のモデルを選んでください。"
     }
   },
   {
@@ -291,6 +467,39 @@
     }
   },
   {
+    "date": "2026-12-05",
+    "text": "New image model: Bria Upscale Exact — Bria Upscale Exact enlarges an image by any factor from 1× to 4× while staying faithful to the original, rebuilding fine detail without inventing new content.",
+    "i18n": {
+      "es": "Nuevo modelo de imagen: Bria Upscale Exact — Bria Upscale Exact amplía una imagen por cualquier factor de 1× a 4× manteniéndose fiel al original y reconstruyendo los detalles finos sin inventar contenido nuevo.",
+      "fr": "Nouveau modèle d’image : Bria Upscale Exact — Bria Upscale Exact agrandit une image selon n’importe quel facteur de 1× à 4× tout en restant fidèle à l’original, en reconstituant les détails fins sans inventer de nouveau contenu.",
+      "de": "Neues Bildmodell: Bria Upscale Exact — Bria Upscale Exact vergrößert ein Bild um einen beliebigen Faktor von 1× bis 4× und bleibt dabei dem Original treu: Feine Details werden rekonstruiert, ohne neue Inhalte zu erfinden.",
+      "pt": "Novo modelo de imagem: Bria Upscale Exact — Bria Upscale Exact amplia uma imagem por qualquer fator de 1× a 4×, mantendo a fidelidade ao original e reconstruindo detalhes finos sem inventar conteúdo novo.",
+      "ja": "新しい画像モデル：Bria Upscale Exact — Bria Upscale Exactは、元の画像に忠実なまま、1〜4倍の任意の倍率で画像を拡大します。新たな内容を作り足さずに、細部を再構築します。"
+    }
+  },
+  {
+    "date": "2026-12-05",
+    "text": "New LLM model: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) is now available in chat and through the API.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) ya está disponible en el chat y a través de la API.",
+      "fr": "Nouveau modèle LLM : Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) est désormais disponible dans le chat et via l’API.",
+      "de": "Neues LLM-Modell: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) ist jetzt im Chat und über die API verfügbar.",
+      "pt": "Novo modelo LLM: Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias) agora está disponível no chat e pela API.",
+      "ja": "新しいLLMモデル：Kimi K3.1 Pro Uncensored (Astorias) — Kimi K3.1 Pro Uncensored (Astorias)がチャットとAPIで利用可能になりました。"
+    }
+  },
+  {
+    "date": "2026-12-05",
+    "text": "Retired: Correction: only private Qwen3.5 397B is scheduled to retire December 11 — At 00:00 UTC on December 11, 2026, requests to Qwen/Qwen3.5-397B-A17B-TEE will return model_retired. Please select another private model before then.",
+    "i18n": {
+      "es": "Retirado: Corrección: solo Qwen3.5 397B privado tiene prevista su retirada el 11 de diciembre — A las 00:00 UTC del 11 de diciembre de 2026, las solicitudes a Qwen/Qwen3.5-397B-A17B-TEE devolverán model_retired. Selecciona otro modelo privado antes de esa fecha.",
+      "fr": "Retrait : correction : seul le modèle privé Qwen3.5 397B sera retiré le 11 décembre — Le 11 décembre 2026 à 00:00 UTC, les requêtes adressées à Qwen/Qwen3.5-397B-A17B-TEE renverront model_retired. Veuillez sélectionner un autre modèle privé avant cette date.",
+      "de": "Eingestellt: Korrektur: Nur das private Qwen3.5 397B soll am 11. Dezember eingestellt werden — Ab dem 11. Dezember 2026 um 00:00 UTC liefern Anfragen an Qwen/Qwen3.5-397B-A17B-TEE den Fehler model_retired. Bitte wähle vorher ein anderes privates Modell.",
+      "pt": "Descontinuado: Correção: apenas o Qwen3.5 397B privado está previsto para ser descontinuado em 11 de dezembro — Às 00:00 UTC de 11 de dezembro de 2026, as solicitações a Qwen/Qwen3.5-397B-A17B-TEE retornarão model_retired. Selecione outro modelo privado antes disso.",
+      "ja": "提供終了：訂正：12月11日に提供終了予定なのはプライベート版Qwen3.5 397Bのみ — 2026年12月11日00:00 UTC以降、Qwen/Qwen3.5-397B-A17B-TEEへのリクエストにはmodel_retiredが返されます。それまでに別のプライベートモデルを選んでください。"
+    }
+  },
+  {
     "date": "2026-12-04",
     "text": "🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010",
     "media": {
@@ -350,6 +559,72 @@
     }
   },
   {
+    "date": "2026-12-04",
+    "text": "New LLM model: Ling 3.2 Air — inclusionAI's open-weight multimodal model, with 124 billion total and 5.5 billion active parameters, is built for workflow automation and reasoning over professional documents.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Ling 3.2 Air — El modelo multimodal de pesos abiertos de inclusionAI, con 124.000 millones de parámetros totales y 5.500 millones activos, está diseñado para automatizar flujos de trabajo y razonar sobre documentos profesionales.",
+      "fr": "Nouveau modèle LLM : Ling 3.2 Air — Le modèle multimodal aux poids ouverts d’inclusionAI, avec 124 milliards de paramètres au total et 5,5 milliards actifs, est conçu pour l’automatisation des workflows et le raisonnement sur des documents professionnels.",
+      "de": "Neues LLM-Modell: Ling 3.2 Air — Das multimodale Modell mit offenen Gewichten von inclusionAI hat insgesamt 124 Milliarden und 5,5 Milliarden aktive Parameter und ist für Workflow-Automatisierung und Reasoning über professionelle Dokumente ausgelegt.",
+      "pt": "Novo modelo LLM: Ling 3.2 Air — O modelo multimodal com pesos abertos da inclusionAI, com 124 bilhões de parâmetros no total e 5,5 bilhões ativos, foi desenvolvido para automação de fluxos de trabalho e raciocínio sobre documentos profissionais.",
+      "ja": "新しいLLMモデル：Ling 3.2 Air — inclusionAIのオープンウェイト・マルチモーダルモデル。総パラメータ数1,240億、アクティブパラメータ数55億で、ワークフローの自動化と専門文書に基づく推論向けに設計されています。"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Updated: DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated are now included in the subscription at normal 1x usage within your…",
+    "i18n": {
+      "es": "Actualizados: DeepSeek V4.1 Flash 1017 Uncensored y DeepSeek V4.1 Flash Uncensored y DeepSeek V4.1 Flash 0910 Uncensored y DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored y DeepSeek V4.1 Flash 1017 Abliterated ya están incluidos en la suscripción con un consumo normal de 1x dentro de tu…",
+      "fr": "Mise à jour : DeepSeek V4.1 Flash 1017 Uncensored et DeepSeek V4.1 Flash Uncensored et DeepSeek V4.1 Flash 0910 Uncensored et DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated sont désormais inclus dans l’abonnement avec un décompte normal à 1x dans votre…",
+      "de": "Aktualisiert: DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored und DeepSeek V4.1 Flash 1017 Abliterated sind jetzt im Abo enthalten, mit normaler 1×-Nutzungsanrechnung innerhalb deines…",
+      "pt": "Atualizados: DeepSeek V4.1 Flash 1017 Uncensored e DeepSeek V4.1 Flash Uncensored e DeepSeek V4.1 Flash 0910 Uncensored e DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored, DeepSeek V4.1 Flash Uncensored, DeepSeek V4.1 Flash 0910 Uncensored, DeepSeek V4.1 Flash 1017 Abliterated agora estão incluídos na assinatura com consumo normal de 1x dentro da sua…",
+      "ja": "更新：DeepSeek V4.1 Flash 1017 Uncensored & DeepSeek V4.1 Flash Uncensored & DeepSeek V4.1 Flash 0910 Uncensored & DeepSeek V4.1 Flash 1017 Abliterated — DeepSeek V4.1 Flash 1017 Uncensored、DeepSeek V4.1 Flash Uncensored、DeepSeek V4.1 Flash 0910 Uncensored、DeepSeek V4.1 Flash 1017 Abliteratedがサブスクリプションに含まれるようになりました。通常の1倍の使用量で、ご利用の…"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Updated: OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE are now included in the subscription at normal 1x usage…",
+    "i18n": {
+      "es": "Actualizados: OrcaCyber DeepSeek V4.1 Flash y OrcaCyber Hy4 Flash y OrcaCyber GLM 5.3 Flash y OrcaCyber Inkling 2 Mini e Inkling 2 Mini Uncensored TEE y Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE y Gemma 4 31B Heretic TEE ya están incluidos en la suscripción con un consumo normal de 1x…",
+      "fr": "Mise à jour : OrcaCyber DeepSeek V4.1 Flash et OrcaCyber Hy4 Flash et OrcaCyber GLM 5.3 Flash et OrcaCyber Inkling 2 Mini et Inkling 2 Mini Uncensored TEE et Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE sont désormais inclus dans l’abonnement avec un décompte normal à 1x…",
+      "de": "Aktualisiert: OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE und Gemma 4 31B Heretic TEE sind jetzt im Abo enthalten, mit normaler 1×-Nutzungsanrechnung…",
+      "pt": "Atualizados: OrcaCyber DeepSeek V4.1 Flash e OrcaCyber Hy4 Flash e OrcaCyber GLM 5.3 Flash e OrcaCyber Inkling 2 Mini e Inkling 2 Mini Uncensored TEE e Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash, OrcaCyber Hy4 Flash, OrcaCyber GLM 5.3 Flash, OrcaCyber Inkling 2 Mini, Inkling 2 Mini Uncensored TEE, Gemma 4 31B Heretic TEE agora estão incluídos na assinatura com consumo normal de 1x…",
+      "ja": "更新：OrcaCyber DeepSeek V4.1 Flash & OrcaCyber Hy4 Flash & OrcaCyber GLM 5.3 Flash & OrcaCyber Inkling 2 Mini & Inkling 2 Mini Uncensored TEE & Gemma 4 31B Heretic TEE — OrcaCyber DeepSeek V4.1 Flash、OrcaCyber Hy4 Flash、OrcaCyber GLM 5.3 Flash、OrcaCyber Inkling 2 Mini、Inkling 2 Mini Uncensored TEE、Gemma 4 31B Heretic TEEがサブスクリプションに含まれ、通常の1倍の使用量で利用可能に…"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "Retired: Sillying Beta — Sillying Beta (arnict/sillying-beta and arnict/sillying-beta:thinking) retired on December 7, 2026 at 12:00 UTC when Arnict stopped serving the model.",
+    "i18n": {
+      "es": "Retirado: Sillying Beta — Sillying Beta (arnict/sillying-beta y arnict/sillying-beta:thinking) se retiró el 7 de diciembre de 2026 a las 12:00 UTC, cuando Arnict dejó de ofrecer el modelo.",
+      "fr": "Retrait : Sillying Beta — Sillying Beta (arnict/sillying-beta et arnict/sillying-beta:thinking) a été retiré le 7 décembre 2026 à 12:00 UTC, lorsque Arnict a cessé de proposer le modèle.",
+      "de": "Eingestellt: Sillying Beta — Sillying Beta (arnict/sillying-beta und arnict/sillying-beta:thinking) wurde am 7. Dezember 2026 um 12:00 UTC eingestellt, als Arnict die Bereitstellung des Modells beendete.",
+      "pt": "Descontinuado: Sillying Beta — Sillying Beta (arnict/sillying-beta e arnict/sillying-beta:thinking) foi descontinuado em 7 de dezembro de 2026 às 12:00 UTC, quando a Arnict deixou de oferecer o modelo.",
+      "ja": "提供終了：Sillying Beta — Arnictがモデルの配信を停止したため、Sillying Beta（arnict/sillying-betaおよびarnict/sillying-beta:thinking）は2026年12月7日12:00 UTCに提供を終了しました。"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "New LLM model: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE is a private version of DeepSeek V4.1 Flash 1017 Uncensored that runs inside a TEE (Trusted Execution Environment), with the same weights.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE es una versión privada de DeepSeek V4.1 Flash 1017 Uncensored que se ejecuta dentro de un TEE (entorno de ejecución de confianza), con los mismos pesos.",
+      "fr": "Nouveau modèle LLM : DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE est une version privée de DeepSeek V4.1 Flash 1017 Uncensored qui s’exécute dans un TEE (environnement d’exécution de confiance), avec les mêmes poids.",
+      "de": "Neues LLM-Modell: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE ist eine private Version von DeepSeek V4.1 Flash 1017 Uncensored, die mit denselben Gewichten in einer TEE (Trusted Execution Environment) läuft.",
+      "pt": "Novo modelo LLM: DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEE é uma versão privada de DeepSeek V4.1 Flash 1017 Uncensored que roda dentro de um TEE (Ambiente de Execução Confiável), com os mesmos pesos.",
+      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash 1017 Uncensored TEE — DeepSeek V4.1 Flash 1017 Uncensored TEEは、同じウェイトを使い、TEE（信頼できる実行環境）内で動作するDeepSeek V4.1 Flash 1017 Uncensoredのプライベート版です。"
+    }
+  },
+  {
+    "date": "2026-12-04",
+    "text": "NanoGPT provider update: DeepInfra Flex is now a separate provider choice on 52 models, including Kimi K2.6. It uses DeepInfra's spare capacity to offer lower prices. The provider selector is part of NanoGPT, not nanoodle; no new models were added.",
+    "i18n": {
+      "es": "Actualización de proveedores de NanoGPT: DeepInfra Flex ya es una opción de proveedor independiente en 52 modelos, incluido Kimi K2.6. Utiliza la capacidad sobrante de DeepInfra para ofrecer precios más bajos. El selector de proveedores forma parte de NanoGPT, no de nanoodle; no se han añadido modelos nuevos.",
+      "fr": "Mise à jour des fournisseurs NanoGPT : DeepInfra Flex est désormais un fournisseur distinct que vous pouvez choisir pour 52 modèles, dont Kimi K2.6. Il utilise la capacité inutilisée de DeepInfra pour proposer des prix plus bas. Le sélecteur de fournisseur fait partie de NanoGPT, pas de nanoodle ; aucun nouveau modèle n’a été ajouté.",
+      "de": "NanoGPT-Anbieterupdate: DeepInfra Flex ist jetzt bei 52 Modellen, darunter Kimi K2.6, als eigener Anbieter auswählbar. Es nutzt die freien Kapazitäten von DeepInfra, um niedrigere Preise anzubieten. Die Anbieterauswahl gehört zu NanoGPT, nicht zu nanoodle; es wurden keine neuen Modelle hinzugefügt.",
+      "pt": "Atualização de provedor do NanoGPT: DeepInfra Flex agora é uma opção de provedor separada em 52 modelos, incluindo Kimi K2.6. Ele usa a capacidade ociosa da DeepInfra para oferecer preços menores. O seletor de provedores faz parte do NanoGPT, não do nanoodle; nenhum modelo novo foi adicionado.",
+      "ja": "NanoGPTのプロバイダー更新：Kimi K2.6を含む52モデルで、DeepInfra Flexを独立したプロバイダーとして選べるようになりました。DeepInfraの余剰容量を使い、より低価格で提供します。プロバイダー選択機能はNanoGPTの機能で、nanoodleの機能ではありません。新しいモデルの追加はありません。"
+    }
+  },
+  {
     "date": "2026-12-03",
     "text": "🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll",
     "media": {
@@ -395,6 +670,50 @@
       "de": "Preise in Bewegung: Die Preise für Gemini 4 Argon und Gemini 4 Carbon haben sich am 1. Dezember mit dem Ende von Googles 50-%-Einführungsrabatt verdoppelt — jetzt $4 pro Million Eingabetokens und $20 für die Ausgabe (zuvor $2 / $10). Bei Videos stieg Vidu Q1 für 5 Sekunden in 1080p von $0.15 auf $0.22 pro Clip, und PixVerse V5 für 8 Sekunden in 1080p hat sich auf etwa $0.60 ungefähr verdoppelt; die meisten anderen PixVerse-Preise haben sich kaum verändert.",
       "pt": "Preços em movimento: Gemini 4 Argon e Gemini 4 Carbon dobraram de preço em 1º de dezembro com o fim do desconto de lançamento de 50% do Google — agora são $4 por milhão de tokens de entrada e $20 de saída (antes, $2 / $10). Em vídeo, o Vidu Q1 de 5s em 1080p subiu de $0.15 para $0.22 por clipe, e o PixVerse V5 de 8s em 1080p quase dobrou, chegando a cerca de $0.60; a maioria das outras tarifas do PixVerse mal mudou.",
       "ja": "料金の動き：Googleの公開記念50%割引が終了し、12月1日にGemini 4 ArgonとGemini 4 Carbonの料金が2倍に。100万トークンあたり入力$4、出力$20になりました（以前は$2 / $10）。動画では、Vidu Q1の5秒・1080pが1クリップあたり$0.15 → $0.22に、PixVerse V5の8秒・1080pが約2倍の約$0.60に値上がり。その他のPixVerseの料金はほぼ変わっていません。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.",
+    "i18n": {
+      "es": "Precios: Ling 3.1 Flash — Ling 3.1 Flash ahora cuesta $0.085 por millón de tokens de entrada, $0.25 por millón de tokens de salida y $0.017 por millón de tokens de entrada en caché, frente a los anteriores $0.075, $0.22 y $0.015.",
+      "fr": "Tarifs : Ling 3.1 Flash — Ling 3.1 Flash coûte désormais $0.085 par million de tokens d’entrée, $0.25 par million de tokens de sortie et $0.017 par million de tokens d’entrée mis en cache, contre $0.075, $0.22 et $0.015 auparavant.",
+      "de": "Preise: Ling 3.1 Flash — Ling 3.1 Flash kostet jetzt $0.085 pro Million Eingabe-Tokens, $0.25 pro Million Ausgabe-Tokens und $0.017 pro Million gecachter Eingabe-Tokens statt bisher $0.075, $0.22 und $0.015.",
+      "pt": "Preços: Ling 3.1 Flash — Ling 3.1 Flash agora custa $0.085 por milhão de tokens de entrada, $0.25 por milhão de tokens de saída e $0.017 por milhão de tokens de entrada em cache, antes $0.075, $0.22 e $0.015.",
+      "ja": "料金：Ling 3.1 Flash — Ling 3.1 Flashの100万トークンあたりの料金が、入力$0.085、出力$0.25、キャッシュ入力$0.017に引き上げられました（従来はそれぞれ$0.075、$0.22、$0.015）。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "Pricing: DeepSeek V4.1 Flash Uncensored cached input price — DeepSeek V4.1 Flash Uncensored and DeepSeek V4.1 Flash Uncensored Thinking now cost $0.009 per million cached input tokens (previously $0.00825).",
+    "i18n": {
+      "es": "Precios: Precio de entrada en caché de DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored y DeepSeek V4.1 Flash Uncensored Thinking ahora cuestan $0.009 por millón de tokens de entrada en caché (antes $0.00825).",
+      "fr": "Tarifs : prix des tokens d’entrée mis en cache de DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored et DeepSeek V4.1 Flash Uncensored Thinking coûtent désormais $0.009 par million de tokens d’entrée mis en cache (contre $0.00825 auparavant).",
+      "de": "Preise: Preis für gecachte Eingaben bei DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored und DeepSeek V4.1 Flash Uncensored Thinking kosten jetzt $0.009 pro Million gecachter Eingabe-Tokens (zuvor $0.00825).",
+      "pt": "Preços: preço de entrada em cache do DeepSeek V4.1 Flash Uncensored — DeepSeek V4.1 Flash Uncensored e DeepSeek V4.1 Flash Uncensored Thinking agora custam $0.009 por milhão de tokens de entrada em cache (antes, $0.00825).",
+      "ja": "料金：DeepSeek V4.1 Flash Uncensoredのキャッシュ入力料金 — DeepSeek V4.1 Flash UncensoredとDeepSeek V4.1 Flash Uncensored Thinkingのキャッシュ入力料金が、100万トークンあたり$0.009になりました（従来は$0.00825）。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "New video model: LTX-2.5 Compositing — LTX-2.5 Compositing refines a rough composite video into one seamless shot while keeping its original timing and audio. It needs no prompt: upload an MP4 or MOV of up to 20 seconds.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: LTX-2.5 Compositing — LTX-2.5 Compositing transforma un montaje de vídeo preliminar en un único plano sin cortes visibles, conservando sus tiempos y audio originales. No necesita prompt: sube un MP4 o MOV de hasta 20 segundos.",
+      "fr": "Nouveau modèle vidéo : LTX-2.5 Compositing — LTX-2.5 Compositing transforme une vidéo composite brute en un plan fluide et homogène, tout en conservant son minutage et son audio d’origine. Aucun prompt n’est nécessaire : importez un fichier MP4 ou MOV de 20 secondes maximum.",
+      "de": "Neues Videomodell: LTX-2.5 Compositing — LTX-2.5 Compositing verfeinert ein grob zusammengesetztes Video zu einer nahtlosen Einstellung und behält dabei das ursprüngliche Timing und den Ton bei. Ein Prompt ist nicht nötig: Lade eine MP4- oder MOV-Datei mit bis zu 20 Sekunden Länge hoch.",
+      "pt": "Novo modelo de vídeo: LTX-2.5 Compositing — LTX-2.5 Compositing refina uma composição preliminar de vídeo em um único plano sem emendas, mantendo a temporização e o áudio originais. Não precisa de prompt: envie um MP4 ou MOV de até 20 segundos.",
+      "ja": "新しい動画モデル：LTX-2.5 Compositing — LTX-2.5 Compositingは、元のタイミングと音声を保ちながら、粗い合成動画を継ぎ目のない1つのショットに仕上げます。プロンプトは不要。最長20秒のMP4またはMOVをアップロードしてください。"
+    }
+  },
+  {
+    "date": "2026-12-03",
+    "text": "New LLM model: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 is a cybersecurity model built on Amazon Ergo 1.0 for authorized security research, vulnerability analysis, code auditing and tool use.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 es un modelo de ciberseguridad basado en Amazon Ergo 1.0 para investigación de seguridad autorizada, análisis de vulnerabilidades, auditoría de código y uso de herramientas.",
+      "fr": "Nouveau modèle LLM : OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 est un modèle de cybersécurité basé sur Amazon Ergo 1.0, conçu pour la recherche en sécurité autorisée, l’analyse de vulnérabilités, l’audit de code et l’utilisation d’outils.",
+      "de": "Neues LLM-Modell: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 ist ein Cybersicherheitsmodell auf Basis von Amazon Ergo 1.0 für autorisierte Sicherheitsforschung, Schwachstellenanalyse, Code-Audits und Tool-Nutzung.",
+      "pt": "Novo modelo LLM: OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0 é um modelo de cibersegurança baseado em Amazon Ergo 1.0 para pesquisa de segurança autorizada, análise de vulnerabilidades, auditoria de código e uso de ferramentas.",
+      "ja": "新しいLLMモデル：OrcaCyber Ergo 1.0 — OrcaCyber Ergo 1.0は、Amazon Ergo 1.0をベースにしたサイバーセキュリティモデルです。許可を得たセキュリティ研究、脆弱性分析、コード監査、ツール利用向けに設計されています。"
     }
   },
   {
@@ -469,6 +788,17 @@
       "de": "Ebenfalls eingestellt: Gemini 2.5 Pro ist nicht mehr verfügbar — kein Anbieter stellt es mehr unter seiner eigenen Modellkennung bereit, und Anfragen werden nicht auf andere Modelle umgeleitet. Als Ersatz wird Gemini 3.1 Pro Preview empfohlen. Nachdem gestern schon 2.5 Flash weggefallen ist, verschwindet die 2.5-Reihe Stück für Stück; prüfe, wo du noch 2.5 fest eingestellt hast.",
       "pt": "Também aposentado: Gemini 2.5 Pro saiu de cena — nenhum provedor o oferece mais como tal, e as solicitações não são remapeadas. A substituição sugerida é Gemini 3.1 Pro Preview. Com a saída do 2.5 Flash ontem, a linha 2.5 está saindo aos poucos; confira os modelos 2.5 que você ainda tenha fixado.",
       "ja": "こちらも提供終了：Gemini 2.5 Proは利用できなくなりました。このモデルをそのまま提供するプロバイダーはもうなく、リクエストが別モデルに振り替えられることもありません。推奨の移行先はGemini 3.1 Pro Previewです。昨日の2.5 Flashに続き、2.5シリーズは少しずつ姿を消しています。2.5に固定した設定が残っていないか確認してね。"
+    }
+  },
+  {
+    "date": "2026-12-01",
+    "text": "New video model: Lipsync — P-Video 2 Pro now includes Lipsync: upload an existing video and replacement speech to dub a visible speaker or change a line.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Lipsync — P-Video 2 Pro ahora incluye Lipsync: sube un vídeo existente y un audio de voz de reemplazo para doblar a una persona visible que esté hablando o cambiar una frase.",
+      "fr": "Nouveau modèle vidéo : Lipsync — P-Video 2 Pro inclut désormais Lipsync : importez une vidéo existante et une piste vocale de remplacement pour doubler une personne visible à l’écran ou modifier une réplique.",
+      "de": "Neues Videomodell: Lipsync — P-Video 2 Pro enthält jetzt Lipsync: Lade ein vorhandenes Video und Ersatzsprache hoch, um eine sichtbare sprechende Person zu synchronisieren oder eine Dialogzeile zu ändern.",
+      "pt": "Novo modelo de vídeo: Lipsync — P-Video 2 Pro agora inclui Lipsync: envie um vídeo existente e uma fala substituta para dublar uma pessoa visível falando ou alterar uma fala.",
+      "ja": "新しい動画モデル：Lipsync — P-Video 2 ProにLipsyncが追加されました。既存の動画と差し替え用の音声をアップロードして、映っている話者の吹き替えやセリフの変更ができます。"
     }
   },
   {
