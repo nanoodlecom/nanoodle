@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { verifyLinkedFrames } from "./lib/frame-check.mjs";
 import { checkPlayback, durationOf } from "./lib/recording-check.mjs";
 import { fieldWorkflows } from "./lib/workflow-catalog.mjs";
-import { edits } from "./lib/practice.mjs";
+import { edits, changes } from "./lib/practice.mjs";
 
 export async function verifyPractice(browser, { origin }) {
   const context = await browser.newContext({locale:"en-US", serviceWorkers:"block"});
@@ -33,11 +33,41 @@ async function verifyEdit(page, edit) {
   assert.equal(await page.locator('#egsummary').innerText(), 'The sample files are ready. Choose Run, then check the last step.', slug);
   await first.selectOption(sink);
   assert.equal(await page.locator('#egsummary').innerText(), copy.practice.result, slug + ' sample result');
-  // page.evaluate can wait forever for a stalled media callback. Give
-  // CI a specific edit name and a chance to capture its current state.
+  const original = await timedRun(page, edit);
+  const changed = changes[slug];
+  for (const [key, value] of Object.entries(changed.set)) {
+    const [id, field] = key.split(".");
+    if (await first.inputValue() !== id) await first.selectOption(id);
+    const node = page.locator('[data-id="' + id + '"]');
+    const input = node.locator('[data-f="' + field + '"]');
+    if (field === "stride") await node.locator('details summary').click();
+    if (typeof value === "boolean") await input.setChecked(value);
+    else if (field === "dir") await input.selectOption(value);
+    else await input.fill(value);
+    await input.blur();
+  }
+  await first.selectOption(sink);
+  const revised = await page.locator('#egsummary').innerText();
+  assert.notEqual(revised, copy.practice.result, slug + ' stale sample check');
+  if (sink === 'frames') assert.match(revised, /fewer pictures/);
+  if (sink === 'mix') assert.match(revised, /Looping is off/);
+  if (sink === 'short') assert.match(revised, /kitchen table/);
+  const result = await timedRun(page, { ...edit, ...changed });
+  if (sink === 'frames') {
+    assert.deepEqual(result.pictures, original.pictures.slice(1).reverse(), 'reversed lighthouse frames');
+  } else if (sink === 'mix') {
+    assert(original.end > 0.001 && result.end < 0.001, 'Looping should fill the last 75 ms with rain');
+  } else if (sink === 'short') {
+    assert(original.end > 0.01 && result.end < 0.001 && result.speech > 0.01, 'Missing words or pause at the end');
+  }
+}
+
+async function timedRun(page, edit) {
+  // Keep a stalled media callback from blocking the rest of the browser job.
+  const slug = edit.slug + (edit.set ? ' after editing' : '');
   let timer;
   try {
-    await Promise.race([runAndCheck(page, edit), new Promise((_, reject) => {
+    return await Promise.race([runAndCheck(page, edit), new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error(slug + ' did not finish in 120 seconds')), 120000);
     })]);
   } finally {
@@ -57,25 +87,34 @@ async function runAndCheck(page, {slug, paths, sink, kind, expected, frames}) {
     if (errors.length) return { errors };
     const out = byId(sink).out;
     if (kind === "images") {
-      const files = Object.values(out);
+      const files = Object.values(out), pictures = [];
+      const canvas = document.createElement('canvas');
+      canvas.width = 24;
+      canvas.height = 14;
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
       for (const url of files) {
         const img = new Image();
         img.src = url;
         await img.decode();
         if (img.naturalWidth !== 640 || img.naturalHeight !== 360) throw new Error("Unexpected still size");
+        ctx.drawImage(img,0,0,24,14);
+        pictures.push(ctx.getImageData(0,0,24,14).data.reduce((a,b) => a+b,0));
       }
-      return { frames:new Set(files).size };
+      return { frames:new Set(files).size, pictures, previews:byId(sink).el.querySelectorAll('.result img').length };
     }
     const bytes = await (await fetch(out[kind])).arrayBuffer();
     const frames = kind === "video" ? window.NanoodleEngine.MP4CAT.parseMp4(new Uint8Array(bytes), true).tracks[0].samples.length : null;
     const audio = await new OfflineAudioContext(1,1,16000).decodeAudioData(bytes);
-    let tail = 0;
-    for (const v of audio.getChannelData(0).subarray(-32000)) tail = Math.max(tail,Math.abs(v));
-    return { duration:audio.duration, tail, frames };
+    const samples = audio.getChannelData(0);
+    const peak = part => part.reduce((p,v) => Math.max(p, Math.abs(v)), 0);
+    return { duration:audio.duration, tail:peak(samples.subarray(-32000)), frames,
+      end:peak(samples.subarray(-1200)), speech:peak(samples.subarray(56000,59200)) };
   },{ paths, sink, kind });
   assert.ok(!result.errors,slug+" "+JSON.stringify(result.errors));
-  if (kind === "images") assert.equal(result.frames,expected,slug);
-  else {
+  if (kind === "images") {
+    assert.equal(result.frames,expected,slug);
+    assert.equal(result.previews,expected,slug + ' stale preview');
+  } else {
     const preview = page.locator('[data-id="' + sink + '"] .result ' + kind);
     const previewDuration = await durationOf(preview);
     assert.ok(Math.abs(previewDuration - expected) < 0.04, slug+" preview duration "+previewDuration);
@@ -84,6 +123,7 @@ async function runAndCheck(page, {slug, paths, sink, kind, expected, frames}) {
     assert.ok(result.tail > 0.0001,slug+" lost its audio");
   }
   console.log("✓ " + slug + " from saved files", result);
+  return result;
 }
 // Public article inputs may be previewed, but only the local edits above
 // can be run here. The request log also catches accidental preloading.
