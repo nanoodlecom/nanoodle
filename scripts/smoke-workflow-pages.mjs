@@ -48,6 +48,23 @@ async function browse(width, scripts) {
       if (scrollWidth > clientWidth + 1 || clientWidth > innerWidth + 1) {
         errors.push('horizontal overflow ' + scrollWidth + ' / ' + clientWidth);
       }
+      if (document.querySelector('nav.crumbs, .wf-page')) {
+        const areas = [...document.querySelectorAll('nav')].map(el => el.getAttribute('aria-label')?.trim());
+        if (areas.some(name => !name) || new Set(areas).size !== areas.length) errors.push('unnamed or repeated navigation');
+        for (const link of document.querySelectorAll('p:not(.cta) a, figcaption a, td a, li a')) {
+          if (!getComputedStyle(link).textDecorationLine.includes('underline')) {
+            errors.push('link identified by color alone: ' + link.textContent.trim().slice(0, 40));
+          }
+        }
+        for (const block of document.querySelectorAll('pre')) {
+          if (block.scrollWidth > block.clientWidth + 1) errors.push('code requires sideways scrolling');
+        }
+        for (const table of document.querySelectorAll('.tablewrap')) {
+          const name = document.getElementById(table.getAttribute('aria-labelledby'));
+          if (table.tabIndex !== 0 || !name?.textContent.trim()) errors.push('table needs a name and a tab stop');
+          if (getComputedStyle(table.querySelector('td')).overflowWrap !== 'normal') errors.push('table splits words');
+        }
+      }
       const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
       if (new Set(ids).size !== ids.length) errors.push('duplicate anchor');
       for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -105,6 +122,23 @@ async function browse(width, scripts) {
         await visit(path, true);
       }
     }
+    // Arrow keys must pan the wide port reference on a narrow screen.
+    if (width < 600) {
+      await visit('/guide/graph-format');
+      const table = page.getByRole('region', { name: 'Node types', exact: true });
+      assert(await table.evaluate(el => el.scrollWidth > el.clientWidth));
+      // Bring the tall table into view before focus. Sending an arrow
+      // during the focus scroll can drop the first key in headless Chromium.
+      await table.evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}));
+      await table.focus();
+      await table.scrollIntoViewIfNeeded();
+      await table.press('ArrowRight', {delay:80});
+      // Poll from the test process. Page timers do not run with scripting off.
+      const moved = () => table.evaluate(el => el === document.activeElement && el.scrollLeft > 0);
+      const deadline = Date.now() + 5000;
+      while (!await moved() && Date.now() < deadline) await new Promise(done => setTimeout(done, 50));
+      assert(await moved(), 'ArrowRight should scroll the focused table');
+    }
     await visit('/examples/gallery/');
     await page.locator('summary').first().click();
     assert.equal(await visible('.directory-list li'), samples.length);
@@ -124,7 +158,7 @@ async function browse(width, scripts) {
         images.length > 0 && images.every(img => img.getAttribute('src') === img.dataset.stillSrc)), true);
       await fit();
     }
-    console.log(`${width}px: ${scripts ? guides.length + projects.length + ' guides, both searches and saved alternatives' : 'both directories, gallery and first project without JavaScript'} passed`);
+    console.log(`${width}px: ${scripts ? guides.length + projects.length + ' guides, both searches and saved alternatives' : 'directories, gallery, first project and table without JavaScript'} passed`);
   } catch (e) {
     if (artifacts) {
       mkdirSync(artifacts, { recursive: true });

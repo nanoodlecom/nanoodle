@@ -43,7 +43,8 @@ export function nodeKinds(src) {
   for (let i = 0; i < heads.length; i++) {
     const entry = body.slice(heads[i].index, heads[i + 1]?.index ?? body.length);
     const kind = /modelKind\s*:\s*"(\w+)"/.exec(entry)?.[1];
-    out[heads[i][1] || heads[i][2]] = { kind, filter: /modelFilter\s*:\s*"(\w+)"/.exec(entry)?.[1] };
+    const title = /title\s*:\s*"([^"]+)"/.exec(entry)?.[1];
+    out[heads[i][1] || heads[i][2]] = { title, kind, filter: /modelFilter\s*:\s*"(\w+)"/.exec(entry)?.[1] };
   }
   if (!Object.keys(out).length) throw new Error('No model node types parsed');
   return out;

@@ -201,6 +201,28 @@ const field = (el) => (el && (el.dataset.f || el.dataset.pf)) || null;
 }
 
 {
+  const prep = extractFunction(SRC, "prepTextareas");
+  let onResize, saved = 0;
+  const ta = { dataset: { f: "sep" }, style: { height: "" }, offsetHeight: 106,
+    classList: { contains() { return false; } } };
+  const n = { el: { querySelectorAll: () => [ta] } };
+  vm.runInNewContext(prep + "\n;prepTextareas(n);", {
+    n, save() { saved++; },
+    ResizeObserver: class { constructor(cb) { onResize = cb; } observe() {} },
+  });
+  ta.offsetHeight = 109;  // a web font changes the line height
+  onResize();
+  if (n.sizes || saved) fail("reflow wrote the separator height without a resize");
+  ta.offsetHeight = 180;
+  ta.style.height = "180px";  // drag the textarea's own resize handle
+  onResize();
+  ta.offsetHeight = 200;  // a media query changes the minimum height
+  onResize();
+  if (saved !== 1 || n.sizes?.sep !== 180) fail("only the explicit textarea height should persist");
+  else ok("prepTextareas records a native resize and ignores reflow");
+}
+
+{
   const grip = SRC.match(/\.node \.rgrip\{[\s\S]*?\}/);
   if (!grip) fail("could not find .node .rgrip rule");
   else if (!/width:calc\(16px \* var\(--invz,\s*1\)\)/.test(grip[0])

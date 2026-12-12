@@ -336,17 +336,17 @@ function chrome({ title, description, path, crumbs, wide, body, next, share }) {
     <a class="ghost" href="/">Open editor →</a>
   </header>
 
-  <nav class="crumbs">${crumbs}</nav>
+  <nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>
 
   <main>
 ${body}
-      <nav class="next">
+      <nav class="next" aria-label="Related guides">
 ${next}
       </nav>
     </section>
   </main>
 
-  <p class="langrow">Editor languages · <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></p>
+  <nav class="langrow" aria-label="Editor languages">Editor languages · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></nav>
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
     <span>· No analytics · Your key stays on your device</span>

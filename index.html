@@ -434,8 +434,8 @@
   /*    Same placement & shape as the app builder's "Customize" composer (play.html #customize). */
   #describebar{ position:fixed; left:0; right:0; bottom:0; z-index:120; padding:.55rem .8rem calc(.55rem + env(safe-area-inset-bottom));
     background:#11141f; border-top:1px solid var(--line); box-shadow:0 -8px 24px #0005;
-    opacity:.5; transition:opacity .18s ease; }   /* soft until you reach for it (like play's composer) */
-  #describebar:hover, #describebar:focus-within{ opacity:1; }
+    transition:border-top-color .18s ease; }
+  #describebar:focus-within{ border-top-color:var(--accent); }
   .db-row{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
   .db-label{ font-size:.84rem; color:var(--accent); font-weight:600; white-space:nowrap; }
   #describegoal{ flex:1; min-width:240px; background:var(--panel2); border:1px solid var(--line); border-radius:.5rem;
@@ -1385,15 +1385,16 @@
     background:transparent; color:var(--dim); font-size:.78rem; line-height:1; cursor:pointer; }
   /* Put the ellipsis at the left edge so workspace names with the same
      prefix remain distinguishable. The nested bdi preserves the name's direction. */
-  .wstab .wslabel{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
+  .wstab .wslabel{ font:inherit; color:inherit; cursor:inherit; background:none; padding:0; border:0;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
     direction:rtl; text-align:left; }
   .wstab .wsx{ display:inline-flex; align-items:center; justify-content:center; flex:none;
     width:1.15rem; height:1.15rem; margin:0; padding:0; border:none; background:transparent;
     border-radius:.3rem; opacity:0; font-size:.85rem; line-height:1; color:var(--dim); }
-  .wstab:hover .wsx, .wstab.on .wsx, .wstab:focus-visible .wsx{ opacity:.8 }
+  .wstab:hover .wsx, .wstab.on .wsx, .wstab:focus-within .wsx{ opacity:.85 }
   .wstab .wsx:hover{ opacity:1; background:#ffffff18; color:var(--ink) }
   .wstab:hover:not(.on){ color:var(--ink); background:#ffffff0a }
-  .wstab:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; z-index:1; }
+  .wstab:focus-visible, .wstab:has(.wslabel:focus-visible){ outline:2px solid var(--accent); outline-offset:-2px; z-index:1; }
   .wstab.on{ background:var(--bg); color:var(--ink); border-color:var(--line); font-weight:600;
     box-shadow:inset 0 2px 0 var(--accent); }
   @keyframes wsflash{ 0%{ box-shadow:inset 0 0 0 2px var(--accent); background:#7c8cff55 } 100%{ box-shadow:inset 0 2px 0 var(--accent) } }
@@ -1529,7 +1530,7 @@
   </div>
   <div class="sep"></div>
   <div id="addmenu">
-    <button id="addbtn" title="Add a node" aria-label="Add a node">＋<span class="lbl"> Add node</span> ▾</button>
+    <button id="addbtn" title="Add a node" aria-label="Add node">＋<span class="lbl"> Add node</span> ▾</button>
     <div id="addpop"></div>
   </div>
   <button id="run" class="primary" title="run every flow (Ctrl/⌘+Enter)">▶ <span>Run</span></button>
@@ -1564,9 +1565,9 @@
 </header>
 <div id="appblock" hidden><span data-msg role="status"></span><button id="appblockx" type="button" title="Dismiss" aria-label="Dismiss">×</button></div>
 
-<div id="workspaces">
-  <div id="wstabs" role="tablist" aria-label="Workspaces" aria-keyshortcuts="Control+Alt+ArrowRight Control+Alt+ArrowLeft"></div>
-  <button id="wsdrop" type="button" title="Workspaces" aria-haspopup="listbox" aria-expanded="false"><span class="wsdropname">Workflow</span> ▾</button>
+<div id="workspaces" role="region" aria-label="Workspaces">
+  <div id="wstabs" role="toolbar" aria-label="Workspaces" aria-keyshortcuts="Control+Alt+ArrowRight Control+Alt+ArrowLeft"></div>
+  <button id="wsdrop" type="button" title="Workspaces" aria-haspopup="dialog" aria-controls="wsdropmenu" aria-expanded="false"><span class="wsdropname">Workflow</span> ▾</button>
   <div id="wsaddwrap">
     <button id="wsadd" type="button" title="New workspace" aria-label="New workspace" aria-haspopup="menu" aria-expanded="false">+</button>
     <div id="wschooser" hidden role="menu" aria-label="New workspace">
@@ -1580,7 +1581,7 @@
       <button type="button" data-ws="examples">Browse Examples</button>
     </div>
   </div>
-  <div id="wsdropmenu" hidden role="listbox" aria-label="Workspaces"></div>
+  <div id="wsdropmenu" hidden role="dialog" tabindex="-1" aria-label="Workspaces"></div>
   <button id="wsmakeapp" type="button" title="App builder" disabled><span id="wsapplabel">Loading app…</span><span id="wsappname" hidden data-no-i18n></span></button>
   <button id="share" type="button" aria-label="Share workflow" title="Share workflow" aria-haspopup="dialog" aria-controls="sharemenu" aria-expanded="false"><span class="lbl">Share workflow</span><span class="compact">Share</span></button>
 </div>
@@ -1628,7 +1629,7 @@
   <div id="mpicklist"></div>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 <div id="wscloseundo" hidden role="status" aria-live="polite" aria-atomic="true">
   <span id="wscloseundo-text"></span>
   <button id="wscloseundo-action" type="button"><span>Undo</span><kbd id="wscloseundo-key" aria-hidden="true"></kbd></button>
@@ -1708,9 +1709,9 @@
 
 <!-- 💬 Describe changes — docked bottom composer (same shape as the app builder's Customize bar);
      describes a change to the workflow and applies it via the vendored patchling engine. -->
-<div id="describebar">
+<div id="describebar" role="region" aria-labelledby="describelabel">
   <div class="db-row">
-    <span class="db-label">💬 Describe changes</span>
+    <label class="db-label" for="describegoal" id="describelabel">💬 Describe changes</label>
     <input id="describegoal" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. “add a node that speaks the result aloud”" />
     <button id="describemodel" class="ghost" title="Choose the model that plans your change">✨ model ▾</button>
     <button id="describego" class="primary" title="Apply the described change (Enter). Planning uses your NanoGPT key and shows the cost as it runs.">✦ Apply</button>
@@ -1721,7 +1722,7 @@
 </div>
 
 <!-- bottom-left corner pills -->
-<div id="cornerpills">
+<div id="cornerpills" role="navigation" aria-label="Examples">
 <button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true">📚</span> <span>Examples</span></button>
 <a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true">⭐</span> <span data-no-i18n>GitHub</span></a>
 </div>
@@ -1846,7 +1847,7 @@
 </div>
 <!-- Live run HUD: which nodes are mid-call right now (large graphs lose the on-card spinner). -->
 <div id="runlive" hidden role="status" aria-live="polite" aria-label="Currently running nodes"></div>
-<div id="sitelinks">
+<div id="sitelinks" role="navigation" aria-label="Guide">
   <a id="guidelink" href="/guide/" target="_blank" rel="noopener">Guide</a> <span aria-hidden="true">·</span> <a id="legallink" href="/legal" target="_blank" rel="noopener">Terms · Privacy</a>
 </div>
 
@@ -1903,6 +1904,8 @@ const I18N = {
     "Read text":"Leer el texto",
     "Connections":"Conexiones",
     "Jump to a connected step":"Ir a un paso conectado",
+    "Input":"Entrada",
+    "Output":"Salida",
     "Receives from":"Recibe de",
     "Sends to":"Envía a",
     "Edit this text to change what the connected steps receive.":"Edita este texto para cambiar lo que reciben los pasos conectados.",
@@ -2813,6 +2816,8 @@ const I18N = {
     "Read text":"Lire le texte",
     "Connections":"Connexions",
     "Jump to a connected step":"Aller à une étape liée",
+    "Input":"Entrée",
+    "Output":"Sortie",
     "Receives from":"Reçoit de",
     "Sends to":"Envoie à",
     "Edit this text to change what the connected steps receive.":"Modifiez ce texte pour changer ce que reçoivent les étapes liées.",
@@ -3723,6 +3728,8 @@ const I18N = {
     "Read text":"Text lesen",
     "Connections":"Verbindungen",
     "Jump to a connected step":"Zu einem verbundenen Schritt springen",
+    "Input":"Eingang",
+    "Output":"Ausgang",
     "Receives from":"Eingabe von",
     "Sends to":"Ausgabe an",
     "Edit this text to change what the connected steps receive.":"Ändere den Text, den die verbundenen Schritte erhalten.",
@@ -4633,6 +4640,8 @@ const I18N = {
     "Read text":"Ler o texto",
     "Connections":"Ligações",
     "Jump to a connected step":"Ir para uma etapa ligada",
+    "Input":"Entrada",
+    "Output":"Saída",
     "Receives from":"Recebe de",
     "Sends to":"Envia para",
     "Edit this text to change what the connected steps receive.":"Edite este texto para alterar o que as etapas ligadas recebem.",
@@ -5543,6 +5552,8 @@ const I18N = {
     "Read text":"全文を読む",
     "Connections":"接続先",
     "Jump to a connected step":"接続されたステップに移動",
+    "Input":"入力",
+    "Output":"出力",
     "Receives from":"入力元",
     "Sends to":"出力先",
     "Edit this text to change what the connected steps receive.":"ここでテキストを編集すると、接続先に渡す内容が変わります。",
@@ -6465,7 +6476,27 @@ function t(s){ if(s==null) return s; const hit=i18nLookup(s); return hit!=null ?
 // translate the static text/placeholder/title inside a freshly-built chrome subtree.
 // Skips user content, model ids, and generated output.
 const I18N_SKIP = ".modelpick, .result, .mname, .price, [data-no-i18n]";
+// Model changes can replace a group of fields without remounting the node.
+// Connect each visible caption when that fragment is prepared, in every language.
+let nodeCaptionId = 0;
+function nameNodeFields(root){
+  const id = el => el.id || (el.id="node-field-"+(++nodeCaptionId));
+  for(const field of root.querySelectorAll("textarea, select, input:not([type=hidden])")){
+    if(field.hasAttribute("aria-label") || field.hasAttribute("aria-labelledby") || field.closest("label")) continue;
+    const label = field.previousElementSibling;
+    if(label?.tagName==="LABEL" && !label.htmlFor && !label.querySelector("input, select, textarea")){
+      label.htmlFor=id(field);
+    } else if(label?.tagName==="SUMMARY"){
+      field.setAttribute("aria-labelledby", id(label));
+    } else if(field.dataset.f==="text"){
+      // Plain Text and notes have a heading in place of a separate field label.
+      const title=field.closest(".node").querySelector("header .ttl");
+      if(title) field.setAttribute("aria-labelledby", id(title));
+    }
+  }
+}
 function translateTree(root){
+  if(root?.closest?.(".node")) nameNodeFields(root);
   if(LANG==="en" || !root) return;
   root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>{
     if(el.closest(I18N_SKIP)) return;
@@ -7041,7 +7072,7 @@ function ensureModel3dCatalog(){
     // catalog can already carry a "model unavailable" badge for a model the
     // fresh list has (any model catalogued after the cache was written).
     // Reconcile like the boot path does, or the badge sticks all session.
-    if(ok){ try{ refreshAllPrices(); redraw(); refreshPortFills(); }catch(_){} }
+    if(ok){ try{ refreshAllPrices(); }catch(_){} }
     return catalogs.model3d || [];
   }).finally(()=>{ _model3dCatP = null; });   // retain only in-flight work; a failed first load must be retryable
   return _model3dCatP;
@@ -7065,7 +7096,7 @@ async function refreshCatalogsIfStale(){
     .then(res => {
       _catRefreshInflight = null;
       if(res.some(Boolean)){
-        try{ refreshAllPrices(); redraw(); refreshPortFills(); }catch(_){}
+        try{ refreshAllPrices(); }catch(_){}
         // If the model picker is open, re-render so newly shipped ids appear without closing it.
         try{ if(picker) renderPicker(); }catch(_){}
       }
@@ -7698,7 +7729,7 @@ function audioFieldHTML(n, f){
     const isCustom = !opts.includes(val);
     return `<div><label>${esc(f.label)}</label><select data-pfsel="${f.id}">${
       opts.map(o=>`<option value="${esc(o)}"${(!isCustom && o===val)?" selected":""}>${esc(o)}</option>`).join("")
-      }<option value="__custom__"${isCustom?" selected":""}>custom voice ID…</option></select><input data-pf="${f.id}" style="margin-top:.3rem" value="${esc(isCustom?val:"")}" placeholder="paste a voice ID (e.g. from a voice-clone model)"${isCustom?"":" hidden"}/>${hint}</div>`;
+      }<option value="__custom__"${isCustom?" selected":""}>custom voice ID…</option></select><input data-pf="${f.id}" aria-label="custom voice ID…" style="margin-top:.3rem" value="${esc(isCustom?val:"")}" placeholder="paste a voice ID (e.g. from a voice-clone model)"${isCustom?"":" hidden"}/>${hint}</div>`;
   }
   if(f.type==="boolean")
     return `<label class="chk"><input type="checkbox" data-pf="${f.id}"${(cur===true||cur==="true")?" checked":""}/> ${esc(f.label)}</label>${hint}`;
@@ -8445,9 +8476,9 @@ function refreshLoraParams(n){
   const eg = LORA_EXAMPLES[loraFamily(n.fields.model)];         // verified example for this family (or none)
   const open = rows.some(r=>(r.url||"").trim()) ? " open" : "";
   const rowHTML = (r,i)=>`<div class="lorarow" data-i="${i}" style="display:flex;gap:4px;align-items:center;margin:3px 0">
-      <input data-lu style="flex:1;min-width:0" placeholder="${esc(t("Paste a LoRA .safetensors URL"))}" value="${esc(r.url||"")}"/>
-      <input data-ls type="number" step="0.05" min="0" max="4" style="width:56px" title="strength" placeholder="1" value="${esc(r.strength??"")}"/>
-      ${rows.length>1 ? `<button type="button" data-lx class="ubtn" title="remove" style="padding:2px 7px">×</button>` : ""}
+      <input data-lu aria-label="LoRA ${i+1} · URL" style="flex:1;min-width:0" placeholder="${esc(t("Paste a LoRA .safetensors URL"))}" value="${esc(r.url||"")}"/>
+      <input data-ls type="number" aria-label="LoRA ${i+1} · ${esc(t("strength"))}" step="0.05" min="0" max="4" style="width:56px" title="strength" placeholder="1" value="${esc(r.strength??"")}"/>
+      ${rows.length>1 ? `<button type="button" data-lx class="ubtn" title="remove" aria-label="${esc(t("remove"))} LoRA ${i+1}" style="padding:2px 7px">×</button>` : ""}
     </div>`;
   const footer = (rows.length < cap)
     ? `<a href="#" data-ladd>+ add LoRA</a>`
@@ -10117,7 +10148,9 @@ function refreshRunEstimate(){
     + (estimate ? "\n" + t("Video, text & audio are estimates: the real bill depends on clip length, tokens and characters.") : "")
     + (range3d ? "\n" + t("3D variants bill differently, so this isn’t an exact price.") : "");
 }
-function refreshAllPrices(){ graph.nodes.forEach(n=>{ updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n); }); refreshRunEstimate(); refreshPromptCaps(); }   // refreshPromptCaps: audio caps ARE catalog metadata (max_chars) and every note names the model, so both are blank until the catalog lands. refreshLlmOpts: reconcile knobs kept during a catalog miss (#311) once real capability flags exist; the dynamic port families (img/audio/endframe/ref) are catalog-gated too — without them a cold-cache boot (shared link, cleared storage) paints a saved ref-model graph portless until a reload
+// Price refreshes also rebuild controls and sockets. Always restore their
+// connections, labels and keyboard state, even before the catalog arrives.
+function refreshAllPrices(){ graph.nodes.forEach(n=>{ updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n); }); refreshRunEstimate(); redraw(); refreshPortFills(); }   // refreshPromptCaps: audio caps ARE catalog metadata (max_chars) and every note names the model, so both are blank until the catalog lands. refreshLlmOpts: reconcile knobs kept during a catalog miss (#311) once real capability flags exist; the dynamic port families (img/audio/endframe/ref) are catalog-gated too — without them a cold-cache boot (shared link, cleared storage) paints a saved ref-model graph portless until a reload
 function backfillModel(n){   // once a catalog arrives, give model nodes a sensible default if none chosen yet
   const t = NODE_TYPES[n.type];
   if(t.modelKind && !n.fields.model){
@@ -12087,8 +12120,8 @@ function buildNodeEl(n){
   el.innerHTML = `
     <header class="t-${n.type}">
       <span class="em">${t.em}</span>${isNote && n.name && n.name.trim() ? `<span class="ttl" data-no-i18n>${esc(n.name.trim())}</span>` : `<span class="ttl">${t.title}</span>`}
-      ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch">▶</button>`}`}
-      <button class="hbtn" data-act="del" title="delete (Del)">✕</button>
+      ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch" aria-label="run this branch">▶</button>`}`}
+      <button class="hbtn" data-act="del" title="delete (Del)" aria-label="delete (Del)">✕</button>
     </header>
     ${isNote ? "" : `<input class="node-name" value="${esc(n.name||"")}" placeholder="name…" aria-label="Rename this node" maxlength="60" spellcheck="false" />`}
     ${isNote ? "" : `<div class="ports">
@@ -12142,9 +12175,16 @@ function buildNodeEl(n){
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
   // so the header's drag handler can't fire from it; stopPropagation guards node select/drag.
   const nm = el.querySelector(".node-name");
+  const nameStep = ()=>{
+    const title=el.querySelector("header .ttl").textContent;
+    const name=nm?.value.trim();
+    el.setAttribute("aria-label",name && name!==title ? name+" · "+title : title);
+  };
+  el.setAttribute("role","group");
+  nameStep();
   if(nm){
-    nm.addEventListener("input", ()=>{ n.name = nm.value; save(); });
-    nm.addEventListener("blur",  ()=>{ n.name = nm.value.trim(); if(!n.name) delete n.name; save(); });
+    nm.addEventListener("input", ()=>{ n.name = nm.value; nameStep(); save(); });
+    nm.addEventListener("blur",  ()=>{ n.name = nm.value.trim(); if(!n.name) delete n.name; nameStep(); save(); });
     nm.addEventListener("pointerdown", e=>e.stopPropagation());
     nm.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); nm.blur(); } });
   }
@@ -12541,13 +12581,17 @@ function prepTextareas(n){
     if(n.sizes && n.sizes[field] && !ta.style.height) ta.style.height = n.sizes[field]+"px";
     if(ta.dataset.htObserved) return;      // one observer per element (survives param rebuilds)
     ta.dataset.htObserved = "1";
-    let lastH = ta.offsetHeight;
+    // Native resizes write an inline height. Loading fonts, showing the node
+    // and CSS reflows also fire ResizeObserver, but must never edit a workflow.
+    let lastHeight = ta.style.height;
     new ResizeObserver(()=>{
+      const height = ta.style.height;
+      if(!height || height===lastHeight){ lastHeight = height; return; }
       const h = ta.offsetHeight;
-      if(h===lastH) return;                // width-only reflow (card resize) — don't touch height
       if(ta.hidden || h < 1) return;       // a wired field collapses to display:none — don't store 0 over a real height
       if(ta.classList.contains("cmttext")) return;   // a note's editor height is content-derived (mountComment) — never persist it
-      lastH = h; (n.sizes ||= {})[field] = h; save();
+      lastHeight = height;
+      if(n.sizes?.[field] !== h){ (n.sizes ||= {})[field] = h; save(); }
     }).observe(ta);
   });
 }
@@ -14142,7 +14186,6 @@ function removeLink(id){
 function refreshPortFills(){
   document.querySelectorAll(".port").forEach(p=>{
     p.classList.remove("filled");
-    if(typeof dblclickPortTabStop==="function") dblclickPortTabStop(p);
   });
   document.querySelectorAll("textarea.wired, input.wired, select.wired").forEach(ta=>{ ta.classList.remove("wired"); ta.disabled=false; ta.hidden=false; });
   // collapse-reset: any field that WAS wired returns to its textarea; every source chip re-hides.
@@ -14188,6 +14231,8 @@ function refreshPortFills(){
       }
     }
   }
+  // Only unconnected ports can offer the keyboard shortcut for adding a step.
+  if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
   try{ syncRunFailPort(); }catch(_){}
@@ -15491,6 +15536,7 @@ function updateRunButtons(){
     b.disabled = false;
     b.textContent = live ? "■" : "▶";
     b.title = live ? t("Stop this branch") : t("run this branch");
+    b.setAttribute?.("aria-label", b.title);
   }
   const running = runningNodes.size > 0;
   const draining = [...liveAborts].some(c=> c.signal.aborted) && running;   // stopped, but in-flight nodes are still unwinding
@@ -19693,7 +19739,7 @@ function applyGraphData(d, opts){
   // still empty — every reloaded wired inpaint showed the inline upload UI. Rebuild them now.
   graph.nodes.forEach(n=>{ if(n.type==="inpaint" && graph.links.some(l=> l.to.node===n.id)) rerenderNode(n); });
   // A newly restored link may create a socket. Draw wires after the sockets.
-  refreshAllPrices(); redraw(); refreshPortFills();
+  refreshAllPrices();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });
   // Paid 3D URLs live in noodle_model3d_out (serializeGraph never writes n.out). Rehydrate
   // by the node's own model3dOutKey BEFORE showResult so a 📂 Load of the user's backup
@@ -22165,7 +22211,7 @@ function syncWorkspaceCloseControls(){
 }
 function focusWorkspaceTab(id){
   try{
-    const b = $("wstabs").querySelector('.wstab[data-id="'+id+'"]');
+    const b = $("wstabs").querySelector('.wstab[data-id="'+id+'"] .wslabel');
     if(b) b.focus();
   }catch(_){}
 }
@@ -22330,8 +22376,9 @@ function fillDropMenu(d){
   for(const tab of d.tabs){
     const wsRow = document.createElement("div");
     wsRow.className = "wsrow"+(tab.id===d.active ? " on" : "");
-    wsRow.setAttribute("role", "option");
-    wsRow.setAttribute("aria-selected", tab.id===d.active ? "true" : "false");
+    wsRow.setAttribute("role", "group");
+    wsRow.setAttribute("aria-label", tab.name);
+    if(tab.id===d.active) wsRow.setAttribute("aria-current","true");
     if(tab.id===d.active){
       inp = document.createElement("input");
       inp.className = "wsrename";
@@ -22347,12 +22394,12 @@ function fillDropMenu(d){
           e.preventDefault();
           renameWorkspace(renamingId, inp.value, {render:false});
           menu.hidden = true;
-          const drop = $("wsdrop"); if(drop) drop.setAttribute("aria-expanded","false");
+          const drop = $("wsdrop"); if(drop){ drop.setAttribute("aria-expanded","false"); drop.focus(); }
           try{ renderWorkspaces(); }catch(_){}
         } else if(e.key==="Escape"){
           e.preventDefault(); e.stopPropagation();
           menu.hidden = true;
-          const drop = $("wsdrop"); if(drop) drop.setAttribute("aria-expanded","false");
+          const drop = $("wsdrop"); if(drop){ drop.setAttribute("aria-expanded","false"); drop.focus(); }
         }
       });
       inp.addEventListener("blur", ()=>{
@@ -22381,7 +22428,7 @@ function fillDropMenu(d){
     const xBtn = document.createElement("button");
     xBtn.type = "button";
     xBtn.className = "wsx";
-    xBtn.setAttribute("aria-label", wsT("Close workspace"));
+    xBtn.setAttribute("aria-label", wsT("Close workspace")+" · "+tab.name);
     xBtn.textContent = "×";
     xBtn.addEventListener("click", (e)=>{
       e.stopPropagation();
@@ -22422,15 +22469,20 @@ function renderWorkspaces(){
     for(const tab of d.tabs){
       const tabBtn = document.createElement("div");
       tabBtn.className = "wstab"+(tab.id===d.active ? " on" : "");
-      tabBtn.setAttribute("role", "tab");
+      // Switching and closing are sibling actions. Arrow keys move the
+      // current workspace, then Tab reaches its own close button.
       tabBtn.setAttribute("data-no-i18n", "");
-      tabBtn.setAttribute("aria-selected", tab.id===d.active ? "true" : "false");
-      tabBtn.tabIndex = tab.id===d.active ? 0 : -1;
+      tabBtn.tabIndex = -1;
       tabBtn.dataset.id = tab.id;
       tabBtn.title = tab.name;
       if(tab.id===workspaceFlashId) tabBtn.classList.add("wsflash");
-      const label = document.createElement("span");
+      const label = document.createElement("button");
+      label.type = "button";
       label.className = "wslabel";
+      label.dataset.id = tab.id;
+      label.setAttribute("aria-pressed", tab.id===d.active ? "true" : "false");
+      label.setAttribute("aria-keyshortcuts","F2");
+      label.tabIndex = tab.id===d.active ? 0 : -1;
       const name = document.createElement("bdi");
       name.textContent = tab.name;
       label.appendChild(name);
@@ -22439,7 +22491,8 @@ function renderWorkspaces(){
         const x = document.createElement("button");
         x.type = "button";
         x.className = "wsx";
-        x.setAttribute("aria-label", wsT("Close workspace"));
+        x.setAttribute("aria-label", wsT("Close workspace")+" · "+tab.name);
+        x.tabIndex = label.tabIndex;
         x.textContent = "×";
         tabBtn.appendChild(x);
       }
@@ -22676,6 +22729,7 @@ function bindWorkspaceChrome(){
         if(d) fillDropMenu(d);
         menu.hidden = false;
         drop.setAttribute("aria-expanded", "true");
+        if(e.detail===0) menu.focus();
       }
     };
     document.addEventListener("click", (e)=>{
@@ -22707,7 +22761,7 @@ function bindWorkspaceChrome(){
       }
       if(e.key!=="Escape") return;
       const ch = $("wschooser"), m = $("wsdropmenu");
-      if(m && !m.hidden){ m.hidden = true; if(drop) drop.setAttribute("aria-expanded","false"); }
+      if(m && !m.hidden){ m.hidden = true; if(drop){ drop.setAttribute("aria-expanded","false"); drop.focus(); } }
       if(ch && !ch.hidden){ ch.hidden = true; const addBtn = $("wsadd"); if(addBtn) addBtn.setAttribute("aria-expanded","false"); }
     });
   }catch(_){}
@@ -25481,7 +25535,7 @@ $("signout").onclick = ()=> setKey(null);
   editor.addEventListener("pointerdown", ()=>{ starterViewTouched = true; }, true);
   editor.addEventListener("wheel", ()=>{ starterViewTouched = true; }, {capture:true, passive:true});
   const refitFreshStarter = ()=>{ if(graph===starterCanvas && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
-  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); redraw(); refreshPortFills(); } refitFreshStarter(); });
+  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
   setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
   maybeShowConnectHint();   // returning user who never wired by hand → the connect coach (skipped while the first-run line is up, which was shown before the fit above)
   // Brand-new visitors land straight on a simple working flow (the default graph).
@@ -27228,8 +27282,11 @@ function pulseDblclickAddWirePorts(fromNode, fromPort, toNode, toPort){
 }
 let _dblclickAddWireCueTimer = 0, _dblclickAddWireCue = null;
 function dblclickPortTabStop(port){
-  port.tabIndex = !port.classList.contains("disabled") && geoOn() ? 0 : -1;
-  port.setAttribute?.("aria-label", t(port.dataset.port));
+  const open = !port.classList.contains("filled") && !port.classList.contains("disabled");
+  port.tabIndex = open && geoOn() ? 0 : -1;
+  const direction = t(port.dataset.dir==="in" ? "Input" : "Output");
+  port.setAttribute?.("role", "group");
+  port.setAttribute?.("aria-label", direction+" · "+t(port.dataset.port));
 }
 function clearDblclickPortCue(){
   if(_dblclickAddWireCueTimer){ clearTimeout(_dblclickAddWireCueTimer); _dblclickAddWireCueTimer = 0; }
@@ -27262,7 +27319,8 @@ function showDblclickPortCue(port){
   _dblclickAddWireCue = { port, attrs, button };
   port.appendChild(button);
   port.classList.add("na-dblclick-add-wire-ready");
-  port.setAttribute("aria-label", label); port.setAttribute("role", "button");
+  // The + button is the action. The port groups it with the socket name.
+  port.setAttribute("aria-label", attrs["aria-label"] ? attrs["aria-label"]+" · "+label : label);
   _dblclickAddWireCueTimer = setTimeout(()=>{
     _dblclickAddWireCueTimer = 0;
     const current = dblclickDanglingAddWireCandidate(port);
