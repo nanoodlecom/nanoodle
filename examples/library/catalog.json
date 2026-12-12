@@ -623,6 +623,16 @@
       "check": "For each square, check the paper side and the dot. In the first drawing, the model counted two matches. All four squares showed the wrong side.",
       "revision": "edit",
       "sha256": "5072c61a58b8b061bc393695e7a0264c56a2efaf35809bae60bc92eb89e6dcc1"
+    },
+    "rewrite-check": {
+      "title": "Check a mosaic one tile at a time",
+      "task": "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.",
+      "revision": "edit",
+      "first": "setting",
+      "edit": "Change the wall or the flowers. Keep a single row and the same two shapes and colors.",
+      "check": "Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left.",
+      "caution": "In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.",
+      "sha256": "f04baba33b573c504320958b68bafb45afcd72a98c6e54e9eddb79a1c4b4925b"
     }
   },
   "Words, symbols and codes": {
