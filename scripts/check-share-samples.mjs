@@ -157,8 +157,8 @@ ok("S4b", /renderShareSamples\s*\(\s*bakedSamples\s*\)/.test(html)
        || /renderShareSamples\s*\([^)]*NOODLE_SAMPLES/.test(html)
        || /renderShareSamples\s*\(\s*bakedSamples/.test(html),
   "mount never calls renderShareSamples");
-ok("S4c", /sample result — sign in to run it for real/.test(html),
-  "sample badge copy missing");
+ok("S4c", /refreshSampleLabels\(\)/.test(extractFn(html, "renderShareSamples")),
+  "mount must label new sample cards");
 
 // ---- S5: real output clears samples -----------------------------------------
 const runFn = extractFn(html, "run");
@@ -258,8 +258,9 @@ ok("S9c", /shareableGraph\s*\(/.test(doShare), "doShare must still call shareabl
 {
   // PLAY_I18N is inside RUNTIME_JS; require the english keys with all 5 lang maps.
   const keys = [
-    "sample result — sign in to run it for real",     // signed-out badge
-    "Creator’s sample — Run to make your own",        // signed-in badge (+ tooltip)
+    "Sample. Sign in for new results.",
+    "Sample. Run to try your inputs.",
+    "Sample result",
   ];
   for (const key of keys) {
     const idx = html.indexOf(key);
@@ -272,11 +273,23 @@ ok("S9c", /shareableGraph\s*\(/.test(doShare), "doShare must still call shareabl
       }
     }
   }
-  // S10b: the badge must be auth-aware — signed-in viewers get the "Run" phrasing,
-  // not a stale "sign in to run it" nudge (same needsKey check as the placeholder).
-  const rss = extractFn(html, "renderShareSamples");
-  ok("S10b", /needsKey/.test(rss) && /Creator’s sample — Run to make your own/.test(rss),
-    "renderShareSamples badge is not auth-aware (needsKey branch missing)");
+  // Refresh the very same card as the parent signs in and out. Even a
+  // signed-out reader can run a local graph or a custom endpoint.
+  const badge = {}, card = { querySelector: () => badge };
+  const requirements = {}, ctx = {
+    STATE: { requirements }, $: () => ({ querySelectorAll: () => [card] }),
+    t: s => s, hasAuth: () => ctx.signedIn,
+  };
+  const refresh = vm.runInNewContext("(" + extractFn(html, "refreshSampleLabels") + ")", ctx);
+  for (const [models, signedIn, blocked, label] of [
+    [true, false, false, keys[0]], [true, true, false, keys[1]], [true, false, false, keys[0]],
+    [false, false, false, keys[1]], [false, false, true, keys[2]],
+  ]) {
+    Object.assign(requirements, { models, blocked });
+    ctx.signedIn = signedIn;
+    refresh();
+    ok("S10b", badge.textContent === label && card.title === label, "wrong sample badge or tooltip for " + label);
+  }
 }
 
 // ---- S12: never-Customized apps share files-less ------------------------------

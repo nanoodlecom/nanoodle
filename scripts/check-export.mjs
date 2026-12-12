@@ -86,7 +86,7 @@ function inert() {
   return p;
 }
 
-const NODE_TYPES = loadEngine().NODE_TYPES;
+const NoodleApp = loadEngine();
 function buildExport(graph) {
   const code = prepare(extractBundlerScript(readFileSync(PLAY, "utf8")));
   const doc = inert();
@@ -97,7 +97,7 @@ function buildExport(graph) {
   };
   const ctx = {
     document: doc,
-    NoodleApp: { NODE_TYPES },
+    NoodleApp,
     localStorage,
     sessionStorage: localStorage,
     location: { origin: "", pathname: "", hash: "", href: "", replace() {} },

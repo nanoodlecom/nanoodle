@@ -4,13 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>nanoodle app builder — turn an AI workflow into a shareable single-file app</title>
-<meta name="description" content="Turn a nanoodle AI workflow into a real app: auto-generated inputs, a Run button, live outputs. Share it as a link or export one self-contained HTML file. No analytics, no server — bring your own NanoGPT key." />
+<meta name="description" content="Turn a nanoodle workflow into a form. Check the inputs, run it and compare results. Share a link or export a single HTML file. Model calls use your NanoGPT balance." />
 
 <!-- Open Graph -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="nanoodle" />
 <meta property="og:title" content="nanoodle app builder — turn an AI workflow into a shareable single-file app" />
-<meta property="og:description" content="Turn a nanoodle AI workflow into a real app: auto-generated inputs, a Run button, live outputs. Share it as a link or export one self-contained HTML file. No analytics, no server — bring your own NanoGPT key." />
+<meta property="og:description" content="Turn a nanoodle workflow into a form. Check the inputs, run it and compare results. Share a link or export a single HTML file. Model calls use your NanoGPT balance." />
 <meta property="og:url" content="https://nanoodle.com/play" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
@@ -20,7 +20,7 @@
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="nanoodle app builder — turn an AI workflow into a shareable single-file app" />
-<meta name="twitter:description" content="Turn a nanoodle AI workflow into a real app: auto-generated inputs, a Run button, live outputs. Share it as a link or export one self-contained HTML file. No analytics, no server — bring your own NanoGPT key." />
+<meta name="twitter:description" content="Turn a nanoodle workflow into a form. Check the inputs, run it and compare results. Share a link or export a single HTML file. Model calls use your NanoGPT balance." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 <meta name="twitter:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
 
@@ -80,7 +80,7 @@
             color:var(--dim); font-size:.85rem; line-height:1.45; z-index:68; }
   #recwelcome .rw-icon{ flex:0 0 auto; font-size:1rem; line-height:1.45; }
   #recwelcome .rw-msg{ flex:1 1 auto; }
-  #recwelcome .rw-cta{ color:var(--accent); text-decoration:none; white-space:nowrap; }
+  #recwelcome .rw-cta{ color:var(--accent); text-decoration:none; margin-right:.6rem; line-height:1.8; }
   #recwelcome .rw-cta:hover{ text-decoration:underline; }
   #recwelcome .rw-x{ flex:0 0 auto; background:transparent; border:0; color:inherit; cursor:pointer;
                   font-size:1rem; line-height:1; opacity:.65; padding:.15rem .35rem; border-radius:.3rem; }
@@ -460,7 +460,7 @@
 
   <div class="sep"></div>
   <span id="sharehint" hidden>✱ edits aren’t shared</span>
-  <button id="share" aria-haspopup="true" aria-expanded="false" title="Copy a link that loads this exact app — recipients sign in with their own key">🔗 Share</button>
+  <button id="share" aria-haspopup="true" aria-expanded="false" title="Copy a link to this app">🔗 Share</button>
   <button id="export" title="Download this app as one self-contained .html (no key inside)">⭳ Export</button>
   <button id="openeditor" title="Edit this app's underlying workflow in the nanoodle editor — your app UI is kept">✎ Edit workflow</button>
   <button id="agentbtn" aria-haspopup="true" aria-expanded="false" title="Run this app from your coding agent — one command, your own key">🤖 Agent</button>
@@ -571,7 +571,7 @@
      its own PLAY_I18N_B key at boot (even while hidden). -->
 <div id="recwelcome" hidden role="note">
   <span class="rw-icon" aria-hidden="true">🍜</span>
-  <span class="rw-msg"><span>Run this shared app with your NanoGPT account. Each viewer uses their own balance; your key stays in this browser.</span> <button id="recwelcome-signin" class="link rw-cta">Sign in with NanoGPT</button> <a class="rw-cta" href="index.html">Build your own →</a></span>
+  <span class="rw-msg"><span>Check the inputs before you run. Model calls use your NanoGPT balance.</span> <button id="recwelcome-signin" class="link rw-cta">Sign in with NanoGPT</button> <a class="rw-cta" href="index.html">Build your own →</a></span>
   <button id="recwelcome-x" class="rw-x" aria-label="Dismiss" title="Dismiss">✕</button>
 </div>
 
@@ -10909,6 +10909,7 @@ const ACCENT = "#7c8cff";
    I18N_SKIP_B + data-no-i18n. The 🌐 selector persists localStorage noodle_lang (same key
    as the editor + runtime) and reloads. Named tB (not t) — the module has local t vars. */
 const PLAY_I18N_B = {
+  "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
   "The proposed edit could not be applied safely. Try a smaller change.":{es:"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",fr:"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",de:"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",pt:"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",ja:"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。"},
@@ -10946,7 +10947,7 @@ const PLAY_I18N_B = {
   "Apps you've created or imported":{es:"Apps que has creado o importado",fr:"Les apps que vous avez créées ou importées",de:"Von dir erstellte oder importierte Apps",pt:"Apps que você criou ou importou",ja:"作成またはインポートしたアプリ"},
   "Sign in with NanoGPT":{es:"Iniciar sesión con NanoGPT",fr:"Se connecter avec NanoGPT",de:"Mit NanoGPT anmelden",pt:"Entrar com NanoGPT",ja:"NanoGPTでサインイン"},
   "🔗 Share":{es:"🔗 Compartir",fr:"🔗 Partager",de:"🔗 Teilen",pt:"🔗 Compartilhar",ja:"🔗 共有"},
-  "Copy a link that loads this exact app — recipients sign in with their own key":{es:"Copia un enlace que carga esta app exacta — los destinatarios inician sesión con su propia clave",fr:"Copier un lien qui charge cette app exacte — les destinataires se connectent avec leur propre clé",de:"Einen Link kopieren, der genau diese App lädt — Empfänger melden sich mit ihrem eigenen Schlüssel an",pt:"Copie um link que carrega exatamente este app — os destinatários entram com a própria chave",ja:"このアプリをそのまま読み込むリンクをコピー — 受け取った人は自分のキーでサインインします"},
+  "Copy a link to this app":{es:"Copiar un enlace a esta aplicación",fr:"Copier un lien vers cette appli",de:"Link zu dieser App kopieren",pt:"Copiar um link para este aplicativo",ja:"このアプリのリンクをコピー"},
   "⭳ Export":{es:"⭳ Exportar",fr:"⭳ Exporter",de:"⭳ Exportieren",pt:"⭳ Exportar",ja:"⭳ エクスポート"},
   "Download this app as one self-contained .html (no key inside)":{es:"Descarga esta app como un único .html autónomo (sin clave dentro)",fr:"Télécharger cette app en un seul .html autonome (sans clé à l’intérieur)",de:"Diese App als eine eigenständige .html herunterladen (kein Schlüssel enthalten)",pt:"Baixe este app como um único .html autônomo (sem chave dentro)",ja:"このアプリを単一の自己完結型.htmlとしてダウンロード（キーは含まれません）"},
   "✎ Edit workflow":{es:"✎ Editar flujo",fr:"✎ Modifier le flux",de:"✎ Workflow bearbeiten",pt:"✎ Editar fluxo",ja:"✎ ワークフローを編集"},
@@ -10978,7 +10979,7 @@ const PLAY_I18N_B = {
   "add your app to the showcase ↗":{es:"añade tu app a la vitrina ↗",fr:"ajoutez votre app à la vitrine ↗",de:"füge deine App dem Schaufenster hinzu ↗",pt:"adicione seu app à vitrine ↗",ja:"あなたのアプリをショーケースに追加 ↗"},
   "Share what you made ↗":{es:"Comparte lo que creaste ↗",fr:"Partagez votre création ↗",de:"Teile dein Ergebnis ↗",pt:"Compartilhe o que criou ↗",ja:"作ったものを紹介 ↗"},
   "— paste a public link and tell us what it does.":{es:"— pega un enlace público y cuéntanos qué hace.",fr:"— collez un lien public et dites-nous ce qu’elle fait.",de:"— füge einen öffentlichen Link ein und beschreibe, was es macht.",pt:"— cole um link público e conte o que ele faz.",ja:"— 公開リンクを貼り、何ができるか教えてください。"},
-  "Run this shared app with your NanoGPT account. Each viewer uses their own balance; your key stays in this browser.":{es:"Ejecuta esta app compartida con tu cuenta de NanoGPT. Cada persona usa su propio saldo; tu clave se queda en este navegador.",fr:"Exécutez cette app partagée avec votre compte NanoGPT. Chaque personne utilise son propre solde ; votre clé reste dans ce navigateur.",de:"Nutze diese geteilte App mit deinem NanoGPT-Konto. Jeder nutzt sein eigenes Guthaben; dein Schlüssel bleibt in diesem Browser.",pt:"Execute este app compartilhado com sua conta NanoGPT. Cada pessoa usa seu próprio saldo; sua chave fica neste navegador.",ja:"この共有アプリはあなたのNanoGPTアカウントで実行します。各自の残高を使い、キーはこのブラウザーに保存されます。"},
+  "Check the inputs before you run. Model calls use your NanoGPT balance.":{es:"Revisa los datos antes de ejecutar. Los modelos consumen tu saldo de NanoGPT.",fr:"Vérifiez les données avant de lancer l’application. Les modèles utilisent votre solde NanoGPT.",de:"Prüfe die Eingaben vor dem Start. Modellaufrufe verbrauchen dein NanoGPT-Guthaben.",pt:"Confira os dados antes de executar. Os modelos usam seu saldo do NanoGPT.",ja:"実行前に入力を確認してください。モデルを呼び出すと NanoGPT の残高を使います。"},
   "— it needs the full link, not a shortened one.":{es:"— necesita el enlace completo, no uno acortado.",fr:"— il lui faut le lien complet, pas un lien raccourci.",de:"— dafür braucht es den vollständigen Link, keinen gekürzten.",pt:"— ele precisa do link completo, não de um encurtado.",ja:"— 必要なのは短縮リンクではなく完全なリンクです。"},
   "This shared-app link looks incomplete or damaged — ask the sender for a fresh one. Shortened links survive messengers better.":{es:"Este enlace de app compartida parece incompleto o dañado — pídele al remitente uno nuevo. Los enlaces acortados aguantan mejor en los mensajeros.",fr:"Ce lien d’app partagée semble incomplet ou endommagé — demandez-en un nouveau à l’expéditeur. Les liens raccourcis résistent mieux aux messageries.",de:"Dieser geteilte App-Link scheint unvollständig oder beschädigt — bitte den Absender um einen neuen. Gekürzte Links überstehen Messenger besser.",pt:"Este link de app compartilhado parece incompleto ou danificado — peça um novo ao remetente. Links encurtados resistem melhor aos mensageiros.",ja:"この共有アプリのリンクは不完全か壊れているようです — 送信者に新しいリンクをもらってください。短縮リンクの方がメッセンジャーで壊れにくいです。"},
   "Dismiss":{es:"Descartar",fr:"Fermer",de:"Schließen",pt:"Dispensar",ja:"閉じる"},
@@ -11206,8 +11207,12 @@ window.NoodleApp = (function () {
   "Garment":{es:"Prenda",fr:"Vêtement",de:"Kleidungsstück",pt:"Peça de roupa",ja:"衣服"},
   "▶ Run":{es:"▶ Ejecutar",fr:"▶ Exécuter",de:"▶ Ausführen",pt:"▶ Executar",ja:"▶ 実行"},
   "↺ from your last visit":{es:"↺ de tu última visita",fr:"↺ de votre dernière visite",de:"↺ von deinem letzten Besuch",pt:"↺ da sua última visita",ja:"↺ 前回の結果"},
-  "sample result — sign in to run it for real":{es:"resultado de muestra — inicia sesión para ejecutarlo de verdad",fr:"résultat d’exemple — connectez-vous pour l’exécuter vraiment",de:"Beispielergebnis — melde dich an, um es wirklich auszuführen",pt:"resultado de amostra — entre para executar de verdade",ja:"サンプル結果 — サインインすると本当に実行できます"},
-  "Creator’s sample — Run to make your own":{es:"Muestra del creador — pulsa Ejecutar para hacer la tuya",fr:"Exemple du créateur — appuyez sur Exécuter pour faire le vôtre",de:"Beispiel des Erstellers — Ausführen, um deins zu erzeugen",pt:"Amostra do criador — Executar para fazer a sua",ja:"作者のサンプル — 実行して自分のを作る"},
+  "Sample. Sign in for new results.":{es:"Muestra. Inicia sesión para crear más.",fr:"Exemple. Connectez-vous pour créer vos résultats.",de:"Beispiel. Für neue Ergebnisse anmelden.",pt:"Exemplo. Entre para criar novos resultados.",ja:"サンプルです。新しく生成するにはログインしてください。"},
+  "Sample. Run to try your inputs.":{es:"Muestra. Ejecuta para probar tus datos.",fr:"Exemple. Lancez un essai avec vos données.",de:"Beispiel. Probiere deine Eingaben mit Ausführen aus.",pt:"Exemplo. Execute para testar seus dados.",ja:"サンプルです。自分の入力で試すには「実行」を押してください。"},
+  "Runs on this device. No model charge.":{es:"Se ejecuta en este dispositivo sin pagar por modelos.",fr:"Exécution sur cet appareil, sans frais de modèle.",de:"Läuft auf diesem Gerät. Keine Modellkosten.",pt:"Executa neste dispositivo, sem custo de modelo.",ja:"この端末で実行します。モデル料金はかかりません。"},
+  "Check the custom endpoint URL before sending data.":{es:"Revisa la URL del endpoint personalizado antes de enviar datos.",fr:"Vérifiez l’URL du point de terminaison personnalisé avant d’envoyer des données.",de:"Prüfe die URL des eigenen Endpunkts, bevor du Daten sendest.",pt:"Confira o URL do endpoint personalizado antes de enviar dados.",ja:"データの送信前にカスタムエンドポイントの URL を確認してください。"},
+  "3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.":{es:"La generación 3D se ejecuta en el editor. Para crear una app, usa una entrada 3D y sube un modelo.",fr:"La génération 3D se fait dans l’éditeur. Pour créer une app, utilisez une entrée 3D et importez un modèle.",de:"3D-Modelle werden im Editor erzeugt. Verwende für eine App einen 3D-Eingang und lade ein Modell hoch.",pt:"A geração 3D é feita no editor. Para criar um app, use uma entrada 3D e envie um modelo.",ja:"3D モデルはエディタで生成します。アプリでは 3D 入力を使ってモデルをアップロードしてください。"},
+  "Sample result":{es:"Resultado de muestra",fr:"Exemple de résultat",de:"Beispielergebnis",pt:"Resultado de exemplo",ja:"サンプル結果"},
   "Earlier results":{es:"Resultados anteriores",fr:"Résultats précédents",de:"Frühere Ergebnisse",pt:"Resultados anteriores",ja:"以前の結果"},
   "Tap to expand":{es:"Toca para ampliar",fr:"Toucher pour agrandir",de:"Zum Vergrößern tippen",pt:"Toque para ampliar",ja:"タップで拡大"},
   "Collapse":{es:"Contraer",fr:"Réduire",de:"Einklappen",pt:"Recolher",ja:"閉じる"},
@@ -11236,7 +11241,7 @@ window.NoodleApp = (function () {
   "Language":{es:"Idioma",fr:"Langue",de:"Sprache",pt:"Idioma",ja:"言語"},
   "Keep generating":{es:"Seguir generando",fr:"Continuer à générer",de:"Weiter generieren",pt:"Continuar gerando",ja:"生成を続ける"},
   "Your image will appear here — fill in the inputs and hit Run.":{es:"Tu imagen aparecerá aquí — completa los campos y pulsa Ejecutar.",fr:"Votre image apparaîtra ici — remplissez les champs et appuyez sur Exécuter.",de:"Dein Bild erscheint hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Sua imagem aparecerá aqui — preencha os campos e clique em Executar.",ja:"ここに画像が表示されます — 入力欄を埋めて実行を押してください。"},
-  "Needs a NanoGPT key to run — pay-per-use, sign in above, then hit Run.":{es:"Necesita una clave NanoGPT para ejecutarse — pago por uso; inicia sesión arriba y pulsa Ejecutar.",fr:"Nécessite une clé NanoGPT pour s’exécuter — paiement à l’usage ; connectez-vous en haut, puis appuyez sur Exécuter.",de:"Braucht einen NanoGPT-Schlüssel zum Ausführen — Bezahlung pro Nutzung; oben anmelden, dann Ausführen.",pt:"Precisa de uma chave NanoGPT para executar — pagamento por uso; entre acima e clique em Executar.",ja:"実行にはNanoGPTキーが必要です — 従量課金。上でサインインしてから実行を押してください。"},
+  "Sign in to run models.":{es:"Inicia sesión para usar modelos.",fr:"Connectez-vous pour utiliser les modèles.",de:"Melde dich an, um Modelle auszuführen.",pt:"Entre para usar os modelos.",ja:"モデルを実行するにはログインしてください。"},
   "Your video will appear here — fill in the inputs and hit Run.":{es:"Tu vídeo aparecerá aquí — completa los campos y pulsa Ejecutar.",fr:"Votre vidéo apparaîtra ici — remplissez les champs et appuyez sur Exécuter.",de:"Dein Video erscheint hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Seu vídeo aparecerá aqui — preencha os campos e clique em Executar.",ja:"ここに動画が表示されます — 入力欄を埋めて実行を押してください。"},
   "Your music will appear here — fill in the inputs and hit Run.":{es:"Tu música aparecerá aquí — completa los campos y pulsa Ejecutar.",fr:"Votre musique apparaîtra ici — remplissez les champs et appuyez sur Exécuter.",de:"Deine Musik erscheint hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Sua música aparecerá aqui — preencha os campos e clique em Executar.",ja:"ここに音楽が表示されます — 入力欄を埋めて実行を押してください。"},
   "Your audio will appear here — fill in the inputs and hit Run.":{es:"Tu audio aparecerá aquí — completa los campos y pulsa Ejecutar.",fr:"Votre audio apparaîtra ici — remplissez les champs et appuyez sur Exécuter.",de:"Dein Audio erscheint hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Seu áudio aparecerá aqui — preencha os campos e clique em Executar.",ja:"ここに音声が表示されます — 入力欄を埋めて実行を押してください。"},
@@ -11244,7 +11249,7 @@ window.NoodleApp = (function () {
   "Your description will appear here — fill in the inputs and hit Run.":{es:"Tu descripción aparecerá aquí — completa los campos y pulsa Ejecutar.",fr:"Votre description apparaîtra ici — remplissez les champs et appuyez sur Exécuter.",de:"Deine Beschreibung erscheint hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Sua descrição aparecerá aqui — preencha os campos e clique em Executar.",ja:"ここに説明が表示されます — 入力欄を埋めて実行を押してください。"},
   "Your results will appear here — fill in the inputs and hit Run.":{es:"Tus resultados aparecerán aquí — completa los campos y pulsa Ejecutar.",fr:"Vos résultats apparaîtront ici — remplissez les champs et appuyez sur Exécuter.",de:"Deine Ergebnisse erscheinen hier — fülle die Felder aus und drücke auf Ausführen.",pt:"Seus resultados aparecerão aqui — preencha os campos e clique em Executar.",ja:"ここに結果が表示されます — 入力欄を埋めて実行を押してください。"},
   "Optional settings":{es:"Ajustes opcionales",fr:"Réglages facultatifs",de:"Optionale Einstellungen",pt:"Configurações opcionais",ja:"オプション設定"},
-  "models &amp; defaults — tap to adjust":{es:"modelos y valores por defecto — toca para ajustar",fr:"modèles et valeurs par défaut — touchez pour ajuster",de:"Modelle und Standardwerte — zum Anpassen tippen",pt:"modelos e padrões — toque para ajustar",ja:"モデルと既定値 — タップして調整"},
+  "Adjust defaults":{es:"Ajustar valores",fr:"Modifier les réglages",de:"Werte anpassen",pt:"Ajustar valores",ja:"設定を変更"},
   "Runs":{es:"Ejecuciones",fr:"Exécutions",de:"Durchläufe",pt:"Execuções",ja:"実行回数"},
   "Stopped.":{es:"Detenido.",fr:"Arrêté.",de:"Gestoppt.",pt:"Parado.",ja:"停止しました。"},
   "Made with nanoodle — build your own AI app":{es:"Hecho con nanoodle — crea tu propia app de IA",fr:"Créé avec nanoodle — créez votre propre app IA",de:"Erstellt mit nanoodle — bau deine eigene KI-App",pt:"Feito com nanoodle — crie seu próprio app de IA",ja:"nanoodleで作成 — 自分だけのAIアプリを作ろう"},
@@ -11275,9 +11280,9 @@ window.NoodleApp = (function () {
   "search models or paste an id…":{es:"busca modelos o pega un id…",fr:"cherchez un modèle ou collez un id…",de:"Modelle suchen oder eine ID einfügen…",pt:"busque modelos ou cole um id…",ja:"モデルを検索、またはIDを貼り付け…"},
   "NanoGPT API key":{es:"clave API de nano-gpt",fr:"clé API nano-gpt",de:"nano-gpt API-Schlüssel",pt:"chave de API nano-gpt",ja:"nano-gpt APIキー"},
   "NanoGPT is a pay-per-use AI service — hundreds of models, pay only for what you run.":{es:"nano-gpt es un servicio de IA de pago por uso — cientos de modelos, paga solo por lo que ejecutas.",fr:"nano-gpt est un service d’IA à l’usage — des centaines de modèles, payez seulement ce que vous exécutez.",de:"nano-gpt ist ein KI-Dienst mit Abrechnung nach Nutzung — Hunderte Modelle, zahle nur, was du ausführst.",pt:"o nano-gpt é um serviço de IA de pagamento por uso — centenas de modelos, pague só pelo que executar.",ja:"nano-gptは従量課金のAIサービスです — 数百のモデル、実行した分だけお支払いです。"},
-  "Runs on your NanoGPT key — pay-per-use, hundreds of models. New here?":{es:"Funciona con tu clave de nano-gpt — pago por uso, cientos de modelos. ¿Nuevo por aquí?",fr:"Fonctionne avec votre clé nano-gpt — paiement à l’usage, des centaines de modèles. Nouveau ici ?",de:"Läuft mit deinem nano-gpt-Schlüssel — Abrechnung nach Nutzung, Hunderte Modelle. Neu hier?",pt:"Funciona com sua chave do nano-gpt — pagamento por uso, centenas de modelos. Novo por aqui?",ja:"あなたのnano-gptキーで動作します — 従量課金、数百のモデル。初めてですか？"},
-  "Creating an account takes a minute →":{es:"Crear una cuenta lleva un minuto →",fr:"Créer un compte prend une minute →",de:"Ein Konto zu erstellen dauert eine Minute →",pt:"Criar uma conta leva um minuto →",ja:"アカウント作成は1分ほどです →"},
-  "Runs on your NanoGPT key — pay-per-use, hundreds of models; it stays in this browser. New here? <a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">create an account →</a>":{es:"Funciona con tu clave de nano-gpt — pago por uso, cientos de modelos; se queda en este navegador. ¿Nuevo por aquí? <a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">crea una cuenta →</a>",fr:"Fonctionne avec votre clé nano-gpt — paiement à l’usage, des centaines de modèles ; elle reste dans ce navigateur. Nouveau ici ? <a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">créez un compte →</a>",de:"Läuft mit deinem nano-gpt-Schlüssel — Abrechnung nach Nutzung, Hunderte Modelle; er bleibt in diesem Browser. Neu hier? <a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">erstelle ein Konto →</a>",pt:"Funciona com sua chave do nano-gpt — pagamento por uso, centenas de modelos; ela fica neste navegador. Novo por aqui? <a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">crie uma conta →</a>",ja:"あなたのnano-gptキーで動作します — 従量課金、数百のモデル。キーはこのブラウザーに保存されます。初めてですか？<a href=\"https://nano-gpt.com/r/mgzwtqjw\" target=\"_blank\" rel=\"noopener\">アカウントを作成 →</a>"},
+  "Model calls use your NanoGPT balance.":{es:"Las llamadas a modelos consumen tu saldo de NanoGPT.",fr:"Les appels aux modèles sont déduits de votre solde NanoGPT.",de:"Modellaufrufe verbrauchen dein NanoGPT-Guthaben.",pt:"As chamadas aos modelos usam seu saldo do NanoGPT.",ja:"モデルを呼び出すと NanoGPT の残高を使います。"},
+  "Sign in or create an account →":{es:"Inicia sesión o crea una cuenta →",fr:"Connexion ou création de compte →",de:"Anmelden oder Konto erstellen →",pt:"Entre ou crie uma conta →",ja:"ログインまたはアカウント作成 →"},
+  "Create an account →":{es:"Crea una cuenta →",fr:"Créer un compte →",de:"Konto erstellen →",pt:"Crie uma conta →",ja:"アカウント作成 →"},
   "Paste a nano-gpt.com API key to run this app.":{es:"Pega una clave API de nano-gpt.com para ejecutar esta app.",fr:"Collez une clé API nano-gpt.com pour exécuter cette app.",de:"Füge einen nano-gpt.com API-Schlüssel ein, um diese App auszuführen.",pt:"Cole uma chave de API do nano-gpt.com para executar este app.",ja:"このアプリを実行するにはnano-gpt.comのAPIキーを貼り付けてください。"},
   "Signing in… press Run again once you're signed in.":{es:"Iniciando sesión… pulsa Ejecutar de nuevo cuando hayas iniciado sesión.",fr:"Connexion… appuyez de nouveau sur Exécuter une fois connecté.",de:"Anmeldung… drücke erneut auf Ausführen, sobald du angemeldet bist.",pt:"Entrando… clique em Executar de novo depois de entrar.",ja:"サインイン中… サインインしたらもう一度実行を押してください。"},
   "Connect your NanoGPT key to run — sign in above, then press Run again.":{es:"Conecta tu clave de nano-gpt para ejecutar — inicia sesión arriba y pulsa Ejecutar de nuevo.",fr:"Connectez votre clé nano-gpt pour exécuter — connectez-vous ci-dessus, puis appuyez de nouveau sur Exécuter.",de:"Verbinde deinen nano-gpt-Schlüssel zum Ausführen — melde dich oben an und drücke erneut auf Ausführen.",pt:"Conecte sua chave do nano-gpt para executar — entre acima e pressione Executar de novo.",ja:"実行するにはnano-gptキーを接続してください — 上でサインインしてから、もう一度実行を押してください。"},
@@ -11300,6 +11305,8 @@ window.NoodleApp = (function () {
   "Mode":{es:"Modo",fr:"Mode",de:"Modus",pt:"Modo",ja:"モード"},
   "e.g. a red boat at dawn":{es:"p. ej. un barco rojo al amanecer",fr:"p. ex. un bateau rouge à l’aube",de:"z. B. ein rotes Boot im Morgenlicht",pt:"p. ex. um barco vermelho ao amanhecer",ja:"例：夜明けの赤いボート"},
   "Prompt":{es:"Prompt",fr:"Invite",de:"Prompt",pt:"Prompt",ja:"プロンプト"},
+  "First text":{es:"Primer texto",fr:"Premier texte",de:"Erster Text",pt:"Primeiro texto",ja:"最初のテキスト"},
+  "Second text":{es:"Segundo texto",fr:"Deuxième texte",de:"Zweiter Text",pt:"Segundo texto",ja:"2 番目のテキスト"},
   "musical style — not lyrics":{es:"estilo musical — no la letra",fr:"style musical — pas les paroles",de:"Musikstil — kein Songtext",pt:"estilo musical — não a letra",ja:"音楽スタイル — 歌詞ではない"},
   "Lyrics (sung words)":{es:"Letra (palabras cantadas)",fr:"Paroles (mots chantés)",de:"Songtext (gesungene Worte)",pt:"Letra (palavras cantadas)",ja:"歌詞（歌う言葉）"},
   "Instrumental (no vocals)":{es:"Instrumental (sin voz)",fr:"Instrumental (sans voix)",de:"Instrumental (ohne Gesang)",pt:"Instrumental (sem voz)",ja:"インストゥルメンタル（ボーカルなし）"},
@@ -15526,6 +15533,16 @@ const PROMPT_CAPS = {
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
   }
+  // Use a materialized graph so legacy audio/decision aliases mean the
+  // same thing here as they do in Run. A custom URL is a separate concern:
+  // a workflow can send data there with or without a model call.
+  function runRequirements(graph){
+    const nodes = graph.nodes, blocked = nodes.some(n=>n.unknown);
+    const models = !blocked && graphNeedsNanoKey(graph);
+    const endpoint = nodes.some(n=>n.type==="endpoint");
+    return { models, endpoint, blocked,
+      local:!blocked && !models && !endpoint && nodes.some(n=>n.type!=="comment") };
+  }
   function unsupportedGraphMessage(graph, ids){
     const node = (graph?.nodes || []).find(n=> (!ids || ids.has(n.id)) &&
       (typeof n.type!=="string" || !Object.hasOwn(NODE_TYPES, n.type)));
@@ -15856,6 +15873,16 @@ const PROMPT_CAPS = {
     if(EDIT_IMG_RE.test(p) && portIdx(p) > 1) return "Image " + portIdx(p);
     return null;
   }
+  // Two unnamed text fields are hard to tell apart. Use the order of the
+  // Join ports even when the file lists the two inputs in reverse order.
+  function joinRoleLabel(graph, n){
+    if(n.type!=="text") return null;
+    const links = graph.links.filter(l=>l.from.node===n.id);
+    if(links.length!==1) return null;
+    const {node,port} = links[0].to;
+    if(!graph.nodes.some(x=>x.id===node && x.type==="join")) return null;
+    return port==="a" ? "First text" : port==="b" ? "Second text" : null;
+  }
   // Author-set optional (the editor's "optional input" checkbox, saved as fields.optional):
   // every input the node surfaces may be left empty — mirrors nanoodle-js optionalNode().
   function optNode(n){ return n.fields.optional===true || n.fields.optional==="true"; }
@@ -15889,7 +15916,7 @@ const PROMPT_CAPS = {
         // satisfied if a link feeds this field (fieldOverrides) → hide the control
         const fed = graph.links.some(l=> l.to.node===n.id && l.to.port===s.f);
         if(fed) continue;
-        const role = (s.f==="image") ? uploadRoleLabel(graph, n) : null;
+        const role = (s.f==="image") ? uploadRoleLabel(graph, n) : joinRoleLabel(graph, n);
         out.push({ nodeId:n.id, field:s.f, label:role || s.label, kind:s.kind, optional:!!s.optional || optNode(n), def:s.def, example:s.example,
                    node:n, title:displayName(n), em:NODE_TYPES[n.type].em });
       }
@@ -17075,7 +17102,7 @@ const PROMPT_CAPS = {
       const lab = (nm && reqByNode[it.nodeId]===1) ? '<span data-no-i18n>'+esc(nm)+'</span>' : null;
       return fieldHtml(it, i, "in", false, lab);
     }).join("");
-    if(!req.length) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
+    if(!req.length && !STATE.requirements.blocked && STATE.graph.nodes.length) html += '<p class="muted">This app takes no inputs — just press Run.</p>';
     const optCount = opt.length + settings.length;
     if(optCount){
       // Group every optional control under its step (graph order), so a step's
@@ -17095,7 +17122,7 @@ const PROMPT_CAPS = {
       html += '<details class="opt">'
             + '<summary><span class="opt-tw">▸</span> ' + t("Optional settings")
             + '<span class="opt-count">'+optCount+'</span>'
-            + '<span class="opt-hint">'+t("models &amp; defaults — tap to adjust")+'</span></summary>'
+            + '<span class="opt-hint">'+t("Adjust defaults")+'</span></summary>'
             + '<div class="opt-body">'+groups+'</div></details>';
     }
     box.innerHTML = html;
@@ -17454,7 +17481,7 @@ const PROMPT_CAPS = {
   // lanes can run at once without clobbering each other's node outputs.
   function cloneGraph(){
     return materialize({
-      nodes: STATE.graph.nodes.map(n=>({ id:n.id, type:n.type, x:n.x, y:n.y, fields:{...n.fields} })),
+      nodes: STATE.graph.nodes.map(n=>({ id:n.id, type:n.type, name:n.name, x:n.x, y:n.y, fields:{...n.fields} })),
       links: STATE.graph.links.map(l=>({ id:l.id, from:{...l.from}, to:{...l.to} })),
     });
   }
@@ -17870,7 +17897,8 @@ const PROMPT_CAPS = {
                    tts:"speech", llm:"text", vision:"descriptions" };
     const set = [];
     for(const n of (STATE.outputs || [])){
-      const k = n.type==="render3d" ? primaryOutputPort(n).type : KIND[n.type];
+      const port = primaryOutputPort(n).type;
+      const k = KIND[n.type] || (["text","image","video"].includes(port) ? port : port==="audio" ? "speech" : null);
       if(k && set.indexOf(k)<0) set.push(k);
     }
     return set;
@@ -17895,9 +17923,9 @@ const PROMPT_CAPS = {
     injectOutputPlaceholderStyles();
     // Signed-out recipients (no baked sample) need the auth story here — empty card alone reads
     // as broken. One soft line; the full sign-in control still lives in authIntro / the top bar.
-    const needsKey = graphNeedsNanoKey(STATE.graph) && (EMBEDDED ? !parentAuthed : !getKey());
+    const needsKey = !STATE.welcomeVisible && graphNeedsNanoKey(STATE.graph) && (EMBEDDED ? !parentAuthed : !getKey());
     const sub = needsKey
-      ? '<div class="oe-sub">'+esc(t("Needs a NanoGPT key to run — pay-per-use, sign in above, then hit Run."))+'</div>'
+      ? '<div class="oe-sub">'+esc(t("Sign in to run models."))+'</div>'
       : '';
     const el = document.createElement("div"); el.id = "app-output-empty"; el.setAttribute("aria-hidden","true");
     el.innerHTML = '<div class="oe-icon">'+icon+'</div><div class="oe-msg">'+esc(t(msg))+'</div>'+sub;
@@ -18029,6 +18057,21 @@ const PROMPT_CAPS = {
     var box = $("app-output"); if(!box) return;
     box.querySelectorAll(".card.nd-sample").forEach(function(c){ c.remove(); });
   }
+  // The host can sign in or sign out after the sample cards mount.
+  // Update their labels in place to preserve media and playback position.
+  function refreshSampleLabels(){
+    const box = $("app-output"); if(!box) return;
+    const cards = box.querySelectorAll(".card.nd-sample");
+    if(!cards.length) return;
+    const needsKey = STATE.requirements.models && !hasAuth();
+    const label = STATE.requirements.blocked ? t("Sample result")
+      : needsKey ? t("Sample. Sign in for new results.") : t("Sample. Run to try your inputs.");
+    cards.forEach(card=>{
+      card.title = label;
+      const badge = card.querySelector(".run-badge");
+      if(badge) badge.textContent = label;
+    });
+  }
   function renderShareSamples(samples){
     var box = $("app-output"); if(!box) return;
     if(box.querySelector(".card:not(.nd-sample)")) return;   // real results (live or restored) win
@@ -18037,12 +18080,6 @@ const PROMPT_CAPS = {
     clearShareSamples();
     clearOutputPlaceholder();
     injectOutputPlaceholderStyles();
-    // Same auth check as the empty placeholder: a signed-in viewer doesn't need the
-    // sign-in nudge — point them at Run instead (both keys already ship in PLAY_I18N).
-    var needsKey = EMBEDDED ? !parentAuthed : !getKey();
-    var label = esc(t(needsKey ? "sample result — sign in to run it for real"
-                               : "Creator’s sample — Run to make your own"));
-    var tip = esc(t("Creator’s sample — Run to make your own"));
     // paint oldest→newest so insertBefore(firstChild) ends with newest on top
     for(var i = samples.length - 1; i >= 0; i--){
       var s = samples[i];
@@ -18053,10 +18090,9 @@ const PROMPT_CAPS = {
       var out = {};
       out[s.port || port.name || "text"] = s.v;
       var node = Object.assign({}, gn || { id:s.id, type:nodeType, fields:{} }, { type:nodeType, out:out });
-      var card = resultCard(node, '<span class="run-badge" title="'+tip+'">'+label+'</span> ');
+      var card = resultCard(node, '<span class="run-badge"></span> ');
       if(!card) continue;
       card.classList.add("nd-sample", "nd-latest");
-      card.title = t("Creator’s sample — Run to make your own");
       card.addEventListener("click", function(ev){
         var t = ev.target;
         if(t && t.closest && t.closest("a,button,audio,video,input,textarea,select,.dlrow,.varstrip")) return;
@@ -18064,6 +18100,7 @@ const PROMPT_CAPS = {
       });
       box.insertBefore(card, box.firstChild);
     }
+    refreshSampleLabels();
     return !!box.querySelector(".card.nd-sample");
   }
 
@@ -18891,22 +18928,40 @@ const PROMPT_CAPS = {
     // dead — there the action is an in-app link that kicks the parent OAuth (which owns the key
     // and carries the referral invitation_code). The /play top bar keeps the canonical sign-in.
     const cta = embedded
-      ? '<p class="auth-cta">' + t("Runs on your NanoGPT key — pay-per-use, hundreds of models. New here?") + ' '
-          + '<a class="cta-link cta-primary" id="auth-embed-signin" role="button" tabindex="0">' + t("Creating an account takes a minute →") + '</a></p>'
-      : '<p class="auth-cta">' + t('Runs on your NanoGPT key — pay-per-use, hundreds of models; it stays in this browser. New here? <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">create an account →</a>') + '</p>';
+      ? '<p class="auth-cta">' + t("Model calls use your NanoGPT balance.") + ' '
+          + '<a class="cta-link cta-primary" id="auth-embed-signin" role="button" tabindex="0">' + t("Sign in or create an account →") + '</a></p>'
+      : '<p class="auth-cta">' + t("Model calls use your NanoGPT balance.") + ' '
+          + '<a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">' + t("Create an account →") + '</a></p>';
     return '<div class="auth-intro">' + cta + '</div>';
   }
   function renderAuth(){
+    // runGraph() can also be used headlessly, without a mounted app.
+    if(!STATE) return;
     applyRunGating();   // reveal/hide the spend multipliers reactively on every auth change
+    refreshSampleLabels();
     const box = $("app-auth"); if(!box) return;
+    const {local, endpoint, models, blocked} = STATE.requirements;
+    if(blocked){
+      box.textContent = STATE.graph.nodes.some(n=>n.type==="model3d")
+        ? t("3D generation runs in the editor. Use a 3D input to build an app with an uploaded model.")
+        : unsupportedGraphMessage(STATE.graph);
+      return;
+    }
+    const notice = endpoint ? t("Check the custom endpoint URL before sending data.")
+      : local ? t("Runs on this device. No model charge.") : "";
+    if(!models && (EMBEDDED || !getKey())){
+      box.textContent = notice;
+      return;
+    }
+    const intro = notice ? '<div>'+esc(notice)+'</div>' : '';
     // Embedded in the builder, auth belongs to the parent (it holds the key and proxies
     // calls) — the app never takes a key of its own, so just reflect the parent's state.
     if(EMBEDDED){
       // The builder's top bar already shows auth state — keep the app header clean
       // (no "signed in" indicator) and only nudge when not yet signed in.
-      box.innerHTML = parentAuthed
-        ? ''
-        : authIntro(true);
+      // A shared app already has one sign-in action in the welcome strip.
+      // Once it is dismissed, keep the in-app action within reach.
+      box.innerHTML = intro + (parentAuthed || STATE.welcomeVisible ? '' : authIntro(true));
       // A live key can arrive from the parent WITHOUT a reload (preview-without-reauth) — clear the
       // stale "connect your key to run" nudge so it can't sit under the button once we're signed in.
       if(parentAuthed){ const nk=$("app-msg") && $("app-msg").querySelector('[data-st="__needkey__"]'); if(nk) nk.remove(); }
@@ -18936,7 +18991,7 @@ const PROMPT_CAPS = {
     // redirect — so offer only paste-key there and say why, instead of dead-ending
     // on a "Sign in" button that 400s.
     const canOAuth = /^https?:$/.test(location.protocol);
-    box.innerHTML = ok
+    box.innerHTML = intro + (ok
       ? '<span class="authok">'+t("signed in ✓")+'</span> <button class="link" id="auth-out">'+t("sign out")+'</button>'
       : authIntro(false)
       + (canOAuth ? '<button class="link" id="auth-in">'+t("Sign in")+'</button> ' : '')
@@ -18945,9 +19000,7 @@ const PROMPT_CAPS = {
       + '<input id="auth-keyinput" type="text" placeholder="'+t("NanoGPT API key")+'" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" data-1p-ignore data-lpignore="true" data-bwignore>'
       + ' <button class="link" id="auth-keysave">'+t("save")+'</button>'
       + '</span>'
-      + (canOAuth ? '' : ' <span class="dim">— paste a nano-gpt.com key (one-click sign-in needs the app served over http)</span>');
-      // (the "new to NanoGPT? create an account" line already lives in authIntro's own
-      // .auth-cta above — a second copy here was pure duplication)
+      + (canOAuth ? '' : ' <span class="dim">— paste a nano-gpt.com key (one-click sign-in needs the app served over http)</span>'));
     if(ok){
       $("auth-out").onclick = ()=> setKey(null);
       // Signed in now → clear any stale RED auth error ("key rejected", clipboard/OAuth failure) so it
@@ -18999,6 +19052,7 @@ const PROMPT_CAPS = {
       if(e.source===window.parent && m.type==="__auth__"){
         const was=parentAuthed;
         parentCredential = m.signedIn && typeof m.credential==="string" ? m.credential : null;
+        if(STATE) STATE.welcomeVisible = m.welcomeVisible===true;
         parentAuthed = !!parentCredential; renderAuth();
         refreshOutputPlaceholder();   // pre-run empty card baked "needs a key" at mount — retell it truthfully
         if(parentAuthed && !was && STATE) fillModelLists(); }   // key just arrived → fill the model dropdowns
@@ -19046,7 +19100,7 @@ const PROMPT_CAPS = {
       statusLine("__graph__", "error", error.message);
       return;
     }
-    STATE = { data, graph, inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
+    STATE = { data, graph, requirements:runRequirements(graph), inputs:deriveInputs(graph), settings:deriveSettings(graph), outputs:deriveOutputs(graph) };
 
     wireParentBridge();
 
@@ -19098,6 +19152,7 @@ const PROMPT_CAPS = {
       });
     }
 
+    if(STATE.requirements.blocked && runBtn) runBtn.disabled = true;
     if(!graph.nodes.length){
       const sbox = $("app-status");
       if(sbox) sbox.innerHTML = '<p class="muted">This app has no workflow yet. Open it in the editor to build one.</p>';
@@ -19108,11 +19163,11 @@ const PROMPT_CAPS = {
     // placeholder — recipients see what the app makes before signing in. Falls back to the
     // kind-aware empty card when the share has no sample (creator never ran, or budget cut it).
     var bakedSamples = (typeof window!=="undefined" && window.NOODLE_SAMPLES) ? window.NOODLE_SAMPLES : null;
-    if(!(bakedSamples && renderShareSamples(bakedSamples))) renderOutputPlaceholder();
+    if(!(bakedSamples && renderShareSamples(bakedSamples)) && !STATE.requirements.blocked) renderOutputPlaceholder();
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -19136,10 +19191,11 @@ const PROMPT_CAPS = {
    mount-point ids the runtime binds to. Works the instant play.html opens.
    ====================================================================== */
 function deriveTagline(graph){
-  const out=new Set((graph.nodes||[]).map(n=>({image:"images",tvideo:"video",ivideo:"video",
-    music:"music",remix:"music",tts:"speech",llm:"text",vision:"descriptions"}[n.type])).filter(Boolean));
-  return out.size ? "Fill in the inputs, hit Run, and get "+[...out].join(", ")+"."
-                  : "Fill in the inputs and hit Run.";
+  // Intermediate model calls do not necessarily appear in the results.
+  // Leave output descriptions to the runtime, which knows the final ports.
+  const g = NoodleApp.materialize(graph);
+  if(!g.nodes.length || NoodleApp.runRequirements(g).blocked) return "";
+  return tB("Check the inputs, then choose Run.");
 }
 
 // The export viral loop: every app carries a visible way back to nanoodle (exported .html
@@ -19831,7 +19887,7 @@ function previewCredentialFor(key){
 }
 function pushAuthToApp(){
   const credential = previewCredentialFor(getKey());
-  postToApp({ type:"__auth__", signedIn:!!credential, credential });
+  postToApp({ type:"__auth__", signedIn:!!credential, credential, welcomeVisible:$("recwelcome")?.hidden===false });
 }
 // What the app's output funnel is playing right now (__media__ reports). RAM only — never stored,
 // never sent anywhere — and pinned to the app it was heard in so an app switch can't mis-resume.
@@ -20989,12 +21045,12 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
       : "Edit this app's underlying workflow in the nanoodle editor — your app UI is kept");
   } }
   applyDisclosure();   // hide Export + Customize for a recipient who hasn't run the shared app yet
-  syncRecipientWelcome();   // first-visit orientation strip: recipients only, until dismissed (own apps / empty state never show it)
   // Creator language for THIS app: an explicit value from the caller (a stored app's saved lang,
   // or an imported share link's spec.lang) wins; otherwise a fresh build/edit here adopts THIS
   // creator's explicit editor choice. An import with no baked lang stays neutral ("").
   APP_STATE.lang = (lang!=null) ? lang : (imported ? "" : explicitLang());
   APP_STATE.graph = graph || { nodes:[], links:[] };
+  syncRecipientWelcome();
   APP_STATE.files = files && files["index.html"] ? files : defaultFiles(APP_STATE.graph);
   // the shape the UI fits: explicit when the caller knows it (a stored app, or an
   // intentionally-stale port-declined app); otherwise these files were just built to
@@ -21027,8 +21083,19 @@ function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
    shared link shouldn't see it again). All storage access is guarded: storage can be blocked. */
 function recWelcomeSeen(){ try{ return localStorage.getItem("noodle_welcome_seen")==="1"; }catch(_){ return false; } }
-function syncRecipientWelcome(){ const el=$("recwelcome"); if(el) el.hidden = !(curImported && !recWelcomeSeen()); }
-function dismissRecipientWelcome(){ try{ localStorage.setItem("noodle_welcome_seen","1"); }catch(_){} const el=$("recwelcome"); if(el) el.hidden=true; }
+function syncRecipientWelcome(){
+  const el=$("recwelcome"); if(!el) return;
+  el.hidden = true;
+  if(!curImported || recWelcomeSeen()) return;
+  try{
+    el.hidden = !NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph)).models;
+  }catch(_){ /* The preview reports invalid graphs before it offers a Run. */ }
+}
+function dismissRecipientWelcome(){
+  try{ localStorage.setItem("noodle_welcome_seen","1"); }catch(_){}
+  const el=$("recwelcome"); if(el) el.hidden=true;
+  pushAuthToApp();
+}
 
 /* ---------- re-target an existing app onto an edited workflow ----------
    Called when the editor hands a graph back (#ga=) carrying the app's id. The
@@ -21808,10 +21875,10 @@ async function doShare(){
            : " · sample left out (with it the link is too long to shorten or post — Export keeps it)")
       : (fit.hasSample
            ? " · includes a sample of what it makes"
-           : " · tip: Run once first to pack a sample recipients see before signing in");
+           : " · run once to include a sample result");
     toast(ok ? (appDirty
                  ? `✓ Link copied — the app as built, not your in-app edits${big}${sampleNote} · shorten or share below`
-                 : `✓ Link copied${big}${sampleNote} · shorten it or share below — recipients sign in with their own key`)
+                 : `✓ Link copied${big}${sampleNote}`)
              : `App link is in the address bar — copy it below${big}`, ok?"":"err");
     openShareMenu(url, fit.alt);                           // fast path stays one-click; options (incl. the preview toggle) live in the popover
   }catch(e){ toast("share failed: "+e.message, "err"); }

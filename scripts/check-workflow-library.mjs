@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { root, read, json, alternates, samples, cards, articles, libraryWorkflows, fieldWorkflows, otherWorkflows } from './lib/workflow-catalog.mjs';
 import { parseExamples } from './check-example-models.mjs';
+import { loadEngine } from './play-engine.mjs';
 
 // The two SVG tutorials compare actual complexity, including shading that
 // survived tracing. Count the exported paths and distinct literal colours.
@@ -84,6 +85,39 @@ for (const card of examples) {
   checkGraph({ slug: card.slug, graph: card.graph, copy: card });
 }
 for (const x of otherWorkflows) checkGraph(x);
+
+// Exercise the same normalization, form and results builders that recipients
+// use. The catalog is the independent expectation for the cost guidance.
+const engine = loadEngine();
+let forms = 0, editorOnly = 0;
+for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
+  const id = (kind || 'example') + '/' + slug;
+  const player = engine.materialize(graph);
+  const blocked = graph.nodes.some(n => n.type === 'model3d');
+  const local = !!copy?.practice || slug === 'slice-3d';
+  const endpoint = slug === 'custom-endpoint';
+  for (const n of player.nodes) assert.equal(!!n.unknown, n.type === 'model3d', id + ' ' + n.type);
+  assert.deepEqual({ ...engine.runRequirements(player) },
+    { blocked, local, endpoint, models: !blocked && !local && !endpoint }, id + ' run guidance');
+  if (blocked) { editorOnly++; continue; }
+  const inputs = engine.deriveInputs(player);
+  const results = engine.deriveOutputs(player);
+  assert(inputs.length && inputs.every(x => x.label && x.title && x.kind && x.field), id + ' input controls');
+  assert(results.length && results.every(n => engine.primaryOutputPort(n).name), id + ' result ports');
+  assert(Array.isArray(engine.deriveSettings(player)), id + ' settings');
+  forms++;
+}
+function requirements(...types) {
+  const nodes = types.map((type, i) => ({ id: 'n' + i, type }));
+  return { ...engine.runRequirements(engine.materialize({ nodes, links: [] })) };
+}
+const neutral = { blocked: false, local: false, endpoint: false, models: false };
+assert.deepEqual(requirements(), neutral);
+assert.deepEqual(requirements('comment'), neutral);
+assert.deepEqual(requirements('text', 'future-step'), { ...neutral, blocked: true });
+assert.deepEqual(requirements('audio'), { ...neutral, models: true });
+assert.deepEqual(requirements('decide-branch', 'endpoint'), { ...neutral, models: true, endpoint: true });
+console.log(`Verified ${forms} shared app forms and ${editorOnly} editor-only workflows`);
 const expected = [...media].sort();
 assert.deepEqual(expected, Object.keys(sources).sort());
 assert.deepEqual(expected, readdirSync(join(root, 'field-notes/media')).filter(x => x !== 'sources.json').sort());
