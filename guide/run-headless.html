@@ -111,6 +111,62 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     </section>
 
     <section>
+      <h2 id="render-3d">Turn the camera around a fox</h2>
+      <p><a href="https://nanoodle.com/#g=H4sIAAAAAAAAA41Uy27bMBC8-ysGOrvyQ3HR-NagSFEgp7bIpemBFtcSYYorUJQlNTDQ3-jv9UsK0rEl147biyRyyNmZnYWeR0C0jZaYjf2XYUlVtMS3EQA8hycQKRktETlVRuPDlutK8pspFwUZ1wNGFAH44oR1yMlSj7XREjfT47KLlrjtl020RDLt12tFWno1Bx3w5TRbT9-R1twcqb0ial0oTASB5AMKlqSxtlxAGHY5WQiTaXoyT-ZzbcAmJTiGtKKBywlrbmN8MnhU1IyR5sJkhPc_VFG7fM-TLPyF2XwBYSRsbSAyoUyMB-YNhAs0Tijtj1VEaHKV5qiUJHRc__75yxK2ihplstjr-MpwtvOYBTdmr3kMS6UWXt1eFRrlcgh8fLiLcccuR-WorIIAzanQuoujl07swns3vpTgmtvzBIu61CzkeYL3w9Mhuvn17ObXswvePDG1oig1VZNMaE22m1RapfQmkZN7buNMr_7Hi-_iuRlLRpJNLrh5PDnv7bxLrtu5-bcdT6wKkdFwEBslXe6RZD4d7uekstxdAMR-xAKyGAKkaSucYuOh2QkkVeWESYOCWXw7hFYi3WSWaxP6pEPR4c3aHjnnQ2BdVoHtZNPV1jix0qFQ8nb6VzQj4Hv4c2hlNq_-OfbJ9920XJz20rz0cjigQFSydf39Q-U-dL7McjIar9L0Bka70R-j3E94CAUAAA">Open the fox in the editor</a> and choose <strong>Run</strong>.
+      The two steps use a saved 3D file and run on this device. No key or model balance is needed.
+      In the first image the fox faces left. Change <strong>Azimuth</strong> on <strong>View</strong>
+      from 35 to 125 and run again. The tail that was partly hidden behind
+      the fox should now extend to the right.</p>
+      <div class="media comparison">
+        <figure><img loading="lazy" src="/guide/fox-35.png" alt="The fox faces left, with its body hiding part of its tail.">
+          <figcaption>35° · Start here</figcaption></figure>
+        <figure><img loading="lazy" src="/guide/fox-125.png" alt="From behind the fox, the whole tail extends to the right.">
+          <figcaption>125° · Same fox, new angle</figcaption></figure>
+      </div>
+      <p>To try the same thing from a terminal, download
+      <a href="/guide/fox-view.json" download>fox-view.json</a> and
+      <a href="/examples/gallery/slice-3d/Fox.glb" download>Fox.glb</a> into one folder.
+      The <code>--input</code> flag tells the runner to read your local copy.
+      Older packages may report an unknown <code>render3d</code> step.</p>
+      <p>Follow the setup for one language, then use its command below.
+      For <a href="https://github.com/nanoodlecom/nanoodle-js#install">JavaScript</a>,
+      install the current runner and Chrome or Chromium.
+      For <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">Python</a>,
+      install the runner with its optional renderer.</p>
+      <div class="twins">
+        <figure>
+          <figcaption>JavaScript CLI</figcaption>
+<pre><code>npx nanoodle run fox-view.json --input fox.model=@Fox.glb --out ./fox</code></pre>
+        </figure>
+        <figure>
+          <figcaption>Python CLI</figcaption>
+<pre><code>python -m nanoodle run fox-view.json --input fox.model=@Fox.glb --out ./fox</code></pre>
+        </figure>
+      </div>
+      <p>Look for a 320 × 320 picture in <code>fox/View.png</code>. For the second angle,
+      add <code>--set view.azimuth=125</code> and change the output folder to <code>./side</code>.
+      To inspect another model, replace <code>Fox.glb</code> after the <code>@</code>.
+      Both pictures above were made with Render 3D from the
+      <a href="/examples/gallery/slice-3d/credits.txt">Khronos sample fox</a>.</p>
+      <details>
+        <summary>Try a heavier model at eight angles</summary>
+        <p>Use the GLB from <a href="/guide/field-notes/#seed3d-kettle">the copper kettle article</a>
+        in place of the fox. In <strong>View</strong>, set <strong>Output</strong> to Video,
+        width and height to 360 and azimuth to 0. Under <strong>Video settings</strong>,
+        set the duration to 2 seconds, 4 frames per second and a 315° turn.</p>
+        <figure class="media">
+          <a href="/guide/kettle-views.png"><img loading="lazy" src="/guide/kettle-views.png" alt="Eight views of a copper kettle. The spout points right, faces the viewer, then disappears around the back."></a>
+          <figcaption>Each frame advances 45°. The eighth stops at 315°, so the loop returns
+          to the start without repeating the first view.</figcaption>
+        </figure>
+        <p>The rotation runs locally. On a slower device, switch to <strong>Still image</strong>
+        and try one angle at a time. To
+        <a href="/#field=seed3d-kettle">make a new kettle from a prompt</a>,
+        review the prices of both model steps before running.</p>
+      </details>
+    </section>
+
+    <section>
       <h2>Run a model workflow</h2>
       <p>Start with a <a href="/guide/examples/">saved result</a> to see whether
       the workflow does what you need. The examples below use the same files as
@@ -275,7 +331,8 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
       FFmpeg installation.</p>
       <p><strong>Render 3D</strong> draws a GLB as a still or video. In the editor this
       runs in your browser. The JavaScript and Python executors use local Chromium
-      and need <code>ffmpeg</code> for video. Set <code>NANOODLE_CHROME</code> to the
+      and need <code>ffmpeg</code> for video. <a href="#render-3d">Test a local still</a>
+      before making a long turntable. Set <code>NANOODLE_CHROME</code> to the
       browser executable if needed. For Python, install the optional
       <a href="https://github.com/nanoodlecom/nanoodle-py#render-a-3d-model-locally">renderer from source</a>
       before running the workflow. Generating a new mesh with a model still costs money.</p>

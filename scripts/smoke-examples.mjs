@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
-import { greetingTutorial } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, foxTutorial } from './lib/workflow-tutorial.mjs';
 
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
@@ -46,7 +46,7 @@ const failures = [];
 async function exercise(width) {
   const phone = width < 600;
   const errors = [], requests = [];
-  let context, page, label = 'start', tamper = false, delay;
+  let context, page, label = 'start', tamper = false, delay, videoGate;
   async function fresh(href) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
@@ -58,7 +58,10 @@ async function exercise(width) {
         errors.push('unexpected ' + req.method() + ' ' + u.pathname);
         return route.abort();
       }
-      if (u.origin === 'https://nano-gpt.com' && kind) return route.fulfill({ json: { data: catalogs[kind] } });
+      if (u.origin === 'https://nano-gpt.com' && kind) {
+        if (kind === 'video' && videoGate) await videoGate;
+        return route.fulfill({ json: { data: catalogs[kind] } });
+      }
       if (u.origin !== origin) {
         errors.push('unexpected external request ' + u.origin + u.pathname);
         return route.abort();
@@ -92,10 +95,10 @@ async function exercise(width) {
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
     await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
-    await page.evaluate(async () => {
+    await page.evaluate(async pending => {
       await document.fonts.ready;
-      await Promise.all(Object.keys(catalogs).map(k => loadCatalog(k)));
-    });
+      await Promise.all(Object.keys(catalogs).filter(k => !pending || k !== 'video').map(k => loadCatalog(k)));
+    }, !!videoGate);
   }
   async function open(href) {
     return page.evaluate(url => {
@@ -293,6 +296,42 @@ async function exercise(width) {
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
+    // The public directory can arrive before the model catalog. Connected video
+    // sockets need to exist on that very first paint, including offline reloads.
+    label = 'slow-video-catalog';
+    let unblockVideo;
+    videoGate = new Promise(resolve => { unblockVideo = resolve; });
+    const train = fieldWorkflows.find(x => x.slug === 'gingerbread-train');
+    await fresh(train.href);
+    try {
+      for (const slug of ['gingerbread-train', 'second-angle', 'harvest-depth', 'goldfish-loop', 'fox-beach', 'swap-the-character']) {
+        const x = [...fieldWorkflows, ...cards].find(x => x.slug === slug);
+        if (x !== train) assert.equal(await open(x.href), true, slug);
+        await inspect(x);
+        const pending = await page.locator('.port[data-pending-video]').count();
+        assert.equal(pending, slug === 'harvest-depth' ? 4 : 1, slug);
+      }
+      assert.equal(await open(train.href), true);
+      const attempt = await page.evaluate(async () => {
+        const calls = [];
+        const ctx = { genImage() { calls.push('image'); }, genVideo() { calls.push('video'); } };
+        await runGroup(['shot'], ctx);
+        return { calls, message: byId('shot').el.querySelector('.err')?.textContent };
+      });
+      assert.deepEqual(attempt.calls, [], 'a paid ancestor ran before the model list arrived');
+      assert.match(attempt.message, /video model list/);
+      await page.evaluate(() => removeLink(graph.links.find(l => l.to.port === 'keyframe').id));
+      assert.equal(await page.locator('.port[data-pending-video]').count(), 0, 'deleted wire left a placeholder');
+      await page.evaluate(() => undo());
+      assert.equal(await page.locator('.port[data-pending-video]').count(), 1);
+    } finally {
+      unblockVideo();
+      videoGate = undefined;
+    }
+    await page.waitForFunction(() => !!catalogs.video?.length && !document.querySelector('[data-pending-video]'));
+    assert.equal(await page.locator('[data-port="keyframe"][data-dir="in"]').count(), 1);
+    assert.equal(await page.locator('[data-keyframetime-in]').inputValue(), '3');
+    await inspect(train);
     label = 'greeting';
     const { link } = greetingTutorial();
     for (const fromFile of [false, true]) {
@@ -488,6 +527,27 @@ async function exercise(width) {
       assert.deepEqual(result, { sent: { url: 'https://httpbingo.org' + path, method: 'POST', hasAuth: false,
         body: { text: echo } }, received: echo });
     }
+    label = 'fox-view';
+    await fresh('/' + new URL(foxTutorial().link).hash);
+    const views = await page.evaluate(async () => {
+      const photos = [];
+      const input = byId('view').el.querySelector('[data-f="azimuth"]');
+      for (const angle of ['35', '125']) {
+        if (input.value !== angle) {
+          input.value = angle;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        await runGroup(['view'], {});
+        const view = byId('view'), pic = new Image();
+        if (!view.out?.image) throw Error(view.el.textContent.slice(-180));
+        pic.src = view.out.image;
+        await pic.decode();
+        photos.push({ width: pic.width, height: pic.height, src: pic.src });
+      }
+      return { sizes: photos.map(p => [p.width, p.height]), changed: photos[0].src !== photos[1].src };
+    });
+    assert.deepEqual(views, { sizes: [[320, 320], [320, 320]], changed: true });
     label = 'fox';
     await fresh('/#example=slice-3d');
     await page.locator('#egstart').click();

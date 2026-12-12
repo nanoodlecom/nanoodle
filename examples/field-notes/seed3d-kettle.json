@@ -10,7 +10,7 @@
       "name": "Start here",
       "fields": {
         "color": "yellow",
-        "text": "Make a 3D kettle from a still\n\nDraw a copper kettle, turn the picture into a textured model and render a turntable.\n\nWatch the back of the object as it turns. Check for fused gaps and stretched textures."
+        "text": "Make a 3D kettle from a still\n\nDraw a copper kettle, turn the picture into a textured model and inspect it from eight angles.\n\nWatch the back of the object as it turns. Check for fused gaps and stretched textures."
       }
     },
     {
@@ -50,18 +50,18 @@
       "x": 940,
       "y": 360,
       "w": 320,
-      "name": "Render 3D · 360° turntable",
+      "name": "Render 3D · eight angles",
       "fields": {
         "mode": "video",
-        "width": "720",
-        "height": "720",
+        "width": "360",
+        "height": "360",
         "azimuth": "0",
         "elevation": "15",
         "distance": "1.9",
         "background": "light",
-        "turntable": "360",
-        "duration": "6",
-        "fps": "24"
+        "turntable": "315",
+        "duration": "2",
+        "fps": "4"
       }
     }
   ],

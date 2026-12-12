@@ -76,6 +76,13 @@ practice sources and checksums in `examples/practice/sources.json`, and update
 the expected frames, sound or duration in `scripts/lib/practice.mjs` when the
 example changes.
 
+The free 3D tutorial in `guide/run-headless.html` uses `guide/fox-view.json`.
+Render the gallery’s `Fox.glb` at 35° and 125° to reproduce the two PNGs.
+The kettle comparison shows frames from the last step of
+`examples/field-notes/seed3d-kettle.json`. Use the original GLB linked in
+the article as the input to **Render 3D**. Arrange the eight frames in two
+rows of four, in playback order. No generation call is needed.
+
 Run `python3 scripts/smoke-workflow-requests.py` to compare the image and video
 requests each CLI builds for real article workflows. The loopback server returns
 stand-in images and decisions and stops before any video generation. Both

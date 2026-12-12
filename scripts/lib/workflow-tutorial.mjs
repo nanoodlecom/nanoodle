@@ -27,3 +27,26 @@ export function greetingTutorial() {
   assert.equal(link, also);
   return { greeting, link, cli };
 }
+
+// Check the exact two local steps before passing the graph to the browser.
+export function foxTutorial() {
+  const fox = json('../guide/fox-view.json');
+  const page = read('../guide/run-headless.html').split('<h2 id="render-3d">')[1].split('</section>')[0];
+  const [, link, payload] = page.match(/href="(https:\/\/nanoodle\.com\/#g=([\w-]+))"/);
+  const raw = gunzipSync(Buffer.from(payload, 'base64url'), { maxOutputLength: 65536 });
+  assert.deepEqual(JSON.parse(raw), fox, 'The fox link must match the download');
+  assert.deepEqual(fox.nodes.map(n => n.type), ['comment', 'mupload', 'render3d']);
+  const [, asset, view] = fox.nodes;
+  assert.equal(asset.id, 'fox');
+  assert.equal(asset.fields.model, 'examples/gallery/slice-3d/Fox.glb');
+  assert.equal(view.name, 'View');
+  assert.equal(view.id, 'view');
+  const { mode, width, height, azimuth } = view.fields;
+  assert.deepEqual([mode, width, height, azimuth], ['image', '320', '320', '35']);
+  assert.deepEqual(fox.links.map(l => [l.from.node, l.from.port, l.to.node, l.to.port]), [['fox','model','view','model']]);
+  for (const file of ['guide/fox-view.json', asset.fields.model]) assert(page.includes('href="/' + file + '" download'));
+  assert.deepEqual(snippets(page), ['npx nanoodle', 'python -m nanoodle'].map(command =>
+    command + ' run fox-view.json --input fox.model=@Fox.glb --out ./fox'));
+  assert(page.includes('--set view.azimuth=125'));
+  return { graph: fox, link };
+}

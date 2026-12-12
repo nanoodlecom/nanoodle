@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { edits } from './lib/practice.mjs';
-import { greetingTutorial, snippets } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, snippets, foxTutorial } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root, read, json, otherWorkflows, samples, cards } from './lib/workflow-catalog.mjs';
@@ -25,6 +25,7 @@ const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 const { greeting, link, cli } = greetingTutorial();
 const fixtures = [
   { slug: 'greeting', graph: greeting },
+  { slug: 'fox-view', graph: foxTutorial().graph },
   { slug: 'starter', graph: json('../noodle-graph.json') },
   ...Object.keys(cards).map(slug => {
     const s = samples.find(c => c.slug === slug);
@@ -95,6 +96,10 @@ for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs
   const example = (python ? 'python -m nanoodle ' : 'npx nanoodle ') + help.join(' ');
   assert.ok(read('../guide/run-headless.html').includes('<code>' + example + '</code>'), example);
   assert.match(run(command, [...args, ...help]), /--video-models\b/, example);
+  for (const graph of ['guide/fox-view.json', foxTutorial().link]) {
+    const info = run(command, [...args, 'inspect', graph]);
+    for (const key of ['fox.model', 'view.azimuth', 'View', 'render3d']) assert.ok(info.includes(key), key);
+  }
   for (const graph of ['guide/greeting.json', link]) {
     const report = run(command, [...args, 'inspect', graph]);
     assert.match(report, /Greeting/);
