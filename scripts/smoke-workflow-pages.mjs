@@ -109,6 +109,20 @@ async function browse(width, scripts) {
     await page.locator('#mesh-diet summary').click();
     assert.equal(await visible('#mesh-diet a[download]'), 1);
     await fit();
+    // The first lessons should also be reachable with scripting turned off.
+    for (const target of ['graph-format#greeting', 'run-headless#render-3d', 'graph-format#choose-a-writer']) {
+      await visit('/guide/');
+      const path = '/guide/' + target;
+      await page.locator('a[href="' + path + '"]').click();
+      await page.waitForURL(site + path);
+      const heading = page.locator('h2#' + target.split('#')[1]);
+      await heading.waitFor({ state:'visible' });
+      assert(await heading.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.bottom > 0 && box.top < innerHeight;
+      }), 'The lesson title should be in view at ' + path);
+      await fit();
+    }
     await visit('/guide/field-notes/#fox-beach');
     assert.equal(await visible(library), articles.length);
     await page.locator('#fox-beach summary').click();
