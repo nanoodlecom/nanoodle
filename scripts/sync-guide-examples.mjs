@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial } from "./lib/gallery-editorial.mjs";
+import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes } from "./lib/recording-notes.mjs";
 import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
@@ -379,10 +380,10 @@ function cardForSample(s) {
   const href = `/guide/examples/${esc(s.slug)}`;
   let thumb;
   if (s.preview) {
-    thumb = `<img class="thumb" src="/examples/gallery/${esc(local(s.preview))}" alt="" loading="lazy" />`;
+    thumb = `<img class="thumb" src="/examples/gallery/${esc(local(s.preview))}" alt="" ${imageDimensions(join(GALLERY, s.preview))} loading="lazy" />`;
   } else if (s.outputs.some((o) => o.kind === "image")) {
     const img = s.outputs.find((o) => o.kind === "image");
-    thumb = `<img class="thumb" src="/examples/gallery/${esc(local(img.src))}" alt="" loading="lazy" />`;
+    thumb = `<img class="thumb" src="/examples/gallery/${esc(local(img.src))}" alt="" ${imageDimensions(join(GALLERY, img.src))} loading="lazy" />`;
   } else {
     thumb = `<div class="thumb-fallback">No preview image — open for the reviewed ${s.outputs[0].kind} output</div>`;
   }
@@ -398,7 +399,7 @@ function cardForSample(s) {
 
 function ironCard() {
   return `<a class="howto-card" href="/guide/examples/iron-verdict">
-        <img class="thumb" src="${esc(IRON.preview)}" alt="" loading="lazy" />
+        <img class="thumb" src="${esc(IRON.preview)}" alt="" ${imageDimensions(join(ROOT, IRON.preview))} loading="lazy" />
         <span class="body">
           <b>${esc(IRON.title)}</b>
           <span class="job">${esc(IRON.job)}</span>
@@ -432,21 +433,21 @@ function renderMedia(s) {
       const { track, notes } = recordingNotes(o);
       const path = o.src.replace(/\.mp4$/, "-poster.webp");
       const frame = path !== o.src && existsSync(join(GALLERY, path)) ? path : s.preview;
-      const poster = frame ? ` poster="/examples/gallery/${esc(local(frame))}"` : "";
+      const poster = frame ? ` poster="/examples/gallery/${esc(local(frame))}" ${imageDimensions(join(GALLERY, frame))}` : "";
       return `<figure><video controls playsinline${o.loop ? " loop" : ""} preload="none"${poster} aria-label="${esc(o.label + ' — ' + aria)}"><source src="${esc(src)}" type="video/mp4">${track}</video><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a>${notes}</figcaption></figure>`;
     }
     if (o.kind === "audio") {
       const { track, notes } = recordingNotes(o);
       return `<figure><audio controls preload="none" aria-label="${esc(aria)}"><source src="${esc(src)}" type="audio/mpeg">${track}</audio><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a>${notes}</figcaption></figure>`;
     }
-    return `<figure><a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(o.label + " — " + aria)}" loading="lazy" /></a><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
+    return `<figure><a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(o.label + " — " + aria)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /></a><figcaption>${esc(o.label)} · <a href="${esc(src)}" download>Download</a></figcaption></figure>`;
   }).join("\n          ");
   const note = !s.preview && shown.every((o) => o.kind === "audio" || o.kind === "text") && shown.length
     ? `<p class="no-preview">No preview image was saved for this sample. The reviewed output is the ${shown.map((o) => o.kind).join(" and ")} below.</p>`
     : "";
   const cover = s.preview && shown.every((o) => o.kind === "audio" || o.kind === "text")
     ? `<div class="media">
-          <figure><a href="/examples/gallery/${esc(local(s.preview))}"><img src="/examples/gallery/${esc(local(s.preview))}" alt="${esc(aria)}" loading="lazy" /></a><figcaption>Cover still · <a href="/examples/gallery/${esc(local(s.preview))}" download>Download</a></figcaption></figure>
+          <figure><a href="/examples/gallery/${esc(local(s.preview))}"><img src="/examples/gallery/${esc(local(s.preview))}" alt="${esc(aria)}" ${imageDimensions(join(GALLERY, s.preview))} loading="lazy" /></a><figcaption>Cover still · <a href="/examples/gallery/${esc(local(s.preview))}" download>Download</a></figcaption></figure>
         </div>
         `
     : "";
@@ -463,7 +464,7 @@ function renderAlternates(s) {
         createHash('sha256').update(graph).digest('hex') !== a.workflowSha256) {
       throw new Error('Alternate graph changed: ' + a.graph);
     }
-    return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><span class="alternate-summary"><img src="/examples/gallery/${esc(local(a.preview))}" alt="" loading="lazy"><span><b>Another run: ${esc(a.title)}</b><span>See what the same workflow made with different inputs ↓</span></span></span></summary>
+    return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><span class="alternate-summary"><img src="/examples/gallery/${esc(local(a.preview))}" alt="" ${imageDimensions(join(GALLERY, a.preview))} loading="lazy"><span><b>Another run: ${esc(a.title)}</b><span>See what the same workflow made with different inputs ↓</span></span></span></summary>
       <div class="alternate-body"><p class="howto-note">${esc(a.review)} · ${esc(a.date)} · Reported saved run: ${esc(formatCost(a.costUsd, a.costExact))}.</p>
       <p>${esc(alternateEditorial[a.id] || a.note)}</p>${renderMedia(a)}
       ${alternateEditorial[a.id] ? `<details><summary>Original notes</summary><p>${esc(a.note)}</p></details>` : ""}
@@ -503,7 +504,7 @@ function samplePage(s, prev, next) {
 
   const inputImgs = s.inputs.filter((i) => i.src).map((i) => {
     const src = "/examples/gallery/" + local(i.src);
-    return `<figure><img src="${esc(src)}" alt="${esc(i.label)}" loading="lazy" /><figcaption>${esc(i.label)}</figcaption></figure>`;
+    return `<figure><img src="${esc(src)}" alt="${esc(i.label)}" ${imageDimensions(join(ROOT, src))} loading="lazy" /><figcaption>${esc(i.label)}</figcaption></figure>`;
   }).join("\n          ");
   const texts = s.inputs.filter(i => i.text).map(i =>
     `<p><em>${esc(i.label)}</em></p><blockquote class="sample">${textHtml(i.text)}</blockquote>`).join("\n");
@@ -591,7 +592,7 @@ function ironPage(prev, next) {
       <h2>Saved result</h2>
       <div class="media">
         <figure>
-          <a href="${esc(IRON.play)}"><img src="${esc(IRON.preview)}" alt="Iron Verdict — playable foundry fighter" loading="lazy" /></a>
+          <a href="${esc(IRON.play)}"><img src="${esc(IRON.preview)}" alt="Iron Verdict — playable foundry fighter" ${imageDimensions(join(ROOT, IRON.preview))} loading="lazy" /></a>
           <figcaption>Playable game · <a href="${esc(IRON.play)}">Open Iron Verdict</a></figcaption>
         </figure>
       </div>

@@ -36,7 +36,7 @@ h1, h2 { font-family: var(--nano-font-display); font-weight: 400; }
 h3, h4 { line-height: 1.3; }
 a { color: var(--accent-ink); text-underline-offset: .22em; }
 a:hover { color: var(--ink); }
-img, video { display: block; max-width: 100%; }
+img, video { display: block; max-width: 100%; height: auto; }
 
 .site-bar, main, .site-footer > div {
   width: min(100%, var(--page-width));

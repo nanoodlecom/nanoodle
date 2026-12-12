@@ -115,7 +115,7 @@ footer .spacer{flex:1}
              border-radius:.7rem; overflow:hidden; color:var(--ink); min-height:100%; }
 .howto-card:hover{ border-color:#3a425a; text-decoration:none; }
 .howto-card .thumb, .howto-card .thumb-fallback{
-  display:block; width:100%; aspect-ratio:16/10; object-fit:cover; background:var(--panel); }
+  display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; background:var(--panel); }
 .howto-card .thumb-wrap{ position:relative; display:block; }
 .howto-card .thumb-wrap .tag{
   position:absolute; left:.5rem; top:.5rem; z-index:1;
@@ -142,14 +142,14 @@ footer .spacer{flex:1}
 .howto-card .cost{ margin-top:auto; padding-top:.55rem; color:var(--cyan); font-size:.78rem; font-weight:650; }
 
 .media{ margin:0 0 1.2rem; }
-.media img, .media video{ display:block; width:100%; max-height:560px; object-fit:contain;
+.media img, .media video{ display:block; width:100%; height:auto; max-height:560px; object-fit:contain;
                           background:var(--panel); border:1px solid var(--line); border-radius:.6rem; }
 .media audio{ width:100%; margin:.4rem 0; }
 .media figcaption, .howto-note{ color:var(--dim); font-size:.83rem; margin:.45rem 0 0; }
 .media.comparison{ display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
 .media.comparison figure{ margin:0; }
-.media.comparison img{ aspect-ratio:1; }
-.media.comparison.proof img{ aspect-ratio:auto; max-height:420px; }
+.media.comparison:not(.proof) img{ aspect-ratio:1; }
+.media.comparison.proof img{ max-height:420px; }
 .media.sequence{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; }
 .media.sequence figure{ margin:0; min-width:0; }
 .media .sequence-text{ grid-column:1/-1; }
@@ -157,7 +157,7 @@ footer .spacer{flex:1}
 .alternate>summary{ padding:1rem; list-style:none; cursor:pointer; }
 .alternate>summary::-webkit-details-marker{ display:none; }
 .alternate-summary{ display:flex; align-items:center; gap:1rem; }
-.alternate-summary>img{ width:100px; aspect-ratio:3/2; object-fit:cover; border-radius:.4rem; }
+.alternate-summary>img{ width:100px; height:auto; aspect-ratio:3/2; object-fit:cover; border-radius:.4rem; }
 .alternate-summary>span{ display:grid; gap:.3rem; }
 .alternate-summary span span{ color:var(--dim); font-size:.83rem; font-weight:400; }
 .alternate-body{ padding:0 1rem 1rem; }

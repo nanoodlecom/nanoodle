@@ -44,17 +44,58 @@ async function checkCaptions(el) {
   return cues.map(c => ({start: Math.round(c.startTime * 1000), end: Math.round(c.endTime * 1000), text: c.text.replaceAll('\n', ' ')}));
 }
 
+// Lazy photos above the voice track used to push Play off the
+// phone screen. Hold them back until the user has scrolled to the button.
+async function openSlowGallery(page, release) {
+  try {
+    await page.goto(site + gallery, {waitUntil: 'domcontentloaded'});
+    const voice = page.locator('#creator-ad .audio-player:has(source[src="creator-ad/voice.mp3"]) button');
+    const measure = move => voice.evaluate(async (el, move) => {
+      const sample = el.closest('#creator-ad');
+      if (move) {
+        sample.querySelectorAll('details').forEach(d => { d.open = true; });
+        // WebKit can defer document.fonts.ready until the page loads.
+        // Wait for the fonts in use without waiting for the held images.
+        el.getBoundingClientRect();
+        await Promise.all([...document.fonts].filter(f => f.status === 'loading').map(f => f.loaded));
+        const photos = sample.querySelectorAll('.other-outputs img');
+        if (![...photos].some(img => !img.complete)) throw new Error('Expected delayed photos');
+        el.scrollIntoView({block: 'center', behavior: 'instant'});
+      } else {
+        await Promise.all([...sample.querySelectorAll('img')].map(img => {
+          img.loading = 'eager';
+          return img.decode();
+        }));
+      }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return el.getBoundingClientRect().top - sample.getBoundingClientRect().top;
+    }, move);
+    const before = await measure(true);
+    release();
+    const after = await measure(false);
+    assert(Math.abs(after - before) < 1, 'Late images moved Play by ' + (after - before) + 'px');
+    await page.waitForLoadState('load');
+  } finally {
+    release();
+  }
+}
+
 async function checkPages(width, paths, scripts) {
   const phone = width < 600;
   const ctx = await browser.newContext({ viewport: {width, height: phone ? 844 : 920},
     javaScriptEnabled: scripts, ...(engine === 'firefox' ? {} : {isMobile: phone}), hasTouch: phone });
   const failures = [], requests = [], files = [];
-  await serveExamples(ctx, failures, requests);
+  const slow = scripts && paths.includes(gallery);
+  const {promise: images, resolve: release} = Promise.withResolvers();
+  const photos = ['product', 'creator', 'selfie-frame'].map(name => gallery + 'creator-ad/' + name + '.webp');
+  const delay = path => photos.includes(path) ? images : undefined;
+  await serveExamples(ctx, failures, requests, slow ? delay : undefined);
   const page = await ctx.newPage();
   page.on('pageerror', e => failures.push(e.message));
   try {
     for (const path of paths) {
-      await page.goto(site + path, {waitUntil: 'load'});
+      if (slow && path === gallery) await openSlowGallery(page, release);
+      else await page.goto(site + path, {waitUntil: 'load'});
       await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
       const clips = page.locator('figure video, figure audio');
       const count = await clips.count();

@@ -14,8 +14,8 @@ const policy = path => {
 };
 const guideHeaders = policy('guide'), exampleHeaders = policy('examples');
 
-export async function serveExamples(context, failures, recordings = []) {
-  await context.route('**/*', route => {
+export async function serveExamples(context, failures, recordings = [], delay) {
+  await context.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
     if (u.protocol === 'blob:' && req.method() === 'GET') return route.continue();
     let path = resolve(base, '.' + u.pathname + (u.pathname.endsWith('/') ? 'index.html' : ''));
@@ -27,6 +27,7 @@ export async function serveExamples(context, failures, recordings = []) {
     if (/\.(?:mp4|mp3)$/.test(u.pathname)) recordings.push(u.pathname);
     const headers = extname(path) === '.html'
       ? u.pathname.startsWith('/guide/') ? guideHeaders : exampleHeaders : {};
+    if (delay) await delay(u.pathname);
     return route.fulfill({ path, headers });
   });
 }
