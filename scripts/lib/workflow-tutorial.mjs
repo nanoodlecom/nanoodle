@@ -50,6 +50,60 @@ export function greetingTutorial() {
   return { greeting, link, cli, appLink };
 }
 
+// Keep the guided steps available on both the download and the share link.
+export function tutorialWorkflows() {
+  const greeting = {
+    title: "Join two pieces of text", task: "Run to see “Hello, world!” Then change the second word and run again.",
+    first: "n1", edit: "Read the first word. Try a different greeting here.",
+    labels: { n1: "First word", n2: "Second word" },
+    tips: { n2: "Replace “world!” with “reader!” and leave the greeting alone." },
+    check: "Run and read the result. Look for a comma and a space between the two inputs.",
+  };
+  const fox = {
+    title: "See a 3D model from another angle", task: "Run to draw the fox. Then turn the camera and compare.",
+    first: "fox", edit: "This step supplies the fox. Keep the same model for both pictures.",
+    tips: {}, check: "Change Azimuth from 35 to 125 and run again. Look for the tail.",
+  };
+  const writerFile = "conditional-execution/noodle-graph.json";
+  const brief = "This route joins the request and one point to cover. The other briefs stay idle.";
+  const writer = "Read the style instructions. This writer receives the full request if its route opens.";
+  const writerGuide = {
+    title: "Choose a writer for one request",
+    task: "Start with Request. A phone question, a story and a shopping list should take different routes.",
+    first: "n1", edit: "Try the phone question first. For a different route, ask for a story about a lost mitten.",
+    tips: {
+      n2: "Yes leads to a technical answer. No sends the request to the next decision.",
+      n3: "This step suggests one point. Every route can use it, but it runs only once.",
+      n5: "Yes picks the playful writer. No picks the direct writer.",
+      n10: brief, n11: brief, n12: brief, n4: writer, n6: writer, n7: writer,
+      n8: "Only the selected reply passes through. A technical answer skips this step.",
+    },
+    check: "Read Answer. Only one writer should have run. Did the reply cover the point from Shared context?",
+  };
+  return [
+    { slug: "greeting", file: "../guide/greeting.json", copy: greeting },
+    { slug: "fox-view", file: "../guide/fox-view.json", copy: fox },
+    { slug: "choose-a-writer", file: writerFile, copy: writerGuide },
+  ].map(x => ({ ...x, graph: json(x.file) }));
+}
+
+export function writerTutorial() {
+  const download = json('conditional-execution/noodle-graph.json');
+  const { cases, legacy, ...graph } = download;
+  const page = read('../guide/graph-format.html').split('<h2 id="choose-a-writer">')[1].split('<h2')[0];
+  assert(page.includes('href="/examples/conditional-execution/noodle-graph.json" download'));
+  const [, link, payload] = page.match(/href="(https:\/\/nanoodle\.com\/#g=([\w-]+))"/);
+  const raw = gunzipSync(Buffer.from(payload, 'base64url'), { maxOutputLength: 65536 });
+  assert.deepEqual(JSON.parse(raw), graph, 'The writer link must open the graph in the download');
+  assert(page.includes(graph.nodes.find(n => n.id === 'n1').fields.text));
+  for (const { output } of cases.filter(c => !c.error)) {
+    const writer = graph.nodes.find(n => n.id === output);
+    assert.equal(writer.type, 'llm');
+    assert(page.includes('<strong>' + writer.name + '</strong>'));
+  }
+  return { download, cases, legacy, graph, link };
+}
+
 // Check the exact two local steps before passing the graph to the browser.
 export function foxTutorial() {
   const fox = json('../guide/fox-view.json');

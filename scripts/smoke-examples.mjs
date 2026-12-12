@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
-import { greetingTutorial, foxTutorial } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
@@ -31,7 +31,7 @@ const downloads = samples.map(s => {
 // editor must recognize both those links and each pretty-printed file.
 const portable = libraryWorkflows.map(x => ({ ...x, kind: 'portable',
   href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...libraryWorkflows, ...fieldWorkflows, ...alternates,
+const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
@@ -123,7 +123,7 @@ async function exercise(width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, traverse, runInfo }) => {
+    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, tips, labels, traverse, runInfo }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -145,7 +145,7 @@ async function exercise(width) {
       for (const [i, n] of nodes.entries()) {
         const before = g.nodes.find(m => m.id === n.id);
         const box = n.el.getBoundingClientRect();
-        expect(n.type === before?.type && !n._unsupportedNode, 'unknown node ' + n.id);
+        expect(n.type === (before?.type === 'decide-branch' ? 'decide' : before?.type) && !n._unsupportedNode, 'unknown node ' + n.id);
         expect(!modelDrifted(n) && !missingRequiredPrompt(n), 'preflight ' + n.id);
         const group = n.el.getAttribute('aria-label');
         expect(n.el.getAttribute('role') === 'group' && group && (!n.name || group.includes(n.name.trim())), 'step name ' + n.id);
@@ -207,7 +207,7 @@ async function exercise(width) {
           // direction groups and step numbers. A source may feed several ports.
           const menu = $('egwires');
           const ids = [...steps.options].map(o => o.value);
-          const name = id => byId(id).name?.trim() || NODE_TYPES[byId(id).type].title;
+          const name = id => byId(id).name?.trim() || labels?.[id] || NODE_TYPES[byId(id).type].title;
           const snapshot = () => JSON.stringify([graph.links, graph.nodes.map(n => n.fields)]);
           const initial = snapshot();
           const go = (el, id) => {
@@ -220,6 +220,7 @@ async function exercise(width) {
             const n = byId(id), hint = $('egsummary').textContent.trim();
             expect(n.el.classList.contains('eg-current') && $('egtitle').textContent === name(id), id + ' heading');
             expect(hint && hint !== name(id) && !/undefined|\{[ab]\}/.test(hint), id + ' hint');
+            if (tips?.[id]) expect(hint === tips[id], id + ' wrong tutorial step');
             const box = n.el.getBoundingClientRect();
             expect(area.scrollWidth <= area.clientWidth + 1 && box.top >= area.getBoundingClientRect().bottom &&
               box.top < rect.bottom - 40 && box.left >= rect.left && box.right <= rect.right && scale >= .65,
@@ -247,7 +248,7 @@ async function exercise(width) {
             const targets = g.links.filter(l => l.from.node === id);
             if (n.type === 'join') {
               const portStep = p => ids.indexOf(sources.find(l => l.to.port === p)?.from.node) + 1;
-              if (i && i < ids.length - 1) {
+              if (i && i < ids.length - 1 && !tips?.[id]) {
                 expect(hint.includes('steps ' + portStep('a') + ' and ' + portStep('b') + ', in that order.'), id + ' Join order');
               }
               expect(n.el.querySelector('textarea[data-f=sep]')?.value === (n.fields.sep ?? ' '), id + ' separator');
@@ -278,10 +279,10 @@ async function exercise(width) {
         expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
       }
       return [...new Set(mistakes)];
-    }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check,
+    }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
-      runInfo: related.practice || x.slug === 'slice-3d' ? 'Runs on this device. No model charge.'
+      runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
         : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];
@@ -526,8 +527,8 @@ async function exercise(width) {
       if (fromFile) await page.locator('#loadfile').setInputFiles(resolve(base, 'guide/greeting.json'));
       await page.waitForFunction(() => byId('n3')?.name === 'Greeting');
       if (!fromFile) {
-        assert.equal(await page.locator('#hintsample').innerText(), 'Runs on this device. No model charge.');
-        assert.ok(await page.locator('#hintsample').isVisible());
+        assert.equal(await page.locator('#egruninfo').innerText(), 'Runs on this device. No model charge.');
+        assert.ok(await page.locator('#egruninfo').isVisible());
       }
       const names = await page.evaluate(async () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
@@ -556,7 +557,7 @@ async function exercise(width) {
     const endpoint = 'Check the custom endpoint URL before sending data.';
     const models = 'Sign in to run models. Calls use your NanoGPT balance.';
     const changes = await page.evaluate(() => {
-      const notice = () => $('hintsample').textContent;
+      const notice = () => $('egruninfo').textContent;
       const states = [notice()];
       const service = addNode('endpoint', 20, 600);
       states.push(notice());
@@ -648,6 +649,36 @@ async function exercise(width) {
             upload.bottom <= $('controlbar').getBoundingClientRect().top;
         });
         assert.ok(sketch, language + ' drawing and upload control fit on a phone');
+        const tutorials = { greeting: link, 'fox-view': foxTutorial().link, 'choose-a-writer': writerTutorial().link };
+        for (const { slug, copy } of tutorialWorkflows()) {
+          label = slug + '-' + language;
+          assert.equal(await open('/?lang=' + language + new URL(tutorials[slug]).hash), true, label);
+          const issues = await page.evaluate(({ copy, language }) => {
+            const guide = $('exampleguide'), steps = $('egstep');
+            const issues = [];
+            function checkText(id, expected) {
+              const text = $(id).textContent;
+              if (!expected || text !== t(expected) || (language !== 'en' && text === expected)) issues.push(text);
+              if (guide.hidden || guide.scrollWidth > guide.clientWidth + 1) issues.push('clipped instructions');
+            }
+            checkText('egtitle', copy.title);
+            checkText('egsummary', copy.task);
+            $('egstart').click();
+            if ($('toast').matches('.opened.show')) issues.push('workspace notice obscures step');
+            for (const opt of steps.options) {
+              steps.value = opt.value;
+              steps.dispatchEvent(new Event('change'));
+              if (copy.labels?.[opt.value]) checkText('egtitle', copy.labels[opt.value]);
+              const hint = opt.value === copy.first ? copy.edit : copy.tips[opt.value] || copy.check;
+              checkText('egsummary', hint);
+              const box = byId(opt.value).el.getBoundingClientRect();
+              if (box.top < guide.getBoundingClientRect().bottom || box.left < 0 || box.right > innerWidth ||
+                  box.top >= $('controlbar').getBoundingClientRect().top || scale < .65) issues.push(opt.value);
+            }
+            return issues;
+          }, { copy, language });
+          assert.deepEqual(issues, [], label);
+        }
       }
     }
     assert.deepEqual(errors, []);
@@ -831,6 +862,9 @@ async function exercise(width) {
     }
     label = 'fox-view';
     await fresh('/' + new URL(foxTutorial().link).hash);
+    await page.locator('#egstart').click();
+    await page.locator('#egnext').click();
+    assert.match(await page.locator('#egsummary').textContent(), /Azimuth from 35 to 125/);
     const views = await page.evaluate(async () => {
       const photos = [];
       const input = byId('view').el.querySelector('[data-f="azimuth"]');

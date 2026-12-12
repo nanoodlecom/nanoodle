@@ -6,10 +6,12 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { writerTutorial } from "./lib/workflow-tutorial.mjs";
+
 const root = fileURLToPath(new URL("../", import.meta.url)).replace(/\/$/, "");
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : "playwright");
-const { cases, legacy, ...graph } = JSON.parse(await readFile(resolve(root, "examples/conditional-execution/noodle-graph.json")));
+const { cases, legacy, graph, link, download: file } = writerTutorial();
 const mime = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".woff2": "font/woff2" };
 let exported;
 const server = createServer(async (req, res) => {
@@ -20,7 +22,8 @@ const server = createServer(async (req, res) => {
       res.end(exported);
       return;
     }
-    const file = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+    const path = pathname === "/guide/graph-format" ? pathname + ".html" : pathname;
+    const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep)) throw Error("invalid path");
     const bytes = await readFile(file);
     res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream" });
@@ -41,6 +44,15 @@ try {
     try { localStorage.setItem("ngpt_key", "nano-offline-fixture"); } catch {}
   });
   let calls = [], answers = [];
+  const sent = {};
+  function checkWriter(id, request = sent.n3.at(-1).content) {
+    const fields = graph.nodes.find(n => n.id === id).fields;
+    assert.deepEqual(sent[id], [
+      { role: "system", content: fields.system },
+      { role: "user", content: request + "\n\nPoint to cover\nn3" },
+    ], "Keep the writer's instructions, the original request and the shared context separate");
+    assert(fields.system?.trim(), id + " needs its own writing instructions");
+  }
   const errors = [];
   await context.route("**/*", route => {
     const req = route.request();
@@ -68,12 +80,41 @@ try {
     }
     if (url.pathname === "/api/v1/chat/completions" && models[payload.model]) {
       const id = models[payload.model];
+      sent[id] = payload.messages;
       calls.push(id);
       return route.fulfill({ headers: cors, json: { choices: [{ message: { content: id } }], cost: 0.001 } });
     }
     errors.push("unexpected provider call " + url.pathname);
     return route.abort();
   });
+
+  for (const width of [390, 1440]) {
+    const tutorial = await context.newPage();
+    tutorial.setDefaultTimeout(20000);
+    await tutorial.setViewportSize({ width, height: 920 });
+    await tutorial.goto(origin + "/guide/graph-format#choose-a-writer");
+    await tutorial.locator("#choose-a-writer").waitFor();
+    assert(await tutorial.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const open = tutorial.getByRole("link", { name: "Open the three-writer example" });
+    assert.equal(await open.getAttribute("href"), link);
+    // Keep the real share payload but point it at this checkout.
+    await open.evaluate((a, origin) => { a.href = origin + "/" + a.hash; }, origin);
+    await open.click();
+    await tutorial.waitForFunction(() => typeof serializeGraph === "function" &&
+      serializeGraph().nodes.some(n => n.type === "decide-branch"));
+    const loaded = await tutorial.evaluate(() => serializeGraph());
+    assert.deepEqual(loaded.links, graph.links);
+    for (const expected of graph.nodes) {
+      const node = loaded.nodes.find(n => n.id === expected.id);
+      assert.equal(node?.type, expected.type);
+      for (const [name, value] of Object.entries(expected.fields)) {
+        assert.equal(node.fields[name], value, expected.id + "." + name);
+      }
+    }
+    assert.deepEqual(calls, [], "Opening the writer example must not run any models");
+    await tutorial.close();
+  }
+  console.log("✓ Opened the guide link at phone and desktop widths with all instructions and wires intact");
 
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
@@ -98,10 +139,13 @@ try {
   await page.locator("#run").click();
   await page.locator('.node[data-id="n4"][data-status="skip"]').waitFor();
   assert.deepEqual(calls, ["n2"], "the legacy gate retains its old behavior after import");
-  await load(graph, "decide-branch");
+  await load(file, "decide-branch");
   assert.equal(await page.locator('.node[data-id="n2"] [data-decide-branch]').isChecked(), true);
   const router = page.locator('.node[data-id="n2"]');
   assert.equal(await router.locator('.port[data-port="yes"], .port[data-port="no"]').count(), 2);
+  const guideLink = router.getByRole("link", { name: /choose one of three writers/ });
+  assert.equal(await guideLink.getAttribute("href"), "/guide/graph-format#choose-a-writer");
+  assert.equal(await guideLink.getAttribute("target"), "_blank");
   const overlaps = await page.evaluate(() => graph.nodes.flatMap((a, i) =>
     graph.nodes.slice(i + 1).filter(b => a.x < b.x + b.el.offsetWidth && b.x < a.x + a.el.offsetWidth
       && a.y < b.y + b.el.offsetHeight && b.y < a.y + a.el.offsetHeight).map(b => [a.id, b.id])));
@@ -127,6 +171,7 @@ try {
       graph.nodes.map(n => [n.id, { status: n.el.dataset.status, text: n.out.text }])));
     if (!scenario.error) {
       assert.equal(outcome.n9.text, scenario.output);
+      checkWriter(scenario.output, "Request for " + scenario.name);
       for (const id of scenario.skipped) assert.equal(outcome[id].status, "skip");
     } else {
       assert.equal(outcome.n9.status, "skip");
@@ -152,6 +197,7 @@ try {
   await runner.locator("#app-run").click();
   await runner.locator("#app-output").getByText("n6", { exact: true }).waitFor();
   assert.deepEqual(calls.sort(), ["n2", "n3", "n5", "n6"]);
+  checkWriter("n6");
   const [download] = await Promise.all([page.waitForEvent("download"), builder.locator("#export").click()]);
   exported = await readFile(await download.path());
   const portable = await context.newPage();
@@ -161,6 +207,7 @@ try {
   await portable.locator("#app-run").click();
   await portable.locator("#app-output").getByText("n4", { exact: true }).waitFor();
   assert.deepEqual(calls.sort(), ["n2", "n3", "n4"]);
+  checkWriter("n4");
   assert.deepEqual(errors, []);
   console.log("✓ App preview and standalone export: only selected model calls, including the nested branch");
 } finally {

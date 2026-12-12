@@ -31,6 +31,7 @@ step gives the result a passing score.
 | Gallery evidence | `examples/gallery/samples.json` and `scripts/lib/gallery-editorial.mjs`. Keep captured graphs and outputs intact. A revised graph gets its own workflow file and SHA-256. |
 | Community library | Edit the graph and catalog in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
+| Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
 
 Keep input IDs stable. An older script may refer to an input by ID. When the
@@ -78,6 +79,15 @@ To check a walkthrough, run `NANOODLE_TEST_GROUP=files node scripts/smoke-exampl
 It visits each step, checks the names and directions in **Connections** against
 the saved wires and checks that **Read text** preserves long instructions.
 The `links` group covers renaming, disconnecting and undoing an edit.
+It also opens each guided lesson in six languages on a 320-pixel screen.
+
+For the greeting, fox view and three writers, keep the links in the guides
+and their JSON downloads together. Run `node scripts/check-workflow-docs.mjs`
+to compare them. The three-writer download includes test cases and an old
+gate for compatibility. The link includes only the current workflow.
+Run `node scripts/smoke-decider-branches.mjs` to verify the expected calls
+and skipped steps for each route with simulated replies. The same graph lives
+in the JavaScript, Python, Rust and MCP test fixtures.
 Keep the first edit and final check specific to the workflow. For a new
 kind of step, add its tip and translations in `index.html`. Run
 `node scripts/check-i18n-coverage.mjs` to catch missing translations or step numbers.
@@ -193,8 +203,8 @@ The kettle comparison shows frames from the last step of
 the article as the input to **Render 3D**. Arrange the eight frames in two
 rows of four, in playback order. No generation call is needed.
 
-Use `node scripts/smoke-workflow-runs.mjs` for an offline replay of every
-published example with the JavaScript runner. Install FFmpeg, ffprobe and
+Use `node scripts/smoke-workflow-runs.mjs` for an offline replay of the
+catalog with the JavaScript runner. Install FFmpeg, ffprobe and
 Chromium. Set `NANOODLE_CHROME` to the browser executable if it isn’t on
 your path. This checks each step, Join text, model choices and final outputs.
 Empty media inputs get local files. Simulated provider responses exercise
@@ -204,6 +214,9 @@ Run `python3 scripts/smoke-workflow-requests.py` with FFmpeg and ffprobe to
 compare what the command-line runners send to a local test server. Set
 `NANOODLE_JS` or `NANOODLE_PY` to use checkouts in other directories.
 
+- In the three-writer lesson, the phone question, mitten story and picnic
+  list must reach different writers. Only the selected writer gets the
+  original request and the shared point. Check which steps were skipped.
 - The five writers each get the same brief. The judge must see the right
   reply under each name.
 - The cover version must use the original song. Two distinct audio samples
@@ -242,8 +255,9 @@ python3 scripts/smoke-workflow-requests.py
    and Rust. The same local provider supplies the responses. The test
    compares the models each workflow requests and checks which recording
    reaches each listening step.
-3. The request check follows selected examples in more detail, including
-   the saved files and the audio in the final movie.
+3. The request check runs all three routes in the writer lesson. It also
+   checks selected examples in more detail, including the saved files and
+   the audio in the final movie.
 
 CI runs all three. A failure names the workflow so you can open its saved
 graph and follow the wires into the failed step.
