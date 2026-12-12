@@ -13,7 +13,9 @@ export async function checkPlayback(el, file) {
   };
   await wait(() => el.controls && el.readyState >= 1, 'metadata');
   if (!el.src.startsWith('data:') || !Number.isFinite(el.duration) || el.duration <= 0) throw new Error(file + ' missing local recording');
-  if (el.tagName === 'VIDEO' && !el.videoWidth) throw new Error(file + ' has no picture');
+  if (el.tagName === 'VIDEO') {
+    await wait(() => el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0, 'first picture');
+  }
   const start = el.seekable.length ? el.seekable.start(0) : 0;
   await wait(() => !el.paused && el.currentTime > start + 0.04, 'first play');
   const target = el.duration * 0.7;
@@ -45,7 +47,6 @@ export async function durationOf(media, cycles = 0) {
       }
     };
     await until(() => el.readyState >= 1, 'No media metadata');
-    if (el.tagName === 'VIDEO' && !el.videoWidth) throw new Error('No picture');
     let ended = 0, failure;
     const end = () => ended++;
     el.addEventListener('ended', end);
@@ -54,6 +55,12 @@ export async function durationOf(media, cycles = 0) {
       el.play().catch(error => { failure = error; });
       await until(() => failure || (ended >= cycles && el.currentTime > 0.04), 'Playback stalled');
       if (failure) throw failure;
+      // WebKit can report metadata before the decoder has dimensions.
+      // Require a picture once playback has started, including for a
+      // generated clip that had to switch from a blob to a data URL.
+      if (el.tagName === 'VIDEO') {
+        await until(() => el.readyState >= 2 && el.videoWidth > 0 && el.videoHeight > 0, 'No picture during playback');
+      }
       return el.duration;
     } finally {
       el.removeEventListener('ended', end);

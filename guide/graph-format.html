@@ -54,6 +54,10 @@
       values to inputs <code>a</code> and <code>b</code> of the Join step. Its separator is a comma
       and a space. Run it locally for <samp>Hello, world!</samp>, then change the second text and
       try it again. <a href="/guide/run-headless">Use this same file from a script</a>.</p>
+      <p>Try replacing the comma and space with a line break. In the editor, clear the
+      <strong>separator</strong> field and press Enter once. In JSON, write <code>"sep": "\n"</code>.
+      The two words now appear on separate lines. An empty separator (<code>"sep": ""</code>)
+      gives <samp>Helloworld!</samp>. Leaving out <code>sep</code> gives <samp>Hello world!</samp>.</p>
 <pre><code>{
   "v": 1,
   "nid": 4,

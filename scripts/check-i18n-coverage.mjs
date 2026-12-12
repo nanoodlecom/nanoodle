@@ -41,17 +41,28 @@ for (let i = 0; i < LANGS.length; i++) {
   const from = block.indexOf(`\n  ${LANGS[i]}:{`);
   const to = i + 1 < LANGS.length ? block.indexOf(`\n  ${LANGS[i + 1]}:{`) : block.length;
   if (from < 0) { fail(`language block ${LANGS[i]} not found`); process.exit(1); }
-  const keys = new Set();
-  for (const m of block.slice(from, to).matchAll(/^\s*"((?:[^"\\]|\\.)*)"\s*:\s*"/gm))
-    keys.add(JSON.parse('"' + m[1] + '"'));
-  maps[LANGS[i]] = keys;
+  const entries = new Map();
+  for (const m of block.slice(from, to).matchAll(/^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")/gm))
+    entries.set(JSON.parse(m[1]), JSON.parse(m[2]));
+  maps[LANGS[i]] = entries;
 }
 
 // ---- 1. cross-language parity --------------------------------------------
 const ref = maps.es;
 for (const lang of LANGS.slice(1)) {
-  for (const k of ref) if (!maps[lang].has(k)) fail(`key missing in ${lang}: "${k}"`);
-  for (const k of maps[lang]) if (!ref.has(k)) fail(`key missing in es (present in ${lang}): "${k}"`);
+  for (const k of ref.keys()) if (!maps[lang].has(k)) fail(`key missing in ${lang}: "${k}"`);
+  for (const k of maps[lang].keys()) if (!ref.has(k)) fail(`key missing in es (present in ${lang}): "${k}"`);
+}
+
+// Step tips are selected dynamically. A missing Join placeholder silently
+// drops a step number even if all languages contain the same keys.
+const tips = JSON.parse(src.match(/const EXAMPLE_STEP_TIPS = (\{[\s\S]*?\n\});/)[1]);
+const slots = value => (value.match(/\{\w+\}/g) || []).sort().join();
+for (const s of [...Object.values(tips), 'Read text', 'Connections', 'Receives from', 'Sends to']) {
+  for (const lang of LANGS) {
+    const value = maps[lang].get(s);
+    if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid walkthrough translation in ${lang}: "${s}"`);
+  }
 }
 
 // ---- 2. static chrome coverage --------------------------------------------
@@ -112,6 +123,9 @@ function parsePlayDict(marker) {
 }
 const playRun = parsePlayDict("const PLAY_I18N = {");
 const playBld = parsePlayDict("const PLAY_I18N_B = {");
+for (const s of ['No separator', 'Separator between the two texts']) {
+  if (!playRun.has(s)) fail('Missing player translation for ' + s);
+}
 // The idea shown in the builder and the draft it inserts should be in
 // the same language as the rest of the controls.
 const suggestions = JSON.parse(play.match(/const SUGGESTIONS = (\[[\s\S]*?\]);/)[1]);

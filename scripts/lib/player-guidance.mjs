@@ -330,6 +330,12 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     assert.ok(await page.locator('#recwelcome').isHidden());
     assert.equal(await app.locator('#auth-embed-signin').isVisible(), needs.models);
     if (needs.local || needs.endpoint) assert.equal(await auth.innerText(), needs.local ? local : endpoint);
+    const separators = Array.from(engine.deriveSettings(player)).flatMap((it, i) =>
+      it.field === 'sep' ? [['set_' + i, it.node.fields.sep ?? ' ']] : []);
+    if (separators.length) {
+      const fields = app.getByLabel('Separator between the two texts', { exact: true });
+      assert.deepEqual(await fields.evaluateAll(els => els.map(el => [el.id, el.value])), separators, slug + ' Join text');
+    }
     const expected = engine.deriveInputs(player).filter(i => !i.optional);
     const layout = await app.locator('#app-inputs').evaluate(async box => {
       await document.fonts.ready;

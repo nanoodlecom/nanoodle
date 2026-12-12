@@ -123,7 +123,7 @@ async function exercise(width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, runInfo }) => {
+    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, traverse, runInfo }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -186,6 +186,74 @@ async function exercise(width) {
           expect($('egstep').selectedIndex === 0, 'previous');
         }
         const steps = $('egstep');
+        if (traverse) {
+          // Use the saved wires as the reference, independent of the guide's
+          // direction groups and step numbers. A source may feed several ports.
+          const menu = $('egwires');
+          const ids = [...steps.options].map(o => o.value);
+          const name = id => byId(id).name?.trim() || NODE_TYPES[byId(id).type].title;
+          const snapshot = () => JSON.stringify([graph.links, graph.nodes.map(n => n.fields)]);
+          const initial = snapshot();
+          const go = (el, id) => {
+            el.value = id;
+            el.dispatchEvent(new Event('change'));
+          };
+          let jumped = false, read = false;
+          for (const [i, id] of ids.entries()) {
+            go(steps, id);
+            const n = byId(id), hint = $('egsummary').textContent.trim();
+            expect(n.el.classList.contains('eg-current') && $('egtitle').textContent === name(id), id + ' heading');
+            expect(hint && hint !== name(id) && !/undefined|\{[ab]\}/.test(hint), id + ' hint');
+            const box = n.el.getBoundingClientRect();
+            expect(area.scrollWidth <= area.clientWidth + 1 && box.top >= area.getBoundingClientRect().bottom &&
+              box.top < rect.bottom - 40 && box.left >= rect.left && box.right <= rect.right && scale >= .65,
+              id + ' unreadable step');
+            // Read a full instructions panel in every workflow with long
+            // text. Check the exact saved text, including blank lines.
+            const fields = [...n.el.querySelectorAll('textarea[data-f]')].filter(el =>
+              ['prompt', 'system', 'q', 'question', 'text', 'sep'].includes(el.dataset.f) &&
+              el.offsetHeight && !el.disabled && el.value.trim());
+            if (!read && fields.some(el => el.value.length > 100)) {
+              expect(!$('egread').hidden, id + ' cannot read long text');
+              $('egread').click();
+              const body = $('egtext');
+              expect($('egreader').open && $('egreadtitle').textContent === name(id)
+                && body.scrollWidth <= body.clientWidth + 1, id + ' text panel');
+              const shown = [...body.querySelectorAll('div')].map(el => el.textContent);
+              for (const el of fields) {
+                const saved = n.fields[el.dataset.f];
+                if (saved) expect(shown.includes(saved.replace(/\r\n?/g, '\n')), id + '.' + el.dataset.f + ' missing text');
+              }
+              $('egreadclose').click();
+              read = true;
+            }
+            const sources = g.links.filter(l => l.to.node === id);
+            const targets = g.links.filter(l => l.from.node === id);
+            if (n.type === 'join') {
+              const portStep = p => ids.indexOf(sources.find(l => l.to.port === p)?.from.node) + 1;
+              if (i && i < ids.length - 1) {
+                expect(hint.includes('steps ' + portStep('a') + ' and ' + portStep('b') + ', in that order.'), id + ' Join order');
+              }
+              expect(n.el.querySelector('textarea[data-f=sep]')?.value === (n.fields.sep ?? ' '), id + ' separator');
+            }
+            const expected = [];
+            for (const [label, links, end] of [['Receives from', sources, 'from'], ['Sends to', targets, 'to']]) {
+              for (const [j, peer] of ids.entries()) {
+                if (i !== j && links.some(l => l[end].node === peer)) expected.push([label, peer, (j + 1) + ' · ' + name(peer)]);
+              }
+            }
+            const listed = [...menu.options].slice(1).map(o => [o.parentElement.label, o.value, o.textContent]);
+            expect(menu.value === '' && menu.options[0].disabled && menu.hidden === (ids.length < 3 || !expected.length)
+              && JSON.stringify(listed) === JSON.stringify(expected), id + ' connections');
+            if (!jumped && !menu.hidden && expected.length) {
+              const [, dest] = expected.find(([, peer]) => Math.abs(ids.indexOf(peer) - i) > 1) || expected[0];
+              go(menu, dest);
+              expect(steps.value === dest && menu.value === '' && byId(dest).el.classList.contains('eg-current'), id + ' jump');
+              jumped = true;
+            }
+          }
+          expect(snapshot() === initial && !runningNodes.size, 'navigation changed or ran the workflow');
+        }
         steps.selectedIndex = steps.options.length - 1;
         steps.dispatchEvent(new Event('change'));
         expect($('egnext').disabled && !$('egprev').disabled, 'last step');
@@ -195,6 +263,7 @@ async function exercise(width) {
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check,
+      traverse: ['file', 'community', 'artwork'].includes(x.kind),
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || x.slug === 'slice-3d' ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
@@ -372,6 +441,47 @@ async function exercise(width) {
     assert.equal(await page.locator('[data-port="keyframe"][data-dir="in"]').count(), 1);
     assert.equal(await page.locator('[data-keyframetime-in]').inputValue(), '3');
     await inspect(train);
+    label = 'connections-after-edit';
+    await fresh('/#library=humanize-comment');
+    await page.locator('#egstart').click();
+    await page.locator('#egstep').selectOption('j-cg');
+    const menu = page.locator('#egwires');
+    const joined = menu.locator('option[value="j-cg"]');
+    const rename = page.locator('.eg-current .node-name');
+    await rename.fill('Context for the reply');
+    await rename.press('Enter');
+    assert.equal(await page.locator('#egtitle').textContent(), 'Context for the reply');
+    await menu.selectOption('j-in');
+    assert.match(await joined.textContent(), /Context for the reply$/);
+    const connectedHint = await page.locator('#egsummary').textContent();
+    assert.match(connectedHint, /steps \d+ and \d+/);
+    await page.evaluate(() => removeLink(graph.links.find(l => l.to.node === 'j-in' && l.to.port === 'a').id));
+    assert.equal(await joined.count(), 0);
+    assert.doesNotMatch(await page.locator('#egsummary').textContent(), /steps \d+|\{[ab]\}/);
+    await page.evaluate(() => undo());
+    assert.equal(await page.locator('#egsummary').textContent(), connectedHint);
+    await menu.selectOption('j-cg');
+    assert.equal(await rename.inputValue(), 'Context for the reply');
+    // Keep literal markup inert and a late edit readable without running.
+    const sep = page.locator('.eg-current textarea[data-f=sep]');
+    const literal = '\n\n<em>Reader</em> & ' + 'word'.repeat(80);
+    await sep.fill(literal);
+    await page.locator('#egread').click();
+    const textBox = page.locator('#egtext');
+    assert.equal(await textBox.locator('div').textContent(), literal);
+    assert.equal(await textBox.locator('em').count(), 0);
+    assert.ok(await textBox.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.keyboard.press('Escape');
+    await page.locator('#egreader').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'egread');
+    assert.equal(await sep.inputValue(), literal);
+    await sep.fill('');
+    assert.ok(await page.locator('#egread').isHidden());
+    await page.locator('#egstep').selectOption('draft');
+    await rename.fill('Message to a neighbor');
+    await page.locator('#egfit').click();
+    assert.equal(await page.locator('#egstart').textContent(), 'Start with Message to a neighbor');
+    assert.equal(await page.evaluate(() => runningNodes.size), 0);
     label = 'greeting';
     const { link } = greetingTutorial();
     for (const fromFile of [false, true]) {
@@ -437,6 +547,16 @@ async function exercise(width) {
       if (language !== 'en') assert(text && text !== local, language + ' missing translation');
       assert.equal(text, await page.evaluate(message => t(message), local));
       assert.equal(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+      if (phone) await page.setViewportSize({ width: 320, height: 670 });
+      await page.locator('#egstart').click();
+      const connections = page.getByRole('combobox', { name: await page.evaluate(() => t('Jump to a connected step')) });
+      await connections.selectOption('combine');
+      assert.equal(await page.locator('#egstep').inputValue(), 'combine', language);
+      assert.equal(await connections.evaluate(el => el.querySelector('optgroup').label), await page.evaluate(() => t('Receives from')));
+      await connections.selectOption('cam-c');
+      assert.equal(await connections.evaluate(el => el.querySelector('optgroup').label), await page.evaluate(() => t('Sends to')));
+      assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(EXAMPLE_STEP_TIPS.vupload)));
+      assert.ok(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), language);
       // The full toolbar can fit even when its Run label clips. Also test
       // the edges of the footer links, where GitHub used to cover Guide.
       await fresh('/?lang=' + language);

@@ -10,6 +10,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { verifyPractice } from "./smoke-practice.mjs";
+import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
 import { verifyPlayerVframes } from "./smoke-player-vframes.mjs";
 import { checkPlayerRender3d } from "./smoke-player-render3d.mjs";
@@ -450,6 +451,7 @@ try {
     ...(process.env.NANOODLE_CHROMIUM ? { executablePath:process.env.NANOODLE_CHROMIUM } : {}) });
   await verifyCombine(browser,{origin,root});
   await verifyPractice(browser,{origin});
+  await verifyJoin(browser,{origin});
   await browser.close();
   browser = await chromium.launch({ headless:true,
     args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],

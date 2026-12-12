@@ -74,6 +74,14 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
+To check a walkthrough, run `NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs`.
+It visits each step, checks the names and directions in **Connections** against
+the saved wires and checks that **Read text** preserves long instructions.
+The `links` group covers renaming, disconnecting and undoing an edit.
+Keep the first edit and final check specific to the workflow. For a new
+kind of step, add its tip and translations in `index.html`. Run
+`node scripts/check-i18n-coverage.mjs` to catch missing translations or step numbers.
+
 To check the input previews and app forms, run
 `NANOODLE_TEST_GROUP=apps node scripts/smoke-examples.mjs`. It checks the
 title, task, input labels and sign-in state on phone and desktop. It plays
