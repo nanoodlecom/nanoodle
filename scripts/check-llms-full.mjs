@@ -63,13 +63,16 @@ const known = registeredTypes();
 // aliases the tables use that are not literal NODE_TYPES keys
 const ALIASES = new Set(["upload"]);   // stands for upload / aupload / vupload
 
-const rows = [...actual.matchAll(/^\| *(local|sprite rendering|local media†|NanoGPT|custom URL) *\| *(.+?) *\|$/gm)];
-// nanoodle-js: local, sprite rendering, local media, NanoGPT, custom URL. nanoodle-py: local, local media, NanoGPT.
-if (rows.length !== 8) {
+// Read both tables by header. Wording like "local 3D rendering" can change
+// without dropping a row from the check or matching tables elsewhere.
+const tables = [...actual.matchAll(/^\| *runs *\| *node types *\|\n\|[ :-]+\|[ :-]+\|\n((?:\|[^\n]+\|\n)+)/gm)]
+  .map(([, body]) => [...body.matchAll(/^\| *([^|\n]+?) *\| *([^|\n]+?) *\|$/gm)]);
+const rows = tables.flat();
+if (tables.length !== 2 || tables[0].length !== 5 || tables[1].length !== 3) {
   fails.push(
     `expected 8 supported-node rows in llms-full.txt (5 in nanoodle-js, 3 in nanoodle-py), found ${rows.length}.\n` +
     "  The libraries' README table shape changed, so this guard went blind.\n" +
-    "  Update the row regex in scripts/check-llms-full.mjs.");
+    "  Check the supported-node tables and scripts/check-llms-full.mjs.");
 } else {
   for (const [, runs, cell] of rows) {
     for (const raw of cell.split(",")) {

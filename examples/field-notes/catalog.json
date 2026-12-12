@@ -266,14 +266,14 @@
   "3D and games": {
     "seed3d-kettle": {
       "title": "Make a 3D kettle from a still",
-      "task": "Draw a copper kettle, turn the picture into a textured model and render a turntable.",
+      "task": "Draw a copper kettle, turn the picture into a textured model and inspect it from eight angles.",
       "edit": "Change the object description in Product photo. Choose a subject with an identifiable handle or opening.",
       "check": "Watch the back of the object as it turns. Check for fused gaps and stretched textures.",
-      "change": "The workflow generates its own reference picture. The final rotation is rendered locally.",
+      "change": "The original rotation has 144 frames. The editable version renders eight views locally so you can check the shape faster.",
       "date": "2026-12-06",
       "url": "https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo",
       "first": "photo",
-      "sha256": "fdc9c73e6a1eac5649f245e9aad89820bde741eb59e3c49d71cd9311bd9033ec",
+      "sha256": "6f0fe7f7eda423fc5e20d26ec1b6e7035ebecfa3984a7b93fe6b033ccd81ea59",
       "thumb": "articles-media/seed3d-kettle.webp"
     },
     "rotoscope-robot": {

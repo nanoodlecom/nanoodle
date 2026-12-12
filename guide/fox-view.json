@@ -1,0 +1,61 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "tip",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 90,
+      "w": 300,
+      "fields": {
+        "color": "yellow",
+        "text": "See a 3D model from another angle\n\nRun once to draw the fox. In View, change Azimuth from 35 to 125 and run again. Look at the tail to see which side you’re viewing.\n\nTo try your own model, replace the fox with a GLB. Both steps run locally."
+      }
+    },
+    {
+      "id": "fox",
+      "type": "mupload",
+      "name": "Fox",
+      "x": 420,
+      "y": 90,
+      "w": 320,
+      "fields": {
+        "model": "examples/gallery/slice-3d/Fox.glb"
+      }
+    },
+    {
+      "id": "view",
+      "type": "render3d",
+      "name": "View",
+      "x": 830,
+      "y": 90,
+      "w": 340,
+      "fields": {
+        "mode": "image",
+        "width": "320",
+        "height": "320",
+        "azimuth": "35",
+        "elevation": "15",
+        "distance": "1.9",
+        "background": "light",
+        "duration": "2",
+        "fps": "12",
+        "turntable": "360"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "model",
+      "from": {
+        "node": "fox",
+        "port": "model"
+      },
+      "to": {
+        "node": "view",
+        "port": "model"
+      }
+    }
+  ]
+}

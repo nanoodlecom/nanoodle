@@ -324,9 +324,20 @@ agents.
 ### Install
 
 ```bash
-npm install nanoodle     # library + CLI
-npx nanoodle --help      # or run the CLI without installing
+npm install nanoodle
+npx nanoodle --help
 ```
+
+**For video edits or Render 3D**, look for `--video-models` in the help.
+If it’s missing, install the current source with Git from your project folder.
+
+```bash
+npm install github:nanoodlecom/nanoodle-js
+npx nanoodle --help
+```
+
+Check the flag again even if the version number stayed the same. Older builds can
+miss the Render 3D step, cut a soundtrack short or save just the first still.
 
 ### Quickstart (library)
 
@@ -438,10 +449,28 @@ unrecoverable.
 | runs | node types |
 |---|---|
 | local | text, upload (image/audio/video), mupload (3D asset), choice, join, comment |
-| sprite rendering | slice-3d, sprite-stack-render |
+| local 3D rendering | slice-3d, sprite-stack-render, render3d |
 | local media† | resize, vframes, combine, soundtrack, trim, extractaudio |
 | NanoGPT | llm (incl. vision + audio input), image, edit, inpaint*, vision, decide†, tvideo, ivideo, model3d‡, vedit, lipsync, music, remix, tts, transcribe, cleanvoice§ |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
+
+#### Render a 3D model locally
+
+The `render3d` step turns a GLB or a self-contained glTF into a PNG or a
+turntable video. [The kettle example](https://nanoodle.com/#field=seed3d-kettle)
+uses two paid model steps to make the asset. To practice for free, replace
+those steps with a **3D input** and connect its `model` output to **Render 3D**.
+Load a model you already have, such as the
+[example fox](https://nanoodle.com/examples/gallery/slice-3d/Fox.glb).
+[Try the two-step fox workflow](https://nanoodle.com/guide/run-headless#render-3d)
+to compare two camera angles with the same file.
+
+The editor renders in your browser. In Node.js, install Chromium or set
+`NANOODLE_CHROME` to the path of your Chrome or Chromium executable.
+For a turntable, install FFmpeg too. Inspecting the saved workflow needs
+neither. Start with a still to check the camera before recording a rotation.
+
+#### Make a sprite animation
 
 `slice-3d` takes a `model` wire and an optional `paletteImage`. Connect a GLB from Idol Max Turbo’s default `model` output directly, including a rigged character. The slicer reads triangle meshes from GLB or self-contained glTF 2, and uncompressed Gaussian PLY splats (ASCII or binary little-endian). Auto up is Y for meshes and Z for splats.
 
@@ -501,9 +530,23 @@ agents.
 ### Install
 
 ```bash
-pip install nanoodle
-export NANOGPT_API_KEY=...   # nano-gpt.com API key (or OAuth access token)
+python -m pip install nanoodle
+python -m nanoodle inspect --help
 ```
+
+**For video edits or Render 3D**, look for `--video-models` in the help.
+If it’s missing, use the current source. With Git installed, activate your
+project’s virtual environment first. This replaces Nanoodle and its dependencies
+in that environment, even if the version number stays the same.
+
+```bash
+python -m pip install --force-reinstall git+https://github.com/nanoodlecom/nanoodle-py.git
+python -m nanoodle inspect --help
+```
+
+Older builds can miss the Render 3D step, cut a soundtrack short or save just
+the first still. To use Render 3D, choose the
+[installation with Chromium](#render-a-3d-model-locally) instead.
 
 ### Quickstart (library)
 
@@ -776,11 +819,19 @@ executor. It reads a GLB or self-contained glTF model and renders a PNG or an
 H.264 turntable. Video output requires `ffmpeg` on your path. Inspecting the
 workflow requires none of these tools.
 
-Use the [source checkout](https://github.com/nanoodlecom/nanoodle-py) for
-this feature. Run these commands in the project root from a virtual environment.
+[The kettle example](https://nanoodle.com/#field=seed3d-kettle) uses two paid
+model steps to make the asset. To practice for free, replace those steps
+with a **3D input** and connect its `model` output to **Render 3D**. Load
+a model you already have, such as the
+[example fox](https://nanoodle.com/examples/gallery/slice-3d/Fox.glb).
+[Try the two-step fox workflow](https://nanoodle.com/guide/run-headless#render-3d)
+to compare two camera angles with the same file.
+Start with a still to check the camera before recording a rotation.
+
+With Git installed, run these commands in your project’s virtual environment.
 
 ```bash
-python -m pip install '.[render3d]'
+python -m pip install --force-reinstall 'nanoodle[render3d] @ git+https://github.com/nanoodlecom/nanoodle-py.git'
 python -m playwright install chromium
 ```
 

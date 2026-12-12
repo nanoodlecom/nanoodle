@@ -2,11 +2,26 @@
 // Exercise both local echo servers straight from the guide. No external calls.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { read, json } from './lib/workflow-catalog.mjs';
-import { snippets, greetingTutorial } from './lib/workflow-tutorial.mjs';
+import { snippets, greetingTutorial, foxTutorial } from './lib/workflow-tutorial.mjs';
 
 const { cli } = greetingTutorial();
+foxTutorial();
+// The article's original six-second run stays separate from the smaller
+// workflow whose eight frames are shown in the guide, including the rear.
+const kettle = json('field-notes/seed3d-kettle.json').nodes.find(n => n.type === 'render3d');
+const { duration, fps, turntable, width, height, azimuth } = kettle.fields;
+assert.deepEqual([duration, fps, turntable, width, height, azimuth].map(Number), [2, 4, 315, 360, 360, 0]);
+const images = ['fox-35', 'fox-125', 'kettle-views'].map((name, i) => {
+  const bytes = readFileSync(new URL('../guide/' + name + '.png', import.meta.url));
+  assert(cli.includes('src="/guide/' + name + '.png" alt="'));
+  assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', name);
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], i < 2 ? [320, 320] : [1440, 720], name);
+  return bytes;
+});
+assert(!images[0].equals(images[1]), 'The camera angles should show different views');
 const endpoint = read('../guide/custom-endpoint.html');
 const sample = json('teaching/custom-endpoint.json');
 const fields = type => sample.nodes.find(n => n.type === type).fields;
@@ -72,4 +87,4 @@ for (const [exe, args] of [
     await done;
   }
 }
-console.log('Greeting file, both links, CLI downloads and JavaScript and Python echo servers checked.');
+console.log('Greeting, fox, editor links, CLI downloads and JavaScript and Python echo servers checked.');

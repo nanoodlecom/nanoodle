@@ -2302,6 +2302,8 @@ const I18N = {
     "this model can’t read images — pick a vision model":"este modelo no puede leer imágenes — elige un modelo de visión",
     "morph target — the clip ends on this image":"objetivo de transición — el clip termina en esta imagen",
     "the repainted still the edit is anchored to, at the time below":"la imagen repintada a la que se ancla la edición, en el tiempo indicado abajo",
+    "Waiting for the video model list":"Esperando la lista de modelos de vídeo",
+    "The video model list is unavailable. Check your connection and try again once it loads.":"La lista de modelos de vídeo no está disponible. Comprueba la conexión y vuelve a intentarlo cuando se cargue.",
     "keyframe at (seconds)":"fotograma clave en (segundos)",
     "the character that takes over the performance in the video":"el personaje que asume la actuación del vídeo",
     "subject/style reference — the video keeps this face, object, or style":"referencia de sujeto/estilo — el vídeo conserva esta cara, objeto o estilo",
@@ -3158,6 +3160,8 @@ const I18N = {
     "this model can’t read images — pick a vision model":"ce modèle ne peut pas lire les images — choisissez un modèle de vision",
     "morph target — the clip ends on this image":"cible du morphing — le clip se termine sur cette image",
     "the repainted still the edit is anchored to, at the time below":"l'image repeinte à laquelle le montage est ancré, à l'instant indiqué ci-dessous",
+    "Waiting for the video model list":"En attente de la liste des modèles vidéo",
+    "The video model list is unavailable. Check your connection and try again once it loads.":"La liste des modèles vidéo est indisponible. Vérifiez votre connexion et réessayez une fois la liste chargée.",
     "keyframe at (seconds)":"image clé à (secondes)",
     "the character that takes over the performance in the video":"le personnage qui reprend la performance de la vidéo",
     "subject/style reference — the video keeps this face, object, or style":"référence de sujet/style — la vidéo conserve ce visage, cet objet ou ce style",
@@ -4014,6 +4018,8 @@ const I18N = {
     "this model can’t read images — pick a vision model":"dieses Modell kann keine Bilder lesen — wähle ein Vision-Modell",
     "morph target — the clip ends on this image":"Morph-Ziel — der Clip endet auf diesem Bild",
     "the repainted still the edit is anchored to, at the time below":"das neu gemalte Standbild, an dem der Schnitt verankert ist, zur unten angegebenen Zeit",
+    "Waiting for the video model list":"Warten auf die Liste der Videomodelle",
+    "The video model list is unavailable. Check your connection and try again once it loads.":"Die Liste der Videomodelle ist nicht verfügbar. Prüfe deine Verbindung und versuche es erneut, sobald die Liste geladen ist.",
     "keyframe at (seconds)":"Keyframe bei (Sekunden)",
     "the character that takes over the performance in the video":"die Figur, die die Performance im Video übernimmt",
     "subject/style reference — the video keeps this face, object, or style":"Motiv-/Stil-Referenz — das Video behält dieses Gesicht, Objekt oder diesen Stil bei",
@@ -4870,6 +4876,8 @@ const I18N = {
     "this model can’t read images — pick a vision model":"este modelo não consegue ler imagens — escolha um modelo de visão",
     "morph target — the clip ends on this image":"alvo da transição — o clipe termina nesta imagem",
     "the repainted still the edit is anchored to, at the time below":"a imagem repintada à qual a edição está ancorada, no tempo indicado abaixo",
+    "Waiting for the video model list":"A aguardar a lista de modelos de vídeo",
+    "The video model list is unavailable. Check your connection and try again once it loads.":"A lista de modelos de vídeo não está disponível. Verifica a ligação e tenta novamente quando a lista carregar.",
     "keyframe at (seconds)":"fotograma-chave em (segundos)",
     "the character that takes over the performance in the video":"o personagem que assume a atuação do vídeo",
     "subject/style reference — the video keeps this face, object, or style":"referência de sujeito/estilo — o vídeo mantém este rosto, objeto ou estilo",
@@ -5726,6 +5734,8 @@ const I18N = {
     "this model can’t read images — pick a vision model":"このモデルは画像を読み取れません — ビジョンモデルを選んでください",
     "morph target — the clip ends on this image":"モーフィング先 — クリップはこの画像で終わります",
     "the repainted still the edit is anchored to, at the time below":"編集のアンカーとなる描き直した静止画（時刻は下で指定）",
+    "Waiting for the video model list":"動画モデル一覧を取得中",
+    "The video model list is unavailable. Check your connection and try again once it loads.":"動画モデル一覧を取得できません。接続を確認し、一覧が読み込まれたら再試行してください。",
     "keyframe at (seconds)":"キーフレームの時刻（秒）",
     "the character that takes over the performance in the video":"動画の演技を引き継ぐキャラクター",
     "subject/style reference — the video keeps this face, object, or style":"被写体/スタイルの参照 — この顔・オブジェクト・スタイルを動画が保持します",
@@ -12070,6 +12080,29 @@ function refreshRefHint(n){
   if(!m || !m.t2v){ box.innerHTML=""; return; }
   box.innerHTML = `<div class="fhint">${esc(t("this model can pin a character/subject from reference images — use the 🎬 Text→Video node's ref ports for that"))}</div>`;
 }
+// On a fresh visit the file can arrive before the video catalog. Render only
+// sockets a wire already terminates at. Never infer billable model capabilities
+// from an imported graph. When the catalog arrives, the normal rows replace these.
+function pendingVideoPort(n, port){
+  const t = n && NODE_TYPES[n.type];
+  if(t?.modelKind!=="video" || catalogs.video?.length) return false;
+  return !!((t.endFrame && port==="endframe") || (t.charInput && port==="image")
+    || (t.keyframeInput && port==="keyframe") || (t.backgroundInput && port==="background")
+    || (t.refInputs && REF_PORT_RE.test(port)));
+}
+function refreshPendingVideoPorts(n){
+  const col = n.el.querySelector(".col.in"); if(!col) return;
+  col.querySelectorAll(".prow.pending-video").forEach(el=> el.remove());
+  if(catalogs.video?.length) return;
+  const ports = new Set(graph.links.filter(l=> l.to.node===n.id && pendingVideoPort(n, l.to.port)).map(l=>l.to.port));
+  for(const port of ports){
+    const label = port==="image" ? "character" : port==="endframe" ? "end frame" : port;
+    col.insertAdjacentHTML("beforeend", `<div class="prow pending-video">
+      <i class="port image disabled" data-pending-video data-node="${esc(n.id)}" data-port="${esc(port)}"
+         data-dir="in" data-ptype="image" title="${esc(t("Waiting for the video model list"))}"></i>
+      <span>${esc(t(label))}</span></div>`);
+  }
+}
 // Render the GROWING reference-image ports on the Text→Video node. Shown ONLY when the picked model
 // exposes a ref-image array param (seedance-2.0 / luma / kling / wan — see videoRefSpec); a plain t2v
 // model shows no image ports, as before. Ports grow like the edit node's: every wired ref plus one
@@ -12078,6 +12111,8 @@ function refreshRefHint(n){
 // the graph but is ignored at run (see input gather). No disabled stub — a t2v node is text-first, so a
 // permanent "ref (locked)" row would just be noise.
 function refreshRefInputs(n){
+  // Called after imports, catalog updates and every wire edit, including Undo.
+  if(n.el && NODE_TYPES[n.type].modelKind==="video") refreshPendingVideoPorts(n);
   if(!n.el || !NODE_TYPES[n.type].refInputs) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.refrow").forEach(el=> el.remove());
@@ -15663,6 +15698,12 @@ async function runGroup(seedIds, ctx){
   if(!ids.size) return;
   const invalidWire = invalidWireMessage(graph.links, byId, ids) || unconditionalInputConflict(graph.links, byId, ids);
   if(invalidWire){ seedSet.forEach(id=> setStatus(byId(id), "error", invalidWire)); return; }
+  // An unknown video role could silently drop a wired reference. Stop before
+  // starting a paid ancestor, leaving other independent branches runnable.
+  if(graph.links.some(({to})=> ids.has(to.node) && pendingVideoPort(byId(to.node), to.port))){
+    seedSet.forEach(id=> setStatus(byId(id), "error", "The video model list is unavailable. Check your connection and try again once it loads."));
+    return;
+  }
   // Lock the subgraph being computed — not the undirected component — so sibling C stays playable.
   const lock = ids;
   seedSet.forEach(id=> seedRuns.add(id));
@@ -19226,7 +19267,8 @@ function applyGraphData(d, opts){
   // Inpaint bodies render wired-vs-inline UI from graph.links, but buildNodeEl above ran with links
   // still empty — every reloaded wired inpaint showed the inline upload UI. Rebuild them now.
   graph.nodes.forEach(n=>{ if(n.type==="inpaint" && graph.links.some(l=> l.to.node===n.id)) rerenderNode(n); });
-  redraw(); refreshPortFills(); refreshAllPrices();
+  // A newly restored link may create a socket. Draw wires after the sockets.
+  refreshAllPrices(); redraw(); refreshPortFills();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });
   // Paid 3D URLs live in noodle_model3d_out (serializeGraph never writes n.out). Rehydrate
   // by the node's own model3dOutKey BEFORE showResult so a 📂 Load of the user's backup
@@ -19313,6 +19355,9 @@ function _restore(from, to){
   if(runningNodes.size){ flash("can’t change the workflow while running — Stop first"); return; }   // an undo/redo mid-run replaces the graph out from under in-flight (already-charged) nodes — their results would write into detached objects and vanish (mirrors the per-node delete guard)
   if(typeof hideWorkspaceCloseNotice==="function") hideWorkspaceCloseNotice();
   const entry = from.pop();
+  // Keep an open walkthrough during ordinary edits. A graph swap, closed
+  // guide or workspace change must never put instructions on another canvas.
+  const guide = !entry.boundary && typeof exampleGuide!=="undefined" && exampleGuide?.canvas===graph ? exampleGuide : null;
   // A boundary crossed in either direction stays a boundary: park the outgoing side's results
   // on the counterpart entry (so redo/undo brings them back too) and rehydrate the entry's own
   // stash instead of carrying the unrelated current graph's results onto the restored one.
@@ -19320,6 +19365,7 @@ function _restore(from, to){
   undoMuted = true;
   try{ applyGraphData(JSON.parse(entry.s), entry.boundary ? {resultStash:entry.stash} : {carryResults:true}); }
   finally { undoMuted = false; }
+  if(guide && guide.ids.every(id=>byId(id))) startExampleGuide(guide.copy, false, guide);
   save();
 }
 function syncUndoBtn(){ const b=$("undo"); if(b) b.disabled = !undoStack.length && !(typeof visibleWorkspaceCloseUndo==="function" && visibleWorkspaceCloseUndo()); const r=$("redo"); if(r) r.disabled = !redoStack.length && !(typeof closedWorkspaceRedoAvailable==="function" && closedWorkspaceRedoAvailable()); }
@@ -22899,7 +22945,7 @@ $("hintx").onclick = dismissHint;
 const CONNECT_HINT_KEY = "noodle_connect_hint_dismissed";
 function dismissConnectHint(){ const h = $("connecthint"); if(h) h.hidden = true; try{ localStorage.setItem(CONNECT_HINT_KEY,"1"); }catch{} }
 // Keep guidance outside the zoom transform. We only attach it to a fresh
-// example import, never to an arbitrary user canvas, undo or workspace restore.
+// example import. Undo can maintain an open guide within the same workflow.
 let exampleGuide = null;
 function closeExampleGuide(){
   const guide = exampleGuide;
@@ -22925,7 +22971,7 @@ function emptySamples(copy){
   }
   return empty;
 }
-function exampleStep(index){
+function exampleStep(index, keepView=false){
   const g = exampleGuide;
   if(!g || g.canvas!==graph) return closeExampleGuide();
   const n = index>=0 && byId(g.ids[index]);
@@ -22940,7 +22986,7 @@ function exampleStep(index){
   const summary = $("egsummary");
   if(!n){
     summary.textContent = t(g.copy.desc || g.copy.task);
-    fitView();
+    if(!keepView) fitView();
     return;
   }
   n.el.classList.add("eg-current");
@@ -22951,6 +22997,7 @@ function exampleStep(index){
   summary.textContent = index===0 ? t(g.copy.edit || g.copy.task)
     : index===g.ids.length-1 ? t(g.copy.check)
     : name + (name===NODE_TYPES[n.type].title ? "" : " · " + t(NODE_TYPES[n.type].title));
+  if(keepView) return;
   // Prioritize readable controls over fitting an entire tall settings panel.
   // Pan normally to reach the lower controls. Overview restores the full map.
   const top = $("exampleguide").offsetTop + $("exampleguide").offsetHeight + 16;
@@ -22960,7 +23007,7 @@ function exampleStep(index){
   panY = top + Math.max(0, (avail - n.el.offsetHeight*scale)/2) - n.y*scale;
   applyWorld(); redraw();
 }
-function startExampleGuide(copy, fresh=true){
+function startExampleGuide(copy, fresh=true, resume=null){
   closeExampleGuide();
   const first = byId(copy.first);
   if(!first?.el) return;
@@ -22995,7 +23042,7 @@ function startExampleGuide(copy, fresh=true){
     for(const n of graph.nodes) g.observer.observe(n.el);
     g.observer.observe(box);
   }
-  exampleStep(-1);
+  exampleStep(resume?.current ? ids.indexOf(resume.current.id) : -1, !!resume);
 }
 $("egstart").onclick=()=>exampleStep(0);
 $("egstep").onchange=e=>exampleStep(exampleGuide.ids.indexOf(e.target.value));
@@ -24279,7 +24326,7 @@ const EXAMPLE_LINKS = {
   "3565fa6c367219811dcf9cb610c4a3593da735b004945d0ab010afa925a07c9b":{"kind":"field","slug":"lantern-score","first":"shot","edit":"Choose a scene with a late visual change. Keep the second brief independent of those frames."},
   "8d2da2be2aa1f3e8d682f63e79b10c8b2a40faea87be55aa06759415d5cbc543":{"kind":"field","slug":"tin-robot","first":"idea","edit":"Change the song idea, then describe a performer and a stage."},
   "6f8287926142a029aec2a068dea94864ead25e1c4de15ad744ba6b72b84f5d11":{"kind":"field","slug":"sing","first":"n1","edit":"Change the indie-pop brief or use your own musical references. Leave the other input alone for comparison."},
-  "7bc1269bc7329a4257b8a81187b531e8523bbfc58114805d1bfecfd9685e9533":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening."},
+  "4a075d3af12e02c269c1d2ba16fb8a1c44432324c8762d46c5608092172e3f1d":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening."},
   "1800cae1c95d5aa4582274c165228f7cbc48d44337177f56f5f7f308f0f0c96a":{"kind":"field","slug":"rotoscope-robot","first":"prompt","edit":"Describe an object with clearly separated parts. Keep the same view in the two renders."},
   "4d431254926a265e2348eb1cb022901df1caaf79f2a544a9f19aab5548ceb6e1":{"kind":"field","slug":"knight-sprite-stack","first":"idea","edit":"Describe the character’s silhouette and colors. Keep the animation clip and camera fixed."},
   "47c7bd5b621e1ec5898a832402aec99080f0847caebdfded0c148819e992b4a6":{"kind":"field","slug":"walking-fox","first":"character","edit":"Change the character description. Keep its limbs visible and separate in the reference pose."},
