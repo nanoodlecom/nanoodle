@@ -51,6 +51,11 @@ async function exercise(width) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
       isMobile: phone, hasTouch: phone, locale: 'en-US' });
+    // Chromium can update a registered worker from the live site outside
+    // Playwright's router. Remove the feature before the app starts. This
+    // also avoids reading the serviceWorker getter in opaque player frames.
+    await context.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
+    context.on('serviceworker', worker => errors.push('unexpected worker ' + worker.url()));
     await context.route('**/*', async route => {
       const req = route.request(), u = new URL(req.url());
       const kind = endpoints.get(u.pathname);
@@ -67,8 +72,6 @@ async function exercise(width) {
         return route.abort();
       }
       const file = resolve(base, '.' + u.pathname + (u.pathname.endsWith('/') ? 'index.html' : ''));
-      // The serviceWorkers:block shim itself throws inside the play sandbox.
-      if (u.pathname === '/sw.js') return route.fulfill({ contentType: 'text/javascript', body: '// No caching in the fixture.' });
       if (u.pathname === '/play') return route.fulfill({ path: file + '.html' });
       if (!file.startsWith(base + sep) || !existsSync(file)) {
         errors.push('missing local file ' + u.pathname);
