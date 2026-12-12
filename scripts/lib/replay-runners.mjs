@@ -86,9 +86,9 @@ async function check(language, dir, origin, graph) {
   for (const [key, value] of Object.entries(report.outputs)) assert(value, language + ' missing result ' + key);
 }
 
-export async function replayRunners(graph, inline, expected, provider) {
-  assert(rust && existsSync(rust), 'Set NANOODLE_RS to a compiled nanoodle-rs binary');
-  assert(existsSync(resolve(python, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
+// Give a replay a fresh workspace and a loopback provider. Prefer errors
+// from request validation over the generic HTTP failure seen by a runner.
+export async function withReplayServer(exercise) {
   const dir = mkdtempSync(resolve(tmpdir(), 'nanoodle-replay-'));
   let fetch, failure;
   const server = createServer((req, res) => {
@@ -101,22 +101,29 @@ export async function replayRunners(graph, inline, expected, provider) {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const origin = 'http://127.0.0.1:' + server.address().port;
-    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline)));
-    for (const language of ['Python', 'Rust']) {
-      const calls = { models: [], heard: [] };
-      fetch = provider(calls, origin);
-      try {
-        await check(language, dir, origin, graph);
-      } catch (error) {
-        throw failure || error;
-      }
-      if (failure) throw failure;
-      assert.deepEqual(calls.models.sort(), expected.models, language + ' model requests or branch changed');
-      assert.deepEqual(calls.heard.sort(), expected.heard, language + ' lost a wired recording');
-    }
+    const result = await exercise({ dir, origin, respond: handler => { fetch = handler; } });
+    if (failure) throw failure;
+    return result;
+  } catch (error) {
+    throw failure || error;
   } finally {
     server.close();
     server.closeAllConnections();
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+export async function replayRunners(graph, inline, expected, provider) {
+  assert(rust && existsSync(rust), 'Set NANOODLE_RS to a compiled nanoodle-rs binary');
+  assert(existsSync(resolve(python, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to a nanoodle-py checkout');
+  await withReplayServer(async ({ dir, origin, respond }) => {
+    writeFileSync(resolve(dir, 'workflow.json'), JSON.stringify(prepare(graph, origin, inline)));
+    for (const language of ['Python', 'Rust']) {
+      const calls = { models: [], heard: [] };
+      respond(provider(calls, origin));
+      await check(language, dir, origin, graph);
+      assert.deepEqual(calls.models.sort(), expected.models, language + ' model requests or branch changed');
+      assert.deepEqual(calls.heard.sort(), expected.heard, language + ' lost a wired recording');
+    }
+  });
 }

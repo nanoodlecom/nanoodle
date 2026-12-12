@@ -10,8 +10,11 @@ import { root, json } from './lib/workflow-catalog.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { replayRunners } from './lib/replay-runners.mjs';
 
-const compare = process.argv.includes('--all-runners');
-assert.deepEqual(process.argv.slice(2), compare ? ['--all-runners'] : [], 'usage: smoke-workflow-runs.mjs [--all-runners]');
+const [mode, slug] = process.argv.slice(2);
+const compare = mode === '--all-runners';
+const recipes = mode === '--recipes';
+const usage = 'usage: smoke-workflow-runs.mjs [--all-runners | --recipes [slug]]';
+assert(process.argv.length === 2 || (compare && process.argv.length === 3) || (recipes && process.argv.length <= 4), usage);
 
 const unexpected = [];
 globalThis.fetch = async () => {
@@ -237,21 +240,26 @@ async function replay({ slug, graph }) {
   return { steps: steps.length, requests: calls.models.length };
 }
 
-const fixtures = workflowFixtures();
-let steps = 0, requests = 0;
-for (const [i, example] of fixtures.entries()) {
-  if (i && i % 50 === 0) console.log(`Replayed ${i}/${fixtures.length} workflows`);
-  try {
-    const counts = await replay(example);
-    steps += counts.steps;
-    requests += counts.requests;
-  } catch (error) {
-    const details = error.result?.errors?.map(e => e.nodeId + ': ' + e.message).join(', ');
-    // A failed run can carry megabytes of media in its partial result.
-    const reason = (details || error.stack || String(error)).slice(0, 3000);
-    throw new Error(example.slug + ': ' + reason);
+if (recipes) {
+  const { replayRecipes } = await import('./lib/replay-recipes.mjs');
+  await replayRecipes({ Workflow, js, provider, expectedModels, catalog, slug });
+} else {
+  const fixtures = workflowFixtures();
+  let steps = 0, requests = 0;
+  for (const [i, example] of fixtures.entries()) {
+    if (i && i % 50 === 0) console.log(`Replayed ${i}/${fixtures.length} workflows`);
+    try {
+      const counts = await replay(example);
+      steps += counts.steps;
+      requests += counts.requests;
+    } catch (error) {
+      const details = error.result?.errors?.map(e => e.nodeId + ': ' + e.message).join(', ');
+      // A failed run can carry megabytes of media in its partial result.
+      const reason = (details || error.stack || String(error)).slice(0, 3000);
+      throw new Error(example.slug + ': ' + reason);
+    }
   }
+  console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
+  if (compare) console.log('Python and Rust matched every model selection and audio connection.');
 }
 assert.deepEqual(unexpected, []);
-console.log(`Replayed ${fixtures.length} workflows, ${steps} steps and ${requests} simulated model requests offline.`);
-if (compare) console.log('Python and Rust matched every model selection and audio connection.');
