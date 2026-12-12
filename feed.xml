@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-91da56046a66</id>
+    <title type="text">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-11-91da56046a66"/>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <content type="text">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-c360217b1a20</id>
     <title type="text">Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-11-c360217b1a20"/>
