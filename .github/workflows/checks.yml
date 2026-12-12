@@ -61,6 +61,7 @@ jobs:
           NANOODLE_RS: ${{ github.workspace }}/nanoodle-rs-sibling/target/debug/nanoodle-rs
         run: |
           node scripts/smoke-workflow-cli.mjs
+          node scripts/smoke-workflow-runs.mjs
           python3 scripts/smoke-workflow-requests.py
 
       - name: Run check suite

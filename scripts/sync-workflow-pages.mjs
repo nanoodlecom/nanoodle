@@ -55,7 +55,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   <h3>${esc(c.title)}</h3>
   <p>${esc(c.task)}</p>
   <p class="wf-hint"><b>Start with ${esc(start.name)}</b> ${esc(directions)}</p>
-  <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>
+  <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${c.caution ? `\n  <p class="wf-hint">${esc(c.caution)}</p>` : ''}
 ${practice ? '  <p class="wf-hint"><b>Choose Use sample in the editor</b> or download the files. ' + files + '</p>' : ''}
   <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>

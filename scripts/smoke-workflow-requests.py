@@ -26,6 +26,12 @@ VIDEO = "/api/generate-video"
 SONG = "/api/v1/audio/speech"
 CHAT = "/api/v1/chat/completions"
 DECISION = "/api/v1/decisions"
+WRITERS = ("five-writers", "humanize-comment")
+
+
+def example(slug):
+    directory = "library" if slug == "humanize-comment" else "field-notes"
+    return ROOT / "examples" / directory / (slug + ".json")
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -37,7 +43,11 @@ class Provider(BaseHTTPRequestHandler):
         self.server.calls.append((self.path, body))
         status = 200
         if self.path == CHAT:
-            answer = {"choices": [{"message": {"content": "A fish darts through a market"}}], "usage": {"cost": 0}}
+            # Two voices can use the same model. Identify the reply by
+            # its instructions regardless of which request arrived first.
+            system = next((m["content"] for m in body["messages"] if m["role"] == "system"), "")
+            text = self.server.replies.get(system, "A fish darts through a market")
+            answer = {"choices": [{"message": {"content": text}}], "usage": {"cost": 0}}
         elif self.path == DECISION:
             selected = {"type": "choice", "choice": "kandinsky6-lite", "confidence": 1,
                         "probabilities": {"kandinsky6-lite": 1}}
@@ -58,10 +68,15 @@ class Provider(BaseHTTPRequestHandler):
 
 def capture(server, folder, slug, runner):
     server.calls = []
+    server.replies = {}
+    if slug in WRITERS:
+        fields = {n["id"]: n["fields"] for n in json.loads(example(slug).read_text())["nodes"]}
+        server.replies = {fields["w-" + c.lower()]["system"]: "Reply " + c for c in "ABCDE"}
+        assert len(server.replies) == 5, (slug, "each writer needs a distinct voice")
     origin = "http://127.0.0.1:%d" % server.server_port
     env = {"PATH": os.environ["PATH"], "HOME": str(folder), "NANOGPT_API_KEY": "test-only",
            "NANOGPT_BASE_URL": origin, "PYTHONPATH": str(PY / "src")}
-    workflow = ROOT / "examples/field-notes" / (slug + ".json")
+    workflow = example(slug)
     if runner == "rust":
         command = [RS, "run", workflow, "--base-url", origin, "--catalog", "catalog.json",
                    "--api-key", "test-only"]
@@ -72,13 +87,36 @@ def capture(server, folder, slug, runner):
         if runner == "python":
             command += ["--base-url", origin]
     result = subprocess.run(command, cwd=folder, env=env, timeout=60, capture_output=True, text=True)
-    assert result.returncode == (0 if slug == "owl" else 1), (runner, slug, result.stderr)
+    assert result.returncode == (0 if slug == "owl" or slug in WRITERS else 1), (runner, slug, result.stderr)
     assert json.loads(result.stdout)["cost" if runner == "rust" else "costUsd"] == 0, (runner, slug)
     assert all(route in (CHAT, DECISION, IMAGE, VIDEO, SONG) for route, _ in server.calls)
     return server.calls
 
 
+def check_writers(slug, requests):
+    assert len(requests) == 6 and all(path == CHAT for path, _ in requests), slug
+    fields = {n["id"]: n["fields"] for n in json.loads(example(slug).read_text())["nodes"]}
+    brief = (fields["context"]["text"] + "\n\n[GUIDANCE]\n" + fields["guidance"]["text"]
+             + "\n\n[ORIGINAL]\n" + fields["draft"]["text"])
+    compared = brief
+    writers = []
+    for letter in "ABCDE":
+        writer = fields["w-" + letter.lower()]
+        writers.append((writer["model"], writer["system"], brief))
+        compared += "\n\n[" + letter + "]\nReply " + letter
+    actual = []
+    for _, body in requests:
+        messages = {m["role"]: m["content"] for m in body["messages"]}
+        actual.append((body["model"], messages["system"], messages["user"]))
+    judge = fields["judge"]
+    assert sorted(actual[:-1]) == sorted(writers), (slug, "writers received different instructions")
+    assert actual[-1] == (judge["model"], judge["system"], compared), (slug, "missing, reordered or mislabeled reply")
+    return sorted(actual)
+
+
 def check(slug, requests):
+    if slug in WRITERS:
+        return check_writers(slug, requests)
     media = [(route, body) for route, body in requests if route in (VIDEO, IMAGE)]
     expected = {"model-casting": 3, "gingerbread-train": 2, "fox-beach": 2}.get(slug, 1)
     assert len(media) == expected, (slug, len(media))
@@ -128,11 +166,11 @@ def main():
         print("Comparing " + ", ".join(runners))
         Thread(target=server.serve_forever, daemon=True).start()
         try:
-            for slug in ("gingerbread-train", "vibemv-kid", "fox-beach", "harvest-depth", "model-casting", "owl"):
+            for slug in ("gingerbread-train", "vibemv-kid", "fox-beach", "harvest-depth", "model-casting", "owl", *WRITERS):
                 reference = check(slug, capture(server, folder, slug, runners[0]))
                 for runner in runners[1:]:
                     actual = check(slug, capture(server, folder, slug, runner))
-                    assert actual == reference, f"{slug} {runner} image or video requests differ"
+                    assert actual == reference, f"{slug} {runner} model inputs differ"
                 print(slug + " model inputs match")
         finally:
             server.shutdown()

@@ -6,10 +6,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { edits } from './lib/practice.mjs';
-import { greetingTutorial, snippets, foxTutorial } from './lib/workflow-tutorial.mjs';
+import { greetingTutorial, snippets, foxTutorial, workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { root, read, json, otherWorkflows, samples, cards } from './lib/workflow-catalog.mjs';
+import { root, read, json } from './lib/workflow-catalog.mjs';
 
 const site = resolve(root, '..');
 const js = resolve(process.env.NANOODLE_JS || resolve(site, '../nanoodle-js'));
@@ -24,16 +24,7 @@ assert(existsSync(resolve(py, 'src/nanoodle/workflow.py')), 'Set NANOODLE_PY to 
 const { Workflow } = await import(pathToFileURL(resolve(js, 'src/index.mjs')));
 
 const { greeting, link, cli } = greetingTutorial();
-const fixtures = [
-  { slug: 'greeting', graph: greeting },
-  { slug: 'fox-view', graph: foxTutorial().graph },
-  { slug: 'starter', graph: json('../noodle-graph.json') },
-  ...Object.keys(cards).map(slug => {
-    const s = samples.find(c => c.slug === slug);
-    return { slug, graph: json(s ? 'gallery/' + s.workflow : 'teaching/' + slug + '.json') };
-  }),
-  ...otherWorkflows.map(({ kind, slug, graph }) => ({ slug: kind + '/' + slug, graph })),
-];
+const fixtures = workflowFixtures(greeting);
 const interfaces = {};
 for (const { slug, graph } of fixtures) {
   const wf = Workflow.fromJSON(graph, { apiKey: '', quiet: true });
