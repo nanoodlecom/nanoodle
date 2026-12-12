@@ -602,6 +602,7 @@ async function exercise(browser, width) {
     assert.equal(await signedInMessage('hintsample'), signedIn);
     assert.match(await page.locator('#hintsample').innerText(), /recorded sample for free/);
     for (const language of ['en', 'es', 'fr', 'de', 'pt', 'ja']) {
+      label = 'workflow guidance ' + language;
       await fresh('/?lang=' + language + '#library=join-two-shots');
       const text = await page.locator('#egruninfo').innerText();
       if (language !== 'en') assert(text && text !== local, language + ' missing translation');
@@ -630,6 +631,14 @@ async function exercise(browser, width) {
         assert.ok(overview, language + ' start button and keyboard access to long reminders');
         await page.locator('#egclose').click();
         assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
+        assert.equal(await open('/?lang=' + language + '#library=rewrite-check'), true, language);
+        const mosaic = await page.evaluate(() => {
+          const { title, task, caution, edit, check } = exampleGuide.copy;
+          return $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
+            $('egnotice').textContent === t(caution) && t(check).includes('AAAABBA') &&
+            [title, task, caution, edit, check].every(text => LANG === 'en' || t(text) !== text);
+        });
+        assert.ok(mosaic, language + ' mosaic instructions and reminder');
         await page.setViewportSize({ width: 320, height: 670 });
         assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
         const lesson = page.locator('#eglesson');

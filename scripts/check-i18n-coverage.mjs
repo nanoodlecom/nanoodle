@@ -65,6 +65,22 @@ for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}
   }
 }
 
+// Check the final guidance as it appears in the editor. A recipe can
+// append its own warning to a standard sentence about an extra model call.
+const links = src.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1];
+const examples = JSON.parse(links.replace(/,\n\}$/, '\n}'));
+const guidance = new Map();
+for (const { slug, caution, result } of Object.values(examples)) {
+  for (const text of [caution, result]) if (text && !guidance.has(text)) guidance.set(text, slug);
+}
+if (!guidance.size) fail("Missing example results and warnings");
+for (const [text, slug] of guidance) {
+  for (const lang of LANGS) {
+    const value = maps[lang].get(text)?.trim();
+    if (!value || value === text) fail(`Missing example guidance in ${lang} for ${slug}: "${text}"`);
+  }
+}
+
 // ---- 2. static chrome coverage --------------------------------------------
 const misses = new Set();
 const covered = (s) => ref.has(s) || ALLOW.has(s);

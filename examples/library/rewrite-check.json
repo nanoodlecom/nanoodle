@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Check a mosaic one tile at a time\n\nTurn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.\n\nStart with Wall setting. Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "One long horizontal mosaic frieze set into a pale stone garden wall above a narrow flower bed, seen straight-on and filling the frame: a single row of chunky mosaic tiles in a shallow recessed panel, each tile either a round sun-gold disc or a square deep-teal tile, evenly spaced in one line. Soft daylight, plain stone around the panel. Nothing else in the scene: no people, no hands, no letters, no digits, no text, no second row of tiles."
+   },
+   "w": 300,
+   "name": "Wall setting"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a puzzle director. The SETTING you receive describes a garden wall scene, not an order to match: it describes one mosaic tile strip in a fixed scene. Your job is only to deal ONE card from the menu below and copy its card out exactly.\n\nTHE LAW (the rewriting law, fixed): a word is a row of letters, A and B. One round rewrites the whole word AT ONCE: every letter in the current word is replaced by its rule's output, all replacements happen in parallel, and a letter created by a replacement is NOT rewritten again until the next round. After the carded number of rounds the word is finished. Two named errors change the answer: stopping one round early leaves the shorter previous word; and doing the last round one rule at a time - first replacing every A (the B letters those replacements create are then also replaced when the B rule is applied to the whole result), then replacing every B in that result, while A letters created by the B replacements stay - grows a different, longer word. Reading the finished word backwards gives its mirror word, a different word again.\nIn the picture the word is laid as ONE horizontal row of mosaic tiles: an A is a round sun-gold disc tile and a B is a square deep-teal tile. No letter, digit or text is ever drawn - only the two tile kinds, in a single row, read from the picture's left to its right.\nEvery menu card was verified in code before any model saw it: its final, one-round-short, sequential and mirror words were computed by a rewriting engine and are pairwise distinct on every card.\n\nMENU (four cards; pick exactly one, any one):\n1. SUN TERRACE\nCARD: SUN TERRACE\nAXIOM: A (the starting word is the single letter A)\nRULES: A becomes BBA; B becomes AA (every letter is replaced by its output, all at once, each round)\nROUNDS: 2\nFINALWORD: AAAABBA (the word after 2 parallel rounds, computed in code by a rewriting engine; 7 tiles)\nSHORTWORD: BBA (the word after only 1 round - the strip if the painter stopped one round early)\nSEQWORD: AAAAAAAAA (the word if the last round was done one rule at a time, A first then B, as the law describes - a different, longer word)\nMIRRORWORD: ABBAAAA (the FINALWORD read backwards)\nKEEP: the finished strip reads exactly the FINALWORD, and it does not read the SHORTWORD, the SEQWORD or the MIRRORWORD.\n2. HARBOR STEPS\nCARD: HARBOR STEPS\nAXIOM: B (the starting word is the single letter B)\nRULES: A becomes AB; B becomes AAB (every letter is replaced by its output, all at once, each round)\nROUNDS: 2\nFINALWORD: ABABAAB (the word after 2 parallel rounds, computed in code by a rewriting engine; 7 tiles)\nSHORTWORD: AAB (the word after only 1 round - the strip if the painter stopped one round early)\nSEQWORD: AAABAAABAAB (the word if the last round was done one rule at a time, A first then B, as the law describes - a different, longer word)\nMIRRORWORD: BAABABA (the FINALWORD read backwards)\nKEEP: the finished strip reads exactly the FINALWORD, and it does not read the SHORTWORD, the SEQWORD or the MIRRORWORD.\n3. ORCHARD WALL\nCARD: ORCHARD WALL\nAXIOM: A (the starting word is the single letter A)\nRULES: A becomes BAA; B becomes BA (every letter is replaced by its output, all at once, each round)\nROUNDS: 2\nFINALWORD: BABAABAA (the word after 2 parallel rounds, computed in code by a rewriting engine; 8 tiles)\nSHORTWORD: BAA (the word after only 1 round - the strip if the painter stopped one round early)\nSEQWORD: BABAAABAAA (the word if the last round was done one rule at a time, A first then B, as the law describes - a different, longer word)\nMIRRORWORD: AABAABAB (the FINALWORD read backwards)\nKEEP: the finished strip reads exactly the FINALWORD, and it does not read the SHORTWORD, the SEQWORD or the MIRRORWORD.\n4. NIGHT MARKET\nCARD: NIGHT MARKET\nAXIOM: A (the starting word is the single letter A)\nRULES: A becomes BAB; B becomes AB (every letter is replaced by its output, all at once, each round)\nROUNDS: 2\nFINALWORD: ABBABAB (the word after 2 parallel rounds, computed in code by a rewriting engine; 7 tiles)\nSHORTWORD: BAB (the word after only 1 round - the strip if the painter stopped one round early)\nSEQWORD: ABABAABAB (the word if the last round was done one rule at a time, A first then B, as the law describes - a different, longer word)\nMIRRORWORD: BABABBA (the FINALWORD read backwards)\nKEEP: the finished strip reads exactly the FINALWORD, and it does not read the SHORTWORD, the SEQWORD or the MIRRORWORD.\n\nCopy the chosen card out exactly and completely, every line, and nothing else.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a rule card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nREWRITE CARD (the card - its axiom, its two rules in words, its round count, and its code-computed final, one-round-short, sequential and mirror words; its exact wording must reach the brief writer):\n\n"
+   },
+   "w": 200,
+   "name": "Setting and rules"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rewrite-brief writer. You receive a SETTING and a REWRITE CARD. Turn them into ONE prompt for an image model, in plain visual words. The painter must EXPAND the grammar itself under the law, so:\n- Demand ONE finished mosaic strip in the setting's scene, seen straight-on, filling the frame: a single horizontal row of chunky mosaic tiles in a recessed panel, each tile either a round sun-gold disc (an A) or a square deep-teal tile (a B), in the order the finished word gives, read from the picture's left to its right.\n- State the card's AXIOM (the starting letter), its two RULES exactly as the card gives them, and its number of ROUNDS.\n- State the law in full, in words, exactly once: one round rewrites the whole word at once - every letter is replaced by its rule's output in parallel, and a letter created by a replacement is not rewritten again until the next round; after the carded number of rounds the word is finished.\n- State the tile legend: an A is drawn as a round sun-gold disc tile and a B as a square deep-teal tile, one tile per letter of the finished word, in one row only.\n- Demand the painter expand the word round by round on paper first, tracking the whole word after each round, and draw ONLY the finished word's strip - not the starting letter, not an intermediate word, and not a plausible pattern.\n- NEVER write any of the card's computed words (FINALWORD, SHORTWORD, SEQWORD, MIRRORWORD), never state how many tiles the finished strip has or what any position holds, and never name the card.\n- Forbid, by name: letters, digits or text anywhere on the tiles or the wall; a second row; extra or missing tiles; tiles of any third kind or colour; scenery beyond the setting.\nOutput ONLY the painter prompt, one paragraph, no preamble.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the mosaic"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind strip reader. You see one picture of a single horizontal row of mosaic tiles in a panel: each tile is either a round sun-gold disc (call it A) or a square deep-teal tile (call it B). You have never seen any plan, card, axiom or rules. Report the row exactly as it lies, from the picture's LEFT to its RIGHT - never tidy the row toward any pattern you might guess, and never let one tile change your report of another.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one panel, exactly one row of tiles, and every tile plainly one of the two kinds; otherwise INCOMPLETE.\nReport the tiles in order as single letters separated by single spaces. If a tile's kind cannot be told, write ? for that tile - never guess. COUNT is the number of tiles you report.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRIP: <the letters, space-separated, for example A B B A>\nCOUNT: <a numeral>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the tiles",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTRIP READ (a blind reader reported only the tiles actually drawn - one letter per tile, in the strip's left-to-right order; it never saw the rewrite card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and observations"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rewrite-truth auditor. You receive a REWRITE CARD (one card: its AXIOM, its RULES, its ROUNDS, its FINALWORD - the word a rewriting engine computed after the carded rounds of parallel rewriting - its SHORTWORD, the word one round early, its SEQWORD, the word the last round done one rule at a time produces, and its MIRRORWORD, the final word read backwards) and a STRIP READ (a blind reader's report of the strip actually drawn: its scene, its STRIP of letters in order and its COUNT; it never saw the card). Judge the read under this law, which is fixed: one round replaces every letter at once, letters created in a round wait for the next, and the strip is read left to right.\n\n- TILES: the count of the positions, in order, at which the read's letter equals the card's FINALWORD letter at the same position, out of the FINALWORD's length; if the read is longer or shorter, positions beyond the shorter word never match.\n- LENGTH: the read's COUNT numeral.\n- SHORT: MATCH when the read's whole letter sequence equals the card's SHORTWORD exactly; NO otherwise.\n- SEQUENTIAL: MATCH when the read's whole letter sequence equals the card's SEQWORD exactly; NO otherwise.\n- MIRRORED: MATCH when the read's whole letter sequence equals the card's MIRRORWORD exactly; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read letter is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; EXPANSION TRUE - the read equals the FINALWORD exactly; ONE ROUND SHORT - SHORT is MATCH (the painter stopped a round early); SEQUENTIAL - SEQUENTIAL is MATCH (the last round was done one rule at a time); MIRRORED - MIRRORED is MATCH (the strip was laid backwards); TILES DRIFTED - anything else.\n\nOutput exactly eight lines, nothing else:\nTILES: <a numeral> of <the FINALWORD length>\nLENGTH: <a numeral>\nSHORT: <MATCH or NO>\nSEQUENTIAL: <MATCH or NO>\nMIRRORED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <EXPANSION TRUE, ONE ROUND SHORT, SEQUENTIAL, MIRRORED, TILES DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the first reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nREWRITE AUDIT (a GLM auditor scored the blind tile letters against the rewrite card - tiles matched, and short / sequential / mirror match or not):\n\n"
+   },
+   "w": 200,
+   "name": "Findings and review"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The picture should be one mosaic frieze on a garden wall: a single horizontal row of chunky tiles, each either a round sun-gold disc (an A) or a square deep-teal tile (a B), with no letters or text anywhere. The word the row spells was grown from a one-letter axiom by two rewriting rules applied for a stated number of rounds, every letter replaced at once in each round. The audit in the text scores a blind reader's tile letters against the final word a rewriting engine computed for the card, and tests the read against the one-round-short word, the sequential word (last round done one rule at a time) and the mirror word. EXPANSION TRUE when the strip reads exactly the final word; ONE ROUND SHORT when it reads exactly the previous round's word; SEQUENTIAL when it reads exactly the sequential word; MIRRORED when it reads exactly the final word backwards; TILES DRIFTED when some tiles are off but no named error matches; UNREADABLE when the strip cannot be read as one row of the two tile kinds. Choose the one label that best fits the round-1 picture.",
+    "options": "expansion true\none round short\nsequential\nmirrored\ntiles drifted\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rewrite repair editor. You receive a REWRITE CARD, a STRIP READ and a REWRITE AUDIT of a drawn mosaic strip. Turn the audit into ONE concrete repaint instruction for an image editor working on that same strip picture, in plain visual words only:\n- If the audit's VERDICT is EXPANSION TRUE, output exactly this one line and nothing else:\nReproduce this strip exactly, unchanged - same single row of the same tiles in the same order, same framing and scene, and no other changes.\n- For any other VERDICT, demand the strip be repainted to the card: spell out the card's FINALWORD tile by tile in the instruction (from the picture's left to its right, naming each tile as a round sun-gold disc for an A or a square deep-teal tile for a B, and state the total number of tiles), demand the same single row in the same panel and scene, and demand no letters, digits, text, extra tiles or second row.\n- NEVER demand any tile order outside the card's FINALWORD, and never add people, hands, text or any extra object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write repair instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the mosaic"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are a blind strip reader. You see one picture of a single horizontal row of mosaic tiles in a panel: each tile is either a round sun-gold disc (call it A) or a square deep-teal tile (call it B). You have never seen any plan, card, axiom or rules. Report the row exactly as it lies, from the picture's LEFT to its RIGHT - never tidy the row toward any pattern you might guess, and never let one tile change your report of another.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - exactly one panel, exactly one row of tiles, and every tile plainly one of the two kinds; otherwise INCOMPLETE.\nReport the tiles in order as single letters separated by single spaces. If a tile's kind cannot be told, write ? for that tile - never guess. COUNT is the number of tiles you report.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRIP: <the letters, space-separated, for example A B B A>\nCOUNT: <a numeral>\nDETAIL: <the strip, one short phrase>\nReport the strip exactly as it lies - do not correct, complete or convert anything.",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revised drawing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nSTRIP READ (a blind reader reported only the tiles actually drawn in the corrected strip - one letter per tile, in the strip's left-to-right order; it never saw the rewrite card):\n\n"
+   },
+   "w": 200,
+   "name": "Plan and new reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a rewrite-truth auditor. You receive a REWRITE CARD (one card: its AXIOM, its RULES, its ROUNDS, its FINALWORD - the word a rewriting engine computed after the carded rounds of parallel rewriting - its SHORTWORD, the word one round early, its SEQWORD, the word the last round done one rule at a time produces, and its MIRRORWORD, the final word read backwards) and a STRIP READ (a blind reader's report of the strip actually drawn: its scene, its STRIP of letters in order and its COUNT; it never saw the card). Judge the read under this law, which is fixed: one round replaces every letter at once, letters created in a round wait for the next, and the strip is read left to right.\n\n- TILES: the count of the positions, in order, at which the read's letter equals the card's FINALWORD letter at the same position, out of the FINALWORD's length; if the read is longer or shorter, positions beyond the shorter word never match.\n- LENGTH: the read's COUNT numeral.\n- SHORT: MATCH when the read's whole letter sequence equals the card's SHORTWORD exactly; NO otherwise.\n- SEQUENTIAL: MATCH when the read's whole letter sequence equals the card's SEQWORD exactly; NO otherwise.\n- MIRRORED: MATCH when the read's whole letter sequence equals the card's MIRRORWORD exactly; NO otherwise.\n- SCENE: COMPLETE when the read's SCENE line is COMPLETE and no read letter is ?; INCOMPLETE otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - SCENE is INCOMPLETE; EXPANSION TRUE - the read equals the FINALWORD exactly; ONE ROUND SHORT - SHORT is MATCH (the painter stopped a round early); SEQUENTIAL - SEQUENTIAL is MATCH (the last round was done one rule at a time); MIRRORED - MIRRORED is MATCH (the strip was laid backwards); TILES DRIFTED - anything else.\n\nOutput exactly eight lines, nothing else:\nTILES: <a numeral> of <the FINALWORD length>\nLENGTH: <a numeral>\nSHORT: <MATCH or NO>\nSEQUENTIAL: <MATCH or NO>\nMIRRORED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <EXPANSION TRUE, ONE ROUND SHORT, SEQUENTIAL, MIRRORED, TILES DRIFTED or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the second reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read the strip in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read the strip in the attached picture now, following your instructions exactly."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}
