@@ -79,6 +79,11 @@ function article({ slug, copy: c, href, file }) {
   }
   const practice = libraryWorkflows.filter(x => x.copy.practice?.story === slug)
     .map(x => out('/examples/library/#' + x.slug, x.copy.title)).join(' · ');
+  if (c.referenceAudio) assert(/^\d{2}-[a-z0-9-]+\.mp3$/.test(c.referenceAudio), slug);
+  const reference = c.referenceAudio
+    ? `  <p class="wf-hint"><b>Listen first</b> This recording goes into the video step.</p>
+  <audio controls preload="none" aria-label="Saved sound for ${esc(c.title)}" src="/examples/field-notes/media/${c.referenceAudio}"></audio>
+` : '';
   const media = c.thumb ? `<img loading="lazy" decoding="async" alt="" width="112" height="112" src="/${esc(c.thumb)}">` : '';
   return `<article id="${slug}" class="wf-card">
   <div class="wf-note">${media}<div>
@@ -86,7 +91,7 @@ function article({ slug, copy: c, href, file }) {
     <h3>${esc(c.title)}</h3>
   </div></div>
   <p>${esc(c.task)}</p>
-  <p class="wf-hint"><b>Try</b> ${esc(c.edit)}</p>
+${reference}  <p class="wf-hint"><b>Try</b> ${esc(c.edit)}</p>
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>
 ${practice ? '  <p class="wf-hint"><b>Practice without a key</b> ' + practice + '</p>' : ''}
   <details><summary>About this version</summary><p>${esc(c.change)}</p>

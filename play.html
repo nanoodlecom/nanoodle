@@ -11510,6 +11510,7 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
   "Range end (s)":{es:"Hasta (s)",fr:"Fin (s)",de:"Ende (s)",pt:"Fim (s)",ja:"終了（秒）"},
@@ -12168,14 +12169,55 @@ window.NoodleApp = (function () {
     }
     return f;
   }
+  /* === VIDEO-REFERENCE-BEGIN === */
+  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+  // The surrounding runtime supplies esc(), t() and _num().
+  // Some videos use an existing recording in the model settings. Let
+  // readers hear our published samples without running the model. Never
+  // make the browser contact an arbitrary host from a shared graph.
+  function savedVideoSounds(n){
+    const tracks = n.type==="tvideo" && n.fields?.modelOpts?.reference_audios;
+    if(!Array.isArray(tracks)) return "";
+    return tracks.slice(0,8).map((url,i)=>{
+      if(typeof url!=="string" || !/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*\.(mp3|wav)$/.test(url)) return "";
+      const label = esc(t("Saved sound for the video · Audio {n}").replace("{n}",i+1));
+      return '<div class="saved-sound"><span>'+label+'</span><audio controls preload="none" aria-label="'+label+'" src="'+esc(url)+'"></audio></div>';
+    }).join("");
+  }
+
   // Source-video billing is distinct from a requested output duration. Never use
   // maximum_seconds (an input limit) or the node's legacy five-second default as money.
   function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
-    if(!pricing || pricing.unit!=="input_video_second") return fields;
+    if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
     const measured = _num(measuredSeconds), hint = _num(source && source.fields && source.fields.duration);
     const seconds = measured>0 ? measured : (hint>0 ? hint : null);
     return Object.assign({}, fields || {}, { inputVideoSeconds:seconds });
   }
+
+  // FLUX 3.1 has separate rates for generation, reference media and
+  // editing. A saved audio reference counts even without a wired image.
+  // A recursive search would return the lowest rate as the whole clip.
+  function videoTierUsd(p, f, dur, refOn, videoOn){
+    const res = f.resolution, defRes = p.default_resolution ?? p.raw?.defaultResolution;
+    const o = f.modelOpts || {}, mode = o.mode || "auto";
+    const tier = o.quality || o.tier || o.speed || "quality";
+    const edit = mode==="video-edit" || (mode==="auto" && (videoOn || o.videoUrl || o.video_url));
+    const refs = refOn || ["reference_images","reference_videos","reference_audios",
+      "referenceImages","referenceVideos","referenceAudios","reference_image_urls","reference_video_urls",
+      "reference_audio_urls","image_urls","video_urls","audio_urls","images","videos","audios"]
+      .some(k=> Array.isArray(o[k]) && o[k].length>0);
+    const rates = p.rates_per_second[(edit ? "video_edit_" : refs ? "reference_" : "") + tier];
+    const rate = rates && _num(rates[res || defRes || "720p"]);
+    if(!(rate>0)) return null;
+    if(edit){
+      const seconds = _num(f.inputVideoSeconds);
+      if(!(seconds>0)) return null;
+      return Math.min(Math.ceil(seconds), p.video_edit_max_duration || 20) * rate;
+    }
+    if(!Number.isInteger(dur) || dur<p.min_duration || dur>p.max_duration) return null;
+    return dur * rate;
+  }
+  /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
     const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
     const res = f.resolution || (f.modelOpts || {}).resolution
@@ -12214,6 +12256,7 @@ window.NoodleApp = (function () {
       return seconds>0 && (max==null || seconds<=max) && rate!=null ? seconds*rate : null;
     }
     const dur = pickDur(p, raw, f);
+    if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
     const rp = (m)=> pickByRes(m, res, defRes);
     let v;
     // FLUX.3-style nested tables (quality × mode × resolution) — twin of the editor.
@@ -12490,7 +12533,7 @@ window.NoodleApp = (function () {
   }
   // one node's USD/run from its chosen model + settings (pricing pulled from the public catalog)
   function inputVideoFieldsForNode(pricing, fields, n, g){
-    if(!pricing || pricing.unit!=="input_video_second") return fields;
+    if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
     const link = n && g && (g.links || []).find(l=> l.to.node===n.id && l.to.port==="video");
     const source = link && (g.nodes || []).find(s=> s.id===link.from.node);
     const url = source && ((source.fields && source.fields.video) || (source.out && source.out.video));
@@ -12575,7 +12618,7 @@ window.NoodleApp = (function () {
         if(SETTING_MODEL_KIND[n.type]==="video"){
           const m = await rawCatItem("video", effectiveModelFieldsPlay(n).model);
           if(token !== _runCostToken) return;
-          if(m && m.pricing && m.pricing.unit==="input_video_second") videoUnknown=true;
+          if(m?.pricing?.unit==="input_video_second" || m?.pricing?.rates_per_second?.video_edit_quality) videoUnknown=true;
         }
         continue;
       }
@@ -17394,6 +17437,7 @@ const PROMPT_CAPS = {
     // Author's sticky notes first (comment nodes with text), in graph order — instructions/labels.
     var notes = (STATE.graph.nodes||[]).filter(function(n){ var t=NODE_TYPES[n.type]; return t && t.note && (n.fields.text||"").trim(); })
                   .map(noteHtml).join("");
+    notes += (STATE.graph.nodes||[]).map(savedVideoSounds).join("");
     // Mandatory fields first; optional inputs + every per-step setting (models,
     // sizes, durations…) tucked into a collapsed, pre-filled disclosure below.
     // A renamed node's custom name is that step's label in the built app (mirrors the
@@ -19784,6 +19828,8 @@ body{ background:var(--bg);
 .field input:focus, .field textarea:focus, .field select:focus{
   outline:none; border-color:var(--accent-line); box-shadow:0 0 0 3px var(--accent-soft); }
 .field .file-prev img, .field .file-prev video{ max-width:160px; border-radius:.5rem; border:1px solid var(--line); margin-top:.4rem; display:block; }
+.saved-sound{margin:.75rem 0; line-height:1.45}
+.saved-sound audio{display:block; width:100%; max-width:24rem; margin:.3rem 0}
 .field .file-prev audio{ width:100%; max-width:280px; margin-top:.4rem; display:block; }
 /* Inpaint control: brush canvas overlaid exactly on the source image */
 .field .maskwrap2{ position:relative; line-height:0; display:inline-block; max-width:280px; margin-top:.4rem; }

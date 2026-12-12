@@ -58,7 +58,7 @@ for (const lang of LANGS.slice(1)) {
 // drops a step number even if all languages contain the same keys.
 const tips = JSON.parse(src.match(/const EXAMPLE_STEP_TIPS = (\{[\s\S]*?\n\});/)[1]);
 const slots = value => (value.match(/\{\w+\}/g) || []).sort().join();
-for (const s of [...Object.values(tips), 'Read text', 'Connections', 'Receives from', 'Sends to']) {
+for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}', 'Read text', 'Connections', 'Receives from', 'Sends to']) {
   for (const lang of LANGS) {
     const value = maps[lang].get(s);
     if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid walkthrough translation in ${lang}: "${s}"`);
@@ -73,6 +73,7 @@ for (const m of src.matchAll(/\s(title|placeholder|aria-label)="([^"]{2,140})"/g
   if (!s || covered(s)) continue;
   if (!/[a-zA-Z]{3}/.test(s)) continue;      // symbols/ids, nothing to translate
   if (/[${]/.test(s)) continue;              // template-built: translated at the call site
+  if (/^'\s*\+\s*\w+\s*\+\s*'$/.test(s)) continue; // variable in the exported app template
   if (/^https?:/.test(s)) continue;          // example URLs
   misses.add(`${m[1]}="${s}"`);
 }
@@ -116,6 +117,13 @@ function parsePlayDict(marker) {
     if (!m) continue;
     const key = JSON.parse('"' + m[1] + '"');
     for (const lang of LANGS) if (!ln.includes(`${lang}:"`)) fail(`play.html ${marker}: key missing ${lang}: "${key}"`);
+    if (key === 'Saved sound for the video · Audio {n}') {
+      for (const lang of LANGS) {
+        const value = ln.match(new RegExp(lang + ':"((?:[^"\\\\]|\\\\.)*)"'))?.[1];
+        if (!value || JSON.parse('"' + value + '"') !== maps[lang].get(key))
+          fail('Saved sound label differs between player and editor in ' + lang);
+      }
+    }
     keys.add(key);
   }
   if (!keys.size) fail(`play.html: no keys parsed from ${marker}`);
@@ -123,7 +131,7 @@ function parsePlayDict(marker) {
 }
 const playRun = parsePlayDict("const PLAY_I18N = {");
 const playBld = parsePlayDict("const PLAY_I18N_B = {");
-for (const s of ['No separator', 'Separator between the two texts']) {
+for (const s of ['No separator', 'Separator between the two texts', 'Saved sound for the video · Audio {n}']) {
   if (!playRun.has(s)) fail('Missing player translation for ' + s);
 }
 // The idea shown in the builder and the draft it inserts should be in

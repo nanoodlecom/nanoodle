@@ -1010,6 +1010,8 @@
                 background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; overflow:hidden; font-size:.74rem }
   .body .uprev img, .body .uprev video{ width:100%; display:block; border-radius:.45rem }
   .body .uprev audio{ width:100% }
+  .saved-sound{margin:.55rem 0; font-size:.84rem; line-height:1.4}
+  .saved-sound audio{display:block; width:100%; margin:.3rem 0}
   .body .uprev [data-play-sample]{ display:grid; width:100%; place-items:center; padding:0; border:0; background:none; cursor:pointer }
   .body .uprev [data-play-sample]>*{ grid-area:1/1 }
   .body .uprev [data-play-sample] img,.body .uprev video[data-sample]{ aspect-ratio:16/9; object-fit:contain; background:#07090e }
@@ -1899,6 +1901,7 @@ const I18N_ENAME = { es:"Spanish", fr:"French", de:"German", pt:"Portuguese", ja
 /* === I18N-MAPS-BEGIN (es/fr/de/pt/ja — generated; English is identity) === */
 const I18N = {
   es:{
+    "Saved sound for the video · Audio {n}":"Sonido guardado para el vídeo · Audio {n}",
     "Choose MP4 to use a background image.":"Elige MP4 para usar una imagen de fondo.",
     "Use the sample background or connect an image with a public HTTPS URL.":"Usa el fondo de ejemplo o conecta una imagen con una URL HTTPS pública.",
     "background":"fondo",
@@ -2910,6 +2913,7 @@ const I18N = {
     "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"Le nombre d’images est un maximum. Un intervalle court peut donner moins d’images. Commencer par la dernière image inverse l’ordre.",
     "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Écoutez la phrase entière sur le train. Elle se termine par « kitchen table » et une courte pause.",
     "Looping is off. If the sound ends early, the picture continues in silence.":"La lecture en boucle est désactivée. Si le son s’arrête avant la fin, la vidéo continue en silence.",
+    "Saved sound for the video · Audio {n}":"Son enregistré pour la vidéo · Audio {n}",
     "The sample files are ready. Choose Run, then check the last step.":"Les fichiers de l’exemple sont prêts. Cliquez sur Exécuter, puis vérifiez la dernière étape.",
     "A full run requests an image edit even if the first attempt passes.":"Le flux complet demande une retouche même si la première image est validée.",
     "A full run requests a second music track even if the first attempt passes.":"Le flux complet demande un second morceau même si le premier est validé.",
@@ -3863,6 +3867,7 @@ const I18N = {
     "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"Die Anzahl der Bilder ist eine Obergrenze. In einen kurzen Zeitraum passen vielleicht weniger Bilder. Beginnst du mit dem letzten Bild, kehrt sich die Reihenfolge um.",
     "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Hör dir den ganzen Satz über den Zug an. Er endet mit „kitchen table“ und einer kurzen Pause.",
     "Looping is off. If the sound ends early, the picture continues in silence.":"Die Wiederholung ist aus. Endet der Ton früher, läuft das Video stumm weiter.",
+    "Saved sound for the video · Audio {n}":"Tonaufnahme für das Video · Audio {n}",
     "The sample files are ready. Choose Run, then check the last step.":"Die Beispieldateien sind bereit. Wähle „Ausführen“ und prüfe dann den letzten Schritt.",
     "A full run requests an image edit even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht.",
     "A full run requests a second music track even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann ein zweites Musikstück an, wenn das erste die Prüfung besteht.",
@@ -4816,6 +4821,7 @@ const I18N = {
     "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"O número de quadros é o máximo. Um intervalo curto pode gerar menos imagens. Começar pelo último quadro inverte a ordem.",
     "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Ouça a frase completa sobre o trem. Ela termina com “kitchen table” e uma breve pausa.",
     "Looping is off. If the sound ends early, the picture continues in silence.":"A repetição está desativada. Se o áudio terminar antes, o vídeo continuará em silêncio.",
+    "Saved sound for the video · Audio {n}":"Som salvo para o vídeo · Áudio {n}",
     "The sample files are ready. Choose Run, then check the last step.":"Os arquivos do exemplo estão prontos. Escolha Executar e confira a última etapa.",
     "A full run requests an image edit even if the first attempt passes.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação.",
     "A full run requests a second music track even if the first attempt passes.":"A execução completa pede uma segunda faixa de música mesmo se a primeira passar na avaliação.",
@@ -5769,6 +5775,7 @@ const I18N = {
     "The frame count is a limit. A short range may give you fewer pictures. Starting from the last frame reverses their order.":"指定した枚数は上限です。範囲が短いと枚数が少なくなることがあります。最後のフレームから始めると逆順になります。",
     "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"列車についての文を最後まで聞いてください。「kitchen table」のあとに短い間があります。",
     "Looping is off. If the sound ends early, the picture continues in silence.":"ループはオフです。音声が先に終わると、映像だけが無音で続きます。",
+    "Saved sound for the video · Audio {n}":"動画で使う録音 · 音声 {n}",
     "The sample files are ready. Choose Run, then check the last step.":"サンプルの準備ができました。「実行」を選び、最後のステップで結果を確認してください。",
     "A full run requests an image edit even if the first attempt passes.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。",
     "A full run requests a second music track even if the first attempt passes.":"最初の曲が合格でも、全体を実行するともう1曲の生成が依頼されます。",
@@ -9066,7 +9073,8 @@ function refreshModelOpts(n){
   if(!VIDEO_OPT_NODES[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
   const allDefs = videoOptDefs(n.fields.model, n.type);
-  if(!allDefs.length){ box.innerHTML=""; return; }
+  const sounds = savedVideoSounds(n);
+  if(!allDefs.length){ box.innerHTML=sounds; return; }
   // Read-only until a knob is actually set (the listeners below materialize on
   // first edit). Writing an empty {} into fields here would mutate the graph on
   // mere render: save() persists the blob, and the signed-out demo's exact-match
@@ -9104,7 +9112,7 @@ function refreshModelOpts(n){
   const visible = ()=> swItem ? allDefs.filter(d=> showWhenOK(d.sw, cur, swItem)) : allDefs;
   const defs = visible();
   for(const d of allDefs) if(!defs.includes(d)) delete cur[d.key];
-  if(!defs.length){ box.innerHTML=""; return; }
+  if(!defs.length){ box.innerHTML=sounds; return; }
   const visSig = defs.map(d=>d.key).join("\n");
   const ctl = (d)=>{
     const v = cur[d.key];
@@ -9137,7 +9145,7 @@ function refreshModelOpts(n){
       d.options.map(o=>`<option value="${esc(o.value)}"${String(o.value)===String(sel)?" selected":""}>${esc(o.label!=null?o.label:o.value)}</option>`).join("")}</select>${hint}</div>`;
   };
   const open = Object.keys(cur).length ? " open" : "";
-  box.innerHTML = `<details class="adv"${open}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}</summary>
+  box.innerHTML = sounds + `<details class="adv"${open}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}</summary>
     ${defs.map(ctl).join("")}
     <div class="fhint">${esc(n.type==="model3d"
       ? t("Per-model knobs from the catalog (resolution, texture size, seed…). Defaults apply when untouched.")
@@ -9630,6 +9638,7 @@ function livePrice(kind, fields, nodeFilter, n){
     const quoteFields = inputVideoFieldsForNode(pricing, videoPriceFields(it.params, fields), n, graph);
     const u = videoUnitUsd(pricing, quoteFields, refCount, videoWired, nodeFilter, { params:it.params, defaults:it.defaults });   // all shapes; recomputes live as resolution/duration change. Untouched audio switch uses the catalog default.
     if(u!=null) return `~$${u.toFixed(2)}/clip`;
+    if(pricing.rates_per_second?.video_edit_quality && videoWired && !quoteFields.inputVideoSeconds) return t("Video duration needed");
     if(pricing.unit==="input_video_second"){
       const rate = inputVideoSecondRate(pricing, fields, { params:it.params, defaults:it.defaults });
       return (rate!=null ? `$${rate.toFixed(2)}/input s · ` : "") + t("Video duration needed");
@@ -9835,14 +9844,55 @@ function videoDefaultFields(fields, ctx){
   }
   return f;
 }
+/* === VIDEO-REFERENCE-BEGIN === */
+// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+// The surrounding runtime supplies esc(), t() and _num().
+// Some videos use an existing recording in the model settings. Let
+// readers hear our published samples without running the model. Never
+// make the browser contact an arbitrary host from a shared graph.
+function savedVideoSounds(n){
+  const tracks = n.type==="tvideo" && n.fields?.modelOpts?.reference_audios;
+  if(!Array.isArray(tracks)) return "";
+  return tracks.slice(0,8).map((url,i)=>{
+    if(typeof url!=="string" || !/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*\.(mp3|wav)$/.test(url)) return "";
+    const label = esc(t("Saved sound for the video · Audio {n}").replace("{n}",i+1));
+    return '<div class="saved-sound"><span>'+label+'</span><audio controls preload="none" aria-label="'+label+'" src="'+esc(url)+'"></audio></div>';
+  }).join("");
+}
+
 // Source-video billing is distinct from a requested output duration. Never use
 // maximum_seconds (an input limit) or the node's legacy five-second default as money.
 function inputVideoPriceFields(pricing, fields, source, measuredSeconds){
-  if(!pricing || pricing.unit!=="input_video_second") return fields;
+  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
   const measured = _num(measuredSeconds), hint = _num(source && source.fields && source.fields.duration);
   const seconds = measured>0 ? measured : (hint>0 ? hint : null);
   return Object.assign({}, fields || {}, { inputVideoSeconds:seconds });
 }
+
+// FLUX 3.1 has separate rates for generation, reference media and
+// editing. A saved audio reference counts even without a wired image.
+// A recursive search would return the lowest rate as the whole clip.
+function videoTierUsd(p, f, dur, refOn, videoOn){
+  const res = f.resolution, defRes = p.default_resolution ?? p.raw?.defaultResolution;
+  const o = f.modelOpts || {}, mode = o.mode || "auto";
+  const tier = o.quality || o.tier || o.speed || "quality";
+  const edit = mode==="video-edit" || (mode==="auto" && (videoOn || o.videoUrl || o.video_url));
+  const refs = refOn || ["reference_images","reference_videos","reference_audios",
+    "referenceImages","referenceVideos","referenceAudios","reference_image_urls","reference_video_urls",
+    "reference_audio_urls","image_urls","video_urls","audio_urls","images","videos","audios"]
+    .some(k=> Array.isArray(o[k]) && o[k].length>0);
+  const rates = p.rates_per_second[(edit ? "video_edit_" : refs ? "reference_" : "") + tier];
+  const rate = rates && _num(rates[res || defRes || "720p"]);
+  if(!(rate>0)) return null;
+  if(edit){
+    const seconds = _num(f.inputVideoSeconds);
+    if(!(seconds>0)) return null;
+    return Math.min(Math.ceil(seconds), p.video_edit_max_duration || 20) * rate;
+  }
+  if(!Number.isInteger(dur) || dur<p.min_duration || dur>p.max_duration) return null;
+  return dur * rate;
+}
+/* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
   const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
   const res = f.resolution || (f.modelOpts || {}).resolution
@@ -9886,6 +9936,7 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
     return seconds>0 && (max==null || seconds<=max) && rate!=null ? seconds*rate : null;
   }
   const dur = pickDur(p, raw, f);
+  if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
   const rp = (m)=> pickByRes(m, res, defRes);
   let v;
   // ---- FLUX.3-style nested tables (quality × mode × resolution) ----
@@ -10168,7 +10219,7 @@ function avatarMeasuredSecs(url){
   return null;
 }
 function inputVideoFieldsForNode(pricing, fields, n, g){
-  if(!pricing || pricing.unit!=="input_video_second") return fields;
+  if(!pricing || (pricing.unit!=="input_video_second" && !pricing.rates_per_second?.video_edit_quality)) return fields;
   const link = n && g && (g.links || []).find(l=> l.to.node===n.id && l.to.port==="video");
   const source = link && (g.nodes || []).find(s=> s.id===link.from.node);
   const url = source && ((source.fields && source.fields.video) || (source.out && source.out.video));
@@ -10249,7 +10300,14 @@ function workflowCost(){
   for(const n of graph.nodes){
     const t = NODE_TYPES[n.type]; if(!t || !t.modelKind) continue;
     const u = nodeUnitUsd(n);
-    if(u==null){ unpriced++; if(t.modelKind==="video" && catItem("video", effectiveModelFields(n).model)?.pricing?.unit==="input_video_second") videoUnknown=true; continue; }
+    if(u==null){
+      unpriced++;
+      if(t.modelKind==="video"){
+        const p = catItem("video", effectiveModelFields(n).model)?.pricing;
+        if(p?.unit==="input_video_second" || p?.rates_per_second?.video_edit_quality) videoUnknown=true;
+      }
+      continue;
+    }
     usd += u; priced++;
     if(t.modelKind==="model3d"){
       const fields = effectiveModelFields(n);
@@ -13824,7 +13882,8 @@ const INPUT_PREVIEWS = {
   "examples/field-notes/media/06-voice.wav": {"seconds":13.83},
   "examples/field-notes/media/09-song.mp3": {"seconds":66.220408},
   "examples/field-notes/media/11-clip-clean.mp4": {"seconds":6.6,"poster":"examples/input-previews/11-clip-clean-9c66fca758b7.webp"},
-  "examples/field-notes/media/11-clip.mp4": {"seconds":6.7,"poster":"examples/input-previews/11-clip-d10f471b96b1.webp"}
+  "examples/field-notes/media/11-clip.mp4": {"seconds":6.7,"poster":"examples/input-previews/11-clip-d10f471b96b1.webp"},
+  "examples/field-notes/media/62-six-thumps.mp3": {"seconds":5.041633}
 };
 // Seed the same caches used for uploads. The price chip doesn't need to
 // download a bundled clip to learn its length.
@@ -25231,6 +25290,7 @@ const EXAMPLE_LINKS = {
   "3f049dd848b0d37872535dbc8f43ebb5f6612de4584db2a8e499976fb4d7c1ea":{"kind":"field","slug":"owl","first":"r2","edit":"Replace the scarf picture. Describe its new color in the mix instruction and keep the other three pictures."},
   "da672d9b3633904968f0a30d8ec161a91c0c9faad1f79dba081de334df678659":{"kind":"field","slug":"arena","first":"n2","edit":"Give the shared brief an exact headline, footer and date."},
   "ef981b8b71132ca702b86abaca4a913b7ac2925664b403ca566a6421a557048e":{"kind":"field","slug":"fox-parts","first":"n1","edit":"Describe the fox and specify which parts should move independently."},
+  "1648bec3edca505c54ad6938f73d6031fe4818660882470ba0d2e3a068181e13":{"kind":"field","slug":"clay-kitten","first":"shotprompt","edit":"Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open."},
   "2231ca79c56268ad9aa40b077f46825145534644414537fd136bebdc48482b25":{"kind":"field","slug":"pencil-penguin","first":"t-sketch","edit":"Describe the pencil drawing. Keep the action simple enough to recognize at both stages."},
   "fea148f720512b7a393c9c86229aadc279799cd1b45c4cc1b723807042c84ff2":{"kind":"field","slug":"harvest-depth","first":"sheet","edit":"Check the character sheet, robot, drone and basket inputs. Change one action in the film prompt."},
   "ad040973bf2493b88337ffd10753781244aa867d0f991de49aa0c3f5b4080b3f":{"kind":"field","slug":"domino-material-sounds","first":"row","edit":"Keep the motion instruction free of material names. Replace one surface description."},

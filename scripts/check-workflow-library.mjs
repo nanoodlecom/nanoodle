@@ -59,6 +59,17 @@ function checkGraph({ slug, graph, copy, kind, file }) {
     visiting.delete(node);
     seen.add(node);
   }
+  if (kind === 'field' && copy.referenceAudio) {
+    const name = copy.referenceAudio, source = sources[name];
+    assert.match(name, /^\d{2}-[a-z0-9-]+\.mp3$/);
+    assert.equal(source.article, slug);
+    const tracks = graph.nodes.flatMap(n => n.fields.modelOpts?.reference_audios || []);
+    assert.deepEqual(tracks, [source.url], slug + ' must preview the recording used by the video step');
+    const bytes = readFileSync(join(root, 'field-notes/media', name));
+    assert.equal(bytes.length, source.bytes);
+    assert.equal(sha(bytes), source.sha256);
+    media.add(name);
+  }
   for (const n of nodes.values()) {
     visit(n.id);
     assert(Number.isFinite(n.x) && Number.isFinite(n.y), id + ' missing node position ' + n.id);

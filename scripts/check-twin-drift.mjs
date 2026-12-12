@@ -107,6 +107,7 @@
 // sandbox copy.
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { videoBlock } from "./sync-video-reference.mjs";
 import { createHash } from "node:crypto";
 import { resolve, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -204,6 +205,12 @@ function blankGenerated(src, file) {
       return m; // leave it in place; the guard is failing anyway
     }
     collectGenerated(body);
+    return blanks(m);
+  });
+  // Only an exact copy of the shared video helpers is generated. A changed or
+  // missing block also fails check-sound-first-video, including on both sides.
+  out = out.replace(videoBlock(file), (m) => {
+    collectGenerated(m);
     return blanks(m);
   });
   for (const g of MARKED) {

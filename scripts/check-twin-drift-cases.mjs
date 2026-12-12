@@ -185,8 +185,8 @@ function anchors(source, file) {
 }
 
 function build(dir, c) {
-  mkdirSync(join(dir, "scripts"), { recursive: true });
-  for (const f of [GUARD, BASE]) copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
+  mkdirSync(join(dir, "scripts", "lib"), { recursive: true });
+  for (const f of [GUARD, BASE, "sync-video-reference.mjs", "lib/video-reference.js"]) copyFileSync(join(ROOT, "scripts", f), join(dir, "scripts", f));
   const lines = {};
   const rangesFor = {};
   for (const f of SURFACES) {
