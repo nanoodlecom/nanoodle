@@ -107,6 +107,8 @@ try {
     console.log(`Rust loaded ${fixtures.length} cases, including ${archived.length} original files, and ran both greetings at zero model cost.`);
   }
   const [node, python] = snippets(cli);
+  const keep = snippets(cli.split('<h2 id="save-step">')[1].split('</section>')[0]);
+  assert.equal(keep.length, 2);
   mkdirSync(resolve(project, 'node_modules'));
   symlinkSync(js, resolve(project, 'node_modules/nanoodle'), 'junction');
   writeFileSync(resolve(project, 'greeting.json'), read('../guide/greeting.json'));
@@ -115,6 +117,21 @@ try {
     const output = execFileSync(command, [file], { cwd: project, encoding: 'utf8', timeout: 30000,
       env: { PATH: env.PATH, HOME: project, PYTHONPATH: env.PYTHONPATH, PYTHONDONTWRITEBYTECODE: '1' } });
     assert.equal(output.trim(), 'Hello, world!', file);
+
+    const py = command === pyBin;
+    const prefix = py ? 'python -m nanoodle' : 'npx nanoodle';
+    const args = ['run', 'greeting.json', '--input', 'n2.text=reader!', '--save-step', 'n2', '--out', './review'];
+    if (py) args.push('--json');
+    assert.equal(keep[py ? 1 : 0], prefix + ' ' + args.join(' ').replace(args[3], '"' + args[3] + '"'));
+    const bin = py ? ['-m', 'nanoodle'] : [resolve(js, 'bin/nanoodle.mjs')];
+    const report = JSON.parse(execFileSync(command, [...bin, ...args], { cwd: project, encoding: 'utf8',
+      timeout: 30000, env: { PATH: env.PATH, HOME: project, PYTHONPATH: env.PYTHONPATH }, stdio: ['ignore', 'pipe', 'pipe'] }));
+    assert.equal(report.costUsd, 0);
+    assert.equal(report.outputs.Greeting, 'Hello, reader!');
+    const path = resolve(project, report.stepFiles.n2.text);
+    assert.equal(path, resolve(project, 'review/step-n2.txt'));
+    assert.equal(readFileSync(path, 'utf8'), 'reader!');
+    rmSync(resolve(project, 'review'), { recursive: true });
   }
 } finally {
   rmSync(project, { recursive: true, force: true });
@@ -122,10 +139,12 @@ try {
 for (const [command, args] of [[process.execPath, [resolve(js, 'bin/nanoodle.mjs')]], [pyBin, ['-m', 'nanoodle']]]) {
   // run-headless.html directs readers to different help screens for these two CLIs.
   const python = command === pyBin;
-  const help = python ? ['inspect', '--help'] : ['--help'];
+  const help = python ? ['run', '--help'] : ['--help'];
   const example = (python ? 'python -m nanoodle ' : 'npx nanoodle ') + help.join(' ');
   assert.ok(read('../guide/run-headless.html').includes('<code>' + example + '</code>'), example);
-  assert.match(run(command, [...args, ...help]), /--video-models\b/, example);
+  const usage = run(command, [...args, ...help]);
+  assert.match(usage, /--video-models\b/, example);
+  assert.match(usage, /--save-step ID\b/, example);
   const settings = run(command, [...args, 'inspect', 'examples/library/inspect-four-frames.json']);
   const stride = settings.split('\n').find(s => s.trim().startsWith('frames.stride '));
   assert(stride, 'The runner must support frame selection');

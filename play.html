@@ -217,6 +217,13 @@
   #agentpop .sm-copy:hover{ border-color:var(--accent); }
   #agentpop .sm-copy:disabled{ cursor:wait; opacity:.6; }
   #agentpop .ap-cmd > span{ display:block; }
+  #agentsteps[hidden]{ display:none; }
+  #agentstepchoices{ max-height:min(15rem,32dvh); overflow:auto; padding:0 .25rem; }
+  #agentstepchoices label{ display:flex; gap:.5rem; align-items:center; min-height:44px;
+      cursor:pointer; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
+  #agentstepchoices label + label{ border-top:1px solid var(--line); }
+  #agentstepchoices input{ flex:none; width:1rem; height:1rem; accent-color:var(--accent); }
+  #agentstepchoices code{ margin-left:auto; color:var(--dim); font-size:.76rem; }
   #agentpop .ap-cmd .ap-url{ color:var(--dim); }
   #agentpop #agentraw{ display:block; max-height:10rem; overflow:auto; user-select:all; }
   #agentpop summary{ min-height:2.5rem; }
@@ -374,7 +381,7 @@
 
   #toast{ position:fixed; left:50%; bottom:1.1rem; transform:translateX(-50%);
           background:var(--panel); border:1px solid var(--accent-line); color:var(--ink);
-          padding:.55rem .9rem; border-radius:.6rem; font-size:.82rem; max-width:80ch;
+          padding:.55rem .9rem; border-radius:.6rem; font-size:.82rem; width:max-content; max-width:min(80ch,calc(100vw - 2rem)); box-sizing:border-box;
           box-shadow:0 8px 30px #0008; opacity:0; transition:opacity .35s; pointer-events:none; }
   #toast.err{ border-color:var(--danger); }
 
@@ -568,6 +575,12 @@
       <option value="run">Run workflow</option>
     </select>
   </p>
+  <details id="agentsteps" hidden>
+    <summary>Save earlier results</summary>
+    <p class="ap-note">Choose steps to save in noodle-out/ during the same run. Skipped steps have no file.</p>
+    <div id="agentstepchoices" data-no-i18n></div>
+    <p class="ap-links"><a href="/guide/run-headless#save-step" target="_blank" rel="noopener">Find the saved files</a></p>
+  </details>
   <div class="sm-urlrow">
     <code id="agentcmd" class="ap-cmd" data-no-i18n></code>
     <button id="agentcopy" class="sm-copy">Copy</button>
@@ -577,7 +590,7 @@
     <code id="agentraw" class="ap-cmd" tabindex="0" data-no-i18n></code>
   </details>
   <p class="ap-keyhint" id="agenthint" role="status"></p>
-  <p class="ap-links" id="agentmedia" hidden><a href="/guide/run-headless#media-runner" target="_blank" rel="noopener">Why npx downloads the media runner from GitHub</a></p>
+  <p class="ap-links" id="agentmedia" hidden><a href="/guide/run-headless#media-runner" target="_blank" rel="noopener">Why this command uses GitHub</a></p>
   <p class="ap-links" id="agentvideo" hidden><a href="/guide/run-headless#video-settings" target="_blank" rel="noopener">Save video-models.json before running</a></p>
   <p class="ap-links" id="agent3d" hidden><a href="/guide/run-headless#render-3d" target="_blank" rel="noopener">Set up Chromium for Render 3D</a></p>
   <details id="agentmcp">
@@ -11220,7 +11233,10 @@ const PLAY_I18N_B = {
   "Replace YOUR_TEXT with your input.":{es:"Sustituye YOUR_TEXT por tu texto.",fr:"Remplacez YOUR_TEXT par votre texte.",de:"Ersetze YOUR_TEXT durch deinen Text.",pt:"Substitua YOUR_TEXT pelo seu texto.",ja:"YOUR_TEXT を入力内容に置き換えてください。"},
   "Open the workflow in the editor to review these steps.":{es:"Abre el flujo en el editor para revisar estos pasos.",fr:"Ouvrez le workflow dans l’éditeur pour vérifier ces étapes.",de:"Öffne den Workflow im Editor, um diese Schritte zu prüfen.",pt:"Abra o fluxo no editor para conferir essas etapas.",ja:"エディタでワークフローを開き、これらの手順を確認してください。"},
   "Review the full command":{es:"Revisar el comando completo",fr:"Vérifier la commande complète",de:"Vollständigen Befehl prüfen",pt:"Revisar o comando completo",ja:"コマンド全体を確認"},
-  "Why npx downloads the media runner from GitHub":{es:"Por qué npx descarga el ejecutor multimedia de GitHub",fr:"Pourquoi npx télécharge la version multimédia depuis GitHub",de:"Warum npx die Medienversion von GitHub lädt",pt:"Por que o npx baixa a versão multimídia do GitHub",ja:"npx がメディア処理用の実行環境を GitHub から取得する理由"},
+  "Why this command uses GitHub":{es:"Por qué este comando usa GitHub",fr:"Pourquoi cette commande utilise GitHub",de:"Warum dieser Befehl GitHub nutzt",pt:"Por que este comando usa o GitHub",ja:"このコマンドが GitHub を使う理由"},
+  "Save earlier results":{es:"Guardar resultados intermedios",fr:"Enregistrer les résultats intermédiaires",de:"Zwischenergebnisse speichern",pt:"Salvar resultados intermediários",ja:"途中の結果を保存"},
+  "Choose steps to save in noodle-out/ during the same run. Skipped steps have no file.":{es:"Elige los pasos que quieres guardar en noodle-out/ en esta ejecución. Los pasos omitidos no generan archivos.",fr:"Choisissez les étapes à enregistrer dans noodle-out/ lors de cette exécution. Les étapes ignorées ne créent aucun fichier.",de:"Wähle die Schritte, deren Ergebnisse bei diesem Durchlauf in noodle-out/ gespeichert werden. Für übersprungene Schritte entsteht keine Datei.",pt:"Escolha as etapas a salvar em noodle-out/ nesta execução. Etapas ignoradas não geram arquivos.",ja:"今回の実行で結果を noodle-out/ に保存するステップを選びます。スキップされたステップのファイルは作成されません。"},
+  "Find the saved files":{es:"Encontrar los archivos guardados",fr:"Retrouver les fichiers enregistrés",de:"Gespeicherte Dateien finden",pt:"Encontrar os arquivos salvos",ja:"保存したファイルを探す"},
   "Save video-models.json before running":{es:"Guarda video-models.json antes de ejecutar",fr:"Enregistrez video-models.json avant l’exécution",de:"Speichere vor dem Ausführen video-models.json",pt:"Salve video-models.json antes de executar",ja:"実行前に video-models.json を保存"},
   "Set up Chromium for Render 3D":{es:"Configura Chromium para Render 3D",fr:"Configurer Chromium pour Render 3D",de:"Chromium für Render 3D einrichten",pt:"Configure o Chromium para Render 3D",ja:"Render 3D 用に Chromium を設定する"},
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
@@ -11232,6 +11248,7 @@ const PLAY_I18N_B = {
   "Wait for the current edit to finish before changing language.":{es:"Espera a que termine la edición para cambiar de idioma.",fr:"Attendez la fin de la modification avant de changer de langue.",de:"Warte mit dem Sprachwechsel, bis die aktuelle Bearbeitung abgeschlossen ist.",pt:"Aguarde o fim da edição para mudar de idioma.",ja:"編集中の操作が完了してから言語を変更してください。"},
   "Retry save":{es:"Volver a guardar",fr:"Réessayer l’enregistrement",de:"Erneut speichern",pt:"Tentar salvar novamente",ja:"保存を再試行"},
   "App updated in this browser. Copy a new link to share this version.":{es:"App actualizada en este navegador. Copia un enlace nuevo para compartir esta versión.",fr:"App mise à jour dans ce navigateur. Copiez un nouveau lien pour partager cette version.",de:"App in diesem Browser aktualisiert. Kopiere einen neuen Link, um diese Version zu teilen.",pt:"App atualizado neste navegador. Copie um novo link para compartilhar esta versão.",ja:"このブラウザーでアプリを更新しました。このバージョンを共有するには新しいリンクをコピーしてください。"},
+  "Run to save this app in My apps on this browser.":{es:"Ejecuta la app para guardarla en Mis apps en este navegador.",fr:"Exécutez cette app pour la conserver dans Mes apps sur ce navigateur.",de:"Führe die App aus, um sie in diesem Browser unter „Meine Apps“ zu speichern.",pt:"Execute o app para salvá-lo em Meus apps neste navegador.",ja:"実行すると、このブラウザの「マイアプリ」に保存されます。"},
   "App created and saved in My apps on this browser.":{es:"App creada y guardada en Mis apps en este navegador.",fr:"App créée et enregistrée dans Mes apps dans ce navigateur.",de:"App erstellt und in diesem Browser unter Meine Apps gespeichert.",pt:"App criado e salvo em Meus apps neste navegador.",ja:"アプリを作成し、このブラウザーのマイアプリに保存しました。"},
   "App not saved. Retry saving or export this preview.":{es:"No se guardó la app. Vuelve a guardar o exporta esta vista previa.",fr:"L’app n’a pas été enregistrée. Réessayez ou exportez cet aperçu.",de:"App nicht gespeichert. Speichere erneut oder exportiere die Vorschau.",pt:"O app não foi salvo. Tente salvar novamente ou exporte esta prévia.",ja:"アプリを保存できませんでした。保存を再試行するか、プレビューをエクスポートしてください。"},
   "The saved app is unavailable. Export this preview or create a replacement from the workflow.":{es:"La app guardada no está disponible. Exporta esta vista previa o crea un reemplazo desde el flujo.",fr:"L’app enregistrée est indisponible. Exportez cet aperçu ou créez une autre app à partir du workflow.",de:"Die gespeicherte App ist nicht verfügbar. Exportiere die Vorschau oder erstelle eine Ersatz-App aus dem Workflow.",pt:"O app salvo não está disponível. Exporte esta prévia ou crie um substituto a partir do fluxo.",ja:"保存済みのアプリは利用できません。プレビューをエクスポートするか、ワークフローから代わりのアプリを作成してください。"},
@@ -11427,8 +11444,17 @@ async function copyText(t){
        document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch{ return false; } }
 
 let toastTimer=null;
-function toast(msg, kind){ const el=$("toast"); el.className = kind==="err" ? "err" : ""; el.textContent=msg;
+function toast(msg, kind){ const el=$("toast"); el.className = kind==="err" ? "err" : kind==="opening" ? "opening" : ""; el.textContent=msg;
   el.style.opacity="1"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.opacity="0", 6000); }
+
+// Once someone starts using an imported app, clear the opening hint.
+function hideOpeningHint(){
+  const el = $("toast");
+  if(el?.classList.contains("opening")){ clearTimeout(toastTimer); el.style.opacity = "0"; }
+}
+window.addEventListener("blur", hideOpeningHint);
+document.addEventListener("pointerdown", hideOpeningHint, true);
+document.addEventListener("keydown", hideOpeningHint, true);
 
 function malformedNodeRecordError(nodes){
   if(!Array.isArray(nodes)) return null;
@@ -11588,6 +11614,19 @@ window.NoodleApp = (function () {
   "Stopped.":{es:"Detenido.",fr:"Arrêté.",de:"Gestoppt.",pt:"Parado.",ja:"停止しました。"},
   "Made with nanoodle — build your own AI app":{es:"Hecho con nanoodle — crea tu propia app de IA",fr:"Créé avec nanoodle — créez votre propre app IA",de:"Erstellt mit nanoodle — bau deine eigene KI-App",pt:"Feito com nanoodle — crie seu próprio app de IA",ja:"nanoodleで作成 — 自分だけのAIアプリを作ろう"},
   "✨ Make your own app →":{es:"✨ Crea tu propia app →",fr:"✨ Créez votre propre app →",de:"✨ Bau deine eigene App →",pt:"✨ Crie seu próprio app →",ja:"✨ 自分だけのアプリを作ろう →"},
+  "Run {n}":{es:"Ejecución {n}",fr:"Exécution {n}",de:"Durchlauf {n}",pt:"Execução {n}",ja:"実行 {n}"},
+  "Step":{es:"Paso",fr:"Étape",de:"Schritt",pt:"Etapa",ja:"ステップ"},
+  "✓ Done":{es:"✓ Listo",fr:"✓ Terminé",de:"✓ Fertig",pt:"✓ Concluído",ja:"✓ 完了"},
+  "⏹ stopped":{es:"⏹ detenido",fr:"⏹ arrêté",de:"⏹ gestoppt",pt:"⏹ interrompido",ja:"⏹ 停止"},
+  "working…":{es:"procesando…",fr:"traitement…",de:"in Arbeit…",pt:"processando…",ja:"処理中…"},
+  "starting…":{es:"iniciando…",fr:"démarrage…",de:"startet…",pt:"iniciando…",ja:"開始中…"},
+  "Finished":{es:"Finalizado",fr:"Terminé",de:"Beendet",pt:"Concluído",ja:"終了"},
+  "error":{es:"error",fr:"erreur",de:"Fehler",pt:"erro",ja:"件のエラー"},
+  "errors":{es:"errores",fr:"erreurs",de:"Fehler",pt:"erros",ja:"件のエラー"},
+  "Hide errors":{es:"Ocultar errores",fr:"Masquer les erreurs",de:"Fehler ausblenden",pt:"Ocultar erros",ja:"エラーを隠す"},
+  "Show errors":{es:"Mostrar errores",fr:"Afficher les erreurs",de:"Fehler anzeigen",pt:"Mostrar erros",ja:"エラーを表示"},
+  "Combined text":{es:"Texto combinado",fr:"Texte combiné",de:"Zusammengefügter Text",pt:"Texto combinado",ja:"結合したテキスト"},
+  "Full text":{es:"Texto completo",fr:"Texte intégral",de:"Vollständiger Text",pt:"Texto completo",ja:"全文"},
   "Run steps":{es:"Pasos de la ejecución",fr:"Étapes de l’exécution",de:"Ausführungsschritte",pt:"Etapas da execução",ja:"実行ステップ"},
   "✗ failed":{es:"✗ falló",fr:"✗ échec",de:"✗ fehlgeschlagen",pt:"✗ falhou",ja:"✗ 失敗"},
   "✓ done":{es:"✓ listo",fr:"✓ terminé",de:"✓ fertig",pt:"✓ concluído",ja:"✓ 完了"},
@@ -16223,6 +16262,12 @@ const PROMPT_CAPS = {
     if(!graph.nodes.some(x=>x.id===node && x.type==="join")) return null;
     return port==="a" ? "First text" : port==="b" ? "Second text" : null;
   }
+  // Match the form, the live step list and the choices in the terminal panel.
+  // Custom names belong to the author and are never translated.
+  function resultLabel(graph,n){
+    if(n.name && String(n.name).trim()) return displayName(n);
+    return t(joinRoleLabel(graph,n) || uploadRoleLabel(graph,n) || displayName(n));
+  }
   // Author-set optional (the editor's "optional input" checkbox, saved as fields.optional):
   // every input the node surfaces may be left empty — mirrors nanoodle-js optionalNode().
   function optNode(n){ return n.fields.optional===true || n.fields.optional==="true"; }
@@ -17690,7 +17735,7 @@ const PROMPT_CAPS = {
   }
   function stepLabel(id){
     const n = STATE.graph.byId(id), t = n ? NODE_TYPES[n.type] : null;
-    return t ? (t.em + " " + displayName(n)) : id;
+    return t ? (t.em + " " + resultLabel(STATE.graph,n)) : id;
   }
   function startRun(n){
     closeDetail();   // a steps sheet left open from a prior run must not point at a stale lane
@@ -17754,6 +17799,12 @@ const PROMPT_CAPS = {
     }).join("");
     return { order:order, total:total, done:done, errs:errs, segs:segs, finished:(L.endAt>0) };
   }
+  function runLabel(number){ return t("Run {n}").replace("{n}",number); }
+  function stepCount(st){
+    const count = st.done===st.total ? st.total : st.done + "/" + st.total;
+    return count + " " + t(st.total===1?"step":"steps");
+  }
+  function errorCount(count){ return count + " " + t(count===1?"error":"errors"); }
   function firstErrLine(L){
     const id = (L.order||[]).find(function(nid){ const s=L.state[nid]; return s && s.kind==="error"; });
     if(!id) return "";
@@ -17767,9 +17818,8 @@ const PROMPT_CAPS = {
   function errBlockHtml(L, st){
     if(!st.errs) return "";
     const open = L.showErrs !== false;
-    const word = "error" + (st.errs>1?"s":"");
     let html = '<button type="button" class="err-toggle' + (open?" open":"") + '" data-lane="' + L.idx
-             + '" aria-expanded="' + open + '">' + (open ? "Hide" : "Show") + " " + st.errs + " " + word + "</button>";
+             + '" aria-expanded="' + open + '">' + t(open ? "Hide errors" : "Show errors") + " (" + st.errs + ")</button>";
     if(open){
       const lines = (L.order||[]).filter(id=>{ const s=L.state[id]; return s && s.kind==="error"; })
         .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(L.state[id].msg || "failed") + '</span></div>')
@@ -17789,7 +17839,7 @@ const PROMPT_CAPS = {
     // produced output), NOT the visible result cards in #app-output (which stack across
     // runs/history). Calling it "results" collided with that card stack; "steps" doesn't.
     const label = nres ? (nres + " " + t(nres!==1?"steps":"step")) : t("steps");
-    return '<button type="button" class="peek" data-open-lane="'+L.idx+'" title="'+t("See every step of this run, including partial results")+'">⧉ ' + label + ' ›</button>';
+    return '<button type="button" class="peek" aria-haspopup="dialog" data-open-lane="'+L.idx+'" title="'+t("See every step of this run, including partial results")+'">⧉ ' + label + ' ›</button>';
   }
   function singleLaneHtml(L){
     const st = laneStats(L); let now = "";
@@ -17797,16 +17847,16 @@ const PROMPT_CAPS = {
     if(!st.finished && nowId != null){
       const cur = L.state[nowId] || {}, idx = st.order.indexOf(nowId) + 1;
       now = '<div class="prog-now">'
-          + '<span class="prog-step">Step ' + idx + ' / ' + st.total + '</span>'
+          + '<span class="prog-step">' + t("Step") + ' ' + idx + ' / ' + st.total + '</span>'
           + '<b class="prog-node">' + esc(stepLabel(nowId)) + '</b>'
-          + '<span class="prog-msg">' + esc(cur.msg || "working…") + '</span>'
+          + '<span class="prog-msg">' + esc(t(cur.msg || "working…")) + '</span>'
           + '<span class="prog-el">' + fmtClock(Date.now()-(cur.t0 || L.curT0)) + '</span></div>';
     } else if(st.finished){
       now = L.stopped
-        ? '<div class="prog-now">⏹ Stopped · ' + st.done + '/' + st.total + ' steps · ' + fmtClock(L.endAt-L.t0) + '</div>'
+        ? '<div class="prog-now">' + t("⏹ stopped") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>'
         : st.errs
-        ? '<div class="prog-now is-err">Finished with ' + st.errs + ' error' + (st.errs>1?"s":"") + ' · ' + st.done + '/' + st.total + ' steps · ' + fmtClock(L.endAt-L.t0) + '</div>' + firstErrLine(L)
-        : '<div class="prog-now is-ok">✓ Done · ' + st.total + ' step' + (st.total!==1?"s":"") + ' · ' + fmtClock(L.endAt-L.t0) + '</div>';
+        ? '<div class="prog-now is-err">' + t("Finished") + ' · ' + errorCount(st.errs) + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>' + firstErrLine(L)
+        : '<div class="prog-now is-ok">' + t("✓ Done") + ' · ' + stepCount(st) + ' · ' + fmtClock(L.endAt-L.t0) + '</div>';
     }
     return '<div class="prog-track">' + st.segs + '</div>' + now + peekBtnHtml(L) + errBlockHtml(L, st);
   }
@@ -17815,15 +17865,15 @@ const PROMPT_CAPS = {
     const elapsed = fmtClock((L.endAt>0?L.endAt:Date.now()) - L.t0);
     let mid;
     if(st.finished){
-      mid = L.stopped ? '<span class="prog-msg">⏹ stopped</span>'
-          : st.errs ? '<span class="prog-msg is-err">' + st.errs + ' error' + (st.errs>1?"s":"") + '</span>'
-                    : '<span class="prog-msg is-ok">✓ done</span>';
+      mid = L.stopped ? '<span class="prog-msg">' + t("⏹ stopped") + '</span>'
+          : st.errs ? '<span class="prog-msg is-err">' + errorCount(st.errs) + '</span>'
+                    : '<span class="prog-msg is-ok">' + t("✓ done") + '</span>';
     } else if(liveNowId(L) != null){
       const nowId = liveNowId(L), cur = L.state[nowId] || {};
-      mid = '<b class="prog-node">' + esc(stepLabel(nowId)) + '</b> <span class="prog-msg">' + esc(cur.msg || "working…") + '</span>';
-    } else { mid = '<span class="prog-msg">starting…</span>'; }
+      mid = '<b class="prog-node">' + esc(stepLabel(nowId)) + '</b> <span class="prog-msg">' + esc(t(cur.msg || "working…")) + '</span>';
+    } else { mid = '<span class="prog-msg">' + t("starting…") + '</span>'; }
     return '<div class="lane' + (st.finished?" is-done":"") + '">'
-         + '<span class="lane-no">Run ' + (L.idx+1) + '</span>'
+         + '<span class="lane-no">' + runLabel(L.idx+1) + '</span>'
          + '<div class="prog-track">' + st.segs + '</div>'
          + '<span class="lane-mid">' + mid + '</span>'
          + '<span class="prog-el">' + elapsed + '</span>'
@@ -17831,10 +17881,16 @@ const PROMPT_CAPS = {
   }
   function paintRuns(){
     const box = $("app-prog"); if(!box || !RUN) return;
+    // The timer repaints progress every second. Keep a keyboard user's
+    // place on the same run even when its buttons have been replaced.
+    const focused = box.querySelector("button:focus");
+    const key = focused?.hasAttribute("data-open-lane") ? "data-open-lane" : "data-lane";
+    const lane = focused?.getAttribute(key);
     if(RUN.n === 1){ box.innerHTML = singleLaneHtml(RUN.lanes[0]); }
     else box.innerHTML = '<div class="lanes">'
       + RUN.lanes.map(L=> laneRowHtml(L) + errBlockHtml(L, laneStats(L))).join("")
       + '</div>';
+    if(lane!=null) box.querySelector('button['+key+'="'+Number(lane)+'"]')?.focus({preventScroll:true});
     if(detailOpen != null) paintDetail();   // keep an open steps sheet live (step status + timers)
   }
   // Independent copy of the live graph (current input values included) so N
@@ -18111,7 +18167,7 @@ const PROMPT_CAPS = {
   function renderResult(n, runNo){
     const box = $("app-output"); if(!box) return;
     clearShareSamples();                       // a real paid result supersedes any baked creator sample
-    const badge = runNo ? '<span class="run-badge">Run '+runNo+'</span> ' : '';
+    const badge = runNo ? '<span class="run-badge">'+runLabel(runNo)+'</span> ' : '';
     const card = resultCard(n, badge); if(!card) return;
     rememberLiveOut(n);                        // feed Share's sample packer (what recipients see pre-sign-in)
     card.classList.add("nd-latest");            // freshest volley renders at hero size; recedeLatest() demotes it next press
@@ -18618,31 +18674,33 @@ const PROMPT_CAPS = {
     if(document.getElementById("noodle-steps-style")) return;
     const s = document.createElement("style"); s.id = "noodle-steps-style";
     s.textContent =
-      '.peek{font:inherit;font-size:.74rem;margin:.45rem 0 0;padding:.24rem .6rem;cursor:pointer;'
+      '.peek{font:inherit;min-height:32px;font-size:.78rem;margin:.45rem 0 0;padding:.24rem .6rem;cursor:pointer;'
         + 'background:var(--panel,#161a27);color:var(--dim,#8b93b4);border:1px solid var(--line,#2a3150);'
         + 'border-radius:999px;line-height:1.2;white-space:nowrap;transition:color .12s,border-color .12s;}'
       + '.peek:hover{color:var(--ink,#e6e9f5);border-color:var(--accent,#7c8cff);}'
       + '.lane .peek{margin:0 0 0 .5rem;flex:0 0 auto;}'
-      + '#noodle-steps{position:fixed;inset:0;z-index:9998;display:flex;}'
+      + '#noodle-steps{position:fixed;inset:0;z-index:9998;display:flex;box-sizing:border-box;margin:0;'
+        + 'width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:transparent;}'
+      + '#noodle-steps::backdrop{background:transparent;}'
       + '#noodle-steps[hidden]{display:none;}'
       + '#noodle-steps .nd-back{position:absolute;inset:0;background:rgba(6,8,14,.66);}'
-      + '#noodle-steps .nd-panel{position:relative;margin:auto;width:min(680px,100%);max-height:88vh;'
+      + '#noodle-steps .nd-panel{position:relative;margin:auto;box-sizing:border-box;width:min(680px,100%);max-height:88vh;'
         + 'display:flex;flex-direction:column;background:var(--panel,#161a27);color:var(--ink,#e6e9f5);'
         + 'border:1px solid var(--line,#2a3150);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.5);overflow:hidden;}'
       + '@media(max-width:640px){#noodle-steps{align-items:flex-end;}'
-        + '#noodle-steps .nd-panel{width:100%;max-height:92vh;border-radius:16px 16px 0 0;}}'
-      + '#noodle-steps .nd-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem;'
+        + '#noodle-steps .nd-panel{margin:auto 0 0;width:100%;max-height:92vh;border-radius:16px 16px 0 0;}}'
+      + '#noodle-steps .nd-head{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem .55rem 1rem;overflow-wrap:anywhere;'
         + 'border-bottom:1px solid var(--line,#2a3150);}'
-      + '#noodle-steps .nd-title{font-weight:700;font-size:.98rem;}'
+      + '#noodle-steps .nd-title{font-weight:700;font-size:.98rem;line-height:1.25;}'
       + '#noodle-steps .nd-sub{font-size:.76rem;color:var(--dim,#8b93b4);margin-right:auto;'
         + 'font-variant-numeric:tabular-nums;}'
-      + '#noodle-steps .nd-x{margin-left:auto;background:transparent;border:0;color:var(--dim,#8b93b4);'
+      + '#noodle-steps .nd-x{flex:none;min-width:44px;min-height:44px;margin-left:auto;background:transparent;border:0;color:var(--dim,#8b93b4);'
         + 'font-size:1.05rem;cursor:pointer;padding:.2rem .5rem;border-radius:8px;line-height:1;}'
       + '#noodle-steps .nd-x:hover{background:#ffffff12;color:var(--ink,#e6e9f5);}'
-      + '#noodle-steps .nd-body{padding:.4rem 1rem 1.2rem;overflow:auto;}'
+      + '#noodle-steps .nd-body{padding:.4rem 1rem 1.2rem;overflow:auto;overscroll-behavior:contain;}'
       + '.nd-step{border-top:1px solid var(--line,#2a3150);padding:.8rem 0;}'
       + '.nd-step:first-child{border-top:0;}'
-      + '.nd-shead{display:flex;align-items:center;gap:.5rem;font-size:.82rem;margin-bottom:.55rem;}'
+      + '.nd-shead{display:flex;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;gap:.5rem;font-size:.82rem;margin-bottom:.55rem;}'
       + '.nd-shead .nd-lbl{font-weight:600;color:var(--ink,#e6e9f5);}'
       + '.nd-shead .nd-badge{margin-left:auto;font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums;}'
       + '.nd-badge.nd-ok{color:var(--ok,#46d27a);}.nd-badge.nd-run{color:var(--accent,#7c8cff);}'
@@ -18670,9 +18728,10 @@ const PROMPT_CAPS = {
       + '#noodle-steps .nd-step .frames .fr{display:flex;flex-direction:column;gap:.4rem;}'
       // Glue (join/text/choice) bodies fold closed by default — header+badge stay outside.
       + '#noodle-steps .nd-fold{margin:0;}'
-      + '#noodle-steps .nd-fold>summary{cursor:pointer;font-size:.76rem;color:var(--dim,#8b93b4);'
+      + '#noodle-steps .nd-fold>summary{cursor:pointer;min-height:40px;font-size:.82rem;color:var(--dim,#8b93b4);'
         + 'list-style:none;display:flex;align-items:center;gap:.35rem;user-select:none;padding:.1rem 0;'
         + 'min-width:0;}'
+      + '#noodle-steps :focus-visible,.peek:focus-visible{outline:2px solid var(--accent,#7c8cff);outline-offset:2px;}'
       + '#noodle-steps .nd-fold>summary::-webkit-details-marker{display:none;}'
       + '#noodle-steps .nd-fold>summary::before{content:"▸";font-size:.68rem;color:var(--faint,#5d6788);flex:0 0 auto;}'
       + '#noodle-steps .nd-fold[open]>summary::before{content:"▾";}'
@@ -18695,28 +18754,35 @@ const PROMPT_CAPS = {
   function ensureDetailSheet(){
     if(detailSheet) return detailSheet;
     injectDetailStyles();
-    const w = document.createElement("div"); w.id = "noodle-steps"; w.hidden = true;
+    const w = document.createElement("dialog"); w.id = "noodle-steps"; w.hidden = true;
+    w.setAttribute("aria-labelledby","noodle-steps-title");
     w.innerHTML = '<div class="nd-back"></div>'
-      + '<div class="nd-panel" role="dialog" aria-modal="true" aria-label="'+t("Run steps")+'">'
-      + '<div class="nd-head"><span class="nd-title">'+t("Run steps")+'</span><span class="nd-sub"></span>'
+      + '<div class="nd-panel">'
+      + '<div class="nd-head"><span class="nd-title" id="noodle-steps-title" role="heading" aria-level="2">'+t("Run steps")+'</span><span class="nd-sub"></span>'
       + '<button type="button" class="nd-x" aria-label="'+t("Close")+'">✕</button></div>'
       + '<div class="nd-body"></div></div>';
     document.body.appendChild(w);
     w.querySelector(".nd-back").onclick = closeDetail;
     w.querySelector(".nd-x").onclick = closeDetail;
-    document.addEventListener("keydown", function(e){ if(e.key==="Escape" && detailOpen!=null) closeDetail(); });
+    w.addEventListener("cancel", function(e){ e.preventDefault(); closeDetail(); });
     detailSheet = w; return w;
   }
   function openDetail(i){
     detailOpen = i; detailLaneRef = null;      // force a fresh rebuild for this open
     const root = ensureDetailSheet(); root.hidden = false;
+    if(!root.open) root.showModal();
+    root.querySelector(".nd-x").focus({preventScroll:true});
     paintDetail();
     const body = root.querySelector(".nd-body"); if(body) body.scrollTop = 0;
   }
   function closeDetail(){
+    const index = detailOpen;
     detailOpen = null; detailLaneRef = null;
-    if(detailSheet){
+    if(detailSheet && index!=null){
+      if(detailSheet.open) detailSheet.close();
       detailSheet.hidden = true;
+      // A progress repaint may have replaced the original button.
+      $("app-prog")?.querySelector('[data-open-lane="'+index+'"]')?.focus({preventScroll:true});
       // [hidden] hides but doesn't silence — without this a track playing in the sheet
       // kept going invisibly, with no way to stop it short of reopening the sheet.
       detailSheet.querySelectorAll("audio,video").forEach(function(m){ try{ m.pause(); }catch(_){} });
@@ -18755,16 +18821,18 @@ const PROMPT_CAPS = {
     }
     const steps = body._steps || (body._steps = Object.create(null));
     const st = laneStats(L);
-    root.querySelector(".nd-title").textContent = RUN.n>1 ? ("Run " + (L.idx+1) + " · steps") : "Run steps";
-    root.querySelector(".nd-sub").textContent = st.done + "/" + st.total + " steps"
-      + (st.errs ? (" · " + st.errs + " error" + (st.errs>1?"s":"")) : "")
-      + (L.endAt>0 ? "" : " · running…");
+    root.querySelector(".nd-title").textContent = RUN.n>1 ? runLabel(L.idx+1) : t("Run steps");
+    root.querySelector(".nd-sub").textContent = stepCount(st)
+      + (st.errs ? " · " + errorCount(st.errs) : "")
+      + (L.endAt>0 ? "" : " · " + t("running…"));
     (L.order || []).forEach(function(id){
       let step = steps[id];
       if(!step){
         step = document.createElement("div"); step.className = "nd-step";
         step.innerHTML = '<div class="nd-shead"><span class="nd-lbl"></span><span class="nd-badge"></span></div>';
-        step.querySelector(".nd-lbl").textContent = stepLabel(id);
+        const label = step.querySelector(".nd-lbl");
+        label.id = "noodle-step-" + body.childElementCount;
+        label.textContent = stepLabel(id);
         steps[id] = step; body.appendChild(step);
       }
       const ss = stepStatus(L, id), badge = step.querySelector(".nd-badge");
@@ -18784,12 +18852,14 @@ const PROMPT_CAPS = {
             const sum = document.createElement("summary");
             const teaser = document.createElement("span"); teaser.className = "nd-teaser";
             const raw = ((card.querySelector(".text") || {}).textContent) || "";
-            if(n.type==="join") teaser.textContent = "joined text · " + raw.length + " chars";
+            const nameId = step.querySelector(".nd-lbl").id;
+            teaser.id = nameId + "-preview";
+            sum.setAttribute("aria-labelledby",nameId + " " + teaser.id);
+            if(n.type==="join") teaser.textContent = t("Combined text");
             else {
-              const first = raw.split("\n")[0].trim();
-              teaser.textContent = first
-                ? (first.length>72 ? first.slice(0,72)+"…" : first)
-                : (raw.length + " chars");
+              const first = raw.split("\n",1)[0].trim();
+              const chars = Array.from(first.slice(0,146));
+              teaser.textContent = chars.length>72 ? chars.slice(0,72).join("")+"…" : first || t("Full text");
             }
             sum.appendChild(teaser); det.appendChild(sum); det.appendChild(card);
             step.appendChild(det);
@@ -18802,7 +18872,7 @@ const PROMPT_CAPS = {
       // error detail inserted ONCE (always outside any fold)
       if(es.kind==="error" && !step._errShown){
         const em = document.createElement("div"); em.className = "nd-errmsg";
-        em.textContent = es.msg || "failed"; step.appendChild(em); step._errShown = true;
+        em.textContent = es.msg || t("Failed"); step.appendChild(em); step._errShown = true;
       }
     });
   }
@@ -18920,7 +18990,7 @@ const PROMPT_CAPS = {
     }
   }
 
-  async function run(){
+  async function run(event){
     if(running) return;
     const malformed = malformedNodeRecordError(STATE?.graph?.nodes);
     if(malformed){ statusLine("__graph__", "error", malformed.message); return; }
@@ -18947,6 +19017,16 @@ const PROMPT_CAPS = {
     }
     const runCredential = currentCredential();
     const paidGraph = graphNeedsNanoKey(STATE.graph);
+    // Local runs never send a billable request. Tell the preview host
+    // about a real Run gesture now and the first successful result later.
+    let reportLocal = EMBEDDED && event?.isTrusted && STATE.requirements.local &&
+      window.NOODLE_PREVIEW_MOUNT!=null;
+    function localRun(phase){
+      if(!reportLocal) return;
+      window.parent.postMessage({type:"__local_run__", mount:window.NOODLE_PREVIEW_MOUNT, phase}, "*");
+      if(phase!=="start") reportLocal = false;
+    }
+    localRun("start");
     const N = RUNS_N;
     running = true;
     ABORT = new AbortController();
@@ -18986,16 +19066,18 @@ const PROMPT_CAPS = {
         first = false;
         let failed = false, nothingNew = false;
         try {
+          let produced = false;
           const res = await runGraph(cloneGraph(), {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg)=> laneStep(i, id, kind, msg),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
+            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
           // of hot-looping on a persistent bad-input/auth error.
           if(res && res.nodeErrors>0) failed = true;
+          else if(produced && !runAborted()) localRun("result");
           // A fully-cached pass (every gen node was a fixed-seed reuse) has nothing new to make.
           nothingNew = !!(res && res.generated===0 && !failed);
         } catch(err){
@@ -19014,7 +19096,7 @@ const PROMPT_CAPS = {
             break;
           }
           failed = true;
-          statusLine("__run_"+i+"__","error", (N>1?("Run "+(i+1)+": "):"") + friendlyRunError(err));
+          statusLine("__run_"+i+"__","error", (N>1?(runLabel(i+1)+": "):"") + friendlyRunError(err));
         }
         if(RUN && RUN.lanes[i]) RUN.lanes[i].endAt = Date.now();
         paintRuns();
@@ -19028,6 +19110,7 @@ const PROMPT_CAPS = {
       } while(KEEP && running && !runAborted() && (!paidGraph || runCredential===currentCredential()));
     }
     await Promise.all(Array.from({ length:N }, (_, i)=> worker(i)));
+    localRun("end");
     running = false;
     ABORT = null;
     setRunBtn(false);
@@ -19507,12 +19590,12 @@ const PROMPT_CAPS = {
     const runBtn = $("app-run");
     if(runBtn){
       RUN_LABEL = runBtn.innerHTML.trim() || RUN_LABEL;   // remember the customized resting label
-      runBtn.addEventListener("click", ()=> running ? cancelRun() : run());
+      runBtn.addEventListener("click", (e)=> running ? cancelRun() : run(e));
       // Ctrl/Cmd+Enter runs from anywhere — including while typing in an input/textarea.
       document.addEventListener("keydown", (e)=>{
         if(e.key==="Enter" && (e.ctrlKey || e.metaKey)){
           e.preventDefault();
-          running ? cancelRun() : run();
+          running ? cancelRun() : run(e);
         }
       });
     }
@@ -19532,7 +19615,7 @@ const PROMPT_CAPS = {
   }
 
   // __njs: internals for scripts/check-njs-delegation.mjs's veto matrix — not app API
-  return { mount, runGraph, materialize, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
+  return { mount, runGraph, materialize, runRequirements, describeGraph, deriveInputs, deriveSettings, deriveOutputs, primaryOutputPort, resultLabel, NODE_TYPES, isInputKind, INPUT_KINDS, get CTX(){ return makeCtx(function(){}); }, __njs:{ runFor:njsRunFor,
     get PENDING_VIDEO(){ return accountRunState().video; },
     get PENDING_AUDIO(){ return accountRunState().audio; } } };
 })();
@@ -19929,9 +20012,15 @@ ${RUNTIME_WIDGET_CSS}
 .lanes{ display:flex; flex-direction:column; gap:.4rem; }
 .lane{ display:flex; align-items:center; gap:.55rem; }
 .lane.is-done{ opacity:.85; }
-.lane-no{ flex:none; width:3.4rem; font-size:.72rem; color:var(--dim); font-variant-numeric:tabular-nums; }
+.lane-no{ flex:none; max-width:6.5rem; overflow-wrap:anywhere; font-size:.72rem; color:var(--dim); font-variant-numeric:tabular-nums; }
 .lane .prog-track{ flex:none; width:84px; margin:0; }
 .lane-mid{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.8rem; }
+
+@media (max-width:540px){
+  .lane{ flex-wrap:wrap; }
+  .lane .prog-track{ flex:1 1 4rem; }
+  .lane .lane-mid{ order:1; flex-basis:100%; white-space:normal; overflow-wrap:anywhere; }
+}
 
 /* run badge on output cards when N>1 */
 .run-badge{ display:inline-block; background:var(--accent-soft); border:1px solid var(--accent-line);
@@ -20194,6 +20283,7 @@ function withPreamble(html, mount){
 // shifts the buttons; the tooltip carries the one-line "why".
 let appDirty = false;
 let previewMount = 0;
+let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "Copies the app as built — not your in-app edits (model swaps, prompt changes).";
 function setShareDirty(on){
@@ -20207,6 +20297,7 @@ function renderApp(){
   let frame = $("appframe");
   const loading = $("local-tools-status");
   if(loading) loading.hidden=true;
+  pendingLocalRun = null;
   const mount = ++previewMount;   // the iframe's WindowProxy survives a new srcdoc
   previewCredentialIds.clear();
   // Playback continuity: snapshot the listening session BEFORE the teardown below. If the outgoing
@@ -20471,6 +20562,22 @@ addEventListener("message", async (e) => {
   const frame = $("appframe");
   if(e.source!==frame.contentWindow || frame.style?.display==="none") return;
   const d = e.data;
+  // A local app joins My apps only after a real gesture and a result
+  // from this exact preview. A save never arms the paid-request bridge.
+  if(d && d.type === "__local_run__"){
+    if(!curImported || curRanOnce || !CUR_ID || d.mount!==previewMount) return;
+    if(d.phase==="start"){
+      pendingLocalRun = null;
+      if(bridgeHasGesture() && NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph)).local){
+        pendingLocalRun = CUR_ID;
+        hideOpeningHint();
+      }
+    }else if(pendingLocalRun===CUR_ID){
+      pendingLocalRun = null;
+      if(d.phase==="result") markRanOnce({ local:true });
+    }
+    return;
+  }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
@@ -21399,8 +21506,14 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   FROM_EDITOR = !!fromEditor;   // set BEFORE the commit below — it gates the __appsaved__ post
   curImported = !!imported;
   curRanOnce = !!ranOnce;   // absent on legacy/imported records → false (locked); recomputed per app on every (re)load
-  curArmed = !!armed;       // spend consent: absent on a FRESH import → false (locked until a real Run gesture); a
-                            // previously-armed app carries armed:true, so a reload/switch stays armed. Own apps: unused.
+  curArmed = !!armed;       // separate from saving or viewing a local result
+  // A reload or language change can restore an unopened share as a
+  // draft with no library ID. Give the preview its own working identity,
+  // but leave the library untouched until the reader runs the app.
+  if(curImported && !CUR_ID && !curRanOnce && !curArmed){
+    CUR_ID = newId();
+    noSave = true;
+  }
   // Creator samples ride the share/export (and the library entry after import). Always reset on
   // install so switching apps never leaks the previous app's sample into this one's Share/Export.
   // Sanitized at pack time: only portable strings, size-capped.
@@ -21426,7 +21539,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // creator's explicit editor choice. An import with no baked lang stays neutral ("").
   APP_STATE.lang = (lang!=null) ? lang : (imported ? "" : explicitLang());
   APP_STATE.graph = graph || { nodes:[], links:[] };
-  syncAppActions();
+  syncAppActions(noSave);
   APP_STATE.files = files && files["index.html"] ? files : defaultFiles(APP_STATE.graph);
   // the shape the UI fits: explicit when the caller knows it (a stored app, or an
   // intentionally-stale port-declined app); otherwise these files were just built to
@@ -21459,7 +21572,7 @@ function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
    shared link shouldn't see it again). All storage access is guarded: storage can be blocked. */
 function recWelcomeSeen(){ try{ return localStorage.getItem("noodle_welcome_seen")==="1"; }catch(_){ return false; } }
-function syncAppActions(){
+function syncAppActions(openingDraft){
   // An unknown step loses its fields during share. Never offer a command
   // for an incomplete copy of the workflow.
   const welcome = $("recwelcome"), agent = $("agentbtn");
@@ -21469,6 +21582,9 @@ function syncAppActions(){
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
     if(agent) agent.hidden = needs.blocked;
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
+    // A custom endpoint can run without going through the save path.
+    if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
+      toast(tB("Run to save this app in My apps on this browser."), "opening");
   }catch(_){ /* The preview reports invalid graphs before it offers a Run. */ }
 }
 function dismissRecipientWelcome(){
@@ -21772,7 +21888,7 @@ function exitFirstRun(){ document.body.classList.remove("firstrun"); }
 // PROGRESSIVE DISCLOSURE for share-link recipients: a first-timer who just opened someone
 // else's shared app should see Run and nothing competing with it. Export (owner-y) and the
 // Customize composer stay hidden until the app has earned the "make it yours" beat — its first
-// completed paid request, or a round-trip through the editor. Owner/preview/empty states are
+// local result, completed paid request or editor round trip. Owner/preview/empty states are
 // never gated. Recomputed on every (re)load so switching apps in "My apps" recomputes per app.
 function applyDisclosure(){ document.body.classList.toggle("prerun", curImported && !curRanOnce); }
 // Flip locked→unlocked for the open shared app: reveal the chrome, persist so a reload keeps it
@@ -21789,7 +21905,10 @@ function markRanOnce(opts){
   if(!curImported || curRanOnce) return;
   curRanOnce = true;
   document.body.classList.remove("prerun");
-  writeState();   // into the app record + working state — reload stays unlocked (plain JSON, no signature)
+  if(!writeState() && opts?.local){
+    // The quota warning came from writeState. Let the next run retry.
+    curRanOnce = false; applyDisclosure();
+  }
   if(opts && opts.toast) toast(tB("✨ Like it? Make it yours — customize this app or export it."));
 }
 
@@ -22559,7 +22678,8 @@ async function loadFromHash(){
       // someone else's app → open it flagged as imported, but do NOT save it yet: merely
       // opening a share link must not add anything to the viewer's "My apps". The app mounts
       // session-only (noSave) and joins the library on the viewer's first Run — the Run
-      // gesture arms it (armImportedApp) and marks it ran (markRanOnce), and both persist via
+      // gesture and result save local apps via markRanOnce. Only paid calls arm
+      // the spend bridge (armImportedApp). Both paths persist via
       // writeState's library upsert. Customized apps carry their own files; compact
       // (never-Customized) shares ship files-less and rebuild the default shell from the graph
       // here — only the creator's name isn't graph-derivable, so use it when the spec carries
@@ -22579,7 +22699,6 @@ async function loadFromHash(){
         try{ localStorage.setItem(LS_KEY, JSON.stringify({ ...curEntry(), v:1 })); }catch(_){ stashed = false; }
         if(stashed){
           consumeHandoff();   // don't re-import on reload
-          toast("Opened — it saves to “My apps” when you run it");
         }else{
           toast("Couldn’t save the imported app — local storage is full. Keep this link to re-open it.", "err");
         }
@@ -22675,6 +22794,38 @@ function agentInputFlags(graph){
   }
   return { flags, files, text };
 }
+// Final results are already reported. Let readers keep work used later
+// in the graph without adding uploads, credentials or labels to the shell.
+function agentStepIds(graph, initial, running){
+  const list = $("agentstepchoices"), panel = $("agentsteps");
+  const engine = window.NanoodleEngine;
+  const used = new Set((graph.links||[]).map(l=>l.from.node));
+  let ordered;
+  try{ ordered = engine.topoSort(engine.materialize(graph)); }
+  catch{ ordered = graph.nodes; } // Inspect remains available for invalid graphs.
+  const steps = ordered.filter(n=>used.has(n.id) && engine.NODE_TYPES[n.type]?.outputs?.length
+    && !["upload","vupload","aupload","mupload","endpoint"].includes(n.type)
+    && /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,79}$/.test(n.id));
+  if(initial){
+    panel.open = false;
+    list.replaceChildren();
+    for(const node of steps){
+      const label = document.createElement("label"), box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = node.id;
+      const title = document.createElement("span"), id = document.createElement("code");
+      title.textContent = NoodleApp.resultLabel(graph,node);
+      id.textContent = node.id;
+      label.append(box,title,id);
+      list.appendChild(label);
+    }
+  }
+  panel.hidden = !running || !steps.length;
+  if(panel.hidden) return [];
+  // Read only IDs that are still safe and present in this saved graph.
+  const chosen = new Set(Array.from(list.querySelectorAll("input:checked"), box=>box.value));
+  return steps.filter(n=>chosen.has(n.id)).map(n=>n.id);
+}
 function agentSlug(){
   const n = (titleFromFiles(APP_STATE.files) || "").toLowerCase()
             .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
@@ -22701,20 +22852,23 @@ async function renderAgentPop(initial=false){
     const media = video || render || graph.nodes.some(n=>[
       "sprite-stack-render", "vframes", "combine", "soundtrack", "extractaudio", "trim"
     ].includes(n.type));
-    const runner = media
-      ? "npx --package=https://github.com/nanoodlecom/nanoodle-js/archive/a261571c2c4f12a47b79e4ec01b7e8a54d8579f4.tar.gz nanoodle"
-      : "npx nanoodle";
     mode.querySelector('[value="run"]').disabled = !inputs;
     if(initial || !inputs) mode.value = inputs && needs.local ? "run" : "inspect";
     const action = mode.value;
+    const steps = agentStepIds(graph, initial, action==="run");
+    const pinned = media || steps.length > 0;
+    const runner = pinned
+      ? "npx --package=https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz nanoodle"
+      : "npx nanoodle";
     const url = await agentShareUrl(graph);
     if(revision!==agentRevision || $("agentpop").hidden) return;
     if(CUR_ID!==appId){ renderAgentPop(true); return; }
     const flags = action==="run" ? inputs.flags.slice() : [];
     if(action==="run" && video) flags.push("--video-models video-models.json");
+    for(const id of steps) flags.push("--save-step " + id);
     agentCmdFull = [runner, action, '"'+url+'"', ...flags].join(" ");
     $("agentraw").textContent = agentCmdFull;
-    code.textContent = (media ? "npx --package=… nanoodle" : runner) + " " + action;
+    code.textContent = (pinned ? "npx --package=… nanoodle" : runner) + " " + action;
     for(const [i,part] of [url,...flags].entries()){
       const line = document.createElement("span");
       if(i===0) line.className = "ap-url";
@@ -22733,7 +22887,7 @@ async function renderAgentPop(initial=false){
     if(!inputs) notes.push(tB("Open the workflow in the editor to review these steps."));
     notes.push(tB("Copy includes the full link with saved prompts and settings. Review them before sharing."));
     hint.textContent = notes.join("\n");
-    $("agentmedia").hidden = !media;
+    $("agentmedia").hidden = !pinned;
     $("agentvideo").hidden = !video;
     $("agent3d").hidden = !render;
     button.disabled = false;
@@ -22744,6 +22898,7 @@ async function renderAgentPop(initial=false){
   }
 }
 $("agentmode").onchange = ()=>renderAgentPop();
+$("agentstepchoices").onchange = ()=>renderAgentPop();
 function setAgentPop(open){
   const panel = $("agentpop");
   const restore = !open && panel.contains(document.activeElement);

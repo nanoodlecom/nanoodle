@@ -114,6 +114,10 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
       to make the same change in your terminal. To use your own files, replace
       names like <code>@video1.mp4</code> with paths such as <code>@clips/opening.mp4</code>.
       Look for saved media in <code>noodle-out/</code>.</p>
+      <p>To keep a draft or picture that another step reviews, open
+      <a href="#save-step"><strong>Save earlier results</strong></a> before copying the run command.
+      In the app itself, choose <strong>steps</strong> on a run to see what each step produced.
+      You can still open finished results if a later step fails.</p>
       <p>Review the saved prompts and endpoint URLs before sharing a command.
       It includes the full link. Your browser sign-in and file uploads stay in the browser.
       For a model call, review the cost in the editor, then set <code>NANOGPT_API_KEY</code>
@@ -135,27 +139,57 @@ fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt; {
     </section>
 
     <section>
-      <h2 id="current-runner">Check your runner before a media edit</h2>
-      <p>In a browser, skip this setup. For the JavaScript or Python commands below,
-      check that the runner can save several pictures, select frames by number and render a 3D model.</p>
-      <p>Look for <code>--video-models</code> in <code>npx nanoodle --help</code>
-      or <code>python -m nanoodle inspect --help</code>. If it is missing, install the
-      current source using Git. Choose the command for your language, then check the help again.
-      The version number can stay the same.</p>
+      <h2 id="current-runner">Check your runner before you start</h2>
+      <p>Using the website? Skip this setup. For the terminal,
+      run <code>npx nanoodle --help</code> or <code>python -m nanoodle run --help</code>.
+      Look for <code>--save-step</code> to keep earlier results and <code>--video-models</code>
+      for video settings. Older packages can also miss frames or cut off sound.</p>
       <details>
-        <summary>Install from source</summary>
+        <summary>Install a tested version if an option is missing</summary>
+        <p>Choose one command. Both download the versions tested with the
+        <a href="https://github.com/nanoodlecom/awesome-noodles/tree/main/recipes#current-runners">recipes</a>.
+        Check the help again afterward. The version number can stay the same.</p>
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-js#install">JavaScript</a>,
-        run this in your project folder.</p>
-<pre><code>npm install github:nanoodlecom/nanoodle-js</code></pre>
+        use a current Node.js 24 release in your example folder.</p>
+<pre><code>npm install --no-save https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz</code></pre>
         <p>For <a href="https://github.com/nanoodlecom/nanoodle-py#install">Python</a>,
-        activate a virtual environment for this project. This command replaces Nanoodle
-        and its dependencies in that environment.</p>
-<pre><code>python -m pip install --force-reinstall git+https://github.com/nanoodlecom/nanoodle-py.git</code></pre>
+        activate a fresh virtual environment with Python 3.11 or newer first.</p>
+<pre><code>python -m pip install https://github.com/nanoodlecom/nanoodle-py/archive/14b21d1c2124b00f1004442dc03ba31160ed1737.tar.gz</code></pre>
       </details>
       <p>The <a href="#render-3d">fox</a> needs Chromium.
       The <a href="/guide/local-edits#inspect-four-frames">lighthouse</a> and <a href="/guide/local-edits#save-a-sound-bite">voice</a>
       exercises need <a href="#media-tools">FFmpeg and ffprobe</a> in a terminal.
       All three run locally and use no model credit.</p>
+    </section>
+
+    <section>
+      <h2 id="save-step">Keep a result that another step uses</h2>
+      <p>Some workflows finish with a written review. To keep the picture or draft behind it,
+      choose the step <strong>before</strong> you run. A second run can cost money and give a different result.</p>
+      <p>Try this for free with the <a href="/guide/share-links#greeting">shared greeting</a>.
+      The command uses the saved words, even if you changed the form.</p>
+      <ol>
+        <li>Open <strong>Agent</strong>. On a phone, open <strong>⋯ More</strong> first.</li>
+        <li>Choose <strong>Run workflow</strong>, expand <strong>Save earlier results</strong>
+        and check <strong>Second text</strong> (<code>n2</code>).</li>
+        <li>Copy the command and run it in a terminal with Node.js installed.
+        The greeting reads <samp>Hello, world!</samp>.</li>
+        <li>Open <code>noodle-out/step-n2.txt</code> to see just <samp>world!</samp>.</li>
+      </ol>
+      <p>If you saved <a href="/guide/greeting.json" download>greeting.json</a>, try one of
+      these commands. Both change the second word to <samp>reader!</samp>. Check for
+      <a href="#current-runner">a runner with <code>--save-step</code></a> first.</p>
+      <h3>JavaScript</h3>
+<pre><code>npx nanoodle run greeting.json --input "n2.text=reader!" --save-step n2 --out ./review</code></pre>
+      <h3>Python</h3>
+<pre><code>python -m nanoodle run greeting.json --input "n2.text=reader!" --save-step n2 --out ./review --json</code></pre>
+      <p>The terminal prints <samp>Hello, reader!</samp>. The path under <code>stepFiles.n2.text</code>
+      leads to a file containing only <samp>reader!</samp>. In a new folder it is <code>review/step-n2.txt</code>.</p>
+      <p>For other workflows, look under <strong>Nodes</strong> in <code>inspect</code> for each step ID.
+      Repeat <code>--save-step</code> for more than one. For example,
+      <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/fold-check.md">the paper-fold recipe</a>
+      uses <code>paint</code> for the first drawing and <code>fix</code> for its revision.
+      Check <code>stepFiles</code> for the actual names. Steps that did not run have no files.</p>
     </section>
 
     <section>
@@ -363,10 +397,10 @@ npx nanoodle run posters.json --input "Shared test brief=@brief.txt" --env-file 
     </section>
 
     <section>
-      <h2 id="media-runner">Why the media command includes a GitHub link</h2>
-      <p>For videos, sprite animations and Render 3D, the app’s <strong>Agent</strong>
+      <h2 id="media-runner">Why the command includes a GitHub link</h2>
+      <p>For videos, sprite animations, Render 3D or selected earlier results, the app’s <strong>Agent</strong>
       command uses <code>npx --package=…</code> to fetch
-      <a href="https://github.com/nanoodlecom/nanoodle-js/archive/a261571c2c4f12a47b79e4ec01b7e8a54d8579f4.tar.gz">a tested JavaScript runner</a>
+      <a href="https://github.com/nanoodlecom/nanoodle-js/archive/107843f7fc602d416bb07bdec993fb623b7eb4e1.tar.gz">a tested JavaScript runner</a>
       from GitHub. Older packages can save just one image from an animation or cut off
       the sound in a joined video. The first use needs an internet connection.
       For local video editing, also check the <a href="#what-runs-where">FFmpeg requirements</a>.</p>

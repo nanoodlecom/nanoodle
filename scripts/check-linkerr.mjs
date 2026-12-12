@@ -377,6 +377,53 @@ async function run() {
       `before=${before} after=${lib.length} imported=${entry.imported} armed=${entry.armed} ranOnce=${entry.ranOnce}`);
   }
 
+  // A shared app without a provider still has to earn a library entry.
+  // Use the real frame handler. Only the graph classification is stubbed
+  // here. The browser test covers the greeting from button to reload.
+  {
+    const store = {};
+    const ctx = await bootPlay(aHashLegacyU(SPEC), store);
+    const frame = el(ctx, "appframe").contentWindow;
+    let local = true;
+    ctx.NoodleApp = { materialize: graph => graph, runRequirements: () => ({ local }) };
+    ctx.navigator.userActivation = { isActive: true };
+    const current = () => vm.runInContext("previewMount", ctx);
+    const send = async (phase, mount = current(), source = frame) => {
+      const data = { type: "__local_run__", phase, mount };
+      for (const listen of ctx._listeners.message) await listen({ data, source });
+    };
+    await send("result");
+    await send("start", current(), {});
+    await send("result");
+    ctx.navigator.userActivation.isActive = false;
+    await send("start");
+    await send("result");
+    ctx.navigator.userActivation.isActive = true;
+    await send("start");
+    await send("end"); // failed or cancelled without output
+    await send("result");
+    const stale = current();
+    await send("start");
+    ctx.renderApp();
+    await send("result", stale);
+    await send("result");
+    local = false;
+    await send("start");
+    await send("result");
+    record("6a opening, failed or stale runs and non-local graphs stay out of My apps",
+      appCount(store) === 0, "unexpectedly saved a local app");
+
+    local = true;
+    await send("start");
+    ctx.navigator.userActivation.isActive = false; // media can take longer than the gesture
+    await send("result");
+    await send("result");
+    const apps = JSON.parse(store.noodle_apps || "[]");
+    record("6b one successful local run saves once without arming paid calls",
+      apps.length === 1 && apps[0].imported && apps[0].ranOnce && apps[0].armed === false &&
+      !ctx.consentAllowsCharge(false), "missing library entry or changed spend consent");
+  }
+
   /* 5. NO FALSE POSITIVE — an empty/absent hash boots the normal empty state with the banner
      hidden (the regression that shipped once: the banner shown with no broken link). */
   {

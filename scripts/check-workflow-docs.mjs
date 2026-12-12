@@ -22,6 +22,18 @@ for (const section of ['greeting', 'choose-a-writer']) {
   }
 }
 assert(home.includes('href="/guide/run-headless#render-3d"'));
+const shares = read('../guide/share-links.html');
+assert(shares.includes('href="/guide/run-headless#save-step"'));
+for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My apps']) {
+  assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
+}
+const setup = snippets(cli.split('id="current-runner"')[1].split('</section>')[0]);
+assert.equal(setup.length, 2);
+assert.match(setup[0], /^npm install --no-save https:\/\/github\.com\/nanoodlecom\/nanoodle-js\/archive\/[a-f\d]{40}\.tar\.gz$/);
+assert.match(setup[1], /^python -m pip install https:\/\/github\.com\/nanoodlecom\/nanoodle-py\/archive\/[a-f\d]{40}\.tar\.gz$/);
+const archive = setup[0].split(' ').at(-1);
+assert(cli.includes('href="' + archive + '"'), 'Explain the same runner as the setup command');
+assert(read('../play.html').includes('npx --package=' + archive + ' nanoodle'), 'Keep the app and guide in sync');
 // The browser and the three CLI tests rerun the same edits. Keep the
 // commands, downloads and expected results readers see in sync with them.
 const lessons = read('../guide/local-edits.html');

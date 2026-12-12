@@ -192,6 +192,7 @@ def capture(server, folder, slug, runner):
     if slug == "cover-version":
         server.replies = {n["fields"]["system"]: "Written lyrics" if n["id"] == "lyricist" else "Studio note"
                           for n in json.loads(workflow.read_text())["nodes"] if n["type"] == "llm"}
+    keep = []
     if runner == "rust":
         command = [RS, "run", workflow, "--base-url", origin, "--catalog", folder / "catalog.json",
                    "--api-key", "test-only"]
@@ -201,6 +202,14 @@ def capture(server, folder, slug, runner):
         command += ["run", workflow, "--video-models", folder / "video-models.json", "--json", "--out", "out"]
         if runner == "python":
             command += ["--base-url", origin]
+        if slug in WRITERS:
+            keep = ["w-" + letter for letter in "abcde"]
+        elif slug in ROUTES:
+            keep = [key for _, key in ROUTES.values()]
+        elif slug == "cover-version":
+            keep = ["original", "trimorig", "cover", "heardorig", "trimcover", "heardcover"]
+        for key in keep:
+            command += ["--save-step", key]
     result = subprocess.run(command, cwd=work, env=env, timeout=60, capture_output=True, text=True)
     expected = 0 if slug in ("owl", BOAT, "dragon-svg", *SONGS, *WRITERS, *ROUTES) else 1
     assert result.returncode == expected, (runner, slug, result.stderr, [x[0] for x in server.calls])
@@ -208,6 +217,8 @@ def capture(server, folder, slug, runner):
     assert output["cost" if runner == "rust" else "costUsd"] == 0, (runner, slug)
     assert all(route in (CHAT, DECISION, IMAGE, VIDEO, SONG, TRANSCRIPT) for route, _ in server.calls)
     assert all(not (auth or key) for _, auth, key in server.downloads), (slug, runner, "credential on file download")
+    if keep:
+        check_step_files(slug, runner, work, keep, output["stepFiles"])
     if slug in ROUTES:
         assert not server.answers and not output["errors"], (slug, runner, output)
         assert output["outputs"]["Answer"] == writer, (slug, runner)
@@ -225,6 +236,33 @@ def capture(server, folder, slug, runner):
         trace = result_file(work, runner, workflow, output, "vec", "image/svg+xml", ".svg")
         assert trace.read_bytes() == SVG, (runner, "conversion lost the vector artwork")
     return server.calls
+
+
+def check_step_files(slug, runner, work, keep, saved):
+    # A reader comparing the drafts needs each step’s own result.
+    expected = [ROUTES[slug][1]] if slug in ROUTES else keep
+    assert set(saved) == set(expected), (slug, runner, saved)
+    files = {}
+    for key in expected:
+        port = "audio" if key in ("original", "trimorig", "cover", "trimcover") else "text"
+        path = work / saved[key][port]
+        assert path == work / "out" / ("step-" + key + (".wav" if port == "audio" else ".txt")), (runner, path)
+        files[key] = path
+    assert set((work / "out").glob("step-*")) == set(files.values()), (slug, runner)
+    if slug == "cover-version":
+        for track, cut, transcript in [("original", "trimorig", "heardorig"), ("cover", "trimcover", "heardcover")]:
+            for path in (files[track], files[cut]):
+                with wave.open(str(path), "rb") as clip:
+                    clip.setpos(clip.getnframes() // 2)
+                    value = int.from_bytes(clip.readframes(1), "little", signed=True)
+                    assert abs(value - TRACKS[track]) <= 1, (runner, path, value)
+            assert files[transcript].read_text() == "Heard " + track
+    elif slug in ROUTES:
+        writer = ROUTES[slug][1]
+        assert files[writer].read_text() == writer
+    else:
+        for key in keep:
+            assert files[key].read_text() == "Reply " + key[-1].upper(), (runner, slug, key)
 
 
 def result_file(work, runner, workflow, output, node_id, mime, suffix):
