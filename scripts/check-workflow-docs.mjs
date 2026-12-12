@@ -24,7 +24,9 @@ for (const section of ['greeting', 'choose-a-writer']) {
 assert(home.includes('href="/guide/run-headless#render-3d"'));
 const shares = read('../guide/share-links.html');
 assert(shares.includes('href="/guide/run-headless#save-step"'));
-for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My apps']) {
+assert(shares.includes('<samp>Copied without sample results.</samp>'));
+for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My apps',
+  'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 const setup = snippets(cli.split('id="current-runner"')[1].split('</section>')[0]);

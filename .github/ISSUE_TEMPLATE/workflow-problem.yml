@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This becomes public when you submit it on GitHub. Do not include API keys, OAuth tokens, private inputs, or private media. A share link is optional; nothing is submitted automatically.
+        This becomes public when you submit it on GitHub. Do not include API keys, OAuth tokens, private inputs, or private media. A share link is optional. Nothing is submitted automatically.
   - type: textarea
     id: task
     attributes:
@@ -24,7 +24,9 @@ body:
     id: share_link
     attributes:
       label: Full share link, if safe to publish
-      description: Optional. A minimal example helps; full links include the graph and may include prompts or samples. Check their contents before posting.
+      description: |
+        Optional. A small example makes the problem easier to reproduce. Check the prompts, settings and samples in a private window.
+        In an app, clear **Include sample results** to [copy a link without those results](https://nanoodle.com/guide/share-links#samples).
   - type: input
     id: environment
     attributes:

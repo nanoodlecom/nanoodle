@@ -88,7 +88,7 @@
   .brand{ font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif);
           font-weight:400; font-size:1.2rem; letter-spacing:.01em; }
   .brand .nano{ background:linear-gradient(90deg,var(--nano-color-wordmark-start,#67e8f9),var(--accent) 70%); background-clip:text; color:transparent; }
-  .title-wrap{ min-width:0; flex:0 1 auto; max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  .title-wrap{ margin:0; font-size:inherit; min-width:0; flex:0 1 auto; max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
                color:var(--ink); font-weight:600; opacity:.9; }
   /* the app title doubles as a rename field — click it to edit in place */
   #bar-title{ cursor:text; border-radius:.35rem; padding:.06rem .3rem; margin:0 -.3rem; outline:none; }
@@ -112,7 +112,7 @@
                border:1px solid var(--line); background:var(--panel2); color:var(--ink); cursor:pointer; }
   #bar button:hover{ border-color:var(--accent-line); }
   #bar #share.ok{ border-color:var(--ok); color:var(--ok); }
-  /* shown next to Share when the running app diverged — says in plain words that in-app edits aren't in the link */
+  /* The saved inputs and the sample results may differ. */
   #bar #sharehint{ font-size:.74rem; color:var(--accent); white-space:nowrap; }
   #bar #sharehint[hidden]{ display:none; }
   button.link{ background:none; border:none; color:var(--accent); cursor:pointer; padding:0; font-size:.8rem; }
@@ -177,11 +177,12 @@
   .am-empty{ padding:.6rem .55rem; color:var(--dim); font-size:.82rem; }
 
   /* ---------- share popover (mirrors #appsmenu) ---------- */
-  #shareback{ position:fixed; inset:0; z-index:90; }
-  #sharemenu{ position:fixed; right:.6rem; top:3rem; z-index:91; width:min(360px,94vw);
+  #sharemenu::backdrop{ background:#02040966; }
+  #sharemenu{ margin:0; left:auto; bottom:auto; color:var(--ink); font:inherit;
+              position:fixed; right:.6rem; top:3rem; z-index:91; width:min(360px,94vw);
               max-height:80vh; overflow:auto; background:var(--panel); border:1px solid var(--line);
               border-radius:.7rem; box-shadow:0 18px 50px rgba(0,0,0,.5); padding:.55rem .6rem; }
-  #sharemenu[hidden], #shareback[hidden]{ display:none; }
+  #sharemenu[hidden]{ display:none; }
   .sm-urlrow{ display:flex; gap:.4rem; align-items:center; }
   /* ---------- 🤖 use-in-your-agent popover — the editor pill's /play twin, scoped to the open app ---------- */
   #agentpop{ position:fixed; right:.6rem; top:3rem; z-index:91; width:min(440px,94vw);
@@ -193,7 +194,7 @@
   #agentpop .ap-agents{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.45rem .15rem .1rem; }
   #agentpop .ap-agents b{ color:var(--ink); font-weight:600; }
   #agentpop .ap-links{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.35rem .15rem .1rem; }
-  #agentpop a{ color:var(--dim); }
+  #agentpop a{ color:var(--dim); text-decoration:underline; text-underline-offset:.17em; }
   #agentpop a:hover{ color:var(--ink); }
   #agentpop details{ margin:.55rem .15rem .1rem; border:1px solid var(--line); border-radius:.55rem;
                      padding:.1rem .55rem; transition:border-color .15s; }
@@ -233,13 +234,18 @@
   #agentpop #agenthint{ white-space:pre-line; }
   #agentpop .ap-keyhint{ font-size:.72rem; color:var(--dim); line-height:1.5; margin:.35rem .15rem .1rem; }
   .sm-copy{ flex:none; }
-  .sm-note{ font-size:.74rem; color:var(--faint); margin:.4rem .15rem .1rem; line-height:1.4; }
+  #sharemenu .sm-copy{ color:var(--ink); background:var(--panel2); border:1px solid var(--accent-line);
+    border-radius:.5rem; padding:.35rem .7rem; min-height:44px; font:inherit; font-size:.84rem; cursor:pointer; }
+  #sharemenu .sm-copy:hover{ border-color:var(--accent); }
+  #sharemenu #sm-feedback{ color:var(--ink); }
+  #sharemenu :focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .sm-note{ font-size:.8rem; color:var(--dim); margin:.4rem .15rem .1rem; line-height:1.4; }
   /* the showcase nudge is owner-only: a recipient sharing someone else's app has nothing of
      their own to submit. display:none can never reveal a hidden element, so no [hidden] guard
      is needed here (see scripts/check-hidden-css.mjs). */
   #sm-showcase{ margin-top:.7rem; }
   body.recipient #sm-showcase{ display:none; }
-  .sm-warn{ font-size:.74rem; color:var(--dim); margin:.15rem .15rem .35rem; line-height:1.45;
+  .sm-warn{ font-size:.8rem; color:var(--dim); margin:.15rem .15rem .35rem; line-height:1.45;
             border-left:2px solid var(--accent-line); padding:.1rem .5rem; }
   .sm-svc, .sm-social:not([hidden]){ display:flex; gap:.4rem; flex-wrap:wrap; }   /* :not([hidden]) — a bare display rule would defeat the hidden attr when the social row is blanked */
   .sm-svc button, .sm-social a{ font-size:.82rem; padding:.4rem .6rem; border-radius:.5rem; cursor:pointer;
@@ -255,8 +261,11 @@
   .sm-svc button.sm-primary:hover{ background:var(--accent-soft); border-color:var(--accent); filter:brightness(1.1); }
   .sm-svc button:disabled{ opacity:.5; cursor:progress; }
   /* :not([hidden]) — a bare display rule would defeat the hidden attr (row only shows when the link has a baked-in preview image) */
-  #sm-preview:not([hidden]){ display:flex; gap:.45rem; align-items:center; cursor:pointer; }
-  #sm-preview input{ accent-color:var(--accent); margin:0; }
+  #sm-sample:not([hidden]), #sm-preview:not([hidden]){ display:flex; gap:.5rem; align-items:center; min-height:44px; cursor:pointer; }
+  #sm-sample input, #sm-preview input{ flex:none; width:1rem; height:1rem; accent-color:var(--accent); margin:0; }
+  #sharemenu .sm-note a, #sharemenu .sm-warn a{ text-decoration:underline; text-underline-offset:.17em; }
+  #sharemenu .am-head:first-child{ display:flex; align-items:center; justify-content:space-between; }
+  #shareclose{ min-height:44px; min-width:44px; color:var(--ink); background:transparent; border:0; font-size:1.2rem; cursor:pointer; }
   .sm-flag{ font-size:.66rem; color:var(--faint); }
 
   /* ---------- paste-key row ---------- */
@@ -479,10 +488,10 @@
 <body>
 <div id="bar" role="banner">
   <div class="brand"><span class="nano">nano</span>odle</div>
-  <div class="title-wrap"><span id="bar-title">My nanoodle app</span></div>
+  <h1 class="title-wrap"><span id="bar-title">My nanoodle app</span></h1>
 
   <!-- only shown once the user has created/imported at least one app -->
-  <button id="myapps" class="link" style="display:none" aria-haspopup="true" aria-expanded="false" title="Apps you've created or imported">≡ My apps ▾</button>
+  <button id="myapps" class="link" style="display:none" aria-haspopup="dialog" aria-controls="appsmenu" aria-expanded="false" title="Apps you've created or imported">≡ My apps ▾</button>
 
   <div class="grow"></div>
 
@@ -495,11 +504,11 @@
   <button id="signout" class="link" style="display:none">sign out</button>
 
   <div class="sep"></div>
-  <span id="sharehint" hidden>✱ edits aren’t shared</span>
-  <button id="share" aria-haspopup="true" aria-expanded="false" title="Copy a link to this app">🔗 Share</button>
+  <span id="sharehint" hidden>✱ Check samples</span>
+  <button id="share" aria-haspopup="dialog" aria-controls="sharemenu" aria-expanded="false" title="Copy a link to this app">🔗 Share</button>
   <button id="export" title="Download this app as one self-contained .html (no key inside)">⭳ Export</button>
   <button id="openeditor" title="Edit this app's underlying workflow in the nanoodle editor — your app UI is kept">✎ Edit workflow</button>
-  <button id="agentbtn" aria-haspopup="true" aria-expanded="false" title="Use this workflow in a terminal or coding agent">🤖 Agent</button>
+  <button id="agentbtn" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false" title="Use this workflow in a terminal or coding agent">🤖 Agent</button>
   </div>
   <button id="barmore" class="link" title="More" aria-label="More" aria-expanded="false">⋯</button>
 </div>
@@ -529,21 +538,29 @@
 <div id="appsback" hidden></div>
 
 <!-- SHARE popover — copy / shorten (opt-in, first-party nanolink) / share-to-social. All client-side. -->
-<div id="sharemenu" hidden>
-  <div class="am-head">Share this app</div>
+<dialog id="sharemenu" hidden aria-labelledby="sharetitle">
+  <div class="am-head"><span id="sharetitle">Share this app</span>
+    <button id="shareclose" type="button" aria-label="Dismiss">×</button>
+  </div>
   <div class="sm-urlrow">
-    <input id="sm-url" class="sm-url" readonly />
+    <input id="sm-url" class="sm-url" readonly aria-labelledby="sharetitle" />
     <button id="sm-copy" class="sm-copy">Copy</button>
   </div>
-  <p class="sm-note">The whole app lives in this link — nothing hits a server when someone opens it. That's why it can get long.</p>
-  <!-- only shown when the link carries an inlined preview image the creator can trade for a much shorter link -->
+  <p class="sm-note">Anyone with the link can read saved prompts and included samples. Opening it can load media online.</p>
+  <p class="sm-note" id="sm-edits" hidden>This link uses the saved form. A sample can show your changes.</p>
+  <label class="sm-note" id="sm-sample" hidden>
+    <input type="checkbox" id="sm-samplecb" /> <span>Include sample results</span>
+  </label>
+  <!-- A mixed sample can keep the text while omitting a large image. -->
   <label class="sm-note" id="sm-preview" hidden>
     <input type="checkbox" id="sm-previewcb" checked />
     <span>Keep the preview image in the link</span> <span id="sm-previewkb" data-no-i18n></span>
   </label>
 
+  <p id="sm-size" class="sm-note"></p>
+  <p id="sm-feedback" class="sm-note" role="status"></p>
   <div class="am-head">Make it shorter — optional</div>
-  <p class="sm-warn" data-no-i18n>nanolink is nanoodle’s own shortener — a Cloudflare Worker + KV with no logs and no analytics. da.gd is an independent third-party service that sees and stores every link it shortens. <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">view nanolink source</a></p>
+  <p class="sm-warn">The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink. <a href="https://github.com/nanoodlecom/nanolink" target="_blank" rel="noopener">view nanolink source</a></p>
   <div class="sm-svc">
     <button data-svc="nanolink" class="sm-primary" title="nanoodle’s own first-party shortener — handles very long links (app links can get big)">nanolink</button>
     <button data-svc="dagd" title="Third-party alternative — handles links up to ~9 kB">da.gd</button>
@@ -561,8 +578,7 @@
   <!-- Owner-only contribution nudge, after Share has put the app link on the clipboard.
        The public issue form needs the full link so the graph can be reviewed directly. -->
   <p class="sm-note" id="sm-showcase">Proud of it? <a href="https://github.com/nanoodlecom/nanoodle/issues/new?template=share-workflow.yml" target="_blank" rel="noopener">Share what you made ↗</a> <span>— it needs the full link, not a shortened one.</span></p>
-</div>
-<div id="shareback" hidden></div>
+</dialog>
 
 <!-- Commands refer to the saved, shareable graph. Never copy the browser's credential. -->
 <div id="agentpop" hidden role="dialog" aria-label="Use this app in your coding agent">
@@ -625,7 +641,7 @@
 </div>
 
 <!-- THE APP — sandboxed, key never travels in srcdoc; the parent postMessages it after load -->
-<div id="stage">
+<div id="stage" role="main">
   <!-- allow=autoplay: the ONLY autoplay we want is resuming the user's own track after a
      customize/version remount (__resume__); without the delegation the fresh null-origin
      document's play() is rejected and the track parks paused instead. -->
@@ -642,12 +658,12 @@
 
 <!-- CUSTOMIZE composer: goal + Apply drives the patchling loop over index.html + app.css.
      Docked at the bottom; floats centered as the "describe your app" prompt on first run. -->
-<div id="customize">
+<div id="customize" role="region" aria-labelledby="cust-heading">
   <button id="custtoggle" class="link" aria-expanded="false" aria-controls="goal">✨ Customize this app</button>
   <!-- first run: the live app is the hero; the whole composer is present but dimmed
        until you pay it attention (hover/focus brightens it) — see the firstrun CSS -->
   <div class="cust-row">
-    <span class="cust-label">✨ Customize this app</span>
+    <span id="cust-heading" class="cust-label">✨ Customize this app</span>
     <!-- autocomplete off: a free-text goal field shouldn't summon the browser's
          saved-entries dropdown the instant it's focused -->
     <textarea id="goal" rows="2" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Describe a change" aria-label="Describe a change" aria-describedby="cust-fee"></textarea>
@@ -11304,8 +11320,25 @@ const PLAY_I18N_B = {
   "signed in ✓":{es:"sesión iniciada ✓",fr:"connecté ✓",de:"angemeldet ✓",pt:"conectado ✓",ja:"サインイン済み ✓"},
   "bal":{es:"sal",fr:"solde",de:"Guth.",pt:"sal",ja:"残高"},
   "not signed in":{es:"sin iniciar sesión",fr:"non connecté",de:"nicht angemeldet",pt:"não conectado",ja:"サインインしていません"},
-  "✱ edits aren’t shared":{es:"✱ los cambios no se comparten",fr:"✱ les modifications ne sont pas partagées",de:"✱ Änderungen werden nicht geteilt",pt:"✱ as edições não são compartilhadas",ja:"✱ 編集は共有されません"},
-  "The whole app lives in this link — nothing hits a server when someone opens it. That's why it can get long.":{es:"Toda la app vive en este enlace — nada llega a un servidor cuando alguien lo abre. Por eso puede quedar largo.",fr:"Toute l’app tient dans ce lien — rien n’atteint un serveur quand quelqu’un l’ouvre. C’est pourquoi il peut devenir long.",de:"Die ganze App steckt in diesem Link — beim Öffnen wird kein Server kontaktiert. Deshalb kann er lang werden.",pt:"O app inteiro vive neste link — nada chega a um servidor quando alguém o abre. Por isso ele pode ficar longo.",ja:"アプリ全体がこのリンクに含まれています — 誰かが開いてもサーバーには何も送られません。だからリンクは長くなることがあります。"},
+  "✱ Check samples":{es:"✱ Revisa los ejemplos",fr:"✱ Vérifiez les exemples",de:"✱ Beispiele prüfen",pt:"✱ Confira os exemplos",ja:"✱ サンプルを確認"},
+  "Anyone with the link can read saved prompts and included samples. Opening it can load media online.":{es:"Cualquiera con el enlace puede leer las instrucciones guardadas y ver las muestras incluidas. Al abrirlo se pueden descargar archivos de internet.",fr:"Toute personne ayant ce lien peut lire les consignes enregistrées et voir les exemples inclus. La page peut charger des médias en ligne.",de:"Wer den Link hat, kann gespeicherte Anweisungen und enthaltene Beispiele sehen. Beim Öffnen können Medien aus dem Netz geladen werden.",pt:"Quem tem o link pode ler as instruções salvas e ver os exemplos incluídos. Ao abrir o link, a página pode carregar mídia da internet.",ja:"リンクを知る人は保存された指示や含まれるサンプルを確認できます。開くとネット上の画像や動画などを読み込むことがあります。"},
+  "The shortener stores the full link. Nanoodle runs nanolink. A third party runs da.gd. For long links, the X, Reddit and Facebook buttons use nanolink.":{es:"El acortador guarda el enlace completo. Nanoodle gestiona nanolink y un tercero gestiona da.gd. Con enlaces largos, los botones de X, Reddit y Facebook usan nanolink.",fr:"Le service conserve le lien complet. Nanoodle gère nanolink et un tiers gère da.gd. Pour les liens longs, les boutons X, Reddit et Facebook utilisent nanolink.",de:"Der Dienst speichert den vollständigen Link. Nanoodle betreibt nanolink. Ein Drittanbieter betreibt da.gd. Bei langen Links nutzen die Schaltflächen für X, Reddit und Facebook nanolink.",pt:"O encurtador guarda o link completo. A Nanoodle opera o nanolink e um terceiro opera o da.gd. Para links longos, os botões do X, Reddit e Facebook usam o nanolink.",ja:"短縮サービスはリンク全体を保存します。nanolink は Nanoodle が、da.gd は第三者が運営しています。X、Reddit、Facebook のボタンは長いリンクを nanolink で短縮します。"},
+  "view nanolink source":{es:"ver el código de nanolink",fr:"voir le code de nanolink",de:"Quellcode von nanolink ansehen",pt:"ver o código do nanolink",ja:"nanolink のソースを見る"},
+  "This link uses the saved form. A sample can show your changes.":{es:"El enlace usa el formulario guardado. Un ejemplo puede mostrar tus cambios.",fr:"Ce lien utilise le formulaire enregistré. Un exemple peut montrer vos modifications.",de:"Der Link verwendet das gespeicherte Formular. Ein Beispiel kann deine Änderungen zeigen.",pt:"O link usa o formulário salvo. Um exemplo pode mostrar suas alterações.",ja:"このリンクは保存されたフォームを使います。サンプルには変更内容が含まれる場合があります。"},
+  "The preview was compressed to fit.":{es:"Se ha comprimido la vista previa para que quepa.",fr:"L’aperçu a été compressé pour tenir dans le lien.",de:"Die Vorschau wurde für den Link komprimiert.",pt:"A prévia foi compactada para caber no link.",ja:"リンクに収まるようにプレビューを圧縮しました。"},
+  "Large previews were left out to keep the link shorter.":{es:"Se han omitido las vistas previas grandes para acortar el enlace.",fr:"Les grands aperçus ont été retirés pour raccourcir le lien.",de:"Große Vorschauen wurden ausgelassen, damit der Link kürzer bleibt.",pt:"As prévias grandes foram omitidas para encurtar o link.",ja:"リンクを短くするため、大きなプレビューを除きました。"},
+  "Run once to include a sample.":{es:"Ejecuta la app una vez para incluir un ejemplo.",fr:"Exécutez l’app une fois pour inclure un exemple.",de:"Führe die App einmal aus, um ein Beispiel einzufügen.",pt:"Execute o app uma vez para incluir um exemplo.",ja:"一度実行するとサンプルを含められます。"},
+  "Link copied.":{es:"Enlace copiado.",fr:"Lien copié.",de:"Link kopiert.",pt:"Link copiado.",ja:"リンクをコピーしました。"},
+  "App title":{es:"Título de la aplicación",fr:"Titre de l’appli",de:"App-Titel",pt:"Título do aplicativo",ja:"アプリ名"},
+  "Try removing the sample results.":{es:"Prueba a quitar los resultados de ejemplo.",fr:"Essayez de retirer les exemples de résultats.",de:"Versuche es ohne Beispielergebnisse.",pt:"Tente remover os resultados de exemplo.",ja:"サンプル結果を外してみてください。"},
+  "This link is too long to shorten.":{es:"Este enlace es demasiado largo para acortarlo.",fr:"Ce lien est trop long pour le service de raccourcissement.",de:"Dieser Link ist zu lang zum Kürzen.",pt:"Este link é longo demais para o encurtador.",ja:"リンクが長すぎて短縮できません。"},
+  "Couldn’t shorten the link. Copy the full link above.":{es:"No se pudo acortar el enlace. Copia el enlace completo de arriba.",fr:"Impossible de raccourcir le lien. Copiez le lien complet ci-dessus.",de:"Der Link ließ sich nicht kürzen. Kopiere den vollständigen Link oben.",pt:"Não foi possível encurtar o link. Copie o link completo acima.",ja:"リンクを短縮できませんでした。上のリンク全体をコピーしてください。"},
+  "Short link copied.":{es:"Enlace corto copiado.",fr:"Lien court copié.",de:"Kurzlink kopiert.",pt:"Link curto copiado.",ja:"短縮リンクをコピーしました。"},
+  "Put the full link in a text file to keep it intact.":{es:"Guarda el enlace completo en un archivo de texto para que no se corte.",fr:"Placez le lien complet dans un fichier texte pour éviter toute coupure.",de:"Speichere den vollständigen Link in einer Textdatei, damit er nicht abgeschnitten wird.",pt:"Salve o link completo em um arquivo de texto para que ele não seja cortado.",ja:"途中で切れないよう、リンク全体をテキストファイルに保存してください。"},
+  "Include sample results":{es:"Incluir resultados de ejemplo",fr:"Inclure les exemples de résultats",de:"Beispielergebnisse einfügen",pt:"Incluir resultados de exemplo",ja:"結果のサンプルを含める"},
+  "Copied with sample results.":{es:"Enlace copiado con resultados de ejemplo.",fr:"Lien copié avec les exemples de résultats.",de:"Link mit Beispielergebnissen kopiert.",pt:"Link copiado com resultados de exemplo.",ja:"結果のサンプルを含むリンクをコピーしました。"},
+  "Copied without sample results.":{es:"Enlace copiado sin resultados de ejemplo.",fr:"Lien copié sans les exemples de résultats.",de:"Link ohne Beispielergebnisse kopiert.",pt:"Link copiado sem resultados de exemplo.",ja:"結果のサンプルを除いたリンクをコピーしました。"},
+  "Select the link above and copy it.":{es:"Selecciona el enlace de arriba y cópialo.",fr:"Sélectionnez le lien ci-dessus et copiez-le.",de:"Wähle den Link oben aus und kopiere ihn.",pt:"Selecione o link acima e copie-o.",ja:"上のリンクを選択してコピーしてください。"},
   "Proud of it?":{es:"¿Orgulloso del resultado?",fr:"Fier du résultat ?",de:"Stolz darauf?",pt:"Orgulhoso do resultado?",ja:"自信作ですか？"},
   "add your app to the showcase ↗":{es:"añade tu app a la vitrina ↗",fr:"ajoutez votre app à la vitrine ↗",de:"füge deine App dem Schaufenster hinzu ↗",pt:"adicione seu app à vitrine ↗",ja:"あなたのアプリをショーケースに追加 ↗"},
   "Share what you made ↗":{es:"Comparte lo que creaste ↗",fr:"Partagez votre création ↗",de:"Teile dein Ergebnis ↗",pt:"Compartilhe o que criou ↗",ja:"作ったものを紹介 ↗"},
@@ -20276,22 +20309,19 @@ function withPreamble(html, mount){
 // allow-same-origin) so untrusted shared-app HTML can never read the parent's stored
 // key. The app reaches NanoGPT only by asking the parent to proxy the call (below),
 // so the key never enters the frame and shared apps still run with the viewer's key. -----
-// Share/Export copy the app TEMPLATE, not the current session. When the running app
-// signals it diverged (__dirty__), reveal a short plain-words hint beside Share so a
-// viewer who swapped a model / edited a prefilled prompt isn't surprised to lose those
-// edits. The hint sits in the right cluster (grow:1 absorbs its width), so it never
-// shifts the buttons; the tooltip carries the one-line "why".
+// Share uses the saved form. Results from the current session can still
+// reveal edits. Flag this both beside Share and in the dialog.
 let appDirty = false;
 let previewMount = 0;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
-const SHARE_TITLE_DIRTY = "Copies the app as built — not your in-app edits (model swaps, prompt changes).";
+const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
 function setShareDirty(on){
   appDirty = !!on;
   const h = $("sharehint"); if(h) h.hidden = !appDirty;
   const b = $("share"); if(!b) return;
   if(shareTitleDefault == null) shareTitleDefault = b.title;
-  b.title = appDirty ? SHARE_TITLE_DIRTY : shareTitleDefault;
+  b.title = appDirty ? tB(SHARE_TITLE_DIRTY) : shareTitleDefault;
 }
 function renderApp(){
   let frame = $("appframe");
@@ -21236,6 +21266,7 @@ function setAppTitle(raw){
 function wireTitle(){
   const span = $("bar-title");
   span.tabIndex = 0; span.setAttribute("role","textbox");
+  span.setAttribute("aria-label", tB("App title"));
   let before = null;                                  // set while editing
   const begin = ()=>{
     if(!$("empty").hidden || before != null) return; // nothing loaded / already editing
@@ -22222,7 +22253,8 @@ function shareableGraph(g){
 // before signing in. Collected live from the iframe; falls back to the library's last packed set.
 let shareUrl = "";      // the link the popover currently reflects (long, or a shortened one)
 let longShareUrl = "";  // the FULL long link the popover was opened with — what shortening always acts on
-                        // (doShare strips #a= back out of the address bar, so location.hash is empty by then)
+                        // (the full app link stays in the dialog, separate from the address bar)
+let sharePreviews = null; // selectable with and without any samples
 let shareAlt = null;    // packShareFit's alt endpoints ({media, noMedia}) when the share carries an
                         // inlined preview image — powers the popover's "keep the preview" toggle; null hides it
 // Ask the live app iframe for portable samples of its latest outputs. Times out empty so Share
@@ -22314,6 +22346,12 @@ async function packShareFit(base, samples, urlPrefix, shrinkMedia){
   for(const t of tiers) packed.push({ ...t, url: await pack(t.s.length ? { ...base, samples:t.s } : base) });
   const fitT = packed.find(p=> p.url.length <= SHARE_FIT_MAX) || packed[0];
   const out = { url: fitT.url, hasSample: fitT.s.length>0, stripped: fitT.stripped };
+  // The last tier has no samples, including text and short media URLs.
+  // If even the compact samples were dropped, let the sender opt back in.
+  if(all.length){
+    const preview = fitT.s.length ? fitT : packed[packed.length-2];
+    out.previews = { with:preview.url, without:packed[packed.length-1].url };
+  }
   if(hasMedia){
     const isMediaTier = (p)=> p.stripped===null || p.stripped==="shrunk";
     const withMedia = packed.filter(isMediaTier), sansMedia = packed.filter(p=> !isMediaTier(p));
@@ -22355,31 +22393,17 @@ async function doShare(){
     }
     const fit = await packShareFit(base, samples, location.origin + location.pathname, shrinkShareMedia);
     const url = fit.url;
-    const viewUrl = location.origin + location.pathname + location.search;
-    history.replaceState(history.state, "", viewUrl + new URL(url).hash);
+    if(CUR_ID !== _id || APP_STATE.graph !== _graph) return;
+    // The dialog always offers manual copy. Putting the sample into
+    // our own address bar would import it again on the next reload.
     const ok = await copyText(url);
-    // On a successful copy, strip the #a= back out of OUR url (mirror consumeHandoff): leaving the
-    // handoff hash means a later reload re-imports it as a fresh "imported" library entry — a duplicate.
-    if(ok){ try{ history.replaceState(history.state, "", viewUrl); }catch(_){} }
-    const big = url.length>8000 ? ` (${(url.length/1024).toFixed(0)}kB)` : "";
-    // Pack samples by default when the creator has run; otherwise nudge them so the next share
-    // can show recipients a preview before sign-in (the viral #a= path's biggest drop-off).
-    // When packShareFit stripped media to keep the link deliverable, say so — a silently
-    // thinner share reads as a bug when the recipient sees no preview.
-    const sampleNote = fit.stripped
-      ? (fit.stripped==="shrunk"
-           ? " · preview image compressed to keep the link shareable (Export keeps the original)"
-           : fit.stripped==="media"
-           ? " · sample images left out (with them the link is too long to shorten or post — the preview box below puts them back, Export keeps them)"
-           : " · sample left out (with it the link is too long to shorten or post — Export keeps it)")
-      : (fit.hasSample
-           ? " · includes a sample of what it makes"
-           : " · run once to include a sample result");
-    toast(ok ? (appDirty
-                 ? `✓ Link copied — the app as built, not your in-app edits${big}${sampleNote} · shorten or share below`
-                 : `✓ Link copied${big}${sampleNote}`)
-             : `App link is in the address bar — copy it below${big}`, ok?"":"err");
-    openShareMenu(url, fit.alt);                           // fast path stays one-click; options (incl. the preview toggle) live in the popover
+    if(CUR_ID !== _id || APP_STATE.graph !== _graph) return;
+    openShareMenu(url, fit.alt, fit.previews);
+    $("sm-edits").hidden = !appDirty;
+    $("sm-size").textContent = fit.stripped==="shrunk" ? tB("The preview was compressed to fit.")
+      : fit.stripped ? tB("Large previews were left out to keep the link shorter.")
+      : !fit.hasSample ? tB("Run once to include a sample.") : "";
+    reportShareCopy(ok);
   }catch(e){ toast("share failed: "+e.message, "err"); }
 }
 
@@ -22387,7 +22411,7 @@ async function doShare(){
 // Build the share-to-<service> intent URLs for a given link. Factored out so the social
 // buttons can rebuild them against a freshly-shortened link at click time (see below).
 function socLinks(u){
-  const text = "Built this with nanoodle — open it (bring your own key, runs in your browser):";
+  const text = "Open this Nanoodle app to see how it works.";
   const eu = encodeURIComponent(u), et = encodeURIComponent(text), ti = encodeURIComponent("A nanoodle app");
   return {
     x:        `https://twitter.com/intent/tweet?text=${et}&url=${eu}`,
@@ -22433,32 +22457,50 @@ function syncShortenButtons(){
   document.querySelectorAll("#sharemenu .sm-svc button").forEach(b=> b.disabled = len > (SHORTEN_CEILING[b.dataset.svc] || Infinity));
   const note = $("sm-toolong");
   note.hidden = !over;
-  if(over) note.textContent = `Too long to shorten (${(len/1024).toFixed(0)} kB — baked-in images do that). ` +
-    (shareAlt && shareAlt.noMedia.length <= SHORTEN_CEILING.nanolink
-      ? "Untick the preview image above and this link slims right down."
-      : "Chat apps can also cut a link this long — Export shares the app as a file instead.");
+  if(over) note.textContent = (len/1024).toFixed(0) + " kB. " + tB("This link is too long to shorten.") + " " +
+    (sharePreviews && sharePreviews.without.length <= SHORTEN_CEILING.nanolink
+      ? tB("Try removing the sample results.") : tB("Put the full link in a text file to keep it intact."));
   // Social intents need a short link, and past the nanolink ceiling no shortener can make one — the
   // whole "Share to" row is a guaranteed dead end (X/Reddit/Facebook reject multi-kB URLs, mail
   // clients cut multi-kB bodies). Blank the row (and its heading) rather than dangle broken buttons.
   const social = document.querySelector("#sharemenu .sm-social");
   if(social){ social.hidden = over; if(social.previousElementSibling) social.previousElementSibling.hidden = over; }
 }
-function openShareMenu(url, alt){
+function openShareMenu(url, alt, previews){
   longShareUrl = url;
+  sharePreviews = previews || null;
+  $("sm-sample").hidden = !sharePreviews;
+  $("sm-samplecb").checked = !!sharePreviews && url!==sharePreviews.without;
+  $("sm-feedback").textContent = "";
   shareAlt = (alt && typeof alt.media==="string" && typeof alt.noMedia==="string") ? alt : null;
   // preview toggle row: only when there's an inlined preview image to trade away. Checked state
   // mirrors which variant this link is; the +kB chip says what the preview image costs.
   const prow = $("sm-preview");
   if(prow){
-    prow.hidden = !shareAlt;
+    // The second checkbox only matters when removing media still
+    // leaves another sample in the link.
+    prow.hidden = !shareAlt || !sharePreviews || !($("sm-samplecb").checked) ||
+      shareAlt.noMedia===sharePreviews.without;
     if(shareAlt){
-      $("sm-previewcb").checked = (url === shareAlt.media);
+      $("sm-previewcb").checked = (sharePreviews?.with === shareAlt.media);
       $("sm-previewkb").textContent = "(+" + Math.max(1, Math.round((shareAlt.media.length - shareAlt.noMedia.length)/1024)) + " kB)";
     }
   }
-  setShareUrl(url); syncShortenButtons(); $("sharemenu").hidden = false; $("shareback").hidden = false; $("share").setAttribute("aria-expanded","true");
+  setShareUrl(url);
+  syncShortenButtons();
+  $("sharemenu").hidden = false;
+  $("sharemenu").showModal();
+  $("share").setAttribute("aria-expanded","true");
+  $("sharemenu").scrollTop = 0;
+  $("sm-copy").focus?.({preventScroll:true});
 }
-function closeShareMenu(){ $("sharemenu").hidden = true; $("shareback").hidden = true; $("share").setAttribute("aria-expanded","false"); }
+function closeShareMenu(){
+  const restore = $("sharemenu").contains(document.activeElement);
+  $("sharemenu").close();
+  $("sharemenu").hidden = true;
+  $("share").setAttribute("aria-expanded","false");
+  if(restore) ($("share").offsetWidth ? $("share") : $("barmore")).focus();
+}
 
 // SHORTEN — direct client-side fetch to our own nanolink worker (first-party; no third
 // party in the path). The body-bounce short link preserves our #a= fragment on load.
@@ -22530,7 +22572,7 @@ function drawShareCard(graph){
   g.font="600 34px system-ui, sans-serif"; g.fillStyle="#f4f4f8";
   g.fillText("🍜 nanoodle", PAD-20, H-46);
   g.font="22px system-ui, sans-serif"; g.fillStyle="#9a9aa8"; g.textAlign="right";
-  g.fillText("runs in your browser — bring your own key", W-PAD+20, H-46);
+  g.fillText("check the steps before you run", W-PAD+20, H-46);
   return c;
 }
 async function shareCardB64(longUrl){
@@ -22744,8 +22786,24 @@ const appBootId = newId();
 $("share").onclick = doShare;
 $("recwelcome-x").onclick = dismissRecipientWelcome;
 $("recwelcome-signin").onclick = ()=> $("signin").click();
-$("shareback").onclick = closeShareMenu;
-$("sm-copy").onclick = async ()=>{ const ok = await copyText(shareUrl); toast(ok?"✓ Copied":"copy failed", ok?"":"err"); };
+$("sharemenu").oncancel = e => { e.preventDefault(); closeShareMenu(); };
+$("sharemenu").onclick = e => {
+  if(e.target !== e.currentTarget) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeShareMenu();
+};
+$("shareclose").onclick = closeShareMenu;
+function reportShareCopy(ok){
+  const on = $("sm-samplecb").checked;
+  $("sm-feedback").textContent = !ok ? tB("Select the link above and copy it.")
+    : !sharePreviews ? tB("Link copied.")
+    : tB(on ? "Copied with sample results." : "Copied without sample results.");
+}
+$("sm-copy").onclick = async ()=>{
+  const url = shareUrl;
+  const ok = await copyText(url);
+  if(url===shareUrl) reportShareCopy(ok);
+};
 $("sm-url").onclick = ()=> $("sm-url").select();
 
 /* ---- 🤖 use-in-your-agent popover: THIS app as one agent-runnable command ---- */
@@ -22936,35 +22994,44 @@ $("agentgraphdl").onclick = (e)=>{ e.preventDefault();
   setTimeout(()=> URL.revokeObjectURL(href), 4000);
   toast('✓ '+fname+' — served from your --graphs folder it becomes the "'+agentSlug()+'" tool');
 };
-// preview toggle: swap the popover (and clipboard) between the with-preview and no-preview
-// variants of the SAME share. Everything downstream — shorten buttons, social row, too-long
-// note — re-syncs against the swapped link, so ticking it off revives the shorteners.
-$("sm-previewcb").onchange = async ()=>{
-  if(!shareAlt) return;
-  const on = $("sm-previewcb").checked;
-  const u = on ? shareAlt.media : shareAlt.noMedia;
-  longShareUrl = u; setShareUrl(u); syncShortenButtons();
-  const saved = Math.max(1, Math.round((shareAlt.media.length - shareAlt.noMedia.length)/1024));
-  const ok = await copyText(u);
-  toast(on ? (ok ? "✓ Link with the preview image copied" : "Preview image is back in — copy the link above")
-           : (ok ? `✓ Leaner link copied — preview image left out (${saved} kB smaller)`
-                 : "Preview image left out — copy the leaner link above"));
-};
+// Retain the selected media option if samples are switched off and on.
+async function changeSharePreview(){
+  if(!sharePreviews) return;
+  const on = $("sm-samplecb").checked;
+  const mixed = shareAlt && shareAlt.noMedia!==sharePreviews.without;
+  $("sm-preview").hidden = !on || !mixed;
+  const preview = mixed ? ($("sm-previewcb").checked ? shareAlt.media : shareAlt.noMedia) : sharePreviews.with;
+  const url = on ? preview : sharePreviews.without;
+  $("sm-size").textContent = "";
+  $("sm-feedback").textContent = "";
+  longShareUrl = url;
+  setShareUrl(url);
+  syncShortenButtons();
+  const ok = await copyText(url);
+  if(longShareUrl!==url || $("sharemenu").hidden) return;
+  reportShareCopy(ok);
+}
+$("sm-samplecb").onchange = changeSharePreview;
+$("sm-previewcb").onchange = changeSharePreview;
 document.querySelectorAll("#sharemenu .sm-svc button").forEach(btn => btn.onclick = async ()=>{
-  const svc = btn.dataset.svc, label = btn.textContent.trim();
-  const longUrl = longShareUrl || (location.origin + location.pathname + location.hash);   // the full link the popover was opened with (NOT location.hash — doShare already stripped it)
+  const svc = btn.dataset.svc;
+  const longUrl = longShareUrl || (location.origin + location.pathname + location.hash);   // the full link the popover was opened with (independent of the address bar)
   const others = [...document.querySelectorAll("#sharemenu .sm-svc button")];
   others.forEach(b=> b.disabled = true);
   const o = btn.textContent; btn.textContent = "…";
   try{
     const short = await shortenWith(svc, longUrl);
+    // A late response must not replace a different link or its copy status.
+    if(longShareUrl!==longUrl || $("sharemenu").hidden) return;
     setShareUrl(short);
+    $("sm-feedback").textContent = "";
     const ok = await copyText(short);
-    toast(ok ? `✓ Short link copied — via ${label}` : `Short link ready — copy it above`, ok?"":"err");
-  }catch(e){
-    toast(longUrl.length > SHORTEN_CEILING.nanolink
-      ? `Too long to shorten (${(longUrl.length/1024).toFixed(0)} kB) — share the full link, or Export the app as a file`
-      : `${label} couldn't shorten it (${e.message}) — share the full link instead, it always works`, "err");
+    if(shareUrl!==short || $("sharemenu").hidden) return;
+    $("sm-feedback").textContent = ok ? tB("Short link copied.") : tB("Select the link above and copy it.");
+  }catch{
+    if(longShareUrl!==longUrl || $("sharemenu").hidden) return;
+    setShareUrl(longUrl);
+    $("sm-feedback").textContent = tB("Couldn’t shorten the link. Copy the full link above.");
   }finally{ btn.textContent = o; syncShortenButtons(); }
 });
 document.querySelectorAll('#sharemenu .sm-social a[data-soc="email"]').forEach(a=> a.onclick = ()=> closeShareMenu());

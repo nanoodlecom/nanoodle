@@ -153,7 +153,11 @@ async function verifyAppLifecycle(page) {
     if(!await frame.locator('#share').isVisible()) await frame.locator('#barmore').click();
     await frame.locator('#share').click();
     const link = await frame.locator('#sharemenu:not([hidden]) #sm-url').inputValue();
-    await frame.locator('#shareback').click({position:{x:4,y:4}});
+    // The native dialog's backdrop covers this iframe, not the editor.
+    const bounds = await page.locator('#appmodalframe').boundingBox();
+    assert(bounds);
+    await page.mouse.click(bounds.x + 4, bounds.y + 4);
+    await frame.locator('#sharemenu').waitFor({state:'hidden'});
     const hash = new URL(link).hash;
     assert.match(hash,/^#a=/);
     const data = Buffer.from(hash.startsWith('#a=u') ? hash.slice(4) : hash.slice(3),'base64url');
@@ -655,12 +659,14 @@ try {
       await shareWorkflow.click();
       const sharePanel = page.getByRole("dialog", {name:"Share this workflow"});
       await sharePanel.waitFor();
+      assert.ok(await sharePanel.evaluate(el => el.matches(":modal")), "Share blocks focus behind the panel");
       const workflowLink = await sharePanel.locator("#sm-url").inputValue();
       assert.match(workflowLink, /#[gj]=/);
       assert.deepEqual(await page.evaluate(() => window.workflowLinksCopied), [], "opening Share does not overwrite the clipboard");
       await sharePanel.getByRole("button", {name:"Copy", exact:true}).click();
       await page.waitForFunction(() => window.workflowLinksCopied.length === 1);
       assert.deepEqual(await page.evaluate(() => window.workflowLinksCopied), [workflowLink]);
+      assert.match(await sharePanel.getByRole("status").innerText(), /Copied/);
       const shared = await (await newContext()).newPage();
       try {
         await shared.goto(workflowLink, {waitUntil:"networkidle"});
