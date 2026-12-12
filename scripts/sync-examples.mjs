@@ -9,6 +9,7 @@
 // implicit network access or dependency on a sibling checkout during CI.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -250,6 +251,19 @@ for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json"
   assert(entry > 0 && begin > entry && end > begin && end - entry < 10000, "Community link " + slug);
   src = src.slice(0, begin) + 'blurb:' + JSON.stringify(copy.task).replaceAll("<", "\\u003c") +
     ',\n      link:"https://nanoodle.com/' + url + src.slice(end);
+}
+// Small tutorials are easiest to read one card at a time on a phone.
+// Only these exact files and share links get the extra instructions.
+for (const { slug, graph, copy } of tutorialWorkflows()) {
+  checkGraph(slug, graph, copy);
+  const steps = graph.nodes.filter(n => n.type !== "comment");
+  for (const id of Object.keys(copy.tips)) assert(steps.some(n => n.id === id), slug + " unknown step " + id);
+  register(graph, { slug, ...copy });
+  // The standalone decision link omits the compatibility and test cases.
+  if (graph.cases) {
+    const { cases, legacy, ...linked } = graph;
+    register(linked, { slug, ...copy });
+  }
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });

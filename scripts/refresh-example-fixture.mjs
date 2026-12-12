@@ -5,12 +5,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { otherWorkflows, read, json } from './lib/workflow-catalog.mjs';
+import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 import { appRules, auditPins, ENDPOINTS, loadPublicCatalog, nodeKinds, parseExamples, pinnedModels, starterModels } from './check-example-models.mjs';
 
 const src = read('../index.html');
 const types = nodeKinds(src);
 const pins = [...starterModels(json('../noodle-graph.json'), types),
-  ...pinnedModels([...parseExamples(src), ...otherWorkflows], types)];
+  ...pinnedModels([...parseExamples(src), ...otherWorkflows, ...tutorialWorkflows()], types)];
 const catalogs = {};
 const keep = new Set(['id', 'name', 'architecture', 'pricing', 'category', 'tags', 'capabilities',
   'supported_parameters', 'reasoning_efforts', 'max_output_tokens', 'decision_input']);

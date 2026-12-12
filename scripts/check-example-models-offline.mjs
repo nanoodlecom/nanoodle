@@ -29,6 +29,7 @@ function run(mode) {
       if (mode === 'bad-size' && kind === 'image') data.find(m => m.id === 'meta/muse-image/text-to-image').supported_parameters.resolutions = ['2mp'];
       if (mode === 'bad-avatar' && kind === 'video') data.find(m => m.id === 'longcat-avatar-1.5').capabilities.audio_input = false;
       if (mode === 'bad-vision' && kind === 'chat') data.find(m => m.id === 'google/gemini-3.8-flash').capabilities.vision = false;
+      if (mode === 'missing-writer' && kind === 'chat') data = data.filter(m => m.id !== 'openai/gpt-5-mini');
       if (mode === 'bad-judge' && kind === 'decision') data.forEach(m => m.decision_input = { available: false });
       if (mode === 'missing-frame' && kind === 'video') delete data.find(m => m.id === 'lightricks/ltx-2.3/fast').capabilities.start_end_frames;
       if (mode === 'missing-background' && kind === 'video') delete data.find(m => m.id === 'video-background-remover-pro').supported_parameters.parameters.background_image;
@@ -52,6 +53,8 @@ console.log('✓ starter, gallery, library, field notes and alternate audit succ
 for (const [mode, reason] of [
   ['missing-starter', /homepage starter \(noodle-graph\.json\).*gone from the chat catalog/],
   ['bad-judge', /adetailer-finisher:.*does not support decide/],
+  ['bad-judge', /choose-a-writer: decide-branch node n2.*does not support decide/],
+  ['missing-writer', /choose-a-writer: llm node n6.*gone from the chat catalog/],
   ['missing-frame', /goldfish-loop:.*endframe/],
   ['missing-background', /fox-beach:.*background/],
   ['bad-size', /photo-to-video:.*unsupported size/],

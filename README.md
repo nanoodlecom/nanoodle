@@ -15,8 +15,10 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
+| Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). Change **Second word** to `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Animate a 3D model locally | [Animate a pixel fox](https://nanoodle.com/#example=slice-3d). Run the supplied model in your browser. | Watch one full cycle. Do the feet trade places? |
+| Follow a decision | [Trace a request to one of three writers](https://nanoodle.com/guide/graph-format#choose-a-writer). Try a story about a lost mitten. | A No followed by a Yes should pick **Playful answer**. Running the models uses your balance. |
 | Compare five replies | [Open the bookshop example](https://nanoodle.com/#library=humanize-comment). Ask for one sentence in **Guidance**. | Check the chosen reply in the JSON field `text`. Did it keep the Saturday promise and the side door? |
 | Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
 
