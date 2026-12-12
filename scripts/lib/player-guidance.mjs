@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { durationOf } from './recording-check.mjs';
 import { edits } from './practice.mjs';
 import { root, read, cards as teaching, otherWorkflows } from './workflow-catalog.mjs';
-import { greetingTutorial, foxTutorial } from './workflow-tutorial.mjs';
+import { greetingTutorial, foxTutorial, writerTutorial } from './workflow-tutorial.mjs';
 import { loadEngine } from '../play-engine.mjs';
 
 const local = 'Runs on this device. No model charge.';
@@ -257,6 +257,19 @@ async function checkLocal(app, slug, graph, inputs) {
     // Record step changes as they happen. If WebKit stops responding,
     // a later poll or screenshot may never see the last active step.
     await app.locator('#app-status').evaluate(box => {
+      const runners = window.NanoodleEngine.RUNNERS;
+      const render = runners['sprite-stack-render'];
+      runners['sprite-stack-render'] = async (...args) => {
+        const result = await render(...args);
+        console.log('[fox] Movie encoded');
+        return result;
+      };
+      const results = document.getElementById('app-output');
+      for (const type of ['loadeddata', 'ended', 'error']) {
+        results.addEventListener(type, event => {
+          if (event.target.tagName === 'VIDEO') console.log('[fox] Video ' + type);
+        }, true);
+      }
       let last;
       new MutationObserver(() => {
         const step = box.querySelector('.prog-node')?.textContent;
@@ -379,8 +392,48 @@ async function checkBar(page) {
 
 // Use the same GET-only fixture router as the editor. Only known local
 // workflows may run. For every other form, stop before touching Run.
+// A late catalog can change untouched settings. This used to look like a
+// reader edit and block the next showcase link in the same tab.
+async function checkCatalogDelay(open, nextLink) {
+  const { graph } = writerTutorial();
+  const name = 'Choose a writer';
+  const { promise, resolve: release } = Promise.withResolvers();
+  const page = await open('writer-settings', '/play#a=' + packed({ v: 1, name, graph }), promise);
+  const form = frame(page);
+  const prompt = form.getByLabel('Request').first();
+  const original = graph.nodes.find(n => n.id === 'n1').fields.text;
+  const effort = form.getByLabel('Reasoning effort').first();
+  const fallback = effort.locator('option[value="default"]');
+  const expectChange = changed => page.waitForFunction(expected =>
+    document.getElementById('sharehint').hidden === !expected, changed);
+  try {
+    await form.locator('#app-title').filter({ hasText: name }).waitFor();
+    await fallback.waitFor({ state: 'attached' });
+    assert.equal(await prompt.inputValue(), original);
+    await prompt.fill('My new question');
+    await expectChange(true);
+  } finally {
+    release();
+  }
+  await fallback.waitFor({ state: 'detached' });
+  assert.equal(await effort.inputValue(), 'low');
+  assert.equal(await prompt.inputValue(), 'My new question');
+  await expectChange(true);
+  await prompt.fill(original);
+  await expectChange(false);
+  await form.locator('#app-inputs details.opt > summary').click();
+  await effort.selectOption('high');
+  await expectChange(true);
+  await effort.selectOption('low');
+  await expectChange(false);
+  await page.goto(nextLink, { waitUntil: 'domcontentloaded' });
+  await form.locator('#app-title').filter({ hasText: 'Greeting' }).waitFor();
+  assert.equal(await page.locator('#linkerr').isVisible(), false);
+}
+
 export async function checkPlayerGuidance({ width, cards, open, mediaOnly = false }) {
   const { appLink, greeting } = greetingTutorial();
+  if (!mediaOnly) await checkCatalogDelay(open, appLink);
   const engine = loadEngine();
   const card = slug => cards.find(x => x.slug === slug).graph;
   const sample = (id, type) => ({ id, type, port: 'text', ptype: 'text', v: 'Hello, reader!' });
@@ -390,6 +443,52 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     await app.locator('#app-title').filter({ hasText: name }).waitFor();
     if (samples.length) await app.locator('#app-output .nd-sample').waitFor();
     return { page, app };
+  }
+  if (!mediaOnly) {
+    // Normal use of an empty field or a file picker should keep this tab
+    // open when another link arrives, without showing a Share warning.
+    const empty = structuredClone(greeting);
+    empty.nodes.find(n => n.id === 'n2').fields.text = '';
+    for (const [name, graph] of [['Your greeting', empty], ['Your photo', card('restore-the-photo')]]) {
+      const { page, app } = await shared(name, graph);
+      await page.evaluate(() => addEventListener('message', event => {
+        if (event.data?.type === '__dirty__') window.inputFlags = event.data;
+      }));
+      const photo = app.locator('#app-inputs input[type="file"]').first();
+      const word = app.getByLabel('Second text');
+      if (graph === empty) {
+        assert.equal(await word.inputValue(), '');
+        await word.fill('reader');
+      } else {
+        await photo.setInputFiles(resolve(root, 'field-notes/media/01-frame.png'));
+        await app.locator('#app-inputs .file-prev img').first().waitFor();
+      }
+      await page.waitForFunction(() => window.inputFlags?.usage === true);
+      assert.deepEqual(await page.evaluate(() => Object.keys(window.inputFlags).sort()), ['dirty', 'mount', 'type', 'usage']);
+      assert.ok(await page.locator('#sharehint').evaluate(el => el.hidden), name + ' Share warning');
+      await page.goto(appLink, { waitUntil: 'domcontentloaded' });
+      await page.locator('#linkerr').waitFor();
+      assert.equal(await app.locator('#app-title').innerText(), name);
+      assert.equal(new URL(page.url()).hash, '', 'a blocked link became the active address');
+      const action = page.getByRole('link', { name: 'Open the new link in another tab' });
+      assert.equal(await action.getAttribute('href'), appLink);
+      if (graph === empty) {
+        assert.equal(await word.inputValue(), 'reader');
+        await page.locator('#linkerr-x').click();
+        await word.fill('');
+        await page.waitForFunction(() => window.inputFlags?.usage === false);
+        // Following precisely the same URL again must still trigger navigation.
+        await page.goto(appLink, { waitUntil: 'domcontentloaded' });
+        await app.locator('#app-title').filter({ hasText: 'Greeting' }).waitFor();
+        assert.equal(await word.inputValue(), 'world!');
+      } else {
+        const [other] = await Promise.all([page.context().waitForEvent('page'), action.click()]);
+        await frame(other).locator('#app-title').filter({ hasText: 'Greeting' }).waitFor();
+        assert.ok(await other.evaluate(() => window.opener === null));
+        await other.close();
+        assert.equal(await photo.evaluate(el => el.files[0]?.name), '01-frame.png');
+      }
+    }
   }
   {
     const page = await open('greeting', '/play' + new URL(appLink).hash);

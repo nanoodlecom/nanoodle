@@ -328,6 +328,17 @@ async function run() {
       `banner=${bannerShown(ctx)} appShown=${appShown(ctx)} hash="${ctx.location.hash}" libIntact=${store.noodle_apps === OWN_APPS}`);
   }
 
+  // A cut-off workflow can reach the player on the way from the editor.
+  // Preserve the diagnostic even if the last working app is restored.
+  for (const hash of ["#g=truncated", "#ga=u?", "#j=broken"]) {
+    const store = { noodle_apps: OWN_APPS, noodle_app_state: JSON.stringify({ v: 1, id: "app_mine" }) };
+    const ctx = await bootPlay(hash, store);
+    record(hash + " explains the failed handoff and keeps the existing app",
+      bannerShown(ctx) && appShown(ctx) && store.noodle_apps === OWN_APPS && ctx.location.hash === hash &&
+        el(ctx, "linkerr-action").href === "/guide/share-links#missing-example",
+      "banner=" + bannerShown(ctx) + " current=" + appShown(ctx));
+  }
+
   /* 2. BANNER VISIBLE (static CSS contract, the twice-broken one): the show rule must be written
      so the `hidden` attribute wins — a bare `#linkerr{display:…}` (id specificity) defeats the
      UA `[hidden]{display:none}` and pins the banner open on every load. */

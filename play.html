@@ -56,14 +56,16 @@
         padding:.55rem .8rem; border-bottom:1px solid var(--line);
         background:var(--panel);
         position:relative; z-index:70; }   /* stays above the first-run overlay (sign-in / Share remain usable) */
-  /* ---------- incomplete/damaged share-link banner (shown when an #a= link won't decode) ---------- */
+  /* ---------- broken links and links opened over an active app ---------- */
   /* :not([hidden]) so the `hidden` attribute actually hides it — a bare `display:flex`
      (id specificity) overrides the UA [hidden]{display:none} and the bar shows on every load. */
   #linkerr:not([hidden]){ display:flex; align-items:flex-start; gap:.6rem; padding:.7rem 1rem;
             background:linear-gradient(180deg,#3a2a12,#2f2210); border-bottom:1px solid #7a5a1e;
             color:#ffdca3; font-size:.9rem; line-height:1.45; z-index:69; }
   #linkerr .le-icon{ flex:0 0 auto; font-size:1rem; line-height:1.45; }
-  #linkerr .le-msg{ flex:1 1 auto; }
+  #linkerr .le-body{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
+  #linkerr a{ color:inherit; font-weight:600; text-decoration:underline; text-underline-offset:.18em; }
+  #linkerr :focus-visible{ outline:2px solid currentColor; outline-offset:3px; }
   #linkerr .le-x{ flex:0 0 auto; background:transparent; border:0; color:inherit; cursor:pointer;
                   font-size:1rem; line-height:1; opacity:.65; padding:.15rem .35rem; border-radius:.3rem; }
   #app-transition:not([hidden]){ display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .65rem }
@@ -74,6 +76,7 @@
   @media(pointer:coarse){ #retry-app-save{ min-height:44px } }
   #app-transition[data-error]{ color:var(--warn,#ffc971) }
   #linkerr .le-x:hover{ opacity:1; background:#ffffff14; }
+  @media(pointer:coarse){ #linkerr .le-x{ min-width:44px; min-height:44px; } }
   /* ---------- one-time welcome for share-link recipients (subtle page-level note, not an alert) ---------- */
   #recwelcome:not([hidden]){ display:flex; align-items:center; gap:.6rem; padding:.55rem 1rem;
             background:var(--panel2); border-bottom:1px solid var(--line);
@@ -524,7 +527,10 @@
   <span class="le-icon" aria-hidden="true">🔗</span>
   <!-- Baked-in copy (also a PLAY_I18N_B key, so translateTreeB localizes it at boot) so the
        banner can NEVER render as a bare brown bar if showLinkError's text-set is skipped. -->
-  <span id="linkerr-msg" class="le-msg">This shared-app link looks incomplete or damaged — ask the sender for a fresh one. Shortened links survive messengers better.</span>
+  <span class="le-body">
+    <span id="linkerr-msg">This link is incomplete or damaged. Ask for a fresh copy of the full link.</span>
+    <a id="linkerr-action" href="/guide/share-links#missing-example" target="_blank" rel="noopener noreferrer">Get help with this link</a>
+  </span>
   <button id="linkerr-x" class="le-x" aria-label="Dismiss" title="Dismiss">✕</button>
 </div>
 
@@ -11345,7 +11351,10 @@ const PLAY_I18N_B = {
   "— paste a public link and tell us what it does.":{es:"— pega un enlace público y cuéntanos qué hace.",fr:"— collez un lien public et dites-nous ce qu’elle fait.",de:"— füge einen öffentlichen Link ein und beschreibe, was es macht.",pt:"— cole um link público e conte o que ele faz.",ja:"— 公開リンクを貼り、何ができるか教えてください。"},
   "Check the inputs before you run. Model calls use your NanoGPT balance.":{es:"Revisa los datos antes de ejecutar. Los modelos consumen tu saldo de NanoGPT.",fr:"Vérifiez les données avant de lancer l’application. Les modèles utilisent votre solde NanoGPT.",de:"Prüfe die Eingaben vor dem Start. Modellaufrufe verbrauchen dein NanoGPT-Guthaben.",pt:"Confira os dados antes de executar. Os modelos usam seu saldo do NanoGPT.",ja:"実行前に入力を確認してください。モデルを呼び出すと NanoGPT の残高を使います。"},
   "— it needs the full link, not a shortened one.":{es:"— necesita el enlace completo, no uno acortado.",fr:"— il lui faut le lien complet, pas un lien raccourci.",de:"— dafür braucht es den vollständigen Link, keinen gekürzten.",pt:"— ele precisa do link completo, não de um encurtado.",ja:"— 必要なのは短縮リンクではなく完全なリンクです。"},
-  "This shared-app link looks incomplete or damaged — ask the sender for a fresh one. Shortened links survive messengers better.":{es:"Este enlace de app compartida parece incompleto o dañado — pídele al remitente uno nuevo. Los enlaces acortados aguantan mejor en los mensajeros.",fr:"Ce lien d’app partagée semble incomplet ou endommagé — demandez-en un nouveau à l’expéditeur. Les liens raccourcis résistent mieux aux messageries.",de:"Dieser geteilte App-Link scheint unvollständig oder beschädigt — bitte den Absender um einen neuen. Gekürzte Links überstehen Messenger besser.",pt:"Este link de app compartilhado parece incompleto ou danificado — peça um novo ao remetente. Links encurtados resistem melhor aos mensageiros.",ja:"この共有アプリのリンクは不完全か壊れているようです — 送信者に新しいリンクをもらってください。短縮リンクの方がメッセンジャーで壊れにくいです。"},
+  "This link is incomplete or damaged. Ask for a fresh copy of the full link.":{es:"El enlace está incompleto o dañado. Pide que te envíen de nuevo el enlace completo.",fr:"Ce lien est incomplet ou endommagé. Demandez qu’on vous renvoie le lien complet.",de:"Dieser Link ist unvollständig oder beschädigt. Bitte um eine neue Kopie des vollständigen Links.",pt:"Este link está incompleto ou danificado. Peça que enviem o link completo de novo.",ja:"リンクが途中で切れているか、壊れています。完全なリンクをもう一度送ってもらってください。"},
+  "Get help with this link":{es:"Ver la ayuda para este enlace",fr:"Obtenir de l’aide pour ce lien",de:"Hilfe zu diesem Link",pt:"Ver ajuda para este link",ja:"リンクのヘルプを見る"},
+  "Your work stays in this tab.":{es:"Tu trabajo sigue en esta pestaña.",fr:"Votre travail reste dans cet onglet.",de:"Deine Arbeit bleibt in diesem Tab geöffnet.",pt:"Seu trabalho continua nesta aba.",ja:"作業中の内容はこのタブに残ります。"},
+  "Open the new link in another tab":{es:"Abrir el nuevo enlace en otra pestaña",fr:"Ouvrir le nouveau lien dans un autre onglet",de:"Neuen Link in einem anderen Tab öffnen",pt:"Abrir o novo link em outra aba",ja:"新しいリンクを別のタブで開く"},
   "Dismiss":{es:"Descartar",fr:"Fermer",de:"Schließen",pt:"Dispensar",ja:"閉じる"},
   "✨ Like it? Make it yours — customize this app or export it.":{es:"✨ ¿Te gusta? Hazla tuya — personaliza esta app o expórtala.",fr:"✨ Ça vous plaît ? Faites-la vôtre — personnalisez cette app ou exportez-la.",de:"✨ Gefällt sie dir? Mach sie zu deiner — passe diese App an oder exportiere sie.",pt:"✨ Gostou? Torne-a sua — personalize este app ou exporte-o.",ja:"✨ 気に入りましたか？ 自分のものに — このアプリをカスタマイズするかエクスポートしましょう。"},
   "Someone built this mini AI app with nanoodle and shared it with you. It runs right here in your browser with your own NanoGPT key — there's no nanoodle server in the middle.":{es:"Alguien creó esta mini app de IA con nanoodle y la compartió contigo. Se ejecuta aquí mismo, en tu navegador, con tu propia clave de NanoGPT — no hay ningún servidor de nanoodle de por medio.",fr:"Quelqu'un a créé cette mini app d'IA avec nanoodle et l'a partagée avec vous. Elle s'exécute directement ici, dans votre navigateur, avec votre propre clé NanoGPT — il n'y a aucun serveur nanoodle au milieu.",de:"Jemand hat diese Mini-KI-App mit nanoodle gebaut und mit dir geteilt. Sie läuft direkt hier in deinem Browser mit deinem eigenen NanoGPT-Schlüssel — es gibt keinen nanoodle-Server dazwischen.",pt:"Alguém criou este mini app de IA com o nanoodle e compartilhou com você. Ele roda aqui mesmo, no seu navegador, com a sua própria chave da NanoGPT — não há nenhum servidor nanoodle no meio.",ja:"誰かが nanoodle でこのミニAIアプリを作り、あなたに共有しました。あなた自身の NanoGPT キーを使って、このブラウザー内でそのまま動きます — 間に nanoodle のサーバーはありません。"},
@@ -17059,6 +17068,7 @@ const PROMPT_CAPS = {
         const row = el.closest(".field");
         const model = it.node.fields.model;
         const paint = function(spec){
+          if(it.node.fields.model!==model) return;
           if(row) row.hidden = !spec;
           if(!spec || el.tagName!=="SELECT") return;
           const opts = spec.options;
@@ -17066,23 +17076,32 @@ const PROMPT_CAPS = {
           const def = spec.def;
           if(cur!=null && cur!=="" && !opts.some(function(o){ return String(o[0])===String(cur); })){
             const next = nearestDimOption(cur, opts, def);
-            cur = next; it.node.fields.aspect = next;
-            checkDirty(); refreshRunCost();
+            it.node.fields.aspect = next;
+            checkDirty(it, cur); refreshRunCost();
+            cur = next;
           }
-          if(cur==null || cur===""){ cur = def; it.node.fields.aspect = def; }
+          if(cur==null || cur===""){
+            it.node.fields.aspect = def;
+            checkDirty(it, cur);
+            cur = def;
+          }
           el.innerHTML = opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>'; }).join("");
         };
         rawCatItem("image", model).then(function(m){ paint(imageAspectFor(model, m)); }).catch(function(){ paint(imageAspectSpec(model)); });
         return;
       }
       if(it.node.type==="image" && it.field==="variations"){
-        rawCatItem("image", it.node.fields.model).then(m=>{
+        const model = it.node.fields.model;
+        rawCatItem("image", model).then(m=>{
+          if(it.node.fields.model!==model) return;
           const fixed = (m && m.supported_parameters && m.supported_parameters.fixed_image_count) || 0;
           const el = document.getElementById("set_"+i); if(!el) return;
           const row = el.closest(".field");
           el.disabled = fixed > 1;
           if(fixed > 1){
+            const cur = it.node.fields.variations;
             el.value = String(fixed); it.node.fields.variations = String(fixed);
+            checkDirty(it, cur);
             if(row && !row.querySelector(".fixedhint")){
               const h = document.createElement("div");
               h.className = "fhint fixedhint";
@@ -17095,7 +17114,9 @@ const PROMPT_CAPS = {
       }
       if(it.kind!=="select" || !DIM_FIELDS[it.field]) return;
       const kind = SETTING_MODEL_KIND[it.node.type]; if(!kind) return;
-      rawCatItem(kind, it.node.fields.model).then(m=>{
+      const model = it.node.fields.model;
+      rawCatItem(kind, model).then(m=>{
+        if(it.node.fields.model!==model) return;
         const pack = dimOptionsFromItem(it.node.type, m);
         const opts = pack[it.field];
         const el = document.getElementById("set_"+i);
@@ -17123,8 +17144,9 @@ const PROMPT_CAPS = {
           list = [[String(cur), cur+" sec"]].concat(opts);   // in-range fractional length from the editor (12.5s): keep it, don't snap
         else if(cur!=null && cur!=="" && !opts.some(o=> String(o[0])===String(cur))){
           const next = nearestDimOption(cur, opts, def);
-          cur = next; it.node.fields[it.field] = next;
-          checkDirty(); refreshRunCost();
+          it.node.fields[it.field] = next;
+          checkDirty(it, cur); refreshRunCost();
+          cur = next;
         }
         el.innerHTML = list.map(o=> '<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?" selected":"")+'>'+esc(o[1])+'</option>').join("");
       }).catch(()=>{});
@@ -17149,7 +17171,9 @@ const PROMPT_CAPS = {
   function fillLangLists(){
     (STATE.settings || []).forEach((it,i)=>{
       if(it.node.type!=="transcribe" || it.field!=="language") return;
-      rawCatItem("audio", it.node.fields.model).then(m=>{
+      const model = it.node.fields.model;
+      rawCatItem("audio", model).then(m=>{
+        if(it.node.fields.model!==model) return;
         const el = document.getElementById("set_"+i); if(!el) return;
         const sp = (m && m.supported_parameters) || {};
         const langs = Array.isArray(sp.supported_languages) ? sp.supported_languages.filter(x=>typeof x==="string") : [];
@@ -17191,7 +17215,7 @@ const PROMPT_CAPS = {
         const unset = cur==null || cur==="" || (cur==="default" && cat.indexOf("default")<0);
         let picked = (!unset && cat.indexOf(String(cur))>=0) ? String(cur)
                    : (cat.indexOf("medium")>=0 ? "medium" : cat[0]);
-        if(it.node.fields[it.field] !== picked){ it.node.fields[it.field] = picked; checkDirty(); }
+        if(it.node.fields[it.field] !== picked){ it.node.fields[it.field] = picked; checkDirty(it, cur); }
         el.innerHTML = cat.map(o=> '<option value="'+esc(o)+'"'+(o===picked?" selected":"")+'>'+esc(o)+'</option>').join("");
       }).catch(()=>{});
     });
@@ -17302,24 +17326,41 @@ const PROMPT_CAPS = {
      silently dropped from a share link. We diff the editable, bakeable fields
      against the as-loaded baseline and tell the parent chrome to flag Share
      (only when EMBEDDED — a standalone/exported app has no chrome to flag). */
-  let DIRTY_TRACK = [];    // [{node, field, base}] — fields we watch for divergence
-  let LAST_DIRTY = false;  // last reported state, so we only post on a flip
+  let DIRTY_TRACK = [], USAGE_TRACK = [];
+  let LAST_DIRTY = false, LAST_USAGE = false;
   const fieldStr = (n, f)=> { const v = n.fields[f]; return v == null ? "" : String(v); };
   function buildDirtyTrack(){
-    DIRTY_TRACK = []; LAST_DIRTY = false;
-    // uploads are blanked from every share by shareableGraph(), so flagging them
-    // would be noise that contradicts the share contract — skip those kinds.
-    const skip = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
-    (STATE.settings || []).forEach(it=>{ if(!skip[it.kind]) DIRTY_TRACK.push(it); });
-    // a blank required input shipped empty → filling it is "usage", not a template
-    // change; only watch inputs the author pre-filled (a non-empty baseline).
-    (STATE.inputs || []).forEach(it=>{ if(!skip[it.kind] && fieldStr(it.node, it.field) !== "") DIRTY_TRACK.push(it); });
-    DIRTY_TRACK.forEach(it=>{ it.__base = fieldStr(it.node, it.field); });
-  }
-  function checkDirty(){
+    DIRTY_TRACK = []; USAGE_TRACK = []; LAST_DIRTY = false; LAST_USAGE = false;
     if(!EMBEDDED) return;
-    const d = DIRTY_TRACK.some(it=> fieldStr(it.node, it.field) !== it.__base);
-    if(d !== LAST_DIRTY){ LAST_DIRTY = d; try{ window.parent.postMessage({ type:"__dirty__", dirty:d }, "*"); }catch(_){} }
+    // Protect empty prompts and uploads from a second link, too. Filling
+    // them is normal use, so it should never light up the Share warning.
+    const media = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
+    function watch(it, setting){
+      it.__base = fieldStr(it.node, it.field);
+      it.__model = it.node.fields.model;
+      if(!media[it.kind] && (setting || it.__base!=="")) DIRTY_TRACK.push(it);
+      else USAGE_TRACK.push(it);
+      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask")});
+    }
+    (STATE.settings || []).forEach(it=>watch(it, true));
+    (STATE.inputs || []).forEach(it=>watch(it, false));
+  }
+  function checkDirty(automatic, previous){
+    if(!EMBEDDED) return;
+    // Catalog options arrive after the first paint. Adopt a default only
+    // for the unchanged field on its original model. Taking a fresh snapshot
+    // of the whole form here would forget edits made while the list loaded.
+    if(automatic && automatic.node.fields.model===automatic.__model && automatic.__base===String(previous ?? ""))
+      automatic.__base = fieldStr(automatic.node, automatic.field);
+    const changed = it=>fieldStr(it.node, it.field) !== it.__base;
+    const dirty = DIRTY_TRACK.some(changed);
+    // Protect a file as soon as it is selected, even while the reader is
+    // still decoding it. Only flags cross the iframe boundary.
+    const usage = USAGE_TRACK.some(changed) ||
+      Array.from(document.querySelectorAll('#app-inputs input[type="file"]')).some(el=>el.files?.length);
+    if(dirty===LAST_DIRTY && usage===LAST_USAGE) return;
+    LAST_DIRTY = dirty; LAST_USAGE = usage;
+    try{ window.parent.postMessage({ type:"__dirty__", mount:window.NOODLE_PREVIEW_MOUNT, dirty, usage }, "*"); }catch(_){}
   }
 
   function fileToDataUrl(file){
@@ -17564,7 +17605,7 @@ const PROMPT_CAPS = {
       const it = itemAt(el); if(!it) return;
       if(el.type==="file"){
         el.addEventListener("change", async ()=>{
-          const f = el.files && el.files[0]; if(!f) return;
+          const f = el.files && el.files[0]; if(!f){ checkDirty(); return; }
           // Audio/video are sent inline; the run-time gate rejects a base64 payload over
           // MEDIA_INLINE_MAX (~1.37x the raw file). Warn early at that PROJECTED size — 4 base64
           // chars per 3 bytes plus the "data:<mime>;base64," prefix — so the advisory matches the
@@ -17580,10 +17621,11 @@ const PROMPT_CAPS = {
               statusLine(warning,"warn", t("that {field} is ~{mb} MB — over the 4 MB send limit; use a shorter clip or it won’t reach the model").replace("{field}", ()=>it.kind).replace("{mb}", ()=>(proj/1048576).toFixed(1)));
           }
           if(it.kind==="model3d" && f.size>32*1024*1024){
-            el.value=""; it.node.fields[it.field]="";
+            el.value=""; it.node.fields[it.field]=""; checkDirty();
             statusLine(warning,"error",t("Choose a 3D file up to 32 MB."));
             return;
           }
+          checkDirty();
           const url = await (it.kind==="image" ? imageFileToDataUrl(f) : fileToDataUrl(f));
           if(el.files[0]!==f) return;
           it.node.fields[it.field] = url;
@@ -17706,7 +17748,7 @@ const PROMPT_CAPS = {
     const ptr = (e)=>{ const cv=overlay(), r=cv.getBoundingClientRect(); const sx=off.width/r.width, sy=off.height/r.height;
       return { x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy, s:Math.max(sx,sy) }; };
     const dab = (p)=>{ octx.beginPath(); octx.arc(p.x,p.y,(brush*p.s)/2,0,7); octx.fill(); };
-    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; };
+    const commit = ()=>{ it.node.fields.mask = off ? off.toDataURL('image/png') : null; checkDirty(); };
     const bind = ()=>{ const cv=overlay(); if(!cv) return; cv.width=off.width; cv.height=off.height;
       cv.addEventListener('pointerdown', e=>{ if(!off) return; e.preventDefault(); cv.setPointerCapture?.(e.pointerId); drawing=true; last=ptr(e); dab(last); tint(); });
       cv.addEventListener('pointermove', e=>{ if(!drawing) return; const p=ptr(e); octx.lineWidth=brush*p.s; octx.beginPath(); octx.moveTo(last.x,last.y); octx.lineTo(p.x,p.y); octx.stroke(); dab(p); last=p; tint(); });
@@ -17719,10 +17761,10 @@ const PROMPT_CAPS = {
         else bind();
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
-    fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0]; if(!f) return;
+    fileEl?.addEventListener('change', async ()=>{ checkDirty(); const f=fileEl.files&&fileEl.files[0]; if(!f) return;
       const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=null; loadSource(url); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
-    clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); });
+    clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
   }
 
@@ -20311,13 +20353,14 @@ function withPreamble(html, mount){
 // so the key never enters the frame and shared apps still run with the viewer's key. -----
 // Share uses the saved form. Results from the current session can still
 // reveal edits. Flag this both beside Share and in the dialog.
-let appDirty = false;
+let appDirty = false, appHasInput = false;
 let previewMount = 0;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
-function setShareDirty(on){
+function setShareDirty(on, usage){
   appDirty = !!on;
+  appHasInput = !!usage;
   const h = $("sharehint"); if(h) h.hidden = !appDirty;
   const b = $("share"); if(!b) return;
   if(shareTitleDefault == null) shareTitleDefault = b.title;
@@ -20736,7 +20779,10 @@ addEventListener("message", async (e) => {
   }
   // the running app diverged from (or returned to) its template — flag/unflag Share so a
   // viewer who swapped a model or edited a prefilled prompt knows the link copies the app, not their session
-  if(d && d.type === "__dirty__"){ setShareDirty(d.dirty); return; }
+  if(d && d.type === "__dirty__"){
+    if(d.mount==null || d.mount===previewMount) setShareDirty(d.dirty, d.usage);
+    return;
+  }
   if(d === "__share__" || (d && d.type === "__share__")) doShare();   // app owns the button, parent owns the link
   else if(d === "__esc__" || (d && d.type === "__escape__")){ if(document.fullscreenElement) document.exitFullscreen(); }
 });
@@ -22689,12 +22735,17 @@ function rememberRejectedGraph(error){
   rejectedGraphMessage = error.message;
   return true;
 }
-function showLinkError(message){
+function showLinkError(message, nextLink){
   const box = $("linkerr"); if(!box) return;
   const msg = $("linkerr-msg");
   // Only overwrite with a non-empty translation — never blank the baked-in fallback copy.
-  const t = message || tB("This shared-app link looks incomplete or damaged — ask the sender for a fresh one. Shortened links survive messengers better.");
+  const t = message || tB("This link is incomplete or damaged. Ask for a fresh copy of the full link.");
   if(msg && t) msg.textContent = t;
+  const action = $("linkerr-action");
+  if(action){
+    action.href = nextLink || "/guide/share-links#missing-example";
+    action.textContent = nextLink ? tB("Open the new link in another tab") : tB("Get help with this link");
+  }
   box.hidden = false;
 }
 function detachSharedModelFiles(graph){
@@ -22759,7 +22810,7 @@ async function loadFromHash(){
       updateAppWorkflow(spec.appId, spec.graph, true);
       consumeHandoff();
       return true;
-    }catch(error){ rememberRejectedGraph(error); }
+    }catch(error){ shareLinkBroken = !rememberRejectedGraph(error); }
   }
   // #g= / #j= : graph-only handoff from the editor -> build the deterministic default app
   if(h.startsWith("#g=") || h.startsWith("#j=")){
@@ -22771,7 +22822,7 @@ async function loadFromHash(){
       installApp({ graph, files:defaultFiles(graph), fresh:true, fromEditor:true });   // straight from the editor → lead with the prompt
       consumeHandoff();   // a reload now restores the saved draft, not the original graph
       return true;
-    }catch(error){ rememberRejectedGraph(error); }
+    }catch(error){ shareLinkBroken = !rememberRejectedGraph(error); }
   }
   return false;
 }
@@ -23341,13 +23392,18 @@ async function boot(){
   // above, so a bind-on-create __appsaved__ is already in flight ahead of it.
   if(IN_EDITOR){ try{ parent.postMessage({ type:"__appready__", bootId:appBootId }, "*"); }catch(_){} }
 }
-// Following a second /play#a= link in this tab can be fragment-only. Start a
+// Following another app or workflow link here can be fragment-only. Start a
 // fresh document so a previous app's preview, gestures and run consent never
 // carry over. Leave an active workspace or a user's edits in place.
 if(!IN_EDITOR) window.addEventListener("hashchange", event=>{
-  if(event.newURL!==location.href || !location.hash.startsWith("#a=")) return;
-  if(busy || appDirty || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()){
-    showLinkError(tB("Your current app is still open. Open the new link in a separate tab to keep your work here."));
+  if(event.newURL!==location.href || !/^#(a|g|j)=/.test(location.hash)) return;
+  if(busy || appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()){
+    // Keep the rejected fragment out of this tab. After undoing a change,
+    // the same link can trigger hashchange again. The new tab only needs
+    // the player path and fragment, never the current query string.
+    const nextLink = location.origin + location.pathname + location.hash;
+    try{ history.replaceState(history.state, "", event.oldURL); }catch(_){}
+    showLinkError(tB("Your work stays in this tab."), nextLink);
     return;
   }
   location.reload();

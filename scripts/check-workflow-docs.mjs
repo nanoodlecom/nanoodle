@@ -25,8 +25,12 @@ assert(home.includes('href="/guide/run-headless#render-3d"'));
 const shares = read('../guide/share-links.html');
 assert(shares.includes('href="/guide/run-headless#save-step"'));
 assert(shares.includes('<samp>Copied without sample results.</samp>'));
+assert(shares.includes('id="missing-example"'));
+for (const link of ['/examples/library/', '/guide/field-notes/']) {
+  assert(shares.includes('href="' + link + '"'), 'Missing list of examples at ' + link);
+}
 for (const label of ['3 steps', 'Second text', 'Combined text', 'Greeting', 'My apps',
-  'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd']) {
+  'Include sample results', 'Keep the preview image in the link', 'Copy', 'Export', 'da.gd', 'Portable link', 'Try again']) {
   assert(shares.includes('<strong>' + label + '</strong>'), 'Missing app instruction for ' + label);
 }
 const setup = snippets(cli.split('id="current-runner"')[1].split('</section>')[0]);

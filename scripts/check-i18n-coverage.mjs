@@ -81,6 +81,20 @@ for (const [text, slug] of guidance) {
   }
 }
 
+// A broken link can lead to the editor before the first example loads.
+const issue = src.match(/<dialog id="linkproblem"[^>]*>([\s\S]*?)<\/dialog>/)[1];
+const recovery = src.match(/function explainWorkflowLink\([\s\S]*?\n\}/)[0];
+const messages = [
+  ...Array.from(issue.matchAll(/>([^<]+)</g), m => m[1].trim()).filter(Boolean),
+  ...Array.from(recovery.matchAll(/^\s+\w+:"([^"]+)"[, ]*$/gm), m => m[1]),
+  ...Array.from(recovery.matchAll(/\.textContent=t\("([^"]+)"\)/g), m => m[1])
+];
+for (const key of new Set(messages)) {
+  for (const lang of LANGS) {
+    if (!maps[lang].get(key)?.trim()) fail(`Missing link help in ${lang}: "${key}"`);
+  }
+}
+
 // ---- 2. static chrome coverage --------------------------------------------
 const misses = new Set();
 const covered = (s) => ref.has(s) || ALLOW.has(s);
