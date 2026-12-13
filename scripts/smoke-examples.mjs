@@ -197,6 +197,12 @@ async function exercise(browser, width) {
       return bad;
     });
     assert.deepEqual(problems, [], name + ' at ' + width + '×' + height + ' ' + problems.join(', '));
+    const panel = page.locator('#egpanel');
+    if (await panel.isVisible()) {
+      const title = await page.locator('#egtitle').textContent();
+      assert.equal(await panel.getByRole('heading', { level: 2, name: title, exact: true }).count(), 1,
+        name + ' workflow title missing from heading navigation');
+    }
   }
   async function capture() {
     if (!artifacts || !page || page.isClosed()) return;
@@ -304,6 +310,8 @@ async function exercise(browser, width) {
         const board = editor.getBoundingClientRect(), side = drawer.getBoundingClientRect();
         expect(!reader.open && !drawer.hidden && toggle.getAttribute('aria-expanded') === 'true' &&
           (side.right <= board.left + 1 || side.bottom <= board.top + 1), 'outline covers canvas');
+        expect(drawer.getAttribute('aria-labelledby') === 'egtitle' && drawer.querySelector('h2#egtitle') &&
+          drawer.querySelector('#eglist > h3'), 'missing outline headings');
         const rows = new Map([...drawer.querySelectorAll('[data-outline-id]')].map(el => [el.dataset.outlineId, el]));
         const ids = g.nodes.filter(n => n.type !== 'comment').map(n => n.id);
         expect(rows.size === ids.length && ids.every(id => rows.has(id)), 'missing nodes');
