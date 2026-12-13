@@ -140,6 +140,48 @@ async function exercise(browser, width) {
       return onWorkspaceHash();
     }, href);
   }
+  // Rotate a guide in place. Reopening it or manually fitting the graph
+  // here would hide errors in the transition between the two layouts.
+  async function checkGuideAt(name, width, height) {
+    await page.setViewportSize({ width, height });
+    // The bottom bar can wrap during rotation. Wait for the guide to
+    // frame the new editor size before checking the painted card.
+    await page.waitForFunction(() => exampleGuide?.frame?.width === $('editor').clientWidth &&
+      exampleGuide.frame.height === $('editor').clientHeight);
+    const problems = await page.evaluate(async () => {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const area = $('exampleguide'), copy = $('egcopy');
+      const box = area.getBoundingClientRect(), canvas = $('editor').getBoundingClientRect();
+      const bar = $('controlbar').getBoundingClientRect();
+      const bad = [];
+      if (area.scrollHeight > area.clientHeight + 1 || area.scrollWidth > area.clientWidth + 1 ||
+          box.bottom > canvas.bottom + 1) bad.push('clipped panel');
+      if (copy.clientHeight < Math.min(36, copy.scrollHeight) ||
+          (copy.scrollHeight > copy.clientHeight + 1 && copy.tabIndex !== 0)) bad.push('instructions');
+      for (const el of area.querySelectorAll('.eg-head :is(button,select), .eg-actions :is(button,select)')) {
+        if (el.hidden) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 39 || r.height < 39 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))
+          bad.push(el.id);
+      }
+      const selected = exampleGuide.current;
+      if (!selected) {
+        const cost = $('egruninfo').getBoundingClientRect();
+        if (!cost.height || cost.bottom > $('egstart').getBoundingClientRect().top + 1) bad.push('run guidance');
+      }
+      // At the overview the whole graph must fit. During an edit at least
+      // the selected card's heading must be clear of the guide and estimate.
+      for (const n of selected ? [selected] : graph.nodes) {
+        const r = n.el.getBoundingClientRect();
+        const bottom = selected ? r.top + 30 : r.bottom;
+        if (r.left < canvas.left - 1 || r.right > canvas.right + 1 || r.top < canvas.top - 1 || bottom > canvas.bottom + 1 ||
+            (r.top < box.bottom - 1 && r.left < box.right - 1 && r.right > box.left + 1) ||
+            (bar.height && bottom > bar.top + 1 && r.right > bar.left + 1)) bad.push(n.id);
+      }
+      return bad;
+    });
+    assert.deepEqual(problems, [], name + ' at ' + width + '×' + height + ' ' + problems.join(', '));
+  }
   async function capture() {
     if (!artifacts || !page || page.isClosed()) return;
     mkdirSync(artifacts, { recursive: true });
@@ -166,6 +208,9 @@ async function exercise(browser, width) {
       expect(extra.hidden === !caution && (!caution || (extra.offsetHeight && extra.textContent === caution)), 'wrong workflow notice');
       const notice = $('egruninfo');
       expect(notice.offsetHeight && notice.textContent === runInfo, 'wrong run guidance');
+      const cost = notice.getBoundingClientRect();
+      expect(cost.top >= bounds.top && cost.bottom <= $('egstart').getBoundingClientRect().top + 1 &&
+        cost.bottom <= notice.parentElement.getBoundingClientRect().bottom + 1, 'clipped run guidance');
       expect($('egsample').hidden === !hasSample, 'sample button');
       expect($('egstep').options.length === graph.nodes.filter(n => n.type !== 'comment').length, 'incomplete step list');
       expect(!runningNodes.size, 'automatic run');
@@ -804,8 +849,18 @@ async function exercise(browser, width) {
             (copy.scrollHeight <= copy.clientHeight + 1 || copy.tabIndex === 0);
         });
         assert.ok(overview, language + ' start button and keyboard access to long reminders');
-        await page.locator('#egclose').click();
+        await checkGuideAt(language + ' fold overview', 320, 480);
+        await checkGuideAt(language + ' fold landscape', 568, 320);
+        await page.locator('#egclose').tap();
         assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
+        assert.ok(await page.locator('#examples').isVisible(), language + ' restore example chooser');
+        if (language === 'de') {
+          // The longer Details label leaves just enough room for the title.
+          assert(await open('/?lang=de#field=hummingbird-review'));
+          await checkGuideAt('hummingbird review', 320, 480);
+          await checkGuideAt('hummingbird review', 568, 320);
+        }
+        await page.setViewportSize({ width: 320, height: 568 });
         for (const [slug, clue] of [['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH']]) {
           const name = language + ' ' + slug;
           assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
@@ -822,6 +877,15 @@ async function exercise(browser, width) {
             };
           });
           assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
+          if (slug === 'bst-check' && language === 'en') {
+            const copy = page.locator('#egcopy');
+            assert(await copy.evaluate(el => el.tabIndex === 0 && el.scrollHeight > el.clientHeight));
+            await copy.press('End');
+            await page.waitForFunction(() => {
+              const el = $('egcopy');
+              return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+            });
+          }
           const details = page.locator('#egdetails');
           await details.focus();
           await page.keyboard.press('Enter');
@@ -841,7 +905,20 @@ async function exercise(browser, width) {
           assert.ok(await details.evaluate(el => document.activeElement === el), name + ' focus after reading');
           await page.locator('#egstart').click();
           assert.equal(await page.locator('#egsummary').textContent(), puzzle.edit, name + ' first edit');
+          assert.equal(await page.locator('#egcopy').evaluate(el => el.scrollTop), 0, name + ' start at first line');
+          if (slug === 'bst-check') {
+            await checkGuideAt(name + ' rotate with first step selected', 568, 320);
+            await page.locator('#egnext').tap();
+            await checkGuideAt(name + ' rotate back', 320, 568);
+            await page.locator('#egfit').tap();
+            await checkGuideAt(name + ' rotate overview', 568, 320);
+            await page.locator('#egstart').tap();
+          }
           await page.locator('#egstep').selectOption(puzzle.last);
+          if (slug === 'bst-check') {
+            await checkGuideAt(name + ' final step', 568, 320);
+            await checkGuideAt(name + ' return to portrait', 320, 568);
+          }
           assert.equal(await page.locator('#egsummary').textContent(), puzzle.check, name + ' result');
           assert.ok(puzzle.check.includes(clue), name + ' worked example');
           const review = page.locator('#egreview');
@@ -857,6 +934,22 @@ async function exercise(browser, width) {
             body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');
           await page.keyboard.press('Escape');
           await page.locator('#egreader').waitFor({ state: 'hidden' });
+        }
+        if (language === 'en') {
+          const manual = await page.evaluate(() => {
+            panX += 111;
+            panY -= 70;
+            scale *= .85;
+            applyWorld();
+            redraw();
+            return [panX, panY, scale];
+          });
+          await page.setViewportSize({ width: 568, height: 320 });
+          assert.deepEqual(await page.evaluate(async () => {
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            return [panX, panY, scale];
+          }), manual, 'rotation erased a manually adjusted view');
+          await page.setViewportSize({ width: 320, height: 568 });
         }
         assert.equal(await open('/?lang=' + language + '#library=missing-recipe'), false);
         const usable = await page.locator('#linkproblem').evaluate(box =>

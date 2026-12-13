@@ -121,7 +121,11 @@ To check a walkthrough, run `NANOODLE_TEST_GROUP=files node scripts/smoke-exampl
 It visits each step, checks the names and directions in **Connections** against
 the saved wires and checks that **Read text** preserves long instructions.
 The `links` group covers renaming, disconnecting and undoing an edit.
-It also opens each guided lesson in six languages on a 320-pixel screen.
+It also opens the guided lessons in six languages. The phone tests turn the
+screen between portrait and landscape with a step selected. They check that
+you can read the cost note, scroll long instructions with the keyboard and
+tap the controls without hitting the estimate. Rotating should keep the
+selected step in view and preserve a manual pan or zoom.
 
 Some people will reopen a file or portable link from before the recipe
 update. The file tests in CI also load 113 of those downloads. To run the
