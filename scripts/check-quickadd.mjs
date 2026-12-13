@@ -228,9 +228,10 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
     panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,graph:{links:[]},
     portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},
+    getComputedStyle:()=>({getPropertyValue:()=>""}),
     _dualBridgeGhost:null,dropAutoWirePreview:null,matchMedia:()=>({matches:false}),syncFitBtn(){},syncEmptyCanvas(){},
   });
-  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath"];
+  const funcs=["openQuickAdd","closeQuickAdd","quickAddOutside","positionQuickAdd","redraw","wirePath","wireCurve"];
   vm.runInContext(funcs.map(f=>extractFn(SRC,f)).join("\n"),ctx);
   const origin={dataset:{dir:"out",ptype:"text"},closest:()=>({getBoundingClientRect:()=>owner})};
   ctx.openQuickAdd(1198,230,origin);

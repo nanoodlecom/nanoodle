@@ -1,0 +1,224 @@
+// A public link preview contains the shape of the graph and its step labels.
+// Never render prompts, notes, field values, output media or the long URL.
+const labels = {
+  text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
+  'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
+  join:'Join', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', resize:'Resize',
+  vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
+  vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', soundtrack:'Soundtrack',
+  lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
+  extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint',
+};
+const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model' };
+function output(port) {
+  if (port === 'model') return 'model3d';
+  if (port === 'sheet' || /^frame\d+$/.test(port)) return 'image';
+  return Object.hasOwn(kinds,port) ? port : 'text';
+}
+
+// A terminal step still has an output, even if no other step consumes it.
+// Custom endpoints can change their output in fields, which previews never read.
+function terminal(type) {
+  if (type === 'endpoint' || !Object.hasOwn(labels,type)) return [];
+  if (type === 'decide') return ['text','image'];
+  if (type === 'slice-3d') return ['image','text'];
+  if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
+  if (['model3d','mupload'].includes(type)) return ['model3d'];
+  if (['image','upload','edit','inpaint','resize','vframes'].includes(type)) return ['image'];
+  if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','lipsync'].includes(type)) return ['video'];
+  if (['music','aupload','remix','tts','trim','extractaudio','cleanvoice'].includes(type)) return ['audio'];
+  return ['text'];
+}
+
+export function cardLayout(graph) {
+  // The same workflow can arrive from an editor, a builder or a file without
+  // positions. Align dependencies left to right and keep parallel steps ordered.
+  const steps = new Map(), wires = [];
+  for (const n of Array.isArray(graph?.nodes) ? graph.nodes : []) {
+    if (!n || n.id == null || n.type === 'comment' || typeof n.type !== 'string') continue;
+    const type = Object.hasOwn(labels,n.type) ? labels[n.type] : 'Step';
+    const title = typeof n.name === 'string' ? n.name.trim().replace(/\s+/g,' ') : '';
+    steps.set(n.id, { title:title || type, type, key:n.type, order:Number.isFinite(n.y) ? n.y : 0,
+      column:0, parents:0, next:[], inputs:new Set(), outputs:new Set() });
+  }
+  if (!steps.size) return null;
+  for (const l of Array.isArray(graph.links) ? graph.links : []) {
+    const from = steps.get(l?.from?.node), to = steps.get(l?.to?.node);
+    if (!from || !to || from === to) continue;
+    const kind = output(l.from.port);
+    from.next.push(to);
+    to.parents++;
+    from.outputs.add(kind);
+    to.inputs.add(kind);
+    wires.push({from, to, kind});
+  }
+  const nodes = [...steps.values()];
+  for (const n of nodes) if (!n.outputs.size) n.outputs = new Set(terminal(n.key));
+  const queue = nodes.filter(n => !n.parents);
+  for (const node of queue) {
+    for (const child of node.next) {
+      child.column = Math.max(child.column,node.column + 1);
+      if (--child.parents === 0) queue.push(child);
+    }
+  }
+  if (queue.length !== nodes.length) return null;
+  const columns = [];
+  for (const n of nodes) (columns[n.column] ||= []).push(n);
+  const count = columns.length, depth = Math.max(...columns.map(c => c.length));
+  const gap = Math.min(100, Math.floor(290 / count));
+  const width = Math.min(316, Math.floor((1080 - gap * (count-1)) / count));
+  const height = Math.min(count <= 4 ? 132 : 106, Math.floor(295 / depth));
+  const dx = Math.min(width + 190, (1080-width) / Math.max(1,count-1));
+  for (const col of columns) {
+    col.sort((a,b) => a.order - b.order);
+    const dy = Math.min(160, (314-height) / Math.max(1,col.length-1));
+    col.forEach((n,i) => {
+      n.x = Math.round(600 + dx * (n.column - (count-1)/2));
+      n.y = Math.round(315 + dy * (i - (col.length-1)/2));
+    });
+  }
+  return {nodes,wires,width,height,spacing:dx};
+}
+
+async function mark(path) {
+  try {
+    const img = new Image();
+    img.src = new URL(path,import.meta.url);
+    await img.decode();
+    return img;
+  } catch { return null; }
+}
+
+// Prefer the whole name. If it cannot fit, use a short description of the step.
+function label(g, node, w, h, ink, muted) {
+  const maxSize = Math.min(30, Math.ceil(h*.51), Math.max(18, Math.floor(w*.145)));
+  const short = node.title.split(/\s+\(|\s+[—·]\s+|:\s+/)[0];
+  const words = [node.title, short, node.type, node.type.split(' ')[0]];
+  if (node.key === 'llm') words.push('LLM');
+  for (const text of new Set(words)) {
+    if (!text || text.length > 80) continue;
+    for (let size=maxSize; size>=16; size--) {
+      g.font='700 '+size+'px Manrope, sans-serif';
+      const step = Math.ceil(size*1.15);
+      const lines = [];
+      for (const word of text.split(' ')) {
+        const merged = lines.at(-1)+' '+word;
+        if (lines.length && g.measureText(merged).width <= w-24) lines[lines.length-1]=merged;
+        else lines.push(word);
+      }
+      if (lines.length > 3 || step*lines.length > h-8 || lines.some(l=>g.measureText(l).width>w-24)) continue;
+      const second = w>=180 && h>=step*lines.length+50 && text!==node.type;
+      g.fillStyle=ink;
+      lines.forEach((line,i)=>g.fillText(line,node.x,node.y+(i-(lines.length-1)/2)*step-(second?16:0)));
+      if (second) {
+        g.font='500 19px Manrope, sans-serif';
+        g.fillStyle=muted;
+        g.fillText(node.type,node.x,node.y+step*lines.length/2+7);
+      }
+      return;
+    }
+  }
+  if (w>=48 && h>=26) {
+    g.font='700 16px Manrope, sans-serif';
+    g.fillText(String(node.column+1),node.x,node.y);
+  }
+}
+
+function portY(node,ports,kind,rad) {
+  return node.y + ([...ports].indexOf(kind)-(ports.size-1)/2)*rad*2.5;
+}
+
+export async function drawShareCard(graph) {
+  const layout = cardLayout(graph);
+  if (!layout) return null;
+  const {nodes,wires,width:w,height:h} = layout;
+  const canvas = document.createElement('canvas');
+  canvas.width=1200;
+  canvas.height=630;
+  const g=canvas.getContext('2d');
+  if (!g?.roundRect) return null;
+  const [logo,icon] = await Promise.all([
+    mark('./brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg'), mark('./favicon-32.png'),
+    document.fonts.load('700 28px Manrope'), document.fonts.load('22px "IBM Plex Mono"'),
+  ]);
+  const style = getComputedStyle(document.documentElement);
+  const value = key => style.getPropertyValue('--nano-color-'+key).trim();
+  const color = k => value(k+'-port');
+  const ink=value('ink'), muted=value('muted'), edge=value('line'), bg=value('canvas');
+  const mono='22px "IBM Plex Mono", monospace';
+  function dot(x,y,r,fill) {
+    g.fillStyle=fill;
+    g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();
+  }
+
+  // Flat fills keep even a large workflow within nanolink's PNG budget.
+  g.fillStyle=bg; g.fillRect(0,0,1200,630);
+  g.fillStyle=edge; g.fillRect(52,103,1096,2); g.fillRect(52,525,1096,2);
+  for (let x=60;x<=1140;x+=24) for (let y=123;y<=510;y+=24) g.fillRect(x,y,2,2);
+  if (icon) g.drawImage(icon,50,32,44,44);
+  g.textBaseline='middle';
+  if (logo) g.drawImage(logo,104,35,219,38);
+  else {
+    g.fillStyle=ink; g.font='44px Righteous, sans-serif';
+    g.fillText('nanoodle',104,54);
+  }
+  const format = (n,label) => n + ' ' + label + (n===1?'':'s');
+  g.textAlign='right'; g.font=mono; g.fillStyle=muted;
+  g.fillText(format(nodes.length,'step')+'  ·  '+format(wires.length,'connection'),1146,54);
+
+  const radius = Math.min(w<125 ? 6 : 8, h/6);
+  const used = new Set();
+  const tracks = [[],[]];
+  g.lineWidth=w<100 ? 2.5 : 4;
+  for (const {from,to,kind} of wires) {
+    const a=from.x+w/2, b=to.x-w/2;
+    const ay=portY(from,from.outputs,kind,radius);
+    const by=portY(to,to.inputs,kind,radius);
+    g.strokeStyle=color(kind);
+    g.beginPath(); g.moveTo(a,ay);
+    if (to.column-from.column > 1) {
+      // Take a free lane above or below the intervening cards.
+      const lane = t => { const i=t.findIndex(end=>end<=from.column); return i<0 ? t.length : i; };
+      const top = lane(tracks[0]), bottom = lane(tracks[1]);
+      const side=ay+by+(top-bottom)*75 <= 630 ? 0 : 1;
+      const track=side ? bottom : top;
+      tracks[side][track]=to.column;
+      const lift=Math.min(track*9,25);
+      const y = side ? 505-lift : 125+lift;
+      const bend = Math.min(65,(b-a)/4,(layout.spacing-w)*.63);
+      g.bezierCurveTo(a+bend,ay,a,y,a+2*bend,y);
+      g.lineTo(b-2*bend,y);
+      g.bezierCurveTo(b,y,b-bend,by,b,by);
+    } else {
+      const bend = Math.min(95,(b-a)/2);
+      g.bezierCurveTo(a+bend,ay,b-bend,by,b,by);
+    }
+    g.stroke();
+  }
+  g.textAlign='center';
+  for (const n of nodes) {
+    g.fillStyle=value('raised'); g.strokeStyle=value('control-line'); g.lineWidth=2;
+    g.beginPath(); g.roundRect(n.x-w/2,n.y-h/2,w,h,Math.min(14,h/3)); g.fill(); g.stroke();
+    g.fillStyle=ink;
+    label(g,n,w,h,ink,muted);
+    for (const [ports,x] of [[n.inputs,n.x-w/2],[n.outputs,n.x+w/2]]) {
+      for (const k of ports) {
+        used.add(k);
+        const y=portY(n,ports,k,radius);
+        dot(x,y,radius+2,bg); dot(x,y,radius,color(k));
+      }
+    }
+  }
+  g.font='600 24px Manrope, sans-serif'; g.fillStyle=muted;
+  if (!used.size) g.fillText('Workflow',600,577);
+  else {
+    const keys = Object.keys(kinds).filter(k => used.has(k));
+    const spacing = Math.min(205,1080/keys.length);
+    keys.forEach((k,i) => {
+      const x=600+spacing*(i-(keys.length-1)/2)-g.measureText(kinds[k]).width/2;
+      dot(x-17,578,9,color(k));
+      g.fillStyle=muted; g.textAlign='left';g.fillText(kinds[k],x+12,578);
+    });
+  }
+  return canvas;
+}
