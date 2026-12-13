@@ -38,6 +38,7 @@ step gives the result a passing score.
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
+| Hosted MCP download | Keep an exact copy of each public graph in `scripts/fixtures/mcp/`. Review its editor notes in `scripts/lib/mcp-workflows.mjs`. |
 
 Keep input IDs stable. An older script may refer to an input by ID. When the
 same workflow also has a saved guide, keep its instructions in sync with
@@ -84,6 +85,20 @@ with a recipe note. Use the complete English sentence or paragraph that
 The editor recognizes named links, exact portable copies and downloaded
 examples. A named library or article link also verifies the public file’s
 digest before opening it. Regenerate all outputs together after editing a file.
+
+The [Nano](https://nano.nanoodle.com/) and [NEAR](https://near.nanoodle.com/)
+pages publish independent versions of some recipes. Run
+`node scripts/check-mcp-examples.mjs --live` to compare each editor link and
+its JSON download with the reviewed copy. The check only reads public pages
+and files. Running it without `--live` checks the local index.
+
+The initial set was captured on 2026-12-13. Both networks use the same files
+except for the 3D recipe, whose NEAR copy has a `near-` prefix. Character
+Sprites already has a fixture in `scripts/fixtures/iron-verdict-open-url.txt`.
+Keep earlier digests working when a hosted graph changes. Review new prompts,
+models and input labels before reusing any notes. The editor uses the
+library’s coordinates for a file with no placement data. It never copies the
+current recipe’s instructions into the model inputs.
 
 The daily **Example model audit** also checks the published recipe source.
 To reproduce the comparison, add `--check` to the first command above. A new

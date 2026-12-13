@@ -16,6 +16,8 @@ on:
       - examples/**
       - scripts/check-example-models*.mjs
       - scripts/lib/workflow-catalog.mjs
+      - scripts/lib/mcp-workflows.mjs
+      - scripts/fixtures/mcp/*.json
       - scripts/lib/workflow-tutorial.mjs
       - guide/*.json
       - scripts/fixtures/iron-verdict-open-url.txt
@@ -27,6 +29,8 @@ on:
       - examples/**
       - scripts/check-example-models*.mjs
       - scripts/lib/workflow-catalog.mjs
+      - scripts/lib/mcp-workflows.mjs
+      - scripts/fixtures/mcp/*.json
       - scripts/lib/workflow-tutorial.mjs
       - guide/*.json
       - scripts/fixtures/iron-verdict-open-url.txt

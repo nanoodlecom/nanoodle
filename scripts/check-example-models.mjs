@@ -6,6 +6,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { otherWorkflows } from './lib/workflow-catalog.mjs';
+import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -316,7 +317,8 @@ export async function main() {
   if (!galleryPins.length) throw new Error('Parsed 0 gallery model nodes; refusing to report success');
   const starterPins = starterModels(JSON.parse(readFileSync(join(ROOT, 'noodle-graph.json'), 'utf8')), kinds);
   if (!starterPins.length) throw new Error('Homepage starter has no model pins; refusing to report success');
-  const more = [...otherWorkflows, ...tutorialWorkflows()];
+  const hosted = mcpWorkflows.map(({ file, graph }) => ({ slug: 'MCP ' + file.split('/').at(-1), graph }));
+  const more = [...otherWorkflows, ...hosted, ...tutorialWorkflows()];
   const pins = [...starterPins, ...galleryPins, ...pinnedModels(more, kinds)];
   const catalogs = {};
   for (const kind of new Set(pins.map(p => p.kind))) {
