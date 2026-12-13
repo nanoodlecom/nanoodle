@@ -1,0 +1,505 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Check each line in a binary search tree\n\nDraw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.\n\nStart with Chart background. Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "Draw one framed chart on a pale cream wall. Show it straight on. Fill the frame with a tree diagram. Use exactly seven round ivory discs in horizontal rows, each with one two-digit number in bold dark ink. Put one disc at the top. Draw six straight, dark lines from parents down to children. Space the discs so each number and the two ends of every line are clear. Keep everything else out of the picture, including people, hands, words, letters, titles and numbers outside the discs."
+   },
+   "w": 300,
+   "name": "Chart background"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Choose one of the four cards. The setting describes how the chart looks. It does not change the order of the numbers. Copy the six lines of your chosen card, starting with CARD and ending with KEEP. Return only those six lines.\n\nHow to read a card\n\nSEQUENCE gives seven different numbers in order. To build TREE, put the first number at the top as the root. For each new number, start again at the root. Compare the new number with the disc you are on. Go left if the new number is smaller, right if it is larger. Follow that branch until the first empty position and place the new disc there. Leave the other discs where they are. Never rebalance the tree.\n\nEach disc has two possible children. LEFT and RIGHT name their numbers, or NONE for an empty position. A line goes down to the left or down to the right. Every number under the left branch must be smaller than the parent. Every number under the right branch must be larger.\n\nEach card also lists two comparison trees made from the same numbers. BALANCED takes the middle of the sorted numbers as the root and repeats this process on each side. That keeps the order but changes the shape on all four cards. MIRRORED swaps left and right everywhere and breaks the ordering rule.\n\nChoose one card\n1. COPPER BEECH\nCARD: COPPER BEECH\nSEQUENCE: 52, 28, 76, 19, 41, 63, 35 (the seven keys in insertion order, first key first)\nTREE: ROOT 52; 52 LEFT 28 RIGHT 76; 28 LEFT 19 RIGHT 41; 76 LEFT 63 RIGHT NONE; 19 LEFT NONE RIGHT NONE; 41 LEFT 35 RIGHT NONE; 63 LEFT NONE RIGHT NONE; 35 LEFT NONE RIGHT NONE (the tree the insertions build, computed in code by simulating the law; 7 discs, 14 child slots)\nBALANCED: ROOT 41; 41 LEFT 28 RIGHT 63; 28 LEFT 19 RIGHT 35; 63 LEFT 52 RIGHT 76; 19 LEFT NONE RIGHT NONE; 35 LEFT NONE RIGHT NONE; 52 LEFT NONE RIGHT NONE; 76 LEFT NONE RIGHT NONE (the same keys rebuilt around their median - obeys the invariant, but not the insertion tree)\nMIRRORED: ROOT 52; 52 LEFT 76 RIGHT 28; 76 LEFT NONE RIGHT 63; 28 LEFT 41 RIGHT 19; 63 LEFT NONE RIGHT NONE; 41 LEFT NONE RIGHT 35; 19 LEFT NONE RIGHT NONE; 35 LEFT NONE RIGHT NONE (the insertion tree with left and right swapped at every disc)\nKEEP: the finished diagram reads exactly the TREE, and it does not read the BALANCED tree or the MIRRORED tree.\n2. IRON GATE\nCARD: IRON GATE\nSEQUENCE: 38, 64, 17, 49, 82, 27, 55 (the seven keys in insertion order, first key first)\nTREE: ROOT 38; 38 LEFT 17 RIGHT 64; 17 LEFT NONE RIGHT 27; 64 LEFT 49 RIGHT 82; 27 LEFT NONE RIGHT NONE; 49 LEFT NONE RIGHT 55; 82 LEFT NONE RIGHT NONE; 55 LEFT NONE RIGHT NONE (the tree the insertions build, computed in code by simulating the law; 7 discs, 14 child slots)\nBALANCED: ROOT 49; 49 LEFT 27 RIGHT 64; 27 LEFT 17 RIGHT 38; 64 LEFT 55 RIGHT 82; 17 LEFT NONE RIGHT NONE; 38 LEFT NONE RIGHT NONE; 55 LEFT NONE RIGHT NONE; 82 LEFT NONE RIGHT NONE (the same keys rebuilt around their median - obeys the invariant, but not the insertion tree)\nMIRRORED: ROOT 38; 38 LEFT 64 RIGHT 17; 64 LEFT 82 RIGHT 49; 17 LEFT 27 RIGHT NONE; 82 LEFT NONE RIGHT NONE; 49 LEFT 55 RIGHT NONE; 27 LEFT NONE RIGHT NONE; 55 LEFT NONE RIGHT NONE (the insertion tree with left and right swapped at every disc)\nKEEP: the finished diagram reads exactly the TREE, and it does not read the BALANCED tree or the MIRRORED tree.\n3. HIGH STREET\nCARD: HIGH STREET\nSEQUENCE: 71, 43, 90, 26, 58, 34, 81 (the seven keys in insertion order, first key first)\nTREE: ROOT 71; 71 LEFT 43 RIGHT 90; 43 LEFT 26 RIGHT 58; 90 LEFT 81 RIGHT NONE; 26 LEFT NONE RIGHT 34; 58 LEFT NONE RIGHT NONE; 81 LEFT NONE RIGHT NONE; 34 LEFT NONE RIGHT NONE (the tree the insertions build, computed in code by simulating the law; 7 discs, 14 child slots)\nBALANCED: ROOT 58; 58 LEFT 34 RIGHT 81; 34 LEFT 26 RIGHT 43; 81 LEFT 71 RIGHT 90; 26 LEFT NONE RIGHT NONE; 43 LEFT NONE RIGHT NONE; 71 LEFT NONE RIGHT NONE; 90 LEFT NONE RIGHT NONE (the same keys rebuilt around their median - obeys the invariant, but not the insertion tree)\nMIRRORED: ROOT 71; 71 LEFT 90 RIGHT 43; 90 LEFT NONE RIGHT 81; 43 LEFT 58 RIGHT 26; 81 LEFT NONE RIGHT NONE; 58 LEFT NONE RIGHT NONE; 26 LEFT 34 RIGHT NONE; 34 LEFT NONE RIGHT NONE (the insertion tree with left and right swapped at every disc)\nKEEP: the finished diagram reads exactly the TREE, and it does not read the BALANCED tree or the MIRRORED tree.\n4. LOW MARKET\nCARD: LOW MARKET\nSEQUENCE: 24, 57, 13, 46, 69, 36, 61 (the seven keys in insertion order, first key first)\nTREE: ROOT 24; 24 LEFT 13 RIGHT 57; 13 LEFT NONE RIGHT NONE; 57 LEFT 46 RIGHT 69; 46 LEFT 36 RIGHT NONE; 69 LEFT 61 RIGHT NONE; 36 LEFT NONE RIGHT NONE; 61 LEFT NONE RIGHT NONE (the tree the insertions build, computed in code by simulating the law; 7 discs, 14 child slots)\nBALANCED: ROOT 46; 46 LEFT 24 RIGHT 61; 24 LEFT 13 RIGHT 36; 61 LEFT 57 RIGHT 69; 13 LEFT NONE RIGHT NONE; 36 LEFT NONE RIGHT NONE; 57 LEFT NONE RIGHT NONE; 69 LEFT NONE RIGHT NONE (the same keys rebuilt around their median - obeys the invariant, but not the insertion tree)\nMIRRORED: ROOT 24; 24 LEFT 57 RIGHT 13; 57 LEFT 69 RIGHT 46; 13 LEFT NONE RIGHT NONE; 69 LEFT NONE RIGHT 61; 46 LEFT NONE RIGHT 36; 61 LEFT NONE RIGHT NONE; 36 LEFT NONE RIGHT NONE (the insertion tree with left and right swapped at every disc)\nKEEP: the finished diagram reads exactly the TREE, and it does not read the BALANCED tree or the MIRRORED tree.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Choose a tree card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTREE CARD (use the sequence and the rule for drawing, keep the answers out of the prompt)\n\n"
+   },
+   "w": 200,
+   "name": "Scene and tree card"
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Write one paragraph for an image model. Use the setting and give the seven numbers in SEQUENCE in their exact order. Give the model this rule once.\n\nPut the first number at the top. For each new number, start at the top and compare it with the current disc. Go left if the new number is smaller or right if it is larger. Follow that path to the first empty position. Keep every disc in place. Never rebalance the tree.\n\nAsk for only the finished diagram, straight on, filling the frame. Show seven large discs in rows, each two-digit number once, one per disc. Draw exactly six straight lines. Each line connects one parent to one child below it on the left or right. Keep both endpoints visible. Avoid crossing lines, extra discs, labels, titles, words, letters and any other numbers.\n\nDo not give away the answer. Leave out the card name and all three computed trees. Never identify the root or say where a particular number goes. The seven numbers belong only in the sequence. Return only the image prompt.",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write the image prompt",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 1600,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "size": "16:9",
+    "variations": "1"
+   },
+   "w": 280,
+   "name": "Draw the tree"
+  },
+  {
+   "id": "surveyor",
+   "type": "llm",
+   "x": 2000,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "Read the drawing as it appears. Report only visible discs and lines. Never fill a gap because two numbers look as if they belong together.\n\nSCENE is COMPLETE if you can see one diagram, seven legible numbers and the endpoints of every visible line. A clearly missing line leaves an empty position. If you cannot tell where a line goes or what a number says, write ? and mark the scene INCOMPLETE.\n\nUse the single top disc as ROOT. Read every disc from top to bottom and left to right within a row. Include discs with no line coming from above. A line down to the left gives the LEFT child. A line down to the right gives the RIGHT child. Write NONE when that line is absent. Report a disconnected disc in DETAIL. Never add a line, move a number or draw conclusions from the number order.\n\nUse this format. Repeat the line below TREE for every disc.\n\nSCENE: <COMPLETE or INCOMPLETE>\nROOT: <number or ?>\nTREE:\n<number> LEFT <number, NONE or ?> RIGHT <number, NONE or ?>\nCOUNT: <number of discs>\nDETAIL: <one short observation>",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the first drawing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2400,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTREE READ (first drawing)\n\n"
+   },
+   "w": 200,
+   "name": "Card and first reading"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 2740,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Compare TREE READ, the report of a drawing, with TREE CARD. The target is TREE. The first key is the root. To insert each new key, start at the root. Go left if the new key is smaller than the current key or right if it is larger. Use the first empty position. Never move existing keys.\n\nCheck the reported drawing\n\n1. SCENE is COMPLETE only for a COMPLETE reading with COUNT 7 and no unknown number or child. Use INCOMPLETE otherwise.\n2. KEYS counts distinct card numbers present. Count each number at most once. Report duplicates and unexpected numbers in DETAIL.\n3. ROOT is MATCH if the reported root equals the root of TREE.\n4. SLOTS compares the left and right position at each of the seven target discs. Check both positions by disc number, including NONE. Each missing, duplicated or unreadable disc scores zero positions. A missing line where a child was expected loses one point. Sum the matches out of fourteen. Do not infer a line from a child's location.\n5. For INVARIANT, follow only reported lines from the reported root. Every disc must be reached exactly once and there must be six lines. Check every descendant. All numbers in a left branch must be smaller than the parent and all in a right branch must be larger. Mark BROKEN if any check fails, including a disconnected branch.\n6. MIRRORED and BALANCED compare the reported root and all child positions with the two comparison trees. Require an exact match.\n\nChoose the first applicable verdict\n\nUNREADABLE if SCENE is INCOMPLETE.\nKEYS WRONG if any number is missing, unexpected or duplicated.\nMIRRORED for an exact match to MIRRORED.\nTREE TRUE only for a matching root, 14 matching positions and a valid ordering in a single connected tree.\nBALANCED for an exact match to BALANCED.\nORDER BROKEN if INVARIANT is BROKEN.\nSHAPE DRIFTED for any other ordered tree.\n\nReturn exactly these nine lines. In DETAIL, name the first wrong number or line when there is one.\n\nKEYS: <a numeral> of 7\nSLOTS: <a numeral> of 14\nROOT: <MATCH or NO>\nINVARIANT: <HOLDS or BROKEN>\nMIRRORED: <MATCH or NO>\nBALANCED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TREE TRUE, MIRRORED, BALANCED, ORDER BROKEN, SHAPE DRIFTED, KEYS WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the first reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTREE AUDIT (check of the first reading against the card)\n\n"
+   },
+   "w": 200,
+   "name": "First reading and checks"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3480,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "Check the first drawing against TREE on the card. Look at the six parent-to-child lines yourself. The written check may be wrong. The first number belongs at the root. For each new number, go left if it is smaller than the current disc or right if it is larger. Stop at the first empty position. Never move a disc.\n\nChoose one rating. Use unreadable if you cannot see the discs or lines clearly, keys wrong if the numbers differ, or mirrored for the exact reflection. Use tree true only if the root and every line match TREE. Use balanced for the exact BALANCED drawing. Use order broken for a disconnected branch or a number on the wrong side of an ancestor. Use shape drifted for any other connected tree that preserves the number order.",
+    "options": "tree true\nmirrored\nbalanced\norder broken\nshape drifted\nkeys wrong\nunreadable"
+   },
+   "w": 280,
+   "name": "Rate the first attempt",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3480,
+   "y": 690,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a search-tree repair editor. You receive a TREE CARD, a TREE READ and a TREE AUDIT of a drawn tree diagram. Turn the audit into ONE concrete repaint instruction for an image editor working on that same diagram picture, in plain visual words only:\n- If the audit's VERDICT is TREE TRUE, output exactly this one line and nothing else:\nReproduce this tree diagram exactly, unchanged - same seven discs with the same numbers in the same positions, same lines, same framing and scene, and no other changes.\n- For any other VERDICT, demand the diagram be redrawn to the card: spell out the card's TREE disc by disc in the instruction (the root first, then for every disc its number and its left and right child by number, or 'no left child' / 'no right child' where the slot is empty), demand the same seven discs in the same framed chart and scene, and demand no words, letters, title, extra discs or extra numbers.\n- NEVER demand any tree outside the card's TREE, and never add people, hands, text or any extra object.\nOutput ONLY the repaint instruction, one paragraph, no preamble.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Write repair instructions",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 3880,
+   "y": 360,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "size": "auto"
+   },
+   "w": 280,
+   "name": "Revise the tree"
+  },
+  {
+   "id": "surveyor2",
+   "type": "llm",
+   "x": 4280,
+   "y": 360,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "Read the drawing as it appears. Report only visible discs and lines. Never fill a gap because two numbers look as if they belong together.\n\nSCENE is COMPLETE if you can see one diagram, seven legible numbers and the endpoints of every visible line. A clearly missing line leaves an empty position. If you cannot tell where a line goes or what a number says, write ? and mark the scene INCOMPLETE.\n\nUse the single top disc as ROOT. Read every disc from top to bottom and left to right within a row. Include discs with no line coming from above. A line down to the left gives the LEFT child. A line down to the right gives the RIGHT child. Write NONE when that line is absent. Report a disconnected disc in DETAIL. Never add a line, move a number or draw conclusions from the number order.\n\nUse this format. Repeat the line below TREE for every disc.\n\nSCENE: <COMPLETE or INCOMPLETE>\nROOT: <number or ?>\nTREE:\n<number> LEFT <number, NONE or ?> RIGHT <number, NONE or ?>\nCOUNT: <number of discs>\nDETAIL: <one short observation>",
+    "maxTokens": 4000,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Read the revised drawing",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4680,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nTREE READ (revised drawing)\n\n"
+   },
+   "w": 200,
+   "name": "Card and second reading"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5020,
+   "y": 370,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Compare TREE READ, the report of a drawing, with TREE CARD. The target is TREE. The first key is the root. To insert each new key, start at the root. Go left if the new key is smaller than the current key or right if it is larger. Use the first empty position. Never move existing keys.\n\nCheck the reported drawing\n\n1. SCENE is COMPLETE only for a COMPLETE reading with COUNT 7 and no unknown number or child. Use INCOMPLETE otherwise.\n2. KEYS counts distinct card numbers present. Count each number at most once. Report duplicates and unexpected numbers in DETAIL.\n3. ROOT is MATCH if the reported root equals the root of TREE.\n4. SLOTS compares the left and right position at each of the seven target discs. Check both positions by disc number, including NONE. Each missing, duplicated or unreadable disc scores zero positions. A missing line where a child was expected loses one point. Sum the matches out of fourteen. Do not infer a line from a child's location.\n5. For INVARIANT, follow only reported lines from the reported root. Every disc must be reached exactly once and there must be six lines. Check every descendant. All numbers in a left branch must be smaller than the parent and all in a right branch must be larger. Mark BROKEN if any check fails, including a disconnected branch.\n6. MIRRORED and BALANCED compare the reported root and all child positions with the two comparison trees. Require an exact match.\n\nChoose the first applicable verdict\n\nUNREADABLE if SCENE is INCOMPLETE.\nKEYS WRONG if any number is missing, unexpected or duplicated.\nMIRRORED for an exact match to MIRRORED.\nTREE TRUE only for a matching root, 14 matching positions and a valid ordering in a single connected tree.\nBALANCED for an exact match to BALANCED.\nORDER BROKEN if INVARIANT is BROKEN.\nSHAPE DRIFTED for any other ordered tree.\n\nReturn exactly these nine lines. In DETAIL, name the first wrong number or line when there is one.\n\nKEYS: <a numeral> of 7\nSLOTS: <a numeral> of 14\nROOT: <MATCH or NO>\nINVARIANT: <HOLDS or BROKEN>\nMIRRORED: <MATCH or NO>\nBALANCED: <MATCH or NO>\nSCENE: <COMPLETE or INCOMPLETE>\nVERDICT: <TREE TRUE, MIRRORED, BALANCED, ORDER BROKEN, SHAPE DRIFTED, KEYS WRONG or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Check the second reading",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1600,
+   "y": 820,
+   "fields": {
+    "text": "Read each numbered disc and its visible lines. Include any disconnected discs."
+   },
+   "w": 240,
+   "name": "First reading instructions"
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 3880,
+   "y": 830,
+   "fields": {
+    "text": "Read each numbered disc and its visible lines. Include any disconnected discs."
+   },
+   "w": 240,
+   "name": "Second reading instructions"
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "surveyor",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "surveyor2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "surveyor2",
+    "port": "prompt"
+   }
+  }
+ ],
+ "nid": 32,
+ "lid": 40,
+ "view": {
+  "panX": 20,
+  "panY": 20,
+  "scale": 0.236
+ }
+}

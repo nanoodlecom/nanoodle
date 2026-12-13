@@ -633,6 +633,16 @@
       "check": "Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left.",
       "caution": "In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.",
       "sha256": "f04baba33b573c504320958b68bafb45afcd72a98c6e54e9eddb79a1c4b4925b"
+    },
+    "bst-check": {
+      "title": "Check each line in a binary search tree",
+      "task": "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.",
+      "revision": "edit",
+      "first": "setting",
+      "edit": "Change the frame color. Keep all seven numbers and leave room for six lines between them.",
+      "check": "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.",
+      "caution": "Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.",
+      "sha256": "f4d1f819b073bbe0cd610a98c5f914e65b58f3effd717a39bc33b8d6356f1ec5"
     }
   },
   "Words, symbols and codes": {

@@ -707,6 +707,8 @@
   #egtext{overflow:auto; padding:1rem 1.25rem; font-size:1rem; line-height:1.6; overscroll-behavior:contain; user-select:text}
   #egtext h3{margin:0; color:var(--dim); font-size:.87rem}
   #egtext h3:not(:first-child){margin-top:1.1rem}
+  #egtext a{display:inline-flex; align-items:center; min-height:44px; color:var(--ink); text-underline-offset:3px}
+  #exampleguide #egdetails{max-width:35%; padding:.3rem .5rem; font-size:.8rem; overflow-wrap:anywhere}
   #egtext h3::first-letter{text-transform:uppercase}
   #egtext div{white-space:pre-wrap}
   #egnotice,#egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
@@ -1850,6 +1852,7 @@
   <aside id="exampleguide" hidden aria-label="Workflow guide">
     <div class="eg-head">
       <strong id="egtitle" data-no-i18n></strong>
+      <button id="egdetails" type="button" aria-haspopup="dialog" aria-controls="egreader">Details</button>
       <select id="egwires" aria-label="Jump to a connected step" hidden></select>
       <button id="egclose" type="button" aria-label="Dismiss">×</button>
     </div>
@@ -1965,6 +1968,10 @@ const I18N = {
     "Previous step":"Paso anterior",
     "Next step":"Paso siguiente",
     "Read text":"Leer el texto",
+    "Details":"Detalles",
+    "Before you run":"Antes de ejecutar",
+    "First step":"Primer paso",
+    "Last step":"Último paso",
     "Connections":"Conexiones",
     "Jump to a connected step":"Ir a un paso conectado",
     "Input":"Entrada",
@@ -2017,6 +2024,11 @@ const I18N = {
     "See the sample result":"Ver el resultado del ejemplo",
     "The sample files are ready. Choose Run, then check the last step.":"Los archivos de ejemplo están listos. Pulsa Ejecutar y revisa el último paso.",
     "A full run requests an image edit even if the first attempt passes.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión.",
+    "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión. En ambos dibujos de COPPER BEECH faltaba la línea de 28 a 41. La primera evaluación dio la puntuación máxima. Solo coincidían 13 de las 14 posiciones de los hijos.",
+    "Check each line in a binary search tree":"Revisa cada línea de un árbol binario de búsqueda",
+    "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.":"Dibuja un árbol con siete números. Para colocar cada número nuevo, empieza arriba. Ve a la izquierda si es menor que el que tienes delante y a la derecha si es mayor.",
+    "Change the frame color. Keep all seven numbers and leave room for six lines between them.":"Cambia el color del marco. Conserva los siete números y deja espacio para las seis líneas que los unen.",
+    "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.":"Desde arriba, sigue el camino hasta cada número en los dos dibujos. En COPPER BEECH, pasa de 52 a 28, luego a 41 y por último a 35. Cuenta seis líneas en todo el árbol.",
     "A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión. En la ejecución grabada ambas filas tenían cuatro círculos, dos cuadrados y un círculo. Mira qué tarjeta salió en tu caso. Cada una tiene su propia secuencia.",
     "Check a mosaic one tile at a time":"Comprueba el mosaico pieza por pieza",
     "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.":"Convierte una secuencia de letras en una fila de piezas. A representa un círculo dorado y B un cuadrado verde azulado.",
@@ -2943,6 +2955,10 @@ const I18N = {
     "Previous step":"Étape précédente",
     "Next step":"Étape suivante",
     "Read text":"Lire le texte",
+    "Details":"Détails",
+    "Before you run":"Avant de lancer le flux",
+    "First step":"Première étape",
+    "Last step":"Dernière étape",
     "Connections":"Connexions",
     "Jump to a connected step":"Aller à une étape liée",
     "Input":"Entrée",
@@ -2996,6 +3012,11 @@ const I18N = {
     "See the sample result":"Voir le résultat de l’exemple",
     "The sample files are ready. Choose Run, then check the last step.":"Les fichiers de l’exemple sont prêts. Cliquez sur Exécuter, puis vérifiez la dernière étape.",
     "A full run requests an image edit even if the first attempt passes.":"Le flux complet demande une retouche même si la première image est validée.",
+    "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Le flux complet demande une retouche même si la première image est validée. Dans les deux dessins de COPPER BEECH, le trait entre 28 et 41 manquait. Le premier contrôle a donné la note maximale. Seules 13 des 14 positions des enfants étaient correctes.",
+    "Check each line in a binary search tree":"Vérifier chaque trait d’un arbre binaire de recherche",
+    "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.":"Dessinez un arbre avec sept nombres. Pour placer chaque nouveau nombre, partez du sommet. Allez à gauche s’il est plus petit que le nombre rencontré, à droite s’il est plus grand.",
+    "Change the frame color. Keep all seven numbers and leave room for six lines between them.":"Changez la couleur du cadre. Gardez les sept nombres et laissez de la place pour les six traits qui les relient.",
+    "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.":"Partez du sommet et suivez les traits jusqu’à chaque nombre des deux dessins. Pour COPPER BEECH, passez de 52 à 28, puis à 41 et à 35. Comptez six traits au total.",
     "A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.":"Le flux complet demande une retouche même si la première image est validée. Dans l’essai enregistré, les deux rangées montraient quatre cercles, deux carrés puis un cercle. Vérifiez la carte choisie pour votre essai. Chacune a sa propre suite.",
     "Check a mosaic one tile at a time":"Vérifier une mosaïque pièce par pièce",
     "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.":"Transformez une suite de lettres en une rangée de carreaux. A représente un cercle doré et B un carré bleu canard.",
@@ -3922,6 +3943,10 @@ const I18N = {
     "Previous step":"Vorheriger Schritt",
     "Next step":"Nächster Schritt",
     "Read text":"Text lesen",
+    "Details":"Details ansehen",
+    "Before you run":"Vor dem Start",
+    "First step":"Erster Schritt",
+    "Last step":"Letzter Schritt",
     "Connections":"Verbindungen",
     "Jump to a connected step":"Zu einem verbundenen Schritt springen",
     "Input":"Eingang",
@@ -3975,6 +4000,11 @@ const I18N = {
     "See the sample result":"Beispielergebnis ansehen",
     "The sample files are ready. Choose Run, then check the last step.":"Die Beispieldateien sind bereit. Wähle „Ausführen“ und prüfe dann den letzten Schritt.",
     "A full run requests an image edit even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht.",
+    "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht. In beiden Zeichnungen von COPPER BEECH fehlte die Linie von 28 zu 41. Die erste Prüfung ergab die volle Punktzahl. Nur 13 der 14 Positionen für Kindknoten stimmten.",
+    "Check each line in a binary search tree":"Jede Linie im binären Suchbaum prüfen",
+    "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.":"Zeichne einen Baum mit sieben Zahlen. Beginne für jede neue Zahl oben. Ist sie kleiner als die Zahl vor dir, geh nach links. Ist sie größer, geh nach rechts.",
+    "Change the frame color. Keep all seven numbers and leave room for six lines between them.":"Ändere die Rahmenfarbe. Behalte alle sieben Zahlen und lass Platz für sechs Verbindungslinien.",
+    "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.":"Verfolge in beiden Bildern den Weg von oben zu jeder Zahl. Bei COPPER BEECH geht es von 52 über 28 und 41 zu 35. Der ganze Baum hat sechs Linien.",
     "A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht. Im aufgezeichneten Durchlauf zeigten beide Reihen vier Kreise, zwei Quadrate und einen Kreis. Schau nach, welche Karte du bekommen hast. Jede hat ihr eigenes Muster.",
     "Check a mosaic one tile at a time":"Ein Mosaik Stein für Stein prüfen",
     "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.":"Verwandle eine Buchstabenfolge in eine Reihe von Mosaiksteinen. A steht für einen goldenen Kreis und B für ein türkisfarbenes Quadrat.",
@@ -4901,6 +4931,10 @@ const I18N = {
     "Previous step":"Etapa anterior",
     "Next step":"Próxima etapa",
     "Read text":"Ler o texto",
+    "Details":"Detalhes",
+    "Before you run":"Antes de executar",
+    "First step":"Primeira etapa",
+    "Last step":"Última etapa",
     "Connections":"Ligações",
     "Jump to a connected step":"Ir para uma etapa ligada",
     "Input":"Entrada",
@@ -4954,6 +4988,11 @@ const I18N = {
     "See the sample result":"Ver o resultado do exemplo",
     "The sample files are ready. Choose Run, then check the last step.":"Os arquivos do exemplo estão prontos. Escolha Executar e confira a última etapa.",
     "A full run requests an image edit even if the first attempt passes.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação.",
+    "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação. Nos dois desenhos de COPPER BEECH, faltou a linha de 28 a 41. A primeira avaliação deu a nota máxima. Só 13 das 14 posições dos filhos estavam corretas.",
+    "Check each line in a binary search tree":"Confira cada linha de uma árvore binária de busca",
+    "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.":"Desenhe uma árvore com sete números. Para inserir cada número, comece pelo topo. Vá para a esquerda se ele for menor que o número à sua frente e para a direita se for maior.",
+    "Change the frame color. Keep all seven numbers and leave room for six lines between them.":"Mude a cor da moldura. Mantenha os sete números e deixe espaço para as seis linhas que os ligam.",
+    "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.":"Nos dois desenhos, siga o caminho do topo até cada número. Em COPPER BEECH, vá de 52 a 28, depois a 41 e a 35. Conte seis linhas na árvore inteira.",
     "A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação. Na execução gravada, as duas fileiras mostraram quatro círculos, dois quadrados e um círculo. Confira a carta escolhida na sua execução. Cada carta tem sua própria sequência.",
     "Check a mosaic one tile at a time":"Confira o mosaico peça por peça",
     "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.":"Transforme uma sequência de letras em uma fileira de peças. A representa um círculo dourado e B um quadrado verde-azulado.",
@@ -5880,6 +5919,10 @@ const I18N = {
     "Previous step":"前のステップ",
     "Next step":"次のステップ",
     "Read text":"全文を読む",
+    "Details":"詳細",
+    "Before you run":"実行する前に",
+    "First step":"最初のステップ",
+    "Last step":"最後のステップ",
     "Connections":"接続先",
     "Jump to a connected step":"接続されたステップに移動",
     "Input":"入力",
@@ -5933,6 +5976,11 @@ const I18N = {
     "See the sample result":"サンプルの結果を見る",
     "The sample files are ready. Choose Run, then check the last step.":"サンプルの準備ができました。「実行」を選び、最後のステップで結果を確認してください。",
     "A full run requests an image edit even if the first attempt passes.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。",
+    "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。 記録した COPPER BEECH の図は2枚とも、28 と 41 を結ぶ線が抜けていました。最初の判定は満点でしたが、子の位置が正しかったのは14か所中13か所です。",
+    "Check each line in a binary search tree":"二分探索木の線を1本ずつ確認する",
+    "Draw a tree with seven numbers. Start each number at the top. Go left if it’s smaller than the number there and right if it’s larger.":"7つの数で木を描きます。新しい数を入れるたびに一番上から始めます。目の前の数より小さければ左へ、大きければ右へ進みます。",
+    "Change the frame color. Keep all seven numbers and leave room for six lines between them.":"額縁の色を変えてみましょう。7つの数はそのままにして、数を結ぶ6本の線を描く余白を残します。",
+    "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.":"2枚の図で、一番上から各数まで線をたどります。COPPER BEECH なら 52、28、41、35 の順です。木全体の線が6本あるか確認してください。",
     "A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。 記録した例では、どちらも丸4枚、正方形2枚、丸1枚の順でした。カードによって並びが違うので、今回選ばれたカードを確認してください。",
     "Check a mosaic one tile at a time":"モザイクを1枚ずつ確認する",
     "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.":"文字の並びをタイルの列に変えます。A は金色の丸、B は青緑色の正方形です。",
@@ -24098,23 +24146,53 @@ function exampleTextFields(n){
     /^(text|prompt|system|sep|q|question|options|levels)$/.test(el.dataset.f) &&
     !el.disabled && !el.closest("[hidden]") && el.value.trim());
 }
+function showExampleText(sections, lesson){
+  const body=$("egtext");
+  $("egreadtitle").textContent=$("egtitle").textContent;
+  body.replaceChildren();
+  for(const [heading, value] of sections){
+    if(!value) continue;
+    if(heading){
+      const label=document.createElement("h3");
+      label.textContent=heading;
+      body.append(label);
+    }
+    const text=document.createElement("div");
+    text.dir="auto";
+    text.textContent=value;
+    body.append(text);
+  }
+  if(lesson && !lesson.hidden){
+    const link=lesson.cloneNode(true);
+    link.removeAttribute("id");
+    body.append(link);
+  }
+  $("egreader").showModal();
+  body.scrollTop=0;
+}
+// A phone may only show the first few lines above Start. Include the run
+// guidance and the current tips, even after someone changes the sample.
+$("egdetails").onclick=()=>{
+  const g=exampleGuide;
+  if(!g || g.current || g.canvas!==graph) return;
+  const sections=[
+    ["",$("egsummary").textContent],
+    [t("Before you run"),[$("egruninfo").textContent,$("egnotice").textContent].filter(Boolean).join("\n\n")],
+  ];
+  const last=g.ids.length-1;
+  const firstNode=byId(g.ids[0]), lastNode=byId(g.ids[last]);
+  if(firstNode) sections.push([t("First step"),exampleStepTip(g,firstNode,0)]);
+  if(last>0 && lastNode) sections.push([t("Last step"),exampleStepTip(g,lastNode,last)]);
+  showExampleText(sections,$("eglesson"));
+};
 $("egread").onclick=()=>{
   const g=exampleGuide;
   if(!g?.current || g.canvas!==graph) return;
   const fields=exampleTextFields(g.current);
   if(!fields.length) return;
-  const body=$("egtext");
-  $("egreadtitle").textContent=$("egtitle").textContent;
-  body.replaceChildren();
-  for(const field of fields){
-    const label=document.createElement("h3"), text=document.createElement("div");
-    label.textContent=field.parentElement.querySelector("label")?.textContent.trim() || t("Text");
-    text.dir="auto";
-    text.textContent=field.value;
-    body.append(label,text);
-  }
-  $("egreader").showModal();
-  body.scrollTop=0;
+  showExampleText(fields.map(field=>[
+    field.parentElement.querySelector("label")?.textContent.trim() || t("Text"),field.value,
+  ]));
 };
 $("egreadclose").onclick=()=>$("egreader").close();
 $("egreader").addEventListener("keydown",e=>e.stopPropagation());
@@ -24196,7 +24274,7 @@ function exampleStep(index, keepView=false){
   g.current?.el?.classList.remove("eg-current");
   g.current = n || null;
   $("egcopy").scrollTop=0;
-  $("egstart").hidden = !!n;
+  $("egdetails").hidden = $("egstart").hidden = !!n;
   $("egnotice").hidden = !!n || !g.copy.caution;
   $("egruninfo").hidden = !!n;
   if(!n) refreshRunGuidance(inDemoRun());
@@ -25534,6 +25612,7 @@ const EXAMPLE_LINKS = {
   "01c4fba41f4770ca5a8acb213957b996e1c7e4c115ccacff74fecbc4b61dc331":{"kind":"library","slug":"cube-net-check","first":"setting","edit":"Change the backdrop behind the paper. Leave space for the flat pattern on the left and the cube on the right.","caution":"A full run requests an image edit even if the first attempt passes."},
   "2ba884f4a3d202bce501f6fde7f33d8e0ceb374edfe90f0bca6e2be6e045d44e":{"kind":"library","slug":"fold-check","first":"setting","edit":"Change the desk or background. Keep the folded square flat and all four cells visible from above.","caution":"A full run requests an image edit even if the first attempt passes."},
   "b808b52bd00b364e6d5ea981d7d2d1dd6554439027b1a4b76852d36143eaaa5a":{"kind":"library","slug":"rewrite-check","first":"setting","edit":"Change the wall or the flowers. Keep a single row and the same two shapes and colors.","caution":"A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern."},
+  "8e0da03399a06bbffd69432734bc61b04114d09a08b6c412c191d235793d4cd6":{"kind":"library","slug":"bst-check","first":"setting","edit":"Change the frame color. Keep all seven numbers and leave room for six lines between them.","caution":"A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched."},
   "ba046d3d6f8d2026cab659fd43e9219386fb06461e2b80d33e125b2254a9ee6f":{"kind":"library","slug":"word-square-check","first":"setting","edit":"Try a bold, simple typeface that makes I and L distinct. Keep one letter per cell and four cells per side.","caution":"A full run requests an image edit even if the first attempt passes."},
   "41d1e249d141d4a9938b96f7709a7f17e77a58cf61460d3ebb1ec6061113691c":{"kind":"library","slug":"ladder-check","first":"setting","edit":"Try a monospaced typeface to line up the four letters in each row. Leave space between the words.","caution":"A full run requests an image edit even if the first attempt passes."},
   "4e105eca65cf2099167e975fb2dc63593755ba13ecffd6755329c76416319af0":{"kind":"library","slug":"element-check","first":"setting","edit":"Change the background behind the tiles. Keep the capital and lowercase letters easy to distinguish.","caution":"A full run requests an image edit even if the first attempt passes."},

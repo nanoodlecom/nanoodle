@@ -174,7 +174,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
 <details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>
 <p>${help}</p>
-<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt. Check the cost before you run.</p></details>
+<p>In the editor, choose <b>Details</b> to read the task, run guidance and final check together. Start at the first step. Use <b>Connections</b> to follow a wire or <b>Read text</b> to see a long prompt. Check the cost before you run.</p></details>
 </aside>
 ${filters}
 <nav class="wf-jumps" aria-label="Browse by subject">

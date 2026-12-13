@@ -36,8 +36,9 @@ for recipes or **Search field notes** for articles. Each opens the same
 search in a new tab. Try `rocket` in Field notes, then expand **About this
 version** to compare the workflow with the original illustration.
 
-On the canvas, the **Start here** note tells you what to check. Select
-**Start with…** to focus on the first step. The arrows walk through the whole workflow.
+Open **Details** to read the task, what running it involves and how to
+check the result in one place. Select **Start with…** to focus on the
+first step. The arrows walk through the whole workflow.
 Use **Connections** to follow a wire. In the two-camera edit, follow the first
 shot to **Both shots**, then trace its other input back to **Second shot**.
 
