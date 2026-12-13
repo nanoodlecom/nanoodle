@@ -14,7 +14,7 @@ const source = resolve(process.env.NANOODLE_RECIPES || resolve(root, '../../awes
 const python = resolve(process.env.NANOODLE_PY || resolve(root, '../../nanoodle-py'));
 const read = file => readFileSync(resolve(source, file), 'utf8');
 
-function commands(page, file, first) {
+export function recipeCommands(page, file, graph, first, also = []) {
   const terminal = page.split('## Use the terminal')[1];
   assert(terminal, 'Missing terminal instructions');
   const blocks = Array.from(terminal.matchAll(/\x60\x60\x60sh\n([^\x60]+)\n\x60\x60\x60/g),
@@ -28,7 +28,7 @@ function commands(page, file, first) {
   assert.deepEqual(jsRun.slice(-2), ['--out', './out']);
 
   assert.equal(jsRun.length % 2, 0, 'Expected a value after each flag');
-  const selected = [], inputs = [];
+  const selected = [], inputs = [], uploads = new Set();
   for (let i = 4; i < jsRun.length - 2; i += 2) {
     const [flag, value] = jsRun.slice(i, i + 2);
     if (flag === '--input') {
@@ -37,6 +37,11 @@ function commands(page, file, first) {
       const [, kind, name, ext] = input;
       assert.equal(ext, { image: 'jpg', audio: 'mp3', video: 'mp4' }[kind]);
       assert(!inputs.includes(name), 'Repeated sample ' + name);
+      const id = value.split('.')[0];
+      const type = { image: 'upload', audio: 'aupload', video: 'vupload' }[kind];
+      assert.equal(graph.nodes.find(n => n.id === id)?.type, type, 'Incorrect media input ' + id);
+      assert(!uploads.has(id), 'Repeated media input ' + id);
+      uploads.add(id);
       inputs.push(name);
     } else if (flag === '--save-step') {
       assert.match(value, /^[\w-]+$/);
@@ -46,13 +51,34 @@ function commands(page, file, first) {
       assert.deepEqual([flag, value], ['--video-models', 'video-models.json']);
     }
   }
-  let replacement;
-  if (!inputs.length) {
-    replacement = terminal.match(/`--input ([\w-]+\.text=@input\.txt)`/)?.[1];
-    assert.equal(replacement, first + '.text=@input.txt', 'Missing first input override');
+  // Existing recipes start with either a single prompt or a file. An
+  // expanded edit can include more files and several related prompts.
+  assert(Array.isArray(also), 'Invalid list of additional inputs');
+  const ids = [first, ...also];
+  assert.equal(new Set(ids).size, ids.length, 'Repeated edit input');
+  const prompts = [];
+  const expected = [];
+  for (const id of ids) {
+    assert.match(id, /^[\w-]+$/, 'Invalid input ID');
+    if (uploads.has(id)) continue;
+    const node = graph.nodes.find(n => n.id === id);
+    assert.equal(node?.type, 'text', 'Expected a file or text input ' + id);
+    assert(!graph.links.some(l => l.to.node === id && l.to.port === 'text'), 'Wired input ' + id);
+    const text = node.fields.text;
+    assert(text?.trim(), 'Missing example text for ' + id);
+    // Reuse the first file when comparing two readings of the same prompt.
+    const suffix = !prompts.length || prompts[0] === text ? '' : prompts.length + 1;
+    expected.push(id + '.text=@input' + suffix + '.txt');
+    prompts.push(text);
+  }
+  const printed = Array.from(terminal.matchAll(/`--input ([^`\n]+)`/g), m => m[1]);
+  assert.deepEqual(printed, expected.length ? [expected.join(' --input ')] : [],
+    'Missing or stale text override');
+  const replacements = printed.length ? printed[0].split(' --input ') : [];
+  if (replacements.length) {
     assert(terminal.includes('`--out ./second`'), 'Missing instructions to keep the original files');
   }
-  return { inspect: jsCheck.slice(2), args: jsRun.slice(2), inputs, selected, replacement };
+  return { inspect: jsCheck.slice(2), args: jsRun.slice(2), inputs, selected, replacements };
 }
 
 function checkFiles(dir, target, out, recipe, workflow) {
@@ -106,12 +132,20 @@ async function check(runner, recipe, workflow, options) {
 
     const calls = { models: [], heard: [] };
     const reply = provider('library/' + slug, calls, null, origin);
-    const marker = 'A brass teapot on a red bench for ' + slug;
-    let receivedEdit = false;
+    const markers = new Map();
+    for (const flag of recipe.replacements) {
+      const file = flag.split('@')[1];
+      assert.match(file, /^input\d*\.txt$/);
+      const record = markers.get(file) || { text: 'A brass teapot for ' + slug + ' from ' + file, received: 0, expected: 0 };
+      record.expected++;
+      markers.set(file, record);
+    }
     respond((url, options) => {
       const { body } = options;
       const values = body instanceof FormData ? [...body.values()] : [body];
-      if (values.some(v => typeof v === 'string' && v.includes(marker))) receivedEdit = true;
+      for (const record of markers.values()) {
+        if (values.some(v => typeof v === 'string' && v.includes(record.text))) record.received++;
+      }
       return reply(url, options);
     });
     const env = { PATH: process.env.PATH, HOME: dir, PYTHONPATH: resolve(python, 'src'),
@@ -154,16 +188,22 @@ async function check(runner, recipe, workflow, options) {
       return checkFiles(dir, target, out, recipe, workflow);
     };
     const files = await generate(args, 'out');
-    if (recipe.replacement) {
-      assert(!receivedEdit, 'The replacement must be distinct from the example');
+    if (markers.size) {
+      for (const [file, record] of markers) {
+        assert.equal(record.received, 0, 'The replacement must be distinct from the example');
+        writeFileSync(resolve(dir, file), record.text);
+      }
       const originals = () => readdirSync(resolve(dir, 'out')).sort().map(name => [
         name, statSync(resolve(dir, 'out', name), { bigint: true }).mtimeNs,
       ]);
       const before = originals();
-      writeFileSync(resolve(dir, 'input.txt'), marker);
-      const again = [...args.slice(0, -2), '--input', recipe.replacement, '--out', './second'];
+      const flags = recipe.replacements.flatMap(value => ['--input', value]);
+      const again = [...args.slice(0, -2), ...flags, '--out', './second'];
       assert.deepEqual(await generate(again, 'second'), files, 'Edited run saved different filenames');
-      assert(receivedEdit, runner + ' did not send the text in input.txt');
+      for (const [file, record] of markers) {
+        assert(record.received >= record.expected, runner + ' sent ' + file + ' in only ' + record.received +
+          ' requests, expected at least ' + record.expected);
+      }
       assert.deepEqual(originals(), before, runner + ' changed the original files');
     }
     return files;
@@ -175,8 +215,8 @@ export async function replayRecipes(options) {
   const entries = Object.values(JSON.parse(read('catalog.json'))).flatMap(group => Object.entries(group));
   const cases = target ? entries.filter(([slug]) => slug === target) : entries;
   assert(cases.length, 'No matching recipes in ' + source);
-  let count = 0, edits = 0, files = 0, requests = 0;
-  for (const [slug, { practice, first }] of cases) {
+  let count = 0, edits = 0, multi = 0, files = 0, requests = 0;
+  for (const [slug, { practice, first, also }] of cases) {
     assert.match(slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     try {
       const file = 'graphs/' + slug + '.noodle-graph.json';
@@ -185,13 +225,14 @@ export async function replayRecipes(options) {
         'Add an offline fixture for this external resource before replaying the recipe');
       const page = read('recipes/' + slug + '.md');
       const models = expectedModels(graph).sort();
-      const recipe = { slug, page, file, graph, practice, models, ...commands(page, file, first) };
+      const recipe = { slug, page, file, graph, practice, models, ...recipeCommands(page, file, graph, first, also) };
       const workflow = Workflow.fromJSON(graph, { quiet: true });
       const js = await check('JavaScript', recipe, workflow, options);
       const py = await check('Python', recipe, workflow, options);
       assert.deepEqual(py, js, 'The CLIs saved different files');
-      const runs = recipe.replacement ? 4 : 2;
-      if (recipe.replacement) edits += 2;
+      const runs = recipe.replacements.length ? 4 : 2;
+      if (recipe.replacements.length) edits += 2;
+      if (recipe.replacements.length && recipe.replacements.length + recipe.inputs.length > 1) multi += 2;
       files += runs * js.length;
       requests += runs * models.length;
       if (++count % 25 === 0) console.log('Checked', count, 'of', cases.length, 'recipes');
@@ -199,5 +240,5 @@ export async function replayRecipes(options) {
       throw new Error(slug + ': ' + error.message.slice(0, 2000));
     }
   }
-  console.log(`Checked ${count * 2} inspect and run pairs, ${edits} edits, ${files} files and ${requests} simulated model requests.`);
+  console.log(`Checked ${count * 2} inspect and run pairs, ${edits} edits (${multi} with multiple inputs), ${files} files and ${requests} simulated model requests.`);
 }
