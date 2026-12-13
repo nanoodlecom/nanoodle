@@ -469,9 +469,21 @@ it with `--no-verify` — CI runs the full suite unconditionally anyway.
 
 `updates.json` is the source of truth for the in-app 📣 panel. `articles.json`
 is generated from Nano Maxi’s field notes by `scripts/sync-workflow-pages.mjs`.
-Keep its same-origin thumbnails in `articles-media/`. `changelog.html` and `feed.xml` are generated — do not
-edit them by hand. After editing `updates.json`, `articles.json`, or the
-sitemap's `/guide/examples/*` pages:
+Keep its same-origin thumbnails in `articles-media/`.
+
+For a new Nano Maxi announcement, end the English text with the exact
+`https://subnano.ai/@nano_maxi/…` link from the field note. Keep the URL in
+each translation. The panel shows the article, its guide, the clip and the
+original announcement together. The two dates may differ. If the same
+video appears twice, the panel combines the caption languages.
+
+Older announcements use `subnano.me`. The renderer recognizes these links.
+Changing the stored text would change the Atom ID, the changelog anchor and
+the reader’s saved position. Run `node scripts/check-field-notes.mjs` and
+`node scripts/check-updates-presentation.mjs` to verify the pairings.
+
+Regenerate `changelog.html` and `feed.xml` after editing `updates.json`,
+`articles.json` or the sitemap’s `/guide/examples/*` pages.
 
 ```sh
 node scripts/gen-changelog.mjs

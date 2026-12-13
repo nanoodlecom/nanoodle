@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Regression checks for public field-note layout, URL punctuation and clip lifetime.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const root = new URL("../", import.meta.url);
@@ -74,6 +75,23 @@ check("Atom preserves labeled workflow links as escaped HTML", ()=>{
     const content = box.content(entry);
     assert.equal(entries.filter(xml=>xml.includes(`<content type="html">${content}</content>`)).length,1);
     assert.ok(content.includes('&gt;Open workflow&lt;/a&gt;'), "the destination remains behind a label in feed readers");
+  }
+});
+check("published article updates keep their permalinks and lead to the workflow", ()=>{
+  const updates = JSON.parse(readFileSync(new URL("updates.json", root), "utf8"));
+  for (const update of updates) {
+    const post = articles.find(a=>update.text.endsWith(a.url) || update.text.endsWith(a.url.replace("subnano.ai/","subnano.me/")));
+    if (!post) continue;
+    const id = update.date+"-"+createHash("sha256").update(update.text).digest("hex").slice(0,12);
+    const row = html.split('<li id="u-'+id+'">')[1]?.split('</li>')[0];
+    const item = feed.split("changelog/"+id+"</id>")[1]?.split("</entry>")[0];
+    assert.ok(row && item,"lost the original ID of "+post.key);
+    assert.ok(row.includes('href="'+post.url+'"') && row.includes('href="/guide/field-notes/#'+post.key+'"'));
+    assert.ok(row.includes("<summary>Original announcement</summary>"));
+    assert.ok(item.includes("/changelog#u-"+id));
+    assert.ok(item.includes("https://nanoodle.com/guide/field-notes/#"+post.key));
+    assert.ok(item.includes(post.url));
+    assert.ok(!item.includes("subnano.me/") && !row.includes("subnano.me/"));
   }
 });
 check("document visibility pauses Updates clips only when hidden", ()=>{

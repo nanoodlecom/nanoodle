@@ -77,9 +77,10 @@ function painted(list) {
 }
 
 function boot({ updates, articles, articlesGate }) {
-  const store = new Map();
+  const store = new Map(), clips = [];
   const updateslist = createEl("div");
-  const updatesmodal = createEl("div");
+  const updatesmodal = createEl("dialog");
+  updatesmodal.showModal = function(){ this.open = true; };
   updatesmodal.hidden = true;
   const badge = createEl("span");
   badge.hidden = true;
@@ -114,17 +115,17 @@ function boot({ updates, articles, articlesGate }) {
     LANG: "en",
     t: (s) => s,
     $,
-    updClip: () => null,
+    updClip: e => { if (e.media) clips.push(e.media); return null; },
     updClipObs: null,
     console,
     URL,
   };
   vm.createContext(sandbox);
   vm.runInContext(
-    src + "\nglobalThis.__api = { openUpdates, interleaveArticles, unseenArticleCount, ARTICLE_SLOTS, artKey, updSafeUrl };",
+    src + "\nglobalThis.__api = { openUpdates, interleaveArticles, unseenArticleCount, ARTICLE_SLOTS, artKey, updSafeUrl, refreshUpdatesBadge, splitUpdateRows };",
     sandbox,
   );
-  return { api: sandbox.__api, updateslist, updatesmodal, store };
+  return { api: sandbox.__api, updateslist, updatesmodal, store, badge, clips };
 }
 
 const U = (n) => Array.from({ length: n }, (_, i) => ({ date: "2026-10-22", text: "u" + i }));
@@ -182,6 +183,90 @@ assert.equal(kinds(api0.interleaveArticles(U(4), A(3))), "a:a0,a:a1,a:a2,u:u0,u:
   const seen = JSON.parse(ctx.store.get("noodle_seen_articles"));
   assert.deepEqual(seen, A(3).map(ctx.api.artKey));
   assert.equal(ctx.api.unseenArticleCount(A(4)), 0);
+}
+
+// A post may be announced later, or on the other side of the archive boundary.
+{
+  const articles = A(5), updates = U(16);
+  const entry = (i)=>({
+    date:"2026-11-01",
+    text:"A later announcement. " + articles[i].url.replace("subnano.ai","subnano.me"),
+  });
+  updates[0] = entry(4);    // recent announcement, older note
+  updates[12] = entry(0);   // recent note, older announcement
+  updates[13] = entry(3);   // both archived
+  const ctx = boot({updates, articles});
+  const { recent, older } = ctx.api.splitUpdateRows(updates, articles);
+  assert.equal(recent.changes.length,11);
+  assert.equal(recent.notes.length,4);
+  assert.equal(older.changes.length,2);
+  assert.equal(older.notes.length,1);
+  assert.equal(older.notes[0].announcement,updates[13]);
+  await ctx.api.openUpdates();
+  assert.equal(painted(ctx.updateslist)[0],"a:a0");
+  const notes = ctx.updateslist.children.filter(x=>x.className==="field-note");
+  const detail = notes[0].children.find(x=>x.tag==="details");
+  assert.equal(detail.open,false);
+  assert.ok(textOf(detail).includes("2026-11-01"));
+  assert.ok(textOf(detail).includes("A later announcement."));
+  assert.ok(!textOf(detail).includes("https://"));
+  const link = detail.children[1].children.find(x=>x.tag==="a");
+  assert.equal(link.href,articles[0].url);
+  assert.equal(link.target,"_blank");
+  assert.equal(link.rel,"noopener");
+  assert.equal(ctx.store.get("noodle_seen_updates"),updates[0].date+"|"+updates[0].text);
+  const archive = findClass(ctx.updateslist,"updates-archive");
+  assert.equal(archive.children[0].textContent,"Older updates (3)");
+  archive.open=true; archive.listeners.toggle();
+  assert.equal(painted(findClass(archive,"updates-archive-body")).length,3);
+
+  const one = boot({updates:[entry(0)],articles:[articles[0]]});
+  await one.api.refreshUpdatesBadge();
+  assert.equal(one.badge.textContent,"1","count the shared story only once");
+  await one.api.openUpdates();
+  await one.api.refreshUpdatesBadge();
+  assert.equal(one.badge.hidden,true,"the single story is read");
+  // Don't lose an announcement when its post is missing, repeated or on another domain.
+  assert.equal(ctx.api.splitUpdateRows([entry(0)],[]).recent.changes.length,1);
+  assert.equal(ctx.api.splitUpdateRows([entry(0),entry(0)],articles).recent.changes.length,1);
+  for (const suffix of ["-more","?p=1","/extra"]) {
+    assert.equal(ctx.api.splitUpdateRows([{text:entry(0).text+suffix}],articles).recent.changes.length,1);
+  }
+  const other = {text:entry(0).text.replace("subnano.me/","subnano.me.example/")};
+  assert.equal(ctx.api.splitUpdateRows([other],articles).recent.changes.length,1);
+}
+
+// The same video can have more caption tracks in one source. Display all
+// languages once, keep any distinct clip and preserve gallery links.
+{
+  const note = {...A(1)[0], media:{src:"one.mp4",captions:{en:"one.en.vtt"}}};
+  const change = {date:"2026-11-02",text:"Try it "+note.url,
+    media:{src:"one.mp4",captions:{fr:"one.fr.vtt"}}, examples:[{id:"first",title:"Start"}]};
+  const ctx = boot({updates:[change],articles:[note]});
+  await ctx.api.openUpdates();
+  assert.equal(ctx.clips.length,1);
+  assert.deepEqual({...ctx.clips[0].captions},{en:"one.en.vtt",fr:"one.fr.vtt"});
+  assert.equal(findClass(ctx.updateslist,"update-examples").children[0].href,"examples/gallery/#first");
+  const two = boot({updates:[{...change,media:{src:"two.mp4"}}],articles:[note]});
+  await two.api.openUpdates();
+  assert.deepEqual(two.clips.map(m=>m.src),["one.mp4","two.mp4"]);
+}
+// Check the real list, including every match in the archive.
+{
+  const load = file => JSON.parse(readFileSync(join(root,file),"utf8"));
+  const updates = load("updates.json"), articles = load("articles.json");
+  const { recent, older } = api0.splitUpdateRows(updates,articles);
+  const notes = [...recent.notes,...older.notes];
+  const paired = notes.filter(a=>a.announcement);
+  assert.equal(notes.length,articles.length);
+  assert.equal(new Set(notes.map(a=>a.url)).size,articles.length);
+  assert.equal(recent.changes.length + older.changes.length + paired.length,updates.length);
+  for (const e of updates.filter(e=>e.text.includes("https://subnano.me/@nano_maxi/"))) {
+    const note = paired.find(a=>a.announcement===e);
+    assert.ok(note,"missing article from "+e.date);
+    assert.ok(e.text.includes(note.url.replace("subnano.ai","subnano.me")),note.key);
+  }
+  assert.ok(paired.length>=26);
 }
 
 // Keep the initial feed short without deleting older changes or field notes.

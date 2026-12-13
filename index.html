@@ -249,8 +249,10 @@
                   display:flex; align-items:center; justify-content:center; font-size:1.05rem; }
   /* updates — a tiny changelog (static updates.json, newest first). The 📣 button
      opens it; an unseen-count badge nudges return visits. No server, no tracking. */
-  #updatesmodal[hidden]{ display:none }
-  #updatesmodal{ position:fixed; inset:0; z-index:205; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
+  #updatesmodal[hidden],#updatesmodal:not([open]){ display:none }
+  #updatesmodal::backdrop{ background:transparent }
+  #updatesmodal{ position:fixed; inset:0; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
+                 width:100%; height:100%; max-width:none; max-height:none; border:0; margin:0; color:inherit;
                  background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
   #updatespanel{ margin:auto; width:100%; max-width:620px; max-height:88vh; overflow:auto; background:var(--bg);
                  border:1px solid var(--line); border-radius:.8rem; box-shadow:0 30px 90px #000a; padding:1.2rem 1.3rem 1.5rem; }
@@ -259,6 +261,15 @@
   #updateshead .sub{ font-size:.78rem; color:var(--dim) }
   #updatesclose{ margin-left:auto; width:2.1rem; height:2.1rem; border-radius:.55rem; display:flex; align-items:center; justify-content:center; }
   #updateslist{ margin-top:1rem }
+  #updatespanel :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
+  #updatespanel #updatesclose{ width:44px; height:44px }
+  #updatespanel .update-workflow{ display:flex; width:fit-content; align-items:center; min-height:44px; color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline }
+  .field-note-read{ margin-top:.2rem; text-decoration:underline; color:var(--nano-color-accent-ink,#a9b6ff); font-size:.83rem }
+  .field-note details{ font-size:.86rem; line-height:1.55; overflow-wrap:anywhere }
+  .field-note summary{ cursor:pointer; color:var(--nano-color-accent-ink,#a9b6ff); padding:.68rem 0 }
+  .field-note details p{ margin:.1rem 0 .65rem }
+  .field-note summary time{ white-space:nowrap; color:var(--dim); font-size:.82rem }
+  .field-note details a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline }
   .update-date{ font-size:.72rem; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; margin:.95rem 0 .35rem }
   .update-date:first-child{ margin-top:0 }
   .update-items{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem }
@@ -277,7 +288,7 @@
   .update-clip:hover, .update-clip:focus-visible{ border-color:var(--accent) }
   .update-clip video{ display:block; width:100%; height:auto }
   .updates-archive{ margin-top:1.2rem; border-top:1px solid var(--line); padding-top:.8rem }
-  .updates-archive summary{ cursor:pointer; color:var(--accent); font-size:.85rem; padding:.4rem 0 }
+  .updates-archive>summary{ cursor:pointer; color:var(--accent); font-size:.85rem; padding:.4rem 0 }
   .updates-archive-body{ margin-top:.8rem }
   .updates-full{ display:block; margin-top:1rem; color:var(--accent); font-size:.8rem }
   /* the 📣 Updates button's unseen badge */
@@ -288,18 +299,22 @@
              background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12; vertical-align:middle }
   /* Field notes are changelog rows with a pill + thumbnail, mixed into #updateslist.
      No display rule on #updateslist — hidden stays the UA rule. */
-  .field-note{ margin:.45rem 0 .55rem; }
-  a.field-note-link{ display:flex; gap:.65rem; align-items:flex-start; text-decoration:none; color:inherit;
-                     padding:.45rem .5rem; border:1px solid var(--line); border-radius:.65rem; background:var(--panel); }
-  a.field-note-link:hover, a.field-note-link:focus-visible{ border-color:var(--accent); }
+  .field-note{ margin:.7rem 0; padding:.8rem; border:1px solid var(--line); border-radius:.65rem; background:var(--panel) }
+  .field-note:focus-within{ border-color:var(--accent) }
+  a.field-note-link{ display:flex; gap:.65rem; align-items:flex-start; text-decoration:none; color:inherit }
+  a.field-note-link:hover .field-note-title{ text-decoration:underline }
   a.field-note-link img{ width:72px; height:54px; object-fit:cover; border-radius:.4rem; flex:none; background:var(--panel2); }
-  .field-note-copy{ min-width:0; display:flex; flex-direction:column; gap:.12rem; }
+  .field-note-copy{ min-width:0; display:flex; flex-direction:column; gap:.25rem; overflow-wrap:anywhere }
   .field-note-pill{ align-self:flex-start; font-size:.62rem; font-weight:750; letter-spacing:.04em; text-transform:uppercase;
                     color:var(--cyan); background:#132028; border:1px solid #1e3c48; border-radius:2rem; padding:.04rem .42rem; }
-  .field-note-title{ font-weight:650; font-size:.84rem; line-height:1.3; letter-spacing:-.011em; }
-  .field-note-blurb{ font-size:.75rem; line-height:1.35; color:var(--dim); }
+  .field-note-title{ font-weight:650; font-size:.95rem; line-height:1.3; letter-spacing:-.011em; }
+  .field-note-blurb{ font-size:.86rem; line-height:1.45; color:var(--dim); }
   @media (max-width:540px){
-    a.field-note-link{ gap:.5rem; padding:.4rem; }
+    #updatespanel{ padding:.85rem }
+    #updateshead{ display:grid; grid-template-columns:1fr auto; align-items:center }
+    #updateshead .sub{ grid-column:1/-1; grid-row:2 }
+    #updatesclose{ grid-column:2; grid-row:1 }
+    a.field-note-link{ gap:.5rem }
     a.field-note-link img{ width:64px; height:48px; }
   }
   /* examples — a small gallery of one-click starter workflows (embedded graphs, no fetch).
@@ -1666,8 +1681,8 @@
 </div>
 
 <!-- Updates: a tiny changelog (static updates.json, newest first; one line per change) -->
-<div id="updatesmodal" hidden>
-  <div id="updatespanel" role="dialog" aria-label="What’s new">
+<dialog id="updatesmodal" aria-label="What’s new" hidden>
+  <div id="updatespanel">
     <div id="updateshead">
       <h2>📣 What’s new</h2>
       <span class="sub">Recent changes and field notes.</span>
@@ -1675,7 +1690,7 @@
     </div>
     <div id="updateslist"></div>
   </div>
-</div>
+</dialog>
 
 <!-- Examples: one-click starter workflows (embedded graphs, loaded through applyGraphData). No fetch. -->
 <div id="examplesmodal" hidden>
@@ -1945,6 +1960,8 @@ const I18N = {
     "Public HTTPS image for the MP4 background":"Imagen HTTPS pública para el fondo del MP4",
     "Couldn’t read the sample. Choose your own file or try again.":"No se pudo leer la muestra. Elige tu archivo o vuelve a intentarlo.",
     "Workflow guide":"Guía del flujo",
+    "Read on Subnano":"Leer en Subnano",
+    "Original announcement":"Anuncio original",
     "Previous step":"Paso anterior",
     "Next step":"Paso siguiente",
     "Read text":"Leer el texto",
@@ -2921,6 +2938,8 @@ const I18N = {
     "Public HTTPS image for the MP4 background":"Image HTTPS publique pour le fond du MP4",
     "Couldn’t read the sample. Choose your own file or try again.":"Impossible de lire l’exemple. Choisissez un fichier ou réessayez.",
     "Workflow guide":"Guide du flux",
+    "Read on Subnano":"Lire sur Subnano",
+    "Original announcement":"Annonce d’origine",
     "Previous step":"Étape précédente",
     "Next step":"Étape suivante",
     "Read text":"Lire le texte",
@@ -3898,6 +3917,8 @@ const I18N = {
     "Public HTTPS image for the MP4 background":"Öffentliches HTTPS-Bild für den MP4-Hintergrund",
     "Couldn’t read the sample. Choose your own file or try again.":"Das Beispiel konnte nicht gelesen werden. Wähle eine eigene Datei oder versuche es erneut.",
     "Workflow guide":"Anleitung zum Workflow",
+    "Read on Subnano":"Auf Subnano lesen",
+    "Original announcement":"Ursprüngliche Meldung",
     "Previous step":"Vorheriger Schritt",
     "Next step":"Nächster Schritt",
     "Read text":"Text lesen",
@@ -4875,6 +4896,8 @@ const I18N = {
     "Public HTTPS image for the MP4 background":"Imagem HTTPS pública para o fundo do MP4",
     "Couldn’t read the sample. Choose your own file or try again.":"Não foi possível ler o exemplo. Escolha seu arquivo ou tente novamente.",
     "Workflow guide":"Guia do fluxo",
+    "Read on Subnano":"Ler no Subnano",
+    "Original announcement":"Anúncio original",
     "Previous step":"Etapa anterior",
     "Next step":"Próxima etapa",
     "Read text":"Ler o texto",
@@ -5852,6 +5875,8 @@ const I18N = {
     "Public HTTPS image for the MP4 background":"MP4 の背景用の公開 HTTPS 画像",
     "Couldn’t read the sample. Choose your own file or try again.":"サンプルを読み込めません。自分のファイルを選ぶか、もう一度お試しください。",
     "Workflow guide":"ワークフローガイド",
+    "Read on Subnano":"Subnano で読む",
+    "Original announcement":"元のお知らせ",
     "Previous step":"前のステップ",
     "Next step":"次のステップ",
     "Read text":"全文を読む",
@@ -24339,13 +24364,38 @@ async function fetchArticles(){
 }
 const updKey = (e)=> (e && e.date || "") + "|" + (e && e.text || "");
 const artKey = (a)=> (a && a.date || "") + "|" + (a && a.url || "");
+// Some announcements link to the same post as a field note, sometimes
+// weeks later. Only join exact Nano Maxi links. Keep the source text intact
+// for translations, saved read positions and Atom IDs.
+function announcedPost(e){
+  const link = e.text?.match(/(?:^|\s)(https:\/\/subnano\.(?:me|ai)\/@nano_maxi\/[a-z0-9-]+)[.!?。]?\s*$/);
+  return link?.[1].replace("https://subnano.me/","https://subnano.ai/");
+}
+function splitUpdateRows(list, articles){
+  const recent = {changes:[], notes:[]}, older = {changes:[], notes:[]};
+  const byUrl = new Map(articles.map(note=>[note.url,note]));
+  const paired = new Map();
+  list.forEach((entry, i)=>{
+    const note = byUrl.get(announcedPost(entry));
+    const group = i<UPD_RECENT_LIMIT ? recent : older;
+    if(note && !paired.has(note)) paired.set(note,{entry,group});
+    else group.changes.push(entry);
+  });
+  articles.forEach((note,i)=>{
+    const match = paired.get(note);
+    const show = i<ARTICLE_SLOTS || match?.group===recent;
+    (show ? recent : older).notes.push({...note, announcement:match?.entry});
+  });
+  return {recent, older};
+}
 // One chronological feed. A recent note appears before changes on the same day;
 // stable input order is retained for the changes themselves.
 function interleaveArticles(updates, articles, articleLimit=ARTICLE_SLOTS){
+  const when = ({item})=> item.announcement?.date>item.date ? item.announcement.date : item.date;
   return [
     ...(Array.isArray(articles) ? articles : []).slice(0, articleLimit).map(item=>({kind:"article",item})),
     ...(Array.isArray(updates) ? updates : []).map(item=>({kind:"update",item}))
-  ].sort((a,b)=> String(b.item.date).localeCompare(String(a.item.date)));
+  ].sort((a,b)=> String(when(b)).localeCompare(String(when(a))));
 }
 // How many entries sit above the most recently seen one (everything if never opened).
 // keyFn defaults to the updates key so existing callers stay on date|text.
@@ -24363,17 +24413,19 @@ function artSeenSet(){
   }catch{}
   return new Set();
 }
-function unseenArticleCount(list){
+function unseenArticleCount(list, newUpdates=[]){
   const seen = artSeenSet();
+  const counted = new Set(newUpdates.map(announcedPost));
   let n = 0;
-  for(const a of (list || []).slice(0, ARTICLE_SLOTS)) if(!seen.has(artKey(a))) n++;
+  for(const a of (list || []).slice(0, ARTICLE_SLOTS)) if(!seen.has(artKey(a)) && !counted.has(a.url)) n++;
   return n;
 }
 async function refreshUpdatesBadge(){
   const [list, arts] = await Promise.all([fetchUpdates(), fetchArticles()]);
   let seen = null;
   try{ seen = localStorage.getItem(UPD_SEEN_KEY); }catch{}
-  const n = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen) + unseenArticleCount(arts);
+  const changes = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen);
+  const n = changes + unseenArticleCount(arts, list.slice(0,changes));
   const b = $("updbadge");
   if(n>0){ b.textContent = n>9 ? "9+" : String(n); b.hidden = false; }
   else { b.hidden = true; }
@@ -24392,13 +24444,45 @@ function markArticlesSeen(list){
 // Pick an entry's text for the current UI language: its i18n[LANG] if present,
 // else the English source (so untranslated/new entries degrade gracefully).
 const updText = (e)=> (LANG!=="en" && e && e.i18n && typeof e.i18n[LANG]==="string" && e.i18n[LANG].trim()) ? e.i18n[LANG] : (e && e.text || "");
+function appendUpdateText(parent,e){
+  // bare https:// URLs in an entry become real links — built with createElement
+  // (never innerHTML: entry text must stay inert). Trailing punctuation stays text.
+  updText(e).split(/(https?:\/\/[^\s<>"']+)/).forEach(part=>{
+    let clean = part, previous;
+    do{
+      previous = clean;
+      clean = clean.replace(/[.,;:!?»」。]+$/, "").replace(/\)+$/, match=> {
+        const opens = (clean.match(/\(/g)||[]).length;
+        const closes = (clean.match(/\)/g)||[]).length;
+        return match.slice(0, Math.max(0, match.length - Math.max(0, closes-opens)));
+      });
+    }while(clean!==previous);
+    const href = updSafeUrl(clean);
+    if(href){
+      const a = document.createElement("a");
+      const post = /^https:\/\/subnano\.(?:me|ai)\/@nano_maxi\/[a-z0-9-]+$/.test(href);
+      a.href = post ? href.replace("https://subnano.me/","https://subnano.ai/") : href;
+      a.target = "_blank"; a.rel = "noopener";
+      a.textContent = post ? t("Read on Subnano")+" ↗" : clean.replace(/^https:\/\//,"");
+      parent.appendChild(a);
+      if(clean.length<part.length) parent.appendChild(document.createTextNode(part.slice(clean.length)));
+    }else if(part) parent.appendChild(document.createTextNode(part));
+  });
+}
+function appendUpdateLinks(parent,e){
+  const exLinks = updExampleLinks(e);
+  if(exLinks) parent.appendChild(exLinks);
+  const workflow = updWorkflowLink(e);
+  if(workflow) parent.appendChild(workflow);
+}
 function articleItem(a){
   const note = document.createElement("div");
   note.className = "field-note";
   const link = document.createElement("a");
   link.className = "field-note-link";
   link.href = updSafeUrl(a.url); link.target = "_blank"; link.rel = "noopener";
-  if(typeof a.thumb==="string" && ART_SRC.test(a.thumb)){
+  const entry = a.announcement;
+  if(!a.media && !entry?.media && typeof a.thumb==="string" && ART_SRC.test(a.thumb)){
     const img = document.createElement("img");
     img.src = "/"+a.thumb; img.alt = ""; img.width = 72; img.height = 54;
     img.loading = "lazy"; img.decoding = "async";
@@ -24409,6 +24493,9 @@ function articleItem(a){
   const title = document.createElement("span"); title.className = "field-note-title"; title.textContent = a.title || "";
   const blurb = document.createElement("span"); blurb.className = "field-note-blurb"; blurb.textContent = a.blurb || "";
   copy.appendChild(pill); copy.appendChild(title); copy.appendChild(blurb);
+  const read = document.createElement("span"); read.className = "field-note-read";
+  read.textContent = t("Read on Subnano") + " ↗";
+  copy.appendChild(read);
   link.appendChild(copy);
   note.appendChild(link);
   if(typeof a.key==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.key)){
@@ -24419,8 +24506,32 @@ function articleItem(a){
     guide.textContent = t("Workflow guide");
     note.appendChild(guide);
   }
-  const clip = updClip({...a, text:a.title});
-  if(clip) note.appendChild(clip);
+  if(entry){
+    const details = document.createElement("details"), summary = document.createElement("summary");
+    summary.textContent = t("Original announcement");
+    if(entry.date!==a.date){
+      const date = document.createElement("time");
+      date.dateTime = entry.date;
+      date.textContent = " " + entry.date;
+      summary.appendChild(date);
+    }
+    const text = document.createElement("p");
+    appendUpdateText(text,entry);
+    details.appendChild(summary); details.appendChild(text);
+    note.appendChild(details);
+    appendUpdateLinks(note,entry);
+  }
+  // Two versions of the same clip can carry different caption languages.
+  const clips = new Map();
+  for(const media of [a.media,entry?.media]){
+    if(!media?.src) continue;
+    const prior = clips.get(media.src);
+    clips.set(media.src, {...prior, ...media, captions:{...prior?.captions, ...media.captions}});
+  }
+  for(const media of clips.values()){
+    const clip = updClip({media, text:a.title});
+    if(clip) note.appendChild(clip);
+  }
   return note;
 }
 // articles is the list to paint. Pass [] when the panel has already closed so
@@ -24428,20 +24539,19 @@ function articleItem(a){
 function renderMixedUpdates(body, list, articles){
   if(updClipObs) updClipObs.disconnect();
   body.replaceChildren();
-  const recent = list.slice(0, UPD_RECENT_LIMIT);
-  const notes = articles.slice(0, ARTICLE_SLOTS);
-  const rendered = renderUpdateRows(body, recent, notes);
-  const older = list.slice(UPD_RECENT_LIMIT), olderNotes = articles.slice(ARTICLE_SLOTS);
-  if(older.length || olderNotes.length){
+  const {recent,older} = splitUpdateRows(list, articles);
+  const rendered = renderUpdateRows(body, recent);
+  const archived = older.changes.length + older.notes.length;
+  if(archived){
     const archive = document.createElement("details"); archive.className = "updates-archive";
     const summary = document.createElement("summary");
-    summary.textContent = t("Older updates") + " (" + (older.length + olderNotes.length) + ")";
+    summary.textContent = t("Older updates") + " (" + archived + ")";
     const content = document.createElement("div"); content.className = "updates-archive-body";
     let painted = false;
     archive.addEventListener("toggle", ()=>{
       if(archive.open && !painted){
         painted = true;
-        const shown = renderUpdateRows(content, older, olderNotes, Infinity);
+        const shown = renderUpdateRows(content, older);
         markArticlesSeen(shown);
       }else if(!archive.open){
         content.querySelectorAll("video").forEach(v=> v.pause());
@@ -24454,9 +24564,9 @@ function renderMixedUpdates(body, list, articles){
   full.textContent = t("Full changelog"); body.appendChild(full);
   return rendered;
 }
-function renderUpdateRows(body, list, articles, articleLimit=ARTICLE_SLOTS){
+function renderUpdateRows(body, {changes,notes}){
   const rendered = [];
-  const mixed = interleaveArticles(list, articles, articleLimit);
+  const mixed = interleaveArticles(changes, notes, Infinity);
   if(!mixed.length){
     const empty = document.createElement("div"); empty.id = "updatesempty";
     empty.textContent = t("No updates yet — check back soon."); body.appendChild(empty);
@@ -24478,31 +24588,9 @@ function renderUpdateRows(body, list, articles, articleLimit=ARTICLE_SLOTS){
       }
       ul = document.createElement("ul"); ul.className = "update-items"; body.appendChild(ul);
     }
-    // bare https:// URLs in an entry become real links — built with createElement
-    // (never innerHTML: entry text must stay inert). Trailing punctuation stays text.
     const li = document.createElement("li");
-    updText(e).split(/(https?:\/\/[^\s<>"']+)/).forEach(part=>{
-      let clean = part, previous;
-      do{
-        previous = clean;
-        clean = clean.replace(/[.,;:!?»」。]+$/, "").replace(/\)+$/, match=> {
-          const opens = (clean.match(/\(/g)||[]).length;
-          const closes = (clean.match(/\)/g)||[]).length;
-          return match.slice(0, Math.max(0, match.length - Math.max(0, closes-opens)));
-        });
-      }while(clean!==previous);
-      const href = updSafeUrl(clean);
-      if(href){
-        const a = document.createElement("a");
-        a.href = href; a.target = "_blank"; a.rel = "noopener";
-        a.textContent = clean.replace(/^https:\/\//,""); li.appendChild(a);
-        if(clean.length<part.length) li.appendChild(document.createTextNode(part.slice(clean.length)));
-      }else if(part) li.appendChild(document.createTextNode(part));
-    });
-    const exLinks = updExampleLinks(e);
-    if(exLinks) li.appendChild(exLinks);
-    const workflow = updWorkflowLink(e);
-    if(workflow) li.appendChild(workflow);
+    appendUpdateText(li,e);
+    appendUpdateLinks(li,e);
     const clip = updClip(e);
     if(clip) li.appendChild(clip);
     ul.appendChild(li);
@@ -24546,6 +24634,8 @@ async function openUpdates(){
   const loading = document.createElement("div"); loading.id = "updatesempty"; loading.textContent = t("Loading…");
   body.appendChild(loading);
   modal.hidden = false;
+  if(!modal.open) modal.showModal();
+  $("updatespanel").scrollTop = 0;
   const listP = fetchUpdates();
   const artP = fetchArticles();
   const list = await listP;
@@ -24604,8 +24694,13 @@ function updClip(e){
 const UPD_CAP_LABEL = { en:"English", es:"Español", fr:"Français", de:"Deutsch", pt:"Português", ja:"日本語" };
 function closeUpdates(){
   document.querySelectorAll("#updateslist video").forEach(v=> v.pause());
+  $("updatesmodal").close();
   $("updatesmodal").hidden = true;
+  // A narrow toolbar closes its More menu when opening the dialog.
+  const trigger = $("updates").getClientRects().length ? $("updates") : $("morebtn");
+  trigger.focus({preventScroll:true});
 }
+$("updatesmodal").addEventListener("cancel", e=>{ e.preventDefault(); closeUpdates(); });
 $("updates").onclick = openUpdates;
 $("updatesclose").onclick = closeUpdates;
 $("updatesmodal").addEventListener("click", e=>{ if(e.target.id==="updatesmodal") closeUpdates(); });   // click the dim backdrop
@@ -24613,7 +24708,6 @@ $("updatesmodal").addEventListener("click", e=>{ if(e.target.id==="updatesmodal"
 document.addEventListener("visibilitychange", ()=>{
   if(document.hidden) document.querySelectorAll("#updateslist video").forEach(v=> v.pause());
 });
-addEventListener("keydown", e=>{ if(e.key==="Escape" && !$("updatesmodal").hidden){ closeUpdates(); } });
 refreshUpdatesBadge();
 
 /* ---- Examples: a small catalog of workflows with useful dependencies or comparisons.
