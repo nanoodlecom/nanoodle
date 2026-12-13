@@ -119,7 +119,15 @@ function registerGuide(graph, slug, copy, kind) {
       return [id, "examples/practice/" + name];
     }));
   }
-  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields,
+  // Carry the published comparison with its exact graph, including file
+  // imports and offline workspaces. Never take a URL from a loaded file.
+  let article;
+  if (kind === "field") {
+    assert(/^https:\/\/subnano\.ai\/@nano_maxi\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(copy.url) &&
+      copy.articleTitle?.trim() && copy.change?.trim(), slug + " needs the original article and version note");
+    article = { title: copy.articleTitle, url: copy.url, change: copy.change };
+  }
+  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields, article,
     result: copy.practice?.result, caution: beforeRunning(copy) });
 }
 
@@ -331,8 +339,7 @@ for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json"
     ',\n      category:"' + category + '", models:' + JSON.stringify(models).replaceAll("<", "\\u003c") +
     ',\n      link:"https://nanoodle.com/' + url + src.slice(end);
 }
-// Small tutorials are easiest to read one card at a time on a phone.
-// Only these exact files and share links get the extra instructions.
+// Only these exact tutorial files and share links get custom outline tips.
 for (const { slug, graph, copy } of tutorialWorkflows()) {
   checkGraph(slug, graph, copy);
   const steps = graph.nodes.filter(n => n.type !== "comment");

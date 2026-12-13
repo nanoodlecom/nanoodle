@@ -211,7 +211,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -303,7 +303,12 @@ async function exercise(browser, width) {
           expect(link?.href === exampleUrl && link.target === '_blank' && link.relList.contains('noopener'), 'wrong recipe link');
         };
         if (worked) verifyExample();
-        else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
+        else if (article) {
+          const link = body.querySelector('a');
+          expect(contents.includes('About this version') && contents.includes(article.change), 'missing version note');
+          expect(link?.href === article.url && link.textContent.includes(article.articleTitle)
+            && link.target === '_blank' && link.relList.contains('noopener'), 'wrong Subnano article');
+        } else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
         $('egreadclose').click();
         toggle.click();
         await paint();
@@ -431,6 +436,7 @@ async function exercise(browser, width) {
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
       also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
+      article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
@@ -711,6 +717,21 @@ async function exercise(browser, width) {
     await inspect({ ...writer, kind: 'file' });
     assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore);
     assert.deepEqual(errors, []);
+    // A field note can use a different model from the recorded run.
+    // Keep its comparison and source after a reload, outside the graph.
+    label = 'reopen-field-note';
+    const prequel = fieldWorkflows.find(x => x.slug === 'glass-prequel');
+    await fresh(prequel.href);
+    await reopen();
+    await inspect(prequel);
+    // "start" in the file appears as "Backward" in the editor.
+    const settings = await page.locator('[data-id="before"] select').evaluateAll(els => els
+      .filter(el => ['extend', 'start'].includes(el.value))
+      .map(el => [el.parentElement.querySelector('label').textContent, el.selectedOptions[0].textContent]));
+    assert.equal(settings.length, 2);
+    for (const text of settings.flat())
+      assert.ok((prequel.copy.edit + ' ' + prequel.copy.change).includes(text), 'missing visible setting ' + text);
+    assert.ok(await page.evaluate(url => !JSON.stringify([serializeGraph(), shareableGraph()]).includes(url), prequel.copy.url));
     if (phone) {
       label = 'workspace-menu-over-outline';
       await fresh('/#example=restore-the-photo');

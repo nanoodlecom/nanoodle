@@ -63,7 +63,7 @@ for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}
   'Details', 'Before you run', 'Sample ready', 'On device', 'Free preview', 'Uses credit', 'Custom URL',
   'Choose Run to see the result in “{name}”.',
   'Earlier version. The current recipe may use different prompts or settings.',
-  'From an earlier run', 'Try this check', 'Try the diagram', 'Recipe and run notes', 'Copy', '✓ copied', 'copy failed']) {
+  'About this version', 'Read on Subnano', 'From an earlier run', 'Try this check', 'Try the diagram', 'Recipe and run notes', 'Copy', '✓ copied', 'copy failed']) {
   for (const lang of LANGS) {
     const value = maps[lang].get(s);
     if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid outline translation in ${lang}: "${s}"`);

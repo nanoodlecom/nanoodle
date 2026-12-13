@@ -36,6 +36,8 @@ In **Examples**, search for a task or model. Choose **Search the library**
 for recipes or **Search field notes** for articles. Each opens the same
 search in a new tab. Try `rocket` in Field notes, then expand **About this
 version** to compare the workflow with the original illustration.
+Open the [rocket workflow](https://nanoodle.com/#field=rocket-ride) and
+choose **Details** to find that comparison and the original Subnano post.
 
 Examples open on the whole canvas. Edit a box directly, or open **Outline**
 to explore the workflow by name. In the two-camera edit, expand **Both shots**.

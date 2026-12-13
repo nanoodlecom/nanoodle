@@ -16,9 +16,9 @@
     "glass-prequel": {
       "title": "Add a scene before an existing clip",
       "task": "Generate a lead-in that ends where the original glass-fall clip begins.",
-      "edit": "Keep the clip. Change the action in the prompt and leave the extension set to the start.",
+      "edit": "Change what the cat does in the prompt. Keep Extend Direction set to Backward so the new scene comes before the original clip.",
       "check": "Pause at the join. Check the glass position, water level, lighting and sound.",
-      "change": "The recording used HappyWan, which is absent from the current catalog. The editable version uses LTX 2.3 Quality in Extend mode with Start selected. Timing and price can differ.",
+      "change": "The recording used HappyWan. This workflow uses LTX 2.3 Quality with Input Mode set to Extend Video. Timing and price can differ.",
       "date": "2026-12-10",
       "articleTitle": "What happened before the glass fell?",
       "url": "https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
