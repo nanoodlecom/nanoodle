@@ -100,15 +100,35 @@
       <p><strong>Save</strong> keeps the workflow and its inputs. Download any generated
       images, videos, audio or other results separately before you leave.</p>
 
-      <h2>Ports and wires</h2>
+      <h2 id="ports-and-wires">Ports and wires</h2>
       <p>A port is a named socket on a step. Follow link <code>l1</code> above.
       <code>from.node</code> and <code>from.port</code> read the <code>text</code> output of
       <code>n1</code>. <code>to.node</code> and <code>to.port</code> send it to input
       <code>a</code> on <code>n3</code>.</p>
-      <p>Match the kind of data on each end of a wire. The five kinds are <code>text</code>,
-      <code>image</code>, <code>audio</code>, <code>video</code> and <code>model3d</code>.
-      A port name can differ from its kind. A 3D input sends <code>model3d</code> data
-      through a port named <code>model</code>.</p>
+      <p>Each wire, or <strong>noodle</strong>, takes its color from the output.
+      The two wires in the greeting are periwinkle because both carry text.
+      Choose a type to try moving the wire in the brand guide.</p>
+      <ul class="wire-key" aria-label="Wire examples by data type">
+        <li><a href="https://branding.nanoodle.com/noodles/?type=text">
+          <svg aria-hidden="true" viewBox="0 0 84 36">
+            <g id="example-noodle"><path d="M 8 28 C 48 28, 36 8, 76 8" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="8" cy="28" r="6.5"/><circle cx="76" cy="8" r="6.5"/></g>
+          </svg><code>text</code>
+        </a></li>
+        <li><a href="https://branding.nanoodle.com/noodles/?type=image">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>image</code>
+        </a></li>
+        <li><a href="https://branding.nanoodle.com/noodles/?type=video">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>video</code>
+        </a></li>
+        <li><a href="https://branding.nanoodle.com/noodles/?type=audio">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>audio</code>
+        </a></li>
+        <li><a href="https://branding.nanoodle.com/noodles/?type=model3d">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>model3d</code>
+        </a></li>
+      </ul>
+      <p>Match the data type at both ends of the wire. The port names can differ.
+      For example, the 3D input sends <code>model3d</code> data through a port named <code>model</code>.</p>
       <ul>
         <li><strong>Numbered inputs.</strong> Connect the first video to <code>clip1</code>
         on Combine videos, then the next to <code>clip2</code>. Some models also accept
