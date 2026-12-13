@@ -494,7 +494,10 @@ function samplePage(s, prev, next) {
   const copy = editorial[s.slug];
   const { title } = card;
   const start = JSON.parse(workflow).nodes.find(n => n.id === card.first);
-  const first = (start.name || (start.type === "slice-3d" ? "Slice 3D" : start.type)).split(/\s+[·—–-]\s+/)[0].trim();
+  // Match the full name in Outline, including distinctions such as
+  // "Who · character" and "Who · reference".
+  const first = start.name?.trim() || (start.type === "slice-3d" ? "Slice 3D" : "");
+  if (!first) throw new Error("Missing outline name for " + s.slug);
   const asset = copy.asset && s.slug !== "slice-3d" ? `<a href="/examples/gallery/${esc(local(copy.asset))}" download>Download saved GLB</a>` : "";
   const recipe = libraryWorkflows.some(w => w.slug === s.slug)
     ? `<a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/${esc(s.slug)}.md">Command-line recipe</a>` : "";
@@ -534,8 +537,8 @@ function samplePage(s, prev, next) {
     <section class="walkthrough">
       <h2>Make it yours</h2>
       <ol class="input-list">
-        <li>Select <em>“Start with ${esc(first)}”</em>. ${esc(card.edit)}</li>
-        ${inputImgs ? "<li>To try the saved input, select <strong>Overview</strong> and then <strong>Use sample</strong>. This fills empty photo inputs and keeps any photos you’ve added.</li>" : ""}
+        <li>Find <strong>${esc(first)}</strong> on the canvas or use the magnifier beside its name in <strong>Outline</strong>. ${esc(card.edit)}</li>
+        ${inputImgs ? "<li>To try the saved input, choose <strong>Use sample</strong>. It fills empty photo inputs and keeps any photos you’ve added.</li>" : ""}
         <li>${run}</li>
         <li>${esc(card.check)}</li>
       </ol>
@@ -653,7 +656,7 @@ function hubPage() {
     </nav>
     <section class="walkthrough">
       <p>Viewing and opening examples is free. The fox runs in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
-      <p>In the editor, open <strong>Details</strong> for the first edit and a way to check the result. Use the arrows to walk through the steps, <strong>Connections</strong> to follow one branch or <strong>Read text</strong> to see a long prompt.</p>
+      <p>Each example opens on the whole canvas. Open <strong>Details</strong> for an edit to try and a way to check the result. In <strong>Outline</strong>, expand any box to follow its wires or choose <strong>Read text</strong> to see a full prompt.</p>
       ${GROUPS.map(([id, name, slugs]) => `<h2 id="${esc(id)}">${esc(name)}</h2>
       <ul class="howto-grid${id === "first" ? " featured" : ""}" role="list" aria-labelledby="${esc(id)}">
       ${renderCards(slugs)}

@@ -228,6 +228,12 @@ for (const s of samples) {
   const guide = read('../guide/examples/' + s.slug + '.html');
   const card = examples.find(x => x.slug === s.slug);
   const recipe = libraryWorkflows.find(x => x.slug === s.slug)?.copy;
+  const input = card.graph.nodes.find(n => n.id === card.first);
+  const name = input.name?.trim() || (input.type === 'slice-3d' ? 'Slice 3D' : '');
+  const directions = unescapeCopy(guide.split('<ol class="input-list">')[1]?.split('</ol>')[0] || '');
+  assert(name && directions.includes('<strong>' + name + '</strong>'), s.slug + ' incomplete box name');
+  assert(directions.includes('<strong>Outline</strong>') && !/Start with |<strong>Overview<\/strong>/.test(directions),
+    s.slug + ' obsolete viewer directions');
   assert.equal(card.edit, cards[s.slug].edit, s.slug + ' first edit');
   assert.deepEqual(Array.from(card.also || []), cards[s.slug].also || [], s.slug + ' related steps');
   assert.equal(JSON.stringify(card.worked), JSON.stringify(recipe?.worked), s.slug + ' earlier run');

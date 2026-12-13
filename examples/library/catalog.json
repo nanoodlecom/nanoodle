@@ -514,6 +514,19 @@
         "try": "Pick a pause and a word with a clear ending. Listen once without watching, then replay the clip and check whether the lips stop and start at those moments."
       },
       "sha256": "05a6b188a7090a54eab3722e5ad7db7a6d63f22f340c41924e54a0edb9d84711"
+    },
+    "repaint-the-clip": {
+      "title": "Repaint the clip, keep the action",
+      "task": "Upload a short clip. Restyle every frame in one new look, then check that the same subjects do the same action in the same order.",
+      "first": "setting",
+      "edit": "Change the brief to ask for a quieter look. Keep the promise that the subjects, the action and the camera stay the same.",
+      "check": "Compare the two action cards subject by subject, then step by step. On CLAY STORY, every source subject must appear in the restyled card and the steps must keep their order.",
+      "caution": "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.",
+      "worked": {
+        "observation": "Both repaints kept every subject on the pixels, but the blind reader left the sunflowers off its subject list, so both audits returned SUBJECTS LOST.",
+        "try": "Compare a restyled frame with the source frame. Are the sunflowers and all three pots in both? Then check whether the reader listed them as subjects."
+      },
+      "sha256": "d3aa0a66decb766439e96017f5ed40b02bfc2da16d8853b4fc6dbdd6ee99b219"
     }
   },
   "Sound, speech and music": {
@@ -559,6 +572,23 @@
         "try": "Listen to the original before reading either transcript. Write down any syllables you miss. Replay just those spots in the cleaned recording. Can you hear something new?"
       },
       "sha256": "c03a00fbf4a26f80377a7472e60ff727c2de109f59d2d61e0e46f89edd14bf5a"
+    },
+    "dub-the-clip": {
+      "title": "Dub a clip into another language",
+      "task": "Upload a clip with speech. Re-voice it in another language, then check every fact survived the round trip.",
+      "first": "clip",
+      "edit": "Change Dub language to the language you need. Keep the clip short and its speech clear - the dub must fit the same seconds.",
+      "check": "Compare the back-translation with the fact card fact by fact. Watch the END line: a missing last fact means the dub ran long.",
+      "revision": "tts",
+      "also": [
+        "lang"
+      ],
+      "caution": "On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.",
+      "worked": {
+        "observation": "The German script fit its word budget, but the voice needed 7.37 seconds for a 6.04-second clip, so the dub's transcript stops before the stall number. The compressed repair script was spoken even more slowly.",
+        "try": "Read the fact card, then the back-translation. Which facts are missing? Is the last fact there? Then listen to the dubbed clip's final seconds - does the voice finish before the picture ends?"
+      },
+      "sha256": "8a0eb09608aa136011ddfb5771c68d1d4e10ca85480cb0df6453569bc8d32eb7"
     },
     "cover-version": {
       "title": "Change a song’s style",

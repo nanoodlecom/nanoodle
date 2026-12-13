@@ -10,6 +10,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { verifyLinkedFrames } from "./lib/frame-check.mjs";
+import { inspectNode, zoomToNode } from "./lib/example-outline.mjs";
 import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
@@ -629,16 +630,18 @@ try {
         await page.locator("#hintrun").click();
       } else {
         await page.locator("#hintsteps").click();
-        assert.equal(await page.locator("#egstep").evaluate(el => el === document.activeElement), true);
+        assert.ok(await page.locator("#egtoggle").evaluate(el => el === document.activeElement));
         const tips = [];
-        for (const [i,type] of ["upload","vision","llm","image","ivideo","tts"].entries()) {
-          if (i) await page.locator("#egnext").click();
-          assert.equal(await page.evaluate(() => byId($("egstep").value).type), type);
-          tips.push(await page.locator("#egsummary").innerText());
+        const camera = () => page.evaluate(() => [panX, panY, scale]);
+        const framed = await camera();
+        for (const type of ["tts","image","upload","vision","ivideo","llm"]) {
+          const row = await inspectNode(page, starter.nodes.find(n => n.type === type).id);
+          tips.push(await row.locator("p").innerText());
         }
-        assert.equal(new Set(tips).size, 6, "each starter step has its own explanation");
-        assert.equal(await page.locator(".demobadge").count(), 0, "reading the steps does not run the example");
-        await page.locator("#egfit").click();
+        assert.equal(new Set(tips).size, 6, "each starter box has its own explanation");
+        assert.equal(await page.locator('.eg-name[aria-expanded="true"]').count(), 6);
+        assert.deepEqual(await camera(), framed, "reading the starter moved the camera");
+        assert.equal(await page.locator(".demobadge").count(), 0, "reading the outline ran the sample");
         await page.locator("#egclose").click();
         await preview.press("Enter");
       }
@@ -661,8 +664,9 @@ try {
       if (mobile) {
         await page.setViewportSize({width:320, height:670});
         await page.locator("#demosteps").click();
-        for (const [i,media] of ["img","video","audio"].entries()) {
-          if (i) await page.locator("#egnext").click();
+        for (const [type,media] of [["ivideo","video"],["tts","audio"],["image","img"]]) {
+          await zoomToNode(page, starter.nodes.find(n => n.type === type).id);
+          assert.ok(await page.locator("#egpanel").isHidden());
           const visible = await page.locator(".eg-current .result.show " + media).first().evaluate(el => {
             const r = el.getBoundingClientRect();
             return r.width >= 150 && r.left >= 0 && r.right <= innerWidth &&
@@ -671,9 +675,9 @@ try {
           });
           assert.ok(visible, "starter guide leaves room for " + media);
         }
-        await page.locator("#egfit").click();
+        await page.locator("#fit").click();
         assert.ok(await page.locator("#examples").isVisible());
-        await page.locator("#egclose").click();
+        assert.equal(await page.locator(".eg-current").count(), 0);
         await page.setViewportSize({width:390, height:844});
       } else await page.locator("#demox").click();
 

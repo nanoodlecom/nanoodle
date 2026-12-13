@@ -19,7 +19,7 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
-| Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). Choose **Start with First word**, then the right arrow for **Second word**. Enter `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
+| Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). In **Outline**, use the magnifier beside **Second word**. Replace `world!` with `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
@@ -41,15 +41,16 @@ for recipes or **Search field notes** for articles. Each opens the same
 search in a new tab. Try `rocket` in Field notes, then expand **About this
 version** to compare the workflow with the original illustration.
 
-Open **Details** to read the task, what running it involves and how to
-check the result in one place. Select **Start with…** to focus on the
-first step. The arrows walk through the whole workflow.
-Use **Connections** to follow a wire. In the two-camera edit, follow the first
-shot to **Both shots**, then trace its other input back to **Second shot**.
+Examples open on the whole canvas. Edit a box directly, or open **Outline**
+to explore the workflow by name. In the two-camera edit, expand **Both shots**.
+Under **Receives from**, choose **Second shot** to trace that wire. Both
+entries stay open. The magnifier beside a name zooms to that box. Use **Fit**
+or press **F** to see the whole workflow again.
 
-Choose **Read text** to see a long prompt or the text between two inputs in
-a Join step. In the video edits, press **Play** on a still to preview that file.
-**Upload video** lets you try your own shot.
+**Details** shows what a run involves and how to check the result. In
+**Outline**, expand a box and choose **Read text** to see a long prompt or
+the separator in a Join. For video, press **Play** on a still to preview
+the footage or **Upload video** to try your own shot.
 
 Choose **Save** to keep the JSON file or **Create app** to turn the inputs and
 outputs into a form you can run again. [Try the three-step greeting](https://nanoodle.com/guide/share-links#greeting)

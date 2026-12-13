@@ -3,6 +3,7 @@
 // Only fixture GETs are allowed. No credentials or paid generation requests.
 // See first-run.yml for the development-only Playwright install.
 import assert from 'node:assert/strict';
+import { inspectNode, openOutline, outlineRow, zoomToNode } from './lib/example-outline.mjs';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -167,32 +168,30 @@ async function exercise(browser, width) {
       exampleGuide.frame.height === $('editor').clientHeight);
     const problems = await page.evaluate(async () => {
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const area = $('exampleguide'), copy = $('egcopy');
-      const box = area.getBoundingClientRect(), canvas = $('editor').getBoundingClientRect();
+      const area = $('egtools'), panel = $('egpanel'), canvas = $('editor').getBoundingClientRect();
       const bar = $('controlbar').getBoundingClientRect();
       const bad = [];
-      if (area.scrollHeight > area.clientHeight + 1 || area.scrollWidth > area.clientWidth + 1 ||
-          box.bottom > canvas.bottom + 1) bad.push('clipped panel');
-      if (copy.clientHeight < Math.min(36, copy.scrollHeight) ||
-          (copy.scrollHeight > copy.clientHeight + 1 && copy.tabIndex !== 0)) bad.push('instructions');
-      for (const el of area.querySelectorAll('.eg-head :is(button,select), .eg-actions :is(button,select)')) {
+      for (const el of [area, panel]) {
         if (el.hidden) continue;
+        const box = el.getBoundingClientRect();
+        if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 ||
+            box.left < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1 ||
+            (box.right > canvas.left + 1 && box.bottom > canvas.top + 1)) bad.push(el.id);
+      }
+      for (const el of document.querySelectorAll('#egtools button,#egclose')) {
+        if (!el.offsetHeight) continue;
         const r = el.getBoundingClientRect();
-        if (r.width < 39 || r.height < 39 || !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))
-          bad.push(el.id);
+        if (r.width < 44 || r.height < 44 || el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 ||
+            !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) bad.push(el.id);
       }
-      const selected = exampleGuide.current;
-      if (!selected) {
-        const cost = $('egruninfo').getBoundingClientRect();
-        if (!cost.height || cost.bottom > $('egstart').getBoundingClientRect().top + 1) bad.push('run guidance');
-      }
-      // At the overview the whole graph must fit. During an edit at least
-      // the selected card's heading must be clear of the guide and estimate.
-      for (const n of selected ? [selected] : graph.nodes) {
+      if (!$('egprice').offsetHeight) bad.push('run guidance');
+      const zoom = exampleGuide.zoom;
+      // Expanding rows keeps the whole graph in frame. After an explicit
+      // zoom, the chosen box's heading must still be clear of controls.
+      for (const n of zoom ? [zoom] : graph.nodes) {
         const r = n.el.getBoundingClientRect();
-        const bottom = selected ? r.top + 30 : r.bottom;
+        const bottom = zoom ? r.top + 30 : r.bottom;
         if (r.left < canvas.left - 1 || r.right > canvas.right + 1 || r.top < canvas.top - 1 || bottom > canvas.bottom + 1 ||
-            (r.top < box.bottom - 1 && r.left < box.right - 1 && r.right > box.left + 1) ||
             (bar.height && bottom > bar.top + 1 && r.right > bar.left + 1)) bad.push(n.id);
       }
       return bad;
@@ -217,23 +216,28 @@ async function exercise(browser, width) {
       expect(!area.hidden && $('egtitle').textContent === title, 'wrong guide or title');
       expect(area.scrollWidth <= area.clientWidth + 1, 'guide overflows');
       const bounds = area.getBoundingClientRect();
-      for (const button of area.querySelectorAll('.eg-actions button:not([hidden])')) {
-        const box = button.getBoundingClientRect();
-        expect(box.top >= bounds.top && box.bottom <= bounds.bottom + 1, 'clipped action ' + button.id);
+      const controls = $('egtools'), toggle = $('egtoggle'), drawer = $('egpanel');
+      expect(drawer.hidden && toggle.getAttribute('aria-expanded') === 'false' &&
+        !area.querySelector('select') && !document.querySelector('.eg-current'), 'example opened in a walkthrough');
+      for (const button of controls.querySelectorAll('button:not([hidden])')) {
+        const b = button.getBoundingClientRect();
+        const minimum = innerWidth <= 720 || matchMedia('(pointer:coarse)').matches ? 44 : 24;
+        expect(b.width >= minimum && b.height >= minimum && b.top >= bounds.top - 1 && b.bottom <= bounds.bottom + 1 &&
+          b.right <= bounds.right + 1 && b.left >= bounds.left - 1 && button.scrollWidth <= button.clientWidth + 1,
+          'clipped action ' + button.id);
       }
       const extra = $('egnotice');
-      expect(extra.hidden === !caution && (!caution || (extra.offsetHeight && extra.textContent === caution)), 'wrong workflow notice');
-      const notice = $('egruninfo');
-      expect(notice.offsetHeight && notice.textContent === runInfo, 'wrong run guidance');
-      const cost = notice.getBoundingClientRect();
-      expect(cost.top >= bounds.top && cost.bottom <= $('egstart').getBoundingClientRect().top + 1 &&
-        cost.bottom <= notice.parentElement.getBoundingClientRect().bottom + 1, 'clipped run guidance');
+      expect(extra.hidden === !caution && (!caution || extra.textContent === caution), 'wrong workflow notice');
+      const notice = $('egruninfo'), cost = $('egprice');
+      expect(notice.textContent === runInfo && cost.title === runInfo, 'wrong run guidance');
+      expect(cost.offsetHeight && cost.textContent === (runInfo.startsWith('Runs') ? 'On device' :
+        runInfo.startsWith('Check') ? 'Custom URL' : 'Uses credit'), 'missing run label');
       expect($('egsample').hidden === !hasSample, 'sample button');
-      expect($('egstep').options.length === graph.nodes.filter(n => n.type !== 'comment').length, 'incomplete step list');
+      expect(Number($('egcount').textContent) === graph.nodes.filter(n => n.type !== 'comment').length, 'node count');
       expect(!runningNodes.size, 'automatic run');
       const invalid = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
       if (invalid) mistakes.push(invalid);
-      const rect = editor.getBoundingClientRect(), floor = area.getBoundingClientRect().bottom;
+      const rect = editor.getBoundingClientRect(), floor = rect.top;
       const nodes = graph.nodes;
       for (const [i, n] of nodes.entries()) {
         const before = g.nodes.find(m => m.id === n.id);
@@ -275,10 +279,10 @@ async function exercise(browser, width) {
         }
       }
       if (!area.hidden) {
-        // The overview can be taller than the space above the graph. The
-        // same task, run guidance and first/last tips must fit the reader.
+        // All notes are accessible without opening the outline, stepping
+        // through a sequence or running the workflow.
         const details = $('egdetails'), reader = $('egreader'), body = $('egtext');
-        expect(details.offsetHeight >= 40, 'missing overview reader');
+        expect(details.offsetHeight >= (innerWidth < 721 ? 44 : 24), 'missing overview reader');
         details.click();
         const contents = body.textContent;
         expect(reader.open && body.scrollWidth <= body.clientWidth + 1 && !runningNodes.size &&
@@ -295,70 +299,62 @@ async function exercise(browser, width) {
         if (worked) verifyExample();
         else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
         $('egreadclose').click();
-        $('egstart').click();
-        expect(!reader.open && details.hidden && contents.includes($('egsummary').textContent), 'first step in reader');
+        toggle.click();
         await paint();
-        const selected = byId(first);
-        expect(selected?.el.classList.contains('eg-current') && $('egstep').value === first, 'first step');
-        if (selected) {
-          const step = selected.el.getBoundingClientRect();
-          expect(step.top >= area.getBoundingClientRect().bottom && step.top < rect.bottom - 40 &&
-            step.left >= rect.left && step.right <= rect.right && scale >= .65, 'unreadable first step');
+        const board = editor.getBoundingClientRect(), side = drawer.getBoundingClientRect();
+        expect(!reader.open && !drawer.hidden && toggle.getAttribute('aria-expanded') === 'true' &&
+          (side.right <= board.left + 1 || side.bottom <= board.top + 1), 'outline covers canvas');
+        const rows = new Map([...drawer.querySelectorAll('[data-outline-id]')].map(el => [el.dataset.outlineId, el]));
+        const ids = g.nodes.filter(n => n.type !== 'comment').map(n => n.id);
+        expect(rows.size === ids.length && ids.every(id => rows.has(id)), 'missing nodes');
+        const name = id => byId(id).name?.trim() || labels?.[id] || NODE_TYPES[byId(id).type].title;
+        const inspect = id => {
+          const row = rows.get(id), el = row.querySelector('.eg-name');
+          if (el.getAttribute('aria-expanded') === 'false') el.click();
+          expect(el.getAttribute('aria-expanded') === 'true' && el.getAttribute('aria-current') === 'true' &&
+            byId(id).el.classList.contains('eg-current') && row.querySelector('.eg-info').offsetHeight, 'inspect ' + id);
+          return row.querySelector('.eg-info p').textContent;
+        };
+        const view = () => JSON.stringify([panX, panY, scale]);
+        const workflow = () => JSON.stringify([graph.links, graph.nodes.map(n => [n.id, n.fields, n.x, n.y])]);
+        const initial = workflow(), overview = view();
+        expect(ids.every(id => !rows.get(id).querySelector('.eg-info').offsetHeight), 'preselected a node');
+        expect(nodes.every(n => {
+          const r = n.el.getBoundingClientRect();
+          return r.top >= board.top - 1 && r.left >= board.left - 1 && r.right <= board.right + 1 && r.bottom <= board.bottom + 1;
+        }), 'node behind outline');
+        // Use the authored edits in reverse order. Opening another input must
+        // leave the earlier text readable, without moving or changing the graph.
+        for (const id of [first, ...also].reverse()) {
+          const hint = inspect(id);
+          if (edit) expect(hint === edit, id + ' wrong edit');
+          expect(contents.includes(hint), id + ' edit missing from notes');
         }
-        expect(notice.hidden && extra.hidden, 'run reminder covers the edit');
-        expect(!$('egsummary').textContent.includes('undefined') && !!$('egsummary').textContent.trim(), 'empty hint');
-        if (edit) expect($('egsummary').textContent === edit, 'wrong first edit');
-        expect(area.scrollWidth <= area.clientWidth + 1, 'step controls overflow');
-        if (!$('egnext').disabled) {
-          $('egnext').click();
-          expect($('egstep').selectedIndex === 1, 'next');
-          $('egprev').click();
-          expect($('egstep').selectedIndex === 0, 'previous');
-        }
-        const steps = $('egstep');
-        if (also.length) {
-          for (const id of also) {
-            $('egnext').click();
-            expect(steps.value === id && $('egsummary').textContent === edit, 'next edit ' + id);
-          }
-          for (const id of [first, ...also.slice(0, -1)].reverse()) {
-            $('egprev').click();
-            expect(steps.value === id && $('egsummary').textContent === edit, 'previous edit ' + id);
-          }
-        }
+        expect([first, ...also].every(id => rows.get(id).querySelector('.eg-info').offsetHeight), 'edits closed each other');
+        expect(contents.includes(check), 'result check missing from notes');
+        expect([...rows.values()].some(el => el.querySelector('.eg-info p').textContent === check), 'wrong result check');
         if (traverse) {
-          // Use the saved wires as the reference, independent of the guide's
-          // direction groups and step numbers. A source may feed several ports.
-          const menu = $('egwires');
-          const ids = [...steps.options].map(o => o.value);
-          const name = id => byId(id).name?.trim() || labels?.[id] || NODE_TYPES[byId(id).type].title;
-          const snapshot = () => JSON.stringify([graph.links, graph.nodes.map(n => n.fields)]);
-          const initial = snapshot();
-          const go = (el, id) => {
-            el.value = id;
-            el.dispatchEvent(new Event('change'));
-          };
+          // Compare each row with the file, independently of grouping and
+          // display order. One neighbor may be wired into multiple sockets.
           let jumped = false, read = false;
-          for (const [i, id] of ids.entries()) {
-            go(steps, id);
-            const n = byId(id), hint = $('egsummary').textContent.trim();
-            expect(n.el.classList.contains('eg-current') && $('egtitle').textContent === name(id), id + ' heading');
+          for (const id of ids) {
+            const row = rows.get(id), button = row.querySelector('.eg-name');
+            if (button.getAttribute('aria-expanded') === 'true') button.click();
+            const n = byId(id), hint = inspect(id);
+            expect($(button.getAttribute('aria-controls')) === row.querySelector('.eg-info'), id + ' disclosure region');
+            expect(button.textContent.includes(name(id)) && row.querySelector('.eg-zoom').getAttribute('aria-label') === 'Zoom to ' + name(id),
+              id + ' node label');
             expect(hint && hint !== name(id) && !/undefined|\{[ab]\}/.test(hint), id + ' hint');
-            if (tips?.[id]) expect(hint === tips[id], id + ' wrong tutorial step');
-            const box = n.el.getBoundingClientRect();
-            expect(area.scrollWidth <= area.clientWidth + 1 && box.top >= area.getBoundingClientRect().bottom &&
-              box.top < rect.bottom - 40 && box.left >= rect.left && box.right <= rect.right && scale >= .65,
-              id + ' unreadable step');
-            // Read a full instructions panel in every workflow with long
-            // text. Check the exact saved text, including blank lines.
+            if (tips?.[id]) expect(hint === tips[id], id + ' wrong tutorial tip');
+            expect($('egbody').scrollWidth <= $('egbody').clientWidth + 1, id + ' outline overflow');
             const fields = [...n.el.querySelectorAll('textarea[data-f]')].filter(el =>
               ['prompt', 'system', 'q', 'question', 'text', 'sep'].includes(el.dataset.f) &&
               el.offsetHeight && !el.disabled && el.value.trim());
             if (!read && fields.some(el => el.value.length > 100)) {
-              expect(!$('egread').hidden, id + ' cannot read long text');
-              $('egread').click();
-              const body = $('egtext');
-              expect($('egreader').open && $('egreadtitle').textContent === name(id)
+              const action = row.querySelector('.eg-read');
+              expect(action.offsetHeight, id + ' cannot read long text');
+              action.click();
+              expect(reader.open && $('egreadtitle').textContent === name(id)
                 && body.scrollWidth <= body.clientWidth + 1, id + ' text panel');
               const shown = [...body.querySelectorAll('div')].map(el => el.textContent);
               expect(body.querySelectorAll('button').length === shown.length, id + ' missing copy button');
@@ -372,50 +368,56 @@ async function exercise(browser, width) {
             const sources = g.links.filter(l => l.to.node === id);
             const targets = g.links.filter(l => l.from.node === id);
             if (n.type === 'join') {
-              const portStep = p => ids.indexOf(sources.find(l => l.to.port === p)?.from.node) + 1;
-              if (i && i < ids.length - 1 && !tips?.[id]) {
-                expect(hint.includes('steps ' + portStep('a') + ' and ' + portStep('b') + ', in that order.'), id + ' Join order');
-              }
+              const input = port => sources.find(l => l.to.port === port)?.from.node;
+              if (input('a') && input('b') && !tips?.[id] && hint !== check && hint !== edit)
+                expect(hint.includes('“' + name(input('a')) + '” and “' + name(input('b')) + '”, in that order.'), id + ' Join order');
               expect(n.el.querySelector('textarea[data-f=sep]')?.value === (n.fields.sep ?? ' '), id + ' separator');
+            }
+            if (n.type === 'join' || n.type === 'combine') {
+              const slot = port => port === 'a' ? 1 : port === 'b' ? 2 : Number(port.slice(3));
+              sources.sort((a, b) => slot(a.to.port) - slot(b.to.port));
             }
             const expected = [];
             for (const [label, links, end] of [['Receives from', sources, 'from'], ['Sends to', targets, 'to']]) {
-              for (const [j, peer] of ids.entries()) {
-                if (i !== j && links.some(l => l[end].node === peer)) expected.push([label, peer, (j + 1) + ' · ' + name(peer)]);
-              }
+              for (const peer of new Set(links.map(l => l[end].node))) expected.push([label, peer, name(peer)]);
             }
-            const listed = [...menu.options].slice(1).map(o => [o.parentElement.label, o.value, o.textContent]);
-            expect(menu.value === '' && menu.options[0].disabled && menu.hidden === (ids.length < 3 || !expected.length)
-              && JSON.stringify(listed) === JSON.stringify(expected), id + ' connections');
-            if (!jumped && !menu.hidden && expected.length) {
-              const [, dest] = expected.find(([, peer]) => Math.abs(ids.indexOf(peer) - i) > 1) || expected[0];
-              go(menu, dest);
-              expect(steps.value === dest && menu.value === '' && byId(dest).el.classList.contains('eg-current'), id + ' jump');
+            const wires = [...row.querySelectorAll('.eg-wire')];
+            const listed = wires.map(w => {
+              let header = w.previousElementSibling;
+              while (header && header.tagName !== 'H4') header = header.previousElementSibling;
+              return [header?.textContent, w.dataset.target, w.textContent];
+            });
+            expect(JSON.stringify(listed) === JSON.stringify(expected), id + ' connections');
+            const traced = [...document.querySelectorAll('#wires .eg-trace')].map(w => w.dataset.link).sort();
+            expect(JSON.stringify(traced) === JSON.stringify([...sources, ...targets].map(l => l.id).sort()), id + ' traced wires');
+            if (!jumped && wires.length) {
+              const jump = wires.at(-1), dest = jump.dataset.target;
+              jump.click();
+              expect(byId(dest).el.classList.contains('eg-current') && document.activeElement === rows.get(dest).querySelector('.eg-name') &&
+                !row.querySelector('.eg-info').hidden, id + ' follow wire');
               jumped = true;
             }
+            expect(view() === overview, id + ' moved the canvas');
           }
-          expect(snapshot() === initial && !runningNodes.size, 'navigation changed or ran the workflow');
         }
-        steps.selectedIndex = steps.options.length - 1;
-        steps.dispatchEvent(new Event('change'));
-        expect($('egnext').disabled && !$('egprev').disabled, 'last step');
-        expect($('egsummary').textContent === check, 'wrong result check');
-        expect(contents.includes(check), 'result check missing from reader');
         if (worked) {
-          const review = $('egreview');
-          expect(details.hidden && !review.hidden && $('egnext').hidden, 'cannot compare at last step');
-          const bounds = area.getBoundingClientRect();
-          const copy = $('egcopy');
-          expect($('egtitle').offsetWidth >= 100 && review.getBoundingClientRect().bottom <= bounds.bottom + 1 &&
-            $('egstep').offsetWidth >= 40 && copy.clientHeight >= Math.min(copy.scrollHeight, 36), 'cramped final step');
-          review.click();
+          details.click();
           verifyExample();
-          expect(body.textContent.includes(check), 'missing last step in reader');
+          expect(body.textContent.includes(check), 'missing comparison in outline');
           $('egreadclose').click();
         }
-        $('egfit').click();
-        expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
-        expect(extra.hidden === !caution, 'missing reminder on return to overview');
+        expect(view() === overview && workflow() === initial && !runningNodes.size, 'browsing changed or ran the workflow');
+        // Only an explicit request to zoom should reframe a box.
+        for (const id of traverse ? ids : [first]) {
+          if (drawer.hidden) toggle.click();
+          rows.get(id).querySelector('.eg-zoom').click();
+          const r = byId(id).el.getBoundingClientRect(), frame = editor.getBoundingClientRect();
+          expect(r.top >= frame.top && r.top < frame.bottom - 40 && r.left >= frame.left && r.right <= frame.right &&
+            scale >= .65 && byId(id).el.classList.contains('eg-current'), id + ' unreadable zoom target');
+        }
+        if (!drawer.hidden) $('egclose').click();
+        expect(drawer.hidden && toggle.offsetHeight && notice.textContent === runInfo && extra.hidden === !caution, 'close outline');
+        expect(workflow() === initial && !runningNodes.size, 'zoom changed or ran the workflow');
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
@@ -671,31 +673,34 @@ async function exercise(browser, width) {
     await inspect(train);
     label = 'connections-after-edit';
     await fresh('/#library=humanize-comment');
-    await page.locator('#egstart').click();
-    await page.locator('#egstep').selectOption('j-cg');
-    const menu = page.locator('#egwires');
-    const joined = menu.locator('option[value="j-cg"]');
-    const rename = page.locator('.eg-current .node-name');
+    await zoomToNode(page, 'j-cg');
+    const source = outlineRow(page, 'j-cg'), brief = outlineRow(page, 'j-in');
+    const joined = brief.locator('.eg-wire[data-target="j-cg"]');
+    const rename = page.locator('[data-id="j-cg"] .node-name');
     await rename.fill('Context for the reply');
     await rename.press('Enter');
-    assert.equal(await page.locator('#egtitle').textContent(), 'Context for the reply');
+    await inspectNode(page, 'j-cg');
+    assert.equal(await source.locator('.eg-name span span').textContent(), 'Context for the reply');
     assert.match(await page.locator('.eg-current').getAttribute('aria-label'), /^Context for the reply/);
-    await menu.selectOption('j-in');
-    assert.match(await joined.textContent(), /Context for the reply$/);
-    const connectedHint = await page.locator('#egsummary').textContent();
-    assert.match(connectedHint, /steps \d+ and \d+/);
+    await source.locator('.eg-wire[data-target="j-in"]').click();
+    assert.equal(await joined.textContent(), 'Context for the reply');
+    assert.ok(await brief.locator('.eg-name').evaluate(el => document.activeElement === el));
+    const hint = brief.locator('.eg-info p');
+    const connectedHint = await hint.textContent();
+    assert.match(connectedHint, /“Context for the reply” and “Draft”/);
     await page.evaluate(() => removeLink(graph.links.find(l => l.to.node === 'j-in' && l.to.port === 'a').id));
     assert.equal(await joined.count(), 0);
-    assert.doesNotMatch(await page.locator('#egsummary').textContent(), /steps \d+|\{[ab]\}/);
+    assert.doesNotMatch(await hint.textContent(), /Context for the reply|\{[ab]\}/);
     await page.evaluate(() => undo());
-    assert.equal(await page.locator('#egsummary').textContent(), connectedHint);
-    await menu.selectOption('j-cg');
+    assert.equal(await hint.innerText(), connectedHint);
+    await joined.click();
     assert.equal(await rename.inputValue(), 'Context for the reply');
     // Keep literal markup inert and a late edit readable without running.
     const sep = page.locator('.eg-current textarea[data-f=sep]');
     const literal = '\n\n<em>Reader</em> & ' + 'word'.repeat(80);
     await sep.fill(literal);
-    await page.locator('#egread').click();
+    const readButton = source.locator('.eg-read');
+    await readButton.click();
     const textBox = page.locator('#egtext');
     assert.equal(await textBox.locator('div').textContent(), literal);
     assert.equal(await textBox.locator('em').count(), 0);
@@ -727,14 +732,18 @@ async function exercise(browser, width) {
     await page.evaluate(() => { delete navigator.clipboard; delete document.execCommand; delete window.testCopies; });
     await page.keyboard.press('Escape');
     await page.locator('#egreader').waitFor({ state: 'hidden' });
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'egread');
+    assert.ok(await readButton.evaluate(el => el === document.activeElement));
     assert.equal(await sep.inputValue(), literal);
     await sep.fill('');
-    assert.ok(await page.locator('#egread').isHidden());
-    await page.locator('#egstep').selectOption('draft');
-    await rename.fill('Message to a neighbor');
-    await page.locator('#egfit').click();
-    assert.equal(await page.locator('#egstart').textContent(), 'Start with Message to a neighbor');
+    assert.ok(await readButton.isHidden());
+    await zoomToNode(page, 'draft');
+    await page.locator('[data-id="draft"] .node-name').fill('Message to a neighbor');
+    const draft = await inspectNode(page, 'draft');
+    assert.equal(await draft.locator('.eg-name span span').textContent(), 'Message to a neighbor');
+    assert.ok(await hint.isVisible(), 'following another branch lost the open row');
+    await draft.locator('.eg-name').press('Escape');
+    assert.ok(await page.locator('#egpanel').isHidden());
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'egtoggle');
     const workspace = page.locator('.wstab.on');
     if (phone) {
       await page.locator('#wsdrop').press('Enter');
@@ -763,8 +772,8 @@ async function exercise(browser, width) {
       if (fromFile) await page.locator('#loadfile').setInputFiles(resolve(base, 'guide/greeting.json'));
       await page.waitForFunction(() => byId('n3')?.name === 'Greeting');
       if (!fromFile) {
-        assert.equal(await page.locator('#egruninfo').innerText(), 'Runs on this device. No model charge.');
-        assert.ok(await page.locator('#egruninfo').isVisible());
+        assert.equal(await page.locator('#egruninfo').textContent(), 'Runs on this device. No model charge.');
+        assert.equal(await page.locator('#egprice').innerText(), 'On device');
       }
       const names = await page.evaluate(async () => {
         await new Promise(resolve => requestAnimationFrame(resolve));
@@ -787,11 +796,9 @@ async function exercise(browser, width) {
       assert.equal(hello, 'Hello, world!');
       assert(gap > 0, 'Greeting inputs overlap');
       if (!fromFile) {
-        // The greeting on the comparison page changes the second input
-        // through the walkthrough. The step picker starts out hidden.
-        await page.getByRole('button', { name: 'Start with First word', exact: true }).click();
-        await page.locator('#egnext').click();
-        assert.equal(await page.locator('#egstep').inputValue(), 'n2');
+        // Go directly to the second input from the comparison page.
+        await zoomToNode(page, 'n2');
+        assert.equal(await page.locator('.eg-current').getAttribute('data-id'), 'n2');
         const second = page.locator('[data-id="n2"] [data-f="text"]');
         assert.equal(await second.inputValue(), 'world!');
         await second.fill('reader!');
@@ -834,14 +841,14 @@ async function exercise(browser, width) {
     const signedIn = 'Model calls use your NanoGPT balance.';
     await fresh('/#example=photo-to-video');
     assert.equal(await signedInMessage('egruninfo'), signedIn);
-    assert.equal(await page.locator('#egruninfo').innerText(), models);
+    assert.equal(await page.locator('#egruninfo').textContent(), models);
     await fresh('/');
     assert.equal(await signedInMessage('hintsample'), signedIn);
     assert.match(await page.locator('#hintsample').innerText(), /recorded sample for free/);
     for (const language of ['en', 'es', 'fr', 'de', 'pt', 'ja']) {
       label = 'workflow guidance ' + language;
       await fresh('/?lang=' + language + '#library=join-two-shots', null, language === 'en' ? null : language);
-      const text = await page.locator('#egruninfo').innerText();
+      const text = await page.locator('#egruninfo').textContent();
       if (language !== 'en') assert(text && text !== local, language + ' missing translation');
       assert.equal(text, await page.evaluate(message => t(message), local));
       assert.equal(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
@@ -858,30 +865,30 @@ async function exercise(browser, width) {
         };
       });
       assert.deepEqual(toolbar, { matches:true, fits:true }, language + ' visible Agents label and accessible name');
-      await page.locator('#egstart').click();
-      const connections = page.getByRole('combobox', { name: await page.evaluate(() => t('Jump to a connected step')) });
-      await connections.selectOption('combine');
-      assert.equal(await page.locator('#egstep').inputValue(), 'combine', language);
-      assert.equal(await connections.evaluate(el => el.querySelector('optgroup').label), await page.evaluate(() => t('Receives from')));
-      await connections.selectOption('cam-c');
-      assert.equal(await connections.evaluate(el => el.querySelector('optgroup').label), await page.evaluate(() => t('Sends to')));
-      assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(EXAMPLE_STEP_TIPS.vupload)));
-      assert.ok(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), language);
+      const first = await inspectNode(page, 'take');
+      const combine = outlineRow(page, 'combine'), camera = outlineRow(page, 'cam-c');
+      await first.locator('.eg-wire[data-target="combine"]').click();
+      assert.equal(await combine.locator('.eg-name').getAttribute('aria-current'), 'true', language);
+      assert.equal(await combine.locator('h4').innerText(), await page.evaluate(() => t('Receives from')));
+      await combine.locator('.eg-wire[data-target="cam-c"]').click();
+      assert.equal(await camera.locator('h4').innerText(), await page.evaluate(() => t('Sends to')));
+      assert.equal(await camera.locator('p').innerText(), await page.evaluate(() => t(EXAMPLE_STEP_TIPS.vupload)));
+      assert.equal(await page.locator('.eg-name[aria-expanded="true"]').count(), 3);
+      assert.ok(await page.locator('#egbody').evaluate(el => el.scrollWidth <= el.clientWidth + 1), language);
       if (phone) {
         await page.setViewportSize({ width: 320, height: 568 });
         assert.equal(await open('/?lang=' + language + '#library=fold-check'), true, language);
-        const overview = await page.locator('#exampleguide').evaluate(async area => {
-          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const copy = $('egcopy'), action = $('egstart').getBoundingClientRect();
-          return !$('egnotice').hidden && action.bottom <= area.getBoundingClientRect().bottom + 1 &&
-            action.height >= 44 && copy.clientHeight > 40 &&
-            (copy.scrollHeight <= copy.clientHeight + 1 || copy.tabIndex === 0);
-        });
-        assert.ok(overview, language + ' start button and keyboard access to long reminders');
+        assert.ok(await page.locator('#egpanel').isHidden());
+        await page.locator('#egdetails').tap();
+        assert.ok(await page.locator('#egtext').evaluate(el =>
+          !$('egnotice').hidden && el.textContent.includes($('egnotice').textContent) &&
+          el.scrollWidth <= el.clientWidth + 1 && el.clientHeight >= 100), language + ' long reminder');
+        await page.keyboard.press('Escape');
         await checkGuideAt(language + ' fold overview', 320, 480);
+        await page.locator('#egtoggle').tap();
         await checkGuideAt(language + ' fold landscape', 568, 320);
-        await page.locator('#egclose').tap();
-        assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
+        await page.locator('#egtoggle').tap();
+        assert.ok(await page.locator('#egpanel').isHidden(), language + ' dismiss outline');
         assert.ok(await page.locator('#examples').isVisible(), language + ' restore example chooser');
         if (language === 'de') {
           // The longer Details label leaves just enough room for the title.
@@ -904,10 +911,11 @@ async function exercise(browser, width) {
                 guide.scrollWidth <= guide.clientWidth + 1 && !runningNodes.size,
               translated: [title, task, caution, edit, check, worked.observation, worked.try, 'From an earlier run',
                 'Try this check', 'Recipe and run notes'].every(text => LANG === 'en' || t(text) !== text),
-              edit: t(edit), check: t(check), last: exampleGuide.ids.at(-1),
+              edit: t(edit), check: t(check), first: exampleGuide.ids[0], last: exampleGuide.ids.at(-1),
             };
           });
           assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
+          await openOutline(page);
           const drawing = '/guide/check-a-drawing#' + diagram;
           if (diagram) {
             const link = page.locator('#eglesson');
@@ -916,11 +924,11 @@ async function exercise(browser, width) {
             if (language !== 'en') assert(!(await link.innerText()).includes('Try the diagram'));
           }
           if (slug === 'bst-check' && language === 'en') {
-            const copy = page.locator('#egcopy');
-            assert(await copy.evaluate(el => el.tabIndex === 0 && el.scrollHeight > el.clientHeight));
-            await copy.press('End');
+            const body = page.locator('#egbody');
+            assert(await body.evaluate(el => el.scrollHeight > el.clientHeight));
+            await body.locator('button').first().press('End');
             await page.waitForFunction(() => {
-              const el = $('egcopy');
+              const el = $('egbody');
               return el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
             });
           }
@@ -935,40 +943,34 @@ async function exercise(browser, width) {
               text.includes(t(exampleGuide.copy.edit)) && text.includes(t(exampleGuide.copy.check)) &&
               text.includes(t(exampleGuide.copy.worked.observation)) && text.includes(t(exampleGuide.copy.worked.try)) &&
               body.querySelector('a')?.textContent.includes(t('Recipe and run notes')) &&
-              (LANG === 'en' || $('egdetails').textContent !== 'Details') && !runningNodes.size;
+              $('eglabel').textContent === t('Details') && !runningNodes.size;
           });
           assert.ok(complete, name + ' full instructions');
           await page.keyboard.press('Escape');
           await page.locator('#egreader').waitFor({ state: 'hidden' });
           assert.ok(await details.evaluate(el => document.activeElement === el), name + ' focus after reading');
-          await page.locator('#egstart').click();
-          assert.equal(await page.locator('#egsummary').textContent(), puzzle.edit, name + ' first edit');
-          assert.equal(await page.locator('#egcopy').evaluate(el => el.scrollTop), 0, name + ' start at first line');
-          if (diagram) {
-            assert(await page.locator('#eglesson').isHidden());
-            await checkGuideAt(name + ' rotate with first step selected', 568, 320);
-            await page.locator('#egnext').tap();
-            await checkGuideAt(name + ' rotate back', 320, 568);
-            await page.locator('#egfit').tap();
-            await checkGuideAt(name + ' rotate overview', 568, 320);
-            await page.locator('#egstart').tap();
-          }
-          await page.locator('#egstep').selectOption(puzzle.last);
+          // Start at the answer and keep it open while reading the input.
+          const result = await inspectNode(page, puzzle.last);
+          assert.equal(await result.locator('p').textContent(), puzzle.check, name + ' result');
+          assert.ok(puzzle.check.includes(clue), name + ' worked example');
+          const input = await inspectNode(page, puzzle.first);
+          assert.equal(await input.locator('p').innerText(), puzzle.edit, name + ' first edit');
+          assert.ok(await result.locator('p').isVisible(), name + ' preserve expanded result');
           if (diagram) {
             assert.equal(await page.locator('#eglesson').getAttribute('href'), drawing);
-            await checkGuideAt(name + ' final step', 568, 320);
+            await checkGuideAt(name + ' rotate with two expanded rows', 568, 320);
+            await result.locator('.eg-zoom').tap();
+            await checkGuideAt(name + ' explicit zoom', 320, 568);
+            await page.locator('#egtoggle').tap();
+            await checkGuideAt(name + ' full canvas', 568, 320);
+            await page.locator('#fit').tap();
             await checkGuideAt(name + ' return to portrait', 320, 568);
+            await openOutline(page);
           }
-          assert.equal(await page.locator('#egsummary').textContent(), puzzle.check, name + ' result');
-          assert.ok(puzzle.check.includes(clue), name + ' worked example');
-          const review = page.locator('#egreview');
-          assert.ok(await review.evaluate(el => {
-            const area = $('exampleguide');
-            return $('egtitle').offsetWidth >= 100 && $('egstep').offsetWidth >= 40 &&
-              $('egcopy').clientHeight >= 36 && area.scrollWidth <= area.clientWidth + 1 &&
-              el.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1;
-          }), name + ' readable result controls');
-          await review.click();
+          assert.ok(await result.evaluate(row =>
+            row.querySelector('.eg-name').offsetWidth >= 100 && row.querySelector('.eg-zoom').offsetWidth >= 44 &&
+            $('egbody').clientHeight >= 80 && $('egbody').scrollWidth <= $('egbody').clientWidth + 1), name + ' result controls');
+          await details.click();
           if (diagram) {
             assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
             // At 390px the two English links used to touch and read like one sentence.
@@ -984,7 +986,7 @@ async function exercise(browser, width) {
           }
           assert(await page.locator('#egtext').evaluate(body =>
             body.textContent.includes(t(exampleGuide.copy.worked.try)) && !runningNodes.size &&
-            body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');
+            body.scrollWidth <= body.clientWidth + 1), name + ' worked example available from any row');
           await page.keyboard.press('Escape');
           await page.locator('#egreader').waitFor({ state: 'hidden' });
         }
@@ -1012,6 +1014,7 @@ async function exercise(browser, width) {
         await page.locator('#linkclose').click();
         await page.setViewportSize({ width: 320, height: 670 });
         assert.equal(await open('/?lang=' + language + '#library=join-two-shots'), true, language);
+        await openOutline(page);
         const lesson = page.locator('#eglesson');
         const label = await lesson.innerText();
         if (language !== 'en') assert(!label.includes('See the sample result'), language);
@@ -1019,18 +1022,34 @@ async function exercise(browser, width) {
         assert(await lesson.evaluate(a => a.offsetHeight >= 32 && a.scrollWidth <= a.clientWidth + 1));
         // A sample check must describe the files the reader actually has.
         await page.locator('#egsample').click();
-        assert(await lesson.isHidden());
-        const ready = await page.locator('#egsummary').innerText();
-        assert.equal(ready, await page.evaluate(() => t('The sample files are ready. Choose Run, then check the last step.')));
+        assert(await lesson.isVisible());
+        assert.equal(await page.locator('#egready').innerText(), await page.evaluate(() => t('Sample ready')));
+        assert.equal(await page.locator('.eg-current').count(), 0, language + ' automatic focus after sample');
+        const ready = await (await inspectNode(page, 'take')).locator('p').innerText();
+        assert.equal(ready, await page.evaluate(() => t('Choose Run to see the result in “{name}”.').replace('{name}', byId('combine').name)));
         const untranslated = await page.evaluate(() => Object.values(EXAMPLE_LINKS)
           .flatMap(c => [c.result, c.caution]).filter(text => text && t(text) === text));
         if (language !== 'en') assert.deepEqual(untranslated, [], language);
-        await page.locator('#egstep').selectOption('combine');
-        assert.equal(await page.locator('#egsummary').innerText(), await page.evaluate(() => t(exampleGuide.copy.result)));
+        await inspectNode(page, 'combine');
+        assert.equal(await combine.locator('p').innerText(), await page.evaluate(() => t(exampleGuide.copy.result)));
         assert(await lesson.isVisible());
         assert.equal(await lesson.innerText(), label);
+        await zoomToNode(page, 'combine');
         await page.locator('[data-id="combine"] [data-f="dedup"]').check();
-        await page.waitForFunction(() => $('egsummary').textContent === t(exampleGuide.copy.check));
+        await openOutline(page);
+        assert.equal(await combine.locator('p').innerText(), await page.evaluate(() => t(exampleGuide.copy.check)));
+        // At the transition back to desktop tabs a translated double
+        // warning must still leave room for the current workspace.
+        assert(await open('/?lang=' + language + '#library=restore-the-photo'));
+        await checkGuideAt(language + ' mobile details', 390, 844);
+        await page.evaluate(() => {
+          addNode('endpoint', 820, 380);
+          fitView();
+        });
+        await checkGuideAt(language + ' mixed costs', 721, 540);
+        assert.ok(await page.evaluate(() => $('wstabs').offsetWidth >= 75 &&
+          $('egprice').textContent === [t('Uses credit'), t('Custom URL')].join(' · ') &&
+          $('egprice').scrollWidth <= $('egprice').clientWidth + 1), language + ' mixed costs crowd out tabs');
       }
       // The full toolbar can fit even when its Run label clips. Also test
       // the edges of the footer links, where GitHub used to cover Guide.
@@ -1066,9 +1085,10 @@ async function exercise(browser, width) {
       if (phone) {
         await page.setViewportSize({width:320, height:670});
         await page.locator('#hintsteps').click();
-        assert.equal(await page.locator('#egstep option').count(), 6);
+        assert.equal(await page.locator('.eg-name').count(), 6);
+        await zoomToNode(page, await page.evaluate(() => graph.nodes.find(n => n.type === 'upload').id));
         const sketch = await page.evaluate(() => {
-          const panel = $('exampleguide'), n = byId($('egstep').value);
+          const panel = $('exampleguide'), n = exampleGuide.current;
           const photo = n.el.querySelector('[data-uprev]').getBoundingClientRect();
           const upload = n.el.querySelector('[data-up=file]').getBoundingClientRect();
           return n.type === 'upload' && panel.scrollWidth <= panel.clientWidth + 1 &&
@@ -1081,26 +1101,28 @@ async function exercise(browser, width) {
           label = slug + '-' + language;
           assert.equal(await open('/?lang=' + language + new URL(tutorials[slug]).hash), true, label);
           const issues = await page.evaluate(({ copy, language }) => {
-            const guide = $('exampleguide'), steps = $('egstep');
+            const guide = $('egtools');
             const issues = [];
-            function checkText(id, expected) {
-              const text = $(id).textContent;
+            function checkText(el, expected) {
+              const text = el.textContent;
               if (!expected || text !== t(expected) || (language !== 'en' && text === expected)) issues.push(text);
               if (guide.hidden || guide.scrollWidth > guide.clientWidth + 1) issues.push('clipped instructions');
             }
-            checkText('egtitle', copy.title);
-            checkText('egsummary', copy.task);
-            $('egstart').click();
-            if ($('toast').matches('.opened.show')) issues.push('workspace notice obscures step');
-            for (const opt of steps.options) {
-              steps.value = opt.value;
-              steps.dispatchEvent(new Event('change'));
-              if (copy.labels?.[opt.value]) checkText('egtitle', copy.labels[opt.value]);
-              const hint = opt.value === copy.first ? copy.edit : copy.tips[opt.value] || copy.check;
-              checkText('egsummary', hint);
-              const box = byId(opt.value).el.getBoundingClientRect();
+            checkText($('egtitle'), copy.title);
+            checkText($('egsummary'), copy.task);
+            $('egtoggle').click();
+            if ($('toast').matches('.opened.show')) issues.push('workspace notice obscures outline');
+            for (const row of $('eglist').querySelectorAll('li')) {
+              const id = row.dataset.outlineId;
+              if ($('egpanel').hidden) $('egtoggle').click();
+              row.querySelector('.eg-name').click();
+              if (copy.labels?.[id]) checkText(row.querySelector('.eg-name span span'), copy.labels[id]);
+              const hint = id === copy.first ? copy.edit : copy.tips[id] || copy.check;
+              checkText(row.querySelector('.eg-info p'), hint);
+              row.querySelector('.eg-zoom').click();
+              const box = byId(id).el.getBoundingClientRect();
               if (box.top < guide.getBoundingClientRect().bottom || box.left < 0 || box.right > innerWidth ||
-                  box.top >= $('controlbar').getBoundingClientRect().top || scale < .65) issues.push(opt.value);
+                  box.top >= $('controlbar').getBoundingClientRect().top || scale < .65) issues.push(id);
             }
             return issues;
           }, { copy, language });
@@ -1113,10 +1135,10 @@ async function exercise(browser, width) {
     await fresh('/');
     await page.waitForFunction(() => typeof window.replayFit === 'function');
     await page.locator('#loadfile').setInputFiles(resolve(root, 'library/mirror-check.json'));
-    await page.locator('#egstart').waitFor({ state: 'visible' });
+    await openOutline(page);
+    await page.locator('.eg-zoom').first().click();
     const viewport = await page.evaluate(() => {
       const undo = $('toast').getBoundingClientRect(), guide = $('exampleguide').getBoundingClientRect();
-      $('egstart').click();
       const before = [scale, panX, panY];
       window.replayFit();
       return { before, after: [scale, panX, panY], covered: undo.top < guide.bottom && undo.bottom > guide.top };
@@ -1222,11 +1244,56 @@ async function exercise(browser, width) {
     const photo = cards.find(c => c.slug === 'restore-the-photo').copy.photos.photo;
     assert.equal(await page.evaluate(() => byId('photo').fields.image), photo);
     assert.match(await page.evaluate(async () => (await NODE_TYPES.upload.run(byId('photo'))).image.slice(0, 11)), /^data:image\//);
-    await page.locator('#egfit').click();
+    assert.ok(await page.locator('#egpanel').isHidden());
+    assert.equal(await page.locator('#egready').innerText(), 'Sample ready');
     assert.ok(await page.locator('#egsample').isHidden());
+    await page.locator('#egtoggle').press('Control+z');
+    assert.ok(await page.locator('#egsample').isVisible());
+    assert.equal(await page.locator('#egready').innerText(), '');
+    await page.locator('#egtoggle').press('Control+Shift+z');
+    assert.equal(await page.locator('#egready').innerText(), 'Sample ready');
     await page.evaluate(() => { flushSave(); openExamples(); });
     await page.locator('[data-slug="restore-the-photo"] button').click();
     assert.equal(await page.evaluate(() => byId('photo').fields.image), photo, 'reopening erased the chosen picture');
+    label = 'explore-photo';
+    // A selected input, an expanded output and the highlighted wire are
+    // three independent states. Reading should never change what Delete
+    // would remove or silently zoom the canvas to another branch.
+    await openOutline(page);
+    const photoTab = await page.evaluate(() => {
+      select(byId('photo'));
+      return readWorkspaces().active;
+    });
+    const view = () => page.evaluate(() => [scale, panX, panY]);
+    const whole = await view();
+    const output = await inspectNode(page, 'guide');
+    await output.locator('.eg-wire[data-target="guard"]').press('Enter');
+    const guard = outlineRow(page, 'guard');
+    assert.ok(await guard.locator('.eg-name').evaluate(el => el === document.activeElement));
+    assert.equal(await page.evaluate(() => selected?.id), 'photo');
+    assert.deepEqual(await view(), whole);
+    await page.keyboard.press('Delete');
+    assert.equal(await page.locator('.node[data-id="photo"]').count(), 1);
+    assert.ok(await page.locator('#egdetails').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), 'selected box obscured Details');
+    await guard.locator('.eg-zoom').click();
+    assert.notDeepEqual(await view(), whole);
+    await page.keyboard.press('f');
+    await openOutline(page);
+    assert.equal(await page.evaluate(() => exampleGuide.zoom), null, 'Fit kept a stale zoom target');
+    assert.ok(await page.evaluate(() => graphFitsViewport(1)));
+    await page.evaluate(() => chooseWorkspace('blank'));
+    assert.ok(await page.locator('#exampleguide').isHidden(), 'blank tab inherited the photo outline');
+    await page.evaluate(id => switchWorkspace(id), photoTab);
+    assert.equal(await page.locator('#egready').innerText(), 'Sample ready');
+    assert.ok(await output.locator('p').isVisible() && await guard.locator('p').isVisible(), 'lost expanded rows on tab switch');
+    await page.evaluate(id => closeWorkspace(id), photoTab);
+    assert.ok(await page.locator('#exampleguide').isHidden());
+    await page.evaluate(() => undo());
+    assert.ok(await output.locator('p').isVisible(), 'lost outline when restoring a closed workspace');
+    await page.locator('#egtoggle').click();
     label = 'private-file';
     const edited = structuredClone(libraryWorkflows[0].graph);
     const renamed = edited.nodes.find(n => n.id === libraryWorkflows[0].copy.first);
@@ -1240,6 +1307,11 @@ async function exercise(browser, width) {
     await page.evaluate(() => undo());
     await page.waitForFunction(() => byId('photo')?.fields.image);
     assert.equal(await page.evaluate(() => byId('photo').fields.image), photo);
+    assert.equal(await page.locator('#egready').innerText(), 'Sample ready', 'undo restored the wrong example');
+    await page.evaluate(() => redo());
+    assert.ok(await page.locator('#exampleguide').isHidden(), 'redo put photo notes on the private file');
+    await page.evaluate(() => undo());
+    assert.ok(await page.locator('#egtoggle').isVisible());
     label = 'unchanged';
     const snapshot = () => page.evaluate(() => JSON.stringify([readWorkspaces(), serializeGraph()]));
     const before = await snapshot();
@@ -1440,8 +1512,7 @@ async function exercise(browser, width) {
       }
     }
     await fresh('/#field=clay-kitten');
-    await page.locator('#egstart').click();
-    await page.locator('#egstep').selectOption('film');
+    await zoomToNode(page, 'film');
     await listen(page);
     assert.equal(await page.evaluate(() => workflowCost().usd), 0.55);
     await page.locator('[data-id="film"] [data-of="quality"]').selectOption('quality');
@@ -1461,8 +1532,7 @@ async function exercise(browser, width) {
     assert.deepEqual(errors, []);
     label = 'style-adapter';
     await fresh('/#example=grok-heygen-minimax-video-arena');
-    await page.locator('#egstart').click();
-    await page.locator('#egstep').selectOption('n5');
+    await zoomToNode(page, 'n5');
     const layers = page.locator('.eg-current [data-loraparams]');
     assert.deepEqual(await page.evaluate(() => byId('n5').fields.loras), []);
     await layers.locator('summary').click();
@@ -1510,9 +1580,9 @@ async function exercise(browser, width) {
     }
     label = 'fox-view';
     await fresh('/' + new URL(foxTutorial().link).hash);
-    await page.locator('#egstart').click();
-    await page.locator('#egnext').click();
-    assert.match(await page.locator('#egsummary').textContent(), /Azimuth from 35 to 125/);
+    const cameraRow = await inspectNode(page, 'view');
+    assert.match(await cameraRow.locator('p').innerText(), /Azimuth from 35 to 125/);
+    await zoomToNode(page, 'view');
     const views = await page.evaluate(async () => {
       const photos = [];
       const input = byId('view').el.querySelector('[data-f="azimuth"]');
@@ -1534,7 +1604,7 @@ async function exercise(browser, width) {
     assert.deepEqual(views, { sizes: [[320, 320], [320, 320]], changed: true });
     label = 'fox';
     await fresh('/#example=slice-3d');
-    await page.locator('#egstart').click();
+    await zoomToNode(page, 'slice');
     const picker = page.locator('select[data-slice-picker]');
     await picker.waitFor({ state: 'visible' });
     assert.equal(await picker.inputValue(), 'Walk');
@@ -1561,16 +1631,16 @@ async function exercise(browser, width) {
     const mine = await page.evaluate(() => byId('take').fields.video);
     await page.locator('#egsample').click();
     assert.equal(await page.evaluate(() => byId('take').fields.video), mine);
-    await page.locator('#egstep').selectOption('combine');
+    const editRow = await inspectNode(page, 'combine');
     const ownEdit = libraryWorkflows.find(x => x.slug === 'join-two-shots');
-    assert.equal(await page.locator('#egsummary').innerText(), ownEdit.copy.check, 'custom clip should get general instructions');
+    assert.equal(await editRow.locator('p').innerText(), ownEdit.copy.check, 'custom clip should get general instructions');
     assert(await page.locator('#eglesson').isHidden(), 'comparison with unrelated footage');
     assert.equal(await page.locator('#eglesson').getAttribute('href'), null);
     const sample = 'examples/practice/cam-c-h3lite.mp4';
     assert.equal(await page.evaluate(() => byId('cam-c').fields.video), sample);
     // A failed request should be retryable. A late retry must never replace a
     // new upload in the same preview or write the old file back to the graph.
-    await page.locator('#egstep').selectOption('cam-c');
+    await zoomToNode(page, 'cam-c');
     await page.route('**/' + sample, r => r.fulfill({ status: 503 }), { times: 1 });
     const retry = page.locator('[data-id="cam-c"] [data-play-sample]');
     const playLabel = await retry.getAttribute('aria-label');
