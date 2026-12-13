@@ -126,6 +126,7 @@ const bundle = [
   extractFn(SRC, "allocateLinkId"),
   extractFn(SRC, "malformedNodeRecordError"),
   extractFn(SRC, "graphPayloadOk"),
+  "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "unsupportedNodeMessage"),
   extractFn(SRC, "runAll"),

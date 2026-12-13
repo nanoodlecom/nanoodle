@@ -105,8 +105,9 @@ const ctx = {
 };
 ctx.byId = (id) => ctx.graph.nodes.find((n) => n.id === id);
 vm.createContext(ctx);
-const bundle = reLine + "\n" + extractFn(SRC, "refreshPortFills") + "\n" + extractFn(SRC, "removeNode") +
-  "\n;globalThis.__t = { refreshPortFills, removeNode };";
+const bundle = reLine + "\nlet buildingPorts = false;\n" + extractFn(SRC, "buildPortsTogether") + "\n" +
+  extractFn(SRC, "refreshPortFills") + "\n" + extractFn(SRC, "removeNode") +
+  "\n;globalThis.__t = { buildPortsTogether, refreshPortFills, removeNode };";
 new vm.Script(bundle, { filename: "index.html#editor-ports" }).runInContext(ctx);
 
 // ---- assertions -----------------------------------------------------------
@@ -146,7 +147,22 @@ ctx.graph = {
 };
 ctx.byId = (id) => ctx.graph.nodes.find((n) => n.id === id);
 
+// A nested rebuild or a rejected input must not strand later edits.
+let caps = 0;
+ctx.refreshPromptCaps = () => { caps++; };
+const interrupted = new Error("invalid field");
+try {
+  ctx.__t.buildPortsTogether(() => {
+    ctx.__t.buildPortsTogether(() => ctx.__t.refreshPortFills());
+    ctx.__t.refreshPortFills();
+    throw interrupted;
+  });
+} catch (error) {
+  if (error !== interrupted) throw error;
+}
+ok(caps === 0, "a nested rebuild must not repaint incomplete wiring");
 ctx.__t.refreshPortFills();
+ok(caps === 1, "refreshes resume after an interrupted build");
 ok(modelInput.disabled === true && modelInput._cls.has("wired"), "precondition: wired model input stays locked");
 ok(modelPick.hidden === true && modelPick.disabled === true, "precondition: modelpick hides while model is wired");
 ok(chip2.hidden === false, "precondition: wire-chip shows the Choice source");
@@ -157,8 +173,41 @@ ok(modelInput.disabled === false, "after removing Choice, the model input must b
 ok(!modelInput._cls.has("wired"), "after removal the model input must lose the wired lock");
 ok(modelPick.hidden === false && modelPick.disabled === false, "after removal the modelpick must reappear");
 
+// Loading a graph can mount many open sections in one frame. Wires should
+// follow the final positions in that frame. Still reveal a user-opened
+// section immediately and prevent hiding a connected field.
+{
+  const handlers = {}, frames = [];
+  let draws = 0, reveals = 0;
+  const start = SRC.indexOf('let summaryOpened = null;');
+  const end = SRC.indexOf('editor.addEventListener("wheel"', start);
+  const section = { tagName: "DETAILS", open: true, closest: () => m1El, querySelectorAll: () => [fieldport] };
+  const source = SRC.slice(start, end);
+  const node = { id: "m1", el: m1El };
+  vm.runInNewContext(source, {
+    editor: { addEventListener(type, listener) { handlers[type] = listener; } },
+    graph: { nodes: [node], links: [{ to: { node: "m1", port: "prompt" } }] },
+    performance: { now: () => 200 },
+    requestAnimationFrame(fn) { frames.push(fn); },
+    keepNodeInView(n) { if (n === node) reveals++; },
+    redraw() { draws++; },
+  });
+  for (let i = 0; i < 14; i++) handlers.toggle({ target: section });
+  ok(!reveals && !draws && frames.length === 1, "coalesce initial disclosure redraws");
+  frames.splice(0).forEach(fn => fn());
+  ok(draws === 1, "draw wires once after opening sections");
+  handlers.click({ target: { closest: () => ({ parentElement: section }) } });
+  handlers.toggle({ target: section });
+  ok(reveals === 1, "show the section opened explicitly");
+  section.open = false;
+  handlers.toggle({ target: section });
+  ok(section.open, "a connected port must stay visible");
+  frames.splice(0).forEach(fn => fn());
+  ok(draws === 2, "a later toggle still redraws the wires");
+}
+
 if (failures.length) {
-  process.stderr.write("✗ editor link-removal leaves stale field state:\n\n- " + failures.join("\n- ") + "\n");
+  process.stderr.write("✗ editor connection updates failed:\n\n- " + failures.join("\n- ") + "\n");
   process.exit(1);
 }
-process.stdout.write("✓ removing a node unlocks the text field it fed (prompt + model pick).\n");
+process.stdout.write("✓ bulk changes update connections together and removing a node unlocks the fields it fed.\n");

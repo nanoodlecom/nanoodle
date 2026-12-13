@@ -163,7 +163,7 @@ if (app) {
   }
   // 3. The catalog-arrival sweep must reconcile the UI: a knob kept during a catalog miss stays
   //    stale forever unless refreshAllPrices re-runs refreshLlmOpts once real flags exist.
-  const rap = IDX.match(/function\s+refreshAllPrices\s*\(\)[^\n]*/);
+  const rap = IDX.match(/function\s+refreshAllPrices\s*\(\)\s*\{[\s\S]*?\n\}/);
   if (!rap) failures.push("editor: could not find refreshAllPrices() in index.html");
   else if (!/refreshLlmOpts\(n\)/.test(rap[0]))
     failures.push("editor refreshAllPrices: catalog-arrival sweep must include refreshLlmOpts(n) so knobs kept during a catalog miss reconcile when flags arrive");

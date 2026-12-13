@@ -10653,9 +10653,33 @@ function refreshRunEstimate(){
     + (estimate ? "\n" + t("Video, text & audio are estimates: the real bill depends on clip length, tokens and characters.") : "")
     + (range3d ? "\n" + t("3D variants bill differently, so this isn’t an exact price.") : "");
 }
-// Price refreshes also rebuild controls and sockets. Always restore their
-// connections, labels and keyboard state, even before the catalog arrives.
-function refreshAllPrices(){ graph.nodes.forEach(n=>{ updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n); refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n); refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n); }); refreshRunEstimate(); redraw(); refreshPortFills(); }   // refreshPromptCaps: audio caps ARE catalog metadata (max_chars) and every note names the model, so both are blank until the catalog lands. refreshLlmOpts: reconcile knobs kept during a catalog miss (#311) once real capability flags exist; the dynamic port families (img/audio/endframe/ref) are catalog-gated too — without them a cold-cache boot (shared link, cleared storage) paints a saved ref-model graph portless until a reload
+// Creating each port can change connections. During a synchronous graph
+// load or catalog refresh, finish all the inputs before walking the wires.
+// The caller updates the field locks and keyboard stops with refreshPortFills.
+let buildingPorts = false;
+function buildPortsTogether(build){
+  const previous = buildingPorts;
+  buildingPorts = true;
+  try{ build(); }
+  finally{ buildingPorts = previous; }
+}
+function refreshAllPrices(){
+  buildPortsTogether(()=>{
+    for(const n of graph.nodes){
+      updateNodePrice(n); refreshDims(n); refreshAudioParams(n); refreshTranscribeLang(n);
+      refreshCivitParams(n); refreshLoraParams(n); refreshModelOpts(n);
+      // Reconcile saved controls and media ports when the catalog arrives late.
+      refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+      refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n);
+      refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n); backfillModel(n);
+    }
+  });
+  // A wired prompt collapses to a chip. Measure wire positions after that
+  // layout change. This also restores the model-specific prompt limits.
+  refreshPortFills();
+  refreshRunEstimate();
+  redraw();
+}
 function backfillModel(n){   // once a catalog arrives, give model nodes a sensible default if none chosen yet
   const t = NODE_TYPES[n.type];
   if(t.modelKind && !n.fields.model){
@@ -14668,6 +14692,7 @@ function removeLink(id){
   save();
 }
 function refreshPortFills(){
+  if(buildingPorts) return;
   document.querySelectorAll(".port").forEach(p=>{
     p.classList.remove("filled");
   });
@@ -15547,6 +15572,7 @@ editor.addEventListener("pointerup", e=>{
 // open (a LoRA row with a URL, a graph load, a rebuild) fire "toggle" too, so the reveal only follows
 // a click on that section's own <summary> (mouse, or Enter/Space, which also click) a moment earlier.
 let summaryOpened = null;
+let toggleRedrawPending = false;
 editor.addEventListener("click", e=>{
   const s = e.target && e.target.closest && e.target.closest("summary");
   summaryOpened = (s && s.parentElement && s.parentElement.tagName==="DETAILS") ? { d:s.parentElement, t:performance.now() } : null;
@@ -15558,7 +15584,12 @@ editor.addEventListener("toggle", e=>{
     d.open = true;
     return;
   }
-  redraw();
+  // An import can open a section on every node. Reroute once, after
+  // the last layout change before paint. Keep click handling synchronous.
+  if(!toggleRedrawPending){
+    toggleRedrawPending = true;
+    requestAnimationFrame(()=>{ toggleRedrawPending = false; redraw(); });
+  }
   if(d.tagName==="DETAILS" && d.open && summaryOpened && summaryOpened.d===d && performance.now()-summaryOpened.t < 1000){
     summaryOpened = null;
     const nel = d.closest(".node"), n = nel && graph.nodes.find(x=> x.el===nel);
@@ -20145,72 +20176,74 @@ function applyGraphData(d, opts){
   graph = { nodes:[], links:[] };
   if(d.view){ panX=d.view.panX??panX; panY=d.view.panY??panY; scale=d.view.scale??scale; applyWorld(); }
   const ALIAS = { audio:"tts", "decide-branch":"decide" };
-  for(const sn of (d.nodes||[])){
-    const id = String(sn.id);
-    const type = Object.hasOwn(ALIAS, sn.type) ? ALIAS[sn.type] : sn.type;
-    const unsupported = !Object.hasOwn(NODE_TYPES, type);
-    // Keep the authored record for backups. The card receives only inert layout and identity.
-    const n = unsupported ? {
-      id, type:"comment", name:typeof sn.name==="string" ? sn.name : undefined,
-      x:sn.x, y:sn.y, w:sn.w, sizes:sn.sizes, fields:{}, out:{}, el:null,
-    } : { ...sn, id, type, out:{}, el:null };
-    Object.defineProperty(n, "_unsupportedNode", {value:unsupported ? sn : null});
-    stripInjectedMedia(n);
-    if(!unsupported && type==="decide"){
-      n.fields = { ...n.fields, model:decideModelId(n.fields?.model) || DECIDE_DEFAULT_MODEL };
-      if(sn.type==="decide-branch") n.fields.branch = true;
+  buildPortsTogether(()=>{
+    for(const sn of (d.nodes||[])){
+      const id = String(sn.id);
+      const type = Object.hasOwn(ALIAS, sn.type) ? ALIAS[sn.type] : sn.type;
+      const unsupported = !Object.hasOwn(NODE_TYPES, type);
+      // Keep the authored record for backups. The card receives only inert layout and identity.
+      const n = unsupported ? {
+        id, type:"comment", name:typeof sn.name==="string" ? sn.name : undefined,
+        x:sn.x, y:sn.y, w:sn.w, sizes:sn.sizes, fields:{}, out:{}, el:null,
+      } : { ...sn, id, type, out:{}, el:null };
+      Object.defineProperty(n, "_unsupportedNode", {value:unsupported ? sn : null});
+      stripInjectedMedia(n);
+      if(!unsupported && type==="decide"){
+        n.fields = { ...n.fields, model:decideModelId(n.fields?.model) || DECIDE_DEFAULT_MODEL };
+        if(sn.type==="decide-branch") n.fields.branch = true;
+      }
+      if(!unsupported && prevById){
+        const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + seed signature
+        if(prev && prev.out && Object.keys(prev.out).length){ n.out = prev.out; if(prev._sig!=null) n._sig = prev._sig; }
+      }
+      graph.nodes.push(n); buildNodeEl(n);
     }
-    if(!unsupported && prevById){
-      const prev = prevById.get(n.id+" "+type);   // same id AND type → carry result + seed signature
-      if(prev && prev.out && Object.keys(prev.out).length){ n.out = prev.out; if(prev._sig!=null) n._sig = prev._sig; }
+    // Keep broken wires for diagnostics and a faithful save/share round trip.
+    graph.links = (d.links||[]).map(l=>({ ...l, from:{...l?.from}, to:{...l?.to} }));
+    // Reserve every usable ID before repairing missing or repeated IDs. Keep the first occurrence.
+    const reservedLinkIds = new Set(graph.links.map(l=>l.id).filter(id=>
+      typeof id==="string" && id.trim() && !/[\u0000\r]/.test(id)));
+    const unseenLinkIds = new Set(reservedLinkIds);
+    let highestLinkNumber = 0;
+    for(const id of reservedLinkIds){
+      if(!/^l[1-9]\d*$/.test(id)) continue;
+      const linkNumber = Number(id.slice(1));
+      if(Number.isSafeInteger(linkNumber)) highestLinkNumber = Math.max(highestLinkNumber, linkNumber);
     }
-    graph.nodes.push(n); buildNodeEl(n);
-  }
-  // Keep broken wires for diagnostics and a faithful save/share round trip.
-  graph.links = (d.links||[]).map(l=>({ ...l, from:{...l?.from}, to:{...l?.to} }));
-  // Reserve every usable ID before repairing missing or repeated IDs. Keep the first occurrence.
-  const reservedLinkIds = new Set(graph.links.map(l=>l.id).filter(id=>
-    typeof id==="string" && id.trim() && !/[\u0000\r]/.test(id)));
-  const unseenLinkIds = new Set(reservedLinkIds);
-  let highestLinkNumber = 0;
-  for(const id of reservedLinkIds){
-    if(!/^l[1-9]\d*$/.test(id)) continue;
-    const linkNumber = Number(id.slice(1));
-    if(Number.isSafeInteger(linkNumber)) highestLinkNumber = Math.max(highestLinkNumber, linkNumber);
-  }
-  const savedLinkCounter = Number.isSafeInteger(d.lid) && d.lid>0 ? d.lid : 1;
-  lid = Math.max(savedLinkCounter, highestLinkNumber < Number.MAX_SAFE_INTEGER ? highestLinkNumber+1 : 1);
-  for(const l of graph.links){
-    if(Number.isFinite(l.from.node)) l.from.node = String(l.from.node);
-    if(Number.isFinite(l.to.node)) l.to.node = String(l.to.node);
-    if(!unseenLinkIds.delete(l.id)){
-      l.id = allocateLinkId(reservedLinkIds);
-      reservedLinkIds.add(l.id);
+    const savedLinkCounter = Number.isSafeInteger(d.lid) && d.lid>0 ? d.lid : 1;
+    lid = Math.max(savedLinkCounter, highestLinkNumber < Number.MAX_SAFE_INTEGER ? highestLinkNumber+1 : 1);
+    for(const l of graph.links){
+      if(Number.isFinite(l.from.node)) l.from.node = String(l.from.node);
+      if(Number.isFinite(l.to.node)) l.to.node = String(l.to.node);
+      if(!unseenLinkIds.delete(l.id)){
+        l.id = allocateLinkId(reservedLinkIds);
+        reservedLinkIds.add(l.id);
+      }
+      // migrate: music/tts main input moved from a header "text" port to the inline "prompt" field port
+      const tn = byId(l.to.node);
+      if(tn && (tn.type==="music"||tn.type==="tts") && l.to.port==="text") l.to.port="prompt";
     }
-    // migrate: music/tts main input moved from a header "text" port to the inline "prompt" field port
-    const tn = byId(l.to.node);
-    if(tn && (tn.type==="music"||tn.type==="tts") && l.to.port==="text") l.to.port="prompt";
-  }
-  // rebuild the node counter so new nodes never collide with loaded ones
-  const num = (s)=> parseInt(String(s).replace(/\D/g,""),10) || 0;
-  nid = Math.max(num(d.nid), 0, ...graph.nodes.map(n=>num(n.id))) + 1;
-  // A future node's wires keep their authored slots until it can be rendered.
-  const unsupportedIds = new Set(graph.nodes.filter(n=>n._unsupportedNode).map(n=>n.id));
-  const unsupportedTargets = new Set(graph.links.filter(l=>unsupportedIds.has(l.from.node)).map(l=>l.to.node));
-  graph.nodes.forEach(n=>{
-    if(!unsupportedTargets.has(n.id)){ recompactImageLinks(n); recompactVideoLinks(n); }
-    refreshImageInputs(n); refreshVideoInputs(n);
-    if(n.type==="model3d") refreshModel3dPorts(n);
+    // rebuild the node counter so new nodes never collide with loaded ones
+    const num = (s)=> parseInt(String(s).replace(/\D/g,""),10) || 0;
+    nid = Math.max(num(d.nid), 0, ...graph.nodes.map(n=>num(n.id))) + 1;
+    // A future node's wires keep their authored slots until it can be rendered.
+    const unsupportedIds = new Set(graph.nodes.filter(n=>n._unsupportedNode).map(n=>n.id));
+    const unsupportedTargets = new Set(graph.links.filter(l=>unsupportedIds.has(l.from.node)).map(l=>l.to.node));
+    graph.nodes.forEach(n=>{
+      if(!unsupportedTargets.has(n.id)){ recompactImageLinks(n); recompactVideoLinks(n); }
+      refreshImageInputs(n); refreshVideoInputs(n);
+      if(n.type==="model3d") refreshModel3dPorts(n);
+    });
+    // Restore frame ports required by existing links. An explicit field edit can still remove them.
+    for(const n of graph.nodes){
+      if(n.type!=="vframes") continue;
+      const restored = withWiredFrameCount(n, graph.links);
+      if(restored!==n){ n.fields = restored.fields; rerenderNode(n); }
+    }
+    // Inpaint bodies render wired-vs-inline UI from graph.links, but buildNodeEl above ran with links
+    // still empty — every reloaded wired inpaint showed the inline upload UI. Rebuild them now.
+    graph.nodes.forEach(n=>{ if(n.type==="inpaint" && graph.links.some(l=> l.to.node===n.id)) rerenderNode(n); });
   });
-  // Restore frame ports required by existing links. An explicit field edit can still remove them.
-  for(const n of graph.nodes){
-    if(n.type!=="vframes") continue;
-    const restored = withWiredFrameCount(n, graph.links);
-    if(restored!==n){ n.fields = restored.fields; rerenderNode(n); }
-  }
-  // Inpaint bodies render wired-vs-inline UI from graph.links, but buildNodeEl above ran with links
-  // still empty — every reloaded wired inpaint showed the inline upload UI. Rebuild them now.
-  graph.nodes.forEach(n=>{ if(n.type==="inpaint" && graph.links.some(l=> l.to.node===n.id)) rerenderNode(n); });
   // A newly restored link may create a socket. Draw wires after the sockets.
   refreshAllPrices();
   graph.nodes.forEach(n=>{ if(n.type==="endpoint") refreshEndpointUI(n, true); });
