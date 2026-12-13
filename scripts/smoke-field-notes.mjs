@@ -70,6 +70,7 @@ async function inspect(page, note) {
     };
   });
   assert(data.title && data.headings.filter(h => h === data.title).length === 1, 'Missing or repeated title');
+  assert.equal(data.title, note.copy.articleTitle, 'Refresh the searchable title for ' + note.slug);
   assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), url, 'Wrong canonical URL');
   assert(!data.wide, 'Page or table needs horizontal scrolling');
   for (const link of destinations(note)) assert(data.links.includes(link), 'Missing visible link to ' + link);

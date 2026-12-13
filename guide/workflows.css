@@ -3,6 +3,9 @@
 .wf-page [hidden]{display:none!important}
 .wf-page .lede{margin: .65rem 0 1.2rem;max-width:72ch}
 .wf-page .callout{line-height:1.55;font-size:.95rem}
+.wf-page .callout>p{margin:0}
+.wf-page .callout summary{cursor:pointer;color:var(--nano-color-accent-ink);padding:.6rem 0}
+.wf-page .callout details:not([open]){margin-bottom:-.5rem}
 .wf-page :is(section,article){scroll-margin-top:1.3rem}
 .wf-page :is(h2,h3){margin:0;line-height:1.25}
 .wf-page h3{font-size:1.18rem}
@@ -20,7 +23,9 @@
 #wf-filters{align-items:end}
 #wf-filters label{display:grid;gap:.2rem;max-width:100%;color:var(--dim)}
 #wf-filters label:first-child{flex:1 1 18rem}
+#wf-filters.wf-lookup label{flex-basis:10rem;min-width:0;grid-template-columns:minmax(0,1fr)}
 #wf-filters input,#wf-filters select{width:100%;min-width:0}
+#wf-filters input::placeholder{color:var(--dim);opacity:1}
 #wf-filters button{cursor:pointer}
 #wf-count{margin:.7rem 0;color:var(--cyan)}
 .wf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1rem;align-items:stretch}

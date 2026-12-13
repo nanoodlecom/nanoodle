@@ -253,7 +253,11 @@ for (const [slug, copy] of Object.entries(json(join(EX, "community/catalog.json"
   const begin = src.indexOf("blurb:", entry);
   const end = src.indexOf('" }', src.indexOf("link:", begin));
   assert(entry > 0 && begin > entry && end > begin && end - entry < 10000, "Community link " + slug);
+  const nodes = (data.graph || data).nodes;
+  const models = [...new Set(nodes.filter(n => n.type !== "mupload").map(n => n.fields?.model).filter(Boolean))];
+  const category = nodes.some(n => n.type === "upload") ? "photo" : "text";
   src = src.slice(0, begin) + 'blurb:' + JSON.stringify(copy.task).replaceAll("<", "\\u003c") +
+    ',\n      category:"' + category + '", models:' + JSON.stringify(models).replaceAll("<", "\\u003c") +
     ',\n      link:"https://nanoodle.com/' + url + src.slice(end);
 }
 // Small tutorials are easiest to read one card at a time on a phone.

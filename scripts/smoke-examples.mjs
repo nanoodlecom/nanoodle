@@ -7,7 +7,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { root, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
@@ -780,9 +780,53 @@ async function exercise(browser, width) {
     await page.locator('#examplessearch').fill('missing-test-model');
     assert.ok(await page.locator('#examplesnone').isVisible());
     await page.locator('#examplekind').selectOption('');
-    await page.locator('#examplessearch').fill('h3 singularity');
+    const search = page.locator('#examplessearch');
+    const total = cards.length + community.length;
+    assert.equal(await page.locator('#examplecount').innerText(), `Showing 0 of ${total} examples`);
+    assert(await page.locator('#communityshelf').isHidden(), 'Hide unrelated results when nothing matched');
+    await page.locator('#examplekind').selectOption('photo');
+    for (const [words, name] of [['téléphone', 'AI Telephone Game'], ['NanoCharts', 'RetroHandheldVision']]) {
+      await search.fill(words);
+      assert.equal(await page.locator('#communityshelf .cn-tt:visible').innerText(), name);
+      assert(await page.locator('#examplesnone').isHidden());
+      assert.equal(await page.locator('#examplecount').innerText(), `Showing 1 of ${total} examples`);
+    }
+    await search.fill('gemini-flash-lite-latest');
+    assert.equal(await page.locator('#communityshelf .cn-tt:visible').innerText(), 'AI Telephone Game');
+    await page.locator('#examplekind').selectOption('local');
+    assert(await page.locator('#communityshelf').isHidden());
+    await page.locator('#examplekind').selectOption('');
+    // Search outside the starter set without navigating away from the graph.
+    for (const [link, directory, words, result] of [
+      ['exnotes', '/guide/field-notes/', 'Why I joined Subnano 🚀', '#rocket-ride cite'],
+      ['exlibrary', '/examples/library/', 'HYPER3D / mesh', '#mesh-diet .wf-models'],
+    ]) {
+      await search.fill(words);
+      const more = page.locator('#' + link);
+      assert.match(await more.innerText(), /^Search /);
+      const [tab] = await Promise.all([context.waitForEvent('page'), more.click()]);
+      try {
+        await tab.locator(result).waitFor({ state: 'visible', timeout: 12000 });
+        assert.equal(await tab.locator('#wf-search').inputValue(), words);
+        const destination = new URL(tab.url());
+        assert.equal(destination.origin, origin);
+        assert.equal(destination.pathname, directory);
+        assert.equal(destination.search, '');
+        assert.equal(await tab.evaluate(() => window.opener), null);
+      } finally {
+        await tab.close();
+      }
+      assert.equal(page.url(), origin + '/');
+      assert.equal(await search.inputValue(), words);
+    }
+    await search.fill('rock & roll#? + 猫');
+    const query = await page.locator('#exnotes').evaluate(el => el.hash);
+    assert.deepEqual([...new URLSearchParams(query.slice(1))], [['find', 'rock & roll#? + 猫']]);
+    await search.fill('h3 singularity');
     assert.ok(await page.locator('[data-slug="photo-to-video"]').isVisible());
-    await page.locator('#examplessearch').fill('');
+    await search.fill('');
+    assert.equal(await page.locator('#exlibrary').evaluate(el => el.href), origin + '/examples/library/');
+    assert.equal(await page.locator('#exnotes').evaluate(el => el.href), origin + '/guide/field-notes/');
     await page.locator('[data-slug="restore-the-photo"] button').click();
     await page.locator('#egsample').click();
     const photo = cards.find(c => c.slug === 'restore-the-photo').copy.photos.photo;

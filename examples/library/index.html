@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workflow library · Nanoodle</title>
-<meta name="description" content="Find a task in 156 editable workflows from Awesome Noodles. Each recipe shows the inputs, the first change to try and a way to check the result.">
+<meta name="description" content="Choose from 156 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:title" content="Workflow library · Nanoodle">
-<meta property="og:description" content="Find a task in 156 editable workflows from Awesome Noodles. Each recipe shows the inputs, the first change to try and a way to check the result.">
+<meta property="og:description" content="Choose from 156 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:image" content="https://nanoodle.com/og-card.png">
 <meta property="og:url" content="https://nanoodle.com/examples/library/">
 <link rel="canonical" href="https://nanoodle.com/examples/library/">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/guide/guide.css">
 <link rel="stylesheet" href="/guide/workflows.css">
-<script src="/examples/library/search.js" defer></script>
+<script defer src="/examples/library/search.js" integrity="sha256-poZ3jw2crh+J+xIgBjLaM+1GQulm+H0Mg8I1vrHq1ek="></script>
 </head>
 <body>
 <div class="wrap wf-page" id="top">
@@ -21,11 +21,15 @@
 <nav class="wf-links" aria-label="Example resources"><a href="/guide/examples/">Step-by-step guides</a> <a href="/examples/gallery/">Saved runs</a> <a href="https://github.com/nanoodlecom/awesome-noodles">Awesome Noodles ↗</a> <a href="/guide/field-notes/">Field notes</a></nav>
 <main>
 <h1>Workflow library</h1>
-<p class="lede">Find a task in 156 editable workflows from Awesome Noodles. Each recipe shows the inputs, the first change to try and a way to check the result.</p>
-<aside class="callout"><p><b>First time here?</b> Try <a href="#topic-local-video-editing">editing a saved video</a> or <a href="/guide/examples/slice-3d">animating the fox</a> without a key. Opening a workflow is free. Running a model sends inputs to the provider and can spend NanoGPT balance. Review the cost before you run.</p>
-<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt.</p></aside>
+<p class="lede">Choose from 156 Awesome Noodles recipes. Each one shows what to change and how to check the result.</p>
+<aside class="callout">
+<p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. Try <a href="#topic-local-video-editing">a video edit</a> or <a href="/guide/examples/slice-3d">the animated fox</a> without a key.</p>
+<details><summary>How to use a recipe</summary>
+<p>Choose a task and check what to bring. Open the workflow to edit it, or choose Recipe for step-by-step instructions.</p>
+<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt. Check the cost before you run.</p></details>
+</aside>
 <div id="wf-filters" hidden>
-  <label>Find a workflow<input type="search" id="wf-search" placeholder="Try recipe, voice or Muse" autocomplete="off"></label>
+  <label>Find a workflow<input type="search" id="wf-search" maxlength="512" placeholder="Try recipe, voice or Muse" autocomplete="off"></label>
   <label>Starting input<select id="wf-kind"><option value="">Any input</option><option value="text">Text included</option><option value="photo">My photos</option><option value="video">My video</option></select></label>
   <button type="button" id="wf-clear">Clear</button>
 </div>

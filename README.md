@@ -26,6 +26,11 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 [Five free edits](https://nanoodle.com/guide/local-edits) · [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
 
+In **Examples**, search for a task or model. Choose **Search the library**
+for recipes or **Search field notes** for articles. Each opens the same
+search in a new tab. Try `rocket` in Field notes, then expand **About this
+version** to compare the workflow with the original illustration.
+
 On the canvas, the **Start here** note tells you what to check. Select
 **Start with…** to focus on the first step. The arrows walk through the whole workflow.
 Use **Connections** to follow a wire. In the two-camera edit, follow the first

@@ -14,11 +14,12 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { editorial, alternateEditorial } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
+import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
 import { cards, libraryWorkflows, samples as SAMPLES } from "./lib/workflow-catalog.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GALLERY = join(ROOT, "examples", "gallery");
-const recording = "sha256-" + createHash("sha256").update(readFileSync(join(GALLERY, "recording.js"))).digest("base64");
+
 const OUT = join(ROOT, "guide", "examples");
 
 
@@ -700,17 +701,7 @@ function normalizeShareLinks(html) {
 
 export const PAGE_FILES = () => Object.keys(build());
 
-// The policy grants just the script named in the media guides' integrity
-// attributes. Editing a recording control must update both in one build.
-const headerPath = join(ROOT, "_headers");
-const current = readFileSync(headerPath, "utf8");
-const policy = /(\n\/guide\/\*\n  Content-Security-Policy: [^\n]*?script-src )'sha256-[\w+/=]+';/;
-if (!policy.test(current)) throw new Error("Missing guide playback policy");
-const updated = current.replace(policy, `$1'${recording}';`);
-if (updated !== current) {
-  if (process.argv.includes("--check")) throw new Error("Refresh the recording hash with node scripts/sync-guide-examples.mjs");
-  writeFileSync(headerPath, updated);
-}
+syncGuidePolicy(process.argv.includes("--check"));
 const editFile = join(ROOT, "guide/local-edits.html");
 const lesson = readFileSync(editFile, "utf8");
 const script = /(<script defer src="\/examples\/gallery\/recording\.js" integrity=")sha256-[\w+/=]+"/;

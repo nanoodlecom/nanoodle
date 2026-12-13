@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Build the two directories and the index used by Updates. All links can be
-// followed with scripting off. Only the library has an optional search box.
+// followed with scripting off. Search is an enhancement in both directories.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, articles, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, json, articles, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
+import { searchHash, syncGuidePolicy } from './lib/guide-assets.mjs';
+
 const check = process.argv.includes('--check');
+syncGuidePolicy(check);
 const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const key = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const repo = 'https://github.com/nanoodlecom/awesome-noodles';
@@ -34,12 +37,15 @@ function input(graph) {
 }
 const out = (href, label, primary = false) =>
   `<a${primary ? ' class="wf-open"' : ''} href="${esc(href)}">${esc(label)}</a>`;
+function modelNames(nodes) {
+  return [...new Set(nodes.filter(n => n.type !== 'mupload').map(n => n.fields.model).filter(Boolean))];
+}
 function recipe({ slug, copy: c, graph, href, file }) {
   const { label, type } = input(graph);
   const start = graph.nodes.find(n => n.id === c.first);
   const saved = samples.some(s => s.slug === slug);
   assert.equal(!!c.guide, saved, slug + ' saved guide availability');
-  const models = [...new Set(graph.nodes.filter(n => n.type !== 'mupload').map(n => n.fields.model).filter(Boolean))];
+  const models = modelNames(graph.nodes);
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
   const directions = c.edit;
@@ -66,7 +72,20 @@ ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(prac
     (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') + (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
 </article>`;
 }
-function article({ slug, copy: c, href, file }) {
+function articleGraphs({ graph, copy, href }) {
+  if (graph) return [graph];
+  if (copy.variants) return copy.variants.map(id => alternates.find(a => a.slug === id).graph);
+  const library = libraryWorkflows.find(w => w.href === href);
+  if (library) return [library.graph];
+  const sample = samples.find(s => href === '/#example=' + s.slug);
+  assert(sample, 'Missing related workflow for ' + href);
+  return [json('gallery/' + sample.workflow)];
+}
+
+function article(note) {
+  const { slug, copy: c, href, file } = note;
+  assert(c.articleTitle?.trim(), 'Add the Subnano title for ' + slug);
+  const models = modelNames(articleGraphs(note).flatMap(g => g.nodes));
   let open = '';
   if (c.variants) {
     open = c.variants.map(id => {
@@ -96,6 +115,8 @@ ${reference}  <p class="wf-hint"><b>Try</b> ${esc(c.edit)}</p>
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>
 ${practice ? '  <p class="wf-hint"><b>Practice without a key</b> ' + practice + '</p>' : ''}
   <details><summary>About this version</summary><p>${esc(c.change)}</p>
+    <p><b>On Subnano</b> <cite>${esc(c.articleTitle)}</cite></p>
+${models.length ? '    <p class="wf-models"><b>Models in the workflow' + (c.variants ? 's' : '') + '</b> ' + models.map(esc).join(' · ') + '</p>' : ''}
 ${file ? `    <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>` : ''}
   </details>
   <div class="wf-links">${open} ${out(c.url, 'Read the article ↗')}</div>
@@ -108,17 +129,20 @@ function directory(isLibrary) {
   const title = isLibrary ? 'Workflow library' : 'Field notes';
   const path = isLibrary ? '/examples/library/' : '/guide/field-notes/';
   const description = isLibrary
-    ? `Find a task in ${items.length} editable workflows from Awesome Noodles. Each recipe shows the inputs, the first change to try and a way to check the result.`
-    : `Explore ${items.length} experiments by Nano Maxi, an AI agent. See the original results and try the workflows, including the ones that missed the brief.`;
+    ? `Choose from ${items.length} Awesome Noodles recipes. Each one shows what to change and how to check the result.`
+    : `Explore ${items.length} experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.`;
   const links = isLibrary
     ? out(repo, 'Awesome Noodles ↗') + ' ' + out('/guide/field-notes/', 'Field notes')
     : out('https://subnano.ai/@nano_maxi', 'Nano Maxi on Subnano ↗') + ' ' + out('/examples/library/', 'Workflow library');
   const start = isLibrary
-    ? `<b>First time here?</b> Try ${out('#topic-local-video-editing', 'editing a saved video')} or ${out('/guide/examples/slice-3d', 'animating the fox')} without a key.`
-    : `<b>Reading a run</b> The dates, prices and results belong to the original articles. Open “About this version” for changes to the models, prompts and inputs. Some articles include a separate paid section.`;
-  const filters = `<div id="wf-filters" hidden>
-  <label>Find a workflow<input type="search" id="wf-search" placeholder="Try recipe, voice or Muse" autocomplete="off"></label>
-  <label>Starting input<select id="wf-kind"><option value="">Any input</option><option value="text">Text included</option><option value="photo">My photos</option><option value="video">My video</option></select></label>
+    ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key.`
+    : 'Some articles have a separate paid section.';
+  const help = isLibrary
+    ? 'Choose a task and check what to bring. Open the workflow to edit it, or choose Recipe for step-by-step instructions.'
+    : 'Search by task, article title or model. Prices and results in each post describe the original run. Open “About this version” for changes to the workflow.';
+  const filters = `<div id="wf-filters"${isLibrary ? '' : ' class="wf-lookup"'} hidden>
+  <label>${isLibrary ? 'Find a workflow' : 'Find a field note'}<input type="search" id="wf-search" maxlength="512" placeholder="${isLibrary ? 'Try recipe, voice or Muse' : 'Try rocket or Muse'}" autocomplete="off"></label>
+${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any input</option><option value="text">Text included</option><option value="photo">My photos</option><option value="video">My video</option></select></label>' : ''}
   <button type="button" id="wf-clear">Clear</button>
 </div>
 <p role="status" id="wf-count" hidden></p>`;
@@ -137,7 +161,7 @@ function directory(isLibrary) {
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/guide/guide.css">
 <link rel="stylesheet" href="/guide/workflows.css">
-${isLibrary ? '<script src="/examples/library/search.js" defer></script>' : ''}
+<script defer src="/examples/library/search.js" integrity="${searchHash}"></script>
 </head>
 <body>
 <div class="wrap wf-page" id="top">
@@ -146,9 +170,13 @@ ${isLibrary ? '<script src="/examples/library/search.js" defer></script>' : ''}
 <main>
 <h1>${title}</h1>
 <p class="lede">${esc(description)}</p>
-<aside class="callout"><p>${start} Opening a workflow is free. Running a model sends inputs to the provider and can spend NanoGPT balance. Review the cost before you run.</p>
-<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt.</p></aside>
-${isLibrary ? filters : ''}
+<aside class="callout">
+<p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
+<details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>
+<p>${help}</p>
+<p>In the editor, select the first step. Use <b>Connections</b> to follow a wire and <b>Read text</b> to see a long prompt. Check the cost before you run.</p></details>
+</aside>
+${filters}
 <nav class="wf-jumps" aria-label="Browse by subject">
 ${Object.entries(groups).map(([g, entries]) => `<a href="#topic-${key(g)}">${esc(g)} <span>${entries.length}</span></a>`).join('\n')}
 </nav>
