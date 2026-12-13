@@ -829,6 +829,18 @@ async function exercise(browser, width) {
       assert.equal(text, await page.evaluate(message => t(message), local));
       assert.equal(await page.locator('#exampleguide').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
       if (phone) await page.setViewportSize({ width: 320, height: 670 });
+      const toolbar = await page.locator('#agentbtn').evaluate(async button => {
+        await document.fonts.ready;
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const label = button.innerText.trim().toLowerCase();
+        const name = button.getAttribute('aria-label')?.toLowerCase();
+        const bar = document.getElementById('top');
+        return {
+          matches: Boolean(label && name?.includes(label)),
+          fits: bar.scrollWidth <= bar.clientWidth + 1,
+        };
+      });
+      assert.deepEqual(toolbar, { matches:true, fits:true }, language + ' visible Agents label and accessible name');
       await page.locator('#egstart').click();
       const connections = page.getByRole('combobox', { name: await page.evaluate(() => t('Jump to a connected step')) });
       await connections.selectOption('combine');

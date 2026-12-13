@@ -569,32 +569,55 @@ try {
       await hosted.press("Escape");
       await hosted.waitFor({state:"hidden"});
       assert.equal(await mcp.evaluate(el => el === document.activeElement), true);
+      const beforeSetup = page.viewportSize();
+      if (mobile) {
+        await page.setViewportSize({ width:320, height:480 });
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      }
       const hintAgents = page.locator("#hintagents");
       await hintAgents.press("Enter");
       await hosted.waitFor();
-      await page.locator("#agentskill > summary").click();
-      await page.locator("#agentmcp > summary").click();
-      const install = page.getByRole("group", { name: "MCP install command" });
-      assert(await install.locator("#agentmcpcmd").isVisible());
-      assert(await install.getByRole("button", { name: "Copy" }).isVisible());
-      // Exercise Copy with a private clipboard and a synthetic signed-in key.
-      const command = await page.evaluate(() => {
+      // A direct DOM click would bypass any editor controls covering the menu.
+      const activate = target => mobile ? target.tap() : target.click();
+      const setup = page.locator("#agentpop");
+      await page.evaluate(() => {
         const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-        let text;
-        try {
-          Object.defineProperty(navigator, "clipboard", {configurable:true, value:{writeText:async t=>{ text=t; }}});
-          localStorage.setItem("ngpt_key", "fake-credential-for-copy-test");
-          document.querySelector("#agentmcpcopy").click();
-          return text;
-        } finally {
+        window.copiedSetup = [];
+        Object.defineProperty(navigator, "clipboard", {
+          configurable:true, value:{writeText:async text => window.copiedSetup.push(text)},
+        });
+        localStorage.setItem("ngpt_key", "fake-credential-for-copy-test");
+        window.resetSetupCopy = () => {
           localStorage.removeItem("ngpt_key");
           if (original) Object.defineProperty(navigator, "clipboard", original);
           else delete navigator.clipboard;
-        }
+          delete window.copiedSetup;
+          delete window.resetSetupCopy;
+        };
       });
-      assert.equal(command, "claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles");
+      try {
+        const commands = [];
+        for (const [section, name, text] of [
+          ["agentskill", "skill install command", "npx skills add nanoodlecom/nanoodle-skill"],
+          ["agentmcp", "MCP install command", "claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles"],
+        ]) {
+          await activate(setup.locator("#" + section + " > summary"));
+          const row = setup.getByRole("group", { name, exact:true });
+          assert.equal(await row.locator("code").innerText(), text);
+          assert(await row.locator("code").evaluate(el => el.scrollWidth <= el.clientWidth + 1), name);
+          const copy = row.getByRole("button", { name:"Copy" });
+          await activate(copy);
+          commands.push(text);
+          assert.deepEqual(await page.evaluate(() => window.copiedSetup), commands);
+        }
+        assert(await setup.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+          el.getBoundingClientRect().bottom <= innerHeight));
+      } finally {
+        await page.evaluate(() => window.resetSetupCopy());
+      }
       await page.keyboard.press("Escape");
       assert.equal(await hintAgents.evaluate(el => el === document.activeElement), true);
+      if (mobile) await page.setViewportSize(beforeSetup);
 
       const preview = page.getByRole("button", {name:/Play free sample/});
       await preview.waitFor();
