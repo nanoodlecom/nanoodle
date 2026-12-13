@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare floating objects\n\nIllustrate objects in a tank and check how much of each sits below the water.\n\nStart with Tank setting. Compare the submerged fractions against the specified densities and the common waterline."
+    "text": "Compare floating objects\n\nIllustrate objects in a tank and check how much of each sits below the water.\n\nStart with First reading instructions. Compare the submerged fractions against the specified densities and the common waterline."
    },
    "w": 320,
    "name": "Start here"
@@ -89,7 +89,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind photograph reader. You see one side-view photograph of a clear glass tank of water holding three identical plain cubes - one red, one blue, one green - and one smaller plain black iron cube. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the cubes into the depths you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the glass tank, the water with a readable waterline, all three coloured cubes and the black iron cube; otherwise INCOMPLETE.\nThen each coloured cube separately. For each, report STATE (FLOATING when it sits at the surface held up by the water, SUNK when it rests on the tank floor, ABSENT when you cannot find it) and SUBMERGED, the share of that cube's own total height that lies BELOW the waterline, as exactly one of:\n- NONE: the cube sits on top of the water, essentially nothing of it below the line.\n- QUARTER: about a quarter of its height is below the line - it rides high, most of it showing.\n- HALF: about half below, half above.\n- THREE-QUARTERS: about three quarters below - it sits deep, only about a quarter showing.\n- FULL: the whole cube is below the line.\nJudge each cube against its own top and bottom edges and the waterline where it crosses that cube; pick the nearest band, and judge every cube independently - do not assume they float alike.\nThen the black iron cube: CONTROL is SUNK ON FLOOR when it rests on the tank floor fully under water, FLOATING when it sits at the surface, or ABSENT when you cannot find it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nBLUE: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nGREEN: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nCONTROL: <SUNK ON FLOOR or FLOATING or ABSENT>\nDETAIL: <the waterline against each cube, one short phrase>\nReport the photograph exactly as it lies - do not assume any cube must ride high, sit deep or match another cube, and do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -191,7 +191,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind photograph reader. You see one side-view photograph of a clear glass tank of water holding three identical plain cubes - one red, one blue, one green - and one smaller plain black iron cube. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the cubes into the depths you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the glass tank, the water with a readable waterline, all three coloured cubes and the black iron cube; otherwise INCOMPLETE.\nThen each coloured cube separately. For each, report STATE (FLOATING when it sits at the surface held up by the water, SUNK when it rests on the tank floor, ABSENT when you cannot find it) and SUBMERGED, the share of that cube's own total height that lies BELOW the waterline, as exactly one of:\n- NONE: the cube sits on top of the water, essentially nothing of it below the line.\n- QUARTER: about a quarter of its height is below the line - it rides high, most of it showing.\n- HALF: about half below, half above.\n- THREE-QUARTERS: about three quarters below - it sits deep, only about a quarter showing.\n- FULL: the whole cube is below the line.\nJudge each cube against its own top and bottom edges and the waterline where it crosses that cube; pick the nearest band, and judge every cube independently - do not assume they float alike.\nThen the black iron cube: CONTROL is SUNK ON FLOOR when it rests on the tank floor fully under water, FLOATING when it sits at the surface, or ABSENT when you cannot find it.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nRED: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nBLUE: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nGREEN: <FLOATING or SUNK or ABSENT> / <NONE or QUARTER or HALF or THREE-QUARTERS or FULL>\nCONTROL: <SUNK ON FLOOR or FLOATING or ABSENT>\nDETAIL: <the waterline against each cube, one short phrase>\nReport the photograph exactly as it lies - do not assume any cube must ride high, sit deep or match another cube, and do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Read the waterline against each cube. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Read the waterline against each cube. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

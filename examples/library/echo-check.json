@@ -7,7 +7,7 @@
    "x": 40,
    "y": 390,
    "fields": {
-    "text": "Measure a recorded echo\n\nMake a sharp sound in a described space and compare the spacing of its echoes.\n\nStart with Echo setting. Listen for separate repeats and compare their spacing with the proposed delay."
+    "text": "Listen for three echoes\n\nMake two recordings of a single strike followed by three echoes. Count the sounds and listen for the fade.\n\nStart with First reading instructions. Listen for four sounds in total. The three repeats should arrive at even intervals, each quieter than the last. Check for silence at the end."
    },
    "w": 320,
    "name": "Start here"

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Inspect a fingerprint drawing\n\nIllustrate a fingerprint pattern and compare its ridges with the requested features.\n\nStart with Print setting. Trace the visible loops and forks. Treat the picture as an illustration only."
+    "text": "Inspect a fingerprint drawing\n\nIllustrate a fingerprint pattern and compare its ridges with the requested features.\n\nStart with First reading instructions. Trace the visible loops and forks. Treat the picture as an illustration only."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Follow the printed ridges and inspect the strip below. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Follow the printed ridges and inspect the strip below. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

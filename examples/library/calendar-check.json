@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Lay out a month\n\nDraw a calendar from a starting weekday and month length and check each date.\n\nStart with Calendar setting. Count forward from day one. Check the week breaks and the final date."
+    "text": "Lay out a month\n\nDraw a calendar from a starting weekday and month length and check each date.\n\nStart with First reading instructions. Count forward from day one. Check the week breaks and the final date."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the calendar page in the attached picture now, following your instructions exactly."
+    "text": "Read the calendar page. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the calendar page in the attached picture now, following your instructions exactly."
+    "text": "Read the calendar page. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

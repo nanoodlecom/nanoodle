@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Verify a check digit\n\nPicture a numeric code and check its final digit with the Luhn calculation.\n\nStart with Poster setting. Work from the right with the supplied example digits. Compare each intermediate total."
+    "text": "Verify a check digit\n\nPicture a numeric code and check its final digit with the Luhn calculation.\n\nStart with First reading instructions. Work from the right with the supplied example digits. Compare each intermediate total."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the digit row in the attached picture now, following your instructions exactly."
+    "text": "Read the digits from left to right. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the digit row in the attached picture now, following your instructions exactly."
+    "text": "Read the digits from left to right. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

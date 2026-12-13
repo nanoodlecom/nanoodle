@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Reveal a second word\n\nLayer two words in different colors and inspect what a red filter reveals.\n\nStart with Poster setting. Read the poster before and after filtering. Check for letters that show through too soon."
+    "text": "Reveal a second word\n\nLayer two words in different colors and see what a simulated red filter reveals.\n\nStart with Poster setting. Read the poster before and after filtering. Check for letters that show through too soon."
    },
    "w": 320,
    "name": "Start here"

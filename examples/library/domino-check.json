@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Check a domino chain\n\nDraw a set of dominoes and check the chain against the puzzle rules.\n\nStart with Poster setting. Read both halves of each tile. Check the touching ends and count the pieces."
+    "text": "Check a domino chain\n\nDraw a set of dominoes and check the chain against the puzzle rules.\n\nStart with First reading instructions. Read both halves of each tile. Check the touching ends and count the pieces."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the domino row in the attached picture now, following your instructions exactly."
+    "text": "Read the domino row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the domino row in the attached picture now, following your instructions exactly."
+    "text": "Read the domino row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

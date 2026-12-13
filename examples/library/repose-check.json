@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare piles of material\n\nIllustrate piles of loose material and compare the steepness of their sides.\n\nStart with Bench setting. Check the slope of each pile against the proposed order. Look for impossible overhangs."
+    "text": "Compare piles of material\n\nIllustrate piles of loose material and compare the steepness of their sides.\n\nStart with First reading instructions. Check the slope of each pile against the proposed order. Look for impossible overhangs."
    },
    "w": 320,
    "name": "Start here"
@@ -89,7 +89,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind bench reader. You see one photograph: a long bench with four loose-material heaps in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the heaps into the slopes you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bench, exactly four separate freestanding heaps standing on it, and each heap's material texture readable; otherwise INCOMPLETE.\nThen report each heap in position order (position 1 = the leftmost heap, position 4 = the rightmost):\n- MATERIAL: what the heap is made of, judged from its texture alone - MARBLES if it is smooth round glass spheres, SAND if it is fine uniform grains, GRAVEL if it is coarse angular stones.\n- HEIGHT: the heap's height - from the bench top to its apex - measured as a percentage of that same heap's own base width (the width of its footprint on the bench = 100), estimated to the nearest 5. Judge each heap against its own base only.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 2: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 3: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 4: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nDETAIL: <the four heaps and how their slopes compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -191,7 +191,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind bench reader. You see one photograph: a long bench with four loose-material heaps in a row. You have never seen any plan or card, and you must report only what you can actually see - never guess what physics ought to do, never tidy the heaps into the slopes you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - the bench, exactly four separate freestanding heaps standing on it, and each heap's material texture readable; otherwise INCOMPLETE.\nThen report each heap in position order (position 1 = the leftmost heap, position 4 = the rightmost):\n- MATERIAL: what the heap is made of, judged from its texture alone - MARBLES if it is smooth round glass spheres, SAND if it is fine uniform grains, GRAVEL if it is coarse angular stones.\n- HEIGHT: the heap's height - from the bench top to its apex - measured as a percentage of that same heap's own base width (the width of its footprint on the bench = 100), estimated to the nearest 5. Judge each heap against its own base only.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nPOSITION 1: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 2: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 3: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nPOSITION 4: MATERIAL <MARBLES or SAND or GRAVEL>, HEIGHT <a numeral>\nDETAIL: <the four heaps and how their slopes compare, one short phrase>\nReport the photograph exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Compare the slopes of the heaps. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Compare the slopes of the heaps. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

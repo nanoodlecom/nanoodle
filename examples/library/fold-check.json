@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Fold a sheet twice and check the dots\n\nPredict which dots stay visible on a folded sheet. Compare your answer with two drawings.\n\nStart with Paper setting. For each square, check the paper side and the dot. In the first drawing, the model counted two matches. All four squares showed the wrong side."
+    "text": "Fold a sheet twice and check the dots\n\nPredict which dots stay visible on a folded sheet. Compare your answer with two drawings.\n\nStart with First reading instructions. For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the packet in the attached picture now, following your instructions exactly."
+    "text": "Read the four squares of folded paper. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the packet in the attached picture now, following your instructions exactly."
+    "text": "Read the four squares of folded paper. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

@@ -49,6 +49,11 @@ function recipe({ slug, copy: c, graph, href, file }) {
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
   const directions = c.edit;
+  const example = c.worked && `  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>${esc(c.worked.observation)}</p>
+    <p><b>Try this check</b> ${esc(c.worked.try)}</p>
+    ${out(repo + '/blob/main/recipes/' + slug + '.md#check-the-result', 'Recipe and run notes')}
+  </details>`;
   const caution = beforeRunning(c);
   const files = practice && Object.entries(practice.files).map(([id, link]) => {
     const node = graph.nodes.find(n => n.id === id);
@@ -65,7 +70,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${caution ? `\n  <p class="wf-hint wf-caution">${esc(caution)}</p>` : ''}
 ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(practice.result) +
     '</p>\n  <p class="wf-hint">Choose <b>Use sample</b> in the editor or download the files. ' + files + '</p>' : ''}
-  <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
+${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
@@ -138,7 +143,7 @@ function directory(isLibrary) {
     ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key.`
     : 'Some articles have a separate paid section.';
   const help = isLibrary
-    ? 'Choose a task and check what to bring. Open the workflow to edit it, or choose Recipe for step-by-step instructions.'
+    ? 'Choose a task and check what to bring. Choose “Check an earlier run” for a worked example or “Recipe” for step-by-step instructions. Results can vary between runs.'
     : 'Search by task, article title or model. Prices and results in each post describe the original run. Open “About this version” for changes to the workflow.';
   const filters = `<div id="wf-filters"${isLibrary ? '' : ' class="wf-lookup"'} hidden>
   <label>${isLibrary ? 'Find a workflow' : 'Find a field note'}<input type="search" id="wf-search" maxlength="512" placeholder="${isLibrary ? 'Try recipe, voice or Muse' : 'Try rocket or Muse'}" autocomplete="off"></label>
@@ -174,7 +179,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
 <details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>
 <p>${help}</p>
-<p>In the editor, choose <b>Details</b> to read the task, run guidance and final check together. Start at the first step. Use <b>Connections</b> to follow a wire or <b>Read text</b> to see a long prompt. Check the cost before you run.</p></details>
+<p>In the editor, choose <b>Details</b> to read the task, run guidance and final check together. Use <b>Next</b> to visit related inputs, <b>Connections</b> to follow a wire or <b>Read text</b> to read and copy a full prompt. Check the cost before you run.</p></details>
 </aside>
 ${filters}
 <nav class="wf-jumps" aria-label="Browse by subject">

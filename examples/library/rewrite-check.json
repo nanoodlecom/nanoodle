@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Check a mosaic one tile at a time\n\nTurn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.\n\nStart with Wall setting. Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left."
+    "text": "Check a mosaic one tile at a time\n\nTurn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.\n\nStart with First reading instructions. Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the strip in the attached picture now, following your instructions exactly."
+    "text": "Read the row of tiles. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the strip in the attached picture now, following your instructions exactly."
+    "text": "Read the row of tiles. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

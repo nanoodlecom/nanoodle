@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Measure water with two jugs\n\nDraw a sequence of fills, pours and emptyings to reach a target volume.\n\nStart with Bench setting. Track the volume in both jugs after each step. Check capacity and the final amount."
+        "text": "Measure water with two jugs\n\nDraw a sequence of fills, pours and emptyings to reach a target volume.\n\nStart with First reading instructions. Read the amounts below the two jugs in each panel. Check each transfer, fill and emptying against the plan."
       },
       "w": 320,
       "name": "Start here"
@@ -93,7 +93,7 @@
         "reasoningEffort": "low"
       },
       "w": 280,
-      "name": "Read the water levels",
+      "name": "Read the printed amounts",
       "sizes": {
         "system": 150
       }
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the water-jug strip in the attached picture now, following your instructions exactly."
+        "text": "Inspect the contents of both jugs at each step. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the water-jug strip in the attached picture now, following your instructions exactly."
+        "text": "Inspect the contents of both jugs at each step. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

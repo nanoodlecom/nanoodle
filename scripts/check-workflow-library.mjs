@@ -178,7 +178,16 @@ for (const x of [...libraryWorkflows, ...articles]) {
   const page = kind === 'field' ? fieldPage : libraryPage;
   assert.equal(page.split('id="' + slug + '"').length, 2, key + ' missing or duplicate anchor');
   if (href) assert(page.includes('href="' + href + '"'), 'missing editor link ' + key);
-  if (kind !== 'field') continue;
+  if (kind === 'library') {
+    const card = page.split('id="' + slug + '"')[1].split('</article>')[0];
+    const link = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + slug + '.md#check-the-result';
+    assert.equal(card.includes(link), !copy.practice, key + ' worked example link');
+    if (copy.worked) {
+      const text = unescapeCopy(card);
+      assert(text.includes(copy.worked.observation) && text.includes(copy.worked.try), key + ' missing worked example');
+    }
+    continue;
+  }
   assert.match(copy.url, /^https:\/\/subnano\.ai\/@nano_maxi\/[a-z0-9-]+$/);
   assert(!urls.has(copy.url), 'duplicate ' + copy.url);
   urls.add(copy.url);
@@ -210,13 +219,32 @@ for (const page of [fieldPage, libraryPage]) {
 }
 // Compare decompressed bytes so different zlib versions cannot mask stale links.
 const gallery = read('gallery/index.html');
+const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
+function unescapeCopy(text) {
+  return text.replaceAll('&quot;', '"').replaceAll('&#39;', "'")
+    .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+}
 for (const s of samples) {
   const guide = read('../guide/examples/' + s.slug + '.html');
+  const card = examples.find(x => x.slug === s.slug);
+  const recipe = libraryWorkflows.find(x => x.slug === s.slug)?.copy;
+  assert.equal(card.edit, cards[s.slug].edit, s.slug + ' first edit');
+  assert.deepEqual(Array.from(card.also || []), cards[s.slug].also || [], s.slug + ' related steps');
+  assert.equal(JSON.stringify(card.worked), JSON.stringify(recipe?.worked), s.slug + ' earlier run');
   for (const page of [guide, gallery]) {
+    assert(unescapeCopy(page).includes(card.edit), s.slug + ' missing first edit');
     for (const a of s.alternates || []) {
       const split = page.split('id="' + s.slug + '--' + a.id + '"')[1];
       const link = split?.match(/href="https:\/\/nanoodle\.com\/#g=([^"]+)"/)?.[1];
       assert(link, a.id + ' missing alternate share link');
+      const { copy } = alternates.find(x => x.alt.id === a.id);
+      const instructions = unescapeCopy(split.split('href="https://nanoodle.com/#g=')[0]);
+      assert(instructions.includes(copy.edit), a.id + ' missing edit');
+      if (a.workflowNote) assert(instructions.includes(a.workflowNote), a.id + ' missing version note');
+      for (const file of [a.graph, a.workflow]) {
+        const record = links[sha(JSON.stringify(json('gallery/' + file)))];
+        assert.deepEqual(record, { slug: s.slug, title: a.title, edit: copy.edit }, file + ' wrong instruction');
+      }
       assert.equal(sha(gunzipSync(Buffer.from(link, 'base64url'))), a.workflowSha256, a.id);
       assert(split.includes(a.graph) && split.includes(a.workflow), a.id + ' missing original or working file');
     }

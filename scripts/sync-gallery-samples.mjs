@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { imageDimensions } from './lib/image-dimensions.mjs';
 import { recordingNotes } from './lib/recording-notes.mjs';
-import { alternateEditorial, editorial } from './lib/gallery-editorial.mjs';
+import { alternateEditorial, alternateEdits, editorial } from './lib/gallery-editorial.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
 import { samples, cards } from './lib/workflow-catalog.mjs';
@@ -102,6 +102,7 @@ function renderAlternate(s, a) {
 <div class="alternate-body">
 <p class="technical">${date(a)} · Saved run <strong>${cost(a)}</strong></p>
 <p class="alternate-note">${esc(alternateEditorial[a.id] || a.note)}</p>
+<p class="sample-edit"><strong>First edit</strong> ${esc(alternateEdits[a.id])}</p>
 <p class="technical alternate-review">${esc(a.review)}</p>
 ${renderOutputGrid(a, a.outputs)}
 ${renderRunDetails(a, 'Inputs for this version')}

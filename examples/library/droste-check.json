@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Repeat a scene inside itself\n\nDraw a picture containing a smaller copy of the same scene, then count the repeats.\n\nStart with Setting. Look one level deeper at a time. Count only copies that still show the requested details."
+        "text": "Check the picture inside the frame\n\nHang a painting in a plain room. Check that its five objects stay inside the frame and appear in the requested order.\n\nStart with Setting. Read the plan, then list the five objects from left to right. Look outside the frame too. Did any of the objects appear in the room?"
       },
       "w": 320,
       "name": "Start here"
@@ -35,7 +35,7 @@
         "reasoningEffort": "low"
       },
       "w": 280,
-      "name": "Choose the nested scene",
+      "name": "Plan the framed picture",
       "sizes": {
         "system": 150
       }
@@ -79,7 +79,7 @@
         "variations": "1"
       },
       "w": 280,
-      "name": "Draw the repeats"
+      "name": "Draw the room and painting"
     },
     {
       "id": "surveyor",
@@ -91,7 +91,7 @@
         "q": "You are the surveyor in a Droste (picture-in-a-picture) pipeline. You see ONE photograph of a room with a large framed picture hanging on its wall. Report the canvas in three zones, honestly, looking only at what is actually there. First, the FRAME: is there a framed picture on the wall? Answer 'FRAME: PRESENT' or 'FRAME: ABSENT', plus its size in the photo (large / medium / small) and whether it is seen straight-on or at an angle. Second, 'ROOM:' plus a short list of the notable objects you see in the room OUTSIDE the frame (furniture, objects on the floor or tables - not the wall or the frame itself), or 'none'. Third, look INSIDE the framed picture and list, LEFT TO RIGHT, every distinct element the inner picture shows (up to 8 lines), each with a short identifying detail; if there is no framed picture, write 'INNER 1: none'. Finally, 'INNER FRAME:' plus YES if the inner picture itself contains another framed picture or room scene, or NO if it is a plain scene. Output exactly this shape:\nFRAME: <PRESENT or ABSENT> | <large, medium or small> | <straight-on or angled>\nROOM: <objects outside the frame, comma separated, or none>\nINNER 1: <element> | <detail>\nINNER 2: <element> | <detail>\n(continue for every element inside the frame, left to right)\nINNER FRAME: <YES or NO>"
       },
       "w": 280,
-      "name": "Count the copies",
+      "name": "List objects inside and outside",
       "sizes": {
         "q": 150
       }

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 850,
    "fields": {
-    "text": "Flip a wireframe cube\n\nDraw a Necker cube and test whether the same lines suggest two orientations.\n\nStart with Figure backdrop setting. Pick one corner as the front, then try the other reading. Look for depth cues that force a choice."
+    "text": "Flip a wireframe cube\n\nDraw a Necker cube and test whether the same lines suggest two orientations.\n\nStart with First impression prompt. Pick one corner as the front, then try the other reading. Look for depth cues that force a choice."
    },
    "w": 320,
    "name": "Start here"

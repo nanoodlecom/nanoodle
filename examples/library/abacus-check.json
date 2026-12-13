@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Add on an abacus\n\nDraw a sum on a Japanese abacus and check the beads against the arithmetic.\n\nStart with Frame setting. Read the beads touching the bar on each rod. Check carries one column at a time."
+    "text": "Add on an abacus\n\nDraw a sum on a Japanese abacus and check the beads against the arithmetic.\n\nStart with First reading instructions. Read the beads touching the bar on each rod. Check carries one column at a time."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the soroban in the attached picture now, following your instructions exactly."
+    "text": "Read the beads on the abacus. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the soroban in the attached picture now, following your instructions exactly."
+    "text": "Read the beads on the abacus. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

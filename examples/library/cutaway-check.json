@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Show the inside of an object\n\nDraw a cutaway and compare the visible parts with the requested interior.\n\nStart with Subject setting. Trace the outside contour. Check whether each internal part sits inside the object."
+        "text": "Show the inside of an object\n\nDraw a cutaway and compare the visible parts with the requested interior.\n\nStart with Subject setting. Find the five parts in the plan. Check each position separately. For a long part, say which end you used to judge its position."
       },
       "w": 320,
       "name": "Start here"

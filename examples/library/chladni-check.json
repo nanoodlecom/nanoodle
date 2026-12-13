@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Draw a vibrating plate pattern\n\nPicture sand on a vibrating plate and compare the lines with the selected pattern.\n\nStart with Plate setting. Count the lines and inspect their crossings and symmetry against the plan."
+    "text": "Draw a vibrating plate pattern\n\nPicture sand on a vibrating plate and compare the lines with the selected pattern.\n\nStart with First review instructions. Count the lines and inspect their crossings and symmetry against the plan."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the Chladni plate in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Chladni plate. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the Chladni plate in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Chladni plate. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

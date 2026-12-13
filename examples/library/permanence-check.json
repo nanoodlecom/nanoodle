@@ -8,7 +8,7 @@
    "y": 400,
    "name": "Start here",
    "fields": {
-    "text": "Follow a hidden object\n\nAnimate an object passing behind an obstacle and check what emerges.\n\nStart with Stage shape. Compare the shape, color and direction just before it disappears and after it returns."
+    "text": "Follow a hidden object\n\nAnimate an object passing behind an obstacle and check what emerges.\n\nStart with First reading instructions. Compare the shape, color and direction just before it disappears and after it returns."
    },
    "w": 320
   },

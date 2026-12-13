@@ -7,7 +7,7 @@
    "x": 40,
    "y": 390,
    "fields": {
-    "text": "Compare voice and emotion\n\nVoice an announcement and ask listeners what emotion survives delivery.\n\nStart with Announcement setting. Listen before reading the script. Compare the tone with the intended emotion."
+    "text": "Compare voice and emotion\n\nMake two recordings of an announcement. Does the second delivery sound closer to the intended emotion?\n\nStart with Listening instructions. Listen before reading the script. Compare the tone with the intended emotion."
    },
    "w": 320,
    "name": "Start here"

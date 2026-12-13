@@ -7,7 +7,7 @@
    "x": 40,
    "y": 470,
    "fields": {
-    "text": "Follow a gear train\n\nDraw two states of a set of gears and inspect how far each has turned.\n\nStart with Gear board setting. Trace the direction at every contact. Compare marked teeth in the two views."
+    "text": "Follow a gear train\n\nDraw two states of a set of gears and inspect how far each has turned.\n\nStart with Start panel instructions. Trace the direction at every contact. Compare marked teeth in the two views."
    },
    "w": 320,
    "name": "Start here"

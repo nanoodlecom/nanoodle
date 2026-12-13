@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare stretched springs\n\nDraw a row of loaded springs and compare their extensions with the plan.\n\nStart with Bench setting. Measure the change from the unloaded length. Compare loads and spring stiffness separately."
+    "text": "Compare stretched springs\n\nDraw a row of loaded springs and compare their extensions with the plan.\n\nStart with First reading instructions. Measure how much longer each coil is than the empty one. Look for the same increase with each extra weight."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect each spring and its load. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect each spring and its load. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

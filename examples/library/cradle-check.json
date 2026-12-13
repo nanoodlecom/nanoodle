@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Follow a Newton’s cradle\n\nPicture a row of swinging balls and check the motion at the opposite end.\n\nStart with Cradle poster setting. Count the raised balls and check the side and height of each swing."
+    "text": "Follow a Newton’s cradle\n\nPicture a row of swinging balls and check the motion at the opposite end.\n\nStart with First reading instructions. Count the raised balls and check the side and height of each swing."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Inspect the balls in both panels. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Inspect the balls in both panels. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { alternateEdits } from "./gallery-editorial.mjs";
 
 export const root = fileURLToPath(new URL("../../examples/", import.meta.url));
 export const read = name => readFileSync(join(root, name), "utf8");
@@ -42,7 +43,7 @@ export const fieldWorkflows = articles.filter(a => a.file);
 export const alternates = samples.flatMap(s => (s.alternates || []).map(a => {
   const file = "gallery/" + a.workflow;
   return { slug: s.slug + "--" + a.id, kind: "alternate", sample: s, alt: a, file, graph: json(file),
-    copy: { ...cards[s.slug], title: a.title }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
+    copy: { ...cards[s.slug], title: a.title, edit: alternateEdits[a.id] }, href: "/#g=" + gzipSync(read(file)).toString("base64url") };
 }));
 export const community = Object.entries(json("community/catalog.json")).map(([slug, copy]) => {
   const file = "community/" + slug + ".json";

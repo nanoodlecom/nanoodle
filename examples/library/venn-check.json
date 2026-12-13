@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Sort objects into sets\n\nMake a Venn diagram and check which region contains each object.\n\nStart with Poster setting. Name the two rules, then check the overlap and the area outside both sets."
+    "text": "Sort objects into sets\n\nMake a Venn diagram and check which region contains each object.\n\nStart with First review instructions. Name the two rules, then check the overlap and the area outside both sets."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the Venn diagram poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Venn diagram poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the Venn diagram poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Venn diagram poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

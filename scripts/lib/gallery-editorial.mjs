@@ -301,3 +301,14 @@ export const alternateEditorial = {
   'camp-badge': 'The CAMP badge becomes an editable SVG with 16 paths, eight flat fills, and no embedded image. The lettering stays crisp at 8× zoom. The SVG also carries over the source’s slightly tall circle and its nearly straight headline.',
   'workshop-lunchbox': 'A fictional woodworker shows a lunchbox in one uninterrupted shot. The box stays by his shoulder as he speaks. The 11-second script mentions heat retention and the seal, and leaves out two requested points about the material and dishwasher use.',
 };
+
+// The same edit steps can tell a different story in a saved variation.
+// Each instruction applies to both its original and current workflow.
+export const alternateEdits = {
+  'salt-lagoon-kite': 'Give the crab a blue kite. Use blue in Next beat and Continuity rules too. Keep the two violet bows on the tail.',
+  alternate: 'Give the brass moth red wing tips. In Motion, keep the tips red and have the wings open and close three times.',
+  'owl-lighthouse-lullaby': 'Give the lighthouse keeper a red scarf in the song. In Performer & stage, change the owl’s blue scarf to red.',
+  'domino-chain-bell': 'Have the last domino knock over a small drum. Replace the bell in the text for the second score too. Leave the time of the impact out.',
+  'camp-badge': 'Change CAMP to TRAIL. Keep the lettering on the same curve and leave the three colors alone.',
+  'workshop-lunchbox': 'Give the lunchbox a blue lid. Update Hold the product to match. In Product brief and Delivery, focus on the lid and handle. Omit unverified claims.',
+};

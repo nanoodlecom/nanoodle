@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Check a 4×4 Sudoku\n\nDraw a small Sudoku and test the solution against its clues.\n\nStart with Poster setting. Check that the original clues stayed put. Count each digit in every row, column and box."
+    "text": "Check a 4×4 Sudoku\n\nDraw a small Sudoku and test the solution against its clues.\n\nStart with First review instructions. Check that the original clues stayed put. Count each digit in every row, column and box."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 2000,
    "y": 820,
    "fields": {
-    "text": "Inspect the Sudoku poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Sudoku poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 4280,
    "y": 830,
    "fields": {
-    "text": "Inspect the Sudoku poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the Sudoku poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Decode a symbol cipher\n\nDraw a Pigpen cipher message and compare the symbols with the key.\n\nStart with Plaque setting. Check open sides and dots in each symbol before reading the decoded word."
+    "text": "Decode a symbol cipher\n\nDraw a Pigpen cipher message and compare the symbols with the key.\n\nStart with First reading instructions. Check open sides and dots in each symbol before reading the decoded word."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the glyph row in the attached picture now, following your instructions exactly."
+    "text": "Read the glyph row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the glyph row in the attached picture now, following your instructions exactly."
+    "text": "Read the glyph row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

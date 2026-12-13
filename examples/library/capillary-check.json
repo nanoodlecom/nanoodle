@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare liquid in narrow tubes\n\nShow liquid rising in tubes and compare the heights with the requested pattern.\n\nStart with Bench setting. Find the shared reservoir level. Compare each tube’s width and the height above it."
+    "text": "Compare liquid in narrow tubes\n\nShow liquid rising in tubes and compare the heights with the requested pattern.\n\nStart with First reading instructions. Find the shared reservoir level. Compare each tube’s width and the height above it."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the bench in the attached picture now, following your instructions exactly."
+    "text": "Read the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the bench in the attached picture now, following your instructions exactly."
+    "text": "Read the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

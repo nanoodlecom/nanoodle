@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Map a constellation\n\nDraw a star chart and compare the stars and connections with the requested figure.\n\nStart with Chart setting. Count the stars, then follow the connecting lines one at a time."
+    "text": "Map a constellation\n\nDraw a star chart and compare the stars and connections with the requested figure.\n\nStart with First reading instructions. Count the stars, then follow the connecting lines one at a time."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the star chart in the attached picture now, following your instructions exactly."
+    "text": "Read the star chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the star chart in the attached picture now, following your instructions exactly."
+    "text": "Read the star chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

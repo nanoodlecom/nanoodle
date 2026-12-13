@@ -34,7 +34,7 @@ step gives the result a passing score.
 | --- | --- |
 | Built-in example | `examples/cards.json` and the corresponding current workflow under `examples/gallery/` or `examples/teaching/` |
 | Gallery evidence | `examples/gallery/samples.json` and `scripts/lib/gallery-editorial.mjs`. Keep captured graphs and outputs intact. A revised graph gets its own workflow file and SHA-256. |
-| Community library | Edit the graph and catalog in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
+| Community library | Edit the graph, catalog and worked check in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
@@ -57,6 +57,24 @@ node scripts/check-workflow-library.mjs
 node scripts/check-i18n-coverage.mjs
 node scripts/check-example-models-offline.mjs
 ```
+
+For a model recipe, the import reads the short observation and exercise
+from `recipe-checks.json` beside the catalog. Awesome Noodles verifies the
+source line in the original run notes. Keep those notes intact. Compare the
+worked example on the library page with **Details** in the editor, both at
+the beginning and at the last step. Check **Recipe and run notes** as well.
+
+Use **Next** to check each additional input in `also`. It should be possible
+to make the suggested edit before visiting any model steps. Try **Read text**
+and **Copy** after changing a prompt. Follow an incoming wire to make sure
+the step numbers still match the recipe.
+
+When a gallery example has a recipe, match its title, task, first edit,
+related steps and result check in `examples/cards.json`. The editor takes
+the earlier observation and exercise from the recipe. For a variation,
+write an edit for that version in `alternateEdits` in
+`scripts/lib/gallery-editorial.mjs`. Try both its original download and its
+current link. The crab and kite should never get the robot’s instructions.
 
 Translate new sample results and before-run warnings in the five language
 maps in `index.html`. The warning can combine the cost of a second attempt

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 470,
    "fields": {
-    "text": "Separate words from ink colors\n\nPrint color names in conflicting inks and ask readers to report each independently.\n\nStart with Poster backdrop setting. Cover the answer and name the ink in order. Check for any text that the image misspelled."
+    "text": "Separate words from ink colors\n\nPrint color names in conflicting inks and ask readers to report each independently.\n\nStart with Word reading instructions. Cover the answer and name the ink in order. Check for any text that the image misspelled."
    },
    "w": 320,
    "name": "Start here"
@@ -293,7 +293,7 @@
     "text": "Look at this poster. Report ONLY the words. For each of the six cells in reading order (1 top-left, 2 top-middle, 3 top-right, 4 bottom-left, 5 bottom-middle, 6 bottom-right) write the word printed there, spelled exactly as shown, one line per cell in the form: CELL n: <WORD>. Say nothing about colours. If a cell is unreadable write CELL n: UNREADABLE."
    },
    "w": 240,
-   "name": "First impression prompt"
+   "name": "Word reading instructions"
   },
   {
    "id": "askL",
@@ -304,7 +304,7 @@
     "text": "Look at this poster. Report ONLY the ink colours - the colour the letters themselves are printed in. IGNORE what the words say: a word's meaning is not its ink. For each of the six cells in reading order (1 top-left, 2 top-middle, 3 top-right, 4 bottom-left, 5 bottom-middle, 6 bottom-right) name the single colour of that word's letters, one line per cell in the form: CELL n: <COLOUR>. Use only these colour names: RED, BLUE, GREEN, YELLOW, PURPLE, ORANGE. Never write the word you read; write only the colour you see. If a cell's ink is none of these, write CELL n: OTHER."
    },
    "w": 240,
-   "name": "Shape reading prompt"
+   "name": "Ink color instructions"
   },
   {
    "id": "ask2",
@@ -315,7 +315,7 @@
     "text": "Look at this poster. Report ONLY the words. For each of the six cells in reading order (1 top-left, 2 top-middle, 3 top-right, 4 bottom-left, 5 bottom-middle, 6 bottom-right) write the word printed there, spelled exactly as shown, one line per cell in the form: CELL n: <WORD>. Say nothing about colours. If a cell is unreadable write CELL n: UNREADABLE."
    },
    "w": 240,
-   "name": "Revised image prompt"
+   "name": "Revised word instructions"
   },
   {
    "id": "askL2",
@@ -326,7 +326,7 @@
     "text": "Look at this poster. Report ONLY the ink colours - the colour the letters themselves are printed in. IGNORE what the words say: a word's meaning is not its ink. For each of the six cells in reading order (1 top-left, 2 top-middle, 3 top-right, 4 bottom-left, 5 bottom-middle, 6 bottom-right) name the single colour of that word's letters, one line per cell in the form: CELL n: <COLOUR>. Use only these colour names: RED, BLUE, GREEN, YELLOW, PURPLE, ORANGE. Never write the word you read; write only the colour you see. If a cell's ink is none of these, write CELL n: OTHER."
    },
    "w": 240,
-   "name": "Revised shape prompt"
+   "name": "Revised ink color instructions"
   }
  ],
  "links": [

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Build a word square\n\nFill a four-letter grid and compare each row with the matching column.\n\nStart with Poster setting. Read the same word across and down from each position along the first edge."
+    "text": "Build a word square\n\nFill a four-letter grid and compare each row with the matching column.\n\nStart with First review instructions. Compare row 1 with column 1, row 2 with column 2 and so on. Each pair should spell the same word."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 2000,
    "y": 820,
    "fields": {
-    "text": "Inspect the word square poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the word square poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 4280,
    "y": 830,
    "fields": {
-    "text": "Inspect the word square poster in the attached picture now, following your instructions exactly."
+    "text": "Inspect the word square poster. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

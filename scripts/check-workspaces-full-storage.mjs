@@ -82,11 +82,17 @@ const FILL = `(() => { localStorage.clear();
   while (true) { try { localStorage.setItem("zz_fill_" + i++, s); } catch (e) { if (s.length < 4) break; s = s.slice(0, s.length >> 1); } }
   return !localStorage.getItem("noodle_workspaces"); })()`;
 const STATE = `(async () => {
-  for (let i = 0; i < 60; i++) { if (typeof settleWorkspaceStorage === "function" && document.getElementById("wstabs")) break; await new Promise(r => setTimeout(r, 100)); }
-  try { await settleWorkspaceStorage(); } catch (_) {}
-  await new Promise(r => setTimeout(r, 600));
+  // The tab strip exists before the asynchronous restore. Wait for the
+  // initial canvas, then await its write to IndexedDB before reading the notice.
+  const deadline = Date.now() + 15000;
+  while (document.getElementById("emptycanvas")?.dataset.ready !== "1") {
+    if (Date.now() >= deadline) return { error: "initial canvas did not finish loading" };
+    await new Promise(r => setTimeout(r, 50));
+  }
+  const { mode, pending } = await settleWorkspaceStorage();
   const box = document.getElementById("wspersistence");
-  return { banner: (window.__seen + document.body.innerText).includes("store workspaces in this browser"),
+  return { mode, pending, loaded: graph.nodes.some(n => n.fields?.text === "SYNTHETIC PRECIOUS PROMPT"),
+    banner: (window.__seen + document.body.innerText).includes("store workspaces in this browser"),
     notice: box && !box.hidden ? box.textContent : "",
     graph: localStorage.getItem("noodle_graph"),
     tabs: (() => { try { return readWorkspaces().tabs.length; } catch (_) { return 0; } })() };
@@ -96,13 +102,19 @@ const STATE = `(async () => {
 await navigate(origin + "/blank-404");
 ok(await evaluate(FILL), "A: setup leaves no index in a full localStorage");
 await navigate(origin + "/?product=off&na=0");
-let s = await evaluate(STATE);
+async function state(expected) {
+  const s = await evaluate(STATE);
+  ok(s?.loaded, "Saved graph missing from canvas: " + (s?.error || expected));
+  ok(s?.mode === expected && !s.pending, "Expected " + expected + " storage after restore, got " + s?.mode);
+  return s;
+}
+let s = await state("browser");
 ok(s && !s.banner, "A: full localStorage + working IndexedDB must not show the storage banner");
 ok(s && !s.notice, "A: no visit-only notice once IndexedDB holds the workspaces, got: " + (s && s.notice));
 ok(s && String(s.graph).includes("SYNTHETIC PRECIOUS PROMPT"), "A: the saved graph is untouched");
 ok(s && s.tabs >= 1, "A: the workspace strip has a tab");
 await navigate(origin + "/?product=off&na=0&r=1");
-s = await evaluate(STATE);
+s = await state("browser");
 ok(s && !s.banner, "A: no banner after a reload either");
 ok(s && s.tabs >= 1, "A: workspaces come back after a reload");
 
@@ -111,7 +123,7 @@ await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{ Object.defin
 await navigate(origin + "/blank-404?b");
 await evaluate(FILL);
 await navigate(origin + "/?product=off&na=0&b=1");
-s = await evaluate(STATE);
+s = await state("session");
 ok(s && !s.banner, "B: session-only mode does not show the misleading storage banner");
 ok(s && /visit only/.test(s.notice) && /Nothing was deleted/.test(s.notice), "B: the session-only notice says visit-only and nothing deleted, got: " + (s && s.notice));
 ok(s && !/could not be restored/.test(s.notice), "B: a browser with no IndexedDB is not told a restore failed");

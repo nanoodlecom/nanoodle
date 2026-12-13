@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Add two waveforms\n\nIllustrate two waves and check whether a third line shows their sum.\n\nStart with Wave poster setting. Pick several horizontal positions. Add the two heights at each one and check the result."
+    "text": "Add two waveforms\n\nIllustrate two waves and check whether a third line shows their sum.\n\nStart with First reading instructions. Pick several horizontal positions. Add the two heights at each one and check the result."
    },
    "w": 320,
    "name": "Start here"
@@ -89,7 +89,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind wave reader. You see one poster: three wide panels stacked vertically, each ruled with the same square grid and one bold horizontal centre line, the top panel holding one sine trace (WAVE A), the middle panel one sine trace or a flat line (WAVE B), the bottom panel one trace (the SUM), and in one corner a small inset box holding one tiny single sine wave (the CALIBRATION). You have never seen any plan or card, and you must report only what you can actually see - never guess what a sum ought to be, never tidy a trace into the wave you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three stacked gridded panels each with a bold centre line and exactly one trace, and the inset box with its tiny sine; otherwise INCOMPLETE.\nAmplitudes: a trace's amplitude is the height of its crest above its own panel's centre line, in whole grid units - one grid square (the distance between neighbouring horizontal grid lines) is one unit, and a proper sine's trough dips the same amount below the line. Report each amplitude as 0 (a flat line on the centre line), 1, 2, 3, 4, or MORE if a crest plainly rises five or more units.\n- A AMP: the top trace's amplitude.\n- B AMP: the middle trace's amplitude.\n- B PHASE: ALIGNED if the middle trace's crests stand at the same horizontal positions as the top trace's crests; OPPOSED if the middle trace's crests stand where the top trace's troughs are; FLAT if the middle trace is a flat line.\n- SUM AMP: the bottom trace's amplitude.\n- SUM PHASE: WITH A if the bottom trace's crests stand where the top trace's crests stand; AGAINST A if they stand where the top trace's troughs are; FLAT if the bottom trace is a flat line.\n- CONTROL AMP: the inset calibration sine's amplitude in the same grid units.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nA AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB PHASE: <ALIGNED or OPPOSED or FLAT>\nSUM AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nSUM PHASE: <WITH A or AGAINST A or FLAT>\nCONTROL AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nDETAIL: <the three traces and the inset, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -191,7 +191,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind wave reader. You see one poster: three wide panels stacked vertically, each ruled with the same square grid and one bold horizontal centre line, the top panel holding one sine trace (WAVE A), the middle panel one sine trace or a flat line (WAVE B), the bottom panel one trace (the SUM), and in one corner a small inset box holding one tiny single sine wave (the CALIBRATION). You have never seen any plan or card, and you must report only what you can actually see - never guess what a sum ought to be, never tidy a trace into the wave you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible - three stacked gridded panels each with a bold centre line and exactly one trace, and the inset box with its tiny sine; otherwise INCOMPLETE.\nAmplitudes: a trace's amplitude is the height of its crest above its own panel's centre line, in whole grid units - one grid square (the distance between neighbouring horizontal grid lines) is one unit, and a proper sine's trough dips the same amount below the line. Report each amplitude as 0 (a flat line on the centre line), 1, 2, 3, 4, or MORE if a crest plainly rises five or more units.\n- A AMP: the top trace's amplitude.\n- B AMP: the middle trace's amplitude.\n- B PHASE: ALIGNED if the middle trace's crests stand at the same horizontal positions as the top trace's crests; OPPOSED if the middle trace's crests stand where the top trace's troughs are; FLAT if the middle trace is a flat line.\n- SUM AMP: the bottom trace's amplitude.\n- SUM PHASE: WITH A if the bottom trace's crests stand where the top trace's crests stand; AGAINST A if they stand where the top trace's troughs are; FLAT if the bottom trace is a flat line.\n- CONTROL AMP: the inset calibration sine's amplitude in the same grid units.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nA AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nB PHASE: <ALIGNED or OPPOSED or FLAT>\nSUM AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nSUM PHASE: <WITH A or AGAINST A or FLAT>\nCONTROL AMP: <0 or 1 or 2 or 3 or 4 or MORE>\nDETAIL: <the three traces and the inset, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Read each of the three curves. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Read each of the three curves. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

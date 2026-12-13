@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Read a tree’s rings\n\nIllustrate a cross-section and compare its ring widths with a sequence of growing seasons.\n\nStart with Section setting. Trace a radius from the center outward. Check the order of narrow and wide bands."
+    "text": "Read a tree’s rings\n\nIllustrate a cross-section and compare its ring widths with a sequence of growing seasons.\n\nStart with First reading instructions. Trace a radius from the center outward. Check the order of narrow and wide bands."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the rings in the attached picture now, following your instructions exactly."
+    "text": "Read the rings. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the rings in the attached picture now, following your instructions exactly."
+    "text": "Read the rings. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

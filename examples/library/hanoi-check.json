@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Move a stack of disks\n\nIllustrate a Tower of Hanoi solution and check the disks after each move.\n\nStart with Bench setting. Move one top disk at a time. Check that a larger disk never rests on a smaller one."
+        "text": "Move a stack of disks\n\nIllustrate a Tower of Hanoi solution and check the disks after each move.\n\nStart with First reading instructions. Move one top disk at a time. Check that a larger disk never rests on a smaller one."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the tower strip in the attached picture now, following your instructions exactly."
+        "text": "Read each group of pegs from left to right. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the tower strip in the attached picture now, following your instructions exactly."
+        "text": "Read each group of pegs from left to right. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

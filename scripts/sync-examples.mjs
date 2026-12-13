@@ -9,6 +9,7 @@
 // implicit network access or dependency on a sibling checkout during CI.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { alternateEdits } from "./lib/gallery-editorial.mjs";
 import { beforeRunning } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
@@ -53,6 +54,21 @@ function checkGraph(slug, graph, copy) {
     assert(ids.has(l.from.node) && ids.has(l.to.node) && l.from.port && l.to.port, slug + " has a dangling link");
   }
   assert(ids.has(copy.first) && copy.title && copy.task && copy.check, slug + " needs readable instructions");
+  const { first, also } = copy;
+  if (also) {
+    assert(Array.isArray(also) && also.length && new Set([first, ...also]).size === 1 + also.length,
+      slug + " needs distinct edit steps");
+    for (const id of [first, ...also]) {
+      const node = graph.nodes.find(n => n.id === id);
+      assert(["text", "upload", "aupload", "vupload"].includes(node?.type) &&
+        !graph.links.some(link => link.to.node === id), slug + " edit must use an independent input " + id);
+    }
+  }
+}
+
+function checkStartNote(slug, graph, copy) {
+  const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
+  assert(note?.fields.text.endsWith(copy.check), slug + " needs the same result check in its card and graph");
 }
 
 // Comment copy, layout and a preview of an earlier result can differ. Public
@@ -78,8 +94,15 @@ function register(graph, record) {
   if (!prior?.kind) exampleLinks[key] = record;
 }
 function registerGuide(graph, slug, copy, kind) {
-  const { title, task, first, edit, check } = copy;
+  const { title, task, first, also, edit, check, worked } = copy;
   assert(edit?.trim() && ![title, task, check].some(s => /\n/.test(s)), slug + " needs a first edit and three short lines");
+  if (kind === "library" && !copy.practice) {
+    for (const key of ["observation", "try"]) {
+      const value = worked?.[key];
+      assert(typeof value === "string" && value.trim() && value.length <= 270 && !/[\r\n]/.test(value),
+        slug + " needs a short worked example for " + key);
+    }
+  } else assert(!worked, slug + " unexpected worked example");
   const step = graph.nodes.find(n => n.id === first);
   const note = graph.nodes.find(n => n.type === "comment" && n.name === "Start here");
   const prefix = kind === "library" ? "Start with " + step.name + ". " : "";
@@ -96,11 +119,14 @@ function registerGuide(graph, slug, copy, kind) {
       return [id, "examples/practice/" + name];
     }));
   }
-  register(graph, { kind, slug, first, edit, clips, sampleFields,
+  register(graph, { kind, slug, first, also, edit, worked, clips, sampleFields,
     result: copy.practice?.result, caution: beforeRunning(copy) });
 }
 
 const library = new Map();
+// The recipe repository checks the source passage against the original
+// run notes. Import only the two short paragraphs shown to readers.
+const checks = upstream && new Map(Object.entries(json(join(upstream, "../recipe-checks.json"))));
 const source = json(upstream ? join(upstream, "../catalog.json") : join(LIB, "catalog.json"));
 for (const items of Object.values(source)) {
   for (const [slug, copy] of Object.entries(items)) {
@@ -109,7 +135,13 @@ for (const items of Object.values(source)) {
     const bytes = read(upstream ? join(upstream, slug + ".noodle-graph.json") : file);
     const graph = JSON.parse(bytes);
     checkGraph(slug, graph, copy);
-    library.set(slug, graph);
+    library.set(slug, { graph, copy });
+    if (upstream && !copy.practice) {
+      assert(checks.has(slug), slug + " is missing a worked example");
+      const { observation, try: exercise } = checks.get(slug);
+      copy.worked = { observation, try: exercise };
+      checks.delete(slug);
+    }
     registerGuide(graph, slug, copy, 'library');
     if (upstream) {
       copy.sha256 = sha(bytes);
@@ -120,6 +152,7 @@ for (const items of Object.values(source)) {
   }
 }
 if (upstream) {
+  assert.equal(checks.size, 0, "Unknown worked examples " + [...checks.keys()]);
   const expected = [...library.keys()].map(slug => slug + ".noodle-graph.json").sort();
   assert.deepEqual(readdirSync(upstream).filter(name => name.endsWith(".json")).sort(), expected);
   sync(join(LIB, "catalog.json"), JSON.stringify(source, null, 2) + "\n");
@@ -133,6 +166,8 @@ if (existsSync(LIB)) {
 const samples = json(join(EX, "gallery", "samples.json"));
 const bySlug = new Map(samples.map(s => [s.slug, s]));
 const cards = json(join(EX, "cards.json"));
+assert.deepEqual(Object.keys(alternateEdits).sort(), samples.flatMap(s => (s.alternates || []).map(a => a.id)).sort(),
+  "Each saved variation needs its own edit");
 assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOCAL_ONLY_EXAMPLE_SLUGS].sort());
 const built = [], recipes = [];
 for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
@@ -158,11 +193,16 @@ for (const [slug, copy] of Object.entries(cards)) {
   const graph = JSON.parse(bytes);
   checkGraph(slug, graph, copy);
   if (teaching) register(graph, { slug });
-  if (library.has(slug)) {
-    assert.deepEqual(behavior(graph), behavior(library.get(slug)), slug + " disagrees with the reviewed library workflow");
+  const recipe = library.get(slug);
+  if (recipe) {
+    assert.deepEqual(behavior(graph), behavior(recipe.graph), slug + " disagrees with the reviewed library workflow");
+    for (const field of ["title", "task", "first", "also", "edit", "check"]) {
+      assert.deepEqual(copy[field], recipe.copy[field], slug + " card disagrees with the recipe on " + field);
+    }
     shared++;
   }
   if (sample) {
+    if (sample.workflow !== slug + "/graph.json") checkStartNote(slug, graph, copy);
     recipes.push({ slug, title, graph });
     register(graph, { slug });
     for (const alt of sample.alternates || []) {
@@ -170,9 +210,14 @@ for (const [slug, copy] of Object.entries(cards)) {
       assert.equal(hash, alt.graphSha256);
       const current = read(join(EX, "gallery", alt.workflow));
       assert.equal(sha(current), alt.workflowSha256);
-      checkGraph(slug, JSON.parse(current), copy);
-      register(JSON.parse(read(join(EX, "gallery", alt.graph))), { slug, title: alt.title });
-      register(JSON.parse(current), { slug, title: alt.title });
+      const edit = alternateEdits[alt.id];
+      assert(edit?.trim() && edit !== copy.edit, alt.id + " needs its own first edit");
+      const version = JSON.parse(current);
+      checkStartNote(alt.id, version, copy);
+      for (const data of [JSON.parse(read(join(EX, "gallery", alt.graph))), version]) {
+        checkGraph(slug, data, copy);
+        register(data, { slug, title: alt.title, edit });
+      }
     }
   }
   const photos = {};
@@ -189,6 +234,8 @@ for (const [slug, copy] of Object.entries(cards)) {
   const j = value => JSON.stringify(value).replaceAll("<", "\\u003c");
   const { nodes, links, ...rest } = graph;
   const props = [`em:${j(em)}`, `slug:${j(slug)}`, `title:${j(title)}`, `desc:${j(task)}`];
+  if (copy.also) props.push("also:" + j(copy.also));
+  if (recipe?.copy.worked) props.push("worked:" + j(recipe.copy.worked));
   const parts = Object.entries(rest).map(([k,v]) => j(k) + ":" + j(v));
   const array = items => "[\n      " + items.map(j).join(",\n      ") + " ]";
   built.push(` { ${props.join(", ")},

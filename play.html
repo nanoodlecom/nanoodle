@@ -11632,10 +11632,28 @@ async function gzip(str){ if(typeof CompressionStream==="undefined") return null
   return new Uint8Array(await new Response(stream).arrayBuffer()); }
 async function gunzip(bytes){ const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
   return new TextDecoder().decode(await new Response(stream).arrayBuffer()); }
-async function copyText(t){
+// Keep selection inside the modal.
+async function copyText(t, scope){
   try{ await navigator.clipboard.writeText(t); return true; }catch{}
-  try{ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0";
-       document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch{ return false; } }
+  const before=document.activeElement;
+  const dialog=before?.closest("dialog");
+  const host=scope||dialog||document.body;
+  const ta=document.createElement("textarea");
+  ta.value=t;
+  ta.style.position="fixed";
+  ta.style.opacity="0";
+  try{
+    host.appendChild(ta);
+    ta.select();
+    return document.execCommand("copy");
+  }catch{ return false; }
+  finally{
+    ta.remove();
+    if(before?.isConnected){
+      before.focus({preventScroll:true});
+    }
+  }
+}
 
 let toastTimer=null;
 function toast(msg, kind){ const el=$("toast"); el.className = kind==="err" ? "err" : kind==="opening" ? "opening" : ""; el.textContent=msg;

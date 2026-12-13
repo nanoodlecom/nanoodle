@@ -11,7 +11,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { editorial, alternateEditorial } from "./lib/gallery-editorial.mjs";
+import { editorial, alternateEditorial, alternateEdits } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
@@ -468,8 +468,10 @@ function renderAlternates(s) {
     }
     return `<details class="alternate" id="${esc(s.slug + '--' + a.id)}"><summary><span class="alternate-summary"><img src="/examples/gallery/${esc(local(a.preview))}" alt="" ${imageDimensions(join(GALLERY, a.preview))} loading="lazy"><span><b>Another run: ${esc(a.title)}</b><span>See what the same workflow made with different inputs ↓</span></span></span></summary>
       <div class="alternate-body"><p class="howto-note">${esc(a.review)} · ${esc(a.date)} · Reported saved run: ${esc(formatCost(a.costUsd, a.costExact))}.</p>
-      <p>${esc(alternateEditorial[a.id] || a.note)}</p>${renderMedia(a)}
+      <p>${esc(alternateEditorial[a.id] || a.note)}</p>
+      <p><strong>First edit</strong> ${esc(alternateEdits[a.id])}</p>${renderMedia(a)}
       ${alternateEditorial[a.id] ? `<details><summary>Original notes</summary><p>${esc(a.note)}</p></details>` : ""}
+      ${a.workflowNote ? `<p class="howto-note">${esc(a.workflowNote)}</p>` : ""}
       <details><summary>Inputs for this version</summary>${a.inputs.map(i => `<h3>${esc(i.label)}</h3><p>${esc(i.text)}</p>`).join('')}<p class="howto-note">Sampled models: ${a.models.map(esc).join(', ')}.</p></details>
       <p class="cta"><a class="secondary" href="${esc(shareLink(graph))}">Open this version →</a><a href="/examples/gallery/${esc(local(a.workflow))}" download>Download this version</a><a href="/examples/gallery/${esc(local(a.graph))}">Original graph</a><a href="/examples/gallery/${esc(local(a.sourceRun))}">Run record</a></p></div></details>`;
   }).join('\n');

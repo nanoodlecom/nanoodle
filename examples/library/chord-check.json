@@ -7,7 +7,7 @@
    "x": 40,
    "y": 390,
    "fields": {
-    "text": "Listen for a chord\n\nGenerate a short performance and compare the notes a listener hears with the requested chord.\n\nStart with Performance setting. Check each pitch against a reference instrument. Treat the model’s hearing as an estimate."
+    "text": "Listen for a chord\n\nGenerate a short performance and compare the notes a listener hears with the requested chord.\n\nStart with First reading instructions. Check each pitch against a reference instrument. Treat the model’s hearing as an estimate."
    },
    "w": 320,
    "name": "Start here"

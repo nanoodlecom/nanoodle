@@ -22,7 +22,10 @@
     "title": "Separate a photo into layers",
     "task": "Turn one picture into PNG layers you can move independently.",
     "first": "src",
-    "edit": "Pick a photo with separated objects. Change the layer instruction to name what you want to move.",
+    "also": [
+      "how"
+    ],
+    "edit": "Choose a photo with separated objects. In Layer instruction, name the object you want to move.",
     "check": "Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.",
     "thumb": "examples/gallery/photo-to-editable-layers/preview.webp"
   },
@@ -31,8 +34,8 @@
     "title": "Simplify a 3D mesh",
     "task": "Build a textured 3D model from a photo and reduce its face count.",
     "first": "src",
-    "edit": "Use a well-lit photo of one object. In Mesh diet, choose a target face count.",
-    "check": "Rotate the lighter mesh. Compare the silhouette, thin parts and texture seams with the full version.",
+    "edit": "Choose a well-lit photo of one object. In Simplify the mesh, set a target number of triangles. The example asks for 4,000.",
+    "check": "Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.",
     "thumb": "examples/gallery/mesh-diet/preview.webp"
   },
   "talking-photo": {
@@ -40,7 +43,10 @@
     "title": "Make a photo speak",
     "task": "Pair a portrait with a short script and generate a talking clip.",
     "first": "src",
-    "edit": "Use a portrait you have permission to animate and replace the script with one short sentence.",
+    "also": [
+      "script"
+    ],
+    "edit": "Use a photo you have permission to animate. In Script, replace the emperor’s line with a sentence under five seconds and update the voice direction.",
     "check": "Listen for dropped words. Compare the mouth movements with the first and last sounds.",
     "thumb": "examples/gallery/talking-photo/preview.webp"
   },
@@ -58,7 +64,12 @@
     "title": "Make a sale poster",
     "task": "Change a product photo’s background, add props and set the offer text.",
     "first": "src",
-    "edit": "Choose a product photo. Change one instruction at a time, starting with the backdrop.",
+    "also": [
+      "step1",
+      "step2",
+      "step3"
+    ],
+    "edit": "Choose a product photo. In Edit 1, Edit 2 and Edit 3, replace the candle and label with your product and its exact wording. Then try a different backdrop.",
     "check": "Read every label and price against your brief. Check for stray punctuation.",
     "thumb": "examples/gallery/one-photo-whole-campaign/preview.webp"
   },
@@ -67,7 +78,13 @@
     "title": "Dress a portrait from references",
     "task": "Combine a portrait, outfit, accessory and companion in one picture.",
     "first": "main",
-    "edit": "Provide the portrait first, followed by the jacket, glasses and companion photos. Keep the picture numbers in the instruction in that order.",
+    "also": [
+      "refjacket",
+      "refshades",
+      "refdog",
+      "instruction"
+    ],
+    "edit": "Add the portrait, outfit, accessory and companion in order. In How to use each photo, update the descriptions to match your four pictures. Keep the picture numbers.",
     "check": "Check the face and pose against the portrait. Find each requested addition.",
     "thumb": "examples/gallery/edit-with-references/preview.webp"
   },
@@ -85,7 +102,10 @@
     "title": "Move a product to a new scene",
     "task": "Cut out a product and put it into a scene you describe.",
     "first": "src",
-    "edit": "Choose a product photo, then describe a new location and the light it casts.",
+    "also": [
+      "scene"
+    ],
+    "edit": "Choose a product photo. In New scene, describe a different location and the direction of the light.",
     "check": "Compare the smallest label text, shadows and reflections with the original.",
     "thumb": "examples/gallery/subject-anywhere/preview.webp"
   },
@@ -94,7 +114,11 @@
     "title": "Continue a storyboard",
     "task": "Make two frames, review their continuity and revise the second frame.",
     "first": "first-brief",
-    "edit": "Describe the opening scene, one action for the next frame and a detail that must stay the same.",
+    "also": [
+      "next-beat",
+      "rules"
+    ],
+    "edit": "Give the robot a blue satchel. Use the same color in Next beat and Continuity rules. Keep the seedling and glass capsule in the story.",
     "check": "Compare the draft and revision. Count recurring objects and check their positions.",
     "thumb": "examples/gallery/storyboard-relay/preview.webp"
   },
@@ -103,7 +127,10 @@
     "title": "Animate a miniature scene",
     "task": "Build a tiny world from text, animate it and add matching sound effects.",
     "first": "n1",
-    "edit": "Replace the miniature setting and describe one movement you want to hear.",
+    "also": [
+      "n2"
+    ],
+    "edit": "Give the mill a wooden wheel. In Motion, make the same wheel turn faster. What sound would fit the new speed?",
     "check": "Listen for the sound of the movement. Check whether the timing and scale fit.",
     "thumb": "examples/gallery/tiny-world-film/preview.webp"
   },
@@ -112,7 +139,7 @@
     "title": "Make a character parts sheet",
     "task": "Draw a character and separate its parts for animation.",
     "first": "n1",
-    "edit": "Describe a character with a distinctive silhouette and a short list of colors.",
+    "edit": "Change the knight’s scarf from rust red to bright green. Keep the helmet and armor as they are.",
     "check": "Compare the parts with the full figure. Check the joints before rigging. The playable game uses additional code.",
     "thumb": "examples/gallery/character-sprites/card.webp"
   },
@@ -121,8 +148,8 @@
     "title": "Compare four image models",
     "task": "Give four models the same brief and compare how they follow it.",
     "first": "n2",
-    "edit": "Describe a fixed number of objects and where each belongs.",
-    "check": "Count the objects in each output and compare their positions. A polished image can still miss the brief.",
+    "edit": "Ask for three tire levers beside the red wheel. Keep the workshop heading and time the same.",
+    "check": "Count the levers beside each wheel. Read the heading and time on every poster. Which version gets all three details right?",
     "thumb": "examples/gallery/image-model-arena/preview.webp"
   },
   "flux3-seedream-ideogram-arena": {
@@ -130,7 +157,7 @@
     "title": "Compare five poster designs",
     "task": "Test five image models on the same wording and poster layout.",
     "first": "n2",
-    "edit": "Write a short headline in quotes and specify exactly where it should appear.",
+    "edit": "Replace MIDNIGHT BOWL with LATE NIGHT RAMEN. Keep the footer and the single red bowl.",
     "check": "Read the headline letter by letter. Compare spacing and legibility at thumbnail size.",
     "thumb": "examples/gallery/flux3-seedream-ideogram-arena/preview.webp"
   },
@@ -139,7 +166,7 @@
     "title": "Compare three video models",
     "task": "Send one action to three video models and watch the clips side by side.",
     "first": "n2",
-    "edit": "Describe one visible action with a clear beginning and end.",
+    "edit": "Have the chopstick lift one noodle, pause, then lower it into the bowl. Keep the lighting and framing the same.",
     "check": "Play all three clips. Check the timing and whether the subject changes along the way.",
     "thumb": "examples/gallery/grok-heygen-minimax-video-arena/preview.webp"
   },
@@ -157,7 +184,7 @@
     "title": "Plan a shot before animating it",
     "task": "Place simple shapes, add the final look and animate the scene.",
     "first": "idea",
-    "edit": "Describe an action and place its subject on the left or right of the frame.",
+    "edit": "Start the courier on the left roof and have it jump to the right. Keep the camera low.",
     "check": "Compare the rough layout, finished still and clip. Track the subject’s starting position.",
     "thumb": "examples/gallery/blockout-to-shot/preview.webp"
   },
@@ -166,7 +193,7 @@
     "title": "Film a short story",
     "task": "Turn a few sentences into a video with a story prompt.",
     "first": "n1",
-    "edit": "Write a short scene where one visible thing changes.",
+    "edit": "Give the paper boat a red sail. Ask for it to stay on the boat as the fox carries it outside and sets it afloat.",
     "check": "Watch for the change in the clip. Check which details came from your story.",
     "thumb": "examples/gallery/story-to-shot/preview.webp"
   },
@@ -175,7 +202,7 @@
     "title": "Orbit a character",
     "task": "Create a character portrait and move the camera around it.",
     "first": "n1",
-    "edit": "Describe an original character with an asymmetrical detail, such as one colored sleeve.",
+    "edit": "Give the fox a blue patch on its left ear. Keep both ears in view in the first still.",
     "check": "Follow that detail as the camera moves. Watch for flipped sides or changing proportions.",
     "thumb": "examples/gallery/orbit-the-character/preview.webp"
   },
@@ -184,7 +211,11 @@
     "title": "Try three looks for one shot",
     "task": "Restyle a glass scene in watercolor and photorealism, then animate a transition.",
     "first": "n1",
-    "edit": "Describe a subject with a clear outline and leave the three style instructions in place for comparison.",
+    "also": [
+      "n3p",
+      "n4p"
+    ],
+    "edit": "Replace the crescent moon with a full moon. Check the Watercolor and Photoreal edits for the same change. Keep the lighthouse in place.",
     "check": "Compare the framing in the stills. Check for a jump during the transition.",
     "thumb": "examples/gallery/same-shot-three-looks/preview.webp"
   },
@@ -193,7 +224,10 @@
     "title": "Combine four visual references",
     "task": "Create a character, outfit, prop and setting separately, then combine them.",
     "first": "p1",
-    "edit": "Change one description at a time. Match the picture numbers in the final instruction to the four references.",
+    "also": [
+      "mixp"
+    ],
+    "edit": "Give the fox blue eyes. In Mix instruction, give image 1 the same eyes and keep its nose black. Leave the other three references alone.",
     "check": "Find each reference in the final picture. Look for details that migrated between them.",
     "thumb": "examples/gallery/mix-the-references/preview.webp"
   },
@@ -202,7 +236,10 @@
     "title": "Turn color art into a manga panel",
     "task": "Draw a scene in color and convert it to black ink and halftone shading.",
     "first": "p-art",
-    "edit": "Describe a scene with a bright subject and a shadowed background.",
+    "also": [
+      "p-ink"
+    ],
+    "edit": "Give the fox a striped raincoat. In Manga conversion, ask for the stripes to stay visible in black and white.",
     "check": "Compare the pose and outline. Zoom in on the ink and shading.",
     "thumb": "examples/gallery/color-to-manga/preview.webp"
   },
@@ -211,7 +248,11 @@
     "title": "Move from daylight to night",
     "task": "Draw two views of the same place and animate the change in light.",
     "first": "p-day",
-    "edit": "Describe a daytime location with a clear landmark. Keep that landmark in the night instruction.",
+    "also": [
+      "p-night",
+      "p-move"
+    ],
+    "edit": "Add one round window to the lighthouse. Mention it in Night keyframe and have it light up in Transition.",
     "check": "Compare the clip’s first and last frames with the two stills. Watch the landmark for movement.",
     "thumb": "examples/gallery/day-to-night/preview.webp"
   },
@@ -220,7 +261,7 @@
     "title": "Make a bilingual event poster",
     "task": "Turn event details into a poster in Chinese and English.",
     "first": "event",
-    "edit": "Replace the event name, date and location with the details you want printed.",
+    "edit": "Give the tea festival a name and a location. Change the dates and opening hours. Keep a copy for proofreading.",
     "check": "Check both versions of every name, date and place with someone who reads the languages.",
     "thumb": "examples/gallery/bilingual-tea-poster/preview.webp"
   },
@@ -229,8 +270,12 @@
     "title": "Make a product video ad",
     "task": "Stage a product, repaint a selected area and animate the final image.",
     "first": "p-pack",
-    "edit": "Describe the product. Check the supplied mask against the new composition. White marks the area to repaint.",
-    "check": "Compare the result inside and outside the mask. Watch the label as the camera moves.",
+    "also": [
+      "p-place",
+      "mask"
+    ],
+    "edit": "Change the dripper and saucer from sage green to cobalt blue. Update Placement too. Check that the white part of the mask still covers the area to repaint.",
+    "check": "Compare the pictures inside and outside the mask. Watch the dripper’s rim and the bottom of the glass carafe as the camera moves.",
     "thumb": "examples/gallery/product-photo-to-hero-ad/preview.webp"
   },
   "three-references-one-clip": {
@@ -238,7 +283,10 @@
     "title": "Film three references together",
     "task": "Make a character, prop and location, then use all three in one clip.",
     "first": "p-hero",
-    "edit": "Describe the character, then give the prop a distinctive color and specify one action.",
+    "also": [
+      "p-shot"
+    ],
+    "edit": "Change the hedgehog’s scarf to red. In Shot, describe the same red scarf on the character from image 1.",
     "check": "Track the prop and character through the whole clip. Check that the setting holds.",
     "thumb": "examples/gallery/three-references-one-clip/preview.webp"
   },
@@ -247,7 +295,10 @@
     "title": "Loop a still image",
     "task": "Animate a scene with the same still at both ends of the clip.",
     "first": "p-still",
-    "edit": "Choose a scene with repeatable motion, such as a waving flag.",
+    "also": [
+      "p-move"
+    ],
+    "edit": "Give the windmill six sails. In Loop, ask all six to turn exactly once before the clip ends.",
     "check": "Watch at least two repeats. Check for a pause or jump at the seam.",
     "thumb": "examples/gallery/seamless-loop/preview.webp"
   },
@@ -256,7 +307,10 @@
     "title": "Add snow to a clip",
     "task": "Animate a clean scene and add falling snow in a separate video edit.",
     "first": "p-still",
-    "edit": "Choose a scene with a moving subject. Adjust the snowfall in the effect instruction.",
+    "also": [
+      "p-fx"
+    ],
+    "edit": "Give the rowboat a red hull. Keep the slow camera move. In Effect, try smaller snowflakes so you can follow the boat through the snow.",
     "check": "Compare both clips at the same moment. Check the action and background as well as the snow.",
     "thumb": "examples/gallery/add-snow-to-a-clip/preview.webp"
   },
@@ -265,7 +319,10 @@
     "title": "Make a cutout of a logo pile",
     "task": "Design a simple logo, turn it into a pile of objects and remove the background.",
     "first": "p-logo",
-    "edit": "Describe one bold mark with a simple outline and two colors.",
+    "also": [
+      "p-pile"
+    ],
+    "edit": "Replace the white paper airplane and its speed lines with a white star. In Pile, ask for the same star on every badge.",
     "check": "Place the cutout over dark and light backgrounds. Look for fringes and filled gaps.",
     "thumb": "examples/gallery/logo-pile/preview.webp"
   },
@@ -274,7 +331,10 @@
     "title": "Write a two-voice radio play",
     "task": "Turn a story idea and casting notes into a spoken scene.",
     "first": "p-idea",
-    "edit": "Give two characters different goals. Describe how each voice should sound.",
+    "also": [
+      "p-cast"
+    ],
+    "edit": "Have Tilly and Rotor deliver a pie instead of a cake. In Cast, ask Rotor to sound excited and Tilly to speak slowly.",
     "check": "Listen without reading the script. Check that you can tell who is speaking.",
     "thumb": "examples/gallery/radio-play/preview.svg"
   },
@@ -283,7 +343,11 @@
     "title": "Change the performer",
     "task": "Create a dance clip and replace its performer while keeping the movement.",
     "first": "p-scene",
-    "edit": "Describe a fictional dancer, the movement and a distinct replacement character.",
+    "also": [
+      "p-move",
+      "p-char"
+    ],
+    "edit": "Give the dancer a purple coat. In Performance, ask for two turns. In New character, give the toy fox a purple scarf.",
     "check": "Compare the clips at the same moments. Look for changes in timing, feet and hands.",
     "thumb": "examples/gallery/swap-the-character/preview.webp"
   },
@@ -292,7 +356,10 @@
     "title": "Animate a pumpkin carving",
     "task": "Design a stencil and use two stills to animate the carving.",
     "first": "p-design",
-    "edit": "Choose a simple shape that will read clearly as a cutout.",
+    "also": [
+      "p-move"
+    ],
+    "edit": "Replace the owl with a bat in the stencil. In Carving, have the glowing lines trace a bat, the crescent and all three stars.",
     "check": "Compare the final carving with the stencil. Watch for changes to the pumpkin itself.",
     "thumb": "examples/gallery/carve-a-pumpkin/preview.webp"
   },
@@ -301,7 +368,10 @@
     "title": "Make a music video",
     "task": "Write and sing a song, choose a performer and animate a short excerpt.",
     "first": "idea",
-    "edit": "Describe the song, then give the performer a setting and a look.",
+    "also": [
+      "performer"
+    ],
+    "edit": "Have the robot sing at sunset. In Performer & stage, change the light over the rooftop garden to match.",
     "check": "Compare the sung words with the mouth movements. Check where the excerpt ends.",
     "thumb": "examples/gallery/song-to-music-video/preview.webp"
   },
@@ -310,7 +380,10 @@
     "title": "Score a scene two ways",
     "task": "Compare music written from sampled frames with music written from text alone.",
     "first": "shot",
-    "edit": "Describe a scene with a visible change of pace. Keep the second music brief broad.",
+    "also": [
+      "blind-text"
+    ],
+    "edit": "Describe a ten-second scene with a sudden event. In Music brief without pictures, describe the same event without saying when it happens.",
     "check": "Listen to both scores over the clip. Note where either one follows the change of pace.",
     "thumb": "examples/gallery/composer-watches-your-film/preview.webp"
   },
@@ -319,7 +392,7 @@
     "title": "Make an editable SVG sticker",
     "task": "Draw a sticker from text and convert the image to vector shapes.",
     "first": "concept",
-    "edit": "Describe a single sticker with a strong outline and a limited palette.",
+    "edit": "Give the dragon a bright blue lantern. Update the list of four colors in the same prompt.",
     "check": "Open the SVG in a vector editor. Select a shape, change its color and zoom in on the edges.",
     "thumb": "examples/gallery/sketch-to-svg/preview.webp"
   },
@@ -328,8 +401,13 @@
     "title": "Make a presenter ad",
     "task": "Create a product and presenter, write the pitch and animate the delivery.",
     "first": "p-product",
-    "edit": "Describe a product and update the brief to match its real features.",
-    "check": "Check the spoken claims, product label and hands throughout the clip.",
+    "also": [
+      "p-mix",
+      "p-brief",
+      "p-delivery"
+    ],
+    "edit": "Replace basil with mint. Update the plant in Hold the product, Product brief and Delivery. Remove the refill estimate unless you have checked it.",
+    "check": "Listen for claims the brief did not make. Watch the product and the hand holding it through the entire clip.",
     "thumb": "examples/gallery/creator-ad/preview.webp"
   },
   "one-prompt-looping-gif": {
@@ -337,7 +415,7 @@
     "title": "Compare two looping GIFs",
     "task": "Make two 7-frame looping GIFs from the same one-line idea.",
     "first": "idea",
-    "edit": "Describe one short, repeatable action and a still background.",
+    "edit": "Try a pelican pedaling a stationary bike. Ask for one full turn of the pedals and a still background.",
     "check": "Play both loops twice. Check the seam, motion and any changes in the subject.",
     "thumb": "examples/gallery/one-prompt-looping-gif/preview.webp"
   },
@@ -346,7 +424,10 @@
     "title": "Animate a still from text",
     "task": "Create a still image and turn it into a short moving shot.",
     "first": "n1",
-    "edit": "Describe the still, then use the motion brief for one action or camera move.",
+    "also": [
+      "n8"
+    ],
+    "edit": "Change the tea to hot cocoa. In Motion brief, make the steam curl to the left above the cocoa. Keep the camera still.",
     "check": "Compare the first frame with the still. Watch for changes outside the requested movement.",
     "thumb": "examples/gallery/photo-to-video/preview.webp"
   },
@@ -355,7 +436,10 @@
     "title": "Write and sing a trip-hop track",
     "task": "Turn a song idea and musical references into lyrics and a recording.",
     "first": "n1",
-    "edit": "Choose a subject and change the musical references to guide the mood.",
+    "also": [
+      "n5"
+    ],
+    "edit": "Give the song a new subject, such as missing the last train. In Preferred bands, change one reference or keep the three supplied.",
     "check": "Listen with the lyrics open. Check repeated words, missing lines and the ending.",
     "thumb": "examples/gallery/sing/preview.svg"
   },
@@ -364,7 +448,10 @@
     "title": "Give a presenter a script",
     "task": "Create a presenter, synthesize a voice and animate the speech.",
     "first": "n0",
-    "edit": "Describe a fictional presenter. Replace the spoken script with two short sentences.",
+    "also": [
+      "n2"
+    ],
+    "edit": "Give the fictional guide a red shirt. In Spoken script, replace the greeting with two short sentences. Leave room for a pause.",
     "check": "Listen for skipped words and compare lip movement with the start of each sentence.",
     "thumb": "examples/gallery/talking-avatar/preview.webp"
   },
@@ -373,7 +460,7 @@
     "title": "Animate a neon fantasy scene",
     "task": "Turn a story idea into a stylized still and a short action sequence.",
     "first": "n1",
-    "edit": "Describe two original characters and one clear movement in a brightly lit setting.",
+    "edit": "Give the dancer and courier different mask colors. Describe which one moves first and where the other one stands.",
     "check": "Compare the still and clip. Track the characters’ colors and screen positions.",
     "thumb": "examples/gallery/neon-shrine-duel/preview.webp"
   },

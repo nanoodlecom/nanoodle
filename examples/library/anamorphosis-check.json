@@ -7,7 +7,7 @@
    "x": 40,
    "y": 420,
    "fields": {
-    "text": "Stretch a hidden word\n\nPaint a word so wide it becomes readable only after squeezing the image.\n\nStart with Panel setting. Compare the wide and compressed views. Try reading the letters before seeing the answer."
+    "text": "Stretch a hidden word\n\nPaint a word so wide it becomes readable only after squeezing the image.\n\nStart with First reading instructions. Compare the wide and compressed views. Try reading the letters before seeing the answer."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 2000,
    "y": 1190,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Describe the word and the shape in the corner. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 5020,
    "y": 1190,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Describe the word and the shape in the corner. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"
@@ -338,7 +338,7 @@
    "x": 1600,
    "y": 850,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Describe the word and the shape in the corner. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Full view instructions"
@@ -349,7 +349,7 @@
    "x": 4620,
    "y": 850,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Describe the word and the shape in the corner. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Revised full view instructions"

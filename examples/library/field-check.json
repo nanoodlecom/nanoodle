@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare compass directions\n\nDraw compasses around magnets and check which way the needles point.\n\nStart with Board setting. Locate the poles, then compare the direction of each needle with the field diagram."
+    "text": "Compare compass directions\n\nDraw compasses around magnets and check which way the needles point.\n\nStart with First review instructions. Locate the poles, then compare the direction of each needle with the field diagram."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the magnet board in the attached picture now, following your instructions exactly."
+    "text": "Inspect the magnet board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the magnet board in the attached picture now, following your instructions exactly."
+    "text": "Inspect the magnet board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

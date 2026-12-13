@@ -7,7 +7,7 @@
    "x": 40,
    "y": 470,
    "fields": {
-    "text": "Camouflage an animal\n\nHide an animal in a habitat and see whether a fresh viewer can find it.\n\nStart with Habitat setting. Look without the answer first. Trace the outline and check the markings after the reveal."
+    "text": "Camouflage an animal\n\nHide an animal in a habitat and see whether a fresh viewer can find it.\n\nStart with First search instructions. Look without the answer first. Trace the outline and check the markings after the reveal."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 900,
    "fields": {
-    "text": "Scan the attached picture now, cold, following your instructions exactly."
+    "text": "Scan the scene for wildlife. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First search instructions"
@@ -245,7 +245,7 @@
    "x": 4220,
    "y": 900,
    "fields": {
-    "text": "Scan the attached corrected picture now, cold, following your instructions exactly."
+    "text": "Scan the scene for wildlife. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second search instructions"
@@ -334,7 +334,7 @@
    "x": 460,
    "y": 890,
    "fields": {
-    "text": "The CARD above names the animal hidden in the attached picture, its zone and its five markings. Search the picture and verify it now, following your instructions exactly."
+    "text": "Use the card to locate the animal. Check its position and each marking against the picture. Use the requested format."
    },
    "w": 240,
    "name": "Search clue"
@@ -345,7 +345,7 @@
    "x": 460,
    "y": 1200,
    "fields": {
-    "text": "The CARD above names the animal hidden in the attached corrected picture, its zone and its five markings. Search the picture and verify it now, following your instructions exactly."
+    "text": "Use the card to locate the animal. Check its position and each marking against the picture. Use the requested format."
    },
    "w": 240,
    "name": "Revised search clue"

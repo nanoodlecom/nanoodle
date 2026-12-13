@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Trace a rolling wheel\n\nPicture the path of a point on a wheel as it rolls along a line.\n\nStart with Roll setting. Follow the mark through one turn and inspect where the curve meets the ground."
+    "text": "Trace a rolling wheel\n\nPicture the path of a point on a wheel as it rolls along a line.\n\nStart with First reading instructions. Follow the mark through one turn and inspect where the curve meets the ground."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Trace the paths of the two lights. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Trace the paths of the two lights. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

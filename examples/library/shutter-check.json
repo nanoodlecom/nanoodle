@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare water and rock detail\n\nDraw a waterfall scene with a chosen exposure and inspect how motion looks.\n\nStart with Falls setting. Compare moving water with stationary rocks. Check what blurred and what stayed sharp."
+    "text": "Compare water and rock detail\n\nDraw a waterfall scene with a chosen exposure and inspect how motion looks.\n\nStart with First reading instructions. Compare moving water with stationary rocks. Check what blurred and what stayed sharp."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Compare the detail in the water and the rocks. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Compare the detail in the water and the rocks. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

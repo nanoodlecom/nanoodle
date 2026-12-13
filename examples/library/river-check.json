@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Plan a river crossing\n\nDraw a route across a river with a small boat and passengers who cannot be left together.\n\nStart with Chart setting. Trace every trip in order. Check both banks after the boat leaves and after it arrives."
+    "text": "Plan a river crossing\n\nDraw seven boat trips that get everyone across a river without leaving a forbidden pair alone.\n\nStart with First reading instructions. Trace every trip in order. Check both banks after the boat leaves and after it arrives."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Report the panels of the route chart in the attached picture now, following your instructions exactly."
+    "text": "Report the panels of the route chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Report the panels of the route chart in the attached picture now, following your instructions exactly."
+    "text": "Report the panels of the route chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

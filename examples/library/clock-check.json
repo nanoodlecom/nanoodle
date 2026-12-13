@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Read a clock face\n\nDraw an analog clock for a requested time and read the hands back.\n\nStart with Poster setting. Check the minute hand first, then where the hour hand should fall between numbers."
+    "text": "Read a clock face\n\nDraw an analog clock for a requested time and read the hands back.\n\nStart with First review instructions. Check the minute hand first, then where the hour hand should fall between numbers."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the wall clock in the attached picture now, following your instructions exactly."
+    "text": "Inspect the wall clock. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the wall clock in the attached picture now, following your instructions exactly."
+    "text": "Inspect the wall clock. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

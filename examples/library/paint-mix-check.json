@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Check a paint chart\n\nIllustrate a mixing chart and compare the painted results with the specified color rules.\n\nStart with Chart setting. Read each pair of starting swatches, then compare the mixture with the chart key."
+    "text": "Check a paint chart\n\nIllustrate a mixing chart and compare the painted results with the specified color rules.\n\nStart with First review instructions. Read each pair of starting swatches, then compare the mixture with the chart key."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the colour-mixing chart in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colour-mixing chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the colour-mixing chart in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colour-mixing chart. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Light a crescent moon\n\nDraw a night scene and check the moon’s illuminated side against the light direction.\n\nStart with Night setting. Locate the light source and the bright rim. Compare the phase with the brief."
+    "text": "Light a crescent moon\n\nDraw a night scene and check the moon’s illuminated side against the light direction.\n\nStart with First reading instructions. Locate the light source and the bright rim. Compare the phase with the brief."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the moonlight in the attached picture now, following your instructions exactly."
+    "text": "Read the moonlight. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the moonlight in the attached picture now, following your instructions exactly."
+    "text": "Read the moonlight. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

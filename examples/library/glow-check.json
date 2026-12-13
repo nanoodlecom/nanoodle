@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Show fluorescent colors\n\nIllustrate different materials under ultraviolet light and check the colors they emit.\n\nStart with Bench setting. Match each item to its requested glow. Look for unrelated surfaces that light up too."
+    "text": "Show fluorescent colors\n\nIllustrate different materials under ultraviolet light and check the colors they emit.\n\nStart with First reading instructions. Match each item to its requested glow. Look for unrelated surfaces that light up too."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colors of the objects on the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colors of the objects on the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"
