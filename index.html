@@ -20370,9 +20370,12 @@ function save(){
   refreshPromptCaps();                  // …and the prompt-room notes: model swaps, typing and wiring all land here
   refreshAppButton();                   // update Open/Update as edits diverge from the app's saved graph
   if(typeof refreshExampleStep==="function") refreshExampleStep();
-  clearTimeout(saveT);
+  clearTimeout(saveT?.timer);
   if(typeof markWorkspaceDirty==="function") markWorkspaceDirty();
-  saveT = setTimeout(()=>{
+  // A link opened after this edit belongs to a different navigation.
+  // Its download may still be in flight when the previous canvas saves.
+  const edit = saveT = { hash:location.hash, timer:null };
+  edit.timer = setTimeout(()=>{
     try{ stashModel3dOuts(); }catch(_){}
     try{
       const json = JSON.stringify(serializeGraph());
@@ -20381,7 +20384,7 @@ function save(){
     }
     catch(e){ flash("couldn’t autosave — a photo, audio clip, or 3D file may be too large for local storage"); return; }
     saveT = null;
-    if(location.hash) history.replaceState({}, "", location.pathname + location.search); // a local edit supersedes a shared link
+    if(edit.hash && location.hash===edit.hash) history.replaceState({}, "", location.pathname + location.search);
   }, 250);
 }
 
@@ -21748,9 +21751,9 @@ const workspaceStorage = {
 // anything while boot is restoring the user's canvas.
 function checkpointWorkspaceEdits(){
   if(wsRestorePending) return true;
-  const pending = saveT!==null;
+  const pending = saveT;
   const saved = !pending || flushSave()!==null;
-  if(pending && saved && location.hash) history.replaceState({}, "", location.pathname + location.search);
+  if(saved && pending?.hash && location.hash===pending.hash) history.replaceState({}, "", location.pathname + location.search);
   if(wsValues && wsRevision!==wsSavedRevision) wsWriteRecovery(wsValues);
   return saved;
 }
@@ -22434,7 +22437,7 @@ function stampActiveApp(){
 // and drop the edit that was only on screen.
 function flushSave(){
   if(wsRestorePending) return null;
-  try{ clearTimeout(saveT); }catch(_){}
+  try{ clearTimeout(saveT?.timer); }catch(_){}
   try{ if(typeof stashModel3dOuts==="function") stashModel3dOuts(); }catch(_){}
   let json = null;
   try{ json = JSON.stringify(serializeGraph()); }

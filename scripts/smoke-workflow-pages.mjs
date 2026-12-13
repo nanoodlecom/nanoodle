@@ -350,10 +350,14 @@ async function browse(width, scripts) {
       // Related workflows and alternate recordings also have searchable model names.
       for (const { slug } of articles.filter(x => !x.file)) {
         const models = page.locator('#' + slug + ' .wf-models');
-        const first = await models.locator('li').first().innerText();
+        const item = models.locator('li').first();
+        // The disclosure can still be closed when we read the search term.
+        const first = (await item.textContent()).trim();
         assert(first.length && !first.includes('://'), slug + ' expected a model name');
         await search.fill(first);
         assert.equal(await visible('#' + slug), 1, slug + ' not found by model');
+        assert(await item.isVisible(), slug + ' kept the matched model hidden');
+        assert.equal(await item.innerText(), first);
       }
       await search.fill('no-such-run-93401');
       assert.equal(await visible(library), 0);

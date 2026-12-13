@@ -1116,7 +1116,18 @@ async function exercise(browser, width) {
     assert.equal(requests.length, calls, 'rejected route tried to load a file');
     tamper = true;
     const url = '/#library=restore-the-photo';
-    assert.equal(await open(url), false, 'accepted a mismatched graph digest');
+    // An edit on the previous canvas can finish saving after navigation.
+    // Reproduce a visibility checkpoint during the fetch without a timer race.
+    assert.equal(await page.evaluate(async url => {
+      save();
+      history.replaceState({}, '', url);
+      const opening = onWorkspaceHash();
+      await Promise.resolve();
+      checkpointWorkspaceEdits();
+      return opening;
+    }, url), false, 'accepted a mismatched graph digest');
+    assert.ok(await issue().isVisible(), 'missing download error');
+    assert.equal(new URL(page.url()).hash, '#library=restore-the-photo');
     assert.match(await page.locator('#linkreason').textContent(), /doesn’t match/);
     assert.ok(await page.locator('#linkretry').isHidden());
     await closeProblem();

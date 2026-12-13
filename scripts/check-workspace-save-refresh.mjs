@@ -141,10 +141,23 @@ await check("a failed flush keeps warning and retries the newest edit",async()=>
   p.failSerialization(false);assert.equal(p.event("beforeunload").prevented,false);
   assert.equal(text(local.getItem("noodle_graph")),"RETRY THIS EDIT");p.close();
 });
-await check("a flushed local edit supersedes its shared URL before reload",async()=>{
-  const p=page(storage(initial()),storage({}),{});await p.boot();p.hash("#j=old-shared-graph");
-  p.edit("EDITED SHARED GRAPH");p.event("beforeunload");assert.equal(p.hash(),"");p.close();
-});
+for(const event of ["timer","beforeunload","pagehide","hidden"]){
+  for(const [start,after] of [
+    ["#j=old-shared-graph","#j=old-shared-graph"],
+    ["","#library=restore-the-photo"],
+    ["#field=old","#example=photo-to-video"]
+  ]){
+    await check(`${event} saves an edit and clears only its own link (${start || "no link"} → ${after})`,async()=>{
+      const local=storage(initial()),p=page(local,storage({}),{});await p.boot();
+      p.hash(start);p.edit("EDIT BEFORE NAVIGATION");p.hash(after);
+      if(event==="timer")p.timer();else if(event==="hidden")p.hidden();else p.event(event);
+      assert.equal(p.hash(),start===after?"":after);
+      assert.equal(p.pending(),false);
+      assert.equal(text(local.getItem("noodle_graph")),"EDIT BEFORE NAVIGATION");
+      p.close();
+    });
+  }
+}
 for(const event of ["timer","pagehide"]){
   await check(`another window’s active workspace survives a stale canvas save (${event})`,async()=>{
     const local=storage(initial()),disk={};
