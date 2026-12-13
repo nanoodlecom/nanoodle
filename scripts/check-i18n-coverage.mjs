@@ -61,7 +61,7 @@ const slots = value => (value.match(/\{\w+\}/g) || []).sort().join();
 for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}', 'Read text',
   'Details', 'Before you run', 'First step', 'Last step', 'Connections', 'Receives from', 'Sends to',
   'Earlier version. The current recipe may use different prompts or settings.',
-  'From an earlier run', 'Try this check', 'Recipe and run notes', 'Copy', '✓ copied', 'copy failed']) {
+  'From an earlier run', 'Try this check', 'Try the diagram', 'Recipe and run notes', 'Copy', '✓ copied', 'copy failed']) {
   for (const lang of LANGS) {
     const value = maps[lang].get(s);
     if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid walkthrough translation in ${lang}: "${s}"`);
@@ -75,7 +75,7 @@ const examples = JSON.parse(links.replace(/,\n\}$/, '\n}'));
 const guidance = new Map();
 for (const { slug, caution, result, worked, edit, earlierFirst } of Object.values(examples)) {
   const lines = [caution, result];
-  if (!earlierFirst && ['rewrite-check', 'bst-check', 'fold-check'].includes(slug)) {
+  if (!earlierFirst && ['rewrite-check', 'bst-check', 'dijkstra-check', 'fold-check'].includes(slug)) {
     lines.push(edit, worked.observation, worked.try);
   }
   for (const text of lines) if (text && !guidance.has(text)) guidance.set(text, slug);

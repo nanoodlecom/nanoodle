@@ -873,7 +873,9 @@ async function exercise(browser, width) {
           await checkGuideAt('hummingbird review', 568, 320);
         }
         await page.setViewportSize({ width: 320, height: 568 });
-        for (const [slug, clue] of [['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH']]) {
+        for (const [slug, clue, diagram] of [
+          ['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH', 'tree'], ['dijkstra-check', 'COPPER LINE', 'map'],
+        ]) {
           const name = language + ' ' + slug;
           assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
           const puzzle = await page.evaluate(() => {
@@ -889,6 +891,13 @@ async function exercise(browser, width) {
             };
           });
           assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
+          const drawing = '/guide/check-a-drawing#' + diagram;
+          if (diagram) {
+            const link = page.locator('#eglesson');
+            assert.equal(await link.getAttribute('href'), drawing);
+            assert(await link.isVisible() && await link.getAttribute('target') === '_blank');
+            if (language !== 'en') assert(!(await link.innerText()).includes('Try the diagram'));
+          }
           if (slug === 'bst-check' && language === 'en') {
             const copy = page.locator('#egcopy');
             assert(await copy.evaluate(el => el.tabIndex === 0 && el.scrollHeight > el.clientHeight));
@@ -918,7 +927,8 @@ async function exercise(browser, width) {
           await page.locator('#egstart').click();
           assert.equal(await page.locator('#egsummary').textContent(), puzzle.edit, name + ' first edit');
           assert.equal(await page.locator('#egcopy').evaluate(el => el.scrollTop), 0, name + ' start at first line');
-          if (slug === 'bst-check') {
+          if (diagram) {
+            assert(await page.locator('#eglesson').isHidden());
             await checkGuideAt(name + ' rotate with first step selected', 568, 320);
             await page.locator('#egnext').tap();
             await checkGuideAt(name + ' rotate back', 320, 568);
@@ -927,7 +937,8 @@ async function exercise(browser, width) {
             await page.locator('#egstart').tap();
           }
           await page.locator('#egstep').selectOption(puzzle.last);
-          if (slug === 'bst-check') {
+          if (diagram) {
+            assert.equal(await page.locator('#eglesson').getAttribute('href'), drawing);
             await checkGuideAt(name + ' final step', 568, 320);
             await checkGuideAt(name + ' return to portrait', 320, 568);
           }
@@ -941,6 +952,7 @@ async function exercise(browser, width) {
               el.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1;
           }), name + ' readable result controls');
           await review.click();
+          if (diagram) assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
           assert(await page.locator('#egtext').evaluate(body =>
             body.textContent.includes(t(exampleGuide.copy.worked.try)) && !runningNodes.size &&
             body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');

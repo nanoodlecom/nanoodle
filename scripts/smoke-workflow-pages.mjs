@@ -220,10 +220,90 @@ async function browse(width, scripts) {
     assert.equal(await page.locator('.brand').getAttribute('href'), 'assets/preview.html');
     await fit();
   }
+  async function checkDrawings() {
+    await visit('/guide/check-a-drawing');
+    const card = slug => libraryWorkflows.find(x => x.slug === slug).graph.nodes
+      .find(n => n.id === 'director').fields.system;
+    const map = card('dijkstra-check').split('CARD: COPPER LINE\n')[1].split('\nKEEP:')[0];
+    const tree = card('bst-check').split('CARD: COPPER BEECH\n')[1].split('\nTREE: ')[1].split('\n')[0];
+    // Read actual endpoints in SVG coordinates. A horizontal line has zero
+    // bounding-box height even when its stroke is clearly visible.
+    const drawing = name => page.locator('.' + name + ' svg').evaluate(svg => {
+      const point = e => [e.transform.baseVal.getItem(0).matrix.e, e.transform.baseVal.getItem(0).matrix.f];
+      const stations = new Map([...svg.querySelectorAll('.stations g')].map(e => [point(e).join(), e.textContent]));
+      const at = (x, y) => stations.get([x, y].join()) || '?';
+      const shown = e => getComputedStyle(e).display !== 'none';
+      const lines = [...svg.querySelectorAll('line')].filter(shown).map(e =>
+        at(e.x1.baseVal.value, e.y1.baseVal.value) + '-' + at(e.x2.baseVal.value, e.y2.baseVal.value));
+      const prices = [...svg.querySelectorAll('[data-price]')].map(e => {
+        const [x, y] = point(e);
+        const line = svg.querySelector('[data-pair="' + [...e.dataset.price].join('-') + '"]');
+        const a = line.x1.baseVal.value, b = line.y1.baseVal.value;
+        const dx = line.x2.baseVal.value - a, dy = line.y2.baseVal.value - b;
+        const t = ((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy);
+        const onLine = t > 0 && t < 1 && Math.hypot(a + t * dx - x, b + t * dy - y) < 1;
+        return (onLine ? line.dataset.pair : '?') + ' ' + e.textContent;
+      });
+      const paths = [...svg.querySelectorAll('polyline')].filter(shown)
+        .map(e => Array.from(e.points, p => at(p.x, p.y)).join('-'));
+      return { stations: [...stations.values()], lines, prices, paths };
+    });
+    const edges = map.split('\n')[0].slice('EDGES: '.length).split(', ');
+    const original = await drawing('route');
+    assert.equal(original.stations.length, 6);
+    assert.deepEqual(original.prices, edges);
+    assert.deepEqual(original.lines, edges.map(x => x.split(' ')[0]));
+    assert.deepEqual(await page.locator('.drawing label').evaluateAll(items =>
+      items.filter(el => el.getBoundingClientRect().height < 44 || el.scrollWidth > el.clientWidth + 1)
+        .map(el => el.innerText)), []);
+    for (const [value, kind] of [['direct', 'FEWEST'], ['greedy', 'GREEDY'], ['best', 'CHEAPEST']]) {
+      const radio = page.locator('[name=trip][value=' + value + ']');
+      await radio.check();
+      const [path, total] = map.split(kind + ': ')[1].split('\n')[0].split(', TOTAL ');
+      assert.deepEqual((await drawing('route')).paths, [path]);
+      const caption = await page.locator('.route figcaption span:visible').innerText();
+      const stops = path.split('-');
+      const costs = stops.slice(1).map((station, i) => {
+        const pair = [stops[i], station].sort().join('-');
+        return Number(edges.find(row => row.startsWith(pair + ' ')).split(' ')[1]);
+      });
+      assert.equal(costs.reduce((a, b) => a + b), Number(total));
+      assert(caption.includes(stops.join(' → ')) && caption.includes(costs.join(' + ')) && caption.includes(total), caption);
+    }
+    const chosen = await drawing('route');
+    const toggle = page.locator('#map-error');
+    const position = () => page.locator('[data-price=DE]').evaluate(e => e.getCTM().e);
+    const correct = await position();
+    await toggle.check();
+    assert.deepEqual((await drawing('route')).lines, original.lines.filter(pair => pair !== 'D-E'));
+    assert(await position() < correct, 'the misplaced price should move to the direct line');
+    await toggle.press('Space');
+    assert.equal(await position(), correct);
+    assert.deepEqual(await drawing('route'), chosen);
+
+    const pairs = [];
+    for (const [, parent, left, right] of tree.matchAll(/(\d+) LEFT (\d+|NONE) RIGHT (\d+|NONE)/g)) {
+      for (const child of [left, right]) if (child !== 'NONE') pairs.push(parent + '-' + child);
+    }
+    assert.equal(pairs.length, 6);
+    const full = await drawing('tree');
+    assert.equal(full.stations.length, 7);
+    assert.deepEqual(full.lines, pairs);
+    await page.locator('#tree-error').check();
+    assert.deepEqual(await drawing('tree'), { ...full, lines: pairs.filter(pair => pair !== '28-41') });
+    assert((await page.locator('.tree figcaption').innerText()).includes('only five'));
+    await fit();
+  }
+
   try {
     await characterExample();
+    await checkDrawings();
     await visit('/examples/library/');
     await directoryHelp();
+    for (const [slug, section] of [['dijkstra-check', 'map'], ['bst-check', 'tree']]) {
+      const path = '/guide/check-a-drawing#' + section;
+      assert.equal(await page.locator('#' + slug + ' .wf-links [href="' + path + '"]').innerText(), 'Try the diagram');
+    }
     const library = '.wf-card';
     assert.equal(await visible(library), libraryWorkflows.length);
     const reminders = await page.locator(library).evaluateAll(cards => cards.map(card => [

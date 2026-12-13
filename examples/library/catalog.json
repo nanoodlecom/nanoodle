@@ -1033,6 +1033,20 @@
         "try": "Cover the line from 28 to 41 in the diagram at the start of the run notes. Try to reach 35 from 52 without lifting your finger. Uncover the line and try again."
       },
       "sha256": "f4d1f819b073bbe0cd610a98c5f914e65b58f3effd717a39bc33b8d6356f1ec5"
+    },
+    "dijkstra-check": {
+      "title": "Find the cheapest route on a map",
+      "task": "Draw six stations. Each line has a price. Mark the cheapest route from A to F in red, then check whether the map shows all ten lines.",
+      "revision": "edit",
+      "first": "setting",
+      "edit": "Change the frame color. Keep the station letters and prices easy to read where lines cross.",
+      "check": "Check the ten lines and their prices against the chosen card. Then add the prices along the red route. On COPPER LINE, A to C to E to F costs 3 + 2 + 1 = 6.",
+      "caution": "Both COPPER LINE maps showed the cheapest route. Both left out the line from D to E. The first rating accepted the route, but the written checks could not verify either map.",
+      "worked": {
+        "observation": "Both COPPER LINE maps marked the route that costs 6. The price 3 for the missing line from D to E appeared beside the direct line from A to F, which already had a 9.",
+        "try": "On COPPER LINE, compare three trips. A to F costs 9. Taking the cheapest next line each time costs 1 + 2 + 1 + 2 + 1. Going through C and E costs 3 + 2 + 1. Which trip costs least?"
+      },
+      "sha256": "267714a79e5916a9bdd2231fb3c6b0899de273b7514890ec47ed467f523ac33c"
     }
   },
   "Words, symbols and codes": {

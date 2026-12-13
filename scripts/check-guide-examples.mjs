@@ -122,6 +122,12 @@ checkPageLinks(hub, "/guide/examples/");
 checkPageLinks(read("guide/index.html"), "/guide/");
 checkPageLinks(read("guide/run-headless.html"), "/guide/run-headless");
 checkPageLinks(read("guide/local-edits.html"), "/guide/local-edits");
+const drawing = read("guide/check-a-drawing.html");
+checkPageLinks(drawing, "/guide/check-a-drawing");
+check(read("guide/index.html").includes('href="/guide/check-a-drawing"'), "guide must link the drawing exercise");
+for (const slug of ["bst-check", "dijkstra-check"]) {
+  check(drawing.includes('href="/#library=' + slug + '"'), "drawing exercise needs " + slug);
+}
 for (const sample of samples) {
   const page = read(`guide/examples/${sample.slug}.html`);
   const route = "/guide/examples/" + sample.slug;

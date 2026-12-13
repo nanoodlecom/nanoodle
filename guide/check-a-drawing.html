@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spot a missing line in a map or a tree — nanoodle guide</title>
+<meta name="description" content="Trace three routes and hide a line in a search tree. Check two recorded mistakes for yourself, with no account or model calls." />
+
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="nanoodle" />
+<meta property="og:title" content="Spot a missing line in a map or a tree" />
+<meta property="og:description" content="Trace three routes and hide a line in a search tree. Check two recorded mistakes for yourself, with no account or model calls." />
+<meta property="og:url" content="https://nanoodle.com/guide/check-a-drawing" />
+<meta property="og:image" content="https://nanoodle.com/og-card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Spot a missing line in a map or a tree" />
+<meta name="twitter:description" content="Trace three routes and hide a line in a search tree. Check two recorded mistakes for yourself, with no account or model calls." />
+<meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
+
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#0b0d12" />
+<link rel="canonical" href="https://nanoodle.com/guide/check-a-drawing" />
+<link rel="stylesheet" href="/guide/guide.css" />
+<link rel="stylesheet" href="/guide/check-a-drawing.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a>
+    <div class="spacer"></div>
+    <a class="ghost" href="/">Open editor →</a>
+  </header>
+
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/guide/">Guide</a> / <span>Check a drawing</span></nav>
+
+  <main>
+    <h1>Spot a <span class="grad">missing line</span></h1>
+    <p class="lede compact">A map can show the cheapest trip and still be wrong. A tree can have every number and leave two out of reach.
+    Try both checks for free. These diagrams reconstruct the contributors’ notes.</p>
+    <p><a href="#map">Compare three trips</a> · <a href="#tree">Trace a search tree</a></p>
+
+    <section>
+      <h2 id="map">Which trip costs least?</h2>
+      <p>On the COPPER LINE card, letters are stations and numbers are prices.
+      Start at A and finish at F. Change lines only at a station. Visit each station at most once.</p>
+      <div class="drawing route">
+        <fieldset>
+          <legend>Pick a trip to highlight</legend>
+          <div class="choices">
+            <label><input type="radio" name="trip" value="direct" checked /> Direct</label>
+            <label><input type="radio" name="trip" value="greedy" /> Cheapest next stop</label>
+            <label><input type="radio" name="trip" value="best" /> Lowest total</label>
+          </div>
+        </fieldset>
+        <figure>
+          <svg viewBox="0 0 480 284" role="img" aria-labelledby="map-title map-desc">
+            <title id="map-title">COPPER LINE route map</title>
+            <desc id="map-desc">Follow the thick path from A on the left to F on the right. The route and prices are listed below.</desc>
+            <g class="lines">
+              <line data-pair="A-B" x1="37" y1="142" x2="141" y2="40" />
+              <line data-pair="A-C" x1="37" y1="142" x2="141" y2="244" />
+              <line data-pair="A-F" x1="37" y1="142" x2="443" y2="142" />
+              <line data-pair="B-D" x1="141" y1="40" x2="339" y2="40" />
+              <line data-pair="B-E" x1="141" y1="40" x2="339" y2="244" />
+              <line data-pair="C-D" x1="141" y1="244" x2="339" y2="40" />
+              <line data-pair="C-E" x1="141" y1="244" x2="339" y2="244" />
+              <line data-pair="D-E" x1="339" y1="40" x2="339" y2="244" />
+              <line data-pair="D-F" x1="339" y1="40" x2="443" y2="142" />
+              <line data-pair="E-F" x1="339" y1="244" x2="443" y2="142" />
+            </g>
+            <g class="highlight">
+              <polyline class="direct" points="37,142 443,142" />
+              <polyline class="greedy" points="37,142 141,40 339,40 141,244 339,244 443,142" />
+              <polyline class="best" points="37,142 141,244 339,244 443,142" />
+            </g>
+            <g class="prices">
+              <g data-price="AB" transform="translate(89 91)"><circle r="17" /><text y="9">1</text></g>
+              <g data-price="AC" transform="translate(89 193)"><circle r="17" /><text y="9">3</text></g>
+              <g data-price="AF" transform="translate(87 142)"><circle r="17" /><text y="9">9</text></g>
+              <g data-price="BD" transform="translate(240 40)"><circle r="17" /><text y="9">2</text></g>
+              <g data-price="BE" transform="translate(192 93)"><circle r="17" /><text y="9">6</text></g>
+              <g data-price="CD" transform="translate(192 191)"><circle r="17" /><text y="9">1</text></g>
+              <g data-price="CE" transform="translate(240 244)"><circle r="17" /><text y="9">2</text></g>
+              <g data-price="DE" transform="translate(339 93)"><circle r="17" /><text y="9">3</text></g>
+              <g data-price="DF" transform="translate(391 91)"><circle r="17" /><text y="9">8</text></g>
+              <g data-price="EF" transform="translate(391 193)"><circle r="17" /><text y="9">1</text></g>
+            </g>
+            <g class="stations">
+              <g transform="translate(37 142)"><circle r="27" /><text y="9">A</text></g>
+              <g transform="translate(141 40)"><circle r="27" /><text y="9">B</text></g>
+              <g transform="translate(141 244)"><circle r="27" /><text y="9">C</text></g>
+              <g transform="translate(339 40)"><circle r="27" /><text y="9">D</text></g>
+              <g transform="translate(339 244)"><circle r="27" /><text y="9">E</text></g>
+              <g transform="translate(443 142)"><circle r="27" /><text y="9">F</text></g>
+            </g>
+          </svg>
+          <figcaption aria-live="polite" aria-atomic="true">
+            <span class="direct"><strong>A → F</strong>One line costs 9.</span>
+            <span class="greedy"><strong>A → B → D → C → E → F</strong>1 + 2 + 1 + 2 + 1 = 7</span>
+            <span class="best"><strong>A → C → E → F</strong>3 + 2 + 1 = 6</span>
+          </figcaption>
+        </figure>
+        <label class="switch"><input id="map-error" type="checkbox" /> Show the reported mistake</label>
+        <p class="reading" aria-live="polite" aria-atomic="true">
+          <span class="whole">Ten lines. Find the vertical line from D to E. Its price is 3. Look for the 9 on the direct line before you switch.</span>
+          <span class="fault">Nine lines. D to E is missing. Its 3 has moved next to the 9 on A to F. The totals above still use the original card prices.</span>
+        </p>
+      </div>
+      <details>
+        <summary>Check all ten prices on the card</summary>
+        <ul>
+          <li>From A, pay 1 to B, 3 to C or 9 to F.</li>
+          <li>From B, pay 2 to D or 6 to E.</li>
+          <li>From C, pay 1 to D or 2 to E.</li>
+          <li>From D, pay 3 to E or 8 to F.</li>
+          <li>From E, pay 1 to F.</li>
+        </ul>
+        <p>You can travel in either direction. Each line is listed once.</p>
+      </details>
+      <p>Taking the cheapest line to a new station each time leads through every station. Paying 3 to reach C first saves 1 overall.
+      Choose <strong>Lowest total</strong> and switch the mistake on and off. The line from D to E is never part of that trip.</p>
+      <p>Both drawings in the reported run showed the winning trip. Both missed the same line.
+      The first rating accepted the route. The written checks could not verify either map.</p>
+      <p><a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/graphs/dijkstra-check.NOTE.txt">Check the four route cards and run notes</a>
+      · <a href="/#library=dijkstra-check">Open the map workflow</a></p>
+    </section>
+
+    <section>
+      <h2 id="tree">Which numbers can you reach?</h2>
+      <p>Find 35 in this binary search tree from the COPPER BEECH card. Begin at 52.
+      If 35 is smaller than the number under your finger, go left. If it’s larger, go right.</p>
+      <div class="drawing tree">
+        <label class="switch"><input id="tree-error" type="checkbox" /> Hide the line from 28 to 41</label>
+        <figure>
+          <svg viewBox="0 0 480 370" role="img" aria-labelledby="tree-title tree-desc">
+            <title id="tree-title">COPPER BEECH search tree</title>
+            <desc id="tree-desc">52 at the top leads to 28 and 76. 19 is left of 28. 63 is left of 76.
+            The path to 35 passes through 41 and depends on the line you can hide.</desc>
+            <g class="lines">
+              <line data-pair="52-28" x1="240" y1="42" x2="146" y2="137" />
+              <line data-pair="52-76" x1="240" y1="42" x2="334" y2="137" />
+              <line data-pair="28-19" x1="146" y1="137" x2="57" y2="232" />
+              <line data-pair="28-41" x1="146" y1="137" x2="195" y2="232" />
+              <line data-pair="76-63" x1="334" y1="137" x2="285" y2="232" />
+              <line data-pair="41-35" x1="195" y1="232" x2="139" y2="327" />
+            </g>
+            <g class="stations">
+              <g transform="translate(240 42)"><circle r="30" /><text y="9">52</text></g>
+              <g transform="translate(146 137)"><circle r="30" /><text y="9">28</text></g>
+              <g transform="translate(334 137)"><circle r="30" /><text y="9">76</text></g>
+              <g transform="translate(57 232)"><circle r="30" /><text y="9">19</text></g>
+              <g transform="translate(195 232)"><circle r="30" /><text y="9">41</text></g>
+              <g transform="translate(285 232)"><circle r="30" /><text y="9">63</text></g>
+              <g transform="translate(139 327)"><circle r="30" /><text y="9">35</text></g>
+            </g>
+          </svg>
+          <figcaption aria-live="polite" aria-atomic="true">
+            <span class="whole"><strong>52 → 28 → 41 → 35</strong>Six lines. All seven numbers are reachable.</span>
+            <span class="fault"><strong>52 → 28 → ?</strong>Five lines. You can reach only five numbers from 52. Both 41 and 35 are cut off.</span>
+          </figcaption>
+        </figure>
+      </div>
+      <p>The first review gave full marks. Both drawings in the notes were missing the same line from 28 to 41.
+      Counting the numbers alone would miss the error.</p>
+      <p><a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/graphs/bst-check.NOTE.txt#L18">Compare the tree with the run notes</a>
+      · <a href="/#library=bst-check">Open the tree workflow</a></p>
+    </section>
+
+    <section>
+      <h2>Check a new drawing</h2>
+      <p>Open either workflow and choose <strong>Details</strong> to read the task and what a run involves.
+      You can inspect all 17 steps without signing in. A full run uses NanoGPT balance and requests an image edit even if the first review passes.</p>
+      <p>If you run it, look at the card chosen in step 4. The numbers may be different from these examples.
+      Check each connection on both drawings against that card before reading the final review.</p>
+      <p><a href="/examples/library/">Find another workflow</a> · <a href="#map">Back to the map</a></p>
+    </section>
+  </main>
+  <nav class="langrow" aria-label="Editor languages">Editor languages · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></nav>
+
+  <footer>
+    <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
+    <a href="/guide/examples/">More workflows</a>
+    <div class="spacer"></div>
+    <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://www.reddit.com/user/dividebynano" target="_blank" rel="noopener">Contact</a>
+    <a href="https://branding.nanoodle.com/">Brand guidelines</a>
+    <a href="/">Home</a>
+  </footer>
+
+</div>
+</body>
+</html>
