@@ -126,7 +126,9 @@ async function checkCommands(page, graph, needs, slug) {
   }
   if (slug === 'join-two-shots') assert(await page.locator('#agentsteps').isHidden(), 'no upload or final file choices');
   await page.locator('#agentmcp summary').click();
-  await page.locator('#agentmcpcopy').click();
+  const install = page.getByRole('group', { name: 'MCP install command' });
+  assert(await install.locator('#agentmcpcmd').isVisible());
+  await install.getByRole('button', { name: 'Copy' }).click();
   assert.equal(await page.evaluate(() => window.copied), 'claude mcp add nanoodle -- npx -y nanoodle-mcp --graphs ~/noodles');
   const fits = await page.locator('#agentpop').evaluate(el =>
     el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight);

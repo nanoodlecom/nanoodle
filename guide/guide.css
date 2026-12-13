@@ -109,7 +109,10 @@ footer .spacer{flex:1}
 /* How-to examples: hub cards + reviewed media. Same dark panel voice as the
    rest of /guide — no inline styles (guide CSP is style-src 'self'). */
 .wrap.wide{ max-width:1040px; }
-.howto-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:.85rem; margin:0 0 1.6rem; }
+/* Keep role="list" in the markup so Safari announces these unstyled lists. */
+.howto-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(min(230px,100%), 1fr)); gap:.85rem;
+             margin:0 0 1.6rem; padding:0; list-style:none; }
+.walkthrough .howto-grid > li{ margin:0; padding:0; min-width:0; }
 .howto-grid.featured{ grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); }
 .howto-card{ display:flex; flex-direction:column; background:var(--panel2); border:1px solid var(--line);
              border-radius:.7rem; overflow:hidden; color:var(--ink); min-height:100%; }
@@ -137,7 +140,8 @@ footer .spacer{flex:1}
     #121018;
   color:var(--ink); font-weight:650; letter-spacing:-.01em; }
 .howto-card .body{ padding:.85rem 1rem 1rem; display:flex; flex-direction:column; gap:.2rem; flex:1; }
-.howto-card b{ display:block; }
+.howto-card b{ display:block; text-decoration:underline; text-underline-offset:.18em; text-decoration-thickness:1px; }
+.howto-card:hover b{ text-decoration-thickness:2px; }
 .howto-card .job{ color:var(--dim); font-size:.83rem; line-height:1.45; }
 .howto-card .cost{ margin-top:auto; padding-top:.55rem; color:var(--cyan); font-size:.78rem; font-weight:650; }
 
