@@ -40,6 +40,9 @@
 .wf-card .wf-open:hover{filter:brightness(1.15);text-decoration:none}
 .wf-card details{font-size:.9rem;margin:.2rem 0}
 .wf-card details p{font-size:.9rem;margin:.55rem 0}
+.wf-card .wf-models{padding-left:1rem;margin:.5rem 0 .8rem}
+.wf-card .wf-models li{margin:.2rem 0;user-select:all;-webkit-user-select:all}
+.wf-card .wf-models li::marker{color:var(--dim)}
 .wf-card summary{cursor:pointer;color:var(--nano-color-accent-ink)}
 .wf-card .wf-links{margin-top:auto;padding-top:.6rem;border-top:1px solid var(--line)}
 .wf-meta,.wf-card time{color:var(--dim);font-size:.85rem;display:flex;gap:.85rem}

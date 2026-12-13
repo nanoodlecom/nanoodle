@@ -48,14 +48,19 @@ const captured = alternates.map(x => {
   }
   return { ...x, file, graph };
 });
-const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured,
+const oldRoot = process.env.NANOODLE_EARLIER_EXAMPLES;
+const previous = oldRoot ? (await import('./lib/earlier-guides.mjs')).earlierGuides(resolve(oldRoot), cards) : [];
+const previousLinks = previous.filter(x => [
+  'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
+].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
+const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
-const cases = group === 'files' ? files : group === 'links' ? links : [...links, ...files];
+const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
 assert.ok(engine === 'chromium' || (group === 'media' && ['firefox', 'webkit'].includes(engine)));
@@ -352,7 +357,7 @@ async function exercise(browser, width) {
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
-      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: beforeRunning(x.copy),
+      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
@@ -494,7 +499,7 @@ async function exercise(browser, width) {
     for (let i = 0; i < cases.length; i++) {
       const x = cases[i];
       if (i && i % 50 === 0) console.log(`${width}px: ${i} workflows opened`);
-      label = x.kind + '-' + x.slug;
+      label = (x.earlier ? 'earlier-' : '') + x.kind + '-' + x.slug;
       // Exercise cold boot, then actual same-tab hash changes with a live workspace.
       if (i % 16 === 0 || cases[i - 1]?.kind !== x.kind) await fresh(x.href);
       else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
@@ -503,8 +508,25 @@ async function exercise(browser, width) {
         await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
       }
       await inspect(x);
+      if (x.earlier) {
+        // Wording alone must never let someone's edited file borrow a guide.
+        const changed = structuredClone(x.graph);
+        changed.nodes[0].x++;
+        assert.equal(await page.evaluate(g => linkedExample(g), changed), null, label);
+      }
     }
     console.log(`${width}px: ${cases.length} workflow imports checked`);
+    if (previous.length && group === 'files') {
+      // A portable copy can reopen offline. The current named route
+      // must reject the exact same bytes if a stale cache serves them.
+      const old = previous.find(x => x.slug === 'fold-check');
+      const pattern = '**/library/fold-check.json';
+      const stale = route => route.fulfill({ json: old.graph });
+      await page.route(pattern, stale);
+      assert.equal(await page.evaluate(async () => (await namedExample('#library=fold-check')).problem), 'mismatch');
+      await page.unroute(pattern, stale);
+      assert.equal(await page.evaluate(async () => (await namedExample('#library=fold-check')).copy.earlierFirst), undefined);
+    }
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;

@@ -9,15 +9,17 @@
     section,
     jump: document.querySelector(`.wf-jumps a[href="#${section.id}"]`),
     cards: [...section.querySelectorAll('.wf-card')].map(card => {
-      const details = card.querySelector('details');
-      // A search for “recipe” should find the cooking task, not every Recipe link.
+      // Search the descriptions, skipping repeated button and link labels.
       const visible = [...card.children].filter(el => el.matches('.wf-meta, .wf-note, h3, p'))
         .map(el => el.textContent);
       const text = normalize([card.id, section.querySelector('h2').textContent, ...visible].join(' '));
-      const extra = normalize([...details.querySelectorAll('p')].map(p => p.textContent).join(' '));
-      const entry = { card, text, extra, details, expanded: false };
-      details.querySelector('summary').addEventListener('click', () => { entry.expanded = false; });
-      return entry;
+      const panels = [...card.querySelectorAll('details')].map(details => {
+        const body = normalize([...details.querySelectorAll('p, .wf-models li')].map(p => p.textContent).join(' '));
+        const panel = { details, body, expanded: false };
+        details.querySelector('summary').addEventListener('click', () => { panel.expanded = false; });
+        return panel;
+      });
+      return { card, text, panels };
     }),
   }));
   function filter() {
@@ -27,20 +29,23 @@
     for (const { section, jump, cards } of groups) {
       let matches = 0;
       for (const entry of cards) {
-        const { card, text, extra, details } = entry;
+        const { card, text, panels } = entry;
         const missing = terms.filter(t => !text.includes(t));
-        card.hidden = (input && card.dataset.input !== input) || !missing.every(t => extra.includes(t));
+        card.hidden = (input && card.dataset.input !== input) ||
+          !missing.every(term => panels.some(p => p.body.includes(term)));
         if (!card.hidden) matches++;
         else card.querySelectorAll('audio,video').forEach(media => { if (!media.paused) media.pause(); });
-        // Reveal a matching model or article title inside the disclosure.
-        // Clearing a search should leave manually opened details alone.
-        const reveal = !card.hidden && missing.length > 0;
-        if (reveal && !details.open) {
-          details.open = true;
-          entry.expanded = true;
-        } else if (!reveal && entry.expanded) {
-          details.open = false;
-          entry.expanded = false;
+        // A model and an observation may match in different sections.
+        // Clear only the sections opened by the search itself.
+        for (const panel of panels) {
+          const reveal = !card.hidden && missing.some(term => panel.body.includes(term));
+          if (reveal && !panel.details.open) {
+            panel.details.open = true;
+            panel.expanded = true;
+          } else if (!reveal && panel.expanded) {
+            panel.details.open = false;
+            panel.expanded = false;
+          }
         }
       }
       section.hidden = jump.hidden = !matches;

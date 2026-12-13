@@ -40,6 +40,9 @@ const out = (href, label, primary = false) =>
 function modelNames(nodes) {
   return [...new Set(nodes.filter(n => n.type !== 'mupload').map(n => n.fields.model).filter(Boolean))];
 }
+function modelList(names) {
+  return '<ul class="wf-models">' + names.map(name => '<li>' + esc(name) + '</li>').join('\n') + '</ul>';
+}
 function recipe({ slug, copy: c, graph, href, file }) {
   const { label, type } = input(graph);
   const start = graph.nodes.find(n => n.id === c.first);
@@ -70,7 +73,8 @@ function recipe({ slug, copy: c, graph, href, file }) {
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${caution ? `\n  <p class="wf-hint wf-caution">${esc(caution)}</p>` : ''}
 ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(practice.result) +
     '</p>\n  <p class="wf-hint">Choose <b>Use sample</b> in the editor or download the files. ' + files + '</p>' : ''}
-${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary><p class="wf-models">${practice ? out('/guide/field-notes/#' + practice.story, 'See the original run') : models.map(esc).join(' · ')}</p>
+${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and source' : 'Models and files'}</summary>
+    ${practice ? '<p>' + out('/guide/field-notes/#' + practice.story, 'See the original run') + '</p>' : modelList(models)}
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
@@ -121,7 +125,7 @@ ${reference}  <p class="wf-hint"><b>Try</b> ${esc(c.edit)}</p>
 ${practice ? '  <p class="wf-hint"><b>Practice without a key</b> ' + practice + '</p>' : ''}
   <details><summary>About this version</summary><p>${esc(c.change)}</p>
     <p><b>On Subnano</b> <cite>${esc(c.articleTitle)}</cite></p>
-${models.length ? '    <p class="wf-models"><b>Models in the workflow' + (c.variants ? 's' : '') + '</b> ' + models.map(esc).join(' · ') + '</p>' : ''}
+${models.length ? '    <p><b>Models in the workflow' + (c.variants ? 's' : '') + '</b></p>' + modelList(models) : ''}
 ${file ? `    <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>` : ''}
   </details>
   <div class="wf-links">${open} ${out(c.url, 'Read the article ↗')}</div>
@@ -143,7 +147,7 @@ function directory(isLibrary) {
     ? `Try ${out('#topic-local-video-editing', 'a video edit')} or ${out('/guide/examples/slice-3d', 'the animated fox')} without a key.`
     : 'Some articles have a separate paid section.';
   const help = isLibrary
-    ? 'Choose a task and check what to bring. Choose “Check an earlier run” for a worked example or “Recipe” for step-by-step instructions. Results can vary between runs.'
+    ? 'Search by task, model or detail from a saved result. Open “Check an earlier run” for an example or “Recipe” for step-by-step instructions. Results can vary between runs.'
     : 'Search by task, article title or model. Prices and results in each post describe the original run. Open “About this version” for changes to the workflow.';
   const filters = `<div id="wf-filters"${isLibrary ? '' : ' class="wf-lookup"'} hidden>
   <label>${isLibrary ? 'Find a workflow' : 'Find a field note'}<input type="search" id="wf-search" maxlength="512" placeholder="${isLibrary ? 'Try recipe, voice or Muse' : 'Try rocket or Muse'}" autocomplete="off"></label>

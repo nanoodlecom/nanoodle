@@ -242,6 +242,30 @@ for (const [slug, copy] of Object.entries(cards)) {
    thumb:${j(thumb)}, first:${j(first)}, edit:${j(edit)}, check:${j(inspect)}, photos:${j(photos)},
    graph:{${parts.join(",")},nodes:${array(nodes)},links:${array(links)} } },`);
 }
+// File and #g links from the previous public build still contain their
+// original prompts. Recognize only the exact graphs. Never add an earlier
+// digest to the set accepted by the current named download route.
+const earlier = json(join(ROOT, "scripts/fixtures/earlier-guides.json"));
+function remember(key, record) {
+  assert(/^[0-9a-f]{64}$/.test(key) && !exampleLinks[key] && !record.kind, "Duplicate or invalid earlier graph " + key);
+  exampleLinks[key] = record;
+}
+for (const [slug, saved] of Object.entries(earlier.library)) {
+  const { graph } = library.get(slug);
+  assert(graph.nodes.some(n => n.id === saved.first), slug + " earlier start moved");
+  // Only the new version has the longer report budget. Keep the original
+  // warnings. One spelling exercise also uses older names for both inputs.
+  const record = { slug, earlierFirst: saved.first, caution: beforeRunning(saved) || null };
+  if (saved.edit) record.edit = saved.edit;
+  remember(saved.digest, record);
+}
+for (const [name, key] of Object.entries(earlier.gallery)) {
+  const [slug, id] = name.split("--");
+  assert(bySlug.has(slug), name);
+  const alt = id && bySlug.get(slug).alternates.find(a => a.id === id);
+  remember(key, id ? { slug, title: alt.title, edit: alternateEdits[id] } : { slug });
+}
+
 // Suggestions in the add menu use the same names and steps as the chooser.
 sync(join(ROOT, "vendor/next-action/corpus/recipes.json"), JSON.stringify(buildRecipes(recipes), null, 2) + "\n");
 const file = join(ROOT, "index.html");

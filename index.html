@@ -1976,6 +1976,7 @@ const I18N = {
     "Read text":"Leer el texto",
     "Details":"Detalles",
     "From an earlier run":"En una ejecución anterior",
+    "Earlier version. The current recipe may use different prompts or settings.":"Versión anterior. La receta actual puede usar otras instrucciones o ajustes.",
     "Try this check":"Prueba esta comprobación",
     "Recipe and run notes":"Receta y notas de la ejecución",
     "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.":"Añade «Recorre la fila desde la izquierda. Cuenta por separado las fichas iguales que estén juntas». Haz el mismo cambio en Second reading instructions.",
@@ -2978,6 +2979,7 @@ const I18N = {
     "Read text":"Lire le texte",
     "Details":"Détails",
     "From an earlier run":"Lors d’un essai précédent",
+    "Earlier version. The current recipe may use different prompts or settings.":"Version antérieure. Les consignes ou les réglages de la recette actuelle peuvent différer.",
     "Try this check":"À vérifier vous-même",
     "Recipe and run notes":"Recette et notes de l’essai",
     "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.":"Ajoutez « Parcourez la rangée en partant de la gauche. Comptez séparément les pièces identiques voisines. » Faites le même changement dans Second reading instructions.",
@@ -3981,6 +3983,7 @@ const I18N = {
     "Read text":"Text lesen",
     "Details":"Details ansehen",
     "From an earlier run":"Bei einem früheren Durchlauf",
+    "Earlier version. The current recipe may use different prompts or settings.":"Ältere Version. Das aktuelle Rezept kann andere Anweisungen oder Einstellungen verwenden.",
     "Try this check":"Selbst prüfen",
     "Recipe and run notes":"Anleitung und Notizen zum Durchlauf",
     "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.":"Ergänze „Lies die Reihe von links. Zähle gleiche Plättchen nebeneinander einzeln.“ Ändere auch Second reading instructions entsprechend.",
@@ -4984,6 +4987,7 @@ const I18N = {
     "Read text":"Ler o texto",
     "Details":"Detalhes",
     "From an earlier run":"Em uma execução anterior",
+    "Earlier version. The current recipe may use different prompts or settings.":"Versão anterior. A receita atual pode usar instruções ou configurações diferentes.",
     "Try this check":"Confira você mesmo",
     "Recipe and run notes":"Receita e notas da execução",
     "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.":"Acrescente “Leia a fileira da esquerda para a direita. Conte separadamente as peças iguais que estiverem lado a lado.” Faça a mesma alteração em Second reading instructions.",
@@ -5987,6 +5991,7 @@ const I18N = {
     "Read text":"全文を読む",
     "Details":"詳細",
     "From an earlier run":"以前の実行結果",
+    "Earlier version. The current recipe may use different prompts or settings.":"以前のバージョンです。現在のレシピでは指示文や設定が異なる場合があります。",
     "Try this check":"自分で確かめる",
     "Recipe and run notes":"レシピと実行記録",
     "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.":"「左から順に見て、同じタイルが並んでいても1枚ずつ数えてください。」と追記します。Second reading instructions にも同じ文を追加します。",
@@ -23566,13 +23571,19 @@ function explainWorkflowLink(h,problem,detail){
 }
 
 function exampleCopy(record,data){
+  if(record.earlierFirst){
+    // A previous download can have a different first line and budget.
+    // Keep its graph intact while using today's walkthrough for its inputs.
+    const current=Object.values(EXAMPLE_LINKS).find(r=>r.kind==="library" && r.slug===record.slug);
+    record={...current,...record};
+  }
   const card=EXAMPLES.find(e=>e.slug===record.slug);
   if(record.kind){
     // sync-examples verifies these lines against the catalog at build time.
     const note=data.nodes.find(n=>n.type==="comment" && n.name==="Start here");
     const [title,task,last]=note.fields.text.split("\n\n");
     const library=record.kind==="library";
-    const first=data.nodes.find(n=>n.id===record.first);
+    const first=data.nodes.find(n=>n.id===(record.earlierFirst || record.first));
     const check=library ? last.slice(("Start with "+first.name+". ").length) : last;
     return {...record,title,task,check,photos:library ? card?.photos : undefined};
   }
@@ -24442,7 +24453,7 @@ function exampleStep(index, keepView=false){
   const review=!!n && !!g.copy.worked && index===g.ids.length-1;
   const focusReview=review && document.activeElement===$("egnext");
   $("egreview").hidden=!review;
-  $("egnotice").hidden = !!n || !g.copy.caution;
+  $("egnotice").hidden = !!n || !(g.copy.caution || g.copy.earlierFirst);
   $("egruninfo").hidden = !!n;
   if(!n) refreshRunGuidance(inDemoRun());
   $("egsample").hidden = !!n || !emptySamples(g.copy).length;
@@ -24456,7 +24467,10 @@ function exampleStep(index, keepView=false){
     $("egread").hidden=true;
     $("egtitle").textContent=t(g.copy.title);
     $("egsummary").textContent=t(g.copy.desc || g.copy.task);
-    $("egnotice").textContent=g.copy.caution ? t(g.copy.caution) : "";
+    $("egnotice").textContent=[
+      g.copy.caution && t(g.copy.caution),
+      g.copy.earlierFirst && t("Earlier version. The current recipe may use different prompts or settings."),
+    ].filter(Boolean).join(" ");
     if(!keepView) fitView();
     return;
   }
@@ -25979,6 +25993,119 @@ const EXAMPLE_LINKS = {
   "44f667a138aeeb664c1c83e19859959203abccc43f66c05f06e0811259096289":{"slug":"neon-shrine-duel"},
   "5acd565e58aed00520c41a6424cb6f84a3e46d70893d32c4d8aa8c55b8a4c625":{"slug":"custom-endpoint"},
   "123de4490bb6e2c4a22a97e5c60d70770763206b0c7ff7af461212dbd0648657":{"slug":"product-shot-to-3d"},
+  "093ad7dc17df25abf1d7f20cb8af5247a8bdcc704848e22f5f6c747c9c837e9c":{"slug":"abacus-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f7916591a49efd0f57d297c6ee24182794fdd0b1d5753b5e42ce933155c6991d":{"slug":"adetailer-finisher","earlierFirst":"src","caution":null},
+  "ef6ea1d14a5437a8528ab3f9a0f1598d6b2ab671c8cbe9bcf73724cfcb88a894":{"slug":"alphametic-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b97128fce20dd55c3b66b8d584cf68fe94baebd4b0e46f7593a81c1b33460457":{"slug":"anamorphosis-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "c1154fb2afd299bca018ba095ec6b1cf6a911409283861cfbab05805e74fa5a3":{"slug":"balance-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "e7a1603dda9f180f1540b94a19001621176cb4a2851bd845378bfb162b9fb3b5":{"slug":"barcode-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bf9b222f15280e79230d3a5064a42408a8194bcd5afadfc7522cbdc817b9425e":{"slug":"bistable-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ad49b8aeecbed8b7a3014dfe652726117fc9b6aa6c55cefb5276d8857915c48c":{"slug":"blazon-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "37e78c748d8497bf8eb04a3062c4586a66ff6e9c21211f08e3fe824f63c2296c":{"slug":"blend-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0ed73f97e9b971e51ba8bb5d53468f77058fcc345194e948a5676b5025ee10c0":{"slug":"calendar-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d146f8bda3cdd03b8b5d81707b717b4269d937c4e6a76946dd30eeb367bc614c":{"slug":"capillary-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bf59319b74cfdf0b70fd2f915fcb30e959af88c2a7f18b309004b1aa2963d482":{"slug":"checkers-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "98d2799576cf955a74f03fb41efa36d93d83fe2d4d8bab4ef8002aa00b053b0b":{"slug":"chladni-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "61a0bcd8b2212136c183d4c726054bebb9ffeacedddca16f26e93cd654524e00":{"slug":"chord-check","earlierFirst":"setting","caution":"A full run requests a second music track even if the first attempt passes."},
+  "1caf91ac73d4eaafd912cf8777d86b5566ead6910bcd08906e2699385be535cb":{"slug":"circuit-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f0c575c49e54c8c8d868e4c3480d43d394c84096aa08d3138ac822c585e8065b":{"slug":"clock-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b8a80fdda300d418853d79ab46a2136c5b69e9bb8a5f19477e578dbda49c620a":{"slug":"constellation-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d7f87571cee5c37057ec48fb2c65a3f5db0e85fce04a08b683a4cbe8ea03bd02":{"slug":"contour-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4b1e0cb4293b1529990bbeee6d90970d9e6c4cac0291329e19ff65fdc5dcbe34":{"slug":"cradle-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "01c4fba41f4770ca5a8acb213957b996e1c7e4c115ccacff74fecbc4b61dc331":{"slug":"cube-net-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "67a7cc12c85edd1ffcccb9be971db17ac0281fb66fcef76731b2c6e4844cc0ce":{"slug":"cutaway-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "66c0c8f8d393de945c422ab5c1bc32c007b6bf0622f49adb12ba87c0e13b4b78":{"slug":"cycloid-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d8491b428b7cb19061d206ca75ab234a771bbe5229178788af7b34496a1450c3":{"slug":"dewey-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "96b98b30f887e79ec223f19dddd7211eed39e5b9a938b36439c518be7b9ccf7f":{"slug":"diffusion-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "931d8197823056c19c5b234ea87e43794abb015fb7452fa246c0d0dbb0c01538":{"slug":"dna-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4221f41c385a90867044958b9a5718cf9bf3c79389c6eb7a60a3d2e8563b9ff5":{"slug":"domino-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d778196d9315cdc805410935de15864ee13898a93c68d016d97fe482950d807b":{"slug":"droste-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "3398f56bdc9a9fc2ce40c498cbf9ae78638eec6e8b9428569736c0c9d6955967":{"slug":"echo-check","earlierFirst":"setting","caution":"A full run requests a second music track even if the first attempt passes."},
+  "4e105eca65cf2099167e975fb2dc63593755ba13ecffd6755329c76416319af0":{"slug":"element-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ae88696d9ab2a5913b5c85633ebbfb6357e560f2add39416caa04f44efd9bced":{"slug":"exploded-check","earlierFirst":"setting","caution":null},
+  "bf3e330253a03b53de0adb9db21f6254598caa75d0cc1a9f8c8a56eea63ec3b6":{"slug":"falloff-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "56384ece01a0461878f82ee736fefde09285dfd91437122ba7a8331b8e8513ea":{"slug":"feeling-check","earlierFirst":"setting","caution":"A full run requests a second reading even if the first attempt passes."},
+  "8c1648d3350b48ad8f17ae5d0e2aac211f90c9b1ed9fd819bae3f9b682951de1":{"slug":"field-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "dc9fcc6872b1c41ee19e250e388029a1e0e13f696d027a00e8a4b67818971971":{"slug":"fingerprint-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2b25c7e19841e80d2d27f71e85c6c8905d5c2fc9055ab4d4ee466b8116c98963":{"slug":"fingerspell-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6a7b83ba17d6717dd2971102520957fcd441cc1e02ce536767cffd3a25cfa414":{"slug":"float-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b5eff814b87e10638ef8a92cd2c211b4925a0aba08c4ae945e71b1de6c14068f":{"slug":"flow-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8e737d22e317e2adfa1ab8eefeb153cca575ed3d586f1d92a78b5a0e331be7c0":{"slug":"focus-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2ba884f4a3d202bce501f6fde7f33d8e0ceb374edfe90f0bca6e2be6e045d44e":{"slug":"fold-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9847037490ef36bd1a0dfb415338e8b34d36a0a2395186aede93310aa2ce173a":{"slug":"fret-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "62ad22a2e8a866581d1482e969abe78b6ca5e482dcad58eb421814bf7e69ebb7":{"slug":"gear-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8e749be02480f8c5ab512b2f8c036aea7a8cafea9e62540fd66c73382efdf322":{"slug":"glow-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "43b20d9f6d5ead96195ffaa1bafdc7ecec9e222f6c99e76903a091566d8d4409":{"slug":"hamming-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f4819d898a99b87e0e138924fe25594299cce469146af0cbf7eb54312f66a905":{"slug":"hanoi-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "10910a5a4334bfcb1d62692aff43615a65500bb79811af38b5ae5b6eb8bd18a0":{"slug":"impossible-loop-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "2d2135224afbfa4bb149059d401ed5d27ee9dcc03f4eb4ad03781d490b57d323":{"slug":"ishihara-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "461bcfcec5d51c1df690c8bb14c5b079e6023c8ea9681c34b73a2ab61112fcef":{"slug":"jug-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b44fa4aa904b9a06c7fc00d78f0173bff148b071d6f3a514b48fd770cdf59150":{"slug":"kaleidoscope-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8aa10713883951dfe3e7d524eaaac507e86bb73f5054f95e3e263a911aadf3a9":{"slug":"kanizsa-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4572c05701424db4c454b560b5856fdff3a5f6b1ca93b46c4bfc8b1f973c9ccb":{"slug":"knight-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "211476752998984215933afa101916d590af522f219537d1f6ab9c7573afcd4e":{"slug":"knot-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "41d1e249d141d4a9938b96f7709a7f17e77a58cf61460d3ebb1ec6061113691c":{"slug":"ladder-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "31627ee9fbe9802b4f7f422562cbc11868b9db6d78f29469f780622cfd95164f":{"slug":"lens-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "5168c67729f620c1c98588dd7d6092338b49d5a28a6d370ead4931f5023fb87b":{"slug":"level-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8df14bbe31b25fd8e35d46772b062f1fe1bb63007073bf64fba1edb0fa6cb484":{"slug":"life-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "198b94ef42be611f210d37769f156bc603db89edd28447627e923f622519cae0":{"slug":"lights-out-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "948642ebf426235a0a2f454da3c7d48b77c08ced187e4335b80d87eee38b4f73":{"slug":"lissajous-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "44c6f5e233987b0377360ec403bd1b187753071822b7e1024d168750005fb9f7":{"slug":"luhn-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "09f31f7be263f684d445cea99446e4688eaaba9b3104579d91d46639569db300":{"slug":"map-colouring-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8ebddf659cd1ca698036054bf1da39be8577106f4fdb0402986dd06afe95a94f":{"slug":"mastermind-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8c2f35c5897ca23ced2b9aea33de2c518a688b6c02d1ad9b7f93fdcba3a64d4a":{"slug":"mesh-diet","earlierFirst":"src","caution":null},
+  "b9fc7fa78d7b41b25efe94b94a5edb5813ab5a65e07a6e678fdc0db98e9fe8fa":{"slug":"metamorphosis-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9c062d8c635c68e1d36e48b97ce36bf2a5b3c24762d96d927d2bb687fd0fde68":{"slug":"minesweeper-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "32c8eb84046ab24c59d305b7a75b598f746d98ac2094fe15fe943a714f5b304c":{"slug":"molecule-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "398e8d4faecbb910ba84cfddc92588149acdcf1d9f5db9a9aa1d2e16245a14f6":{"slug":"moon-phase-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a26348ed9442557e37f6cf84b9d191c2807c8e236a9b42a9a03d77a5eaf16e13":{"slug":"morse-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6d9697a38af4735956de00114327de647371777fb082670617542a3e86664561":{"slug":"negative-space-check","earlierFirst":"setting","caution":null},
+  "fcaf3ef9376efba3262b5942e9e321d7bd03884d40ec16b34c656b76eaefc2ca":{"slug":"nonogram-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0a1deb5396baee6d33e480eedcfa9f77229e2860a1ea878ac063a4fa79983a0c":{"slug":"paint-mix-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8747399c8e5d06c1192f510d0cbccdf88bcce12d0eacd663c6aee60215c0d5ab":{"slug":"permanence-check","earlierFirst":"setting","caution":"A full run requests a second video even if the first attempt passes."},
+  "87c090fe72e7cee936e8ae1f87c0cdb8956dca74b39ee42d160f65fc354c43c5":{"slug":"phyllotaxis-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a18312092bf330e5ea9b853055443846dac08d97689f003151c0614eb00bd2a0":{"slug":"pictogram-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "db78cfb3535a3f38d168ae001e8f6f03e5e69402dca0677c90ad2ba616163fc7":{"slug":"pigpen-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "86de4804d68b317e2699d4a3416eebdf47ad54a4250c8bd39bbc6d63ad11d2ed":{"slug":"pulley-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "0da540464c00d36076f864a0a4a0fabff6ea1dd1b47f4de6da78023fa4f30114":{"slug":"punch-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "c6d024a3c93ef0eb2537d03955d382e22bd9a268ae6fe26ad6cd0af2c4cb66e3":{"slug":"queens-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "88dd10d5fde3ce512927dd692baf9aedb9d44a6cdfbf3c88c83784c49f1fa3d7":{"slug":"red-reveal-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "911db94df7d3e4bf4d0fe5f273c7c351f93e49970a5000879e6d5e533e0950a2":{"slug":"refraction-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "bd746d2da4b02203fddfb8ab8c28c5862e6b975c3b6a330a992d6ef198442e3e":{"slug":"repose-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "f507c9680c6f79e59bbdcebe7ab9649c773486c35b8f75899cb188fe4315afad":{"slug":"resistor-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b808b52bd00b364e6d5ea981d7d2d1dd6554439027b1a4b76852d36143eaaa5a":{"slug":"rewrite-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes. In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern."},
+  "7fa05ed3f2760cabbefd218b97ca82d654da93ec8c1bb955f9b0ba9de99b04ce":{"slug":"river-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "557c2920d1491fb284464d5cd46d6c1cd0b367199af3917f98831ad71eb3822c":{"slug":"roman-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b4ae3b857b5387ffbbc159c73bad534c5c9bd17f3534ffadb57d62cfef150441":{"slug":"segment-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "8bac6624f04e9bd5b7db779ff6759c90e746a66ae7434f80d5f2b149a1021293":{"slug":"semaphore-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "868484a8ee1af993dfd0679e2cd675b22ca1e39b5536cd95b27d74e40f01833c":{"slug":"settle-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "d6510560eed002f72bdf82d9f52828225f1e93583c8744242143efbeb0141392":{"slug":"shadow-play-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6286b33ab93c63f31f8565d41893c1f765691277055b9ba9f146e56a293bcf2b":{"slug":"sheet-music-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "37cc1d428bdfa3e5083cfc2c31fcea06d05e320cf01b15da6a784201d1339f9c":{"slug":"shutter-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "6a15ca5883a6bd068e19f9ac42a0d4fe25fee746de9b9387eea8772df13b399e":{"slug":"solstice-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "fc8fe847470e85a48db411c2b2a2de8b903a22f181d8e48be3b63e4cc8d140a0":{"slug":"sort-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a069c396565cad6f9306197abbf4a4e866fd55e48e1595b8da8eeaa4df4b9a89":{"slug":"spectrum-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "345306f62bb2b5052537b18c6f2835cdb9bbed29d8f73fd2e79ee304f89e7388":{"slug":"spring-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "eab3fa500c8ac4c465129e50c13b81d8f3515d0fc544b87c134d133c63e06de7":{"slug":"squint-test","earlierFirst":"surface","caution":null},
+  "5afa01bf848c0e86ed0cfdd3e5ab082cf6115daeae90c7e6d86f736dd1172f3f":{"slug":"strobe-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "b1a0b12d1f5774e7486203b80bf32995f335783b0b8e3d43533cf0c443cf7e44":{"slug":"stroop-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes.","edit":"Ask the reader to check every word’s spelling. Make the same change in Revised image prompt."},
+  "d4ce6050b900fa24e2d3f13eb366ce6c1ad7cbc5c81c611236601584c521882e":{"slug":"sudoku-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "54b2a1fa4bff10c165d57ee23618d75aca1fb5c82d8cb7bbe1db7ea591b88065":{"slug":"superposition-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "9291dd150e4f266509a1220402e8bb64aedac5f2c4b196379c1ff23d572b8f29":{"slug":"thermal-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "1b123f10460c8125b2541a145e6e799866f7ae102cf659cd972d6a0fc8d2325a":{"slug":"tile-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "58e5e2f1617efd263063f65b4f8337ed187338184c7c9f664838809ff39684ec":{"slug":"trajectory-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "4b719570e55f423ea0feaaedd4562c1b58a773de69bd1f29d3544be9e389bacb":{"slug":"tree-ring-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "458c92dcb79a9f001ec394a3c6942f356cc9c4fe2672e41137ff63145d59c70d":{"slug":"twist-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "dd9e01170b722d0b187091b8f951d5f6c7f66ce6f21c58ce2c7452966ac345f1":{"slug":"vanish-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "48a8ce6590a92da591fee8c30bf43e563ad7d1e1b19d78c1f166ed5dafecc1b0":{"slug":"venn-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a774dd5e78d45e0c63f9a1382cafa670ae7fe3c6278b63922ee11b9455379446":{"slug":"weave-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "ba046d3d6f8d2026cab659fd43e9219386fb06461e2b80d33e125b2254a9ee6f":{"slug":"word-square-check","earlierFirst":"setting","caution":"A full run requests an image edit even if the first attempt passes."},
+  "a4e021618c8413230e7f51f40af82c0585eb94546f50adfe154d60050273b226":{"slug":"words-only-repaint","earlierFirst":"src","caution":null},
+  "1cc0939b75a173690f7863f426f32b73e432c269feceb90c49e286721a3ce5f6":{"slug":"mesh-diet"},
+  "0698d75c7c05e564d13a2d6ef7ebd48acd306468817f9cbea34ddd1bd205700f":{"slug":"image-model-arena"},
+  "1b3633d0a32d03f606b72b797762566f6d7d2592a4b6792d87a0336cb121b362":{"slug":"product-photo-to-hero-ad"},
+  "038b2fad917363a15821038f8a4b115c499abbcb80c50451a59bbef9a726e688":{"slug":"creator-ad"},
+  "43bdaa789e1639f5e8899154e033d4497e556bf7a79e32df2f243d890b52fff7":{"slug":"creator-ad","title":"A woodworker’s lunchbox ad","edit":"Give the lunchbox a blue lid. Update Hold the product to match. In Product brief and Delivery, focus on the lid and handle. Omit unverified claims."},
   "0467245a4c7a38fbe23909a1295f666bff17663b581bfa40ce75c8e38e6e5e63":{"title":"AI Telephone Game","first":"n1","task":"Pass a photo through two rounds of description and redrawing. The updated version uses Nano Banana 2 and Muse.","edit":"Use a photo with one distinctive detail. Both readers describe the picture they receive.","check":"Compare the first photo and final picture. Where did that detail change or disappear?","slug":"ai-telephone"},
   "3e4a01512875de49dfe2974b73225f613e182e62ce07280cd0e870d7f1c4fb57":{"slug":"greeting","title":"Join two pieces of text","task":"Run to see “Hello, world!” Then change the second word and run again.","first":"n1","edit":"Read the first word. Try a different greeting here.","labels":{"n1":"First word","n2":"Second word"},"tips":{"n2":"Replace “world!” with “reader!” and leave the greeting alone."},"check":"Run and read the result. Look for a comma and a space between the two inputs."},
   "edce3f25f4f7370379cdbd57d215eacfc89e579543e3f9bb0ca86f17035dc2b2":{"slug":"fox-view","title":"See a 3D model from another angle","task":"Run to draw the fox. Then turn the camera and compare.","first":"fox","edit":"This step supplies the fox. Keep the same model for both pictures.","tips":{},"check":"Change Azimuth from 35 to 125 and run again. Look for the tail."},

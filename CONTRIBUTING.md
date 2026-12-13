@@ -123,6 +123,23 @@ the saved wires and checks that **Read text** preserves long instructions.
 The `links` group covers renaming, disconnecting and undoing an edit.
 It also opens each guided lesson in six languages on a 320-pixel screen.
 
+Some people will reopen a file or portable link from before the recipe
+update. The file tests in CI also load 113 of those downloads. To run the
+same check locally with the earlier revision available, use a clean temporary
+folder for the JSON files.
+
+```sh
+old=$(mktemp -d)
+git archive 3d85e98218b3e6ce8e9c5ac9e93e5c2330eafb7d examples/library 'examples/gallery/*workflow.json' | tar -x -C "$old"
+NANOODLE_EARLIER_EXAMPLES="$old/examples" NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs
+```
+
+The fingerprints in `scripts/fixtures/earlier-guides.json` identify the
+exact published graphs. Keep the earlier prompts, report limits and cost
+warnings intact. Check the steps and wires before reusing a walkthrough.
+An edited file should open without that walkthrough. Named links always
+require the current digest.
+
 For the greeting, fox view and three writers, keep the links in the guides
 and their JSON downloads together. Run `node scripts/check-workflow-docs.mjs`
 to compare them. The three-writer download includes test cases and an old

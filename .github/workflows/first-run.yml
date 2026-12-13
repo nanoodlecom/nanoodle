@@ -20,6 +20,8 @@ on:
       - "scripts/smoke-*.mjs"
       - "scripts/check-example-models*.mjs"
       - "scripts/fixtures/example-catalogs.json"
+      - "scripts/fixtures/earlier-guides.json"
+      - "scripts/lib/earlier-guides.mjs"
       - "scripts/lib/workflow-catalog.mjs"
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
@@ -51,6 +53,8 @@ on:
       - "scripts/smoke-*.mjs"
       - "scripts/check-example-models*.mjs"
       - "scripts/fixtures/example-catalogs.json"
+      - "scripts/fixtures/earlier-guides.json"
+      - "scripts/lib/earlier-guides.mjs"
       - "scripts/lib/workflow-catalog.mjs"
       - "scripts/lib/practice.mjs"
       - "scripts/fixtures/clip*.mp4"
@@ -126,8 +130,21 @@ jobs:
             git clone -q --depth 1 "https://github.com/nanoodlecom/$repo.git" "$RUNNER_TEMP/examples/$repo"
           done
           echo "NANOODLE_COMPANIONS=$RUNNER_TEMP/examples" >> "$GITHUB_ENV"
+      - name: Read earlier example downloads as data
+        if: matrix.group == 'files'
+        uses: actions/checkout@v4
+        with:
+          ref: 3d85e98218b3e6ce8e9c5ac9e93e5c2330eafb7d
+          path: earlier-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /examples/library/*.json
+            /examples/gallery/*/workflow.json
+            /examples/gallery/*/alternates/*/workflow.json
       - name: Check desktop and phone journeys
         env:
+          NANOODLE_EARLIER_EXAMPLES: ${{ matrix.group == 'files' && 'earlier-source/examples' || '' }}
           NANOODLE_TEST_GROUP: ${{ matrix.group == 'companions' && 'all' || matrix.group }}
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
           NANOODLE_SMOKE_ARTIFACTS: ${{ runner.temp }}/nanoodle-smoke-artifacts
