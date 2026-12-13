@@ -11521,7 +11521,9 @@ function refreshSliceOutputs(source){
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
-  return engine.RUNNERS[n.type](n,inp,{ signal:byId(n.id)?._runCtl?.signal });
+  // Editor steps have independent abort signals. Use this workspace to
+  // share the last set of sliced poses with its renderer.
+  return engine.RUNNERS[n.type](n,inp,{ signal:byId(n.id)?._runCtl?.signal, spriteSession:graph });
 }
 // The serialized workflow keeps a small, same-origin path. Only a Run
 // resolves it for the provider. Never fetch arbitrary imported media URLs.
