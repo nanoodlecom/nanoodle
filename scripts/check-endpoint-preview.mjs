@@ -137,6 +137,7 @@ vm.runInContext(
     extractFn(SRC, "endpointWiredField"),
     extractFn(SRC, "endpointWantedInputs"),
     extractFn(SRC, "refreshEndpointUI"),
+    "let buildingPorts = false;",
     extractFn(SRC, "refreshPortFills"),
     extractFn(SRC, "wouldCycle"),
     extractFn(SRC, "allocateLinkId"),

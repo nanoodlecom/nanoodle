@@ -167,6 +167,7 @@ const bundle = [
   extractFn(SRC, "stripInjectedMedia"),
   extractFn(SRC, "allocateLinkId"),
   extractFn(SRC, "malformedNodeRecordError"),
+  "let buildingPorts = false;", extractFn(SRC, "buildPortsTogether"),
   extractFn(SRC, "applyGraphData"),
   extractFn(SRC, "_stashResults"),
   extractFn(SRC, "save"),

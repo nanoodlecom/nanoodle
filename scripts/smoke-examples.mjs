@@ -460,6 +460,47 @@ async function exercise(browser, width) {
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
+    // A large graph used to scan every connector for each rebuilt input.
+    // Count real DOM sweeps instead of relying on a machine-specific deadline.
+    label = 'bulk-port-updates';
+    const tree = libraryWorkflows.find(x => x.slug === 'bst-check');
+    await fresh(tree.href);
+    const sweeps = await page.evaluate(data => {
+      const all = document.querySelectorAll;
+      let count = 0;
+      document.querySelectorAll = function (selector) {
+        if (selector === '.port') count++;
+        return all.call(this, selector);
+      };
+      const measure = fn => {
+        count = 0;
+        fn();
+        const filled = [...document.querySelectorAll('.port.filled')];
+        const port = (p, dir) => filled.find(({ dataset: d }) =>
+          d.dir === dir && d.node === p.node && d.port === p.port);
+        const wires = new Map([...document.querySelectorAll('#wires .wire')].map(w => [w.dataset.link, w]));
+        const connected = graph.links.every(({ id, from, to }) => {
+          const a = port(from, 'out'), b = port(to, 'in'), wire = wires.get(id);
+          if (!a || !b || !wire) return false;
+          const start = portCenter(a), end = portCenter(b);
+          return wire.getAttribute('d') === wirePath(start.x, start.y, end.x, end.y);
+        });
+        const locked = document.querySelectorAll('textarea.wired:disabled').length;
+        return { count, connected, locked };
+      };
+      try {
+        return [measure(() => applyGraphData(data)), measure(() => refreshAllPrices())];
+      } finally {
+        delete document.querySelectorAll;
+      }
+    }, tree.graph);
+    for (const { count, connected, locked } of sweeps) {
+      assert.ok(connected, 'wire paths must reach every connected port');
+      assert.equal(locked, 9, 'the tree has nine wired text inputs');
+      assert.ok(count <= 2, 'scanned every connector ' + count + ' times');
+    }
+    assert.deepEqual(errors, []);
+
     // The public directory can arrive before the model catalog. Connected video
     // sockets need to exist on that very first paint, including offline reloads.
     label = 'slow-video-catalog';
