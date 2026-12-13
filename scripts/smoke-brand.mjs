@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+// Exercise real editor CSS and both shortening paths. Every request is served
+// locally or rejected, including the short-link POST. No public links or runs.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
+  ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
+const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
+assert(['chromium','firefox','webkit'].includes(engine));
+const browser = await playwright[engine].launch({
+  executablePath:engine==='chromium' ? process.env.NANOODLE_CHROMIUM : undefined, headless:true,
+});
+const root = new URL('../',import.meta.url);
+const origin = 'https://nanoodle.com';
+const link = 'https://link.nanoodle.com';
+const graphs = await Promise.all([
+  'examples/library/restore-the-photo.json', 'examples/library/bistable-check.json',
+  'scripts/fixtures/mcp/sing.json', 'scripts/fixtures/mcp/humanize-comment.json',
+  'scripts/fixtures/mcp/idea-to-3d-model.json', 'scripts/fixtures/mcp/talking-avatar.json',
+  'examples/field-notes/domino-material-sounds.json', 'noodle-graph.json',
+].map(async f=>JSON.parse(await readFile(new URL(f,root)))));
+const photo = graphs[0];
+
+function urlFor(graph,app=false,plain=false) {
+  const json = JSON.stringify(app ? {v:1,graph} : graph);
+  const prefix = app ? '/play#a='+(plain?'u':'') : plain ? '/#j=' : '/#g=';
+  return origin+prefix+(plain ? Buffer.from(json) : gzipSync(json)).toString('base64url');
+}
+
+async function fixture(width,stall=false) {
+  const context = await browser.newContext({viewport:{width,height:860},hasTouch:width<600,reducedMotion:'reduce'});
+  // A sandboxed app frame cannot use service workers. Omit the feature here,
+  // and exercise the actual registration in smoke-offline.mjs.
+  await context.addInitScript(()=>{delete Navigator.prototype.serviceWorker;});
+  const page = await context.newPage();
+  const errors=[], posts=[], fetches=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',async route=>{
+    const req=route.request(), {origin:host,pathname:path}=new URL(req.url());
+    if (host===link && path==='/api/links') {
+      const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST'};
+      if (req.method()==='OPTIONS') return route.fulfill({status:204,headers});
+      if (req.method()==='POST') {
+        posts.push(req.postDataJSON());
+        return route.fulfill({headers,json:{shortUrl:link+'/not-live'}});
+      }
+    }
+    if (host!==origin || req.method()!=='GET' || path.includes('..') ||
+        !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+)?$/.test(path)) return route.abort();
+    const file=new URL(({'/':'index.html','/play':'play.html'})[path] || path.slice(1),root);
+    if (path==='/share-card.mjs') {
+      fetches.push(path);
+      if (stall) return; // Leave the optional import pending until this context closes.
+    }
+    if (path==='/play') {
+      const bytes=await readFile(file);
+      // This host keeps its handlers module-private. Expose only the actual
+      // shortening function on the local test copy.
+      const body=bytes.toString().replace('async function shortenWith(', 'window.shortenWith=shortenWith;async function shortenWith(');
+      return route.fulfill({body,contentType:'text/html; charset=utf-8'});
+    }
+    return route.fulfill({path:fileURLToPath(file),...(path.endsWith('.mjs')?{contentType:'text/javascript'}:{})})
+      .catch(()=>route.abort());
+  });
+  async function shorten(url) {
+    const result=await page.evaluate(url=>shortenWith('nanolink',url),url);
+    assert.equal(result,link+'/not-live');
+    assert.equal(posts.length,1);
+    const body=posts.shift();
+    assert.equal(body.url,url);
+    return body.card;
+  }
+  return {page,errors,fetches,shorten,close:()=>context.close()};
+}
+
+async function editor(width) {
+  const {page,close,errors,fetches}=await fixture(width);
+  try {
+    await page.goto(urlFor(photo));
+    await page.waitForFunction(n=>appWorkspaceReady && !wsRestorePending &&
+      document.querySelectorAll('#wires .wire').length===n,photo.links.length);
+    await page.evaluate(()=>document.fonts.ready);
+    const measure=()=>page.evaluate(()=>{
+      redraw();
+      const wire=document.querySelector('#wires path.wire[data-link="l1"]');
+      const stroke=()=>getComputedStyle(wire).strokeWidth;
+      const result={
+        snapshot:JSON.stringify(serializeGraph()),
+        d:wire.getAttribute('d'), hit:getComputedStyle(wire.previousElementSibling).strokeWidth,
+        color:wire.getAttribute('stroke'), width:stroke(), coarse:matchMedia('(pointer:coarse)').matches,
+        port:getComputedStyle(document.querySelector('.port')).width,
+        forward:wirePath(0,10,200,20), backward:wirePath(20,10,10,20),
+      };
+      wire.classList.add('eg-trace');
+      result.trace=stroke();
+      wire.classList.remove('eg-trace');
+      wire.classList.add('armed');
+      result.remove=stroke();
+      wire.classList.remove('armed');
+      return result;
+    });
+    const base=await measure();
+    assert.equal(base.port,base.coarse?'16px':'13px');
+    assert.equal(base.width,'2.5px');
+    assert.equal(base.hit,'14px');
+    assert.equal(base.trace,'4px');
+    assert.equal(base.remove,'3.5px');
+    assert.equal(base.color,'#ff79c6');
+    assert.equal(base.forward,'M 0 10 C 100 10, 100 20, 200 20');
+    assert.equal(base.backward,'M 20 10 C 60 10, -30 20, 10 20');
+    const sheet=await page.addStyleTag({content:`:root {
+      --nano-noodle-stroke:3.25px; --nano-noodle-hit:17px;
+      --nano-noodle-min-bend:24px; --nano-noodle-bend-factor:0.75;
+      --nano-noodle-port:15px; --nano-noodle-touch-port:18px;
+      --nano-noodle-trace:5px; --nano-noodle-remove:4px;
+      --nano-color-image-port:#ff9acf;
+    }`});
+    const changed=await measure();
+    assert.equal(changed.port,changed.coarse?'18px':'15px');
+    assert.equal(changed.width,'3.25px');
+    assert.equal(changed.hit,'17px');
+    assert.equal(changed.trace,'5px');
+    assert.equal(changed.remove,'4px');
+    assert.equal(changed.color,'#ff9acf');
+    assert.equal(changed.forward,'M 0 10 C 150 10, 50 20, 200 20');
+    assert.equal(changed.backward,'M 20 10 C 44 10, -14 20, 10 20');
+    assert.notEqual(changed.d,base.d);
+    assert.equal(changed.snapshot,base.snapshot);
+    await sheet.evaluate(element=>element.remove());
+    assert.deepEqual(await measure(),base);
+    assert.deepEqual(fetches,[]);
+    assert.deepEqual(errors,[]);
+    console.log(engine,width,'Restored the original wires and unchanged workflow after a studio edit');
+  } finally { await close(); }
+}
+
+async function previews(app,reference) {
+  const {page,shorten,fetches,errors,close}=await fixture(1280);
+  try {
+    await page.goto(origin+(app?'/play':'/'));
+    await page.waitForFunction(()=>typeof shortenWith==='function');
+    assert.deepEqual(fetches,[]);
+    // Firefox adds a per-context deBG chunk to a canvas PNG. Compare all
+    // decoded RGBA pixels, independent of ancillary metadata and compression.
+    const pixels=b64=>page.evaluate(async data=>{
+      const image=new Image();
+      image.src='data:image/png;base64,'+data;
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;
+      canvas.height=image.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(image,0,0);
+      const rgba=ctx.getImageData(0,0,image.width,image.height).data;
+      return [...new Uint8Array(await crypto.subtle.digest('SHA-256',rgba))].join(',');
+    },b64);
+    const cards=[];
+    for (const [index,graph] of graphs.entries()) {
+      const b64=await shorten(urlFor(graph,app));
+      assert.ok(b64,'Missing preview '+index);
+      const png=Buffer.from(b64,'base64');
+      assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+      assert.equal(png.readUInt32BE(16),1200);
+      assert.equal(png.readUInt32BE(20),630);
+      assert.ok(png.length<=190*1024);
+      const hash=await pixels(b64);
+      if (reference) assert.equal(hash,reference[index],'Different editor and player preview '+index);
+      cards.push(hash);
+    }
+    assert.equal(new Set(cards).size,graphs.length);
+    const changed=structuredClone(photo);
+    for (const n of changed.nodes) {
+      n.fields={text:'Private input',prompt:'Sensitive prompt',image:'data:image/png;base64,AA==',auth:'private'};
+      if (n.type==='comment') n.name='Private note';
+    }
+    assert.ok(await pixels(await shorten(urlFor(changed,app,true)))===cards[0],'Leaked fields, media or notes');
+    changed.nodes.find(n=>n.type==='upload').name='Public name';
+    assert.ok(await pixels(await shorten(urlFor(changed,app,true)))!==cards[0],'Ignored the shared name');
+    assert.equal(await shorten(origin+'/#g=invalid'),undefined);
+    assert.equal(fetches.length,1);
+    assert.deepEqual(errors,[]);
+    console.log(engine,app?'player':'editor',cards.length,'portable previews, plain links, labels and private fields');
+    return cards;
+  } finally { await close(); }
+}
+
+try {
+  await editor(1366);
+  await editor(390);
+  await previews(true,await previews(false));
+  const {page,shorten,fetches,close}=await fixture(390,true);
+  try {
+    await page.goto(origin+'/');
+    assert.equal(await shorten(urlFor(photo)),undefined);
+    assert.equal(fetches.length,1);
+    console.log(engine,'Shortening still works when the optional preview never loads');
+  } finally { await close(); }
+} finally { await browser.close(); }

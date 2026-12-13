@@ -36,9 +36,10 @@ export function cardLayout(graph) {
   const steps = new Map(), wires = [];
   for (const n of Array.isArray(graph?.nodes) ? graph.nodes : []) {
     if (!n || n.id == null || n.type === 'comment' || typeof n.type !== 'string') continue;
-    const type = Object.hasOwn(labels,n.type) ? labels[n.type] : 'Step';
+    const key = n.type === 'decide-branch' ? 'decide' : n.type === 'audio' ? 'tts' : n.type;
+    const type = Object.hasOwn(labels,key) ? labels[key] : 'Step';
     const title = typeof n.name === 'string' ? n.name.trim().replace(/\s+/g,' ') : '';
-    steps.set(n.id, { title:title || type, type, key:n.type, order:Number.isFinite(n.y) ? n.y : 0,
+    steps.set(n.id, { title:title || type, type, key, order:Number.isFinite(n.y) ? n.y : 0,
       column:0, parents:0, next:[], inputs:new Set(), outputs:new Set() });
   }
   if (!steps.size) return null;
@@ -54,10 +55,13 @@ export function cardLayout(graph) {
   }
   const nodes = [...steps.values()];
   for (const n of nodes) if (!n.outputs.size) n.outputs = new Set(terminal(n.key));
-  const queue = nodes.filter(n => !n.parents);
+  const queue = nodes.filter(n => !n.parents), via = new Map();
   for (const node of queue) {
     for (const child of node.next) {
-      child.column = Math.max(child.column,node.column + 1);
+      if (child.column <= node.column) {
+        child.column = node.column + 1;
+        via.set(child,node);
+      }
       if (--child.parents === 0) queue.push(child);
     }
   }
@@ -67,17 +71,32 @@ export function cardLayout(graph) {
   const count = columns.length, depth = Math.max(...columns.map(c => c.length));
   const gap = Math.min(100, Math.floor(290 / count));
   const width = Math.min(316, Math.floor((1080 - gap * (count-1)) / count));
-  const height = Math.min(count <= 4 ? 132 : 106, Math.floor(295 / depth));
+  const compact = width < 80 || depth > 5;
+  const height = compact ? Math.min(46,Math.floor(182 / depth)) : Math.min(count <= 4 ? 132 : 106, Math.floor(295 / depth));
+  // Beyond this the diagram would just be overlapping pixels. The link
+  // still opens normally, with nanolink's standard preview.
+  if (width < 26 || height < 20) return null;
+  const highlights = [];
+  if (compact) {
+    // Call out three landmarks along one real path. Prefer a media step
+    // over a join or an intermediate prompt for the middle landmark.
+    const path = [];
+    for (let n=columns.at(-1)[0]; n; n=via.get(n)) path.unshift(n);
+    const middle = path.slice(1,-1).filter(n=>[...n.outputs].some(k=>k!=='text'))
+      .sort((a,b)=>Math.abs(a.column-path.length/3)-Math.abs(b.column-path.length/3))[0];
+    const sample = path.length >= 3 ? path : nodes;
+    highlights.push(sample[0],middle || sample[Math.floor(sample.length/2)],sample.at(-1));
+  }
   const dx = Math.min(width + 190, (1080-width) / Math.max(1,count-1));
   for (const col of columns) {
     col.sort((a,b) => a.order - b.order);
-    const dy = Math.min(160, (314-height) / Math.max(1,col.length-1));
+    const dy = Math.min(compact ? 98 : 160, ((compact ? 205 : 314)-height) / Math.max(1,col.length-1));
     col.forEach((n,i) => {
       n.x = Math.round(600 + dx * (n.column - (count-1)/2));
-      n.y = Math.round(315 + dy * (i - (col.length-1)/2));
+      n.y = Math.round((compact ? 235 : 315) + dy * (i - (col.length-1)/2));
     });
   }
-  return {nodes,wires,width,height,spacing:dx};
+  return {nodes,wires,width,height,spacing:dx,highlights};
 }
 
 async function mark(path) {
@@ -90,11 +109,10 @@ async function mark(path) {
 }
 
 // Prefer the whole name. If it cannot fit, use a short description of the step.
-function label(g, node, w, h, ink, muted) {
+function label(g, node, w, h, ink, muted, caption=false) {
   const maxSize = Math.min(30, Math.ceil(h*.51), Math.max(18, Math.floor(w*.145)));
-  const short = node.title.split(/\s+\(|\s+[—·]\s+|:\s+/)[0];
-  const words = [node.title, short, node.type, node.type.split(' ')[0]];
-  if (node.key === 'llm') words.push('LLM');
+  const short = node.title.split(/\s+\(|\s+[-—·]\s+|:\s+/)[0];
+  const words = [caption ? short : node.title, short, node.type, node.key==='llm' ? 'LLM' : node.type.split(' ')[0], 'Step'];
   for (const text of new Set(words)) {
     if (!text || text.length > 80) continue;
     for (let size=maxSize; size>=16; size--) {
@@ -106,21 +124,17 @@ function label(g, node, w, h, ink, muted) {
         if (lines.length && g.measureText(merged).width <= w-24) lines[lines.length-1]=merged;
         else lines.push(word);
       }
-      if (lines.length > 3 || step*lines.length > h-8 || lines.some(l=>g.measureText(l).width>w-24)) continue;
-      const second = w>=180 && h>=step*lines.length+50 && text!==node.type;
+      if (lines.length > 3 || step*lines.length > h-(caption?35:8) || lines.some(l=>g.measureText(l).width>w-24)) continue;
+      const second = w>=180 && (caption || h>=step*lines.length+50) && text!==node.type;
       g.fillStyle=ink;
       lines.forEach((line,i)=>g.fillText(line,node.x,node.y+(i-(lines.length-1)/2)*step-(second?16:0)));
       if (second) {
         g.font='500 19px Manrope, sans-serif';
         g.fillStyle=muted;
-        g.fillText(node.type,node.x,node.y+step*lines.length/2+7);
+        g.fillText(node.type,node.x,node.y+(caption ? 29 : step*lines.length/2+7));
       }
       return;
     }
-  }
-  if (w>=48 && h>=26) {
-    g.font='700 16px Manrope, sans-serif';
-    g.fillText(String(node.column+1),node.x,node.y);
   }
 }
 
@@ -131,14 +145,15 @@ function portY(node,ports,kind,rad) {
 export async function drawShareCard(graph) {
   const layout = cardLayout(graph);
   if (!layout) return null;
-  const {nodes,wires,width:w,height:h} = layout;
+  const {nodes,wires,width:w,height:h,highlights} = layout;
+  const compact=highlights.length>0;
   const canvas = document.createElement('canvas');
   canvas.width=1200;
   canvas.height=630;
   const g=canvas.getContext('2d');
   if (!g?.roundRect) return null;
   const [logo,icon] = await Promise.all([
-    mark('./brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg'), mark('./favicon-32.png'),
+    mark('./brand/nanoodle-v1.0.0/assets/wordmark-gradient.svg'), mark('./icon-192.png'),
     document.fonts.load('700 28px Manrope'), document.fonts.load('22px "IBM Plex Mono"'),
   ]);
   const style = getComputedStyle(document.documentElement);
@@ -154,19 +169,23 @@ export async function drawShareCard(graph) {
   // Flat fills keep even a large workflow within nanolink's PNG budget.
   g.fillStyle=bg; g.fillRect(0,0,1200,630);
   g.fillStyle=edge; g.fillRect(52,103,1096,2); g.fillRect(52,525,1096,2);
-  for (let x=60;x<=1140;x+=24) for (let y=123;y<=510;y+=24) g.fillRect(x,y,2,2);
-  if (icon) g.drawImage(icon,50,32,44,44);
+  for (let x=60;x<=1140;x+=24) for (let y=123;y<=(compact?365:510);y+=24) g.fillRect(x,y,2,2);
+  if (icon) {
+    g.save(); g.beginPath(); g.roundRect(50,32,44,44,12); g.clip();
+    g.drawImage(icon,50,32,44,44); g.restore();
+  }
   g.textBaseline='middle';
-  if (logo) g.drawImage(logo,104,35,219,38);
+  if (logo) g.drawImage(logo,122,35,219,38);
   else {
     g.fillStyle=ink; g.font='44px Righteous, sans-serif';
-    g.fillText('nanoodle',104,54);
+    g.fillText('nanoodle',122,54);
   }
   const format = (n,label) => n + ' ' + label + (n===1?'':'s');
   g.textAlign='right'; g.font=mono; g.fillStyle=muted;
   g.fillText(format(nodes.length,'step')+'  ·  '+format(wires.length,'connection'),1146,54);
 
-  const radius = Math.min(w<125 ? 6 : 8, h/6);
+  const radius = Math.min(compact ? 4 : w<125 ? 6 : 8, h/7);
+  const cy=compact ? 235 : 315;
   const used = new Set();
   const tracks = [[],[]];
   g.lineWidth=w<100 ? 2.5 : 4;
@@ -180,11 +199,11 @@ export async function drawShareCard(graph) {
       // Take a free lane above or below the intervening cards.
       const lane = t => { const i=t.findIndex(end=>end<=from.column); return i<0 ? t.length : i; };
       const top = lane(tracks[0]), bottom = lane(tracks[1]);
-      const side=ay+by+(top-bottom)*75 <= 630 ? 0 : 1;
+      const side=ay+by+(top-bottom)*75 <= 2*cy ? 0 : 1;
       const track=side ? bottom : top;
       tracks[side][track]=to.column;
-      const lift=Math.min(track*9,25);
-      const y = side ? 505-lift : 125+lift;
+      const lift=compact ? Math.min(track*5,12) : Math.min(track*9,25);
+      const y = side ? (compact ? 360 : 505)-lift : (compact ? 118 : 125)+lift;
       const bend = Math.min(65,(b-a)/4,(layout.spacing-w)*.63);
       g.bezierCurveTo(a+bend,ay,a,y,a+2*bend,y);
       g.lineTo(b-2*bend,y);
@@ -200,7 +219,12 @@ export async function drawShareCard(graph) {
     g.fillStyle=value('raised'); g.strokeStyle=value('control-line'); g.lineWidth=2;
     g.beginPath(); g.roundRect(n.x-w/2,n.y-h/2,w,h,Math.min(14,h/3)); g.fill(); g.stroke();
     g.fillStyle=ink;
-    label(g,n,w,h,ink,muted);
+    const index=highlights.indexOf(n);
+    if (index>=0) {
+      g.fillStyle=value('accent'); g.fill();
+      g.fillStyle=value('on-accent'); g.font='700 17px Manrope, sans-serif';
+      g.fillText('ABC'[index],n.x,n.y);
+    } else if (!compact) label(g,n,w,h,ink,muted);
     for (const [ports,x] of [[n.inputs,n.x-w/2],[n.outputs,n.x+w/2]]) {
       for (const k of ports) {
         used.add(k);
@@ -209,6 +233,13 @@ export async function drawShareCard(graph) {
       }
     }
   }
+  highlights.forEach((n,i) => {
+    const x=233+i*367;
+    dot(x,402,17,value('accent'));
+    g.fillStyle=value('on-accent'); g.font='700 20px Manrope, sans-serif';
+    g.fillText('ABC'[i],x,402);
+    label(g,{...n,x,y:470},350,96,ink,muted,true);
+  });
   g.font='600 24px Manrope, sans-serif'; g.fillStyle=muted;
   if (!used.size) g.fillText('Workflow',600,577);
   else {
@@ -221,4 +252,21 @@ export async function drawShareCard(graph) {
     });
   }
   return canvas;
+}
+
+// Decode the exact link being shortened. The sender may have moved or
+// edited nodes since it was made. Reuse the host's portable link codecs.
+export async function linkPreview(longUrl,decode,gunzip) {
+  const hash=new URL(longUrl).hash;
+  const match=hash.match(/^#(g|j|a)=(.+)$/);
+  if (!match) return null;
+  const [,kind,data]=match;
+  const app=kind==='a', plainApp=app && data.startsWith('u');
+  const bytes=decode(plainApp ? data.slice(1) : data);
+  const payload=JSON.parse(plainApp || kind==='j' ? new TextDecoder().decode(bytes) : await gunzip(bytes));
+  const card=await drawShareCard(app ? payload?.graph : payload);
+  if (!card) return null;
+  const b64=card.toDataURL('image/png').split(',')[1];
+  // Stay below nanolink's 200 KiB decoded limit.
+  return b64 && b64.length*0.75 <= 190*1024 ? b64 : null;
 }

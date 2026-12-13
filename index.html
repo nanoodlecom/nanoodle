@@ -21078,41 +21078,16 @@ const SHORTEN_CEILING = { nanolink: 131072, dagd: 9000 };
 // apps, and messengers reliably cut multi-kB URLs — so packShareFit keeps trimming the share
 // payload toward this budget (the same ~9k figure the old shortener pipeline imposed).
 const SHARE_FIT_MAX = 9000;
-// ---- share card (per-link og:image) --------------------------------------------------------
-// When shortening, we also render a 1200×630 PNG of the workflow's STRUCTURE — node cards and
-// wires only, never field contents or media — and send it alongside the URL. nanolink stores
-// it once at slug creation and serves it as the short link's og:image, so a shared noodle
-// shows the graph that will open. Best-effort everywhere:
-// any failure (or an implausibly large PNG) just means no card, and shortening proceeds.
-// Decode the graph out of the link being shortened (not live editor state) so the card always
-// depicts exactly what the link opens. Returns null on anything unexpected.
-async function shareCardGraph(longUrl){
-  try{
-    const h = new URL(longUrl).hash; let m;
-    if((m = h.match(/^#([gj])=(.+)$/))){
-      const bytes = b64urlToBytes(m[2]);
-      return JSON.parse(m[1]==="g" ? await gunzip(bytes) : new TextDecoder().decode(bytes));
-    }
-    if((m = h.match(/^#a=(u?)(.+)$/))){
-      const bytes = b64urlToBytes(m[2]);
-      const app = JSON.parse(m[1] ? new TextDecoder().decode(bytes) : await gunzip(bytes));
-      return (app && app.graph) || null;
-    }
-  }catch(_){}
-  return null;
-}
+// Only fetch the preview renderer when shortening. A missing module or
+// slow font must not hold up the full link or prevent shortening.
 async function shareCardB64(longUrl){
+  let timer;
   try{
-    const graph = await shareCardGraph(longUrl);
-    if(!graph) return null;
-    // A preview is optional. Slow fonts or an unavailable module must not block sharing.
-    const drawing = import("./share-card.mjs").then(m=>m.drawShareCard(graph));
-    const c = await Promise.race([drawing,new Promise(resolve=>setTimeout(()=>resolve(null),1200))]);
-    if(!c) return null;
-    const b64 = c.toDataURL("image/png").split(",")[1] || "";
-    // nanolink caps cards at 200 kB decoded; stay well clear (flat art is ~30–60 kB).
-    return (b64 && b64.length*0.75 <= 190*1024) ? b64 : null;
+    const preview = import("./share-card.mjs").then(m=>m.linkPreview(longUrl,b64urlToBytes,gunzip));
+    const timeout = new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1200);});
+    return await Promise.race([preview,timeout]);
   }catch(_){ return null; }
+  finally{ clearTimeout(timer); }
 }
 async function shortenWith(svc, longUrl){
   const max = SHORTEN_CEILING[svc];   // fail fast (and cheap) on links the service is known to reject

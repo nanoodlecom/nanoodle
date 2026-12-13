@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { cardLayout } from "../share-card.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -166,8 +167,10 @@ ok(/case "cleanvoice": return !!c\.noise_reduction;/.test(PLAY), "app model swap
 ok(/cleanvoice:"audio",\s*\};/.test(PLAY), "app settings know Clean voice picks an audio model");
 for (const [label, src] of [["index.html", IDX], ["play.html", PLAY]]) {
   ok(/\|transcribe\|cleanvoice\)\$\/\.test\(type\)/.test(src), label + ": Clean voice is a paid NanoGPT type (demo mode, sign-in gating)");
-  ok(/cleanvoice:\["🎧","Clean voice"\]/.test(src), label + ": card meta");
+  ok(src.includes('import("./share-card.mjs")'), label + ": uses the shared preview");
 }
+const cleaner = cardLayout({nodes:[{id:"clip", type:"cleanvoice"}]}).nodes[0];
+ok(cleaner.title === "Clean voice" && cleaner.outputs.has("audio"), "the link preview names Clean voice and shows an audio output");
 ok(/cleanvoice: \{\s*em:"🎧", title:"Clean voice",[\s\S]{0,300}cleanVoiceRun\(mdl\(n\), inp, n\.fields/.test(PLAY), "app runtime runs the shared cleanVoiceRun");
 // noise_reduction models must not leak into the other audio pickers (they need a source file)
 const normAudio = IDX.slice(IDX.indexOf("function normAudio("), IDX.indexOf("function normAudio(") + 9000);

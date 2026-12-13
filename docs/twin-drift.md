@@ -8,6 +8,18 @@ from `scripts/check-twin-drift.mjs` or `scripts/twin-drift-worklist.mjs`, every 
 sandbox matrix — were timed by running those 2 commands directly. Every timing states the load
 average of the machine it was measured on.
 
+## December 2026 update to row 8
+
+Both hosts now load `share-card.mjs` when someone shortens a link.
+It decodes the link and draws the preview. The editor still measures the
+working canvas in `graphBBox`. The matching bounds calculation in the old
+preview has gone from both hosts. Five lines still survive on one side
+of the simulated extraction and the language setting still loses one
+copy. The share packer and shorteners remain in both hosts.
+Downloaded HTML apps keep their own self-contained runtime.
+
+The counts and line numbers below describe the original investigation.
+
 ## The measurement
 
 `index.html` is 12,604 lines. `play.html` is 13,658 lines. They are the two engine surfaces:
