@@ -168,7 +168,7 @@ async function browse(width, scripts) {
       assert.equal(await search.inputValue(), 'HYPER3D mesh');
       assert(await page.locator('#mesh-diet .wf-models').isVisible());
       await page.locator('#wf-clear').click();
-      assert.equal(new URL(page.url()).hash, '');
+      assert.equal(await page.evaluate(() => location.hash), '');
     }
     await page.locator('#mesh-diet summary').click();
     assert.equal(await visible('#mesh-diet a[download]'), 1);
@@ -214,6 +214,30 @@ async function browse(width, scripts) {
       }
       await fit(true);
     }
+    // Check the route on a phone where the complete update history appears
+    // before the article list. The jump and disclosures use native controls.
+    await visit('/changelog');
+    const headline = page.locator('.log li:has(.note-links)').first();
+    await headline.locator('summary').press('Enter');
+    assert(await headline.locator('details a').isVisible());
+    const post = await headline.locator('.note-links a').first().getAttribute('href');
+    const original = articles.find(x => x.copy.url === post);
+    assert(original, 'The announced article should be in Field notes');
+    assert.equal(await headline.locator('.note-links a').last().getAttribute('href'),
+      '/guide/field-notes/#' + original.slug);
+    await fit();
+    await page.locator('.feedrow a[href="#fieldnotes"]').press('Enter');
+    await page.waitForURL(site + '/changelog#fieldnotes');
+    assert(await page.locator('#fieldnotes-title').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.bottom > 0 && box.top < innerHeight;
+    }), 'The article list should be reachable above a long changelog');
+    assert.equal(await visible('.fn-card'), articles.length);
+    const clipped = await page.locator('.fn-card :is(.fn-chip, h3, p, .fn-read)').evaluateAll(nodes =>
+      nodes.filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+        .map(el => el.textContent));
+    assert.deepEqual(clipped, [], 'Show the full topic, title and summary on each field note');
+    await fit();
     await visit('/guide/field-notes/');
     await directoryHelp();
     await visit('/guide/field-notes/#fox-beach');
@@ -239,7 +263,7 @@ async function browse(width, scripts) {
       assert.equal(await page.locator('.wf-jumps a:visible span').innerText(), '1');
       await fit();
       await search.fill('KLEIN  rocket edit-image');
-      assert.equal(new URL(page.url()).hash, '');
+      assert.equal(await page.evaluate(() => location.hash), '');
       assert(await page.locator('#rocket-ride .wf-models').isVisible(), 'show the matching model');
       await page.locator('#wf-clear').press('Enter');
       assert(await search.evaluate(el => el === document.activeElement));

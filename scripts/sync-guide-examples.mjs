@@ -211,6 +211,7 @@ const HOWTO = {
     costHow: "The animation alone cost $0.56 for fourteen billed seconds. The total also includes three images, script writing and speech. Try a shorter script to reduce the video length.",
   },
   "one-prompt-looping-gif": {
+    resources: '<a href="/guide/field-notes/#pelican-gif">Compare the original and current GIF settings</a>',
     tip: "Compare the two loops at full speed. Check the frame where the motion repeats, then compare details such as the pedals and the bird’s feet.",
     costHow: "Both saved GIFs used twelve 512 × 512 frames at medium quality and cost $0.0948 each. Preparing the prompt cost about $0.0005. The still-image catalog price is not the GIF bill. GIF cost depends on the returned tokens and can be unknown until the call finishes. The current seven-frame preset uses 960 × 960 frames. Both padded frame-sheet layouts contain eight cells, including one empty cell. At 3840 × 1920 or 1920 × 3840, the sheet fits the recorded 3840-pixel edge and 8,294,400-pixel area limits.",
     edit: "To adjust <em>frame_count</em>, <em>frame_duration_ms</em> or <em>quality</em>, edit the Image node’s <code>modelOpts</code> in the exported or saved graph JSON. Keep <em>output_format</em> set to <code>gif</code> and the background opaque. To try just one model, remove the other Image node.",

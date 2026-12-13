@@ -8,11 +8,11 @@ import { read, root } from './workflow-catalog.mjs';
 export const base = resolve(root, '..'), site = 'https://nanoodle.com';
 const headers = read('../_headers');
 const policy = path => {
-  const row = headers.split('\n/' + path + '/*\n')[1]?.split('\n')[0].trim();
+  const row = headers.split('\n/' + path + '\n')[1]?.split('\n')[0].trim();
   assert.match(row, /^Content-Security-Policy:/);
   return { 'Content-Security-Policy': row.slice(row.indexOf(':') + 1).trim() };
 };
-const guideHeaders = policy('guide'), exampleHeaders = policy('examples');
+const guideHeaders = policy('guide/*'), exampleHeaders = policy('examples/*'), changelogHeaders = policy('changelog');
 
 export async function serveExamples(context, failures, recordings = [], delay) {
   await context.route('**/*', async route => {
@@ -26,7 +26,9 @@ export async function serveExamples(context, failures, recordings = [], delay) {
     }
     if (/\.(?:mp4|mp3)$/.test(u.pathname)) recordings.push(u.pathname);
     const headers = extname(path) === '.html'
-      ? u.pathname.startsWith('/guide/') ? guideHeaders : exampleHeaders : {};
+      ? u.pathname === '/changelog' ? changelogHeaders
+        : u.pathname.startsWith('/guide/') ? guideHeaders : exampleHeaders
+      : {};
     if (delay) await delay(u.pathname);
     return route.fulfill({ path, headers });
   });

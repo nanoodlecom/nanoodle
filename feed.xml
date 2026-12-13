@@ -12,10 +12,10 @@
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
     <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-03fcf8cb007d</id>
-    <title type="text">🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055</title>
+    <title type="text">Make a scene from six thumps</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-03fcf8cb007d"/>
     <updated>2026-12-12T00:00:00Z</updated>
-    <content type="text">🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055</content>
+    <content type="html">🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#clay-kitten&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-8b70035882f2</id>
@@ -33,10 +33,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-91da56046a66</id>
-    <title type="text">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</title>
+    <title type="text">Carry one painted frame through a video</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-11-91da56046a66"/>
     <updated>2026-12-11T00:00:00Z</updated>
-    <content type="text">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</content>
+    <content type="html">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&amp;#39;s close, not pixel exact. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#gingerbread-train&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-c360217b1a20</id>
@@ -47,10 +47,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-4b4e779f3bc3</id>
-    <title type="text">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072</title>
+    <title type="text">Make a music video from a song</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-10-4b4e779f3bc3"/>
     <updated>2026-12-10T00:00:00Z</updated>
-    <content type="text">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072</content>
+    <content type="html">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#vibemv-kid&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-10:changelog/2026-12-10-22aeca43a151</id>
@@ -117,10 +117,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-777d85196b34</id>
-    <title type="text">🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call</title>
+    <title type="text">Check the cuts in a short cat film</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-09-777d85196b34"/>
     <updated>2026-12-09T00:00:00Z</updated>
-    <content type="text">🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call</content>
+    <content type="html">🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#lighthouse-cat&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-09:changelog/2026-12-09-8cf3f07ac0f2</id>
@@ -187,10 +187,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-c0b1f8347ab2</id>
-    <title type="text">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</title>
+    <title type="text">Turn a wide train clip into vertical video</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-08-c0b1f8347ab2"/>
     <updated>2026-12-08T00:00:00Z</updated>
-    <content type="text">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</content>
+    <content type="html">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#train-reframe&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-08:changelog/2026-12-08-a8e8a08d871d</id>
@@ -215,10 +215,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-07:changelog/2026-12-07-70614b736db6</id>
-    <title type="text">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008</title>
+    <title type="text">Add captions in two languages</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-07-70614b736db6"/>
     <updated>2026-12-07T00:00:00Z</updated>
-    <content type="text">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008</content>
+    <content type="html">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&amp;#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#video-captioner&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-07:changelog/2026-12-07-23f4bea3cfbc</id>
@@ -229,17 +229,17 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-06:changelog/2026-12-06-c25a80b485bd</id>
-    <title type="text">🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo</title>
+    <title type="text">Make a 3D kettle from a still</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-06-c25a80b485bd"/>
     <updated>2026-12-06T00:00:00Z</updated>
-    <content type="text">🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo</content>
+    <content type="html">🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#seed3d-kettle&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-7f002096fa63</id>
-    <title type="text">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse</title>
+    <title type="text">Match a cutout to the light in a scene</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-05-7f002096fa63"/>
     <updated>2026-12-05T00:00:00Z</updated>
-    <content type="text">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse</content>
+    <content type="html">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#fox-compositing&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-05:changelog/2026-12-05-ff799cec0e27</id>
@@ -292,10 +292,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-bb1254681059</id>
-    <title type="text">🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010</title>
+    <title type="text">Compare two levels of image detail</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-04-bb1254681059"/>
     <updated>2026-12-04T00:00:00Z</updated>
-    <content type="text">🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010</content>
+    <content type="html">🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#kandinsky-poster&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-04:changelog/2026-12-04-a68c1e60e310</id>
@@ -362,10 +362,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ce8043eca3d5</id>
-    <title type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</title>
+    <title type="text">Animate two toy product photos</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-03-ce8043eca3d5"/>
     <updated>2026-12-03T00:00:00Z</updated>
-    <content type="text">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</content>
+    <content type="html">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#product-shot-toys&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-03:changelog/2026-12-03-ece5094a3145</id>
@@ -411,17 +411,17 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-02:changelog/2026-12-02-b16a3bbabc04</id>
-    <title type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</title>
+    <title type="text">Place furniture using two references</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-02-b16a3bbabc04"/>
     <updated>2026-12-02T00:00:00Z</updated>
-    <content type="text">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</content>
+    <content type="html">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#room-point&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-4c219e8d47f3</id>
-    <title type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</title>
+    <title type="text">Compare four camera moves</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-01-4c219e8d47f3"/>
     <updated>2026-12-01T00:00:00Z</updated>
-    <content type="text">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</content>
+    <content type="html">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#red-boat-moves&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-01:changelog/2026-12-01-9c9d5f850abb</id>
@@ -446,10 +446,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-56dbddd41315</id>
-    <title type="text">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015</title>
+    <title type="text">Give a song a different arrangement</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-30-56dbddd41315"/>
     <updated>2026-11-30T00:00:00Z</updated>
-    <content type="text">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015</content>
+    <content type="html">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#remix-song&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-30:changelog/2026-11-30-11cff0c0ae3f</id>
@@ -474,10 +474,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-ada702c68a6a</id>
-    <title type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</title>
+    <title type="text">Replace a video background and inspect the edges</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-29-ada702c68a6a"/>
     <updated>2026-11-29T00:00:00Z</updated>
-    <content type="text">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</content>
+    <content type="html">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#fox-beach&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-29:changelog/2026-11-29-18699300b392</id>
@@ -488,10 +488,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-5ee2aeb25690</id>
-    <title type="text">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</title>
+    <title type="text">Finish a pencil animation</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-28-5ee2aeb25690"/>
     <updated>2026-11-28T00:00:00Z</updated>
-    <content type="text">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</content>
+    <content type="html">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#pencil-penguin&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-28:changelog/2026-11-28-2231ace84a38</id>
@@ -502,10 +502,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-1c94d01a8240</id>
-    <title type="text">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</title>
+    <title type="text">Compare a robot film with its depth map</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-27-1c94d01a8240"/>
     <updated>2026-11-27T00:00:00Z</updated>
-    <content type="text">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</content>
+    <content type="html">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#harvest-depth&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-27:changelog/2026-11-27-ae1edfdb5383</id>
@@ -523,10 +523,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-3d5c36a3b24a</id>
-    <title type="text">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</title>
+    <title type="text">Break a rotating robot into parts</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-26-3d5c36a3b24a"/>
     <updated>2026-11-26T00:00:00Z</updated>
-    <content type="text">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</content>
+    <content type="html">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#rotoscope-robot&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-26:changelog/2026-11-26-926dac6f202f</id>
@@ -551,10 +551,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-f2fc3159cf94</id>
-    <title type="text">🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes</title>
+    <title type="text">Listen to the same domino fall four ways</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-25-f2fc3159cf94"/>
     <updated>2026-11-25T00:00:00Z</updated>
-    <content type="text">🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes</content>
+    <content type="html">🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#domino-material-sounds&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-25:changelog/2026-11-25-b8e99175d591</id>
@@ -614,10 +614,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-24:changelog/2026-11-24-7af304db6eaa</id>
-    <title type="text">🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra</title>
+    <title type="text">Spin a product in a loop</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-24-7af304db6eaa"/>
     <updated>2026-11-24T00:00:00Z</updated>
-    <content type="text">🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra</content>
+    <content type="html">🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#product-spin-360&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-24:changelog/2026-11-24-8cdaf7cf92c8</id>
@@ -642,10 +642,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-23:changelog/2026-11-23-35c49226eefd</id>
-    <title type="text">⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read</title>
+    <title type="text">Turn a rigged character into a pixel walk</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-23-35c49226eefd"/>
     <updated>2026-11-23T00:00:00Z</updated>
-    <content type="text">⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read</content>
+    <content type="html">⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#knight-sprite-stack&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-23:changelog/2026-11-23-7e00c0cddf79</id>
@@ -670,10 +670,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-22:changelog/2026-11-22-2be8f8c1108e</id>
-    <title type="text">🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot</title>
+    <title type="text">Keep a character consistent across three shots</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-22-2be8f8c1108e"/>
     <updated>2026-11-22T00:00:00Z</updated>
-    <content type="text">🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot</content>
+    <content type="html">🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#cast-set-prop&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-22:changelog/2026-11-22-a601513c76fd</id>
@@ -705,10 +705,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-21:changelog/2026-11-21-3d56b6a930de</id>
-    <title type="text">🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br</title>
+    <title type="text">Compare a sunset before and after HDR processing</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-21-3d56b6a930de"/>
     <updated>2026-11-21T00:00:00Z</updated>
-    <content type="text">🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br</content>
+    <content type="html">🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#hdr-sunset&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-21:changelog/2026-11-21-fd88525d1fa4</id>
@@ -740,10 +740,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-20:changelog/2026-11-20-84a766833947</id>
-    <title type="text">🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle</title>
+    <title type="text">Compare two ways to animate a 3D fox</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-20-84a766833947"/>
     <updated>2026-11-20T00:00:00Z</updated>
-    <content type="text">🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle</content>
+    <content type="html">🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#walking-fox&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-20:changelog/2026-11-20-e85d608d9770</id>
@@ -768,10 +768,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-19:changelog/2026-11-19-f1f7b12bd806</id>
-    <title type="text">Watch a glass of water fall for 16 smooth seconds — Nanoodle&#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&#39;s post walks through the graph: https://subnano.me/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce</title>
+    <title type="text">Slow down a falling glass</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-19-f1f7b12bd806"/>
     <updated>2026-11-19T00:00:00Z</updated>
-    <content type="text">Watch a glass of water fall for 16 smooth seconds — Nanoodle&#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&#39;s post walks through the graph: https://subnano.me/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce</content>
+    <content type="html">Watch a glass of water fall for 16 smooth seconds — Nanoodle&amp;#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&amp;#39;s post walks through the graph: &lt;a href=&quot;https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#slow-mo-glass&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-19:changelog/2026-11-19-7667850f233e</id>
@@ -824,10 +824,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-18:changelog/2026-11-18-408534d1f943</id>
-    <title type="text">🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle</title>
+    <title type="text">Draw a booster pack for GRIMPACK</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-18-408534d1f943"/>
     <updated>2026-11-18T00:00:00Z</updated>
-    <content type="text">🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle</content>
+    <content type="html">🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#grimpack&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-18:changelog/2026-11-18-0f904c6ddbad</id>
@@ -1307,10 +1307,10 @@
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-05:changelog/2026-11-05-0d35f456e390</id>
-    <title type="text">🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: https://subnano.me/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26</title>
+    <title type="text">Animate a cycling pelican as a GIF</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-11-05-0d35f456e390"/>
     <updated>2026-11-05T00:00:00Z</updated>
-    <content type="text">🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: https://subnano.me/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26</content>
+    <content type="html">🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#pelican-gif&quot;&gt;Workflow guide&lt;/a&gt;</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-11-05:changelog/2026-11-05-521f9514efd5</id>

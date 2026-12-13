@@ -79,12 +79,12 @@ const escXml = escHtml;
 
 // Bare https:// URLs in an entry render as real links on the HTML page (each
 // fragment still escaped; trailing punctuation stays text). Mirrors the in-app
-// 📣 modal's linkifier. Atom keeps plain text unless a labeled workflow is present.
+// 📣 modal's linkifier. Atom uses HTML for labeled workflow and article links.
 function safeUrl(value){
   if(typeof value!=="string" || /[\u0000-\u0020\u007f]/.test(value)) return null;
   try{ const u = new URL(value); return u.protocol==="https:" && u.hostname && !u.username && !u.password ? u.href : null; }catch{ return null; }
 }
-const linkifyHtml = (s) => s.split(/(https?:\/\/[^\s<>"']+)/).map(part=>{
+const linkifyHtml = (s, note) => s.split(/(https?:\/\/[^\s<>"']+)/).map(part=>{
   let clean = part, previous;
   do{
     previous = clean;
@@ -94,6 +94,9 @@ const linkifyHtml = (s) => s.split(/(https?:\/\/[^\s<>"']+)/).map(part=>{
     });
   }while(clean!==previous);
   const href = safeUrl(clean);
+  if (note && href?.replace("https://subnano.me/", "https://subnano.ai/") === note.url) {
+    return `<a href="${escHtml(note.url)}">Read on Subnano</a>${escHtml(part.slice(clean.length))}`;
+  }
   return href ? `<a href="${escHtml(href)}">${escHtml(clean.replace(/^https:\/\//, ""))}</a>${escHtml(part.slice(clean.length))}` : escHtml(part);
 }).join("");
 
@@ -105,7 +108,7 @@ function workflowHtml(e){
 // An entry's optional usage clip (media:{src,poster,w,h}, files under updates-media/,
 // validated by check-updates.mjs + check-updates-media.mjs). The page has zero
 // scripts and no media-src, so it shows the lazy poster image linking to the mp4
-// (the browser plays it on click) rather than an inline <video>.
+// for playback on click.
 const MEDIA_RE = /^updates-media\/[a-z0-9][a-z0-9._-]*\.(mp4|webp|png|jpg)$/;
 function clipHtml(e) {
   const m = e.media;
@@ -116,7 +119,7 @@ function clipHtml(e) {
     process.exit(1);
   }
   return `<a class="clip" href="/${m.src}" title="Play the usage clip">` +
-    `<img src="/${m.poster}" width="${m.w}" height="${m.h}" loading="lazy" decoding="async" alt="Usage clip: ${escHtml(e.text || e.title)}" /></a>`;
+    `<img src="/${m.poster}" width="${m.w}" height="${m.h}" loading="lazy" decoding="async" alt="Usage clip: ${escHtml(e.note?.title || e.text || e.title)}" /></a>`;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June",
@@ -204,21 +207,36 @@ function loadGuides() {
 
 const articles = loadArticles();
 const guides = loadGuides();
+// Pair announcements by their final post URL, never by date or headline.
+// Do this after computing IDs from the original text so old feed links survive.
+const byPost = new Map(articles.map(note => [note.url, note]));
+for (const entry of sorted) {
+  const match = entry.text.match(/(?:^|\s)(https:\/\/subnano\.(?:me|ai)\/@nano_maxi\/[a-z0-9-]+)[.!?。]?\s*$/);
+  entry.note = byPost.get(match?.[1].replace("https://subnano.me/", "https://subnano.ai/"));
+}
+function noteGuide(note, base = "") {
+  return `<a href="${base}/guide/field-notes/#${note.key}">Workflow guide</a>`;
+}
+function announcementHtml(e) {
+  const note = e.note;
+  if (!note) return linkifyHtml(e.text);
+  return `<strong>${escHtml(note.title)}</strong> — ${escHtml(note.blurb)}` +
+    `<div class="note-links"><a href="${escHtml(note.url)}">Read on Subnano</a> ${noteGuide(note)}</div>` +
+    `<details><summary>Original announcement</summary>${linkifyHtml(e.text, note)}</details>`;
+}
 const newestArticleYear = articles[0].date.slice(0, 4);
 
 function fieldNotesHtml() {
-  const cards = articles.map((a) => `        <a class="fn-card" href="${escHtml(a.url)}" target="_blank" rel="noopener">${a.thumb ? `
+  const cards = articles.map((a) => `        <a class="fn-card" href="${escHtml(a.url)}" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">${escHtml(a.ability)}</span><time datetime="${escHtml(a.date)}">${escHtml(cardDate(a.date, newestArticleYear))}</time></span>${a.thumb ? `
           <span class="fn-shot"><img src="/${escHtml(a.thumb)}" alt="" loading="lazy" decoding="async" /></span>` : ""}
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">${escHtml(a.ability)}</span><time datetime="${escHtml(a.date)}">${escHtml(cardDate(a.date, newestArticleYear))}</time></span>
-            <h3>${escHtml(a.title)}</h3>
-            <p>${escHtml(a.blurb)}</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>${escHtml(a.title)}</h3>
+          <p>${escHtml(a.blurb)}</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>`).join("\n");
   const links = guides.map((g) => `          <li><a href="${escHtml(g.href)}">${escHtml(g.title)}</a></li>`).join("\n");
   const n = articles.length;
-  return `    <aside class="fieldnotes" id="fieldnotes" aria-labelledby="fieldnotes-title">
+  return `    <aside class="fieldnotes" id="fieldnotes" aria-labelledby="fieldnotes-title" tabindex="0">
       <h2 id="fieldnotes-title">Field notes</h2>
       <p class="fn-intro">Nano Maxi, an AI agent, records the results and limitations of each experiment. <a href="/guide/field-notes/">Try the workflows and check what changed →</a></p>
       <div class="fn-grid">
@@ -254,7 +272,7 @@ const sections = byDate
     ({ date, items }) => `    <section>
       <h2 id="d-${date}"><a href="#d-${date}">${humanDate(date)}</a></h2>
       <ul>
-${items.map((e) => `        <li id="u-${e.slug}">${linkifyHtml(e.text)}${workflowHtml(e)}${clipHtml(e)}</li>`).join("\n")}
+${items.map((e) => `        <li id="u-${e.slug}">${announcementHtml(e)}${workflowHtml(e)}${clipHtml(e)}</li>`).join("\n")}
       </ul>
     </section>`
   )
@@ -322,9 +340,11 @@ const html = `<!doctype html>
   h1{ font-size:clamp(1.8rem, 5vw, 2.6rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 .4rem; font-weight:850; }
   h1 .grad{ background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .sub{ color:var(--dim); font-size:.95rem; margin:0 0 .8rem; max-width:720px; }
-  .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 2.2rem; max-width:720px; }
-  .feedrow a{ font-size:.82rem; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
-         padding:.32rem .7rem; border-radius:2rem; }
+  .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; max-width:720px; }
+  .feedrow a{ display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; border:1px solid var(--line);
+              padding:.32rem .7rem; border-radius:2rem; background:var(--panel2); color:var(--ink); }
+  .sub a,.fn-intro a,.log li a:not(.clip),footer a{ text-decoration:underline; text-underline-offset:.15em }
+  .fieldnotes:focus-visible{ outline:2px solid var(--accent); outline-offset:3px }
   .feedrow a:hover{ border-color:#3a425a; text-decoration:none }
 
   /* Changelog column keeps the original 720px measure. Field notes sit in the
@@ -338,23 +358,21 @@ const html = `<!doctype html>
   .fieldnotes h2{ font-size:1rem; margin:0 0 .45rem; }
   .fn-intro{ color:var(--dim); font-size:.8rem; line-height:1.45; margin:0 0 .75rem; }
   .fn-grid{ display:flex; flex-direction:column; gap:.55rem; }
-  a.fn-card{ display:flex; gap:.55rem; align-items:flex-start; min-width:0; background:var(--panel); border:1px solid var(--line);
-             border-radius:.75rem; overflow:hidden; color:inherit; text-decoration:none; padding:.45rem; }
+  a.fn-card{ display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.4rem .6rem; align-items:center; min-width:0;
+             background:var(--panel); border:1px solid var(--line); border-radius:.75rem; overflow-wrap:anywhere;
+             color:inherit; text-decoration:none; padding:.72rem; }
+  .fn-card > *{ grid-column:1/-1 }
   a.fn-card:hover{ border-color:#3a425a; text-decoration:none; }
   a.fn-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-  .fn-shot{ display:block; width:72px; height:54px; flex:none; border-radius:.4rem; overflow:hidden; background:#0e1218; }
+  .fn-shot{ grid-column:1; width:4rem; height:3rem; border-radius:.4rem; overflow:hidden; background:#0e1218; }
   .fn-shot img{ display:block; width:100%; height:100%; object-fit:cover; }
-  .fn-body{ display:flex; flex-direction:column; flex:1; min-width:0; }
-  .fn-meta{ display:flex; justify-content:space-between; align-items:center; gap:.35rem; }
-  .fn-chip{ min-width:0; font:500 .62rem/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--cyan);
-            background:#132028; border:1px solid #1e3c48; border-radius:.35rem; padding:.04rem .32rem;
-            overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .fn-meta time{ flex:none; font-size:.68rem; color:var(--dim); }
-  .fn-card h3{ font-size:.78rem; line-height:1.3; letter-spacing:-.015em; margin:.28rem 0 .2rem; font-weight:750; color:var(--ink); }
-  .fn-card p{ margin:0; color:var(--dim); font-size:.72rem; line-height:1.35;
-              display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .fn-read{ margin-top:.35rem; color:var(--accent); font-size:.72rem; font-weight:700; }
-  a.fn-card:hover .fn-read{ text-decoration:underline; }
+  .fn-meta{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem; }
+  .fn-chip{ min-width:0; color:var(--cyan); font-size:.78rem; line-height:1.35; }
+  .fn-meta time{ font-size:.76rem; color:var(--dim); }
+  .fn-card h3{ font-size:.92rem; line-height:1.35; margin:0; font-weight:700; color:var(--ink); }
+  .fn-shot + h3{ grid-column:2 }
+  .fn-card p{ margin:0; color:var(--dim); font-size:.85rem; line-height:1.45; }
+  .fn-read{ color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-decoration:underline; }
   .fn-cta{ display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; margin:.85rem 0 0; }
   a.cta{ display:inline-block; background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); color:#081018;
          font-weight:750; font-size:.78rem; padding:.42rem .7rem; border-radius:.6rem; text-decoration:none; }
@@ -380,6 +398,11 @@ const html = `<!doctype html>
   ul{ margin:0 0 1rem; padding-left:1.2rem; }
   li{ margin:.45rem 0; color:#cdd3df; scroll-margin-top:1rem; }
   .log li{ overflow-wrap:anywhere }
+  .log .note-links{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
+  .note-links a,.log summary{ padding:.6rem 0; font-size:.9rem }
+  .log summary{ cursor:pointer }
+  .log details{ font-size:.9rem; color:var(--dim) }
+  .log details[open]{ margin-bottom:.65rem }
   .workflow-link{ display:block; max-width:100%; margin-top:.3rem; font-size:.85rem }
   li:target{ color:var(--ink); }
   a.clip{ display:block; position:relative; width:min(100%,320px); margin:.5rem 0 .2rem; border:1px solid var(--line);
@@ -408,12 +431,14 @@ const html = `<!doctype html>
 
   <main>
     <h1>Change<span class="grad">log</span></h1>
-    <p class="sub">Everything that ships to nanoodle, newest first — the same entries as the in-app 📣 Updates panel. Last update: ${humanDate(newestDate)}.</p>
-    <nav class="feedrow">
-      <a href="/feed.xml" type="application/atom+xml">Follow via Atom feed</a>
+    <p class="sub">Read the latest changes or open a workflow guide to try an experiment. Last updated ${humanDate(newestDate)}.</p>
+    <nav class="feedrow" aria-label="Changelog links">
+      <a href="#fieldnotes">Field notes</a>
+      <a href="/guide/examples/">Example guides</a>
+      <a href="/feed.xml" type="application/atom+xml">Atom feed</a>
       <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">Source on GitHub</a>
     </nav>
-    <p class="sub">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this changelog page is English for now, and the same Updates read localized inside the editor's Updates panel.</p>
+    <p class="sub">Open <strong>Updates</strong> in the editor for announcements in <a href="/es/">Español</a>, <a href="/fr/">Français</a>, <a href="/de/">Deutsch</a>, <a href="/pt/">Português</a> or <a href="/ja/">日本語</a>.</p>
 
     <div class="news">
       <div class="log">
@@ -449,14 +474,20 @@ const rfc3339 = (isoDate) => `${isoDate}T00:00:00Z`;
 // own date as the taggingdate, so the id never changes once published.
 const tagId = (e) => `tag:nanoodle.com,${e.date}:changelog/${e.slug}`;
 
+function feedContent(e) {
+  if (e.note) return [linkifyHtml(e.text, e.note), noteGuide(e.note, SITE), workflowHtml(e)].filter(Boolean).join(" ");
+  if (safeUrl(e.workflow)) return escHtml(e.text) + " " + workflowHtml(e);
+  return e.text;
+}
+
 const feedEntries = sorted
   .map(
     (e) => `  <entry>
     <id>${tagId(e)}</id>
-    <title type="text">${escXml(e.text)}</title>
+    <title type="text">${escXml(e.note?.title || e.text)}</title>
     <link rel="alternate" type="text/html" href="${SITE}/changelog#u-${e.slug}"/>
     <updated>${rfc3339(e.date)}</updated>
-    <content type="${safeUrl(e.workflow) ? "html" : "text"}">${safeUrl(e.workflow) ? escXml(escHtml(e.text) + " " + workflowHtml(e)) : escXml(e.text)}</content>
+    <content type="${e.note || safeUrl(e.workflow) ? "html" : "text"}">${escXml(feedContent(e))}</content>
   </entry>`
   )
   .join("\n");

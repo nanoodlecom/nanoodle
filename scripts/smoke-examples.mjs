@@ -770,6 +770,43 @@ async function exercise(browser, width) {
     });
     assert.deepEqual(viewport.before, viewport.after, 'late starter fit took over focus');
     assert.equal(viewport.covered, false, 'Undo message covered the first edit');
+    label = 'updates';
+    await fresh('/');
+    {
+      const trigger = page.locator('#updates');
+      const more = !await trigger.isVisible();
+      if (more) await page.locator('#morebtn').click();
+      await trigger.press('Enter');
+      await page.locator('#updateslist .field-note').first().waitFor();
+      assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
+      assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
+      const archive = page.locator('.updates-archive');
+      assert.equal(await archive.locator('video').count(), 0, 'Wait for the archive to open');
+      await archive.locator(':scope > summary').press('Enter');
+      await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
+        json('../articles.json').length);
+      assert(await page.locator('#updatespanel').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      const glass = page.locator('.field-note').filter({
+        has: page.locator('a[href="guide/field-notes/#slow-mo-glass"]'),
+      });
+      await glass.locator('summary').press('Enter');
+      assert.match(await glass.locator('details a').getAttribute('href'), /^https:\/\/subnano\.ai\/@nano_maxi\//);
+      assert.equal(await page.locator('#updateslist a[href*="subnano.me/"]').count(), 0);
+      const source = 'updates-media/slow-mo-glass.mp4';
+      assert.equal(await page.locator(`#updateslist video[data-src="${source}"]`).count(), 1);
+      const clip = glass.locator('video');
+      assert.deepEqual(await clip.locator('track').evaluateAll(nodes => nodes.map(n => n.srclang).sort()),
+        ['de', 'en', 'es', 'fr', 'ja', 'pt']);
+      await clip.scrollIntoViewIfNeeded();
+      await glass.locator('video[src]').waitFor();
+      assert(await clip.evaluate(v => v.paused && v.controls && v.muted), 'Wait for Play');
+      await clip.evaluate(v => Promise.race([v.play(), new Promise((_, reject) =>
+        setTimeout(() => reject(Error('Field note clip did not start')), 12000))]));
+      await page.keyboard.press('Escape');
+      await page.locator('#updatesmodal').waitFor({ state: 'hidden' });
+      assert(await clip.evaluate(v => v.paused), 'Close stops playback');
+      assert.equal(await page.evaluate(() => document.activeElement.id), more ? 'morebtn' : 'updates');
+    }
     label = 'chooser';
     await fresh('/');
     await page.evaluate(() => openExamples());

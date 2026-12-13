@@ -54,9 +54,10 @@ works with a saved model, use **3D input** as in the fox example.
 - **Browser-based editor and app runtime** — no nanoodle model proxy,
   analytics, or tracking; model requests go directly to NanoGPT.
 - **Six UI languages** — EN/ES/FR/DE/PT/JA, auto-detected with a switcher.
-- **Recent Updates** — the unseen badge covers the 12 most recent changes and
-  three newest field notes. Older entries remain in the expandable archive and
-  full changelog; archived history intentionally does not increase the badge.
+- **Recent Updates** — see the 12 latest changes and three newest field notes.
+  An announcement and its article share one card and count once on the badge.
+  Choose **Workflow guide** for a first edit or **Original announcement** for
+  the release details. Expand **Older updates** for the archive.
 
 ## Privacy architecture
 

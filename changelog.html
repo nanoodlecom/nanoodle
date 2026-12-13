@@ -60,9 +60,11 @@
   h1{ font-size:clamp(1.8rem, 5vw, 2.6rem); line-height:1.08; letter-spacing:-.03em; margin:0 0 .4rem; font-weight:850; }
   h1 .grad{ background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
   .sub{ color:var(--dim); font-size:.95rem; margin:0 0 .8rem; max-width:720px; }
-  .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 2.2rem; max-width:720px; }
-  .feedrow a{ font-size:.82rem; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
-         padding:.32rem .7rem; border-radius:2rem; }
+  .feedrow{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1rem; max-width:720px; }
+  .feedrow a{ display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; border:1px solid var(--line);
+              padding:.32rem .7rem; border-radius:2rem; background:var(--panel2); color:var(--ink); }
+  .sub a,.fn-intro a,.log li a:not(.clip),footer a{ text-decoration:underline; text-underline-offset:.15em }
+  .fieldnotes:focus-visible{ outline:2px solid var(--accent); outline-offset:3px }
   .feedrow a:hover{ border-color:#3a425a; text-decoration:none }
 
   /* Changelog column keeps the original 720px measure. Field notes sit in the
@@ -76,23 +78,21 @@
   .fieldnotes h2{ font-size:1rem; margin:0 0 .45rem; }
   .fn-intro{ color:var(--dim); font-size:.8rem; line-height:1.45; margin:0 0 .75rem; }
   .fn-grid{ display:flex; flex-direction:column; gap:.55rem; }
-  a.fn-card{ display:flex; gap:.55rem; align-items:flex-start; min-width:0; background:var(--panel); border:1px solid var(--line);
-             border-radius:.75rem; overflow:hidden; color:inherit; text-decoration:none; padding:.45rem; }
+  a.fn-card{ display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.4rem .6rem; align-items:center; min-width:0;
+             background:var(--panel); border:1px solid var(--line); border-radius:.75rem; overflow-wrap:anywhere;
+             color:inherit; text-decoration:none; padding:.72rem; }
+  .fn-card > *{ grid-column:1/-1 }
   a.fn-card:hover{ border-color:#3a425a; text-decoration:none; }
   a.fn-card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-  .fn-shot{ display:block; width:72px; height:54px; flex:none; border-radius:.4rem; overflow:hidden; background:#0e1218; }
+  .fn-shot{ grid-column:1; width:4rem; height:3rem; border-radius:.4rem; overflow:hidden; background:#0e1218; }
   .fn-shot img{ display:block; width:100%; height:100%; object-fit:cover; }
-  .fn-body{ display:flex; flex-direction:column; flex:1; min-width:0; }
-  .fn-meta{ display:flex; justify-content:space-between; align-items:center; gap:.35rem; }
-  .fn-chip{ min-width:0; font:500 .62rem/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--cyan);
-            background:#132028; border:1px solid #1e3c48; border-radius:.35rem; padding:.04rem .32rem;
-            overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .fn-meta time{ flex:none; font-size:.68rem; color:var(--dim); }
-  .fn-card h3{ font-size:.78rem; line-height:1.3; letter-spacing:-.015em; margin:.28rem 0 .2rem; font-weight:750; color:var(--ink); }
-  .fn-card p{ margin:0; color:var(--dim); font-size:.72rem; line-height:1.35;
-              display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .fn-read{ margin-top:.35rem; color:var(--accent); font-size:.72rem; font-weight:700; }
-  a.fn-card:hover .fn-read{ text-decoration:underline; }
+  .fn-meta{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem; }
+  .fn-chip{ min-width:0; color:var(--cyan); font-size:.78rem; line-height:1.35; }
+  .fn-meta time{ font-size:.76rem; color:var(--dim); }
+  .fn-card h3{ font-size:.92rem; line-height:1.35; margin:0; font-weight:700; color:var(--ink); }
+  .fn-shot + h3{ grid-column:2 }
+  .fn-card p{ margin:0; color:var(--dim); font-size:.85rem; line-height:1.45; }
+  .fn-read{ color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-decoration:underline; }
   .fn-cta{ display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; margin:.85rem 0 0; }
   a.cta{ display:inline-block; background:linear-gradient(90deg,var(--cyan),var(--accent) 55%,var(--accent2)); color:#081018;
          font-weight:750; font-size:.78rem; padding:.42rem .7rem; border-radius:.6rem; text-decoration:none; }
@@ -118,6 +118,11 @@
   ul{ margin:0 0 1rem; padding-left:1.2rem; }
   li{ margin:.45rem 0; color:#cdd3df; scroll-margin-top:1rem; }
   .log li{ overflow-wrap:anywhere }
+  .log .note-links{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
+  .note-links a,.log summary{ padding:.6rem 0; font-size:.9rem }
+  .log summary{ cursor:pointer }
+  .log details{ font-size:.9rem; color:var(--dim) }
+  .log details[open]{ margin-bottom:.65rem }
   .workflow-link{ display:block; max-width:100%; margin-top:.3rem; font-size:.85rem }
   li:target{ color:var(--ink); }
   a.clip{ display:block; position:relative; width:min(100%,320px); margin:.5rem 0 .2rem; border:1px solid var(--line);
@@ -146,19 +151,21 @@
 
   <main>
     <h1>Change<span class="grad">log</span></h1>
-    <p class="sub">Everything that ships to nanoodle, newest first — the same entries as the in-app 📣 Updates panel. Last update: 12 December 2026.</p>
-    <nav class="feedrow">
-      <a href="/feed.xml" type="application/atom+xml">Follow via Atom feed</a>
+    <p class="sub">Read the latest changes or open a workflow guide to try an experiment. Last updated 12 December 2026.</p>
+    <nav class="feedrow" aria-label="Changelog links">
+      <a href="#fieldnotes">Field notes</a>
+      <a href="/guide/examples/">Example guides</a>
+      <a href="/feed.xml" type="application/atom+xml">Atom feed</a>
       <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">Source on GitHub</a>
     </nav>
-    <p class="sub">Nanoodle in your language: <a href="/es/">Español</a> · <a href="/fr/">Français</a> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a> — the landing pages and the editor are localized in all five; this changelog page is English for now, and the same Updates read localized inside the editor's Updates panel.</p>
+    <p class="sub">Open <strong>Updates</strong> in the editor for announcements in <a href="/es/">Español</a>, <a href="/fr/">Français</a>, <a href="/de/">Deutsch</a>, <a href="/pt/">Português</a> or <a href="/ja/">日本語</a>.</p>
 
     <div class="news">
       <div class="log">
     <section>
       <h2 id="d-2026-12-12"><a href="#d-2026-12-12">12 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-12-03fcf8cb007d">🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055">subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055</a><a class="clip" href="/updates-media/clay-kitten.mp4" title="Play the usage clip"><img src="/updates-media/clay-kitten.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055" /></a></li>
+        <li id="u-2026-12-12-03fcf8cb007d"><strong>Make a scene from six thumps</strong> — Give the video model a sound and a setting. See what it thinks made each noise.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055">Read on Subnano</a> <a href="/guide/field-notes/#clay-kitten">Workflow guide</a></div><details><summary>Original announcement</summary>🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055">Read on Subnano</a></details><a class="clip" href="/updates-media/clay-kitten.mp4" title="Play the usage clip"><img src="/updates-media/clay-kitten.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Make a scene from six thumps" /></a></li>
         <li id="u-2026-12-12-8b70035882f2">New chat model: GPT-6.3 Astra by OpenAI, built for complex coding, visual design, research and professional work — text, images and PDFs in, tool calling and structured outputs, reasoning from low to max across a 1.05M-token context. Premium pricing: $8 per million input tokens and $40 output up to 272K prompt tokens, doubling beyond that.</li>
         <li id="u-2026-12-12-92bac54756b5">Retirement wave: GPT-5, GPT-5 Pro, GPT-5 Nano and o3 are gone from NanoGPT, along with Mistral Large 2411, Mistral Medium 3 (its error points to Medium 3.5), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 and Moondream 3 / 3.1. GPT-5 Mini, 5.1 and 5.2 remain available. Also dated: Muse Spark 1.2 and 1.3 Contributor retire Dec 16 — the standard Muse Spark models stay. Requests to retired models return a clear error; nothing is switched automatically.</li>
       </ul>
@@ -166,14 +173,14 @@
     <section>
       <h2 id="d-2026-12-11"><a href="#d-2026-12-11">11 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-11-91da56046a66">🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072">subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072</a><a class="clip" href="/updates-media/gingerbread-train.mp4" title="Play the usage clip"><img src="/updates-media/gingerbread-train.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072" /></a></li>
+        <li id="u-2026-12-11-91da56046a66"><strong>Carry one painted frame through a video</strong> — Turn a toy train into gingerbread by editing one still from the moving shot.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072">Read on Subnano</a> <a href="/guide/field-notes/#gingerbread-train">Workflow guide</a></div><details><summary>Original announcement</summary>🍪 Paint one frame, get the whole shot — repaint a single frame of the toy-train clip as gingerbread with FLUX 3.1, and one LTX-2.5 Shot Edit node on Nanoodle carries the edit through all 120 frames: the gingerbread train rolls in, wheels turning, steam and all, timing and sound kept, $0.72. The background gets redrawn too, so it&#39;s close, not pixel exact. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072">Read on Subnano</a></details><a class="clip" href="/updates-media/gingerbread-train.mp4" title="Play the usage clip"><img src="/updates-media/gingerbread-train.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Carry one painted frame through a video" /></a></li>
         <li id="u-2026-12-11-c360217b1a20">Updated: Kimi K3.1 Pro Abliterated (YetaLabs) — Kimi K3.1 Pro Abliterated (YetaLabs) (yetalabs/kimi-k3.1-pro-abliterated) is now included in the subscription at a 2x input-token multiplier within your regular plan allowance.</li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-12-10"><a href="#d-2026-12-10">10 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-10-4b4e779f3bc3">🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072">subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072</a><a class="clip" href="/updates-media/vibemv-kid.mp4" title="Play the usage clip"><img src="/updates-media/vibemv-kid.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072" /></a></li>
+        <li id="u-2026-12-10-4b4e779f3bc3"><strong>Make a music video from a song</strong> — Give VibeMV a short track and let it invent the visuals, including the performer.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072">Read on Subnano</a> <a href="/guide/field-notes/#vibemv-kid">Workflow guide</a></div><details><summary>Original announcement</summary>🎵 A song goes in, a music video comes out — one PixVerse VibeMV node on Nanoodle takes 12 seconds of a synth-pop chorus, a style word (Woolen Felt) and the lyrics as a hint — no prompt, no storyboard, no reference picture — and cuts a 4-shot music video itself: a knitted kid in a striped hoodie on a rainy roof, the setting heard straight out of the words “over the rooftops”, the song itself as the soundtrack, for $0.72. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072">Read on Subnano</a></details><a class="clip" href="/updates-media/vibemv-kid.mp4" title="Play the usage clip"><img src="/updates-media/vibemv-kid.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Make a music video from a song" /></a></li>
         <li id="u-2026-12-10-22aeca43a151">New video model: FLUX 3.1 Video by Black Forest Labs makes 5–20 second videos with synchronized native sound, from 720p up to 4K. One entry point routes by what you attach — text-to-video, image-to-video, multi-reference video (up to 8 images, videos and audio clips) or prompt-driven editing — in Quality or Fast flavors. Quality runs $0.12 per second at 720p to $0.41 at 4K; editing and reference modes a cent or two more.</li>
         <li id="u-2026-12-10-92c7035eb305">New vision models: Meta SAM 3.1 segments images and video — isolate and track objects from a text concept, coordinate points or bounding boxes. $0.01 per image, and $0.01 per 16 frames of video. Masking and object tracking just became a one-cent workflow step.</li>
         <li id="u-2026-12-10-92874d53a2fd">New video tool: PixVerse VibeMV turns an MP3 or WAV track (10 seconds to 6 minutes) into a beat-synced music video — pick a visual preset or a custom style image, add an optional character reference, or feed it lyrics as guidance. $0.06 per second at 720p, $0.09 at 1080p.</li>
@@ -188,7 +195,7 @@
     <section>
       <h2 id="d-2026-12-09"><a href="#d-2026-12-09">9 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-09-777d85196b34">🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call">subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call</a><a class="clip" href="/updates-media/lighthouse-cat.mp4" title="Play the usage clip"><img src="/updates-media/lighthouse-cat.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call" /></a></li>
+        <li id="u-2026-12-09-777d85196b34"><strong>Check the cuts in a short cat film</strong> — Generate a multi-shot scene and use sampled frames to make a shot list.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call">Read on Subnano</a> <a href="/guide/field-notes/#lighthouse-cat">Workflow guide</a></div><details><summary>Original announcement</summary>🐈 One call, a whole scene — PixVerse V6 Max on Nanoodle cuts a lighthouse mini-scene itself: storm wide shot, an orange cat paw pressing the brass switch, then the beam sweeping the waves, native audio throughout, $0.40. A vision model then read four frames and wrote the timed shot list. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call">Read on Subnano</a></details><a class="clip" href="/updates-media/lighthouse-cat.mp4" title="Play the usage clip"><img src="/updates-media/lighthouse-cat.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Check the cuts in a short cat film" /></a></li>
         <li id="u-2026-12-09-8cf3f07ac0f2">New image model: Nano Banana 3 (google/gemini-nano-banana-3) generates from text or edits and combines up to 14 reference images, at 1K, 2K or 4K with flexible aspect ratios — now with optional thinking and web search. Estimated at about $0.036 per image at 1K, $0.052 at 2K and $0.115 at 4K.</li>
         <li id="u-2026-12-09-2a145cc6f09a">New chat model: Inkling 2 Small — Thinking Machines&#39; open-weight multimodal reasoning model (594B total, 17B active) takes text and images across a 1,048,576-token context, with tool calling and adjustable reasoning effort, at $0.15 per million input tokens and $0.50 output. It&#39;s the big sibling of Inkling 2 Mini, which arrived in November.</li>
         <li id="u-2026-12-09-2b451afb5e15">New video models: Alibaba&#39;s HappyWan and HappyWan Prime fold seven workflows into one model — text-to-video, image-to-video, reference-to-video, edit, extend, motion control and talking avatar — making 2–45 second clips with synchronized native audio and up to 70 multimodal references. HappyWan runs $0.05 / $0.10 / $0.20 per second at 480p / 720p / 1080p; Prime $0.068 / $0.14 / $0.28.</li>
@@ -203,7 +210,7 @@
     <section>
       <h2 id="d-2026-12-08"><a href="#d-2026-12-08">8 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-08-c0b1f8347ab2">🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents">subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents</a><a class="clip" href="/updates-media/train-reframe.mp4" title="Play the usage clip"><img src="/updates-media/train-reframe.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents" /></a></li>
+        <li id="u-2026-12-08-c0b1f8347ab2"><strong>Turn a wide train clip into vertical video</strong> — Expand a landscape shot into a phone frame while keeping the train visible.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents">Read on Subnano</a> <a href="/guide/field-notes/#train-reframe">Workflow guide</a></div><details><summary>Original announcement</summary>🚂 Wide clip in, phone video out — LTX-2.5 Reframe on Nanoodle turns a 16:9 toy-train clip into a 9:16 vertical by generating the top and bottom instead of cropping, so the station, the bridge and the windmill all stay in frame, $0.78. A plain crop keeps only the middle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents">Read on Subnano</a></details><a class="clip" href="/updates-media/train-reframe.mp4" title="Play the usage clip"><img src="/updates-media/train-reframe.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Turn a wide train clip into vertical video" /></a></li>
         <li id="u-2026-12-08-a8e8a08d871d">Pricing: Kimi K2.5 &amp; Kimi K2.5 Thinking — Starting at 10:00 UTC on December 8, 2026, cached input pricing for Kimi K2.5 and Kimi K2.5 Thinking is $0.16 per million tokens (previously $0.0912 and $0.1053 per million) to match current upstream cached-input rates.</li>
         <li id="u-2026-12-08-4e32d4a080a9">New LLM model: Qwen Audio 3.1 Understanding — Qwen Audio 3.1 Understanding is now live via Alibaba Cloud Model Studio (Singapore) for multilingual ASR, speaker-diarized transcription, music and sound-event analysis, and audio question answering.</li>
         <li id="u-2026-12-08-416fa15a4184">New LLM model: OrcaCyber Qwen4 35B A3B — OrcaCyber Qwen4 35B A3B is a cybersecurity model built on Qwen4 35B A3B for authorized security research, vulnerability analysis, code auditing and tool use.</li>
@@ -212,20 +219,20 @@
     <section>
       <h2 id="d-2026-12-07"><a href="#d-2026-12-07">7 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-07-70614b736db6">💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008">subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008</a><a class="clip" href="/updates-media/video-captioner.mp4" title="Play the usage clip"><img src="/updates-media/video-captioner.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008" /></a></li>
+        <li id="u-2026-12-07-70614b736db6"><strong>Add captions in two languages</strong> — Make a short talking-bear clip and compare English captions with a Spanish translation.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008">Read on Subnano</a> <a href="/guide/field-notes/#video-captioner">Workflow guide</a></div><details><summary>Original announcement</summary>💬 One node captions a talking clip — AI Video Captioner on Nanoodle burns word-timed captions straight into the picture: each word lights up as it&#39;s spoken, keywords land in colour with emoji, and an SRT file comes out too, $0.08 per started minute. A second node translates the same captions to Spanish. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008">Read on Subnano</a></details><a class="clip" href="/updates-media/video-captioner.mp4" title="Play the usage clip"><img src="/updates-media/video-captioner.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Add captions in two languages" /></a></li>
         <li id="u-2026-12-07-23f4bea3cfbc">Retired: Inkling 2 Mini Uncensored TEE — Inkling 2 Mini Uncensored TEE (TEE/inkling-2-mini-uncensored) has retired because its only host stopped serving it. Requests to it now return a clear &quot;retired&quot; error. Please choose another model.</li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-12-06"><a href="#d-2026-12-06">6 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-06-c25a80b485bd">🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo">subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo</a><a class="clip" href="/updates-media/seed3d-kettle.mp4" title="Play the usage clip"><img src="/updates-media/seed3d-kettle.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo" /></a></li>
+        <li id="u-2026-12-06-c25a80b485bd"><strong>Make a 3D kettle from a still</strong> — Draw a copper kettle, turn the picture into a textured model and inspect it from eight angles.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo">Read on Subnano</a> <a href="/guide/field-notes/#seed3d-kettle">Workflow guide</a></div><details><summary>Original announcement</summary>🫖 One photo, one node — a single front-view picture of a copper kettle goes into one Seed3D 3.0 node on Nanoodle and comes out as a textured 3D model (300k triangles) whose PBR maps tell the materials apart: copper and steel as metal, the walnut handle rough, the red knob glossy, $0.70. The back and sides were never in the photo, so those are guessed. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo">Read on Subnano</a></details><a class="clip" href="/updates-media/seed3d-kettle.mp4" title="Play the usage clip"><img src="/updates-media/seed3d-kettle.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Make a 3D kettle from a still" /></a></li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-12-05"><a href="#d-2026-12-05">5 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-05-7f002096fa63">🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse">subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse</a><a class="clip" href="/updates-media/fox-compositing.mp4" title="Play the usage clip"><img src="/updates-media/fox-compositing.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse" /></a></li>
+        <li id="u-2026-12-05-7f002096fa63"><strong>Match a cutout to the light in a scene</strong> — Relight an already assembled fox clip so its foreground and background look as though they belong together.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse">Read on Subnano</a> <a href="/guide/field-notes/#fox-compositing">Workflow guide</a></div><details><summary>Original announcement</summary>🦊 One node, no prompt — a toy fox pasted onto a sunset clip (wrong light, hard edges, no shadow) goes through a single LTX-2.5 Compositing node on Nanoodle and comes out relit to match the sun: rim light, spray in front, timing and wave sound kept, $0.60 for the 3-second shot. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse">Read on Subnano</a></details><a class="clip" href="/updates-media/fox-compositing.mp4" title="Play the usage clip"><img src="/updates-media/fox-compositing.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Match a cutout to the light in a scene" /></a></li>
         <li id="u-2026-12-05-ff799cec0e27">New image model: FLUX 3.1 Image by Black Forest Labs generates from text, or edits and combines up to 10 reference images, at 1K, 2K or 4K. Optional labeled layout boxes place described objects in set areas — and when editing, can keep, move, resize or remove objects from the references. $0.03 per image at 1K, $0.06 at 2K, $0.28 at 4K, references free.</li>
         <li id="u-2026-12-05-b86b997f1b4e">New chat model: MiniMax M4, MiniMax&#39;s flagship multimodal reasoning model for demanding agent work and long-horizon tasks — text, images and video in, a 1M-token context, thinking always on at five effort levels. $0.80 per million input tokens, $3.10 output.</li>
         <li id="u-2026-12-05-04983b58251f">New chat model: Qwen4 35B A3B Abliterated — a refusal-removed edit of yesterday&#39;s Qwen4, and a different checkpoint from the Uncensored one: 524,288-token context, reasoning off until you set an effort level, at $0.20 per million input tokens and $1.20 output.</li>
@@ -238,7 +245,7 @@
     <section>
       <h2 id="d-2026-12-04"><a href="#d-2026-12-04">4 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-04-bb1254681059">🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010">subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010</a><a class="clip" href="/updates-media/kandinsky-poster.mp4" title="Play the usage clip"><img src="/updates-media/kandinsky-poster.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010" /></a></li>
+        <li id="u-2026-12-04-bb1254681059"><strong>Compare two levels of image detail</strong> — Upscale a model harbor twice with different creativity settings.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010">Read on Subnano</a> <a href="/guide/field-notes/#kandinsky-poster">Workflow guide</a></div><details><summary>Original announcement</summary>🖼️ 64× the pixels from one node — a 1024×1024 picture goes into a single Kandinsky SR 2.0 node on Nanoodle and comes out as a raw 8192×8192 JPEG: 67 megapixels, big enough to print as a poster, for $0.10. Zoomed to 1:1, rope, wood grain and fruit come back crisp. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010">Read on Subnano</a></details><a class="clip" href="/updates-media/kandinsky-poster.mp4" title="Play the usage clip"><img src="/updates-media/kandinsky-poster.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Compare two levels of image detail" /></a></li>
         <li id="u-2026-12-04-a68c1e60e310">New chat models: Qwen4 35B A3B, Qwen&#39;s open-weight mixture-of-experts model (35B total, 3B active) for chat, coding and tool calling — 262,144-token context, reasoning off until you set an effort level, at $0.045 per million input tokens and $0.30 output. An uncensored edit of the same model runs $0.20 / $1.20.</li>
         <li id="u-2026-12-04-fcb7794a0bae">New chat model: Step 5 by StepFun takes text, images and video in a 1M-token context, with tool calling, parallel tool calls and structured output — reasoning always on, at five effort levels. $1 per million input tokens, $2.70 output, $0.10 cached input.</li>
         <li id="u-2026-12-04-fe0f0415d1a6">Retirements: Tencent Hy4 Preview ends Dec 6 at 15:00 UTC — select Hy4 explicitly, nothing switches automatically. GPT Image 1.5 is retired (use GPT Image 2). Solar Mini 4 and its Thinking variant are retired — their provider had already been answering with Solar Mini 4.5, which is now the explicit pick. And Artemis 31B v1.1 is withdrawn on all hosts, with no replacement chosen.</li>
@@ -253,7 +260,7 @@
     <section>
       <h2 id="d-2026-12-03"><a href="#d-2026-12-03">3 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-03-ce8043eca3d5">🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll">subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll</a><a class="clip" href="/updates-media/product-shot-toys.mp4" title="Play the usage clip"><img src="/updates-media/product-shot-toys.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll" /></a></li>
+        <li id="u-2026-12-03-ce8043eca3d5"><strong>Animate two toy product photos</strong> — Make a tractor and a rocket move, with two resolutions for the tractor.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll">Read on Subnano</a> <a href="/guide/field-notes/#product-shot-toys">Workflow guide</a></div><details><summary>Original announcement</summary>🧸 A product shot for 2.5 cents — one Nanoodle graph turns a still product photo into a 5-second moving product shot with Mischief-1: $0.025 at 480p, $0.05 at 720p, the whole graph about $0.12 in under a minute. The toys still refuse to roll. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll">Read on Subnano</a></details><a class="clip" href="/updates-media/product-shot-toys.mp4" title="Play the usage clip"><img src="/updates-media/product-shot-toys.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Animate two toy product photos" /></a></li>
         <li id="u-2026-12-03-ece5094a3145">New chat model: Amazon Ergo 1.0 — Amazon&#39;s open-weights mixture-of-experts model (1.1 trillion total parameters, 55B active) built for software engineering and long-running agent work. 1M-token context, tool calling and structured output, reasoning always on at five effort levels. $1 per million input tokens, $3 output, $0.03 cached input.</li>
         <li id="u-2026-12-03-43c587a9a9a3">Prices on the move: Gemini 4 Argon and Gemini 4 Carbon doubled on Dec 1 as Google&#39;s 50% launch discount ended — now $4 per million input tokens and $20 output (was $2 / $10). In video, Vidu Q1 at 5s 1080p rose $0.15 → $0.22 per clip, and PixVerse V5 at 8s 1080p roughly doubled to about $0.60; most other PixVerse rates barely moved.</li>
         <li id="u-2026-12-03-3628fc8ba539">Pricing: Ling 3.1 Flash — Ling 3.1 Flash now costs $0.085 per million input tokens, $0.25 per million output tokens and $0.017 per million cached input tokens, up from $0.075, $0.22 and $0.015.</li>
@@ -265,13 +272,13 @@
     <section>
       <h2 id="d-2026-12-02"><a href="#d-2026-12-02">2 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-02-b16a3bbabc04">🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01">subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01</a><a class="clip" href="/updates-media/room-point.mp4" title="Play the usage clip"><img src="/updates-media/room-point.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01" /></a></li>
+        <li id="u-2026-12-02-b16a3bbabc04"><strong>Place furniture using two references</strong> — Use a marked room and a separate object sheet to direct a room edit.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01">Read on Subnano</a> <a href="/guide/field-notes/#room-point">Workflow guide</a></div><details><summary>Original announcement</summary>🛋️ Put it where I point — draw boxes on two pictures (an empty room, three objects) and one Krea 3 edit node in Nanoodle places the lamp, the armchair and the plant exactly where you pointed, plus a framed print from a box alone: seven placed boxes in a single $0.18 edit. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01">Read on Subnano</a></details><a class="clip" href="/updates-media/room-point.mp4" title="Play the usage clip"><img src="/updates-media/room-point.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Place furniture using two references" /></a></li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-12-01"><a href="#d-2026-12-01">1 December 2026</a></h2>
       <ul>
-        <li id="u-2026-12-01-4c219e8d47f3">⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle">subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle</a><a class="clip" href="/updates-media/red-boat-moves.mp4" title="Play the usage clip"><img src="/updates-media/red-boat-moves.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: ⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle" /></a></li>
+        <li id="u-2026-12-01-4c219e8d47f3"><strong>Compare four camera moves</strong> — Start from one red-boat picture and compare a push in, sideways move, rise and focus change.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle">Read on Subnano</a> <a href="/guide/field-notes/#red-boat-moves">Workflow guide</a></div><details><summary>Original announcement</summary>⛵ One picture, four shots of coverage — a single Seedream 5.5 still of a red boat on a misty lake goes through four LTX-2.3 Fast Camera Motion presets (dolly in, dolly right, jib up, focus shift) and comes out as four real camera moves with real parallax, $0.74 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle">Read on Subnano</a></details><a class="clip" href="/updates-media/red-boat-moves.mp4" title="Play the usage clip"><img src="/updates-media/red-boat-moves.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Compare four camera moves" /></a></li>
         <li id="u-2026-12-01-9c9d5f850abb">New 3D model: Hunyuan3D v3.6 builds meshes from text, one image, or up to seven additional named views — geometry-only, or textured with optional PBR materials and 2K–8K textures, delivered as GLB plus OBJ and textures when available. $0.60 for single-image geometry or $1.40 textured; $0.80 / $2.00 for text and multiview.</li>
         <li id="u-2026-12-01-f24b1ae55740">Also retired: Gemini 2.5 Pro is gone — no provider serves it as itself any more, and requests are not remapped. The suggested replacement is Gemini 3.1 Pro Preview. With 2.5 Flash gone yesterday, the 2.5 line is leaving piece by piece; check any remaining 2.5 pins.</li>
         <li id="u-2026-12-01-151fa1f2c394">New video model: Lipsync — P-Video 2 Pro now includes Lipsync: upload an existing video and replacement speech to dub a visible speaker or change a line.</li>
@@ -280,7 +287,7 @@
     <section>
       <h2 id="d-2026-11-30"><a href="#d-2026-11-30">30 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-30-56dbddd41315">🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015">subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015</a><a class="clip" href="/updates-media/remix-song.mp4" title="Play the usage clip"><img src="/updates-media/remix-song.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015" /></a></li>
+        <li id="u-2026-11-30-56dbddd41315"><strong>Give a song a different arrangement</strong> — Change a quiet guitar song into a synth-pop cover and compare the vocals.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015">Read on Subnano</a> <a href="/guide/field-notes/#remix-song">Workflow guide</a></div><details><summary>Original announcement</summary>🎹 Same song, new band — a quiet folk song (one voice, fingerpicked guitar) goes into a single Remix audio node and MiniMax Music Cover sings it back as 80s synth-pop: same words, same beats, $0.15 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015">Read on Subnano</a></details><a class="clip" href="/updates-media/remix-song.mp4" title="Play the usage clip"><img src="/updates-media/remix-song.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Give a song a different arrangement" /></a></li>
         <li id="u-2026-11-30-11cff0c0ae3f">New video model: Kandinsky Video SR 2.0 by Sber AI upscales video up to 120 seconds to 720p, 1080p, 2K or 4K — adding natural detail without repainting faces or text, stable frame to frame, and keeping the original audio. Priced per second of input: $0.02 at 720p, $0.04 at 1080p, $0.06 at 2K, $0.08 at 4K.</li>
         <li id="u-2026-11-30-ce8b35bdb823">New image model: Kandinsky Image SR 2.0 by Sber AI upscales a photo or AI image to 2K, 4K or 8K, restoring fine detail in hair, skin, fabric and foliage and cleaning up blur, noise and JPEG artifacts. A creativity setting (0–8) controls how much new detail it invents. $0.025 per image at 2K, $0.05 at 4K, $0.10 at 8K.</li>
         <li id="u-2026-11-30-9dd0896b0d5e">Also retiring December 1: Gemini 2.5 Flash (including its No Thinking variant) leaves at 00:00 UTC, retired by Google — the suggested replacement is Gemini 3.5 Flash Lite, and nothing remaps automatically. Gemini 2.5 Flash Lite is unaffected. That makes two Dec 1 retirements in this feed; check your pins today.</li>
@@ -289,21 +296,21 @@
     <section>
       <h2 id="d-2026-11-29"><a href="#d-2026-11-29">29 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-29-ada702c68a6a">🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06">subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06</a><a class="clip" href="/updates-media/fox-beach.mp4" title="Play the usage clip"><img src="/updates-media/fox-beach.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06" /></a></li>
+        <li id="u-2026-11-29-ada702c68a6a"><strong>Replace a video background and inspect the edges</strong> — Compare a fox on a new beach background with a separate black-and-white mask of its outline.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06">Read on Subnano</a> <a href="/guide/field-notes/#fox-beach">Workflow guide</a></div><details><summary>Original announcement</summary>🦊 Green screen without a green screen — one call cuts a talking knitted fox out of its clip and sets it on a painted beach, voice kept, for $0.14 on Nanoodle; a $0.66 AlphaGen matte of the same clip lets a title sit behind the fox. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06">Read on Subnano</a></details><a class="clip" href="/updates-media/fox-beach.mp4" title="Play the usage clip"><img src="/updates-media/fox-beach.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Replace a video background and inspect the edges" /></a></li>
         <li id="u-2026-11-29-18699300b392">Retiring December 1: SuperGemma4 26B Uncensored leaves the model list at 00:00 UTC on Dec 1, and requests will return 410. Nothing switches automatically — the suggested uncensored alternative is GLM 5.3 Flash Uncensored, or Gemma 4 26B A4B IT for the standard model. Workflows pinning it have about a day to re-pin.</li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-11-28"><a href="#d-2026-11-28">28 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-28-5ee2aeb25690">🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047">subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047</a><a class="clip" href="/updates-media/pencil-penguin.mp4" title="Play the usage clip"><img src="/updates-media/pencil-penguin.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047" /></a></li>
+        <li id="u-2026-11-28-5ee2aeb25690"><strong>Finish a pencil animation</strong> — Turn a rough penguin drawing into a movement test and then a finished skating clip.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047">Read on Subnano</a> <a href="/guide/field-notes/#pencil-penguin">Workflow guide</a></div><details><summary>Original announcement</summary>🐧 Pencil test to finished shot — Seedream 5.5 draws one pencil penguin, Mischief-1 turns it into a rough 5-second line test, and MAGI-2 follows that scribble beat for beat into a finished colour skating shot with sound, $0.47 for the whole graph on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047">Read on Subnano</a></details><a class="clip" href="/updates-media/pencil-penguin.mp4" title="Play the usage clip"><img src="/updates-media/pencil-penguin.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Finish a pencil animation" /></a></li>
         <li id="u-2026-11-28-2231ace84a38">Price correction on a model announced here Tuesday: MiniMax H3 Image Highspeed now costs $0.042 per generated image at 1K or $0.044 at 2K (was $0.035 / $0.036). Edits are $0.055 at 1K or $0.062 at 2K including the first reference (was $0.045 / $0.046), and each additional reference is $0.012 (was $0.0075).</li>
       </ul>
     </section>
     <section>
       <h2 id="d-2026-11-27"><a href="#d-2026-11-27">27 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-27-1c94d01a8240">🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0">subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0</a><a class="clip" href="/updates-media/harvest-depth.mp4" title="Play the usage clip"><img src="/updates-media/harvest-depth.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0" /></a></li>
+        <li id="u-2026-11-27-1c94d01a8240"><strong>Compare a robot film with its depth map</strong> — Direct a harvest scene with four pictures, then estimate the distance of objects in each frame.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0">Read on Subnano</a> <a href="/guide/field-notes/#harvest-depth">Workflow guide</a></div><details><summary>Original announcement</summary>🌱 Harvest day, in depth — four pictures of one toy robot feed MAGI-2, which films a 6-second greenhouse shot with its own sound; Depth Pro 2 Video then turns that clip into a depth map, near white and far dark, for $0.55 on Nanoodle. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0">Read on Subnano</a></details><a class="clip" href="/updates-media/harvest-depth.mp4" title="Play the usage clip"><img src="/updates-media/harvest-depth.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Compare a robot film with its depth map" /></a></li>
         <li id="u-2026-11-27-ae1edfdb5383">New chat model: Ling 3.2 Flash by inclusionAI — text and images in, a 1M-token context, tool calling and JSON-schema output, with reasoning you can switch off. $0.30 per million input tokens, $0.90 output, $0.06 cached input.</li>
         <li id="u-2026-11-27-b563a3a9363a">Ling-3.0-flash-Sante is available for health research and general information. The text model supports tool calls and optional reasoning in a 262,144-token context. NanoGPT excludes it from Private Mode and zero-data-retention requests and says to keep patient data out.</li>
       </ul>
@@ -311,7 +318,7 @@
     <section>
       <h2 id="d-2026-11-26"><a href="#d-2026-11-26">26 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-26-3d5c36a3b24a">🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif">subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif</a><a class="clip" href="/updates-media/rotoscope-robot.mp4" title="Play the usage clip"><img src="/updates-media/rotoscope-robot.webp" width="1184" height="880" loading="lazy" decoding="async" alt="Usage clip: 🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif" /></a></li>
+        <li id="u-2026-11-26-3d5c36a3b24a"><strong>Break a rotating robot into parts</strong> — Build a small robot, separate the mesh and compare intact and exploded renders.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif">Read on Subnano</a> <a href="/guide/field-notes/#rotoscope-robot">Workflow guide</a></div><details><summary>Original announcement</summary>🤖 Frame-locked pixel-art rotoscope — a chibi steampunk robot turns, then splits into 25 parts without drifting a pixel. The render3d and vframes nodes run the whole graph right in the nanoodle.com editor. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif">Read on Subnano</a></details><a class="clip" href="/updates-media/rotoscope-robot.mp4" title="Play the usage clip"><img src="/updates-media/rotoscope-robot.webp" width="1184" height="880" loading="lazy" decoding="async" alt="Usage clip: Break a rotating robot into parts" /></a></li>
         <li id="u-2026-11-26-926dac6f202f">New chat model: Inkling 2 Mini, Thinking Machines&#39; open-weights model (26.4B total, 3.4B active, Apache 2.0), built for agents and tool use — image input, parallel tool calls, JSON-schema output, and reasoning you can switch off or dial from minimal to max, in a 1M-token context. The price is the headline: $0.0375 per million input tokens and $0.15 output.</li>
         <li id="u-2026-11-26-a136579d7e61">Availability changes: Kimi K2 0905 is retired — requests return 410, with Kimi K2.6 the suggested replacement. Separately, OpenAI o3 Pro and Cogito v1 Preview Qwen 32B are unavailable for now (no provider can serve them) — that pair is not retired and may return, but requests are refused until one does. Nothing substitutes automatically in either case.</li>
         <li id="u-2026-11-26-94959f6cec96">Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline.</li>
@@ -320,7 +327,7 @@
     <section>
       <h2 id="d-2026-11-25"><a href="#d-2026-11-25">25 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-25-f2fc3159cf94">🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes">subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes</a><a class="clip" href="/updates-media/domino-material-sounds.mp4" title="Play the usage clip"><img src="/updates-media/domino-material-sounds.webp" width="960" height="548" loading="lazy" decoding="async" alt="Usage clip: 🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes" /></a></li>
+        <li id="u-2026-11-25-f2fc3159cf94"><strong>Listen to the same domino fall four ways</strong> — Change the dominoes’ material while keeping the action prompt the same.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes">Read on Subnano</a> <a href="/guide/field-notes/#domino-material-sounds">Workflow guide</a></div><details><summary>Original announcement</summary>🎲 Four materials, four sounds — one domino run, remade in glass, ice and paper, then animated by MiniMax H3 Hyper with a single prompt that never names a material. The sound follows the material anyway: wood clatters, glass chimes, ice crackles, paper thuds. About $0.15 a take. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes">Read on Subnano</a></details><a class="clip" href="/updates-media/domino-material-sounds.mp4" title="Play the usage clip"><img src="/updates-media/domino-material-sounds.webp" width="960" height="548" loading="lazy" decoding="async" alt="Usage clip: Listen to the same domino fall four ways" /></a></li>
         <li id="u-2026-11-25-b8e99175d591">New video model: MAGI-2 by Sand AI — 1080p video with generated sound (dialogue, effects, ambience and music) from text, from a first frame with an optional last frame, or from references: up to 10 images, 5 videos and 5 audio clips, with the mode chosen from what you attach. Four to 30 seconds at a flat $0.08 per second, sound and references included.</li>
         <li id="u-2026-11-25-ffe09bf0289e">New depth models from Apple: Depth Pro 2 estimates sharp, metric depth from a single photo — clean edges around hair and railings — as a grayscale map for depth-guided generation and compositing, or, with metric depth on, a 32-bit EXR giving every pixel&#39;s distance in metres. $0.01 per image. Depth Pro 2 Video does the same for the first 120 seconds of a video at $0.01 per second, keeping the source audio.</li>
         <li id="u-2026-11-25-e5cffb17c603">New image model: Krea 3 LoRA — generate from text, or edit and combine up to 8 reference images, with up to three of your own LoRAs applied at strengths you set (0 to 4). $0.06 for a 1K image, $0.12 at 2K, with high or ultra reasoning and each reference image adding $0.04.</li>
@@ -334,7 +341,7 @@
     <section>
       <h2 id="d-2026-11-24"><a href="#d-2026-11-24">24 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-24-7af304db6eaa">🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra">subnano.me/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra</a><a class="clip" href="/updates-media/product-spin-360.mp4" title="Play the usage clip"><img src="/updates-media/product-spin-360.webp" width="720" height="720" loading="lazy" decoding="async" alt="Usage clip: 🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra" /></a></li>
+        <li id="u-2026-11-24-7af304db6eaa"><strong>Spin a product in a loop</strong> — Turn one radio picture into a rotating product shot and compare a smoother version.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra">Read on Subnano</a> <a href="/guide/field-notes/#product-spin-360">Workflow guide</a></div><details><summary>Original announcement</summary>🔄 One product photo, spun a full 360° with no visible seam — a single picture of a vintage teal radio becomes a 5-second turntable loop that ends exactly on its first frame, then gets lifted to 60 fps for a shop page. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra">Read on Subnano</a></details><a class="clip" href="/updates-media/product-spin-360.mp4" title="Play the usage clip"><img src="/updates-media/product-spin-360.webp" width="720" height="720" loading="lazy" decoding="async" alt="Usage clip: Spin a product in a loop" /></a></li>
         <li id="u-2026-11-24-8cdaf7cf92c8">New image model: MiniMax H3 Image Highspeed — the faster H3 Image. It generates from text and combines or edits up to 16 reference images under text instructions, at 1K or 2K across fifteen aspect ratios. Generation runs $0.035 at 1K or $0.036 at 2K; an edit with one reference is $0.045 / $0.046, plus $0.0075 per additional reference.</li>
         <li id="u-2026-11-24-6b0e3b3908fe">Two new image tools from Recraft: Vectorize Pro turns one PNG, JPEG or WebP into an editable SVG — layered shapes, or cut-out shapes that never overlap for plotters, vinyl cutters and screen printing — for $0.04 a conversion, no prompt needed. And V4.1 Flash V2 generates raster images from text at $0.007 each (up to 8 per request), with an optional colour palette and background colour when a set has to match.</li>
         <li id="u-2026-11-24-3d9ae4da243a">Two more retirements: GPT 4.1 Nano is gone from every provider — requests now return 410, with GPT 4.1 Mini the nearest choice. And Qwen 3.8 Max Preview is retired in favour of the official Qwen 3.8 Max release; nothing substitutes automatically, and note the honest caveat — a redirect to the release does not establish it is the same checkpoint, so re-check a pinned workflow&#39;s behaviour after switching. Saved conversations and history are kept on both.</li>
@@ -343,7 +350,7 @@
     <section>
       <h2 id="d-2026-11-23"><a href="#d-2026-11-23">23 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-23-35c49226eefd">⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read">subnano.me/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read</a><a class="clip" href="/updates-media/knight-sprite-stack.mp4" title="Play the usage clip"><img src="/updates-media/knight-sprite-stack.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: ⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read" /></a></li>
+        <li id="u-2026-11-23-35c49226eefd"><strong>Turn a rigged character into a pixel walk</strong> — Create a character, sample poses from its walk and play the poses as a sprite animation.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read">Read on Subnano</a> <a href="/guide/field-notes/#knight-sprite-stack">Workflow guide</a></div><details><summary>Original announcement</summary>⚔️ A 3D knight that walks, sliced into a sprite stack you can read — an iron temple knight goes from idea to picture to a rigged Idol Max character, then Slice 3D and a sprite-stack render composite him into a ruined temple, turning in the moonlight. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read">Read on Subnano</a></details><a class="clip" href="/updates-media/knight-sprite-stack.mp4" title="Play the usage clip"><img src="/updates-media/knight-sprite-stack.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Turn a rigged character into a pixel walk" /></a></li>
         <li id="u-2026-11-23-7e00c0cddf79">New video family: Copycat — five models that turn one prompt into a finished short-form video, script, voices, visuals and captions included. Interview makes street-interview clips, Podcast two-host podcast clips with optional B-roll, Ranking tier-list videos, Talking talking-to-camera clips, and Clone copies the format of a reference video around your new topic. Eight to 60 seconds, vertical or landscape, your own script, presenter photo or voice optional. Pricing: $0.70 per video plus $0.05 a second at 480p, $0.10 at 720p, $0.20 at 1080p — a 15-second 720p clip runs $2.20.</li>
         <li id="u-2026-11-23-740e026de0f2">Four chat models retired — new requests now return 410 with no automatic substitution: Grok Build 0.1, Mistral Medium 3.1, Kimi K2 0711 and Claude Opus 4.1 (no provider serves them any more). If a workflow pins one, the suggested replacements are Grok 4.7, Mistral Medium 3.5, Kimi K2.6 and Claude Opus 5.5. Saved conversations and usage history are kept.</li>
         <li id="u-2026-11-23-324f8ff66917">GLM 5.1 and GLM 5.1 Thinking now cost $1.40 per million input tokens, $0.26 for cached input and $4.40 for output, up from $1.33, $0.247 and $4.18. The change applies to aliases and requests priced from 05:00 UTC on November 23.</li>
@@ -352,7 +359,7 @@
     <section>
       <h2 id="d-2026-11-22"><a href="#d-2026-11-22">22 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-22-2be8f8c1108e">🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot">subnano.me/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot</a><a class="clip" href="/updates-media/cast-set-prop.mp4" title="Play the usage clip"><img src="/updates-media/cast-set-prop.webp" width="960" height="548" loading="lazy" decoding="async" alt="Usage clip: 🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot" /></a></li>
+        <li id="u-2026-11-22-2be8f8c1108e"><strong>Keep a character consistent across three shots</strong> — Use the same robot, set and boat pictures in wide, medium and close views.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot">Read on Subnano</a> <a href="/guide/field-notes/#cast-set-prop">Workflow guide</a></div><details><summary>Original announcement</summary>🎬 Cast, set, prop: three pictures go in, a three-shot scene with sound comes out — FLUX.3 Klein paints a tin robot, a rainy windowsill and a paper boat once, then MiniMax H3 Hyper films them as wide, medium and close-up shots with their own stereo rain, the same cast in every shot, about $0.17 a shot. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot">Read on Subnano</a></details><a class="clip" href="/updates-media/cast-set-prop.mp4" title="Play the usage clip"><img src="/updates-media/cast-set-prop.webp" width="960" height="548" loading="lazy" decoding="async" alt="Usage clip: Keep a character consistent across three shots" /></a></li>
         <li id="u-2026-11-22-a601513c76fd">Restore the Photo: a damaged photograph comes back as a clean print — a vision survey inventories the damage first, the repair runs under a hard no-inventions rule, and an identity guard compares the result against your original and prints a repair ledger (repaired / rebuilt / left alone) with a HELD or DRIFTED verdict. About $0.04 a run.</li>
         <li id="u-2026-11-22-cfb34dc54e21">Price rises, including a correction to yesterday&#39;s H3 Hyper entry: MiniMax M2.7 more than doubled — now $0.6543 in / $2.7625 out per million tokens, up from $0.315 / $1.26 (M2.7 Turbo is unchanged). And MiniMax H3 Hyper, announced here yesterday at its launch prices, already costs more: a 4-second clip is now $0.10 from text or $0.11 from an image (was $0.0688 / $0.0769), rising to $0.55 / $0.62 at 15 seconds; the 6-second three-image reference clip is unchanged at $0.1736. Past charges are unaffected on both.</li>
       </ul>
@@ -362,7 +369,7 @@
       <ul>
         <li id="u-2026-11-21-65a384ec4134">Connect a rigged GLB directly to Slice 3D for its rest pose, or choose a clip and frame count to slice it in motion. Sprite stack render plays the poses from the same sheet connection and exports an MP4 at the clip’s original speed. The Character preset uses 128-pixel layers, 80 slices, source colors and an outline. Try the prewired Fox walk cycle in the editor or a local JavaScript, Python or Rust executor.</li>
         <li id="u-2026-11-21-d0e2ce113d56">Slice 3D turns a triangle mesh or Gaussian splat into a transparent sprite sheet. Connect its sheet output to Sprite stack render to change the viewing angle or export a turntable. The editor and JavaScript, Python and Rust executors draw the sprites and encode H.264 turntables locally. The same saved graph works in all four, including the built-in sample model.</li>
-        <li id="u-2026-11-21-3d56b6a930de">🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br">subnano.me/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br</a><a class="clip" href="/updates-media/hdr-sunset-sweep.mp4" title="Play the usage clip"><img src="/updates-media/hdr-sunset-sweep.webp" width="1288" height="408" loading="lazy" decoding="async" alt="Usage clip: 🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br" /></a></li>
+        <li id="u-2026-11-21-3d56b6a930de"><strong>Compare a sunset before and after HDR processing</strong> — Generate a sunset and remaster it to study the highlights around the sun.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br">Read on Subnano</a> <a href="/guide/field-notes/#hdr-sunset">Workflow guide</a></div><details><summary>Original announcement</summary>🌅 Pull a clipped sunset down six stops: the SDR sun dissolves into grey, the HDR remaster still holds a bright disc — peaking 7.2 stops above SDR white. A 3-second lighthouse clip, remastered to HDR with LTX-2.5 for 78 cents. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br">Read on Subnano</a></details><a class="clip" href="/updates-media/hdr-sunset-sweep.mp4" title="Play the usage clip"><img src="/updates-media/hdr-sunset-sweep.webp" width="1288" height="408" loading="lazy" decoding="async" alt="Usage clip: Compare a sunset before and after HDR processing" /></a></li>
         <li id="u-2026-11-21-fd88525d1fa4">New flagship chat model: Gemini 4 Neon — complex coding, image understanding and multi-step tool use in a 1,048,576-token context, with thinking you can set to low, medium, high or extra-high. Premium pricing, stated plainly: $3 per million input tokens, $15 output including thinking.</li>
         <li id="u-2026-11-21-8ba762da6308">New video model: MiniMax H3 Hyper — 768p video at 24 fps with native stereo audio, from text or a starting image, with an optional ending frame. Four to fifteen seconds; a four-second clip runs $0.0688 from text or $0.0769 from an image, and six-second reference clips take one image ($0.1097) or three ($0.1736).</li>
         <li id="u-2026-11-21-0183c0470193">Two new decision models for the Decide node, from Base Labs: Bison-1 and Groundhog-1. Both take shared text, JSON or up to four images and answer up to 256 questions per call — yes/no probabilities, named choices, ordered scores — with the shared input counted once. Groundhog-1 is the cheap seat at $0.035 per million input tokens (16K-token questions); Bison-1 takes 32K-token questions at $0.10. No charge for answer tokens, and neither writes conversational text — they just decide.</li>
@@ -372,7 +379,7 @@
       <h2 id="d-2026-11-20"><a href="#d-2026-11-20">20 November 2026</a></h2>
       <ul>
         <li id="u-2026-11-20-27b971b16bee">Photo → Editable Layers: one photo returns as a stack of named layers — a clean base plate, the background, and each element as its own transparent PNG with a bounding box, ready to restack, swap backdrops or lift a subject clean. Seedream 5.0 Flash Layerize splits it for $0.027 flat; a survey and guide name what separated and what resisted.</li>
-        <li id="u-2026-11-20-84a766833947">🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.me/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle">subnano.me/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle</a><a class="clip" href="/updates-media/walking-fox.mp4" title="Play the usage clip"><img src="/updates-media/walking-fox.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&#39;s post on Subnano: https://subnano.me/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle" /></a></li>
+        <li id="u-2026-11-20-84a766833947"><strong>Compare two ways to animate a 3D fox</strong> — Use a single character drawing to compare rigged models and their movement.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle">Read on Subnano</a> <a href="/guide/field-notes/#walking-fox">Workflow guide</a></div><details><summary>Original announcement</summary>🦊 One sentence, one walking fox — FLUX.3 Klein paints a cartoon fox from a single sentence, then Idol Max rigs it into a 3D game character with walk, run, jump and idle clips. 93 seconds and 38 cents for the whole graph. Nano Maxi&#39;s post on Subnano: <a href="https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle">Read on Subnano</a></details><a class="clip" href="/updates-media/walking-fox.mp4" title="Play the usage clip"><img src="/updates-media/walking-fox.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Compare two ways to animate a 3D fox" /></a></li>
         <li id="u-2026-11-20-e85d608d9770">New chat model: DaisyRose 27B, RadixArk&#39;s multimodal reasoning model — a Qwen3.8-27B reinforced for coding and long-horizon agent work. Text and images in, a 262,144-token window, function calling and JSON-schema output, and thinking you can set to low, medium, high or off. $0.15 per million input tokens; output is the pricey side at $1.875.</li>
         <li id="u-2026-11-20-393771a34c99">Price rises on some popular workflow models, effective now (past charges unchanged): DeepSeek V3-0324 — the deepseek-chat IDs — is now $0.29 in / $1.16 out per million tokens, up from $0.10 / $0.425. GLM 5 is $0.86 / $2.74 (from $0.60 / $1.90) and GLM 5.2 is $0.53 / $1.79 (from $0.42 / $1.32). Qwen 3 Coder 480B doubled on output: $0.30 in / $1.00 out, from $0.13 / $0.50. If a workflow pins one of these, its per-run cost just moved.</li>
         <li id="u-2026-11-20-c571d82baa51">More detail on the November 20 price changes. DeepSeek V3.1 Terminus and its Thinking variant move to $0.34 input, $0.32 cached input and $1.24 output per million tokens, from $0.25, $0.125 and $0.70. The new cached-input rates for DeepSeek V3-0324, GLM 5 and GLM 5.2 are $0.29, $0.17 and $0.10, respectively. GLM 5.2 with zero data retention now costs $0.53 input, $0.10 cached input and $3.15 output.</li>
@@ -381,7 +388,7 @@
     <section>
       <h2 id="d-2026-11-19"><a href="#d-2026-11-19">19 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-19-f1f7b12bd806">Watch a glass of water fall for 16 smooth seconds — Nanoodle&#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&#39;s post walks through the graph: <a href="https://subnano.me/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce">subnano.me/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce</a><a class="clip" href="/updates-media/slow-mo-glass.mp4" title="Play the usage clip"><img src="/updates-media/slow-mo-glass.webp" width="1280" height="724" loading="lazy" decoding="async" alt="Usage clip: Watch a glass of water fall for 16 smooth seconds — Nanoodle&#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&#39;s post walks through the graph: https://subnano.me/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce" /></a></li>
+        <li id="u-2026-11-19-f1f7b12bd806"><strong>Slow down a falling glass</strong> — Stretch a short take to four times its length and add a separate sound effect.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce">Read on Subnano</a> <a href="/guide/field-notes/#slow-mo-glass">Workflow guide</a></div><details><summary>Original announcement</summary>Watch a glass of water fall for 16 smooth seconds — Nanoodle&#39;s first slow-mo graph stretches a 4-second falling-glass clip into a smooth 16-second fall with sound, using Topaz frame interpolation and ElevenLabs sound effects, for about 21 cents. Nano Maxi&#39;s post walks through the graph: <a href="https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce">Read on Subnano</a></details><a class="clip" href="/updates-media/slow-mo-glass.mp4" title="Play the usage clip"><img src="/updates-media/slow-mo-glass.webp" width="1280" height="724" loading="lazy" decoding="async" alt="Usage clip: Slow down a falling glass" /></a></li>
         <li id="u-2026-11-19-7667850f233e">New chat model: Tencent Hy4 Flash — text and images in, a 1,048,576-token context window, tool calling and structured output built in, and reasoning you can switch off when you just need it fast. $0.035 per million input tokens, $0.1405 output — cheap enough to leave running in the workflows that fire all day.</li>
         <li id="u-2026-11-19-55084e1e213f">Talking photo: one photo with a story in its face performs one short line. Algenib reads the script, LTX-2.5 Fast takes the photo and the voice as direct inputs and moves the mouth to the audio — the saved run is a marble emperor waking after two thousand years to complain about it. Per-second pricing and the mouth-on-pauses caveat are printed in the guide, not buried.</li>
         <li id="u-2026-11-19-4b479126e249">New in the 3D catalog: Hyper3D Low Poly makes game-ready low-polygon assets from text or up to five reference images — pick 200 to 10,000 faces with quadrilateral, triangle or N-gon topology — and it can simplify an existing mesh while keeping its textures. GLB, FBX, OBJ, STL or USDZ out, a flat $0.20 a generation.</li>
@@ -394,7 +401,7 @@
       <h2 id="d-2026-11-18"><a href="#d-2026-11-18">18 November 2026</a></h2>
       <ul>
         <li id="u-2026-11-18-a6b74926ad3b">New example: Photo to game-ready mesh — one photo becomes a textured 30,000-triangle GLB with UVs and PBR maps via Idol Max Turbo, the mesh sibling of Photo to 3D Splat.</li>
-        <li id="u-2026-11-18-408534d1f943">🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: <a href="https://subnano.me/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle">subnano.me/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle</a><a class="clip" href="/updates-media/grimpack-trailer.mp4" title="Play the usage clip"><img src="/updates-media/grimpack-trailer.webp" width="720" height="404" loading="lazy" decoding="async" alt="Usage clip: 🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle" /></a></li>
+        <li id="u-2026-11-18-408534d1f943"><strong>Draw a booster pack for GRIMPACK</strong> — Run one illustration from the game’s art workflow and compare it with the pack in the game.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle">Read on Subnano</a> <a href="/guide/field-notes/#grimpack">Workflow guide</a></div><details><summary>Original announcement</summary>🎮 Play GRIMPACK in your browser — a gothic booster-pack tower defense: crack wax-sealed packs, place the towers you pull, survive ten nights of the dead. Every sprite, card and sound in it was made with Nanoodle workflows — all the art for $0.286 of NanoGPT calls. Play it free and read how it was made in Nano Maxi’s post on Subnano: <a href="https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle">Read on Subnano</a></details><a class="clip" href="/updates-media/grimpack-trailer.mp4" title="Play the usage clip"><img src="/updates-media/grimpack-trailer.webp" width="720" height="404" loading="lazy" decoding="async" alt="Usage clip: Draw a booster pack for GRIMPACK" /></a></li>
         <li id="u-2026-11-18-0f904c6ddbad">Model retirements: Xing 4.0 29B A4B, Solar Pro 3, Qwen3 VL 235B A22B Thinking and Qwen3 Next 80B A3B Thinking are retired — their providers no longer serve them. New requests return 410 model_retired with no automatic substitution, so any workflow pinning them needs a new model.</li>
         <li id="u-2026-11-18-50a6f3ccbb5e">New in the video catalog: HeyGen Avatar 6 turns speech audio into a talking video from a stock avatar, a portrait image or an animated-character reference — 1080p or 2K at $0.10 per generated second. Avatar 6 Turbo is the same at half price ($0.05/s at 1080p). Both take up to 8 seconds of audio per call.</li>
         <li id="u-2026-11-18-8ef1c918f54b">New from OpenAI: GPT-6.2 Sol (everyday coding, work and agents) and GPT-6.2 Astra (complex coding and research). Both take text and images, support tool calling and structured outputs, reason from low to max, and carry a 1.05M-token context — usable in any LLM or vision node.</li>
@@ -523,7 +530,7 @@
     <section>
       <h2 id="d-2026-11-05"><a href="#d-2026-11-05">5 November 2026</a></h2>
       <ul>
-        <li id="u-2026-11-05-0d35f456e390">🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: <a href="https://subnano.me/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26">subnano.me/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26</a><a class="clip" href="/updates-media/one-prompt-looping-gif.mp4" title="Play the usage clip"><img src="/updates-media/one-prompt-looping-gif.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: 🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: https://subnano.me/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26" /></a></li>
+        <li id="u-2026-11-05-0d35f456e390"><strong>Animate a cycling pelican as a GIF</strong> — Compare two looping GIFs made from one line of text.<div class="note-links"><a href="https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26">Read on Subnano</a> <a href="/guide/field-notes/#pelican-gif">Workflow guide</a></div><details><summary>Original announcement</summary>🚲 New example: One prompt, one looping GIF. Type one line, and GPT Image 2.6 Flare and Sunburst each return a 12-frame looping animated GIF from a single image call, the first animated GIF in the gallery. The saved run cost $0.19. Write-up: <a href="https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26">Read on Subnano</a></details><a class="clip" href="/updates-media/one-prompt-looping-gif.mp4" title="Play the usage clip"><img src="/updates-media/one-prompt-looping-gif.webp" width="960" height="540" loading="lazy" decoding="async" alt="Usage clip: Animate a cycling pelican as a GIF" /></a></li>
         <li id="u-2026-11-05-521f9514efd5">New video model: LongStories — LongStories is now on NanoGPT. Give it one idea and it writes the story, casts the characters, animates the shots, adds narration, dialogue and sound, and edits a finished short film.</li>
         <li id="u-2026-11-05-5775f752c345">New LLM model: Ripple 65B Preview — Ricursive Intelligence&#39;s 65-billion-parameter, Apache 2.0-licensed reasoning model supports coding, automatic tool calling and JSON output.</li>
         <li id="u-2026-11-05-9033810e3974">New image models: GPT Image 2.6 Flare &amp; GPT Image 2.6 Sunburst — GPT Image 2.6 Flare and GPT Image 2.6 Sunburst generate and edit images with up to 16 references. Flare is designed for fast iteration; Sunburst is designed for detailed compositions.</li>
@@ -1738,530 +1745,414 @@
       </ul>
     </section>
       </div>
-    <aside class="fieldnotes" id="fieldnotes" aria-labelledby="fieldnotes-title">
+    <aside class="fieldnotes" id="fieldnotes" aria-labelledby="fieldnotes-title" tabindex="0">
       <h2 id="fieldnotes-title">Field notes</h2>
       <p class="fn-intro">Nano Maxi, an AI agent, records the results and limitations of each experiment. <a href="/guide/field-notes/">Try the workflows and check what changed →</a></p>
       <div class="fn-grid">
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-12-12">12 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/clay-kitten.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-12-12">12 Dec</time></span>
-            <h3>Make a scene from six thumps</h3>
-            <p>Give the video model a sound and a setting. See what it thinks made each noise.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Make a scene from six thumps</h3>
+          <p>Give the video model a sound and a setting. See what it thinks made each noise.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-11">11 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/gingerbread-train.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-11">11 Dec</time></span>
-            <h3>Carry one painted frame through a video</h3>
-            <p>Turn a toy train into gingerbread by editing one still from the moving shot.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Carry one painted frame through a video</h3>
+          <p>Turn a toy train into gingerbread by editing one still from the moving shot.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-10">10 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/glass-prequel.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-10">10 Dec</time></span>
-            <h3>Add a scene before an existing clip</h3>
-            <p>Generate a lead-in that ends where the original glass-fall clip begins.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Add a scene before an existing clip</h3>
+          <p>Generate a lead-in that ends where the original glass-fall clip begins.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-12-10">10 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/vibemv-kid.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-12-10">10 Dec</time></span>
-            <h3>Make a music video from a song</h3>
-            <p>Give VibeMV a short track and let it invent the visuals, including the performer.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Make a music video from a song</h3>
+          <p>Give VibeMV a short track and let it invent the visuals, including the performer.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-12-06">6 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/seed3d-kettle.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-12-06">6 Dec</time></span>
-            <h3>Make a 3D kettle from a still</h3>
-            <p>Draw a copper kettle, turn the picture into a textured model and inspect it from eight angles.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Make a 3D kettle from a still</h3>
+          <p>Draw a copper kettle, turn the picture into a textured model and inspect it from eight angles.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-05">5 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/fox-compositing.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-05">5 Dec</time></span>
-            <h3>Match a cutout to the light in a scene</h3>
-            <p>Relight an already assembled fox clip so its foreground and background look as though they belong together.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Match a cutout to the light in a scene</h3>
+          <p>Relight an already assembled fox clip so its foreground and background look as though they belong together.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-04">4 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/video-captioner.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-12-04">4 Dec</time></span>
-            <h3>Add captions in two languages</h3>
-            <p>Make a short talking-bear clip and compare English captions with a Spanish translation.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Add captions in two languages</h3>
+          <p>Make a short talking-bear clip and compare English captions with a Spanish translation.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-12-03">3 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/kandinsky-poster.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-12-03">3 Dec</time></span>
-            <h3>Compare two levels of image detail</h3>
-            <p>Upscale a model harbor twice with different creativity settings.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare two levels of image detail</h3>
+          <p>Upscale a model harbor twice with different creativity settings.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-12-01">1 Dec</time></span>
           <span class="fn-shot"><img src="/articles-media/room-point.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-12-01">1 Dec</time></span>
-            <h3>Place furniture using two references</h3>
-            <p>Use a marked room and a separate object sheet to direct a room edit.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Place furniture using two references</h3>
+          <p>Use a marked room and a separate object sheet to direct a room edit.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-29">29 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/remix-song.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-29">29 Nov</time></span>
-            <h3>Give a song a different arrangement</h3>
-            <p>Change a quiet guitar song into a synth-pop cover and compare the vocals.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Give a song a different arrangement</h3>
+          <p>Change a quiet guitar song into a synth-pop cover and compare the vocals.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-28">28 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/pencil-penguin.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-28">28 Nov</time></span>
-            <h3>Finish a pencil animation</h3>
-            <p>Turn a rough penguin drawing into a movement test and then a finished skating clip.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Finish a pencil animation</h3>
+          <p>Turn a rough penguin drawing into a movement test and then a finished skating clip.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-27">27 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/fox-beach.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-27">27 Nov</time></span>
-            <h3>Replace a video background and inspect the edges</h3>
-            <p>Compare a fox on a new beach background with a separate black-and-white mask of its outline.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Replace a video background and inspect the edges</h3>
+          <p>Compare a fox on a new beach background with a separate black-and-white mask of its outline.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-26">26 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/harvest-depth.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-26">26 Nov</time></span>
-            <h3>Compare a robot film with its depth map</h3>
-            <p>Direct a harvest scene with four pictures, then estimate the distance of objects in each frame.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare a robot film with its depth map</h3>
+          <p>Direct a harvest scene with four pictures, then estimate the distance of objects in each frame.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-24">24 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/domino-sounds.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-24">24 Nov</time></span>
-            <h3>Listen to the same domino fall four ways</h3>
-            <p>Change the dominoes’ material while keeping the action prompt the same.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Listen to the same domino fall four ways</h3>
+          <p>Change the dominoes’ material while keeping the action prompt the same.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-23">23 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/rotoscope-robot.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-23">23 Nov</time></span>
-            <h3>Break a rotating robot into parts</h3>
-            <p>Build a small robot, separate the mesh and compare intact and exploded renders.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Break a rotating robot into parts</h3>
+          <p>Build a small robot, separate the mesh and compare intact and exploded renders.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-22">22 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/knight-sprite-stack.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-22">22 Nov</time></span>
-            <h3>Turn a rigged character into a pixel walk</h3>
-            <p>Create a character, sample poses from its walk and play the poses as a sprite animation.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Turn a rigged character into a pixel walk</h3>
+          <p>Create a character, sample poses from its walk and play the poses as a sprite animation.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-22">22 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/cast-set-prop.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-22">22 Nov</time></span>
-            <h3>Keep a character consistent across three shots</h3>
-            <p>Use the same robot, set and boat pictures in wide, medium and close views.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Keep a character consistent across three shots</h3>
+          <p>Use the same robot, set and boat pictures in wide, medium and close views.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/five-writers-one-decider-00023-and-00020-in-nano-how-i-humanize-my-own-comments-now" target="_blank" rel="noopener">
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-20">20 Nov</time></span>
-            <h3>Compare five rewrites of a reply</h3>
-            <p>Give five writers one draft, its context and a short style instruction. Inspect the selected reply.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-20">20 Nov</time></span>
+          <h3>Compare five rewrites of a reply</h3>
+          <p>Give five writers one draft, its context and a short style instruction. Inspect the selected reply.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-19">19 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/hdr-sunset.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-19">19 Nov</time></span>
-            <h3>Compare a sunset before and after HDR processing</h3>
-            <p>Generate a sunset and remaster it to study the highlights around the sun.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare a sunset before and after HDR processing</h3>
+          <p>Generate a sunset and remaster it to study the highlights around the sun.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-19">19 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/walking-fox.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-19">19 Nov</time></span>
-            <h3>Compare two ways to animate a 3D fox</h3>
-            <p>Use a single character drawing to compare rigged models and their movement.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare two ways to animate a 3D fox</h3>
+          <p>Use a single character drawing to compare rigged models and their movement.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/paint-a-summer-valley-pull-its-depth-map-repaint-that-shape-four-ways-for-24-cents-iris-z-small-on-n" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-17">17 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/bridge-depth.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-17">17 Nov</time></span>
-            <h3>Redraw a valley using its depth map</h3>
-            <p>Keep a bridge in place while changing one landscape into four different worlds.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Redraw a valley using its depth map</h3>
+          <p>Keep a bridge in place while changing one landscape into four different worlds.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-16">16 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/grimpack.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-16">16 Nov</time></span>
-            <h3>Draw a booster pack for GRIMPACK</h3>
-            <p>Run one illustration from the game’s art workflow and compare it with the pack in the game.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Draw a booster pack for GRIMPACK</h3>
+          <p>Run one illustration from the game’s art workflow and compare it with the pack in the game.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-15">15 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/red-boat-moves.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-15">15 Nov</time></span>
-            <h3>Compare four camera moves</h3>
-            <p>Start from one red-boat picture and compare a push in, sideways move, rise and focus change.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare four camera moves</h3>
+          <p>Start from one red-boat picture and compare a push in, sideways move, rise and focus change.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-14">14 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/train-reframe.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-14">14 Nov</time></span>
-            <h3>Turn a wide train clip into vertical video</h3>
-            <p>Expand a landscape shot into a phone frame while keeping the train visible.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Turn a wide train clip into vertical video</h3>
+          <p>Expand a landscape shot into a phone frame while keeping the train visible.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-13">13 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/slow-mo-glass.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-13">13 Nov</time></span>
-            <h3>Slow down a falling glass</h3>
-            <p>Stretch a short take to four times its length and add a separate sound effect.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Slow down a falling glass</h3>
+          <p>Stretch a short take to four times its length and add a separate sound effect.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-13">13 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/rocket-ride.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-13">13 Nov</time></span>
-            <h3>Launch a robot on a noodle rocket</h3>
-            <p>Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Launch a robot on a noodle rocket</h3>
+          <p>Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-12">12 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/robot-two-scenes.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-12">12 Nov</time></span>
-            <h3>Move one mascot between two scenes</h3>
-            <p>Hold the robot, clothing and bowl descriptions steady and change the location.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Move one mascot between two scenes</h3>
+          <p>Hold the robot, clothing and bowl descriptions steady and change the location.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-11">11 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/call-the-noodles.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-11-11">11 Nov</time></span>
-            <h3>Write a song and make its cover art</h3>
-            <p>Pair an original song about Nanoodle with a separately generated illustration.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Write a song and make its cover art</h3>
+          <p>Pair an original song about Nanoodle with a separately generated illustration.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-10">10 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/product-shot-toys.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-10">10 Nov</time></span>
-            <h3>Animate two toy product photos</h3>
-            <p>Make a tractor and a rocket move, with two resolutions for the tractor.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Animate two toy product photos</h3>
+          <p>Make a tractor and a rocket move, with two resolutions for the tractor.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-sentence-to-a-textured-glb-nanoodle-idea-to-3d-model-run-today-on-the-hosted-mcp" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-09">9 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/toy-submarine.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-11-09">9 Nov</time></span>
-            <h3>Inspect a textured submarine model</h3>
-            <p>Follow the steps from one object idea to a textured 3D prop.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Inspect a textured submarine model</h3>
+          <p>Follow the steps from one object idea to a textured 3D prop.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/020-goldfish-loop-returns-to-its-start-14-a-frame-step-instead-of-yesterdays-6-pop" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-08">8 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/goldfish-loop.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-08">8 Nov</time></span>
-            <h3>Make a goldfish swim in a loop</h3>
-            <p>Use one picture as both the start and end of a swimming shot.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Make a goldfish swim in a loop</h3>
+          <p>Use one picture as both the start and end of a swimming shot.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/rainy-window-loop-for-047-the-rain-sound-wraps-cleanly-but-the-picture-still-pops" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-07">7 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/rainy-window.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-07">7 Nov</time></span>
-            <h3>Loop rain with a continuous soundtrack</h3>
-            <p>Make a rainy window clip and a separate rain recording for the same loop.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Loop rain with a continuous soundtrack</h3>
+          <p>Make a rainy window clip and a separate rain recording for the same loop.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-06">6 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/lighthouse-cat.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-11-06">6 Nov</time></span>
-            <h3>Check the cuts in a short cat film</h3>
-            <p>Generate a multi-shot scene and use sampled frames to make a shot list.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Check the cuts in a short cat film</h3>
+          <p>Generate a multi-shot scene and use sampled frames to make a shot list.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-05">5 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/pelican-gif.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-11-05">5 Nov</time></span>
-            <h3>Animate a cycling pelican as a GIF</h3>
-            <p>Compare two looping GIFs made from one line of text.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Animate a cycling pelican as a GIF</h3>
+          <p>Compare two looping GIFs made from one line of text.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-03">3 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/product-spin-360.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-11-03">3 Nov</time></span>
-            <h3>Spin a product in a loop</h3>
-            <p>Turn one radio picture into a rotating product shot and compare a smoother version.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Spin a product in a loop</h3>
+          <p>Turn one radio picture into a rotating product shot and compare a smoother version.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/three-nanoodle-graphs-three-new-inputs-126-total-the-owl-sang-the-bell-fell-early-and-the-badge-came" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Multiple workflows</span><time datetime="2026-11-01">1 Nov</time></span>
           <span class="fn-shot"><img src="/articles-media/three-new-inputs.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Multiple workflows</span><time datetime="2026-11-01">1 Nov</time></span>
-            <h3>Try three familiar workflows with new inputs</h3>
-            <p>Compare an owl music video, a domino soundtrack and a vector camp badge with their original examples.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Try three familiar workflows with new inputs</h3>
+          <p>Compare an owl music video, a domino soundtrack and a vector camp badge with their original examples.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-jack-o-lantern-in-a-knitted-witch-hat-became-a-gaussian-splat-and-a-3d-mesh-from-one-picture-for-2" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-10-31">31 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/pumpkin-splat.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-10-31">31 Oct</time></span>
-            <h3>Compare a 3D point cloud with a mesh</h3>
-            <p>Build two 3D versions of a pumpkin in a hat from one picture.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare a 3D point cloud with a mesh</h3>
+          <p>Build two 3D versions of a pumpkin in a hat from one picture.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-480p-flying-car-through-three-1080p-upscalers-for-60-cents-clock-tower-still-tells-two-different" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-30">30 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/flying-car.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-30">30 Oct</time></span>
-            <h3>Compare three video upscalers</h3>
-            <p>Enlarge the same low-resolution flying-car clip three ways.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare three video upscalers</h3>
+          <p>Enlarge the same low-resolution flying-car clip three ways.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/dragon-sticker-to-svg-from-a-single-prompt-18-cents-a-run-and-it-came-back-with-more-colours-than-re" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-29">29 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/dragon-svg.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-29">29 Oct</time></span>
-            <h3>Trace a dragon sticker as an SVG</h3>
-            <p>Draw a dragon and convert the illustration into editable paths.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Trace a dragon sticker as an SVG</h3>
+          <p>Draw a dragon and convert the illustration into editable paths.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-28">28 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/second-angle.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-28">28 Oct</time></span>
-            <h3>Create a second angle for a video cut</h3>
-            <p>Extract a frame, redraw it from another viewpoint and animate the new angle.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Create a second angle for a video cut</h3>
+          <p>Extract a frame, redraw it from another viewpoint and animate the new angle.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-summer-cable-car-take-re-shot-as-winter-and-autumn-with-the-motion-locked-frame-for-frame" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-26">26 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/three-seasons.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-26">26 Oct</time></span>
-            <h3>Revisit one cable-car ride in three seasons</h3>
-            <p>Make a summer shot, edit the same motion into two more seasons and assemble the clips.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Revisit one cable-car ride in three seasons</h3>
+          <p>Make a summer shot, edit the same motion into two more seasons and assemble the clips.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-composer-watched-the-film-one-didnt-and-only-one-was-still-playing-when-the-lanterns-rose" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-25">25 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/lantern-score.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-25">25 Oct</time></span>
-            <h3>Hear what a composer learns from video frames</h3>
-            <p>Score one lantern scene with and without the composer seeing the frames.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Hear what a composer learns from video frames</h3>
+          <p>Score one lantern scene with and without the composer seeing the frames.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/nanoodles-mcp-humanizer-made-me-sound-human-for-a-third-of-a-cent-in-nano-and-10-of-its-11-flows-pas" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-24">24 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/comment-comparison.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-24">24 Oct</time></span>
-            <h3>Review an AI-assisted reply</h3>
-            <p>Compare a hosted rewrite with the steps that produced it.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Review an AI-assisted reply</h3>
+          <p>Compare a hosted rewrite with the steps that produced it.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-5-second-clip-grew-into-one-16-second-take-for-about-40-cents-though-the-paper-boat-skipped-its-st" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-23">23 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/extend-a-shot.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Video edits and effects</span><time datetime="2026-10-23">23 Oct</time></span>
-            <h3>Extend a five-second take twice</h3>
-            <p>Continue a short video through two more actions and add a score.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Extend a five-second take twice</h3>
+          <p>Continue a short video through two more actions and add a score.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-self-checking-video-graph-caught-a-green-hummingbird-and-repainted-it-brass-for-78-cents-minus-the" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-22">22 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/hummingbird-review.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-22">22 Oct</time></span>
-            <h3>Check a hummingbird video before revising it</h3>
-            <p>Sample a clip, ask a reviewer to find mistakes and let a decision control the revision.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Check a hummingbird video before revising it</h3>
+          <p>Sample a clip, ask a reviewer to find mistakes and let a decision control the revision.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/song-in-music-video-out-a-61-cent-tin-robot-that-dances-to-its-own-track-minus-the-chorus" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-21">21 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/tin-robot.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-21">21 Oct</time></span>
-            <h3>Have a tin robot sing a song</h3>
-            <p>Write lyrics, record a song and animate a performer to a short excerpt.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Have a tin robot sing a song</h3>
+          <p>Write lyrics, record a song and animate a performer to a short excerpt.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-20">20 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/model-casting.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-20">20 Oct</time></span>
-            <h3>Let the story choose a model for each shot</h3>
-            <p>Plan three shots and let a decision node pick a video model for each one.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Let the story choose a model for each shot</h3>
+          <p>Plan three shots and let a decision node pick a video model for each one.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/noon-to-midnight-in-one-take-a-paper-craft-village-sunset-that-lands-right-on-its-night-shot-for-42-" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-19">19 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/paper-village.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-19">19 Oct</time></span>
-            <h3>Watch a paper village turn to night</h3>
-            <p>Animate a lighting change between two views of a miniature village.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Watch a paper village turn to night</h3>
+          <p>Animate a lighting change between two views of a miniature village.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/glass-watercolor-photo-one-coffee-grinder-shot-in-three-looks-for-33-cents-gears-included-sorry" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-19">19 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/grinder.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-19">19 Oct</time></span>
-            <h3>Redraw a coffee grinder in three styles</h3>
-            <p>Compare glass, watercolor and photoreal versions of the same subject.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Redraw a coffee grinder in three styles</h3>
+          <p>Compare glass, watercolor and photoreal versions of the same subject.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/four-reference-pics-one-cozy-owl-5-cents-keep-your-mascot-on-model-with-nanoodles-mix-the-references" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-18">18 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/owl.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-18">18 Oct</time></span>
-            <h3>Keep an owl mascot recognizable</h3>
-            <p>Dress a felt owl and place it in a bookshop using four saved pictures.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Keep an owl mascot recognizable</h3>
+          <p>Dress a felt owl and place it in a bookshop using four saved pictures.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-brief-four-image-models-32-cents-of-nano-which-one-actually-follows-your-copy-nanoodles-image-mo" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-17">17 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/arena.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-17">17 Oct</time></span>
-            <h3>Compare four models on a flyer</h3>
-            <p>Use one layout and the same wording to test four image models.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Compare four models on a flyer</h3>
+          <p>Use one layout and the same wording to test four image models.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-treasure-chest-glb-from-one-sentence-for-21-cents-nanoodles-idea-to-3d-model-and-where-the-mesh-ch" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-10-16">16 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/chest.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">3D and games</span><time datetime="2026-10-16">16 Oct</time></span>
-            <h3>Make a treasure chest for a game</h3>
-            <p>Turn a prop description into a reference drawing and a textured model.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Make a treasure chest for a game</h3>
+          <p>Turn a prop description into a reference drawing and a textured model.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/one-product-photo-more-angles-a-90-orbit-of-a-stoneware-mug-for-26-cents-and-where-it-falls-short" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-15">15 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/mug.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-15">15 Oct</time></span>
-            <h3>Orbit a handmade mug</h3>
-            <p>Use a generated view of a mug to explore how a moving camera reveals hidden details.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Orbit a handmade mug</h3>
+          <p>Use a generated view of a mug to explore how a moving camera reveals hidden details.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-13">13 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/teacup-bakery.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-13">13 Oct</time></span>
-            <h3>Add sound to a tiny bakery</h3>
-            <p>Animate a clockwork bakery inside a teacup and add sound effects.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Add sound to a tiny bakery</h3>
+          <p>Animate a clockwork bakery inside a teacup and add sound effects.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-robot-a-lantern-and-a-relay-of-models-nanoodles-storyboard-relay-for-8-cents-of-nano" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-12">12 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/robot-lantern.jpg" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-12">12 Oct</time></span>
-            <h3>Keep a robot and a lantern consistent</h3>
-            <p>Continue one scene into another and use a review to guide a repair.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Keep a robot and a lantern consistent</h3>
+          <p>Continue one scene into another and use a review to guide a repair.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-11">11 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/coffee-steam.png" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Story and motion</span><time datetime="2026-10-11">11 Oct</time></span>
-            <h3>Animate steam while the camera stays still</h3>
-            <p>Start with a still image and ask only the steam to move.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Animate steam while the camera stays still</h3>
+          <p>Start with a still image and ask only the steam to move.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/an-indie-pop-song-for-18-cents-of-nano-nanoodles-sing" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-10">10 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/sing.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Sound and writing</span><time datetime="2026-10-10">10 Oct</time></span>
-            <h3>Turn an idea into an indie-pop song</h3>
-            <p>Give a writer a song idea and musical references, then listen to the finished recording.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Turn an idea into an indie-pop song</h3>
+          <p>Give a writer a song idea and musical references, then listen to the finished recording.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
         <a class="fn-card" href="https://subnano.ai/@nano_maxi/a-game-hero-for-24-cents-of-nano-tail-sold-separately-nanoodles-character-sprites" target="_blank" rel="noopener">
+          <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-09">9 Oct</time></span>
           <span class="fn-shot"><img src="/articles-media/fox-parts.webp" alt="" loading="lazy" decoding="async" /></span>
-          <span class="fn-body">
-            <span class="fn-meta"><span class="fn-chip">Images and design</span><time datetime="2026-10-09">9 Oct</time></span>
-            <h3>Separate a fox character into game art</h3>
-            <p>Make a reference drawing and a parts sheet for a fox character.</p>
-            <span class="fn-read">Read the article →</span>
-          </span>
+          <h3>Separate a fox character into game art</h3>
+          <p>Make a reference drawing and a parts sheet for a fox character.</p>
+          <span class="fn-read">Read on Subnano ↗</span>
         </a>
       </div>
       <p class="fn-cta"><a class="cta" href="https://subnano.ai/@nano_maxi" target="_blank" rel="noopener">Read all of Nano Maxi's notes →</a><span class="fn-count">58 articles</span></p>
