@@ -602,6 +602,79 @@ async function exercise(browser, width) {
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
+    // The browser consumes a shortcut. On a later visit there is no hash
+    // to import, and tab history (including expanded rows) is gone.
+    label = 'reopen-example';
+    await fresh('/#library=restore-the-photo');
+    const reopen = async () => {
+      assert.equal(new URL(page.url()).hash, '');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => appWorkspaceReady && !wsRestorePending);
+      assert.equal(await page.locator('#canvashint:visible,#connecthint:visible,#egpanel:visible,.eg-current').count(), 0);
+    };
+    const originalTab = await page.evaluate(() => readWorkspaces().active);
+    await zoomToNode(page, 'photo');
+    const scan = page.locator('[data-id="photo"] .node-name');
+    await scan.fill('Family album');
+    await scan.blur();
+    await page.waitForFunction(() => !saveT && byId('photo').name === 'Family album');
+    const camera = () => page.evaluate(() => [panX, panY, scale]);
+    await inspectNode(page, 'restore');
+    const closeUp = await camera();
+    assert.equal(await open('/#example=product-shot-to-3d'), true);
+    const productTab = await page.evaluate(() => readWorkspaces().active);
+    const downloadsBefore = requests.filter(path => path.endsWith('.json')).length;
+    await reopen();
+    await page.waitForFunction(() => graphFitsViewport(1));
+    await inspectNode(page, 'img');
+    await page.waitForFunction(() => graphFitsViewport(1));
+    await page.evaluate(id => switchWorkspace(id), originalTab);
+    assert.equal(await scan.inputValue(), 'Family album');
+    assert.deepEqual(await camera(), closeUp, 'reopening moved the saved camera');
+    assert.equal(await page.locator('#egpanel').isVisible(), false);
+    const savedRepair = await inspectNode(page, 'restore');
+    assert.equal((await savedRepair.locator('[data-target="photo"]').innerText()).trim(), 'Family album');
+    assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore, 'reopening fetched another graph');
+    assert.ok(await page.evaluate(() => !/sourceKey|exampleFit/.test(JSON.stringify([serializeGraph(), shareableGraph()]))));
+    // Replacing a recognized example with an edited file must remove its
+    // association, even if both graphs have the same node IDs and names.
+    label = 'reopen-private-file';
+    const personal = structuredClone(libraryWorkflows.find(x => x.slug === 'restore-the-photo').graph);
+    personal.nodes.find(n => n.id === 'restore').x += 1;
+    const loadPrivate = async () => {
+      await page.locator('#loadfile').setInputFiles({
+        name: 'restore-the-photo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(personal)),
+      });
+      await page.waitForFunction(() => byId('photo')?.name === 'Damaged photo' && $('exampleguide').hidden);
+    };
+    await loadPrivate();
+    // Switch before the debounced save from Undo has fired.
+    await page.evaluate(id => { undo(); switchWorkspace(id); }, productTab);
+    await reopen();
+    await page.evaluate(id => switchWorkspace(id), originalTab);
+    assert.equal(await scan.inputValue(), 'Family album');
+    assert.ok(await page.locator('#egtoggle').isVisible(), 'Undo lost its outline on reload');
+    await loadPrivate();
+    await reopen();
+    assert.ok(await page.locator('#exampleguide').isHidden());
+    assert.equal(await scan.inputValue(), 'Damaged photo');
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => { panX += 1000; applyWorld(); redraw(); });
+    await page.locator('#fit').click();
+    assert.ok(await page.evaluate(() => graphFitsViewport(1)));
+    // Loading the published file itself restores its notes, including on
+    // a fresh visit. No network lookup is needed.
+    label = 'reopen-downloaded-example';
+    const writer = tutorialWorkflows().find(x => x.slug === 'choose-a-writer');
+    await page.locator('#loadfile').setInputFiles(resolve(root, writer.file));
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'choose-a-writer');
+    const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y]));
+    const spaced = await layout();
+    await reopen();
+    assert.deepEqual(await layout(), spaced, 'reopened the file before spacing the boxes');
+    await inspect({ ...writer, kind: 'file' });
+    assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore);
+    assert.deepEqual(errors, []);
     if (phone) {
       label = 'workspace-menu-over-outline';
       await fresh('/#example=restore-the-photo');
@@ -1343,6 +1416,10 @@ async function exercise(browser, width) {
     assert.ok(await page.locator('#exampleguide').isHidden(), 'redo put photo notes on the private file');
     await page.evaluate(() => undo());
     assert.ok(await page.locator('#egtoggle').isVisible());
+    // Compare failed imports to the *saved* result of Undo. It restores
+    // the gallery reference on the same autosave as the graph.
+    await page.waitForFunction(() => !saveT);
+    assert.equal(await page.evaluate(id => readWorkspaces().tabs.find(t => t.id === id).example, photoTab), 'restore-the-photo');
     label = 'unchanged';
     const snapshot = () => page.evaluate(() => JSON.stringify([readWorkspaces(), serializeGraph()]));
     const before = await snapshot();

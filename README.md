@@ -43,6 +43,10 @@ Under **Receives from**, choose **Second shot** to trace that wire. Both
 entries stay open. The magnifier beside a name zooms to that box. Use **Fit**
 or press **F** to see the whole workflow again.
 
+When this browser restores an example, the outline starts closed. Open it
+to trace your edits. If you zoomed in and saved an edit, **Fit** brings
+the other boxes back into view.
+
 **Details** shows what a run involves and how to check the result. In
 **Outline**, expand a box and choose **Read text** to see a long prompt or
 the separator in a Join. For video, press **Play** on a still to preview

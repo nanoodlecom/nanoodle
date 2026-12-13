@@ -735,7 +735,6 @@
     top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px);
     left:calc((100vw + var(--eg-left)) / 2); max-width:min(calc(100vw - var(--eg-left) - 1rem),620px)}
   body:has(#exampleguide:not([hidden])) #delnode{top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px)}
-  body:has(#exampleguide:not([hidden])) #fit:not([disabled]){opacity:.85; pointer-events:auto}
   #egpanel{position:fixed; top:calc(var(--eg-top) + var(--eg-h)); left:0; bottom:var(--db-h,3rem);
     width:var(--eg-left); background:var(--panel); border-right:1px solid var(--line);
     display:flex; flex-direction:column; min-height:0; user-select:text; font-size:.84rem; overscroll-behavior:contain; overflow-wrap:anywhere}
@@ -912,20 +911,19 @@
   .node textarea, .node input, .node select, .result .rtext{ touch-action:auto; }
   #editor.panning{cursor:grabbing}
   #world{ position:absolute; top:0; left:0; transform-origin:0 0; --invz:1; }
-  /* Fit-to-view + undo/redo: transient canvas controls that flow to the LEFT of the run-cost pill
-     (order:1). Revealed on hover over the graph or the bar. F / double-click also fit; tappable on touch.
-     ⊡ additionally drops out (disabled, below) whenever fitting wouldn't change the frame — see syncFitBtn(). */
+  /* Keep Fit visible whenever there is something to bring back into view.
+     Undo and Redo appear on hover, keyboard focus or touch screens. */
   #fit, #undo, #redo{ flex:0 0 auto; order:1; width:2.3rem; height:2.3rem;
         display:flex; align-items:center; justify-content:center; font-size:1.15rem; line-height:1;
         border-radius:.6rem; background:var(--panel2); border:1px solid var(--line); color:var(--ink);
         cursor:pointer; opacity:0; pointer-events:none; transition:opacity .14s ease; box-shadow:0 6px 18px #0006; }
   #undo{ order:0 }   /* ↺ ↻ ⊡ left-to-right, then the pill */
-  #editor:hover ~ #controlbar #fit, #controlbar:hover #fit, #fit:focus-visible,
+  #fit:not([disabled]),
   #editor:hover ~ #controlbar #undo, #controlbar:hover #undo, #undo:focus-visible,
   #editor:hover ~ #controlbar #redo, #controlbar:hover #redo, #redo:focus-visible{ opacity:.85; pointer-events:auto }
   #fit:hover, #undo:hover, #redo:hover{ opacity:1; border-color:var(--accent) }
   #undo[disabled], #redo[disabled], #fit[disabled]{ display:none }   /* nothing to undo/redo/fit → drop out of the row entirely (no empty slot) */
-  @media (hover:none){ #fit:not([disabled]){ opacity:.6; pointer-events:auto } #undo:not([disabled]), #redo:not([disabled]){ opacity:.6; pointer-events:auto } }   /* Keep the navigation controls visible on touch screens. */
+  @media (hover:none){ #undo:not([disabled]), #redo:not([disabled]){ opacity:.6; pointer-events:auto } }   /* Keep the navigation controls visible on touch screens. */
   /* Screen-space delete for the selected node — the in-header ✕ shrinks with zoom and sits next to the
      paid ▶ run, so touch gets a big fixed target that can't mis-fire. Coarse pointers only. */
   #delnode{ position:fixed; top:calc(58px + var(--ws-h)); right:.6rem; z-index:60; display:none; align-items:center; gap:.35rem;
@@ -20703,6 +20701,7 @@ function load(){
     try{ if(typeof wsRememberCanvas==="function") wsRememberCanvas(owner, raw, JSON.stringify(serializeGraph())); }catch(_){}
     try{ restoreModel3dOuts({legacy:true}); }catch(_){}
     if(typeof wsRememberRecoveryCanvas==="function") wsRememberRecoveryCanvas(raw);
+    if(typeof reopenExampleOutline==="function") reopenExampleOutline(owner);
     return true;
   }catch(error){
     if(error?.code==="invalid-node-record"){
@@ -20796,7 +20795,11 @@ function loadFile(file){
       if(guide){
         const canvas=graph;
         guide.then(copy=>{
-          if(copy && graph===canvas && !workspaceBusy()) startExampleGuide(copy);
+          if(!copy || graph!==canvas || workspaceBusy()) return;
+          startExampleGuide(copy);
+          // Load saved the file before its catalog match finished. Keep
+          // the layout that now fits the measured boxes, too.
+          if(typeof flushSave==="function" && !flushSave()) wsStorageError("save");
         }).catch(()=>{});
       }
       if(had) toast(t("↺ Undo restores your previous workflow"), "opened");   // opening a file replaced your graph — one Ctrl+Z away
@@ -21316,7 +21319,8 @@ function updateTitle(){
 /* WORKSPACES-BEGIN
    Each tab is one autosaved graph. noodle_graph stays the ACTIVE tab, same JSON as before,
    so a returning visitor's graph becomes tab 1 without a rewrite. Inactive tabs live in
-   noodle_ws_<id>. The index (noodle_workspaces) stores names and app bindings only.
+   noodle_ws_<id>. The index (noodle_workspaces) holds tab metadata such as the name,
+   app binding and the local catalog reference for an example.
    Paid results and undo stacks are memory-only, same as a reload today. */
 const WS_INDEX_KEY = "noodle_workspaces";
 // Node IDs are local to a workflow. Keep accepted jobs with the canvas and
@@ -21426,14 +21430,15 @@ function restoreClosedWorkspace(){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
   const entry=wsClosedUndo[wsClosedUndo.length-1];if(!entry)return false;
   if(workspaceBusy()){flash("can’t change the workflow while running — Stop first");return false;}
-  const d=readWorkspaces();if(!d)return false;
   if(entry.epoch!==wsAuthorityEpoch){invalidateWorkspaceCloseHistory();return false;}
+  // Capture the index after the save, which can update the current view.
+  if(!flushSave()){wsStorageError("save");return false;}
+  const d=readWorkspaces();if(!d)return false;
   const existing=d.tabs.find(t=>t.id===entry.tab.id);
   // Last-tab close keeps its id. Never replace new work done in its blank slot.
   if(existing && !(entry.last && d.tabs.length===1 && d.active===entry.tab.id && !graph.nodes.length && !existing.app && existing.name===wsT("Untitled"))){
     invalidateWorkspaceCloseHistory();return false;
   }
-  if(!flushSave()){wsStorageError("save");return false;}
   const shot=workspaceShot(), oldKey=wsSnapshotKey(wsGraphKey(entry.tab.id));
   const oldResults=captureResults(entry.tab.id),oldHistory=workspaceHist.get(entry.tab.id);
   const oldMediaJobs=workspaceMediaJobs.get(entry.tab.id);
@@ -22212,14 +22217,19 @@ function workspaceDownloadName(){
   if(name.length>60) name = name.slice(0, 60).trim();
   return name+".json";
 }
-function stampActiveExample(slug){
+// The workspace index may remember a gallery slug or the public catalog
+// key of a verified file. Neither belongs in graph JSON or a share link.
+function stampActiveExample(source, fitted=!!source){
   const d = readWorkspaces();
   if(!d) return;
   const cur = d.tabs.find(t => t.id===(wsCanvasOwner?.id || d.active));
   if(!cur) return;
-  if(slug) cur.example = String(slug);
+  if(source) cur.example = String(source);
   else delete cur.example;
+  if(fitted) cur.exampleFit=true;
+  else delete cur.exampleFit;
   writeWorkspaces(d);
+  if(wsCanvasOwner?.id===cur.id) wsCanvasOwner.tab=copyWorkspaces(cur);
 }
 // Set when the first index write cannot land. Storage stays untouched; the
 // strip reads this so the page still has a tab for the rest of the visit.
@@ -22290,6 +22300,16 @@ function writeWorkspaces(d){
 function wsCanvasKey(index, id){
   return !id || id===index?.active ? "noodle_graph" : wsGraphKey(id);
 }
+function wsRememberSavedCanvas(id, json){
+  wsRememberCanvas(id, json);
+  // A file load, Undo or Redo can replace the graph inside the same tab.
+  // Update only after a successful save, on the tab that owns this canvas.
+  if(!id || typeof currentExampleSource!=="function") return;
+  const {source,fitted}=currentExampleSource();
+  const tab=wsCanvasOwner.tab;
+  if((tab?.example || null)===source && !!tab?.exampleFit===fitted) return;
+  try{ stampActiveExample(source,fitted); }catch(_){} // The graph can still be used without its outline.
+}
 function wsSaveCanvas(json, retried=false){
   const index = readWorkspaces(), owner = wsCanvasOwner;
   // IndexedDB already compares the saved generation against this visit's
@@ -22321,14 +22341,14 @@ function wsSaveCanvas(json, retried=false){
       catch(error){ wsRestoreKey(recoveredKey, before); throw error; }
       const mediaJobs = workspaceMediaJobs.get(id);
       if(mediaJobs){ workspaceMediaJobs.set(recoveredId, mediaJobs); workspaceMediaJobs.delete(id); }
-      wsRememberCanvas(recoveredId, json);
+      wsRememberSavedCanvas(recoveredId, json);
       if(wsValues && !wsAttachSavedCanvas(json)) throw wsStorageException("WorkspaceCheckpointFailed");
       try{ renderWorkspaces(); }catch(_){}
       return;
     }
   }
   workspaceStorage.setItem(key, json);
-  wsRememberCanvas(id, json);
+  wsRememberSavedCanvas(id, json);
   if(wsValues && wsCanvasDetached(index) && !wsAttachSavedCanvas(json))
     throw wsStorageException("WorkspaceCheckpointFailed");
 }
@@ -22674,7 +22694,8 @@ function restoreWorkspaceHistory(id){
     if(h.redo && h.redo.length) redoStack.push(...h.redo);
   }
   window.restoreDescribeVersions?.(h && h.describe);
-  window.restoreExampleOutline?.(h && h.outline);
+  if(h?.outline) window.restoreExampleOutline?.(h.outline);
+  else if(id) window.reopenExampleOutline?.(id);
   try{ syncUndoBtn(); }catch(_){}
 }
 function workspaceBusy(){
@@ -22806,16 +22827,20 @@ function openExampleWorkspace(graphData, name, slug){
 }
 function switchWorkspace(id){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
-  const d = readWorkspaces();
-  if(!d || d.active===id){ closeWorkspaceMenus(); return; }
+  const before = readWorkspaces();
+  if(!before || before.active===id){ closeWorkspaceMenus(); return; }
   if(workspaceBusy()){ flash("can’t change the workflow while running — Stop first"); return; }
-  const next = d.tabs.find(t => t.id===id);
-  const leaving = d.tabs.find(t => t.id===d.active);
-  if(!next || !leaving) return;
+  if(!before.tabs.some(t => t.id===id)) return;
   // The live canvas, not whatever getItem returns. A quota failure used to be swallowed
   // by flushSave, and the next lines then copied the stale autosave onto this tab.
   const snap = flushSave();
   if(!snap){ wsStorageError("switch"); return; }
+  // The flush may have saved an edit or Undo before its timer fired.
+  // Keep that tab's latest example reference and camera mode.
+  const d = readWorkspaces();
+  const next = d?.tabs.find(t => t.id===id);
+  const leaving = d?.tabs.find(t => t.id===d.active);
+  if(!next || !leaving || next===leaving) return;
   // Everything after this flush is one transaction. The shot is the source tab
   // AFTER that flush, so a later miss (the active-pointer write included) puts
   // noodle_graph, the leaving key, the index, and the canvas back together.
@@ -22895,6 +22920,7 @@ function closeWorkspaceNow(id,opts){
       tab.name = wsT("Untitled");
       tab.app = null;
       delete tab.example;
+      delete tab.exampleFit;
       delete tab.recovery;
       writeWorkspaces(d);
       workspaceStorage.removeItem(wsGraphKey(id));
@@ -23725,7 +23751,7 @@ async function namedExample(h){
   const json=await reply.text();
   try{
     const data=JSON.parse(json);
-    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[1],data),json};
+    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[0],data),json};
   }catch(_){}
   return {problem:"mismatch"};
 }
@@ -23786,7 +23812,9 @@ function explainWorkflowLink(h,problem,detail){
   else (retry.hidden ? $("linkclose") : retry).focus();
 }
 
-function exampleCopy(record,data){
+function exampleCopy(sourceKey,data){
+  let record=EXAMPLE_LINKS[sourceKey];
+  if(!record) return null;
   if(record.earlierFirst){
     // A previous download can have a different first line and budget.
     // Keep its graph intact while using today's notes for its inputs.
@@ -23797,23 +23825,25 @@ function exampleCopy(record,data){
   if(record.kind){
     // sync-examples verifies these lines against the catalog at build time.
     const note=data.nodes.find(n=>n.type==="comment" && n.name==="Start here");
+    if(typeof note?.fields?.text!=="string") return null;
     const [title,task,last]=note.fields.text.split("\n\n");
+    if(!title || !task || !last) return null;
     const library=record.kind==="library";
     const first=data.nodes.find(n=>n.id===(record.earlierFirst || record.first));
-    const check=library ? last.slice(("Start with "+first.name+". ").length) : last;
-    return {...record,title,task,check,photos:library ? card?.photos : undefined};
+    const prefix="Start with "+first?.name+". ";
+    const check=library && last.startsWith(prefix) ? last.slice(prefix.length) : last;
+    return {...record,sourceKey,title,task,check,photos:library ? card?.photos : undefined};
   }
-  if(record.first) return record;
+  if(record.first) return {...record,sourceKey};
   // A saved variation has its own subject and edit. Never attach the
   // main recipe’s worked example to a different run.
-  return record.title ? {...card,title:record.title,edit:record.edit,worked:undefined} : card;
+  return record.title ? {...card,sourceKey,title:record.title,edit:record.edit,worked:undefined} : {...card,sourceKey};
 }
 async function linkedExample(data){
   // Match a known graph even when its file has different indentation. No
   // network request, and an edited file never borrows another graph's guide.
   if(!globalThis.crypto?.subtle) return null;
-  const record=EXAMPLE_LINKS[await exampleDigest(JSON.stringify(data))];
-  return record ? exampleCopy(record,data) : null;
+  return exampleCopy(await exampleDigest(JSON.stringify(data)),data);
 }
 
 async function loadFromHash(){
@@ -24353,8 +24383,25 @@ function dismissConnectHint(){ const h = $("connecthint"); if(h) h.hidden = true
 // Imported examples bring their notes and sample files. Keep the outline
 // optional, and keep its reading state separate from canvas selection.
 let exampleGuide = null;
-// Keep these notes with the same in-memory history as their graph. Never
-// put them in a saved workflow or retain canvas elements across switches.
+function currentExampleSource(){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph || g.copy.starter) return {source:null, fitted:false};
+  return {source:g.copy.sourceKey || g.copy.slug, fitted:!g.zoom && !!stillFramed(g)};
+}
+function reopenExampleOutline(id){
+  if(!id) return;
+  const tab=readWorkspaces()?.tabs.find(t=>t.id===id);
+  const source=tab?.example;
+  if(typeof source!=="string") return;
+  // Look up only trusted local entries. Never fetch a saved URL or infer
+  // provenance from a filename, a node label or a similar private workflow.
+  const copy=Object.hasOwn(EXAMPLE_LINKS,source) ? exampleCopy(source,graph) :
+    EXAMPLES.find(card=>card.slug===source);
+  if(!copy || !byId(copy.earlierFirst || copy.first)) return;
+  startExampleGuide(copy,false,{fit:tab.exampleFit===true});
+}
+// Expanded rows, highlights and scroll position last only for this visit.
+// Never put them in a saved workflow or retain canvas elements across switches.
 function captureExampleOutline(){
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return null;
@@ -24900,11 +24947,17 @@ function startExampleGuide(copy,fresh=true,resume=null){
   refreshRunGuidance(inDemoRun());
   refreshExampleOutline();
   $("egbody").scrollTop=resume?.scroll || 0;
-  if(fresh){
+  if(fresh || resume?.fit){
     // Only separate collisions on the newly imported canvas. Preserve
     // saved examples and respect manual changes to layout and zoom.
     const refit=()=>{
       if(exampleGuide!==g || graph!==g.canvas) return;
+      // A saved overview may need to fit a different display or a late
+      // image preview. Recompute only the camera, never the saved layout.
+      if(!fresh){
+        if(!g.frame || stillFramed(g)) frameExample(g);
+        return;
+      }
       const placed=[];
       for(const n of [...graph.nodes].sort((a,b)=>a.y-b.y)){
         for(const p of placed){
@@ -26897,8 +26950,13 @@ $("signout").onclick = ()=> setKey(null);
   if(!restored && location.hash.length >= 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
     if(restored) fitView(hintPad());   // always frame the sharer's graph for THIS screen — the visitor hasn't positioned it (same as loadDefault); hintPad() reserves the first-run banner if it's up
   }
-  if(!restored && (restored = load())){                          // else last local graph...
-    // ...and re-link it to the app it was bound to, so a plain reload keeps "Update app"
+  const resumed = !restored && load();
+  if(resumed){
+    restored = true;
+    // A returning workspace already has a saved view. Neither first-visit
+    // hint should cover the user's work, even for tabs from older releases.
+    $("canvashint").hidden=true;
+    // Re-link it to the app it was bound to, so a plain reload keeps "Update app"
     // (the binding lives outside noodle_graph; without this the next "Create app" would
     // spawn a duplicate of the very app the user was editing).
     try{ const b = JSON.parse(workspaceStorage.getItem(EDITOR_APP_KEY) || "null");
@@ -26958,7 +27016,7 @@ $("signout").onclick = ()=> setKey(null);
   const refitFreshStarter = ()=>{ if(graph===starterCanvas && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
   catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
   setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
-  maybeShowConnectHint();   // returning user who never wired by hand → the connect coach (skipped while the first-run line is up, which was shown before the fit above)
+  if(!resumed) maybeShowConnectHint();
   // Brand-new visitors land straight on a simple working flow (the default graph).
   renderAuth();   // paint the signed-out chrome first: a handleRedirect() failure below must not be overwritten by this
   try{ await handleRedirect(); }catch(e){ signInErr(e); }   // success re-renders via setKey; failure now stays visible (status + toast) instead of being wiped to "not signed in"
