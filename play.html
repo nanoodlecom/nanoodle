@@ -44,7 +44,7 @@
     --ok:var(--nano-color-success,#46d27a); --danger:var(--nano-color-error,#ff6b6b);
   }
   *{ box-sizing:border-box; }
-  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important } }
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important } }
   html,body{ margin:0; height:100%; }
   body{ background:var(--bg); color:var(--ink); font:15px/1.5 var(--nano-font-body,system-ui,sans-serif);
         display:flex; flex-direction:column; }

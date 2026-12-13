@@ -95,7 +95,9 @@
   }
   *{box-sizing:border-box}
   .vh{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
-  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important } }
+  /* A positive duration starts transitions even on normally static geometry.
+     Fit and wire drawing need the new canvas bounds in the same frame. */
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important } }
   html,body{margin:0; height:100%}
   body{ background:var(--bg); color:var(--ink);
         font:14px/1.45 var(--nano-font-body,system-ui,sans-serif); overflow:hidden; }

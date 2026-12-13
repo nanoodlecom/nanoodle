@@ -445,6 +445,42 @@ async function exercise(browser, width) {
 
   try {
     if (!companion && ['apps', 'all', 'media'].includes(group)) {
+      // The dock changes the available width on desktop and height on a
+      // phone. Even a very short transition can leave the camera or wires
+      // measured from the previous layout in Firefox and WebKit.
+      label = 'reduced-motion-outline';
+      await fresh('/#library=bistable-check');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator('#egtoggle').press('Enter');
+      const output = page.locator('#eglist .eg-name').last();
+      await output.press('Enter');
+      for (const open of [true, false]) {
+        if (!open) await output.press('Escape');
+        assert.equal(await page.locator('#egpanel').isVisible(), open);
+        const issues = await page.evaluate(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const bad = [], frame = exampleGuide.frame;
+          if (frame.width !== editor.clientWidth || frame.height !== editor.clientHeight || !graphFitsViewport(1))
+            bad.push('stale canvas size');
+          const wires = new Map([...document.querySelectorAll('#wires .wire')].map(w => [w.dataset.link, w]));
+          const ports = [...document.querySelectorAll('.port.filled')];
+          if (!graph.links.length) bad.push('empty workflow');
+          for (const { id, from, to } of graph.links) {
+            const wire = wires.get(id);
+            if (!wire) { bad.push(id); continue; }
+            for (const [p, dir, length] of [[from, 'out', 0], [to, 'in', wire.getTotalLength()]]) {
+              const el = ports.find(({ dataset: d }) => d.node === p.node && d.port === p.port && d.dir === dir);
+              if (!el) { bad.push(p.node + ' missing ' + p.port); continue; }
+              const a = portCenter(el), b = wire.getPointAtLength(length);
+              if (Math.hypot(a.x - b.x, a.y - b.y) > 1) bad.push(id + ' ' + dir);
+            }
+          }
+          return bad;
+        });
+        assert.deepEqual(issues, [], 'misaligned with outline ' + (open ? 'open' : 'closed'));
+      }
+      assert.deepEqual(errors, []);
+
       const { verifyInputPreviews } = await import('./smoke-practice.mjs');
       await verifyInputPreviews({ width, requests, open: async (id, href) => {
         assert.deepEqual(errors, [], label);
