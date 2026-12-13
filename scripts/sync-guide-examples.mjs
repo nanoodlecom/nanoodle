@@ -640,7 +640,7 @@ function hubPage() {
     </nav>
     <section class="walkthrough">
       <p>Viewing and opening examples is free. The fox runs in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
-      <p>In the editor, the arrows walk through every step. Choose <strong>Connections</strong> to follow one branch or <strong>Read text</strong> to see a long prompt.</p>
+      <p>In the editor, open <strong>Details</strong> for the first edit and a way to check the result. Use the arrows to walk through the steps, <strong>Connections</strong> to follow one branch or <strong>Read text</strong> to see a long prompt.</p>
       ${GROUPS.map(([id, name, slugs]) => `<h2 id="${esc(id)}">${esc(name)}</h2>
       <div class="howto-grid${id === "first" ? " featured" : ""}" aria-label="${esc(name)}">
       ${renderCards(slugs)}

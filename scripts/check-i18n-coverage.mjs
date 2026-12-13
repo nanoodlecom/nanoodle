@@ -58,7 +58,8 @@ for (const lang of LANGS.slice(1)) {
 // drops a step number even if all languages contain the same keys.
 const tips = JSON.parse(src.match(/const EXAMPLE_STEP_TIPS = (\{[\s\S]*?\n\});/)[1]);
 const slots = value => (value.match(/\{\w+\}/g) || []).sort().join();
-for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}', 'Read text', 'Connections', 'Receives from', 'Sends to']) {
+for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}', 'Read text',
+  'Details', 'Before you run', 'First step', 'Last step', 'Connections', 'Receives from', 'Sends to']) {
   for (const lang of LANGS) {
     const value = maps[lang].get(s);
     if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid walkthrough translation in ${lang}: "${s}"`);

@@ -191,7 +191,20 @@ async function exercise(browser, width) {
         }
       }
       if (!area.hidden) {
+        // The overview can be taller than the space above the graph. The
+        // same task, run guidance and first/last tips must fit the reader.
+        const details = $('egdetails'), reader = $('egreader'), body = $('egtext');
+        expect(details.offsetHeight >= 40, 'missing overview reader');
+        details.click();
+        const contents = body.textContent;
+        expect(reader.open && body.scrollWidth <= body.clientWidth + 1 && !runningNodes.size &&
+          contents.includes($('egsummary').textContent) && contents.includes(runInfo) &&
+          (!caution || contents.includes(caution)), 'incomplete overview reader');
+        const lesson = $('eglesson');
+        expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
+        $('egreadclose').click();
         $('egstart').click();
+        expect(!reader.open && details.hidden && contents.includes($('egsummary').textContent), 'first step in reader');
         await paint();
         const selected = byId(first);
         expect(selected?.el.classList.contains('eg-current') && $('egstep').value === first, 'first step');
@@ -284,6 +297,7 @@ async function exercise(browser, width) {
         steps.dispatchEvent(new Event('change'));
         expect($('egnext').disabled && !$('egprev').disabled, 'last step');
         expect($('egsummary').textContent === check, 'wrong result check');
+        expect(contents.includes(check), 'result check missing from reader');
         $('egfit').click();
         expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
         expect(extra.hidden === !caution, 'missing reminder on return to overview');
@@ -656,14 +670,42 @@ async function exercise(browser, width) {
         assert.ok(overview, language + ' start button and keyboard access to long reminders');
         await page.locator('#egclose').click();
         assert.ok(await page.locator('#exampleguide').isHidden(), language + ' dismiss overview');
-        assert.equal(await open('/?lang=' + language + '#library=rewrite-check'), true, language);
-        const mosaic = await page.evaluate(() => {
-          const { title, task, caution, edit, check } = exampleGuide.copy;
-          return $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
-            $('egnotice').textContent === t(caution) && t(check).includes('AAAABBA') &&
-            [title, task, caution, edit, check].every(text => LANG === 'en' || t(text) !== text);
-        });
-        assert.ok(mosaic, language + ' mosaic instructions and reminder');
+        for (const [slug, clue] of [['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH']]) {
+          const name = language + ' ' + slug;
+          assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
+          const puzzle = await page.evaluate(() => {
+            const { title, task, caution, edit, check } = exampleGuide.copy;
+            const guide = $('exampleguide');
+            return {
+              overview: $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
+                !$('egnotice').hidden && $('egnotice').textContent === t(caution) &&
+                guide.scrollWidth <= guide.clientWidth + 1 && !runningNodes.size,
+              translated: [title, task, caution, edit, check].every(text => LANG === 'en' || t(text) !== text),
+              edit: t(edit), check: t(check), last: exampleGuide.ids.at(-1),
+            };
+          });
+          assert.ok(puzzle.overview && puzzle.translated, name + ' instructions and reminder');
+          const details = page.locator('#egdetails');
+          await details.focus();
+          await page.keyboard.press('Enter');
+          const complete = await page.locator('#egtext').evaluate(body => {
+            const text = body.textContent;
+            return $('egreader').open && document.activeElement === $('egreadclose') &&
+              body.scrollWidth <= body.clientWidth + 1 && body.clientHeight > 100 &&
+              ['egsummary', 'egnotice', 'egruninfo'].every(id => text.includes($(id).textContent)) &&
+              text.includes(t(exampleGuide.copy.edit)) && text.includes(t(exampleGuide.copy.check)) &&
+              (LANG === 'en' || $('egdetails').textContent !== 'Details') && !runningNodes.size;
+          });
+          assert.ok(complete, name + ' full instructions');
+          await page.keyboard.press('Escape');
+          await page.locator('#egreader').waitFor({ state: 'hidden' });
+          assert.ok(await details.evaluate(el => document.activeElement === el), name + ' focus after reading');
+          await page.locator('#egstart').click();
+          assert.equal(await page.locator('#egsummary').textContent(), puzzle.edit, name + ' first edit');
+          await page.locator('#egstep').selectOption(puzzle.last);
+          assert.equal(await page.locator('#egsummary').textContent(), puzzle.check, name + ' result');
+          assert.ok(puzzle.check.includes(clue), name + ' worked example');
+        }
         assert.equal(await open('/?lang=' + language + '#library=missing-recipe'), false);
         const usable = await page.locator('#linkproblem').evaluate(box =>
           box.open && box.scrollWidth <= box.clientWidth + 1 && $('linkrecipe').offsetWidth > 0 &&
