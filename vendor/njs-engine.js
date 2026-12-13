@@ -1,5 +1,5 @@
-/* data-hash=5e83f9ed323761dc */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-f2377902750e (37 modules) */
+/* data-hash=d28a63efad2f0048 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-c5d103a1121f (37 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -5983,7 +5983,7 @@ __def("browser-media.mjs", function (__x, __req) {
 const { MAX_FRAMES } = __req("graph.mjs");
 const { dataUrlBytes } = __req("media.mjs");
 const { MP4CAT: mp4 } = __req("mp4cat.mjs");
-const { editMp4Timeline, waitForMedia } = __req("browser-mp4.mjs");
+const { editMp4Timeline, MediaStallError, waitForMedia } = __req("browser-mp4.mjs");
 
 /** An uploaded data URL is already local. fetch(data:...) can violate connect-src. */
 async function mediaArrayBuffer(url, signal) {
@@ -6348,6 +6348,31 @@ async function recordCombinedVideo(clips, { mime, destination, buffers, dedup, o
 const localSource = src => /^(?:data|blob):/.test(src);
 const videoUrl = bytes => URL.createObjectURL(new Blob([bytes], { type:"video/mp4" }));
 
+// On browsers without a recorder, give a stalled codec one fresh attempt.
+// Reuse the local bytes. Never repeat a workflow step or download a clip.
+async function editLocalTimeline(inputs, options) {
+  try {
+    return await editMp4Timeline(mp4, inputs, options);
+  } catch (error) {
+    if (!(error instanceof MediaStallError) || globalThis.MediaRecorder || options.signal?.aborted) throw error;
+    options.onProgress?.("retrying the local edit…");
+    // A second probe may report the stalled codec as unsupported. Keep
+    // the original guidance instead of blaming a missing MediaRecorder.
+    try {
+      const bytes = await editMp4Timeline(mp4, inputs, options);
+      if (bytes) return bytes;
+    } catch (retryError) {
+      if (options.signal?.aborted || retryError?.name === "AbortError") throw retryError;
+    }
+    throw error;
+  }
+}
+
+function canRecordInstead(error, signal) {
+  if (signal?.aborted || error?.name === "AbortError") return false;
+  return !(error instanceof MediaStallError) || !!globalThis.MediaRecorder;
+}
+
 // A sandboxed player may only be allowed to play a provider URL with a
 // media element. Keep it on that path. Never refetch clips on fallback.
 async function combineBrowserVideos(urls, { localize, record, dedup, onProgress, signal }) {
@@ -6367,11 +6392,11 @@ async function combineBrowserVideos(urls, { localize, record, dedup, onProgress,
             onProgress?.("combining clips…");
             return videoUrl(mp4.concatMp4(inputs, { dedup:false }));
           }
-          const bytes = await editMp4Timeline(mp4, inputs, { dedup, onProgress, signal });
+          const bytes = await editLocalTimeline(inputs, { dedup, onProgress, signal });
           if (bytes) return videoUrl(bytes);
         }
       } catch (error) {
-        if (error?.name === "AbortError" || signal?.aborted) throw error;
+        if (!canRecordInstead(error, signal)) throw error;
         // Unsupported sample table or codec. The recorder may still play it.
       }
     }
@@ -6387,10 +6412,10 @@ async function tryTimedSoundtrack(video, audio, loop, signal) {
     const input = new Uint8Array(await mediaArrayBuffer(video, signal));
     if (!mp4.isMp4(input)) return null;
     const music = new Uint8Array(await mediaArrayBuffer(audio, signal));
-    const bytes = await editMp4Timeline(mp4, [input], { music, loop, signal });
+    const bytes = await editLocalTimeline([input], { music, loop, signal });
     if (bytes) return videoUrl(bytes);
   } catch (error) {
-    if (error?.name === "AbortError" || signal?.aborted) throw error;
+    if (!canRecordInstead(error, signal)) throw error;
   }
   return null;
 }
@@ -8925,20 +8950,45 @@ __def("browser-mp4.mjs", function (__x, __req) {
 // Leave the recorder available if a browser advertises a codec that stalls.
 const STALL_MS = 30000;
 
+class MediaStallError extends Error {
+  constructor() {
+    super("The browser stopped processing the video. Keep this tab visible and try again with a shorter clip.");
+  }
+}
+
 // A platform codec can stop responding before it settles its promise. Abort
 // promptly on Stop and release listeners on success, failure or timeout.
-async function waitForMedia(work, signal, timeout = STALL_MS) {
+async function waitForMedia(work, signal, timeout = STALL_MS, progress) {
   let timer, abort;
   const limit = new Promise((_, reject) => {
     abort = () => reject(signal.reason);
     if (signal?.aborted) return abort();
     signal?.addEventListener("abort", abort, { once:true });
-    timer = setTimeout(() => reject(new Error("The browser stopped processing the video.")), timeout);
+    // A slow flush may still be delivering frames. Only expire an idle codec.
+    let last = progress?.();
+    function check() {
+      const count = progress?.();
+      if (count === last) return reject(new MediaStallError());
+      last = count;
+      timer = setTimeout(check, timeout);
+    }
+    timer = setTimeout(check, timeout);
   });
   try { return await Promise.race([work, limit]); }
   finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
+  }
+}
+
+// Yield while the codec drains. Do not wait for output before flush, since
+// codecs may hold a few frames internally until the end of the stream.
+async function waitForRoom(full, signal) {
+  const start = performance.now();
+  while (full()) {
+    if (performance.now() - start > STALL_MS) throw new MediaStallError();
+    await new Promise(resolve => setTimeout(resolve, 4));
+    signal?.throwIfAborted();
   }
 }
 
@@ -9021,26 +9071,22 @@ async function encodeShots(clips, buffers, writer, signal, progress) {
       }});
       try {
         decoder.configure(clip.config);
+        const full = () => !failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8);
         for (const [index,s] of samples.entries()) {
           signal?.throwIfAborted();
           // Limit memory on long shots. Never keep decoded frames in JS.
-          const start = performance.now();
-          while (!failure && (decoder.decodeQueueSize > 8 || encoder.encodeQueueSize > 8)) {
-            if (performance.now() - start > STALL_MS) throw new Error("Video codec stalled");
-            await new Promise(resolve => setTimeout(resolve, 4));
-            signal?.throwIfAborted();
-          }
+          if (full()) await waitForRoom(full, signal);
           if (failure) throw failure;
           const ts = time(index + (s.cts - samples[0].cts) / ticks);
           decoder.decode(new EncodedVideoChunk({timestamp:ts, type:s.sync ? "key" : "delta",
             data:clip.bytes.subarray(s.offset, s.offset+s.size)}));
         }
-        await waitForMedia(decoder.flush(), signal);
+        await waitForMedia(decoder.flush(), signal, STALL_MS, () => shown);
         if (failure) throw failure;
         if (shown !== samples.length) throw new Error("Some frames did not decode");
       } finally { if (decoder.state !== "closed") decoder.close(); }
     }
-    await waitForMedia(encoder.flush(), signal);
+    await waitForMedia(encoder.flush(), signal, STALL_MS, () => output.length);
   } finally { if (encoder.state !== "closed") encoder.close(); }
   if (failure) throw failure;
   if (output.length !== frames || !description) throw new Error("Incomplete video");
@@ -9082,8 +9128,11 @@ async function encodeSound(clips, music, loop, duration, buffers, writer, signal
     encoder.configure(opus);
     // One 20 ms Opus packet per block. The final packet may contain padding.
     const pcm = new Float32Array(1920);
+    // A minute of audio is 3,000 packets. Submit at most 640 ms at a time.
+    const full = () => !failure && encoder.encodeQueueSize >= 32;
     for (let offset = 0; offset < mix.length; offset += 960) {
       signal?.throwIfAborted();
+      if (full()) await waitForRoom(full, signal);
       if (failure) throw failure;
       pcm.fill(0);
       for (let c = 0; c < 2; c++) mix.copyFromChannel(pcm.subarray(960*c,960*(c+1)), c, offset);
@@ -9091,7 +9140,7 @@ async function encodeSound(clips, music, loop, duration, buffers, writer, signal
         timestamp:offset * 1e6 / RATE, data:pcm });
       try { encoder.encode(data); } finally { data.close(); }
     }
-    await waitForMedia(encoder.flush(), signal);
+    await waitForMedia(encoder.flush(), signal, STALL_MS, () => samples.length);
   } finally { if (encoder.state !== "closed") encoder.close(); }
   if (failure) throw failure;
   if (preSkip == null || samples.length !== Math.ceil(mix.length / 960)) throw new Error("Incomplete audio");
@@ -9135,7 +9184,7 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
   return mp4.writer.writeMp4(buffers, tracks);
 }
 
-__x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
+__x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
 });
 __def("sprite-projection.mjs", function (__x, __req) {
 function number(fields, key, fallback, min, max, integer = false) {
@@ -10488,5 +10537,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-f2377902750e";
+  window.NanoodleEngine.version = "src-c5d103a1121f";
 })();

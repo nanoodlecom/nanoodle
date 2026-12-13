@@ -187,6 +187,13 @@ async function browse(width, scripts) {
         return box.bottom > 0 && box.top < innerHeight;
       }), 'The lesson title should be in view at ' + path);
       if (target === 'local-edits#inspect-four-frames') {
+        const help = page.locator('#video-help');
+        await help.locator('summary').click();
+        assert.match(await help.innerText(), /Stop.*Run/s);
+        assert.match(await help.innerText(), /another browser/);
+        assert.equal(await visible('#video-help a[href="/guide/run-headless#media-tools"]'), 1);
+        await fit();
+        await help.locator('summary').click();
         const frames = page.locator('img[src^="/guide/lighthouse-"]');
         assert.equal(await frames.count(), 4);
         for (const frame of await frames.all()) {

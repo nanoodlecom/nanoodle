@@ -5,7 +5,7 @@ export async function checkPlayback(el, file) {
     while (!test()) {
       if (el.error || performance.now() > stop) {
         const info = { state: el.readyState, time: el.currentTime, error: el.error?.code, paused: el.paused,
-          ended: el.ended, inline: el.src.startsWith('data:'), controls: el.controls, network: el.networkState };
+          seeking: el.seeking, ended: el.ended, inline: el.src.startsWith('data:'), controls: el.controls, network: el.networkState };
         throw new Error(file + ' failed at ' + stage + ' ' + JSON.stringify(info));
       }
       await new Promise(resolve => setTimeout(resolve, 40));
@@ -31,13 +31,21 @@ export async function checkPlayback(el, file) {
     el.pause();
     await wait(() => paused && el.paused, 'pause before rewind');
   }
-  // The second video contender has two frames of audio lead-in. Firefox
-  // can land on the first picture at 0.083 s instead of the audio at zero.
+  // Paused WebKit can report the target at time zero while still seeking.
+  // Let Play finish a pending seek. Require the event and its landing point,
+  // including Firefox's two-frame audio lead-in (0.083 s) on one clip.
+  let rewound;
+  el.addEventListener('seeked', () => { rewound = el.currentTime; }, { once: true });
+  const resumeAt = performance.now() + 1000;
   el.currentTime = start;
-  await wait(() => !el.seeking && Math.abs(el.currentTime - start) < 0.1, 'rewind');
-  const rewound = el.currentTime;
-  await el.play();
-  await wait(() => el.currentTime > rewound + 0.04, 'replay');
+  await wait(() => rewound != null || (el.seeking && performance.now() >= resumeAt), 'rewind');
+  let playing = false, failure;
+  el.play().then(() => { playing = true; }, error => { failure = error; });
+  await wait(() => {
+    if (failure) throw failure;
+    return playing && rewound != null && Math.abs(rewound - start) < 0.1 && !el.seeking &&
+      el.currentTime > rewound + 0.04;
+  }, 'replay');
   el.pause();
   return file;
 }
