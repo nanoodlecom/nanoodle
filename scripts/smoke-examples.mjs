@@ -574,6 +574,19 @@ async function exercise(browser, width) {
       });
       assert.equal(hello, 'Hello, world!');
       assert(gap > 0, 'Greeting inputs overlap');
+      if (!fromFile) {
+        // The greeting on the comparison page changes the second input
+        // through the walkthrough. The step picker starts out hidden.
+        await page.getByRole('button', { name: 'Start with First word', exact: true }).click();
+        await page.locator('#egnext').click();
+        assert.equal(await page.locator('#egstep').inputValue(), 'n2');
+        const second = page.locator('[data-id="n2"] [data-f="text"]');
+        assert.equal(await second.inputValue(), 'world!');
+        await second.fill('reader!');
+        await second.blur();
+        await page.locator('#run').click();
+        await page.waitForFunction(() => byId('n3').out?.text === 'Hello, reader!' && !runningNodes.size);
+      }
     }
     label = 'run-guidance';
     await fresh('/' + new URL(link).hash);

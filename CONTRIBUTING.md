@@ -171,6 +171,13 @@ Review the new hash in `_headers`. To accept the updated content policy,
 run `GOLDEN_UPDATE=1 node scripts/check-deploy-config.mjs` and review the
 diff for `scripts/fixtures/deploy-headers-csp.golden.json`.
 
+Keep one free exercise on each comparison page. Link to the same example
+tested in the editor and a worked result in the guide. After editing a
+question or answer, run `node scripts/check-comparison-pages.mjs --write`
+to refresh its structured data. The same command without `--write` checks
+the links and questions. `smoke-workflow-pages.mjs` follows each result
+link with and without JavaScript and checks the phone layout.
+
 Install the browsers and media libraries listed in the first-visit workflow.
 On a headless Linux machine, give the browser an audio device. The workflow
 uses a silent PulseAudio output so playback time advances without speakers.

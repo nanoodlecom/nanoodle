@@ -5,6 +5,11 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "comfyui-alternative*.html"
+      - "nanoodle-vs-*.html"
+      - "base.html"
+      - "legal.html"
+      - "articles.json"
       - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"
@@ -31,6 +36,11 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "comfyui-alternative*.html"
+      - "nanoodle-vs-*.html"
+      - "base.html"
+      - "legal.html"
+      - "articles.json"
       - "app-title.js"
       - "noodle-graph.json"
       - "demo-sample.*"

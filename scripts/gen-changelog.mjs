@@ -450,7 +450,7 @@ ${fieldNotesHtml()}
 
   <footer>
     <span>Made with <a href="https://nano-gpt.com/r/mgzwtqjw" target="_blank" rel="noopener">NanoGPT</a></span>
-    <span>· 100% in your browser, no server</span>
+    <a href="/guide/local-edits">Free local edits</a>
     <div class="spacer"></div>
     <a href="/feed.xml">Atom feed</a>
     <a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">GitHub</a>
