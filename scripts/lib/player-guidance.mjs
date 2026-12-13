@@ -13,6 +13,19 @@ const editor = '3D generation runs in the editor. Use a 3D input to build an app
 const packed = data => gzipSync(JSON.stringify(data)).toString('base64url');
 const frame = page => page.frameLocator('#appframe');
 
+// A matching, freshly sliced sheet should reach the renderer without a
+// second PNG decode per pose. Count real requests in this disposable page.
+// The regular decoder stays available so a miss gives an actionable count.
+export function countPoseReads() {
+  window.poseReads = 0;
+  window.DecompressionStream = class extends window.DecompressionStream {
+    constructor(format) {
+      super(format);
+      if (format === 'deflate') window.poseReads++;
+    }
+  };
+}
+
 // Exercise the actual Copy handlers without touching a system clipboard.
 // Even with a synthetic signed-in credential, only the portable graph
 // belongs in a command. The form may have unsaved edits and private uploads.
@@ -254,6 +267,7 @@ async function checkLocal(app, slug, graph, inputs) {
   }
   const latest = app.locator('#app-output .card.nd-latest');
   if (fox) {
+    await app.locator('#app-status').evaluate(countPoseReads);
     // Record step changes as they happen. If WebKit stops responding,
     // a later poll or screenshot may never see the last active step.
     await app.locator('#app-status').evaluate(box => {
@@ -301,7 +315,11 @@ async function checkLocal(app, slug, graph, inputs) {
     } finally {
       clearTimeout(slow);
     }
-    if (fox) console.log('Finished fox animation', clipName, Date.now() - start, 'ms');
+    if (fox) {
+      console.log('Finished fox animation', clipName, Date.now() - start, 'ms');
+      assert.equal(await app.locator('#app-status').evaluate(() => window.poseReads), 0,
+        clipName + ' decoded fresh poses again');
+    }
     assert.equal(await latest.count(), 1, slug + ': ' + await app.locator('#app-status').innerText());
     const kind = fox ? 'video' : edit.kind;
     if (kind === 'images') {

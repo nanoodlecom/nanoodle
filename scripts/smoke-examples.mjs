@@ -1271,6 +1271,8 @@ async function exercise(browser, width) {
     await picker.waitFor({ state: 'visible' });
     assert.equal(await picker.inputValue(), 'Walk');
     await picker.selectOption(phone ? 'Run' : 'Survey');
+    const { countPoseReads } = await import('./lib/player-guidance.mjs');
+    await page.evaluate(countPoseReads);
     const fox = await page.evaluate(async () => {
       await runGroup(['render'], {});
       const slice = byId('slice'), render = byId('render');
@@ -1280,6 +1282,7 @@ async function exercise(browser, width) {
     });
     assert.equal(fox.layout?.animation?.clip, phone ? 'Run' : 'Survey', JSON.stringify(fox));
     assert.equal(fox.layout.animation.frames, 12);
+    assert.equal(await page.evaluate(() => window.poseReads), 0, 'editor decoded fresh poses again');
     assert.match(fox.image, /^data:image\/png;base64,iVBOR/);
     assert.match(fox.video, /^data:video\/mp4;base64,AAAA/);
     assert.deepEqual(errors, []);
