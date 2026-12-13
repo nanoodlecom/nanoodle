@@ -490,6 +490,72 @@ await check("foreground reconciliation waits for the live app ID and title to ma
     p.close();
   }
 });
+// Refresh an interrupted IndexedDB save, then fail the next database read.
+// The session journal identifies a known writer. An unverified local backup
+// (covered below) must still merge as a separate branch.
+for (const scenario of ["retry", "reload", "earlier commit", "late commit", "other window", "first save", "second outage"]) {
+  await check("interrupted save followed by an unreadable database and "+scenario,async()=>{
+    const key="noodle_workspace_recovery", values=initial(), local=storage(values), session=storage({});
+    const disk={record:scenario==="first save" ? undefined : {v:1,values,generation:"base"},hold:true};
+    const first=page(local,session,disk);
+    await first.boot();
+    if(scenario==="first save") local.deny=true;
+    if(scenario==="earlier commit"){
+      first.edit("QUEUED");first.timer();await turns();
+    }
+    first.edit("FIRST WINDOW");first.event("pagehide");await turns();
+    const pending=JSON.parse(session.getItem(key));
+    assert.equal(pending.baseGeneration,scenario==="first save" ? null : "base");
+    first.close();
+    disk.hold=false;disk.failOpen=true;
+    let next=page(local,session,disk);
+    assert.equal((await next.boot()).nodes[0].fields.text,"FIRST WINDOW");
+    assert((await next.settleWorkspaceStorage()).restoreFailed);
+    assert.equal(local.getItem(key),null,"keep a pending save in the originating window");
+    if(scenario==="second outage"){
+      next.edit("ANOTHER EDIT");next.event("pagehide");await turns();next.close();
+      next=page(local,session,disk);
+      assert.equal((await next.boot()).nodes[0].fields.text,"ANOTHER EDIT");
+      assert((await next.settleWorkspaceStorage()).restoreFailed);
+      assert.equal(JSON.parse(session.getItem(key)).interruptedId,pending.id);
+    }
+    if(scenario==="earlier commit"){
+      const generation=pending.pendingGenerations[0];
+      assert(generation);
+      disk.record={v:1,generation,recoveryId:generation,values:{...values,noodle_graph:JSON.stringify(graph("QUEUED"))}};
+    }else if(scenario==="late commit" || scenario==="second outage"){
+      disk.record={v:1,generation:pending.id,recoveryId:pending.id,values:pending.values};
+    }else if(scenario==="other window"){
+      disk.record={v:1,generation:"changed",values:{...values,noodle_graph:JSON.stringify(graph("SECOND WINDOW"))}};
+    }
+    disk.failOpen=false;
+    if(scenario==="reload"){
+      next.edit("LATEST");next.event("beforeunload");await turns();next.close();
+    }else{
+      disk.holdRead=true;
+      const retry=next.initWorkspaceStorage();await turns();
+      next.edit("LATEST");
+      disk.heldReads.shift()();await retry;
+      disk.holdRead=false;
+      assert.equal((await next.settleWorkspaceStorage()).mode,"browser");
+      next.close();
+    }
+    const final=page(local,session,disk);
+    const canvas=await final.boot();
+    assert.equal(canvas.nodes[0].fields.text,"LATEST");
+    assert.equal(canvas.nodes[1].fields.image,graph("").nodes[1].fields.image);
+    assert.equal(text(final.read("noodle_ws_w2")),"OTHER WORKSPACE");
+    if(scenario==="other window"){
+      assert.equal(tabIndex(final).tabs.length,3);
+      assert.equal(text(final.read("noodle_ws_w1")),"SECOND WINDOW");
+    }else assert.deepEqual(tabIndex(final),JSON.parse(index),"keep both original tabs and their focus");
+    await final.settleWorkspaceStorage();
+    assert.equal(text(disk.record.values.noodle_graph),"LATEST");
+    assert.equal(session.getItem(key),null);
+    assert.equal(local.getItem(key),null);
+    final.close();
+  });
+}
 await check("a live retry reuses an untouched loaded workflow despite rebuilt canvas counters",async()=>{
   const values=initial(),local=storage(values),session=storage({});
   const disk={record:{v:1,values,generation:"base"},failOpen:true};

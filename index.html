@@ -21378,6 +21378,7 @@ let wsUnloadBound = false;
 let wsRestoreFailed = false, wsRecoveryActive = false, wsRecoveryId = null, wsRecoveryBackup = null;
 let wsLoadedRecoveryCanvas = null;
 let wsKnownRecord = null, wsJournalRevision = -1;
+let wsInterruptedSave = null;
 const wsPendingGenerations = new Set();
 let wsInitFlight = null, wsAuthorityEpoch = 0;
 let wsRestoreError = null, wsRecoveryRetryT = null, wsRecoveryRetries = 0;
@@ -21416,20 +21417,20 @@ function wsReadRecovery(){
 }
 function wsWriteRecovery(values){
   const previousId = wsRecoveryId, previous = wsReadRecovery();
-  // A normal pending save belongs to this exact database generation. Recovery
-  // visits have no baseline: they must keep both branches when storage returns.
-  const baseGeneration = wsRecoveryActive ? undefined : wsKnownRecord;
+  // An unreadable database does not invalidate a pending save's original
+  // baseline. A visit started from a legacy backup has no such baseline.
+  const origin = wsRecoveryActive ? wsInterruptedSave
+    : {baseGeneration:wsKnownRecord, pendingGenerations:[...wsPendingGenerations]};
   if(previous && previous.id===wsRecoveryId && wsJournalRevision===wsRevision
-      && previous.baseGeneration===baseGeneration && wsRecoveryBackup) return;
+      && previous.baseGeneration===origin?.baseGeneration && wsRecoveryBackup) return;
   const updated = Math.max(Date.now(), (previous && previous.updated || 0)+1);
   wsRecoveryId = updated.toString(36)+"-"+Math.random().toString(36).slice(2);
-  const pendingGenerations = wsRecoveryActive ? undefined : [...wsPendingGenerations];
-  const json = JSON.stringify({v:1, id:wsRecoveryId, updated, values, baseGeneration, pendingGenerations});
+  const json = JSON.stringify({v:1, id:wsRecoveryId, updated, values, ...origin});
   wsRecoveryBackup = null;
   // Normal pending saves belong to this tab. Prefer sessionStorage so two
   // windows cannot overwrite each other's uncommitted edits in one shared key.
   const stores = [["local",wsRawStorage("local")],["session",wsRawStorage("session")]];
-  if(!wsRecoveryActive) stores.reverse();
+  if(origin) stores.reverse();
   for(const [kind,storage] of stores){
     try{
       if(!storage) continue;
@@ -21455,6 +21456,7 @@ function wsClearRecovery(){
     }catch(_){}
   }
   wsRecoveryActive = false;
+  wsInterruptedSave = null;
   wsRecoveryBackup = null;
   wsJournalRevision = -1;
 }
@@ -21785,7 +21787,7 @@ function wsQueuePersist(){
       wsPendingGenerations.delete(generation);
       if(error && error.name==="WorkspaceSuperseded") return;
       if(error && error.name==="WorkspaceConflict"){
-        wsRestoreFailed=true;wsRecoveryActive=true;
+        wsRestoreFailed=true;wsRecoveryActive=true;wsInterruptedSave=null;
         wsStorageFailure={operation:"commit",key:"nanoodle-workspaces",name:"WorkspaceConflict"};
         if(saveT) flushSave();
         wsWriteRecovery(wsValues);
@@ -21954,10 +21956,14 @@ async function restoreWorkspaceStorage(automatic){
       const wasLive = !!wsValues;
       // An interrupted normal save can resume in place only if nobody else
       // changed its baseline. Otherwise retain both branches as recovered tabs.
-      const resume = !wasLive && recovery && Object.prototype.hasOwnProperty.call(recovery,"baseGeneration")
-        && (recovery.baseGeneration===wsKnownRecord
-          || (Array.isArray(recovery.pendingGenerations) && recovery.pendingGenerations.includes(wsKnownRecord)));
-      wsValues = resume ? wsReconcileRecovery(visit,{legacy:true}) || wsCopyValues(visit) : wsMergeRecovery(restored,visit,liveCanvas);
+      const origin = wasLive ? wsInterruptedSave : recovery;
+      const resume = origin && Object.prototype.hasOwnProperty.call(origin,"baseGeneration")
+        && (origin.baseGeneration===wsKnownRecord
+          || (typeof origin.interruptedId==="string" && origin.interruptedId===wsKnownRecord)
+          || (Array.isArray(origin.pendingGenerations) && origin.pendingGenerations.includes(wsKnownRecord)));
+      if(!resume) wsValues=wsMergeRecovery(restored,visit,liveCanvas);
+      else if(!wasLive) wsValues=wsReconcileRecovery(visit,{legacy:true}) || wsCopyValues(visit);
+      wsInterruptedSave=null;
       if(!wasLive && recovery) wsRecoveryId=recovery.id;
       wsRecoveryActive=!resume; wsRestoreFailed=false; wsSavedRevision=-1;
       if(liveCanvas) wsRememberCanvas(readWorkspaces()?.active, wsValues.noodle_graph);
@@ -21988,7 +21994,16 @@ async function restoreWorkspaceStorage(automatic){
     wsRestoreFailed=true; wsRecoveryActive=true;
     if(!wsValues){
       wsBeginOverflow("nanoodle-workspaces",e,"restore");
-      if(recovery){ wsValues=recovery.values; wsRecoveryId=recovery.id; }
+      if(recovery){
+        wsValues=recovery.values; wsRecoveryId=recovery.id;
+        // Capture once, before edits or another window can replace the journal.
+        // The departing page's last transaction may still finish. Writes during
+        // a failed restore cannot commit, so keep just that original ID.
+        if(Object.prototype.hasOwnProperty.call(recovery,"baseGeneration")){
+          wsInterruptedSave={baseGeneration:recovery.baseGeneration,
+            pendingGenerations:recovery.pendingGenerations, interruptedId:recovery.interruptedId || recovery.id};
+        }
+      }
     }
     wsQueuePersist();
   }
