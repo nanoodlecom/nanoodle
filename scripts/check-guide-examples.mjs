@@ -168,6 +168,16 @@ for (const sample of samples) {
 
 const iron = read("guide/examples/iron-verdict.html");
 checkPageLinks(iron, "/guide/examples/iron-verdict");
+// Readers who use the still image count left to right across the second row.
+// The same positions must select the same drawings in the interactive viewer.
+const atlas = JSON.parse(read("examples/iron-verdict/assets/atlas.json"));
+const walk = atlas.animations.walk.frames;
+check(Object.keys(atlas.frames).length === 32 && walk.length === 8, "expected 32 poses and eight walking frames");
+for (const [i, name] of walk.entries()) {
+  const rect = atlas.frames[name]?.frame;
+  check(rect?.x === i * 256 && rect.y === 256 && rect.w === 256 && rect.h === 256,
+    `walking frame ${i + 1} no longer matches the still image instructions`);
+}
 const ironUrl = read("scripts/fixtures/iron-verdict-open-url.txt").trim();
 check(iron.includes(`href="${ironUrl}"`), "Iron Verdict share link drifted from its fixture");
 const { graph: character } = graphFromPage(iron, "character-sprites");

@@ -127,7 +127,101 @@ async function browse(width, scripts) {
     await help.press('Enter');
     assert(await intro.locator('p').first().isHidden());
   }
+  async function characterExample() {
+    await visit('/guide/examples/iron-verdict');
+    const link = page.getByRole('link', { name: 'Compare the eight walking poses' });
+    assert.equal(await link.count(), 1);
+    assert.equal(await link.getAttribute('href'), '/examples/iron-verdict/assets/preview');
+    const sheet = page.getByRole('link', { name: 'view all 32 poses in one image' });
+    assert.equal(await sheet.getAttribute('href'), '/examples/iron-verdict/assets/atlas.png');
+    if (!scripts) {
+      await sheet.click();
+      const image = page.locator('img');
+      await image.evaluate(el => el.decode());
+      assert.deepEqual(await image.evaluate(el => [el.naturalWidth, el.naturalHeight]), [2048, 1024]);
+      await visit('/examples/iron-verdict/');
+      assert(await sheet.isVisible());
+      assert.equal(await sheet.getAttribute('href'), 'assets/atlas.png');
+      assert(await page.locator('#start').isHidden());
+      return;
+    }
+
+    await link.click();
+    await page.waitForFunction(() => document.getElementById('status')?.textContent.includes('IDLE'));
+    const toolbar = page.getByRole('group', { name: 'Animation', exact: true });
+    assert(await toolbar.getByRole('button', { name: 'Play', exact: true }).isVisible(), 'start paused with reduced motion');
+    const walk = toolbar.getByRole('button', { name: 'Walk' });
+    await walk.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.getByRole('slider', { name: 'Speed' }).press('ArrowLeft');
+    assert.equal(await walk.getAttribute('aria-pressed'), 'true', 'keep Walk through keyboard navigation');
+    const strip = page.getByRole('group', { name: 'Walk · animation frames' });
+    assert.equal(await strip.getByRole('button').count(), 8);
+    const samples = [];
+    for (const n of [3, 7]) {
+      const pose = strip.getByRole('button', { name: 'Frame ' + n });
+      if (width < 600) await pose.tap();
+      else await pose.press('Enter');
+      await page.waitForFunction(n => document.getElementById('status').textContent.includes('walk_0' + (n-1) + '.png'), n);
+      assert.equal(await pose.getAttribute('aria-pressed'), 'true');
+      samples.push(await page.locator('#stage').evaluate(c => c.toDataURL()));
+    }
+    assert(samples[0] !== samples[1], 'poses 3 and 7 must show a different stride');
+    await toolbar.getByRole('button', { name: 'Jump poses' }).click();
+    assert.equal(await page.getByRole('group', { name: 'Jump · animation frames' }).getByRole('button').count(), 8);
+    await fit();
+
+    await visit('/guide/examples/iron-verdict');
+    await page.locator('.cta .secondary').click();
+    const start = page.locator('#start');
+    await page.waitForFunction(() => window.__arena?.snapshot().state === 'ready');
+    await fit();
+    assert(await page.locator('#touch').isHidden(), 'avoid presenting controls behind the start screen');
+    await page.locator('#sound').click();
+    assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'false');
+    await start.click();
+    await page.waitForFunction(() => window.__arena.snapshot().state === 'playing');
+    const score = page.getByRole('group', { name: 'Game status' });
+    await score.waitFor();
+    const buttons = page.getByRole('group', { name: 'Touch controls' }).getByRole('button');
+    if (width < 600) {
+      assert.equal(await buttons.count(), 6);
+      assert.deepEqual(await score.evaluate(el => {
+        const labels = [...el.querySelectorAll('span')];
+        return labels.filter(item => parseFloat(getComputedStyle(item).fontSize) < 12 ||
+          item.getBoundingClientRect().right > innerWidth).map(item => item.id);
+      }), []);
+      assert.deepEqual(await buttons.evaluateAll(items => items.filter(button => {
+        const { width, height, left, right } = button.getBoundingClientRect();
+        return width < 44 || height < 44 || left < 0 || right > innerWidth ||
+          !button.getAttribute('aria-label')?.toLowerCase().includes(button.innerText.toLowerCase().replace(/[^a-z]/g, ''));
+      }).map(b => b.innerText)), []);
+      await page.getByRole('button', { name: 'Jump', exact: true }).tap();
+    } else {
+      assert.equal(await buttons.count(), 0);
+      assert(await score.evaluate(el => el.classList.contains('canvas-labels')));
+      await page.locator('#sound').focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'game',
+        'return to the arena after adjusting sound');
+      await page.keyboard.press('Space');
+    }
+    await page.waitForFunction(() => window.__arena.snapshot().events.jumps === 1);
+    // Compare the reader-facing counter after a real round starts.
+    await page.waitForFunction(() => window.__arena.snapshot().wave > 0);
+    const { actual, expected } = await page.evaluate(() => {
+      const { player, wave, events } = window.__arena.snapshot();
+      return {
+        actual: ['round', 'armor', 'defeated'].map(id => document.getElementById(id).textContent),
+        expected: ['Round ' + wave + '/3', 'Armor ' + Math.ceil(player.hp), events.kills + '/9 down'],
+      };
+    });
+    assert.deepEqual(actual, expected);
+    assert.equal(await page.locator('.brand').getAttribute('href'), 'assets/preview.html');
+    await fit();
+  }
   try {
+    await characterExample();
     await visit('/examples/library/');
     await directoryHelp();
     const library = '.wf-card';

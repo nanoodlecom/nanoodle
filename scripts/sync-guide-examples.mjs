@@ -234,10 +234,10 @@ const IRON = {
   graph: "https://nanoodle.com/examples/gallery/character-sprites/workflow.json",
   zip: "/examples/iron-verdict/iron-verdict.zip",
   preview: "/examples/iron-verdict/screenshot.png",
-  purpose: "The graph turns a character brief into a reference image and a matching four-quadrant parts sheet. The companion character-sprites skill extracts the parts and bakes 32 transparent animation frames locally. A coding agent used those assets to build Iron Verdict, the playable three-round fighter shown here.",
-  edit: "Open the artwork graph and rewrite <em>Character</em>. GLM Flash writes the reference prompt, Muse draws the character, and Muse Edit makes matching parts. Use the companion skill with Node.js and ffmpeg to rig and bake idle, walk, punch and jump frames. Building a game around them requires separate coding work.",
-  inspect: "Inspect the cutout joints and animation frames, then play the game to judge how they move. This prototype uses rigid limbs.",
-  costHow: "The selected source images cost $0.02 combined ($0.01 each for reference and parts). Local baking and playtesting made no further model calls. Check the estimate before you run the artwork steps with your own NanoGPT key.",
+  purpose: "The workflow makes two pictures from your description. One shows the whole knight. The other shows the parts separately. The companion skill combines the parts into 32 poses on your computer. A coding agent wrote the game that moves those poses around the arena.",
+  edit: "Open the artwork workflow. In <em>Character</em>, change the scarf color. GLM Flash writes the drawing instructions. Muse draws the character and Muse Edit makes the parts sheet.",
+  inspect: "Compare the scarf in both pictures before you build the poses. A detail missing from the parts sheet will be missing in every pose. The arms and legs move as rigid pieces.",
+  costHow: "The two selected source images cost $0.01 each. Generating new artwork also calls a text model. Check the estimate in the editor before running. Building the poses locally and playing the game use no model credit.",
 };
 
 const GROUPS = [
@@ -591,7 +591,7 @@ function ironPage(prev, next) {
 
     <section>
       <p class="meta-row">${esc(IRON.review)} · ${esc(IRON.date)} · ${esc(IRON.costLabel)}. Artwork models: ${IRON.models.map((m) => `<code>${esc(m)}</code>`).join(", ")}. Prices and results vary.</p>
-      <p>Play the finished game for free. Making your own character uses your NanoGPT key and balance. Local rigging needs Node.js and ffmpeg.</p>
+      <p>View the frames and play for free. Making new pictures uses your NanoGPT balance.</p>
 
       <h2>Saved result</h2>
       <div class="media">
@@ -603,12 +603,22 @@ function ironPage(prev, next) {
 
       <p>${esc(IRON.purpose)}</p>
 
-      <h2>Make it yours</h2>
+      <h2>Check one movement for free</h2>
       <ol class="input-list">
-        <li>Play it. No key. Motion and sound toggles live on the game page.</li>
+        <li><a href="/examples/iron-verdict/assets/preview">Compare the eight walking poses</a>. Choose <strong>Walk</strong>, then <strong>Frame 3</strong>. Selecting a frame pauses the preview.</li>
+        <li>Choose <strong>Frame 7</strong>. Watch the nearer gold glove. It swings from in front of the knight to behind the hip.</li>
+        <li>While paused, choose <strong>Jump poses</strong>. Compare frames 2 and 4. In the preview the feet change position. In the game, the whole knight leaves the ground.</li>
+        <li><a href="${esc(IRON.play)}">Play the game</a>. Select <strong>Enter the furnace</strong>. Use Space or the up arrow on the touch controls to jump.</li>
+      </ol>
+
+      <p>To compare the drawings without JavaScript, <a href="/examples/iron-verdict/assets/atlas.png">view all 32 poses in one image</a>. The walk is in the second row. Count from the left.</p>
+
+      <h2>Change the artwork</h2>
+      <p>${esc(IRON.costHow)}</p>
+      <ol class="input-list">
         <li>${IRON.edit}</li>
         <li>${esc(IRON.inspect)}</li>
-        <li>${esc(IRON.costHow)}</li>
+        <li>Use the companion skill with Node.js and ffmpeg to make the four sets of frames. Building a game around them requires separate coding work.</li>
       </ol>
 
       <div class="cta">
@@ -617,7 +627,7 @@ function ironPage(prev, next) {
       </div>
       <p class="howto-note"><a href="${esc(IRON.skill)}">Get the character-sprites skill</a>
         · <a href="${esc(IRON.graph)}" download>Download current artwork workflow</a>
-        · <a href="${esc(IRON.zip)}" download>Download game + source</a>
+        · <a href="${esc(IRON.zip)}" download>Download the original game and source</a>
        </p>`;
 
   return chrome({
