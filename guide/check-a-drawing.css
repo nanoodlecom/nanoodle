@@ -1,0 +1,44 @@
+/* The drawings work without JavaScript. The letters and arithmetic also
+   describe the highlighted lines without relying on color. */
+.drawing{margin:1.25rem auto; padding:1rem; background:var(--panel);
+  border:1px solid var(--line); border-radius:1rem}
+.drawing fieldset{border:0; min-inline-size:0; padding:0; margin:0}
+.drawing legend{padding:0; font-weight:700; margin-bottom:.45rem}
+.choices{display:grid; gap:.5rem; grid-template-columns:repeat(3,minmax(0,1fr))}
+.drawing label{min-height:44px; padding:.6rem; display:flex; align-items:center;
+  gap:.5rem; font-size:.95rem; line-height:1.35; font-weight:600; cursor:pointer;
+  background:var(--bg); border:1px solid #778197; border-radius:.65rem}
+.drawing label:hover{border-color:var(--ink)}
+.drawing label:has(:checked){background:#212a48; border-color:#b3c3ff; color:#fff}
+.drawing label:focus-within{outline:3px solid #c4ccff; outline-offset:2px}
+.drawing input{accent-color:#b3c3ff; width:1.12rem; height:1.12rem; margin:0; flex:none}
+.drawing figure{margin:1rem auto 0}
+.drawing svg{display:block; width:100%; max-width:34rem; margin:auto;
+  background:#f8f4e9; border-radius:.8rem; forced-color-adjust:none}
+.drawing .lines{stroke:#596274; stroke-width:4}
+.drawing .highlight{stroke:#ae183d; stroke-width:10; fill:none; stroke-linejoin:round}
+.drawing text{font:bold 26px var(--nano-font-body); text-anchor:middle; fill:#151928}
+.prices circle{fill:#fff; stroke:#596274; stroke-width:1.5}
+.stations circle{fill:#192439}
+.stations text{fill:#fff; font-size:28px}
+.drawing figcaption{text-align:center; margin:.65rem 0; font-variant-numeric:tabular-nums}
+.drawing figcaption strong{display:block; font-size:1.15rem}
+.drawing .reading{margin:.75rem 0 0}
+.drawing .switch{justify-content:center}
+.route+details{margin-bottom:1rem}
+.route+details summary{padding:.6rem 0; min-height:44px; color:var(--nano-color-accent-ink); cursor:pointer}
+.drawing .fault{display:none}
+.drawing:has(input[type=checkbox]:checked) .whole,
+.route:has(#map-error:checked) [data-pair="D-E"],
+.tree:has(#tree-error:checked) [data-pair="28-41"]{display:none}
+.drawing:has(input[type=checkbox]:checked) .fault{display:inline}
+.route:has(#map-error:checked) [data-price="DE"]{transform:translate(134px,142px)}
+.route:not(:has([value=direct]:checked)) .direct,
+.route:not(:has([value=greedy]:checked)) .greedy,
+.route:not(:has([value=best]:checked)) .best{display:none}
+@media (max-width:36rem){
+  .drawing{padding:.65rem; margin-inline:-.55rem}
+  .choices{gap:.35rem}
+  .choices label{flex-direction:column; text-align:center; padding:.5rem .25rem; font-size:.9rem}
+  .drawing figure{margin-top:.7rem}
+}

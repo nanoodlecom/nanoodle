@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workflow library · Nanoodle</title>
-<meta name="description" content="Choose from 157 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
+<meta name="description" content="Choose from 158 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:title" content="Workflow library · Nanoodle">
-<meta property="og:description" content="Choose from 157 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
+<meta property="og:description" content="Choose from 158 Awesome Noodles recipes. Each one shows what to change and how to check the result.">
 <meta property="og:image" content="https://nanoodle.com/og-card.png">
 <meta property="og:url" content="https://nanoodle.com/examples/library/">
 <link rel="canonical" href="https://nanoodle.com/examples/library/">
@@ -21,7 +21,7 @@
 <nav class="wf-links" aria-label="Example resources"><a href="/guide/examples/">Step-by-step guides</a> <a href="/examples/gallery/">Saved runs</a> <a href="https://github.com/nanoodlecom/awesome-noodles">Awesome Noodles ↗</a> <a href="/guide/field-notes/">Field notes</a></nav>
 <main>
 <h1>Workflow library</h1>
-<p class="lede">Choose from 157 Awesome Noodles recipes. Each one shows what to change and how to check the result.</p>
+<p class="lede">Choose from 158 Awesome Noodles recipes. Each one shows what to change and how to check the result.</p>
 <aside class="callout">
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. Try <a href="#topic-local-video-editing">a video edit</a> or <a href="/guide/examples/slice-3d">the animated fox</a> without a key.</p>
 <details><summary>How to use a recipe</summary>
@@ -40,7 +40,7 @@
 <a href="#topic-everyday-tasks">Everyday tasks <span>6</span></a>
 <a href="#topic-stories-motion-and-3d">Stories, motion and 3D <span>12</span></a>
 <a href="#topic-sound-speech-and-music">Sound, speech and music <span>12</span></a>
-<a href="#topic-puzzles-and-games">Puzzles and games <span>22</span></a>
+<a href="#topic-puzzles-and-games">Puzzles and games <span>23</span></a>
 <a href="#topic-words-symbols-and-codes">Words, symbols and codes <span>17</span></a>
 <a href="#topic-numbers-time-and-notation">Numbers, time and notation <span>8</span></a>
 <a href="#topic-pictures-that-play-tricks">Pictures that play tricks <span>12</span></a>
@@ -1545,7 +1545,30 @@
 <li>meta/muse-image/edit</li></ul>
     <a href="/examples/library/bst-check.json" download="bst-check.noodle-graph.json">Download graph JSON</a>
   </details>
-  <div class="wf-links"><a class="wf-open" href="/#library=bst-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/bst-check.md">Recipe</a></div>
+  <div class="wf-links"><a class="wf-open" href="/#library=bst-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/bst-check.md">Recipe</a> <a href="/guide/check-a-drawing#tree">Try the diagram</a></div>
+</article>
+<article id="dijkstra-check" class="wf-card" data-input="text">
+  <div class="wf-meta"><span>Text included</span><span>17 steps</span></div>
+  <h3>Find the cheapest route on a map</h3>
+  <p>Draw six stations. Each line has a price. Mark the cheapest route from A to F in red, then check whether the map shows all ten lines.</p>
+  <p class="wf-hint"><b>Start with Map background</b> Change the frame color. Keep the station letters and prices easy to read where lines cross.</p>
+  <p class="wf-hint"><b>What to look for</b> Check the ten lines and their prices against the chosen card. Then add the prices along the red route. On COPPER LINE, A to C to E to F costs 3 + 2 + 1 = 6.</p>
+  <p class="wf-hint wf-caution">A full run requests an image edit even if the first attempt passes. Both COPPER LINE maps showed the cheapest route. Both left out the line from D to E. The first rating accepted the route, but the written checks could not verify either map.</p>
+
+  <details class="wf-example"><summary>Check an earlier run</summary>
+    <p>Both COPPER LINE maps marked the route that costs 6. The price 3 for the missing line from D to E appeared beside the direct line from A to F, which already had a 9.</p>
+    <p><b>Try this check</b> On COPPER LINE, compare three trips. A to F costs 9. Taking the cheapest next line each time costs 1 + 2 + 1 + 2 + 1. Going through C and E costs 3 + 2 + 1. Which trip costs least?</p>
+    <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dijkstra-check.md#check-the-result">Recipe and run notes</a>
+  </details>
+  <details><summary>Models and files</summary>
+    <ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>google/gemini-3.8-flash</li>
+<li>perplexity/pplx-decider-v1.2</li>
+<li>meta/muse-image/edit</li></ul>
+    <a href="/examples/library/dijkstra-check.json" download="dijkstra-check.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#library=dijkstra-check">Open workflow</a> <a href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/dijkstra-check.md">Recipe</a> <a href="/guide/check-a-drawing#map">Try the diagram</a></div>
 </article>
 </div>
 </section>

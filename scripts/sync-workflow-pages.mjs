@@ -51,6 +51,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   const models = modelNames(graph.nodes);
   const steps = graph.nodes.filter(n => n.type !== 'comment').length;
   const practice = c.practice;
+  const diagram = slug === 'dijkstra-check' ? 'map' : slug === 'bst-check' ? 'tree' : null;
   const directions = c.edit;
   const example = c.worked && `  <details class="wf-example"><summary>Check an earlier run</summary>
     <p>${esc(c.worked.observation)}</p>
@@ -78,7 +79,9 @@ ${example ? example + '\n' : ''}  <details><summary>${practice ? 'Files and sour
     <a href="/examples/${file}" download="${slug}.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links">${out(href, 'Open workflow', true)} ${out(repo + '/blob/main/recipes/' + slug + '.md', 'Recipe')}` +
-    (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') + (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
+    (practice ? ' ' + out('/guide/local-edits#' + slug, 'See the sample result') : '') +
+    (diagram ? ' ' + out('/guide/check-a-drawing#' + diagram, 'Try the diagram') : '') +
+    (saved ? ' ' + out('/guide/examples/' + slug, 'Saved result') : '') + `</div>
 </article>`;
 }
 function articleGraphs({ graph, copy, href }) {

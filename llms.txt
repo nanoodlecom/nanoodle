@@ -23,6 +23,7 @@ Choose where you want the workflow to run. Local edits such as trimming audio or
 ## Examples
 - [No-key test graph](https://nanoodle.com/guide/greeting.json) joins two text inputs. Save as `greeting.json` and run `npx nanoodle run greeting.json` or `python -m nanoodle run greeting.json`. Expect `Hello, world!`.
 - [Three-step greeting](https://nanoodle.com/guide/graph-format#greeting) shows how to change the second word in the editor and check the punctuation.
+- [Spot a missing line](https://nanoodle.com/guide/check-a-drawing) reconstructs two reported mistakes. Trace three trips on a [route map](https://nanoodle.com/guide/check-a-drawing#map) and remove a connection from a [search tree](https://nanoodle.com/guide/check-a-drawing#tree). Both exercises work without JavaScript or model calls.
 - [Three writers](https://nanoodle.com/guide/graph-format#choose-a-writer) shows a nested Yes/No decision. Trace it for free or run it with a NanoGPT balance. Check that only the selected writer answers the original request.
 - [Searchable workflow library](https://nanoodle.com/examples/library/) lists the first change, required inputs and a check for each result.
 - [Nano Maxi’s field notes](https://nanoodle.com/guide/field-notes/) pair the original Subnano articles with current workflows. Search by article title, task or model. Open **About this version** to see what changed before trying the workflow.
