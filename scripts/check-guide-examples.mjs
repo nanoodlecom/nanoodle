@@ -87,7 +87,9 @@ function graphFromPage(page, label) {
 const recordingHash = "sha256-" + createHash("sha256").update(readFileSync(join(GALLERY, "recording.js"))).digest("base64");
 const player = `<script defer src="/examples/gallery/recording.js" integrity="${recordingHash}"></script>`;
 const policy = read("_headers").split("\n/guide/*\n")[1].split("\n")[0];
-check(policy.includes(`default-src 'none'; script-src '${recordingHash}'; connect-src 'self';`), "guide scripts must be restricted to the recording control");
+const searchHash = "sha256-" + createHash("sha256").update(readFileSync(join(ROOT, "examples/library/search.js"))).digest("base64");
+check(policy.includes(`default-src 'none'; script-src '${recordingHash}' '${searchHash}'; connect-src 'self';`), "guide scripts must be restricted to playback and search");
+check(read("guide/field-notes/index.html").includes(`<script defer src="/examples/library/search.js" integrity="${searchHash}"></script>`), "field notes need the pinned search control");
 check(policy.includes("media-src 'self' data:;"), "guide recordings need native and inline playback");
 
 function checkPageLinks(page, route) {

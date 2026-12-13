@@ -8,7 +8,7 @@
 //   3. open a new workspace, rename it (which saves it), reload, re-prove the build marker,
 //      confirm the workspace persisted
 //   4. open 📣 Updates and require real update cards (a dated heading + a non-empty item)
-//   5. follow a library link and field note from their deployed directories,
+//   5. search both deployed directories and follow a library link and field note,
 //      verify the downloaded bytes and open the first editable step
 // Makes NO paid or generation calls and uses no API keys: every request to a provider API host
 // is aborted in the browser (except free, keyless model-catalog GETs), and nothing is ever run.
@@ -262,8 +262,14 @@ try {
       await step(`Open ${slug} from ${directory}`, async () => {
         const bytes = new Uint8Array(await (await fetchLive(base + "/examples/" + file)).arrayBuffer());
         if (sha256(bytes) !== copy.sha256) throw new Error(`Wrong file or stale copy of ${file}`);
-        const response = await page.goto(base + directory, { waitUntil:"domcontentloaded" });
+        const words = copy.articleTitle || copy.title;
+        const response = await page.goto(base + directory + "#" + new URLSearchParams({ find: words }),
+          { waitUntil:"domcontentloaded" });
         if (!response?.ok()) throw new Error(`Directory returned HTTP ${response?.status()}`);
+        const search = page.locator("#wf-search");
+        if (!await search.isVisible() || await search.inputValue() !== words || !await page.locator("#wf-count").isVisible()) {
+          throw new Error(`Directory search did not load for ${slug}`);
+        }
         await page.locator(`#${slug} .wf-open[href="${href}"]`).click();
         await page.locator("#egstart").waitFor({ state:"visible", timeout:20000 });
         await assertBuild("on example import");

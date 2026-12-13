@@ -313,13 +313,13 @@
   #exampleshead h2{ font:400 1.35rem/1.2 var(--nano-font-display,"Righteous"),sans-serif; margin:0 }
   #exampleshead .sub{ font-size:.78rem; color:var(--dim); flex:1 1 12rem }
   #examplesclose{ margin-left:auto; width:2.1rem; height:2.1rem; border-radius:.55rem; display:flex; align-items:center; justify-content:center }
-  #exampleslist{ margin-top:1rem; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)); gap:.8rem }
+  #exampleslist{ margin-top:.35rem; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)); gap:.8rem }
   #examplessearch{ width:100%; box-sizing:border-box; min-height:46px; margin:.9rem 0 0; background:var(--panel2); border:1px solid var(--line);
               border-radius:.5rem; padding:.5rem .6rem; color:inherit; font:inherit }
   #examplesnone{ margin-top:1rem }
   #exampleslinks,#examplefilters{display:flex; align-items:center; gap:.75rem; flex-wrap:wrap}
   #exampleslinks a{min-height:44px; display:inline-flex; align-items:center; gap:.2rem; color:var(--nano-color-accent-ink,#a9b6ff); font-size:.83rem}
-  #examplefilters{gap:.5rem; flex-wrap:nowrap}
+  #examplefilters{gap:.5rem; flex-wrap:nowrap; margin-top:.75rem}
   #examplefilters #examplessearch{flex:1; min-width:0; width:auto; margin:0}
   #examplekind{background:var(--panel2); border:1px solid var(--line); border-radius:.65rem; color:var(--ink); min-height:46px;
     padding:.4rem .55rem; max-width:40%; font:inherit; font-size:.86rem}
@@ -349,11 +349,13 @@
     #examplesmodal{ padding:min(2vh,1rem) .55rem }
     #examplespanel{ padding:.9rem .75rem 1rem; max-height:92vh }
     #examplesintro{margin-top:.35rem}
-    #exampleslist{gap:.7rem; margin-top:.7rem}
+    #exampleslist{gap:.7rem; margin-top:.25rem}
     #exampleslinks{gap:.2rem .65rem}
     #exampleslinks a{font-size:.78rem}
     #exampleshead .sub{display:none}
-    #examplekind{max-width:38%;padding-inline:.3rem}
+    #examplefilters{flex-wrap:wrap}
+    #examplefilters #examplessearch{flex:1 1 15rem}
+    #examplekind{flex:1 1 auto;max-width:100%;padding-inline:.5rem}
     #exampleslist .ex-actions a{padding-inline:.12rem}
     #exampleslist .ex-actions button{min-height:44px}
     .ex-card{ flex-direction:row; align-items:stretch }
@@ -1684,13 +1686,8 @@
       <button id="examplesclose" class="hbtn" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
     <p id="examplesintro">Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.</p>
-    <nav id="exampleslinks">
-      <a href="guide/examples/" target="_blank" rel="noopener"><span>Guides</span> ↗</a>
-      <a href="examples/library/" target="_blank" rel="noopener"><span>Workflow library</span> ↗</a>
-      <a href="guide/field-notes/" target="_blank" rel="noopener"><span>Field notes</span> ↗</a>
-    </nav>
     <div id="examplefilters">
-      <input id="examplessearch" type="search" autocomplete="off" placeholder="Search tasks or models…" aria-label="Search examples…" />
+      <input id="examplessearch" type="search" maxlength="512" autocomplete="off" placeholder="Search tasks or models…" aria-label="Search examples…" />
       <select id="examplekind" aria-label="Filter examples">
         <option value="">All examples</option>
         <option value="local">Runs locally</option>
@@ -1700,6 +1697,11 @@
       </select>
     </div>
     <div id="examplecount" role="status" class="dim"></div>
+    <nav id="exampleslinks" aria-label="More examples">
+      <a id="exlibrary" href="examples/library/" target="_blank" rel="noopener noreferrer"><span>Workflow library</span> ↗</a>
+      <a id="exnotes" href="guide/field-notes/" target="_blank" rel="noopener noreferrer"><span>Field notes</span> ↗</a>
+      <a href="guide/examples/" target="_blank" rel="noopener"><span>Guides</span> ↗</a>
+    </nav>
     <p id="examplesnone" class="dim" hidden></p>
     <div id="exampleslist"></div>
     <!-- 🏆 community shelf — hand-curated winner/showcase noodles (share links, so they open in a
@@ -2028,7 +2030,10 @@ const I18N = {
     "Runs locally":"Ejecución local",
     "Lessons":"Lecciones",
     "Lesson":"Lección",
-    "{n} of {total} workflows":"{n} de {total} flujos",
+    "More examples":"Más ejemplos",
+    "Search the library":"Buscar en la biblioteca",
+    "Search field notes":"Buscar en notas de campo",
+    "Showing {n} of {total} examples":"Se muestran {n} de {total} ejemplos",
     "Try a different search or filter.":"Prueba otra búsqueda u otro filtro.",
     "Return to earlier work from the workspace menu.":"Vuelve a tu trabajo anterior desde el menú de espacios de trabajo.",
     "Couldn’t load this example. Check the link and try again.":"No se pudo cargar este ejemplo. Comprueba el enlace e inténtalo de nuevo.",
@@ -3002,7 +3007,10 @@ const I18N = {
     "Runs locally":"Exécution locale",
     "Lessons":"Leçons",
     "Lesson":"Leçon",
-    "{n} of {total} workflows":"{n} flux sur {total}",
+    "More examples":"Autres exemples",
+    "Search the library":"Chercher dans la bibliothèque",
+    "Search field notes":"Chercher dans les notes de terrain",
+    "Showing {n} of {total} examples":"{n} exemples affichés sur {total}",
     "Try a different search or filter.":"Essayez une autre recherche ou un autre filtre.",
     "Return to earlier work from the workspace menu.":"Retrouvez votre travail dans le menu des espaces de travail.",
     "Couldn’t load this example. Check the link and try again.":"Impossible de charger cet exemple. Vérifiez le lien et réessayez.",
@@ -3976,7 +3984,10 @@ const I18N = {
     "Runs locally":"Läuft lokal",
     "Lessons":"Lektionen",
     "Lesson":"Lektion",
-    "{n} of {total} workflows":"{n} von {total} Workflows",
+    "More examples":"Weitere Beispiele",
+    "Search the library":"Bibliothek durchsuchen",
+    "Search field notes":"Praxisberichte durchsuchen",
+    "Showing {n} of {total} examples":"{n} von {total} Beispielen angezeigt",
     "Try a different search or filter.":"Versuche eine andere Suche oder einen anderen Filter.",
     "Return to earlier work from the workspace menu.":"Über das Arbeitsbereichsmenü kannst du zu früheren Arbeiten zurückkehren.",
     "Couldn’t load this example. Check the link and try again.":"Das Beispiel konnte nicht geladen werden. Prüfe den Link und versuche es erneut.",
@@ -4950,7 +4961,10 @@ const I18N = {
     "Runs locally":"Execução local",
     "Lessons":"Lições",
     "Lesson":"Lição",
-    "{n} of {total} workflows":"{n} de {total} fluxos",
+    "More examples":"Mais exemplos",
+    "Search the library":"Pesquisar na biblioteca",
+    "Search field notes":"Pesquisar nas notas de campo",
+    "Showing {n} of {total} examples":"Exibindo {n} de {total} exemplos",
     "Try a different search or filter.":"Tente outra pesquisa ou outro filtro.",
     "Return to earlier work from the workspace menu.":"Volte ao trabalho anterior pelo menu de espaços de trabalho.",
     "Couldn’t load this example. Check the link and try again.":"Não foi possível carregar este exemplo. Verifique o link e tente novamente.",
@@ -5924,7 +5938,10 @@ const I18N = {
     "Runs locally":"ローカル実行",
     "Lessons":"レッスン",
     "Lesson":"レッスン",
-    "{n} of {total} workflows":"全{total}件中{n}件のワークフロー",
+    "More examples":"その他のサンプル",
+    "Search the library":"ワークフロー集を検索",
+    "Search field notes":"実践ノートを検索",
+    "Showing {n} of {total} examples":"全{total}件のサンプルのうち{n}件を表示",
     "Try a different search or filter.":"検索語や絞り込み条件を変えてみてください。",
     "Return to earlier work from the workspace menu.":"ワークスペースメニューから以前の作業に戻れます。",
     "Couldn’t load this example. Check the link and try again.":"例を読み込めませんでした。リンクを確認してもう一度お試しください。",
@@ -25636,9 +25653,11 @@ const COMMUNITY_NOODLES = {
     // reserved until the builder resurfaces. See growth/2026-07-20-results-post.md.
     { badge:"💡 Most Innovative", title:"AI Telephone Game", by:"u/yuppienetwork1996", byUrl:"https://www.reddit.com/r/nanocurrency/comments/1uuv70b/",
       blurb:"Pass a photo through two rounds of description and redrawing. The updated version uses Nano Banana 2 and Muse.",
+      category:"photo", models:["google/gemini-flash-lite-latest","nano-banana-2","openai/gpt-5.4-nano","meta/muse-image/text-to-image"],
       link:"https://nanoodle.com/#g=H4sIAAAAAAAAA-1WwW7bOBC9-ysGOleOJbtO7Eux3VwKJIuiG2B3sd3DVBpJhKmhQFJWtEX_fUFGcaTYUeT0uhfD5FAzb97MG_L7DCDYB1uI3rl_rFIywRb-ngEAfPe_AIFIgy0ExqK2wbvHTdtW5LYTVZbEPQNj6Q2_u_NQkKYnWyZIpi7Co2_niO6tO_-xhfqiratKEJNtlN5Fm836K3_lz2gMIFSFsgpsoVWdF2AbBVrVnBpQGaRkEi0qKxQDcgqaUo2N4HwOdwVBXaVoKYU9aeOO1IYM_Ias4CMyMkLsv7qtDc1dxF9VWaEmsAVBJrSxXXB3KBOMEiqR2FrTHP5wGUIqUrAFWkjJopCQFMg5gdKQCoNVRag_HGgAx5pU2mXdkpSqCTrLjwNTTbCFZbw4rO-DLayelm2whfVi1vvmWbU4Oi5VXUmFaTDmc_V-MVosUWLufb2AuOdu0AeC8wcKgzHMy2PMmoz4l55hvhqCji_HQZcq9b7oHhPbr0JBIi98862uFn1DI1JbPO5PzvSLxwqZ0r3G0YQp6dG0V8dpS1kOc97Ezwr1esrSOcqVyiVd5FQKFmEm0RShFJZCiZbMgA3TGkulL25vt9KqrDxH1wpaVYMhpwthwPfCB_gETJR6k1WgalvVFhCM1a7oKgMn8AdxJMjAhBoq0hklVradcL_1XYIXmrIFabi5uZ3DtVu3UBKyAaaEjEHdumOHr2vjgvlIaKCsk-JRiVaBJOsLws58c3MLO1YNNA5Rq2oNgh3kBs0cPmuyxJ2W3TfepcutS6wRUkLmEk6FfkhBsFWDYfLLpwGthWruCsE7wXmwBatr6lkzpUv09N65OTi5166feHNjRuRuKo122fq4yx7UPOizaLkeNlq0mdhpjKzCb56BMB4Q4AS8hSDa9Xf3qAW6eW28bfABkYd8hvSuNTaeit5FMMrG5QTNxfHz6TiRClURo7jIKxu-n69Cx8z_kjpbUl9oT2H8RkkwNdA9AUb7YDNJFfH66o2qKMniRVkbCr3bC5d8aFU4DNJXyTYak8n5ijCUKE4nCyNaTLuEo6vFebfw4U6NFvHqzZdql83gVp0B_OPfr1Lw7sX3q4x771CtyiE67t4IPGC_Uto-tcQRZqtecLJ83clIDeRqEtIJQV5HujrtJI8mAV1PAnoyhj153b2Ic33KRzdIpyDdTEJ6Msq5lEaLn6t-X4FjjTohzOtgL3-q_lE0CerJIGc2wGZyAxzGAXuU0bKbDX6x8ou9oOYQJ6iQ_3QDrBs-bv1Xf20SlA7EYr6KZi7Aj9l_LZMF3jkPAAA" },
     { badge:"❤️ People's Choice", title:"RetroHandheldVision", by:"@NanoCharts", byUrl:"https://x.com/NanoCharts",
       blurb:"Turn a photo into monochrome pixel art. The updated version uses Muse Edit.",
+      category:"photo", models:["meta/muse-image/edit"],
       link:"https://nanoodle.com/play#a=H4sIAAAAAAAAA4VSPU_DMBDd8ytOnlu1gUAjrywsSIgBgRCDW18Tq7YvStyPUPW_I5s0DUkKU-x38b0PvWMEwHaMQzzxp6wURc44HCOA7gCAWZJYMQ4f4QrNL2GkJOPA7P2CTS6gqwv08LbQJGR3cmAcknkHqD3NTRdZK9SyaoWceYzIwk7WoqfOIytMmD7n5KhLuGccbpN51HsydJDGYw5QKjfQn_YNJP_rNyRR-40GnZiZbYXTYGnWYwBglfoK3DGPfw-Kkkzh_OghFzZDCBvAEVSu1gi0hkIdUAuHEjJhcEk1GLK0yksyCEstVhsQVsI-Vw4hnS4H3IjyespNmCO5P11YggQQpTvvOIXvZ9Mlrezmzy7pxV038XVJph-m7-Owdj4hKkM-P20Z9eDo6ra0n_eVbaO-bFCfJq1Nf12kzXWncN_hZYWwb4zDpfgeef-NVCuhvbA4OrMFH23mL-hKehRW5qjlq6oUWRadom-ddITs1wMAAA" },
   ],
   more: [
@@ -25647,6 +25666,8 @@ const COMMUNITY_NOODLES = {
 };
 function cnEntry(e, podium){                     // one community entry → podium card or rail row
   const c=document.createElement("div"); c.className = podium ? "cn-card" : "cn-row";
+  c.dataset.category=e.category;
+  c.dataset.search=exampleSearchText([e.title,e.by,e.blurb,e.models?.join(" ")].join(" "));
   if(podium && e.badge){ const b=document.createElement("span"); b.className="cn-badge"; b.textContent=e.badge; c.appendChild(b); }
   const a=document.createElement("a"); a.className="cn-main"; a.href=e.link; a.target="_blank"; a.rel="noopener";
   const tt=document.createElement("span"); tt.className="cn-tt"; tt.textContent=e.title; a.appendChild(tt);
@@ -25666,6 +25687,11 @@ function renderCommunity(){
   const shelf=$("communityshelf"); shelf.hidden=!(topE.length||moreE.length); if(shelf.hidden) return;
   const top=$("communitytop");  top.innerHTML="";  top.hidden=!topE.length;  topE.forEach(e=> top.appendChild(cnEntry(e,true)));
   const more=$("communitymore"); more.innerHTML=""; more.hidden=!moreE.length; moreE.forEach(e=> more.appendChild(cnEntry(e,false)));
+}
+// Match the directories’ handling of accents, punctuation and model IDs.
+function exampleSearchText(value){
+  return value.toLowerCase().normalize("NFKD").replace(/\p{M}+/gu,"")
+    .replace(/[^\p{L}\p{N}]+/gu," ").trim();
 }
 let exampleReturnFocus = null;
 function openExamples(){
@@ -25704,9 +25730,9 @@ function openExamples(){
     c.dataset.category=category;
     // Include the unlocalized name, slug, input names and provider IDs.
     // Search descriptions and labels, never the full system prompts.
-    c.dataset.search=[ex.slug,ex.title,ex.desc,t(ex.title),t(ex.desc),t(inputLabel),
+    c.dataset.search=exampleSearchText([ex.slug,ex.title,ex.desc,t(ex.title),t(ex.desc),t(inputLabel),
       ...ex.graph.nodes.flatMap(n=>[n.name,n.type,n.type==="mupload"?"":n.fields?.model])]
-      .join(" ").toLowerCase().replace(/[-_/]/g," ");
+      .join(" "));
     c.querySelector("button").onclick=()=>loadExample(i);
     const recipeHit = recipeSlug && ex.slug===recipeSlug;
     if(recipeHit || (wantEx && wantEx.has(exFirst(ex)))){
@@ -25723,17 +25749,26 @@ function openExamples(){
     list.appendChild(c);
   });
   renderCommunity();
+  const community=[...$("communityshelf").querySelectorAll(".cn-card, .cn-row")];
+  const entries=[...list.children,...community];
   const exSearch=$("examplessearch"), exNone=$("examplesnone"), kind=$("examplekind");
   exSearch.value=""; kind.value="";
   function filterExamples(){
-    const words=exSearch.value.trim().toLowerCase().split(/[\s_/-]+/).filter(Boolean);
+    const query=exSearch.value.trim();
+    const words=exampleSearchText(query).split(" ").filter(Boolean);
     let count=0;
-    for(const c of list.children){
+    for(const c of entries){
       const hit=(!kind.value || c.dataset.category===kind.value) && words.every(q=>c.dataset.search.includes(q));
       c.style.display=hit?"":"none";
       if(hit) count++;
     }
-    $("examplecount").textContent=t("{n} of {total} workflows").replace("{n}",count).replace("{total}",list.children.length);
+    $("communityshelf").hidden=!community.some(c=>!c.style.display);
+    $("examplecount").textContent=t("Showing {n} of {total} examples").replace("{n}",count).replace("{total}",entries.length);
+    // Keep the query in the URL fragment. Only open a directory on request.
+    const fragment=query ? new URLSearchParams({find:query}).toString() : "";
+    $("exlibrary").hash=$("exnotes").hash=fragment;
+    $("exlibrary").querySelector("span").textContent=t(query?"Search the library":"Workflow library");
+    $("exnotes").querySelector("span").textContent=t(query?"Search field notes":"Field notes");
     exNone.hidden=count!==0;
     if(!count) exNone.textContent=t("Try a different search or filter.");
   }

@@ -85,8 +85,49 @@ async function browse(width, scripts) {
     await page.goto(site + path, { waitUntil: 'load' });
     await fit(expand);
   }
+  // Query once per distinct label. Several recipes may use the same model.
+  async function checkIndex() {
+    const missing = await page.evaluate(() => {
+      const index = new Map();
+      for (const card of document.querySelectorAll('.wf-card')) {
+        const labels = [card.querySelector('h3').textContent, card.querySelector('cite')?.textContent];
+        const models = card.querySelector('.wf-models')?.lastChild;
+        if (models?.nodeType === Node.TEXT_NODE) labels.push(...models.textContent.trim().split(' · '));
+        for (const label of labels.filter(Boolean)) {
+          if (!index.has(label)) index.set(label, []);
+          index.get(label).push(card);
+        }
+      }
+      const search = document.getElementById('wf-search');
+      const errors = [];
+      for (const [label, cards] of index) {
+        search.value = label;
+        search.dispatchEvent(new Event('input'));
+        for (const card of cards) if (card.closest('[hidden]')) errors.push([card.id, label]);
+      }
+      document.getElementById('wf-clear').click();
+      return errors;
+    });
+    assert.deepEqual(missing, [], 'Missing results for a workflow name, article title or model');
+  }
+  async function directoryHelp() {
+    const intro = page.locator('.callout details');
+    assert.equal(await intro.count(), 1);
+    assert.equal(await page.locator('#wf-filters').isVisible(), scripts);
+    if (scripts) {
+      assert(await page.locator('#wf-search').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),
+        'Search should be visible on arrival');
+    }
+    const help = intro.locator('summary');
+    await help.press('Enter');
+    assert(await intro.locator('p').first().isVisible(), 'Show the instructions without JavaScript');
+    await fit();
+    await help.press('Enter');
+    assert(await intro.locator('p').first().isHidden());
+  }
   try {
     await visit('/examples/library/');
+    await directoryHelp();
     const library = '.wf-card';
     assert.equal(await visible(library), libraryWorkflows.length);
     const reminders = await page.locator(library).evaluateAll(cards => cards.map(card => [
@@ -97,11 +138,14 @@ async function browse(width, scripts) {
       slug, beforeRunning(copy) || '', copy.practice ? 'With the sample ' + copy.practice.result : '',
       copy.practice ? '/guide/local-edits#' + slug : null,
     ]));
-    assert.equal(await page.locator('#wf-filters').isVisible(), scripts);
     if (scripts) {
-      const search = page.locator('#wf-search');
+      await checkIndex();
+      const search = page.getByRole('searchbox', { name: 'Find a workflow' });
+      await search.fill('Recipe');
+      assert.equal(await visible(library), 1, 'Ignore the Recipe link on every card');
+      assert.equal(await visible('#fridge-to-feast'), 1);
       await search.fill('HYPER3D  mesh');
-      assert.equal(await visible('#mesh-diet'), 1);
+      assert(await page.locator('#mesh-diet .wf-models').isVisible());
       await page.locator('#wf-kind').selectOption('video');
       assert.equal(await visible('#mesh-diet'), 0);
       await search.fill('no-such-word-93401');
@@ -113,6 +157,18 @@ async function browse(width, scripts) {
       await page.evaluate(() => { location.hash = 'mesh-diet'; });
       await page.locator('#mesh-diet').waitFor({ state: 'visible' });
       assert.equal(await search.inputValue(), '');
+      const video = page.locator('.callout a[href="#topic-local-video-editing"]');
+      await video.click();
+      await search.fill('no-such-word-93401');
+      assert.equal(await visible('#topic-local-video-editing'), 0);
+      await video.click();
+      await page.locator('#topic-local-video-editing').waitFor({ state: 'visible' });
+      assert.equal(await search.inputValue(), '');
+      await visit('/examples/library/#find=HYPER3D+mesh');
+      assert.equal(await search.inputValue(), 'HYPER3D mesh');
+      assert(await page.locator('#mesh-diet .wf-models').isVisible());
+      await page.locator('#wf-clear').click();
+      assert.equal(new URL(page.url()).hash, '');
     }
     await page.locator('#mesh-diet summary').click();
     assert.equal(await visible('#mesh-diet a[download]'), 1);
@@ -158,11 +214,55 @@ async function browse(width, scripts) {
       }
       await fit(true);
     }
+    await visit('/guide/field-notes/');
+    await directoryHelp();
     await visit('/guide/field-notes/#fox-beach');
     assert.equal(await visible(library), articles.length);
     await page.locator('#fox-beach summary').click();
     assert.equal(await page.locator('#fox-beach .wf-open').getAttribute('href'), '/#field=fox-beach');
     assert.equal(await visible('#fox-beach a[download]'), 1);
+    assert.equal(await page.locator('.wf-card cite').count(), articles.length);
+    if (scripts) {
+      await checkIndex();
+      const search = page.getByRole('searchbox', { name: 'Find a field note' });
+      const count = page.locator('#wf-count');
+      const note = articles.find(x => x.slug === 'rocket-ride');
+      await page.evaluate(title => {
+        location.hash = new URLSearchParams({ find: title });
+      }, note.copy.articleTitle);
+      await page.locator('#rocket-ride cite').waitFor({ state: 'visible' });
+      assert.equal(await search.inputValue(), note.copy.articleTitle);
+      assert.equal(await visible(library), 1);
+      assert.equal(await count.textContent(), '1 field note found');
+      assert(await page.locator('#rocket-ride cite').isVisible(), 'show the matching article name');
+      assert.equal(await visible('.wf-jumps a'), 1);
+      assert.equal(await page.locator('.wf-jumps a:visible span').innerText(), '1');
+      await fit();
+      await search.fill('KLEIN  rocket edit-image');
+      assert.equal(new URL(page.url()).hash, '');
+      assert(await page.locator('#rocket-ride .wf-models').isVisible(), 'show the matching model');
+      await page.locator('#wf-clear').press('Enter');
+      assert(await search.evaluate(el => el === document.activeElement));
+      assert(await count.isHidden());
+      assert(await page.locator('#rocket-ride cite').isHidden(), 'collapse details opened by search');
+      assert(await page.locator('#fox-beach cite').isVisible(), 'keep manually opened details');
+      assert.equal(await visible(library), articles.length);
+      // Related workflows and alternate recordings also have searchable model names.
+      for (const { slug } of articles.filter(x => !x.file)) {
+        const models = page.locator('#' + slug + ' .wf-models');
+        const first = await models.evaluate(el => el.lastChild.textContent.trim().split(' · ')[0]);
+        assert(first.length && !first.includes('://'), slug + ' expected a model name');
+        await search.fill(first);
+        assert.equal(await visible('#' + slug), 1, slug + ' not found by model');
+      }
+      await search.fill('no-such-run-93401');
+      assert.equal(await visible(library), 0);
+      assert.match(await count.textContent(), /No matches/);
+      await page.evaluate(() => { location.hash = 'rocket-ride'; });
+      await page.locator('#rocket-ride').waitFor({ state: 'visible' });
+      assert.equal(await search.inputValue(), '');
+      assert.equal(await visible(library), articles.length);
+    }
     await fit();
     await visit('/guide/examples/');
     assert.equal(await visible('.howto-card'), projects.length);
@@ -187,7 +287,10 @@ async function browse(width, scripts) {
       await table.evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}));
       await table.focus();
       await table.scrollIntoViewIfNeeded();
-      await table.press('ArrowRight', {delay:80});
+      assert(await table.evaluate(el => el === document.activeElement), 'Table lost keyboard focus');
+      // Pan several columns as a reader would. A key sent while the mobile
+      // viewport is settling can arrive before the scroller is ready.
+      for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight', { delay: 80 });
       // Poll from the test process. Page timers do not run with scripting off.
       const moved = () => table.evaluate(el => el === document.activeElement && el.scrollLeft > 0);
       const deadline = Date.now() + 5000;

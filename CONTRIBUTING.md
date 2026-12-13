@@ -161,8 +161,12 @@ the three video comparisons. Keep their posters, MP4s and English captions in
 `examples/gallery/local-edits/`. Four short WAV files demonstrate the two
 voice cuts and the ends of the rain tracks. Test these on the same page.
 
-The guides pin the exact contents of `examples/gallery/recording.js`. After
-editing it, run the two sync commands for the gallery and guides above.
+The guides pin the exact contents of `examples/gallery/recording.js` and
+`examples/library/search.js`. After a player change, run the sync commands for
+the gallery and guides above. For a search change, run
+`node scripts/sync-workflow-pages.mjs` to update both directories. The editor
+opens them with `#find=` and the encoded search terms. Test the links in
+`smoke-examples.mjs` and both directory filters in `smoke-workflow-pages.mjs`.
 Review the new hash in `_headers`. To accept the updated content policy,
 run `GOLDEN_UPDATE=1 node scripts/check-deploy-config.mjs` and review the
 diff for `scripts/fixtures/deploy-headers-csp.golden.json`.
@@ -178,7 +182,10 @@ NANOODLE_TEST_BROWSER=webkit NANOODLE_TEST_GROUP=media node scripts/smoke-exampl
 ```
 
 After publishing a field note, check what a signed-out reader sees on
-[Subnano](https://subnano.ai/@nano_maxi). Use the same Playwright setup.
+[Subnano](https://subnano.ai/@nano_maxi). Set `articleTitle` to the published
+headline and `title` to a short task name. Readers can search either title
+and the models in the linked workflow. The live check compares the headline
+to the article. Use the same Playwright setup.
 For [the train](https://nanoodle.com/guide/field-notes/#gingerbread-train),
 use `gingerbread-train`. Find other slugs in `examples/field-notes/catalog.json`.
 
