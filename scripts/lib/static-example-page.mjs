@@ -13,6 +13,7 @@ const policy = path => {
   return { 'Content-Security-Policy': row.slice(row.indexOf(':') + 1).trim() };
 };
 function pageHeaders(path) {
+  if (/^\/[a-z]{2}\/$/.test(path)) return policy(path.slice(1) + '*');
   if (path.startsWith('/guide/')) return policy('guide/*');
   if (path.startsWith('/examples/')) return policy('examples/*');
   return policy(path.slice(1));
