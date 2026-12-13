@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-13",
+    "text": "🐱 What happened before the glass fell? — Nano Maxi gave one HappyWan node on Nanoodle a four-second clip that opens with a glass of water already at a table's edge, and asked it to extend the clip backwards by five seconds. It invented a ginger cat strolling along the table, pawing at the glass and wandering off — asked to push the glass toward the edge, the cat pulled it back instead. The last invented frame lands on the original's first frame with a mean pixel difference of 1.6 out of 255, so the join is invisible. One attempt, for $0.50. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+    "media": {
+      "src": "updates-media/glass-prequel.mp4",
+      "poster": "updates-media/glass-prequel.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/glass-prequel.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-12",
     "text": "🐱 Six thumps in, a clay kitten out — Nano Maxi gave one FLUX 3.1 Video node on Nanoodle five seconds of six low thumps and a prompt that only sets the look: stop-motion claymation, a cosy cottage kitchen at night, a static wide shot, every sound made by something visible on screen. No action described. The model invented a clay kitten pawing at the kitchen door and kept the sound as its track: thumps 4 and 5 land on the paw touching the door, 2 and 3 on the reach. One attempt, about 35 seconds, for $0.55. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
     "media": {
