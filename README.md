@@ -36,12 +36,18 @@ In **Examples**, search for a task or model. Choose **Search the library**
 for recipes or **Search field notes** for articles. Each opens the same
 search in a new tab. Try `rocket` in Field notes, then expand **About this
 version** to compare the workflow with the original illustration.
+Open the [rocket workflow](https://nanoodle.com/#field=rocket-ride) and
+choose **Details** to find that comparison and the original Subnano post.
 
 Examples open on the whole canvas. Edit a box directly, or open **Outline**
 to explore the workflow by name. In the two-camera edit, expand **Both shots**.
 Under **Receives from**, choose **Second shot** to trace that wire. Both
 entries stay open. The magnifier beside a name zooms to that box. Use **Fit**
 or press **F** to see the whole workflow again.
+
+When this browser restores an example, the outline starts closed. Open it
+to trace your edits. If you zoomed in and saved an edit, **Fit** brings
+the other boxes back into view.
 
 **Details** shows what a run involves and how to check the result. In
 **Outline**, expand a box and choose **Read text** to see a long prompt or

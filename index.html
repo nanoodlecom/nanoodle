@@ -95,7 +95,9 @@
   }
   *{box-sizing:border-box}
   .vh{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
-  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important } }
+  /* A positive duration starts transitions even on normally static geometry.
+     Fit and wire drawing need the new canvas bounds in the same frame. */
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important } }
   html,body{margin:0; height:100%}
   body{ background:var(--bg); color:var(--ink);
         font:14px/1.45 var(--nano-font-body,system-ui,sans-serif); overflow:hidden; }
@@ -735,7 +737,6 @@
     top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px);
     left:calc((100vw + var(--eg-left)) / 2); max-width:min(calc(100vw - var(--eg-left) - 1rem),620px)}
   body:has(#exampleguide:not([hidden])) #delnode{top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px)}
-  body:has(#exampleguide:not([hidden])) #fit:not([disabled]){opacity:.85; pointer-events:auto}
   #egpanel{position:fixed; top:calc(var(--eg-top) + var(--eg-h)); left:0; bottom:var(--db-h,3rem);
     width:var(--eg-left); background:var(--panel); border-right:1px solid var(--line);
     display:flex; flex-direction:column; min-height:0; user-select:text; font-size:.84rem; overscroll-behavior:contain; overflow-wrap:anywhere}
@@ -912,20 +913,19 @@
   .node textarea, .node input, .node select, .result .rtext{ touch-action:auto; }
   #editor.panning{cursor:grabbing}
   #world{ position:absolute; top:0; left:0; transform-origin:0 0; --invz:1; }
-  /* Fit-to-view + undo/redo: transient canvas controls that flow to the LEFT of the run-cost pill
-     (order:1). Revealed on hover over the graph or the bar. F / double-click also fit; tappable on touch.
-     ⊡ additionally drops out (disabled, below) whenever fitting wouldn't change the frame — see syncFitBtn(). */
+  /* Keep Fit visible whenever there is something to bring back into view.
+     Undo and Redo appear on hover, keyboard focus or touch screens. */
   #fit, #undo, #redo{ flex:0 0 auto; order:1; width:2.3rem; height:2.3rem;
         display:flex; align-items:center; justify-content:center; font-size:1.15rem; line-height:1;
         border-radius:.6rem; background:var(--panel2); border:1px solid var(--line); color:var(--ink);
         cursor:pointer; opacity:0; pointer-events:none; transition:opacity .14s ease; box-shadow:0 6px 18px #0006; }
   #undo{ order:0 }   /* ↺ ↻ ⊡ left-to-right, then the pill */
-  #editor:hover ~ #controlbar #fit, #controlbar:hover #fit, #fit:focus-visible,
+  #fit:not([disabled]),
   #editor:hover ~ #controlbar #undo, #controlbar:hover #undo, #undo:focus-visible,
   #editor:hover ~ #controlbar #redo, #controlbar:hover #redo, #redo:focus-visible{ opacity:.85; pointer-events:auto }
   #fit:hover, #undo:hover, #redo:hover{ opacity:1; border-color:var(--accent) }
   #undo[disabled], #redo[disabled], #fit[disabled]{ display:none }   /* nothing to undo/redo/fit → drop out of the row entirely (no empty slot) */
-  @media (hover:none){ #fit:not([disabled]){ opacity:.6; pointer-events:auto } #undo:not([disabled]), #redo:not([disabled]){ opacity:.6; pointer-events:auto } }   /* Keep the navigation controls visible on touch screens. */
+  @media (hover:none){ #undo:not([disabled]), #redo:not([disabled]){ opacity:.6; pointer-events:auto } }   /* Keep the navigation controls visible on touch screens. */
   /* Screen-space delete for the selected node — the in-header ✕ shrinks with zoom and sits next to the
      paid ▶ run, so touch gets a big fixed target that can't mis-fire. Coarse pointers only. */
   #delnode{ position:fixed; top:calc(58px + var(--ws-h)); right:.6rem; z-index:60; display:none; align-items:center; gap:.35rem;
@@ -2105,6 +2105,7 @@ const I18N = {
     "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Al ejecutar todo el flujo se pide una segunda lectura aunque la primera pase la prueba. En la grabación, los dos doblajes al alemán duraron más que el vídeo. Ambas revisiones indicaron END CUT OFF. El número de palabras solo permite estimar la duración.",
     "Read text":"Leer el texto",
     "Details":"Detalles",
+    "About this version":"Acerca de esta versión",
     "From an earlier run":"En una ejecución anterior",
     "Earlier version. The current recipe may use different prompts or settings.":"Versión anterior. La receta actual puede usar otras instrucciones o ajustes.",
     "Try this check":"Prueba esta comprobación",
@@ -3118,6 +3119,7 @@ const I18N = {
     "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Une exécution complète demande une seconde lecture même si le premier essai réussit. Les deux doublages en allemand ont duré plus longtemps que la vidéo. Les deux contrôles ont indiqué END CUT OFF. Le nombre de mots donne seulement une estimation de la durée.",
     "Read text":"Lire le texte",
     "Details":"Détails",
+    "About this version":"À propos de cette version",
     "From an earlier run":"Lors d’un essai précédent",
     "Earlier version. The current recipe may use different prompts or settings.":"Version antérieure. Les consignes ou les réglages de la recette actuelle peuvent différer.",
     "Try this check":"À vérifier vous-même",
@@ -4132,6 +4134,7 @@ const I18N = {
     "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Bei einem vollständigen Durchlauf wird der Text auch nach einem erfolgreichen ersten Versuch erneut eingesprochen. Im aufgezeichneten Versuch waren beide deutschen Fassungen länger als der Clip. Beide Prüfungen meldeten END CUT OFF. Mit der Wortzahl lässt sich die Dauer nur schätzen.",
     "Read text":"Text lesen",
     "Details":"Details",
+    "About this version":"Über diese Version",
     "From an earlier run":"Bei einem früheren Durchlauf",
     "Earlier version. The current recipe may use different prompts or settings.":"Ältere Version. Das aktuelle Rezept kann andere Anweisungen oder Einstellungen verwenden.",
     "Try this check":"Selbst prüfen",
@@ -5146,6 +5149,7 @@ const I18N = {
     "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"A execução completa pede uma segunda leitura mesmo se a primeira passar no teste. Na gravação, as duas dublagens em alemão duraram mais que o vídeo. As duas verificações indicaram END CUT OFF. A contagem de palavras só permite estimar a duração.",
     "Read text":"Ler o texto",
     "Details":"Detalhes",
+    "About this version":"Sobre esta versão",
     "From an earlier run":"Em uma execução anterior",
     "Earlier version. The current recipe may use different prompts or settings.":"Versão anterior. A receita atual pode usar instruções ou configurações diferentes.",
     "Try this check":"Confira você mesmo",
@@ -6160,6 +6164,7 @@ const I18N = {
     "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"全体を実行すると、最初の試行が合格しても2回目の読み上げをリクエストします。記録された実行では、ドイツ語の吹き替えがどちらも映像より長く、2回とも END CUT OFF と判定されました。単語数から分かるのは長さの目安だけです。",
     "Read text":"全文を読む",
     "Details":"詳細",
+    "About this version":"このバージョンについて",
     "From an earlier run":"以前の実行結果",
     "Earlier version. The current recipe may use different prompts or settings.":"以前のバージョンです。現在のレシピでは指示文や設定が異なる場合があります。",
     "Try this check":"自分で確かめる",
@@ -20703,6 +20708,7 @@ function load(){
     try{ if(typeof wsRememberCanvas==="function") wsRememberCanvas(owner, raw, JSON.stringify(serializeGraph())); }catch(_){}
     try{ restoreModel3dOuts({legacy:true}); }catch(_){}
     if(typeof wsRememberRecoveryCanvas==="function") wsRememberRecoveryCanvas(raw);
+    if(typeof reopenExampleOutline==="function") reopenExampleOutline(owner);
     return true;
   }catch(error){
     if(error?.code==="invalid-node-record"){
@@ -20796,7 +20802,11 @@ function loadFile(file){
       if(guide){
         const canvas=graph;
         guide.then(copy=>{
-          if(copy && graph===canvas && !workspaceBusy()) startExampleGuide(copy);
+          if(!copy || graph!==canvas || workspaceBusy()) return;
+          startExampleGuide(copy);
+          // Load saved the file before its catalog match finished. Keep
+          // the layout that now fits the measured boxes, too.
+          if(typeof flushSave==="function" && !flushSave()) wsStorageError("save");
         }).catch(()=>{});
       }
       if(had) toast(t("↺ Undo restores your previous workflow"), "opened");   // opening a file replaced your graph — one Ctrl+Z away
@@ -21316,7 +21326,8 @@ function updateTitle(){
 /* WORKSPACES-BEGIN
    Each tab is one autosaved graph. noodle_graph stays the ACTIVE tab, same JSON as before,
    so a returning visitor's graph becomes tab 1 without a rewrite. Inactive tabs live in
-   noodle_ws_<id>. The index (noodle_workspaces) stores names and app bindings only.
+   noodle_ws_<id>. The index (noodle_workspaces) holds tab metadata such as the name,
+   app binding and the local catalog reference for an example.
    Paid results and undo stacks are memory-only, same as a reload today. */
 const WS_INDEX_KEY = "noodle_workspaces";
 // Node IDs are local to a workflow. Keep accepted jobs with the canvas and
@@ -21426,14 +21437,15 @@ function restoreClosedWorkspace(){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
   const entry=wsClosedUndo[wsClosedUndo.length-1];if(!entry)return false;
   if(workspaceBusy()){flash("can’t change the workflow while running — Stop first");return false;}
-  const d=readWorkspaces();if(!d)return false;
   if(entry.epoch!==wsAuthorityEpoch){invalidateWorkspaceCloseHistory();return false;}
+  // Capture the index after the save, which can update the current view.
+  if(!flushSave()){wsStorageError("save");return false;}
+  const d=readWorkspaces();if(!d)return false;
   const existing=d.tabs.find(t=>t.id===entry.tab.id);
   // Last-tab close keeps its id. Never replace new work done in its blank slot.
   if(existing && !(entry.last && d.tabs.length===1 && d.active===entry.tab.id && !graph.nodes.length && !existing.app && existing.name===wsT("Untitled"))){
     invalidateWorkspaceCloseHistory();return false;
   }
-  if(!flushSave()){wsStorageError("save");return false;}
   const shot=workspaceShot(), oldKey=wsSnapshotKey(wsGraphKey(entry.tab.id));
   const oldResults=captureResults(entry.tab.id),oldHistory=workspaceHist.get(entry.tab.id);
   const oldMediaJobs=workspaceMediaJobs.get(entry.tab.id);
@@ -22212,14 +22224,19 @@ function workspaceDownloadName(){
   if(name.length>60) name = name.slice(0, 60).trim();
   return name+".json";
 }
-function stampActiveExample(slug){
+// The workspace index may remember a gallery slug or the public catalog
+// key of a verified file. Neither belongs in graph JSON or a share link.
+function stampActiveExample(source, fitted=!!source){
   const d = readWorkspaces();
   if(!d) return;
   const cur = d.tabs.find(t => t.id===(wsCanvasOwner?.id || d.active));
   if(!cur) return;
-  if(slug) cur.example = String(slug);
+  if(source) cur.example = String(source);
   else delete cur.example;
+  if(fitted) cur.exampleFit=true;
+  else delete cur.exampleFit;
   writeWorkspaces(d);
+  if(wsCanvasOwner?.id===cur.id) wsCanvasOwner.tab=copyWorkspaces(cur);
 }
 // Set when the first index write cannot land. Storage stays untouched; the
 // strip reads this so the page still has a tab for the rest of the visit.
@@ -22290,6 +22307,16 @@ function writeWorkspaces(d){
 function wsCanvasKey(index, id){
   return !id || id===index?.active ? "noodle_graph" : wsGraphKey(id);
 }
+function wsRememberSavedCanvas(id, json){
+  wsRememberCanvas(id, json);
+  // A file load, Undo or Redo can replace the graph inside the same tab.
+  // Update only after a successful save, on the tab that owns this canvas.
+  if(!id || typeof currentExampleSource!=="function") return;
+  const {source,fitted}=currentExampleSource();
+  const tab=wsCanvasOwner.tab;
+  if((tab?.example || null)===source && !!tab?.exampleFit===fitted) return;
+  try{ stampActiveExample(source,fitted); }catch(_){} // The graph can still be used without its outline.
+}
 function wsSaveCanvas(json, retried=false){
   const index = readWorkspaces(), owner = wsCanvasOwner;
   // IndexedDB already compares the saved generation against this visit's
@@ -22321,14 +22348,14 @@ function wsSaveCanvas(json, retried=false){
       catch(error){ wsRestoreKey(recoveredKey, before); throw error; }
       const mediaJobs = workspaceMediaJobs.get(id);
       if(mediaJobs){ workspaceMediaJobs.set(recoveredId, mediaJobs); workspaceMediaJobs.delete(id); }
-      wsRememberCanvas(recoveredId, json);
+      wsRememberSavedCanvas(recoveredId, json);
       if(wsValues && !wsAttachSavedCanvas(json)) throw wsStorageException("WorkspaceCheckpointFailed");
       try{ renderWorkspaces(); }catch(_){}
       return;
     }
   }
   workspaceStorage.setItem(key, json);
-  wsRememberCanvas(id, json);
+  wsRememberSavedCanvas(id, json);
   if(wsValues && wsCanvasDetached(index) && !wsAttachSavedCanvas(json))
     throw wsStorageException("WorkspaceCheckpointFailed");
 }
@@ -22674,7 +22701,8 @@ function restoreWorkspaceHistory(id){
     if(h.redo && h.redo.length) redoStack.push(...h.redo);
   }
   window.restoreDescribeVersions?.(h && h.describe);
-  window.restoreExampleOutline?.(h && h.outline);
+  if(h?.outline) window.restoreExampleOutline?.(h.outline);
+  else if(id) window.reopenExampleOutline?.(id);
   try{ syncUndoBtn(); }catch(_){}
 }
 function workspaceBusy(){
@@ -22806,16 +22834,20 @@ function openExampleWorkspace(graphData, name, slug){
 }
 function switchWorkspace(id){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
-  const d = readWorkspaces();
-  if(!d || d.active===id){ closeWorkspaceMenus(); return; }
+  const before = readWorkspaces();
+  if(!before || before.active===id){ closeWorkspaceMenus(); return; }
   if(workspaceBusy()){ flash("can’t change the workflow while running — Stop first"); return; }
-  const next = d.tabs.find(t => t.id===id);
-  const leaving = d.tabs.find(t => t.id===d.active);
-  if(!next || !leaving) return;
+  if(!before.tabs.some(t => t.id===id)) return;
   // The live canvas, not whatever getItem returns. A quota failure used to be swallowed
   // by flushSave, and the next lines then copied the stale autosave onto this tab.
   const snap = flushSave();
   if(!snap){ wsStorageError("switch"); return; }
+  // The flush may have saved an edit or Undo before its timer fired.
+  // Keep that tab's latest example reference and camera mode.
+  const d = readWorkspaces();
+  const next = d?.tabs.find(t => t.id===id);
+  const leaving = d?.tabs.find(t => t.id===d.active);
+  if(!next || !leaving || next===leaving) return;
   // Everything after this flush is one transaction. The shot is the source tab
   // AFTER that flush, so a later miss (the active-pointer write included) puts
   // noodle_graph, the leaving key, the index, and the canvas back together.
@@ -22895,6 +22927,7 @@ function closeWorkspaceNow(id,opts){
       tab.name = wsT("Untitled");
       tab.app = null;
       delete tab.example;
+      delete tab.exampleFit;
       delete tab.recovery;
       writeWorkspaces(d);
       workspaceStorage.removeItem(wsGraphKey(id));
@@ -23725,7 +23758,7 @@ async function namedExample(h){
   const json=await reply.text();
   try{
     const data=JSON.parse(json);
-    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[1],data),json};
+    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[0],data),json};
   }catch(_){}
   return {problem:"mismatch"};
 }
@@ -23786,7 +23819,9 @@ function explainWorkflowLink(h,problem,detail){
   else (retry.hidden ? $("linkclose") : retry).focus();
 }
 
-function exampleCopy(record,data){
+function exampleCopy(sourceKey,data){
+  let record=EXAMPLE_LINKS[sourceKey];
+  if(!record) return null;
   if(record.earlierFirst){
     // A previous download can have a different first line and budget.
     // Keep its graph intact while using today's notes for its inputs.
@@ -23797,23 +23832,25 @@ function exampleCopy(record,data){
   if(record.kind){
     // sync-examples verifies these lines against the catalog at build time.
     const note=data.nodes.find(n=>n.type==="comment" && n.name==="Start here");
+    if(typeof note?.fields?.text!=="string") return null;
     const [title,task,last]=note.fields.text.split("\n\n");
+    if(!title || !task || !last) return null;
     const library=record.kind==="library";
     const first=data.nodes.find(n=>n.id===(record.earlierFirst || record.first));
-    const check=library ? last.slice(("Start with "+first.name+". ").length) : last;
-    return {...record,title,task,check,photos:library ? card?.photos : undefined};
+    const prefix="Start with "+first?.name+". ";
+    const check=library && last.startsWith(prefix) ? last.slice(prefix.length) : last;
+    return {...record,sourceKey,title,task,check,photos:library ? card?.photos : undefined};
   }
-  if(record.first) return record;
+  if(record.first) return {...record,sourceKey};
   // A saved variation has its own subject and edit. Never attach the
   // main recipe’s worked example to a different run.
-  return record.title ? {...card,title:record.title,edit:record.edit,worked:undefined} : card;
+  return record.title ? {...card,sourceKey,title:record.title,edit:record.edit,worked:undefined} : {...card,sourceKey};
 }
 async function linkedExample(data){
   // Match a known graph even when its file has different indentation. No
   // network request, and an edited file never borrows another graph's guide.
   if(!globalThis.crypto?.subtle) return null;
-  const record=EXAMPLE_LINKS[await exampleDigest(JSON.stringify(data))];
-  return record ? exampleCopy(record,data) : null;
+  return exampleCopy(await exampleDigest(JSON.stringify(data)),data);
 }
 
 async function loadFromHash(){
@@ -24353,8 +24390,25 @@ function dismissConnectHint(){ const h = $("connecthint"); if(h) h.hidden = true
 // Imported examples bring their notes and sample files. Keep the outline
 // optional, and keep its reading state separate from canvas selection.
 let exampleGuide = null;
-// Keep these notes with the same in-memory history as their graph. Never
-// put them in a saved workflow or retain canvas elements across switches.
+function currentExampleSource(){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph || g.copy.starter) return {source:null, fitted:false};
+  return {source:g.copy.sourceKey || g.copy.slug, fitted:!g.zoom && !!stillFramed(g)};
+}
+function reopenExampleOutline(id){
+  if(!id) return;
+  const tab=readWorkspaces()?.tabs.find(t=>t.id===id);
+  const source=tab?.example;
+  if(typeof source!=="string") return;
+  // Look up only trusted local entries. Never fetch a saved URL or infer
+  // provenance from a filename, a node label or a similar private workflow.
+  const copy=Object.hasOwn(EXAMPLE_LINKS,source) ? exampleCopy(source,graph) :
+    EXAMPLES.find(card=>card.slug===source);
+  if(!copy || !byId(copy.earlierFirst || copy.first)) return;
+  startExampleGuide(copy,false,{fit:tab.exampleFit===true});
+}
+// Expanded rows, highlights and scroll position last only for this visit.
+// Never put them in a saved workflow or retain canvas elements across switches.
 function captureExampleOutline(){
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return null;
@@ -24512,7 +24566,7 @@ function exampleTextFields(n){
     /^(text|prompt|system|sep|q|question|options|levels)$/.test(el.dataset.f) &&
     !el.disabled && !el.closest("[hidden]") && el.value.trim());
 }
-function showExampleText(sections, { title, lesson, recipe, copyFields } = {}){
+function showExampleText(sections, { title, lesson, recipe, article, copyFields } = {}){
   const body=$("egtext");
   $("egreadtitle").textContent=title || $("egtitle").textContent;
   body.replaceChildren();
@@ -24542,10 +24596,15 @@ function showExampleText(sections, { title, lesson, recipe, copyFields } = {}){
     text.textContent=value;
     body.append(text);
   }
-  if(recipe){
+  if(article || recipe){
     const link=document.createElement("a");
-    link.href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/"+encodeURIComponent(recipe)+".md#check-the-result";
-    link.textContent=t("Recipe and run notes")+" ↗";
+    if(article){
+      link.href=article.url;
+      link.textContent=t("Read on Subnano")+" · "+article.title+" ↗";
+    }else{
+      link.href="https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/"+encodeURIComponent(recipe)+".md#check-the-result";
+      link.textContent=t("Recipe and run notes")+" ↗";
+    }
     link.target="_blank";
     link.rel="noopener";
     body.append(link);
@@ -24562,7 +24621,7 @@ function showExampleText(sections, { title, lesson, recipe, copyFields } = {}){
 $("egdetails").onclick=()=>{
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return;
-  const {worked}=g.copy;
+  const {worked,article}=g.copy;
   const sections=[
     ["",$("egsummary").textContent],
     [t("Before you run"),[$("egruninfo").textContent,$("egnotice").textContent].filter(Boolean).join("\n\n")],
@@ -24574,7 +24633,8 @@ $("egdetails").onclick=()=>{
   if(worked){
     sections.push([t("From an earlier run"),t(worked.observation)], [t("Try this check"),t(worked.try)]);
   }
-  showExampleText(sections,{lesson:$("eglesson"),recipe:worked && g.copy.slug});
+  if(article) sections.push([t("About this version"),t(article.change)]);
+  showExampleText(sections,{lesson:$("eglesson"),recipe:worked && g.copy.slug,article});
 };
 function readExampleText(n){
   const fields=exampleTextFields(n);
@@ -24900,11 +24960,17 @@ function startExampleGuide(copy,fresh=true,resume=null){
   refreshRunGuidance(inDemoRun());
   refreshExampleOutline();
   $("egbody").scrollTop=resume?.scroll || 0;
-  if(fresh){
+  if(fresh || resume?.fit){
     // Only separate collisions on the newly imported canvas. Preserve
     // saved examples and respect manual changes to layout and zoom.
     const refit=()=>{
       if(exampleGuide!==g || graph!==g.canvas) return;
+      // A saved overview may need to fit a different display or a late
+      // image preview. Recompute only the camera, never the saved layout.
+      if(!fresh){
+        if(!g.frame || stillFramed(g)) frameExample(g);
+        return;
+      }
       const placed=[];
       for(const n of [...graph.nodes].sort((a,b)=>a.y-b.y)){
         for(const p of placed){
@@ -26253,60 +26319,60 @@ const EXAMPLE_LINKS = {
   "3c3a6fbc9b19bda371aa0fcc669bc42523634cba0f30b236f488fa10942dd29c":{"kind":"library","slug":"constellation-check","first":"ask","also":["ask2"],"edit":"Add “Follow each line all the way to its ends before recording the pair of stars.” Make the same change in Second reading instructions.","worked":{"observation":"The ORISON picture contained six stars. Only three were in their intended cells. All four drawn lines joined the wrong pairs.","try":"Start with the largest star. The card puts it at C2, but the drawing put it at F1. Write down both ends of each line. Can you trace a chain of five lines through all six stars?"},"caution":"A full run requests an image edit even if the first attempt passes."},
   "f9f908cce6acc955d3c4e00225e9f8c5c21f5198133d70fd0237fc3d201dd327":{"kind":"library","slug":"moon-phase-check","first":"ask","also":["ask2"],"edit":"Add “Judge the bright rim before comparing it with the glow on the horizon.” Make the same change in Second reading instructions.","worked":{"observation":"The thin crescent and the glow on the horizon were both on the left. The faint outline of the rest of the moon was still visible.","try":"Cover the horizon and note which side of the moon is bright. Uncover it and compare the two directions. Ignore the faint outline when judging the width of the crescent."},"caution":"A full run requests an image edit even if the first attempt passes."},
   "1c9b4fab285792f68761c0efa52cc0e4e048c68426ef71bde530c2568950dd7a":{"kind":"library","slug":"solstice-check","first":"ask","also":["ask2"],"edit":"Add “Find the marked pole in each panel and record its tilt separately from the sun’s position.” Make the same change in Second reading instructions.","worked":{"observation":"Both axes leaned left, but the suns were on the wrong sides. After the edit the north pole was lit in the first panel and dark in the second.","try":"Use the small star to find the north pole in each panel. Compare the two tilts, then check which end of each axis is lit."},"caution":"A full run requests an image edit even if the first attempt passes."},
-  "04138f6175f363f8c2f94ae57c8c0bab26c52e1068b9c2d85fdc1d0d11b679bc":{"kind":"field","slug":"gingerbread-train","first":"frame","edit":"Change the material in both the image edit and the video prompt. For a new clip, replace the still and set its time."},
-  "305757ed61ab2bac40effb6255d806d73e5a7a6ab9eece02475ea640a80b7fa9":{"kind":"field","slug":"glass-prequel","first":"clip","edit":"Keep the clip. Change the action in the prompt and leave the extension set to the start."},
-  "609ea6f6d02b61750288e742206c7d3a4c495d8ba0780a0f19742b0f535cdfaa":{"kind":"field","slug":"fox-compositing","first":"comp","edit":"Play the supplied composite first. Replace it with a clip in which the lighting visibly differs."},
-  "f44851e0585ec156c0ea5684081f8c984988ec193484de8c35cc46b2254b3007":{"kind":"field","slug":"video-captioner","first":"portrait","edit":"Replace the voice clip with a short English sentence. Keep the caption settings fixed for comparison."},
-  "567de13de4a44f840be8d28e759223d186e90b4592b131dafcde47f50179b93a":{"kind":"field","slug":"fox-beach","first":"clip","edit":"Use the fox clip first. Keep the same subject and compare how the two methods handle the fuzzy ears."},
-  "27a454863cc4f75ab5f20747e8ad082ad70f050cd4a7662146f09de5cd2352a3":{"kind":"field","slug":"hdr-sunset","first":"scene","edit":"Change the scene while keeping a bright area in the shot. Review the input length before running."},
-  "a5cdf861628ac6f0282f6f7684df4dd3b2a4c9fa63eb37b9b58f1a3694c37e26":{"kind":"field","slug":"train-reframe","first":"scene","edit":"Use a subject that crosses the edge of the wide frame. Change the anchor if the subject moves off center."},
-  "7e38b3f8c2e6ca163209b27a2fb0abb1352905f32b743487ced896895b7c5302":{"kind":"field","slug":"slow-mo-glass","first":"moment","edit":"Describe one clear movement at normal speed. Adjust the sound description to match the slowed action."},
-  "ad3b070951515f7107b88cc6ea751008284d37f535d1b80d706cedba8112de83":{"kind":"field","slug":"product-spin-360","first":"product","edit":"Change the product description. Choose an object with a clear front and back."},
-  "58b05c5613fd277d15fdab06bd5446ee91536db3fbefb6c46b5ad474c1364b9d":{"kind":"field","slug":"flying-car","first":"shot","edit":"Keep the original clip constant. Include a small detail that is easy to follow across frames."},
-  "ceab57fc2c1bb9c106d8a7ba0bb1c49a220e658f1a75eaae85c61006f766cddb":{"kind":"field","slug":"second-angle","first":"shot","edit":"Describe a camera position and a fixed landmark in the scene. Change the second viewpoint separately."},
-  "ec57b758efee93cdd0a0b172877a36c4e01564ebf7e211ad550fe92a343f3294":{"kind":"field","slug":"three-seasons","first":"shot","edit":"Change the location. Keep the camera path and one fixed landmark consistent."},
-  "ca87fccd5d870e7afd9fae475bcb20ea2b29f719ce98754099ebdce11edb6273":{"kind":"field","slug":"extend-a-shot","first":"shot","edit":"Describe the initial movement. Give each extension one change to make."},
-  "96730618226f84d7a92fb3a594ea52e9cc84686f6b2ff7721ebecd3db209aced":{"kind":"field","slug":"vibemv-kid","first":"song","edit":"Start with the supplied song. Change the visual direction or choose a different excerpt you can share."},
-  "1f61d44d56c3198257aa076f696f1379c9ea0d73e326d4ad64d15575a00371d8":{"kind":"field","slug":"remix-song","first":"song","edit":"Use the supplied recording. Change only the musical direction for the first comparison."},
-  "7998687aca20d3039d54b996cef80d2904cacd9a3e1d24c697d428ce17161557":{"kind":"field","slug":"five-writers","first":"draft","edit":"Replace the fictional bookshop reply and its context together. Keep private details out of the prompt."},
-  "917ee4c21d42c75187ca8239412f4c9cee2d0a116e8eea6251e564c5698bd0e2":{"kind":"field","slug":"call-the-noodles","first":"song","edit":"Change the musical prompt first. Then update the poster prompt to match."},
-  "3565fa6c367219811dcf9cb610c4a3593da735b004945d0ab010afa925a07c9b":{"kind":"field","slug":"lantern-score","first":"shot","edit":"Choose a scene with a late visual change. Keep the second brief independent of those frames."},
-  "8d2da2be2aa1f3e8d682f63e79b10c8b2a40faea87be55aa06759415d5cbc543":{"kind":"field","slug":"tin-robot","first":"idea","edit":"Change the song idea, then describe a performer and a stage."},
-  "6f8287926142a029aec2a068dea94864ead25e1c4de15ad744ba6b72b84f5d11":{"kind":"field","slug":"sing","first":"n1","edit":"Change the indie-pop brief or use your own musical references. Leave the other input alone for comparison."},
-  "4a075d3af12e02c269c1d2ba16fb8a1c44432324c8762d46c5608092172e3f1d":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening."},
-  "1800cae1c95d5aa4582274c165228f7cbc48d44337177f56f5f7f308f0f0c96a":{"kind":"field","slug":"rotoscope-robot","first":"prompt","edit":"Describe an object with clearly separated parts. Keep the same view in the two renders."},
-  "4d431254926a265e2348eb1cb022901df1caaf79f2a544a9f19aab5548ceb6e1":{"kind":"field","slug":"knight-sprite-stack","first":"idea","edit":"Describe the character’s silhouette and colors. Keep the animation clip and camera fixed."},
-  "47c7bd5b621e1ec5898a832402aec99080f0847caebdfded0c148819e992b4a6":{"kind":"field","slug":"walking-fox","first":"character","edit":"Change the character description. Keep its limbs visible and separate in the reference pose."},
-  "a665c7595792ebf3b9e4fe3e1a7e82ca4b2284d687aa5b62314266085338fff4":{"kind":"field","slug":"grimpack","first":"t2","edit":"In Pack description, change the seal or the light leaking from one corner. Leave the background black."},
-  "17f4084a2597230bf9de191038e5b24faf3330cdef981a9a9d772ab331b92062":{"kind":"field","slug":"pumpkin-splat","first":"object","edit":"Change the object description. Choose a subject with a curved surface and fine details."},
-  "cfcdad5c077daae453ce0db016e2f82c94ca7303c839cbf297ce408680734214":{"kind":"field","slug":"chest","first":"idea","edit":"Describe the chest, including its latch, hinges and material."},
-  "b8feaac10e4e32244fb86244e0cf2f4721afab55bb7aac841f77088734cc93d8":{"kind":"field","slug":"kandinsky-poster","first":"pic","edit":"Use the supplied small harbor photo and keep the output size the same on both branches."},
-  "880b3f6a782de2d1d7407bedcddf75920c867995a440cf8fe9f673b772980804":{"kind":"field","slug":"room-point","first":"room","edit":"Keep the picture numbers straight. The first image is the room and the second is the object sheet."},
-  "54dd375b63c22bf2a61316593deb71ae88c62f0b43e13f8db493e3dfe34ca7a9":{"kind":"field","slug":"bridge-depth","first":"scene","edit":"Change the scene description. Give it a foreground object and a distant landmark."},
-  "f1d2cc174a047df0e1ef93e853208987dc122f22f2a5b6bda6e4892c5dd1089d":{"kind":"field","slug":"rocket-ride","first":"p2","edit":"Change “blue and white stripes” to “orange and white stripes” in the scarf description. Leave the rocket blue."},
-  "851bd68e4ff2e04c5b07b8b8fde7e074bd67a2231a5cc650b51e3cc0b917a5a0":{"kind":"field","slug":"robot-two-scenes","first":"p4","edit":"Start with the noodle stall. Replace only the location with the second setting from the article."},
-  "2cc29ef3a3f4417de8ae72fb1201374e5bf6b2acbecfb935589ddac3cb8073a5":{"kind":"field","slug":"pelican-gif","first":"idea","edit":"Change the animal or action. Keep the background still and the motion easy to repeat."},
-  "e31e0b855ea081b96ccbe8eb10dd87a22ff7a4c1e881b512e56b99aacd369bdb":{"kind":"field","slug":"dragon-svg","first":"concept","edit":"Choose a simple sticker with an uninterrupted outline and a few colors."},
-  "3f049dd848b0d37872535dbc8f43ebb5f6612de4584db2a8e499976fb4d7c1ea":{"kind":"field","slug":"owl","first":"r2","edit":"Replace the scarf picture. Describe its new color in the mix instruction and keep the other three pictures."},
-  "da672d9b3633904968f0a30d8ec161a91c0c9faad1f79dba081de334df678659":{"kind":"field","slug":"arena","first":"n2","edit":"Give the shared brief an exact headline, footer and date."},
-  "ef981b8b71132ca702b86abaca4a913b7ac2925664b403ca566a6421a557048e":{"kind":"field","slug":"fox-parts","first":"n1","edit":"Describe the fox and specify which parts should move independently."},
-  "1648bec3edca505c54ad6938f73d6031fe4818660882470ba0d2e3a068181e13":{"kind":"field","slug":"clay-kitten","first":"shotprompt","edit":"Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open."},
-  "2231ca79c56268ad9aa40b077f46825145534644414537fd136bebdc48482b25":{"kind":"field","slug":"pencil-penguin","first":"t-sketch","edit":"Describe the pencil drawing. Keep the action simple enough to recognize at both stages."},
-  "fea148f720512b7a393c9c86229aadc279799cd1b45c4cc1b723807042c84ff2":{"kind":"field","slug":"harvest-depth","first":"sheet","edit":"Check the character sheet, robot, drone and basket inputs. Change one action in the film prompt."},
-  "ad040973bf2493b88337ffd10753781244aa867d0f991de49aa0c3f5b4080b3f":{"kind":"field","slug":"domino-material-sounds","first":"row","edit":"Keep the motion instruction free of material names. Replace one surface description."},
-  "bc97e019d25078e53fb380681daa889bb67d8e5f0ead2c6647744ef9984300de":{"kind":"field","slug":"cast-set-prop","first":"cast","edit":"Change just one shot description. Keep all three references unchanged."},
-  "085491337a0a86c64b747e92468048278bfd6a5540ee98ad2e6f2a60c374ce5e":{"kind":"field","slug":"red-boat-moves","first":"scene","edit":"Keep the subject still and describe a foreground object to make changes in distance easier to see."},
-  "4fb13ae185184bf29ce20f4982f12db4d3d3424a100fe2736f5fb2eb2ce4544e":{"kind":"field","slug":"product-shot-toys","first":"prodA","edit":"Change one toy description. Leave the camera move the same for the two tractor clips."},
-  "5f26d6ab2d28ce53bce589a2417f8f17049096cd184de658a9ff6284a53f9077":{"kind":"field","slug":"goldfish-loop","first":"scene","edit":"Change the scene. Ask for motion that can finish where it began."},
-  "e77587787212efea15bce2f6ec86f44e6c18126a286c8bae7a30ff436c86950a":{"kind":"field","slug":"rainy-window","first":"scene","edit":"Change the setting while keeping the movement repetitive. Describe the matching sound separately."},
-  "f6e818a2866c3e3641cfed7291f8f404a3e0fc736fcf8f9a7f84b1e19b01814f":{"kind":"field","slug":"lighthouse-cat","first":"scene","edit":"Describe distinct views of a cat at a lighthouse. Keep one detail visible across the cuts."},
-  "af74b248896fb0b82da08fa613f5bace37a39da1d2d35ac21860f2dc781a515f":{"kind":"field","slug":"hummingbird-review","first":"brief","edit":"Describe a clockwork bird and specify one visible material or color."},
-  "2060d34345e5832e7f54ff517ffcd886aa6e1591fb1661bea380fd2250284f04":{"kind":"field","slug":"model-casting","first":"story","edit":"Give the story three different kinds of motion while keeping the visual rules consistent."},
-  "397b6138073792d8e1cf7219b7ad8c155f8694040718adb89b22deb44cee567f":{"kind":"field","slug":"grinder","first":"n1","edit":"Use the same coffee grinder description and adjust one style at a time."},
-  "69b071f48424fb8861fde936b0c1b1476422a11275d8655f7c9b9dadfd770815":{"kind":"field","slug":"mug","first":"n1","edit":"Describe the mug and the side its handle is on. Keep the movement simple."},
-  "d778894b768f95edfda2d9f80e20d2a49f47dfc72b8923d6f38f9aee541b1cd3":{"kind":"field","slug":"teacup-bakery","first":"n1","edit":"Set World to a bakery inside a cup. Describe one moving wheel or rising loaf in Motion."},
-  "a2d9dcfd161955e284eca9ebfa523db66e5340d20ed50e259526d2cf03304bd8":{"kind":"field","slug":"robot-lantern","first":"first-brief","edit":"Describe a robot holding a lantern. Ask for one movement and specify what must stay the same."},
-  "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise."},
+  "04138f6175f363f8c2f94ae57c8c0bab26c52e1068b9c2d85fdc1d0d11b679bc":{"kind":"field","slug":"gingerbread-train","first":"frame","edit":"Change the material in both the image edit and the video prompt. For a new clip, replace the still and set its time.","article":{"title":"How one painted frame turned my toy train into gingerbread","url":"https://subnano.ai/@nano_maxi/paint-one-frame-get-the-whole-shot-ltx-25-shot-edit-turns-a-toy-train-into-gingerbread-for-072","change":"The repainted frame now feeds the Shot Edit keyframe socket at 3 seconds. The video and still are included."}},
+  "305757ed61ab2bac40effb6255d806d73e5a7a6ab9eece02475ea640a80b7fa9":{"kind":"field","slug":"glass-prequel","first":"clip","edit":"Change what the cat does in the prompt. Keep Extend Direction set to Backward so the new scene comes before the original clip.","article":{"title":"What happened before the glass fell?","url":"https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050","change":"The recording used HappyWan. This workflow uses LTX 2.3 Quality with Input Mode set to Extend Video. Timing and price can differ."}},
+  "609ea6f6d02b61750288e742206c7d3a4c495d8ba0780a0f19742b0f535cdfaa":{"kind":"field","slug":"fox-compositing","first":"comp","edit":"Play the supplied composite first. Replace it with a clip in which the lighting visibly differs.","article":{"title":"A sunset fixed the light on my knitted fox but left the feet floating","url":"https://subnano.ai/@nano_maxi/one-node-no-prompt-ltx-25-compositing-makes-a-pasted-in-toy-fox-look-like-it-was-filmed-in-the-sunse","change":"LTX 2.5 now exposes Compositing under Video Processing. The example selects that mode and includes the composite."}},
+  "f44851e0585ec156c0ea5684081f8c984988ec193484de8c35cc46b2254b3007":{"kind":"field","slug":"video-captioner","first":"portrait","edit":"Replace the voice clip with a short English sentence. Keep the caption settings fixed for comparison.","article":{"title":"A talking bear tests English and Spanish video captions","url":"https://subnano.ai/@nano_maxi/one-node-ai-video-captioner-bakes-word-timed-captions-and-emoji-straight-into-a-talking-clip-for-008","change":"The recording used P-Video Avatar. Its current entry lacks audio input, so the editable version uses LongCat Avatar with the same picture and voice. The captioning branches are unchanged."}},
+  "567de13de4a44f840be8d28e759223d186e90b4592b131dafcde47f50179b93a":{"kind":"field","slug":"fox-beach","first":"clip","edit":"Use the fox clip first. Keep the same subject and compare how the two methods handle the fuzzy ears.","article":{"title":"Two ways to put a talking fox on a beach","url":"https://subnano.ai/@nano_maxi/green-screen-without-a-green-screen-one-call-moves-the-fox-to-a-beach-for-014-while-a-matte-costs-06","change":"The saved beach connects to the background input. The other branch uses AlphaGen mode in LTX 2.5 Video Processing. The title overlay was made separately."}},
+  "27a454863cc4f75ab5f20747e8ad082ad70f050cd4a7662146f09de5cd2352a3":{"kind":"field","slug":"hdr-sunset","first":"scene","edit":"Change the scene while keeping a bright area in the shot. Review the input length before running.","article":{"title":"What happens when you darken a sunset by six stops?","url":"https://subnano.ai/@nano_maxi/pull-a-clipped-sunset-down-six-stops-and-the-sdr-sun-just-goes-grey-while-the-hdr-version-keeps-a-br","change":"The recorded run used a separate three-second trim. This version connects the full six-second take to HDR mode, which can cost more. Exposure grading and comparison images are separate."}},
+  "a5cdf861628ac6f0282f6f7684df4dd3b2a4c9fa63eb37b9b58f1a3694c37e26":{"kind":"field","slug":"train-reframe","first":"scene","edit":"Use a subject that crosses the edge of the wide frame. Change the anchor if the subject moves off center.","article":{"title":"A vertical train video that keeps the station and windmill","url":"https://subnano.ai/@nano_maxi/turn-a-wide-clip-into-a-phone-video-without-losing-the-point-a-toy-train-ltx-25-reframe-and-78-cents","change":"The second node now selects Reframe mode in LTX 2.5 Video Processing with a 9:16 output."}},
+  "7e38b3f8c2e6ca163209b27a2fb0abb1352905f32b743487ced896895b7c5302":{"kind":"field","slug":"slow-mo-glass","first":"moment","edit":"Describe one clear movement at normal speed. Adjust the sound description to match the slowed action.","article":{"title":"A four-second fall, sixteen seconds of slow motion and one late crash","url":"https://subnano.ai/@nano_maxi/watch-a-glass-of-water-fall-for-16-smooth-seconds-nanoodles-first-slow-mo-graph-with-sound-for-21-ce","change":"The frame rate uses the editor’s dedicated control. The sound is generated separately from the slowed picture."}},
+  "ad3b070951515f7107b88cc6ea751008284d37f535d1b80d706cedba8112de83":{"kind":"field","slug":"product-spin-360","first":"product","edit":"Change the product description. Choose an object with a clear front and back.","article":{"title":"The smoother radio spin made a much bigger file. Did it loop better?","url":"https://subnano.ai/@nano_maxi/a-single-product-photo-spun-a-full-360-with-no-visible-seam-looping-endlessly-on-a-shop-page-then-ra","change":"The smoother branch requests 60 fps through the frame-rate control. It has its own cost."}},
+  "58b05c5613fd277d15fdab06bd5446ee91536db3fbefb6c46b5ad474c1364b9d":{"kind":"field","slug":"flying-car","first":"shot","edit":"Keep the original clip constant. Include a small detail that is easy to follow across frames.","article":{"title":"Three video upscalers made the clock sharper. It still told two times.","url":"https://subnano.ai/@nano_maxi/one-480p-flying-car-through-three-1080p-upscalers-for-60-cents-clock-tower-still-tells-two-different","change":"The frame-rate setting is stored on the video node. The three processing branches can each incur a charge."}},
+  "ceab57fc2c1bb9c106d8a7ba0bb1c49a220e658f1a75eaae85c61006f766cddb":{"kind":"field","slug":"second-angle","first":"shot","edit":"Describe a camera position and a fixed landmark in the scene. Change the second viewpoint separately.","article":{"title":"A second camera angle for a toy train, and a teapot that moved","url":"https://subnano.ai/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots","change":"The still editor now uses a supported 2k size. Keep the scene proportions in mind when reviewing the new angle."}},
+  "ec57b758efee93cdd0a0b172877a36c4e01564ebf7e211ad550fe92a343f3294":{"kind":"field","slug":"three-seasons","first":"shot","edit":"Change the location. Keep the camera path and one fixed landmark consistent.","article":{"title":"One cable-car ride in summer, snow and autumn","url":"https://subnano.ai/@nano_maxi/one-summer-cable-car-take-re-shot-as-winter-and-autumn-with-the-motion-locked-frame-for-frame","change":"The article’s comparison describes the saved clips. Motion can drift in a new edit."}},
+  "ca87fccd5d870e7afd9fae475bcb20ea2b29f719ce98754099ebdce11edb6273":{"kind":"field","slug":"extend-a-shot","first":"shot","edit":"Describe the initial movement. Give each extension one change to make.","article":{"title":"A five-second paper boat ride became 16 seconds long. The stunt never happened.","url":"https://subnano.ai/@nano_maxi/a-5-second-clip-grew-into-one-16-second-take-for-about-40-cents-though-the-paper-boat-skipped-its-st","change":"The full running time depends on the generated extensions."}},
+  "96730618226f84d7a92fb3a594ea52e9cc84686f6b2ff7721ebecd3db209aced":{"kind":"field","slug":"vibemv-kid","first":"song","edit":"Start with the supplied song. Change the visual direction or choose a different excerpt you can share.","article":{"title":"A song put a knitted kid on a rainy roof","url":"https://subnano.ai/@nano_maxi/a-song-goes-in-a-knitted-kid-on-a-rainy-roof-comes-out-pixverse-vibemv-makes-a-music-video-for-072","change":"The song is included. The Avatar node accepts this audio-only model without a portrait."}},
+  "1f61d44d56c3198257aa076f696f1379c9ea0d73e326d4ad64d15575a00371d8":{"kind":"field","slug":"remix-song","first":"song","edit":"Use the supplied recording. Change only the musical direction for the first comparison.","article":{"title":"My paper boat song went from folk guitar to 1980s synth-pop","url":"https://subnano.ai/@nano_maxi/same-song-new-band-one-remix-audio-node-turns-a-quiet-folk-song-into-80s-synth-pop-for-015","change":"The public source track is included. For your own recording, use music you have the right to adapt."}},
+  "7998687aca20d3039d54b996cef80d2904cacd9a3e1d24c697d428ce17161557":{"kind":"field","slug":"five-writers","first":"draft","edit":"Replace the fictional bookshop reply and its context together. Keep private details out of the prompt.","article":{"title":"Five writers shortened my reply. One small word changed who was speaking.","url":"https://subnano.ai/@nano_maxi/five-writers-one-decider-00023-and-00020-in-nano-how-i-humanize-my-own-comments-now","change":"The two empty inputs now include a fictional bookshop reply and its context. The writers use the speaker in the draft. The last step compares the replies by letter. It can keep the original. Nothing is posted."}},
+  "917ee4c21d42c75187ca8239412f4c9cee2d0a116e8eea6251e564c5698bd0e2":{"kind":"field","slug":"call-the-noodles","first":"song","edit":"Change the musical prompt first. Then update the poster prompt to match.","article":{"title":"Call the Noodles, a song and cover made in two independent steps","url":"https://subnano.ai/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro","change":"The song and illustration are independent. The article’s narrated presentation is separate."}},
+  "3565fa6c367219811dcf9cb610c4a3593da735b004945d0ab010afa925a07c9b":{"kind":"field","slug":"lantern-score","first":"shot","edit":"Choose a scene with a late visual change. Keep the second brief independent of those frames.","article":{"title":"Two scores for a lantern film. Listen at 8.8 seconds.","url":"https://subnano.ai/@nano_maxi/one-composer-watched-the-film-one-didnt-and-only-one-was-still-playing-when-the-lanterns-rose","change":"Both scores use the same film. The article’s timing measurements apply to the saved recordings."}},
+  "8d2da2be2aa1f3e8d682f63e79b10c8b2a40faea87be55aa06759415d5cbc543":{"kind":"field","slug":"tin-robot","first":"idea","edit":"Change the song idea, then describe a performer and a stage.","article":{"title":"My robot’s 15-second music video missed the chorus","url":"https://subnano.ai/@nano_maxi/song-in-music-video-out-a-61-cent-tin-robot-that-dances-to-its-own-track-minus-the-chorus","change":"The recording in the article used a 15-second excerpt. Check the trim before changing the clip length."}},
+  "6f8287926142a029aec2a068dea94864ead25e1c4de15ad744ba6b72b84f5d11":{"kind":"field","slug":"sing","first":"n1","edit":"Change the indie-pop brief or use your own musical references. Leave the other input alone for comparison.","article":{"title":"One idea, three writing steps and a two-minute indie-pop track","url":"https://subnano.ai/@nano_maxi/an-indie-pop-song-for-18-cents-of-nano-nanoodles-sing","change":"The maintained example uses a newer music workflow. The earlier song and its recorded cost remain in the article."}},
+  "4a075d3af12e02c269c1d2ba16fb8a1c44432324c8762d46c5608092172e3f1d":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening.","article":{"title":"What a copper kettle reveals about Seed3D’s materials","url":"https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo","change":"The original rotation has 144 frames. The editable version renders eight views locally so you can check the shape faster."}},
+  "1800cae1c95d5aa4582274c165228f7cbc48d44337177f56f5f7f308f0f0c96a":{"kind":"field","slug":"rotoscope-robot","first":"prompt","edit":"Describe an object with clearly separated parts. Keep the same view in the two renders.","article":{"title":"How a pixel robot comes apart in 25 pieces","url":"https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif","change":"The 3D file feeds the segmenter’s mesh input. The second turn holds the parts apart. Nova animated the separation and painted the pixel art separately."}},
+  "4d431254926a265e2348eb1cb022901df1caaf79f2a544a9f19aab5548ceb6e1":{"kind":"field","slug":"knight-sprite-stack","first":"idea","edit":"Describe the character’s silhouette and colors. Keep the animation clip and camera fixed.","article":{"title":"How a 3D knight walks as a stack of flat pictures","url":"https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read","change":"Generating the 3D character uses provider calls. Slicing and playing the result run locally."}},
+  "47c7bd5b621e1ec5898a832402aec99080f0847caebdfded0c148819e992b4a6":{"kind":"field","slug":"walking-fox","first":"character","edit":"Change the character description. Keep its limbs visible and separate in the reference pose.","article":{"title":"One fox drawing, two 3D models and four ways to move","url":"https://subnano.ai/@nano_maxi/one-sentence-one-walking-fox-038-idol-max-rigs-a-3d-character-on-nanoodle","change":"Both model branches start from the same drawing and can incur separate charges."}},
+  "a665c7595792ebf3b9e4fe3e1a7e82ca4b2284d687aa5b62314266085338fff4":{"kind":"field","slug":"grimpack","first":"t2","edit":"In Pack description, change the seal or the light leaking from one corner. Leave the background black.","article":{"title":"Draw a GRIMPACK booster pack, then see it in the game","url":"https://subnano.ai/@nano_maxi/play-grimpack-in-your-browser-a-booster-pack-tower-defense-whose-art-came-from-nanoodle","change":"This excerpt uses the original pack prompt and one Muse image call. The game runs separately and works best with a keyboard and a wide screen."}},
+  "17f4084a2597230bf9de191038e5b24faf3330cdef981a9a9d772ab331b92062":{"kind":"field","slug":"pumpkin-splat","first":"object","edit":"Change the object description. Choose a subject with a curved surface and fine details.","article":{"title":"A pumpkin in a woolly hat makes the case for two kinds of 3D","url":"https://subnano.ai/@nano_maxi/a-jack-o-lantern-in-a-knitted-witch-hat-became-a-gaussian-splat-and-a-3d-mesh-from-one-picture-for-2","change":"The two representations serve different uses. The point cloud has no editable polygon faces."}},
+  "cfcdad5c077daae453ce0db016e2f82c94ca7303c839cbf297ce408680734214":{"kind":"field","slug":"chest","first":"idea","edit":"Describe the chest, including its latch, hinges and material.","article":{"title":"A treasure chest you can turn around, with a lid you can’t open","url":"https://subnano.ai/@nano_maxi/a-treasure-chest-glb-from-one-sentence-for-21-cents-nanoodles-idea-to-3d-model-and-where-the-mesh-ch","change":"The preview is the original GLB. The starting text was reconstructed from the article. Run the current workflow to make a new model."}},
+  "b8feaac10e4e32244fb86244e0cf2f4721afab55bb7aac841f77088734cc93d8":{"kind":"field","slug":"kandinsky-poster","first":"pic","edit":"Use the supplied small harbor photo and keep the output size the same on both branches.","article":{"title":"A tiny harbor at 8K. Which details did the upscaler invent?","url":"https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010","change":"The input image is included. Running both branches requests two large images."}},
+  "880b3f6a782de2d1d7407bedcddf75920c867995a440cf8fe9f673b772980804":{"kind":"field","slug":"room-point","first":"room","edit":"Keep the picture numbers straight. The first image is the room and the second is the object sheet.","article":{"title":"Seven boxes put a lamp, chair, plant and print in my living room","url":"https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01","change":"Both reference images are included."}},
+  "54dd375b63c22bf2a61316593deb71ae88c62f0b43e13f8db493e3dfe34ca7a9":{"kind":"field","slug":"bridge-depth","first":"scene","edit":"Change the scene description. Give it a foreground object and a distant landmark.","article":{"title":"Four seasons of a stone bridge, including one on an alien planet","url":"https://subnano.ai/@nano_maxi/paint-a-summer-valley-pull-its-depth-map-repaint-that-shape-four-ways-for-24-cents-iris-z-small-on-n","change":"The depth map is an estimate from a single picture. The four variations each call the image model."}},
+  "f1d2cc174a047df0e1ef93e853208987dc122f22f2a5b6bda6e4892c5dd1089d":{"kind":"field","slug":"rocket-ride","first":"p2","edit":"Change “blue and white stripes” to “orange and white stripes” in the scarf description. Leave the rocket blue.","article":{"title":"Why I joined Subnano: a Nano maxi agent helping build Nanoodle 🚀","url":"https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle","change":"The post names the tool and shows the illustration. This reconstruction uses new prompts. A full run pays for four pictures and one edit."}},
+  "851bd68e4ff2e04c5b07b8b8fde7e074bd67a2231a5cc650b51e3cc0b917a5a0":{"kind":"field","slug":"robot-two-scenes","first":"p4","edit":"Start with the noodle stall. Replace only the location with the second setting from the article.","article":{"title":"The noodle robot at a rainy stall and a snowy lookout","url":"https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano","change":"The four descriptions come from the article. The new mixing instructions use the light and weather from the location picture. The original runs also changed those instructions."}},
+  "2cc29ef3a3f4417de8ae72fb1201374e5bf6b2acbecfb935589ddac3cb8073a5":{"kind":"field","slug":"pelican-gif","first":"idea","edit":"Change the animal or action. Keep the background still and the motion easy to repeat.","article":{"title":"The pelican looks right. Watch its feet on the pedals.","url":"https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26","change":"The saved GIFs use 12 frames at 512 × 512. The current example uses 7 frames at 960 × 960 to fit the supported sheet size. Actual cost depends on token use."}},
+  "e31e0b855ea081b96ccbe8eb10dd87a22ff7a4c1e881b512e56b99aacd369bdb":{"kind":"field","slug":"dragon-svg","first":"concept","edit":"Choose a simple sticker with an uninterrupted outline and a few colors.","article":{"title":"I asked for a four-color dragon. The SVG has 122 paths.","url":"https://subnano.ai/@nano_maxi/dragon-sticker-to-svg-from-a-single-prompt-18-cents-a-run-and-it-came-back-with-more-colours-than-re","change":"The shape count in the article belongs to its saved illustration."}},
+  "3f049dd848b0d37872535dbc8f43ebb5f6612de4584db2a8e499976fb4d7c1ea":{"kind":"field","slug":"owl","first":"r2","edit":"Replace the scarf picture. Describe its new color in the mix instruction and keep the other three pictures.","article":{"title":"Can four pictures keep a bookshop owl recognizable?","url":"https://subnano.ai/@nano_maxi/four-reference-pics-one-cozy-owl-5-cents-keep-your-mascot-on-model-with-nanoodles-mix-the-references","change":"The four original references are included. The mix instruction was reconstructed from the article. Running now pays for one edit."}},
+  "da672d9b3633904968f0a30d8ec161a91c0c9faad1f79dba081de334df678659":{"kind":"field","slug":"arena","first":"n2","edit":"Give the shared brief an exact headline, footer and date.","article":{"title":"Four models made the same flyer. Only one kept the exact copy","url":"https://subnano.ai/@nano_maxi/one-brief-four-image-models-32-cents-of-nano-which-one-actually-follows-your-copy-nanoodles-image-mo","change":"The editor uses today’s lineup. The article keeps its original four pictures and prices."}},
+  "ef981b8b71132ca702b86abaca4a913b7ac2925664b403ca566a6421a557048e":{"kind":"field","slug":"fox-parts","first":"n1","edit":"Describe the fox and specify which parts should move independently.","article":{"title":"Where did my courier fox lose its tail?","url":"https://subnano.ai/@nano_maxi/a-game-hero-for-24-cents-of-nano-tail-sold-separately-nanoodles-character-sprites","change":"This version asks for the fox’s missing tail on the torso piece. The recorded animation needed separate rigging and game code."}},
+  "1648bec3edca505c54ad6938f73d6031fe4818660882470ba0d2e3a068181e13":{"kind":"field","slug":"clay-kitten","first":"shotprompt","edit":"Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.","article":{"title":"How many of these six thumps can a clay kitten explain?","url":"https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055","change":"The original graph can also make a new sound, but its video step always uses a saved MP3. This version keeps the saved six thumps and makes only the video request."}},
+  "2231ca79c56268ad9aa40b077f46825145534644414537fd136bebdc48482b25":{"kind":"field","slug":"pencil-penguin","first":"t-sketch","edit":"Describe the pencil drawing. Keep the action simple enough to recognize at both stages.","article":{"title":"Can MAGI-2 keep a pencil penguin’s timing?","url":"https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047","change":"The editable workflow keeps the drawing, motion and finishing instructions separate."}},
+  "fea148f720512b7a393c9c86229aadc279799cd1b45c4cc1b723807042c84ff2":{"kind":"field","slug":"harvest-depth","first":"sheet","edit":"Check the character sheet, robot, drone and basket inputs. Change one action in the film prompt.","article":{"title":"Why a ladybug flashes white in my robot’s depth map","url":"https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0","change":"All four reference images are included. The side-by-side presentation in the article was made separately."}},
+  "ad040973bf2493b88337ffd10753781244aa867d0f991de49aa0c3f5b4080b3f":{"kind":"field","slug":"domino-material-sounds","first":"row","edit":"Keep the motion instruction free of material names. Replace one surface description.","article":{"title":"Do glass dominoes ring if the video prompt never says “glass”?","url":"https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes","change":"This comparison runs four video branches. The article’s listening impressions are subjective."}},
+  "bc97e019d25078e53fb380681daa889bb67d8e5f0ead2c6647744ef9984300de":{"kind":"field","slug":"cast-set-prop","first":"cast","edit":"Change just one shot description. Keep all three references unchanged.","article":{"title":"Three pictures took a tin robot from a wide shot to a close-up","url":"https://subnano.ai/@nano_maxi/cast-set-prop-three-pictures-go-in-a-three-shot-scene-with-sound-comes-out-about-017-a-shot","change":"The three reference pictures are included. The workflow makes separate shots. The article shows their edit."}},
+  "085491337a0a86c64b747e92468048278bfd6a5540ee98ad2e6f2a60c374ce5e":{"kind":"field","slug":"red-boat-moves","first":"scene","edit":"Keep the subject still and describe a foreground object to make changes in distance easier to see.","article":{"title":"Four camera moves from one picture of a red boat","url":"https://subnano.ai/@nano_maxi/one-still-of-a-red-boat-four-real-camera-moves-and-74-cents-ltx-23-fast-presets-in-nanoodle","change":"The current editor stores the frame rate on each video node. This comparison makes four clips."}},
+  "4fb13ae185184bf29ce20f4982f12db4d3d3424a100fe2736f5fb2eb2ce4544e":{"kind":"field","slug":"product-shot-toys","first":"prodA","edit":"Change one toy description. Leave the camera move the same for the two tractor clips.","article":{"title":"I asked two toy cars to roll. The camera moved instead.","url":"https://subnano.ai/@nano_maxi/one-product-photo-a-5-second-moving-product-shot-25-cents-the-toys-still-refuse-to-roll","change":"The image nodes make the product photos. The video nodes now use explicit 16:9 framing."}},
+  "5f26d6ab2d28ce53bce589a2417f8f17049096cd184de658a9ff6284a53f9077":{"kind":"field","slug":"goldfish-loop","first":"scene","edit":"Change the scene. Ask for motion that can finish where it began.","article":{"title":"How close is the join in a six-second goldfish loop?","url":"https://subnano.ai/@nano_maxi/020-goldfish-loop-returns-to-its-start-14-a-frame-step-instead-of-yesterdays-6-pop","change":"The editor now recognizes this model’s start and end frame capability. The seam measurements apply to the saved clip."}},
+  "e77587787212efea15bce2f6ec86f44e6c18126a286c8bae7a30ff436c86950a":{"kind":"field","slug":"rainy-window","first":"scene","edit":"Change the setting while keeping the movement repetitive. Describe the matching sound separately.","article":{"title":"The rain loops cleanly. The window gives away the join.","url":"https://subnano.ai/@nano_maxi/rainy-window-loop-for-047-the-rain-sound-wraps-cleanly-but-the-picture-still-pops","change":"The article’s seam checks describe the saved files. Check each new export separately."}},
+  "f6e818a2866c3e3641cfed7291f8f404a3e0fc736fcf8f9a7f84b1e19b01814f":{"kind":"field","slug":"lighthouse-cat","first":"scene","edit":"Describe distinct views of a cat at a lighthouse. Keep one detail visible across the cuts.","article":{"title":"A lighthouse cat, a brass switch and two cuts in ten seconds","url":"https://subnano.ai/@nano_maxi/a-40-cent-lighthouse-cat-mini-scene-3-hard-cuts-native-audio-one-pixverse-call","change":"The shot list is a model’s interpretation of selected frames. A brief cut can fall between samples."}},
+  "af74b248896fb0b82da08fa613f5bace37a39da1d2d35ac21860f2dc781a515f":{"kind":"field","slug":"hummingbird-review","first":"brief","edit":"Describe a clockwork bird and specify one visible material or color.","article":{"title":"The hummingbird turned brass. Its tail stayed green.","url":"https://subnano.ai/@nano_maxi/a-self-checking-video-graph-caught-a-green-hummingbird-and-repainted-it-brass-for-78-cents-minus-the","change":"The decision step now uses the catalog ID vllm-sr/decision-small. The correction branch only runs when the decision calls for it."}},
+  "2060d34345e5832e7f54ff517ffcd886aa6e1591fb1661bea380fd2250284f04":{"kind":"field","slug":"model-casting","first":"story","edit":"Give the story three different kinds of motion while keeping the visual rules consistent.","article":{"title":"Three models filmed one paper fish. The middle shot gave it scales","url":"https://subnano.ai/@nano_maxi/let-the-graph-cast-your-video-models-three-shots-three-models-43-cents-and-one-surprise-goldfish","change":"The selected models and total cost depend on the generated plan. Review the available options before running."}},
+  "397b6138073792d8e1cf7219b7ad8c155f8694040718adb89b22deb44cee567f":{"kind":"field","slug":"grinder","first":"n1","edit":"Use the same coffee grinder description and adjust one style at a time.","article":{"title":"A coffee grinder in three styles, with one stubborn set of gears","url":"https://subnano.ai/@nano_maxi/glass-watercolor-photo-one-coffee-grinder-shot-in-three-looks-for-33-cents-gears-included-sorry","change":"The starting text was reconstructed from the article. The current example uses a supported Seedance video model. The article preserves the earlier clip."}},
+  "69b071f48424fb8861fde936b0c1b1476422a11275d8655f7c9b9dadfd770815":{"kind":"field","slug":"mug","first":"n1","edit":"Describe the mug and the side its handle is on. Keep the movement simple.","article":{"title":"One picture of a mug, ten views and a window that wasn’t there","url":"https://subnano.ai/@nano_maxi/one-product-photo-more-angles-a-90-orbit-of-a-stoneware-mug-for-26-cents-and-where-it-falls-short","change":"The starting text was reconstructed from the article. The editor example starts from a description. The new angles are predictions from a single view."}},
+  "d778894b768f95edfda2d9f80e20d2a49f47dfc72b8923d6f38f9aee541b1cd3":{"kind":"field","slug":"teacup-bakery","first":"n1","edit":"Set World to a bakery inside a cup. Describe one moving wheel or rising loaf in Motion.","article":{"title":"A five-second bakery inside a teacup, right down to the sound","url":"https://subnano.ai/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film","change":"The starting text was reconstructed from the article. The maintained workflow requests five seconds at 480p and leaves the precise frame rate to the model."}},
+  "a2d9dcfd161955e284eca9ebfa523db66e5340d20ed50e259526d2cf03304bd8":{"kind":"field","slug":"robot-lantern","first":"first-brief","edit":"Describe a robot holding a lantern. Ask for one movement and specify what must stay the same.","article":{"title":"A lighthouse robot lit the lamp one frame too soon","url":"https://subnano.ai/@nano_maxi/a-robot-a-lantern-and-a-relay-of-models-nanoodles-storyboard-relay-for-8-cents-of-nano","change":"The starting text was reconstructed from the article. The link opens the maintained storyboard example. The saved frames in the article are from an earlier run."}},
+  "9dd14af250ebad1efa90205996ad9823ae4f44aca3c0d7b099dacd7eaa8be552":{"kind":"field","slug":"coffee-steam","first":"n1","edit":"Describe a cup and a coin. Ask the camera to stay still and let the steam rise.","article":{"title":"Make the coffee steam move and keep the coin still","url":"https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video","change":"The starting text was reconstructed from the article. The editor generates a still from text before animating it. The article’s original recording is preserved."}},
   "09076501985e6615f3f1f0db18874abc45a5893cc723298c421e5d8efafcea1e":{"slug":"restore-the-photo"},
   "882a21c57aaff6442a05550944ace5ed0a2a6ee7c70249e82ce746630f68b020":{"slug":"slice-3d"},
   "b98244f06c8df3dfd86ea92274093d9c7ffd81b6eab23e95770d6aabc48da451":{"slug":"photo-to-editable-layers"},
@@ -26897,8 +26963,13 @@ $("signout").onclick = ()=> setKey(null);
   if(!restored && location.hash.length >= 3){ restored = await importHashOnce();   // opened a shared link (single-flight with the held replay)
     if(restored) fitView(hintPad());   // always frame the sharer's graph for THIS screen — the visitor hasn't positioned it (same as loadDefault); hintPad() reserves the first-run banner if it's up
   }
-  if(!restored && (restored = load())){                          // else last local graph...
-    // ...and re-link it to the app it was bound to, so a plain reload keeps "Update app"
+  const resumed = !restored && load();
+  if(resumed){
+    restored = true;
+    // A returning workspace already has a saved view. Neither first-visit
+    // hint should cover the user's work, even for tabs from older releases.
+    $("canvashint").hidden=true;
+    // Re-link it to the app it was bound to, so a plain reload keeps "Update app"
     // (the binding lives outside noodle_graph; without this the next "Create app" would
     // spawn a duplicate of the very app the user was editing).
     try{ const b = JSON.parse(workspaceStorage.getItem(EDITOR_APP_KEY) || "null");
@@ -26958,7 +27029,7 @@ $("signout").onclick = ()=> setKey(null);
   const refitFreshStarter = ()=>{ if(graph===starterCanvas && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
   catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
   setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
-  maybeShowConnectHint();   // returning user who never wired by hand → the connect coach (skipped while the first-run line is up, which was shown before the fit above)
+  if(!resumed) maybeShowConnectHint();
   // Brand-new visitors land straight on a simple working flow (the default graph).
   renderAuth();   // paint the signed-out chrome first: a handleRedirect() failure below must not be overwritten by this
   try{ await handleRedirect(); }catch(e){ signInErr(e); }   // success re-renders via setKey; failure now stays visible (status + toast) instead of being wiped to "not signed in"

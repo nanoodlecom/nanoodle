@@ -211,7 +211,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -303,7 +303,12 @@ async function exercise(browser, width) {
           expect(link?.href === exampleUrl && link.target === '_blank' && link.relList.contains('noopener'), 'wrong recipe link');
         };
         if (worked) verifyExample();
-        else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
+        else if (article) {
+          const link = body.querySelector('a');
+          expect(contents.includes('About this version') && contents.includes(article.change), 'missing version note');
+          expect(link?.href === article.url && link.textContent.includes(article.articleTitle)
+            && link.target === '_blank' && link.relList.contains('noopener'), 'wrong Subnano article');
+        } else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
         $('egreadclose').click();
         toggle.click();
         await paint();
@@ -431,6 +436,7 @@ async function exercise(browser, width) {
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
       also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
+      article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
@@ -445,6 +451,42 @@ async function exercise(browser, width) {
 
   try {
     if (!companion && ['apps', 'all', 'media'].includes(group)) {
+      // The dock changes the available width on desktop and height on a
+      // phone. Even a very short transition can leave the camera or wires
+      // measured from the previous layout in Firefox and WebKit.
+      label = 'reduced-motion-outline';
+      await fresh('/#library=bistable-check');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator('#egtoggle').press('Enter');
+      const output = page.locator('#eglist .eg-name').last();
+      await output.press('Enter');
+      for (const open of [true, false]) {
+        if (!open) await output.press('Escape');
+        assert.equal(await page.locator('#egpanel').isVisible(), open);
+        const issues = await page.evaluate(async () => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const bad = [], frame = exampleGuide.frame;
+          if (frame.width !== editor.clientWidth || frame.height !== editor.clientHeight || !graphFitsViewport(1))
+            bad.push('stale canvas size');
+          const wires = new Map([...document.querySelectorAll('#wires .wire')].map(w => [w.dataset.link, w]));
+          const ports = [...document.querySelectorAll('.port.filled')];
+          if (!graph.links.length) bad.push('empty workflow');
+          for (const { id, from, to } of graph.links) {
+            const wire = wires.get(id);
+            if (!wire) { bad.push(id); continue; }
+            for (const [p, dir, length] of [[from, 'out', 0], [to, 'in', wire.getTotalLength()]]) {
+              const el = ports.find(({ dataset: d }) => d.node === p.node && d.port === p.port && d.dir === dir);
+              if (!el) { bad.push(p.node + ' missing ' + p.port); continue; }
+              const a = portCenter(el), b = wire.getPointAtLength(length);
+              if (Math.hypot(a.x - b.x, a.y - b.y) > 1) bad.push(id + ' ' + dir);
+            }
+          }
+          return bad;
+        });
+        assert.deepEqual(issues, [], 'misaligned with outline ' + (open ? 'open' : 'closed'));
+      }
+      assert.deepEqual(errors, []);
+
       const { verifyInputPreviews } = await import('./smoke-practice.mjs');
       await verifyInputPreviews({ width, requests, open: async (id, href) => {
         assert.deepEqual(errors, [], label);
@@ -602,6 +644,94 @@ async function exercise(browser, width) {
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
+    // The browser consumes a shortcut. On a later visit there is no hash
+    // to import, and tab history (including expanded rows) is gone.
+    label = 'reopen-example';
+    await fresh('/#library=restore-the-photo');
+    const reopen = async () => {
+      assert.equal(new URL(page.url()).hash, '');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => appWorkspaceReady && !wsRestorePending);
+      assert.equal(await page.locator('#canvashint:visible,#connecthint:visible,#egpanel:visible,.eg-current').count(), 0);
+    };
+    const originalTab = await page.evaluate(() => readWorkspaces().active);
+    await zoomToNode(page, 'photo');
+    const scan = page.locator('[data-id="photo"] .node-name');
+    await scan.fill('Family album');
+    await scan.blur();
+    await page.waitForFunction(() => !saveT && byId('photo').name === 'Family album');
+    const camera = () => page.evaluate(() => [panX, panY, scale]);
+    await inspectNode(page, 'restore');
+    const closeUp = await camera();
+    assert.equal(await open('/#example=product-shot-to-3d'), true);
+    const productTab = await page.evaluate(() => readWorkspaces().active);
+    const downloadsBefore = requests.filter(path => path.endsWith('.json')).length;
+    await reopen();
+    await page.waitForFunction(() => graphFitsViewport(1));
+    await inspectNode(page, 'img');
+    await page.waitForFunction(() => graphFitsViewport(1));
+    await page.evaluate(id => switchWorkspace(id), originalTab);
+    assert.equal(await scan.inputValue(), 'Family album');
+    assert.deepEqual(await camera(), closeUp, 'reopening moved the saved camera');
+    assert.equal(await page.locator('#egpanel').isVisible(), false);
+    const savedRepair = await inspectNode(page, 'restore');
+    assert.equal((await savedRepair.locator('[data-target="photo"]').innerText()).trim(), 'Family album');
+    assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore, 'reopening fetched another graph');
+    assert.ok(await page.evaluate(() => !/sourceKey|exampleFit/.test(JSON.stringify([serializeGraph(), shareableGraph()]))));
+    // Replacing a recognized example with an edited file must remove its
+    // association, even if both graphs have the same node IDs and names.
+    label = 'reopen-private-file';
+    const personal = structuredClone(libraryWorkflows.find(x => x.slug === 'restore-the-photo').graph);
+    personal.nodes.find(n => n.id === 'restore').x += 1;
+    const loadPrivate = async () => {
+      await page.locator('#loadfile').setInputFiles({
+        name: 'restore-the-photo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(personal)),
+      });
+      await page.waitForFunction(() => byId('photo')?.name === 'Damaged photo' && $('exampleguide').hidden);
+    };
+    await loadPrivate();
+    // Switch before the debounced save from Undo has fired.
+    await page.evaluate(id => { undo(); switchWorkspace(id); }, productTab);
+    await reopen();
+    await page.evaluate(id => switchWorkspace(id), originalTab);
+    assert.equal(await scan.inputValue(), 'Family album');
+    assert.ok(await page.locator('#egtoggle').isVisible(), 'Undo lost its outline on reload');
+    await loadPrivate();
+    await reopen();
+    assert.ok(await page.locator('#exampleguide').isHidden());
+    assert.equal(await scan.inputValue(), 'Damaged photo');
+    await page.mouse.move(1, 1);
+    await page.evaluate(() => { panX += 1000; applyWorld(); redraw(); });
+    await page.locator('#fit').click();
+    assert.ok(await page.evaluate(() => graphFitsViewport(1)));
+    // Loading the published file itself restores its notes, including on
+    // a fresh visit. No network lookup is needed.
+    label = 'reopen-downloaded-example';
+    const writer = tutorialWorkflows().find(x => x.slug === 'choose-a-writer');
+    await page.locator('#loadfile').setInputFiles(resolve(root, writer.file));
+    await page.waitForFunction(() => exampleGuide?.copy.slug === 'choose-a-writer');
+    const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y]));
+    const spaced = await layout();
+    await reopen();
+    assert.deepEqual(await layout(), spaced, 'reopened the file before spacing the boxes');
+    await inspect({ ...writer, kind: 'file' });
+    assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore);
+    assert.deepEqual(errors, []);
+    // A field note can use a different model from the recorded run.
+    // Keep its comparison and source after a reload, outside the graph.
+    label = 'reopen-field-note';
+    const prequel = fieldWorkflows.find(x => x.slug === 'glass-prequel');
+    await fresh(prequel.href);
+    await reopen();
+    await inspect(prequel);
+    // "start" in the file appears as "Backward" in the editor.
+    const settings = await page.locator('[data-id="before"] select').evaluateAll(els => els
+      .filter(el => ['extend', 'start'].includes(el.value))
+      .map(el => [el.parentElement.querySelector('label').textContent, el.selectedOptions[0].textContent]));
+    assert.equal(settings.length, 2);
+    for (const text of settings.flat())
+      assert.ok((prequel.copy.edit + ' ' + prequel.copy.change).includes(text), 'missing visible setting ' + text);
+    assert.ok(await page.evaluate(url => !JSON.stringify([serializeGraph(), shareableGraph()]).includes(url), prequel.copy.url));
     if (phone) {
       label = 'workspace-menu-over-outline';
       await fresh('/#example=restore-the-photo');
@@ -1343,6 +1473,10 @@ async function exercise(browser, width) {
     assert.ok(await page.locator('#exampleguide').isHidden(), 'redo put photo notes on the private file');
     await page.evaluate(() => undo());
     assert.ok(await page.locator('#egtoggle').isVisible());
+    // Compare failed imports to the *saved* result of Undo. It restores
+    // the gallery reference on the same autosave as the graph.
+    await page.waitForFunction(() => !saveT);
+    assert.equal(await page.evaluate(id => readWorkspaces().tabs.find(t => t.id === id).example, photoTab), 'restore-the-photo');
     label = 'unchanged';
     const snapshot = () => page.evaluate(() => JSON.stringify([readWorkspaces(), serializeGraph()]));
     const before = await snapshot();
