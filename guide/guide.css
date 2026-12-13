@@ -55,6 +55,26 @@ strong{ color:var(--ink); }
           border-radius:.6rem; padding:.9rem 1.1rem; margin:0 0 1.2rem; }
 .callout p:last-child{ margin-bottom:0; }
 
+/* The graph reference uses the same data types and color tokens as the editor. */
+.wire-key{ list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.6rem; padding:0 }
+.wire-key li{ margin:0; }
+.wire-key a{ display:grid; justify-items:center; gap:.5rem; padding:.9rem .5rem .7rem;
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--nano-radius-card); }
+.wire-key a:is(:hover,:focus-visible){ border-color:var(--nano-color-accent-ink); }
+.wire-key code{ border:0; color:var(--ink); background:none; }
+.wire-key svg{ width:84px; max-width:100%; height:auto; color:var(--wire); fill:currentColor; stroke:var(--bg); stroke-width:2 }
+@media (max-width:40rem){
+  .wire-key{ grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem; }
+  .wire-key li{ grid-column:span 2; }
+  .wire-key li:nth-last-child(-n+2){ grid-column:span 3; }
+  .wire-key a{ padding-inline:.15rem; }
+}
+.wire-key a[href$="?type=text"]{ --wire:var(--nano-color-text-port) }
+.wire-key a[href$="?type=image"]{ --wire:var(--nano-color-image-port) }
+.wire-key a[href$="?type=video"]{ --wire:var(--nano-color-video-port) }
+.wire-key a[href$="?type=audio"]{ --wire:var(--nano-color-audio-port) }
+.wire-key a[href$="?type=model3d"]{ --wire:var(--nano-color-model3d-port) }
+
 code{ background:var(--panel2); border:1px solid var(--line); border-radius:.35rem;
       padding:.08rem .35rem; font:.86em/1.5 var(--nano-font-mono); color:var(--cyan); }
 pre{ background:var(--panel2); border:1px solid var(--line); border-radius:.6rem;
