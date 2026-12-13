@@ -1,0 +1,845 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "w": 320,
+   "name": "Start here",
+   "fields": {
+    "text": "Repaint the clip, keep the action\n\nUpload a short clip. Restyle every frame in one new look, then check that the same subjects do the same action in the same order.\n\nStart with Restyle brief. Compare the two action cards subject by subject, then step by step. On CLAY STORY, every source subject must appear in the restyled card and the steps must keep their order."
+   }
+  },
+  {
+   "id": "setting",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "w": 300,
+   "name": "Restyle brief",
+   "fields": {
+    "text": "Restyle this clip in one new look. Change only how the footage looks — its materials, light and colour. Keep the same subjects doing the same action in the same order, from the same camera, for the same length. The original sound is put back at the end, so the picture alone carries the change."
+   }
+  },
+  {
+   "id": "clip",
+   "type": "vupload",
+   "x": 40,
+   "y": 1080,
+   "w": 240,
+   "name": "Your clip",
+   "fields": {
+    "video": ""
+   }
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 460,
+   "y": 370,
+   "w": 280,
+   "name": "Choose a restyle card",
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Choose one of the four restyle cards below. The brief describes the job; it does not change the cards. Copy the three lines of your chosen card exactly, starting with CARD and ending with KEEP. Return only those three lines.\n\nEvery card changes only the look. On every card the KEEP line is the same promise: the same subjects, the same action in the same order, the same camera and framing, the same length — only materials, light and colour change.\n\n1. CLAY STORY\nCARD: CLAY STORY\nSTYLE: stop-motion plasticine clay — every surface hand-modelled clay with soft fingerprint texture and matte colours, shapes slightly chunky, light soft and even, nothing glossy or photographic\nKEEP: the same subjects, the same action in the same order, the same camera and framing, the same length; only materials, light and colour change\n\n2. WATERCOLOR STORYBOOK\nCARD: WATERCOLOR STORYBOOK\nSTYLE: flat watercolor storybook illustration — visible paper grain, pigment edges and soft washes, gentle outlines, no photographic detail, colours clear and slightly pale\nKEEP: the same subjects, the same action in the same order, the same camera and framing, the same length; only materials, light and colour change\n\n3. GOLDEN HOUR\nCARD: GOLDEN HOUR\nSTYLE: the same photoreal footage relit by low warm sunset — long soft shadows, amber highlights, warm colour grade, gentle haze; subjects, surfaces and detail stay photographic\nKEEP: the same subjects, the same action in the same order, the same camera and framing, the same length; only materials, light and colour change\n\n4. PENCIL SKETCH\nCARD: PENCIL SKETCH\nSTYLE: graphite pencil drawing on white paper — cross-hatched shading, monochrome grey, drawn lines instead of photographic texture, paper white where the light is strongest\nKEEP: the same subjects, the same action in the same order, the same camera and framing, the same length; only materials, light and colour change",
+    "maxTokens": 600,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 860,
+   "y": 600,
+   "w": 200,
+   "name": "Brief and restyle card",
+   "fields": {
+    "sep": "\n\nRESTYLE CARD (the look to apply and the promise to keep)\n\n"
+   }
+  },
+  {
+   "id": "stylist",
+   "type": "llm",
+   "x": 1200,
+   "y": 370,
+   "w": 280,
+   "name": "Write the edit instruction",
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Write one paragraph for a video-edit model. Use the brief and the chosen restyle card.\n\nTurn the card's STYLE line into concrete visual instructions: name the material, the light, the colours and the finish the whole clip must wear, in every frame from the first to the last. Then repeat the KEEP line as explicit preservations: the same subjects, the same action in the same order, the same camera and framing, the same length, no cuts.\n\nAsk for the whole clip restyled, not one frame. Forbid new subjects, missing subjects, reordered action, camera moves, text, titles and logos.\n\nDo not name the card. Do not mention audits, cards or checks. Return only the paragraph.",
+    "maxTokens": 700,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film1",
+   "type": "vedit",
+   "x": 1600,
+   "y": 370,
+   "w": 280,
+   "name": "Restyle the clip",
+   "fields": {
+    "model": "blackforestlabs/flux-3/edit-video",
+    "prompt": ""
+   }
+  },
+  {
+   "id": "frames1",
+   "type": "vframes",
+   "x": 1600,
+   "y": 790,
+   "w": 240,
+   "name": "Sample the original frames",
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "start"
+   }
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1200,
+   "y": 1080,
+   "w": 300,
+   "name": "First reading instructions",
+   "fields": {
+    "text": "Read these five frames from one short clip, in order, and write the action card."
+   }
+  },
+  {
+   "id": "reader1",
+   "type": "llm",
+   "x": 2000,
+   "y": 790,
+   "w": 280,
+   "name": "Read the original action",
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "Read the five frames as one short clip, in order. Report only what is visible in the frames. Never guess what happens between frames and never fill a gap from what a clip like this usually shows.\n\nWrite the action card in exactly this format:\n\nSUBJECTS: a numbered list of the subjects present — who or what each one is, in a few plain words each\nACTION: a numbered list of the action steps in the order the frames show them\nCAMERA: one line — still or moving, and the framing\nLOOK: one line — the materials, light and colours the frames wear\nSCENE: COMPLETE if all five frames are legible and clearly from one clip, otherwise INCOMPLETE\n\nName things plainly and consistently, so two cards for the same action can be compared line by line.",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 2000,
+   "y": 370,
+   "w": 240,
+   "name": "Sample the restyled frames",
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "start"
+   }
+  },
+  {
+   "id": "ask2",
+   "type": "text",
+   "x": 2400,
+   "y": 1080,
+   "w": 300,
+   "name": "Second reading instructions",
+   "fields": {
+    "text": "Read these five frames from one short clip, in order, and write the action card."
+   }
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 2400,
+   "y": 790,
+   "w": 280,
+   "name": "Read the restyled action",
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "Read the five frames as one short clip, in order. Report only what is visible in the frames. Never guess what happens between frames and never fill a gap from what a clip like this usually shows.\n\nWrite the action card in exactly this format:\n\nSUBJECTS: a numbered list of the subjects present — who or what each one is, in a few plain words each\nACTION: a numbered list of the action steps in the order the frames show them\nCAMERA: one line — still or moving, and the framing\nLOOK: one line — the materials, light and colours the frames wear\nSCENE: COMPLETE if all five frames are legible and clearly from one clip, otherwise INCOMPLETE\n\nName things plainly and consistently, so two cards for the same action can be compared line by line.",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2800,
+   "y": 600,
+   "w": 200,
+   "name": "Card and source action",
+   "fields": {
+    "sep": "\n\nSOURCE ACTION CARD (read blind from the original frames)\n\n"
+   }
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 3140,
+   "y": 600,
+   "w": 200,
+   "name": "Add the restyled action",
+   "fields": {
+    "sep": "\n\nRESTYLED ACTION CARD (read blind from the restyled frames)\n\n"
+   }
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3480,
+   "y": 370,
+   "w": 280,
+   "name": "Check the restyle",
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Score a restyle. You receive the chosen restyle card, an action card read blind from the original frames, and an action card read blind from the restyled frames.\n\nCompare the two action cards line by line:\n\nSUBJECTS: count the source card's subjects that the restyled card also names. A subject counts as kept when the restyled card names the same thing in plainly equivalent words; a change of material, light or colour from the style does NOT count as a replacement (a clay gardener is the same gardener). Write \"SUBJECTS: X of Y kept\".\nACTION: count the source card's action steps that the restyled card also shows, in the same order. Write \"ACTION: X of Y steps kept, in order\" — if the steps are there but reordered, write \"ACTION: X of Y steps kept, order CHANGED\".\nCAMERA: SAME when both cards describe the same camera and framing, otherwise CHANGED.\nLOOK: APPLIED when the restyled card's LOOK line wears the card's STYLE (its material, light and colours), WEAK when it wears only part of it or mixes it with the original look, WRONG when it wears a different look or the unchanged original look.\n\nThen the verdict, by this precedence — the first that applies wins:\nUNREADABLE — either card says SCENE: INCOMPLETE, or a card is missing.\nSUBJECTS LOST — any source subject is missing from the restyled card or replaced by a different thing.\nACTION DRIFTED — any source step is missing, or the order changed.\nSTYLE WEAK — LOOK is WEAK or WRONG.\nFAITHFUL RESTYLE — none of the above.\n\nReturn exactly these six lines:\nSUBJECTS: X of Y kept\nACTION: X of Y steps kept, in order (or: order CHANGED)\nCAMERA: SAME or CHANGED\nLOOK: APPLIED, WEAK or WRONG\nVERDICT: one of FAITHFUL RESTYLE / STYLE WEAK / ACTION DRIFTED / SUBJECTS LOST / UNREADABLE\nDETAIL: one sentence naming the strongest evidence",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3480,
+   "y": 790,
+   "w": 200,
+   "name": "Cards and first audit",
+   "fields": {
+    "sep": "\n\nRESTYLE AUDIT (round 1)\n\n"
+   }
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3820,
+   "y": 790,
+   "w": 280,
+   "name": "Rate the first restyle",
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "Check the restyled clip against the source action card and the audit. Which headline fits the first restyle?",
+    "options": "faithful restyle\nstyle weak\naction drifted\nsubjects lost"
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3820,
+   "y": 370,
+   "w": 280,
+   "name": "Write the repair instruction",
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Write one paragraph of instruction for a video-edit model that will re-edit the restyled clip. You receive the restyle card, the two action cards and the audit.\n\nIf the verdict is FAITHFUL RESTYLE, write an instruction that re-applies the same style in the same words and says to change nothing about the subjects, the action, the camera or the length — a polish pass that must leave a faithful restyle faithful.\n\nOtherwise write an instruction that restates the full target: the card's STYLE as concrete visual instructions and the KEEP promise (the same subjects, the same action in the same order, the same camera and framing, the same length), then names each failed line of the audit with its concrete fix — a lost subject is restored by name, a missing or reordered step is put back in its place, a moved camera is locked to the original framing, a weak style is strengthened until every frame wears it fully.\n\nThe instruction speaks only about the picture: never mention cards, audits, scores or verdicts. Return only the paragraph.",
+    "maxTokens": 800,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "vedit",
+   "x": 4160,
+   "y": 370,
+   "w": 280,
+   "name": "Repair the restyle",
+   "fields": {
+    "model": "blackforestlabs/flux-3/edit-video",
+    "prompt": ""
+   }
+  },
+  {
+   "id": "frames3",
+   "type": "vframes",
+   "x": 4500,
+   "y": 370,
+   "w": 240,
+   "name": "Sample the repaired frames",
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "start"
+   }
+  },
+  {
+   "id": "reader3",
+   "type": "llm",
+   "x": 4500,
+   "y": 790,
+   "w": 280,
+   "name": "Read the repaired action",
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "Read the five frames as one short clip, in order. Report only what is visible in the frames. Never guess what happens between frames and never fill a gap from what a clip like this usually shows.\n\nWrite the action card in exactly this format:\n\nSUBJECTS: a numbered list of the subjects present — who or what each one is, in a few plain words each\nACTION: a numbered list of the action steps in the order the frames show them\nCAMERA: one line — still or moving, and the framing\nLOOK: one line — the materials, light and colours the frames wear\nSCENE: COMPLETE if all five frames are legible and clearly from one clip, otherwise INCOMPLETE\n\nName things plainly and consistently, so two cards for the same action can be compared line by line.",
+    "maxTokens": 1200,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 4840,
+   "y": 600,
+   "w": 200,
+   "name": "Add the repaired action",
+   "fields": {
+    "sep": "\n\nRESTYLED ACTION CARD (read blind from the repaired frames)\n\n"
+   }
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5180,
+   "y": 370,
+   "w": 280,
+   "name": "Check the repaired restyle",
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "Score a restyle. You receive the chosen restyle card, an action card read blind from the original frames, and an action card read blind from the restyled frames.\n\nCompare the two action cards line by line:\n\nSUBJECTS: count the source card's subjects that the restyled card also names. A subject counts as kept when the restyled card names the same thing in plainly equivalent words; a change of material, light or colour from the style does NOT count as a replacement (a clay gardener is the same gardener). Write \"SUBJECTS: X of Y kept\".\nACTION: count the source card's action steps that the restyled card also shows, in the same order. Write \"ACTION: X of Y steps kept, in order\" — if the steps are there but reordered, write \"ACTION: X of Y steps kept, order CHANGED\".\nCAMERA: SAME when both cards describe the same camera and framing, otherwise CHANGED.\nLOOK: APPLIED when the restyled card's LOOK line wears the card's STYLE (its material, light and colours), WEAK when it wears only part of it or mixes it with the original look, WRONG when it wears a different look or the unchanged original look.\n\nThen the verdict, by this precedence — the first that applies wins:\nUNREADABLE — either card says SCENE: INCOMPLETE, or a card is missing.\nSUBJECTS LOST — any source subject is missing from the restyled card or replaced by a different thing.\nACTION DRIFTED — any source step is missing, or the order changed.\nSTYLE WEAK — LOOK is WEAK or WRONG.\nFAITHFUL RESTYLE — none of the above.\n\nReturn exactly these six lines:\nSUBJECTS: X of Y kept\nACTION: X of Y steps kept, in order (or: order CHANGED)\nCAMERA: SAME or CHANGED\nLOOK: APPLIED, WEAK or WRONG\nVERDICT: one of FAITHFUL RESTYLE / STYLE WEAK / ACTION DRIFTED / SUBJECTS LOST / UNREADABLE\nDETAIL: one sentence naming the strongest evidence",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "sound",
+   "type": "extractaudio",
+   "x": 4160,
+   "y": 1080,
+   "w": 240,
+   "name": "Take the original sound",
+   "fields": {}
+  },
+  {
+   "id": "final",
+   "type": "soundtrack",
+   "x": 4840,
+   "y": 1080,
+   "w": 240,
+   "name": "Repaired clip with the original sound",
+   "fields": {
+    "loop": false
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "setting",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "stylist",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "stylist",
+    "port": "text"
+   },
+   "to": {
+    "node": "film1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "clip",
+    "port": "video"
+   },
+   "to": {
+    "node": "film1",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "clip",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames1",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "frames1",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "frames1",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "frames1",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "frames1",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "frames1",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "film1",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "frames2",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "frames2",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "reader1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "audit",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "film1",
+    "port": "video"
+   },
+   "to": {
+    "node": "film2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames3",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "ask2",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "frames3",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "frames3",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "frames3",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "frames3",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "frames3",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "reader3",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "clip",
+    "port": "video"
+   },
+   "to": {
+    "node": "sound",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "sound",
+    "port": "audio"
+   },
+   "to": {
+    "node": "final",
+    "port": "audio"
+   }
+  },
+  {
+   "id": "l45",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "final",
+    "port": "video"
+   }
+  }
+ ]
+}

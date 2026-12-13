@@ -61,13 +61,13 @@ node scripts/check-example-models-offline.mjs
 For a model recipe, the import reads the short observation and exercise
 from `recipe-checks.json` beside the catalog. Awesome Noodles verifies the
 source line in the original run notes. Keep those notes intact. Compare the
-worked example on the library page with **Details** in the editor, both at
-the beginning and at the last step. Check **Recipe and run notes** as well.
+worked example on the library page with **Details** in the editor. Check
+**Recipe and run notes** as well.
 
-Use **Next** to check each additional input in `also`. It should be possible
-to make the suggested edit before visiting any model steps. Try **Read text**
-and **Copy** after changing a prompt. Follow an incoming wire to make sure
-the step numbers still match the recipe.
+Open **Outline** and find each additional input in `also` by name. Make
+the suggested edit directly on the canvas. Try **Read text** and **Copy**
+after changing a prompt. Follow the names under **Receives from** and
+**Sends to** and compare them with the recipe’s connections table.
 
 When a gallery example has a recipe, match its title, task, first edit,
 related steps and result check in `examples/cards.json`. The editor takes
@@ -124,15 +124,17 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
-To check a walkthrough, run `NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs`.
-It visits each step, checks the names and directions in **Connections** against
-the saved wires and checks that **Read text** preserves long instructions.
-The `links` group covers renaming, disconnecting and undoing an edit.
-It also opens the guided lessons in six languages. The phone tests turn the
-screen between portrait and landscape with a step selected. They check that
-you can read the cost note, scroll long instructions with the keyboard and
-tap the controls without hitting the estimate. Rotating should keep the
-selected step in view and preserve a manual pan or zoom.
+To check the outline, run `NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs`.
+It opens each workflow on the whole canvas, compares the names and directions
+in **Outline** with the saved wires and checks that **Read text** preserves
+long instructions. Opening rows or following a wire should leave the graph,
+selection and camera alone. The magnifier should zoom to the requested box.
+
+The `links` group covers renaming, disconnecting and undoing an edit and
+opens the lessons in six languages. The phone tests rotate the screen
+with multiple rows open and after an explicit zoom. They check the cost
+note, keyboard scrolling and touch targets. Rotation should keep a framed
+box visible and preserve a manual pan or zoom.
 
 Some people will reopen a file or portable link from before the recipe
 update. The file tests in CI also load 113 of those downloads. To run the
@@ -147,8 +149,8 @@ NANOODLE_EARLIER_EXAMPLES="$old/examples" NANOODLE_TEST_GROUP=files node scripts
 
 The fingerprints in `scripts/fixtures/earlier-guides.json` identify the
 exact published graphs. Keep the earlier prompts, report limits and cost
-warnings intact. Check the steps and wires before reusing a walkthrough.
-An edited file should open without that walkthrough. Named links always
+warnings intact. Check the steps and wires before reusing example notes.
+An edited file should open without those notes. Named links always
 require the current digest.
 
 For the greeting, fox view and three writers, keep the links in the guides
@@ -160,7 +162,7 @@ and skipped steps for each route with simulated replies. The same graph lives
 in the JavaScript, Python, Rust and MCP test fixtures.
 Keep the first edit and final check specific to the workflow. For a new
 kind of step, add its tip and translations in `index.html`. Run
-`node scripts/check-i18n-coverage.mjs` to catch missing translations or step numbers.
+`node scripts/check-i18n-coverage.mjs` to catch missing translations or node names.
 
 To check the input previews and app forms, run
 `NANOODLE_TEST_GROUP=apps node scripts/smoke-examples.mjs`. It checks the

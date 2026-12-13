@@ -13,6 +13,24 @@ foxTutorial();
 writerTutorial();
 const home = read('../guide/index.html');
 const format = read('../guide/graph-format.html');
+// Keep the editing instructions in sync with the canvas and the named
+// connections. Retired menu labels can otherwise survive a regeneration.
+for (const file of [
+  'README.md', 'guide/index.html', 'guide/graph-format.html', 'guide/local-edits.html',
+  'guide/examples/index.html', 'examples/library/index.html', 'guide/field-notes/index.html',
+  'guide/check-a-drawing.html', 'nanoodle-vs-n8n.html', 'nanoodle-vs-comfyui.html', 'comfyui-alternative.html',
+]) {
+  const text = read('../' + file);
+  assert(text.includes('Outline'), file + ' missing outline instructions');
+  assert.doesNotMatch(text, /(?:<(?:b|strong)>|\*\*)(?:Next|Previous|Overview|Connections|Start with [^*<]+)(?:<\/\w+>|\*\*)|step (?:menu|picker|list)\b/i, file);
+}
+const train = edits.find(e => e.slug === 'join-two-shots').graph;
+for (const id of ['combine', 'cam-c']) {
+  const { name } = train.nodes.find(n => n.id === id);
+  assert(home.includes('<strong>' + name + '</strong>'), 'Guide should refer to ' + name);
+}
+assert(home.includes('<strong>Receives from</strong>') &&
+  train.links.some(l => l.from.node === 'cam-c' && l.to.node === 'combine'), 'Two-camera input direction');
 for (const section of ['greeting', 'choose-a-writer']) {
   const path = '/guide/graph-format#' + section;
   assert(format.includes('<h2 id="' + section + '">'), path);

@@ -1,0 +1,718 @@
+{
+    "v": 1,
+    "nodes": [
+        {
+            "id": "c1",
+            "type": "comment",
+            "x": 40,
+            "y": 400,
+            "fields": {
+                "text": "Dub a clip into another language\n\nUpload a clip with speech. Re-voice it in another language, then check every fact survived the round trip.\n\nStart with Your clip. Compare the back-translation with the fact card fact by fact. Watch the END line: a missing last fact means the dub ran long."
+            },
+            "w": 320,
+            "name": "Start here"
+        },
+        {
+            "id": "clip",
+            "type": "vupload",
+            "x": 40,
+            "y": 790,
+            "fields": {
+                "video": ""
+            },
+            "w": 300,
+            "name": "Your clip"
+        },
+        {
+            "id": "lang",
+            "type": "text",
+            "x": 40,
+            "y": 1010,
+            "fields": {
+                "text": "German"
+            },
+            "w": 300,
+            "name": "Dub language"
+        },
+        {
+            "id": "raw",
+            "type": "extractaudio",
+            "x": 460,
+            "y": 360,
+            "fields": {
+                "start": "0"
+            },
+            "w": 280,
+            "name": "Original sound - the clip's own audio track"
+        },
+        {
+            "id": "hear1",
+            "type": "transcribe",
+            "x": 840,
+            "y": 360,
+            "fields": {
+                "model": "whisper-1",
+                "language": "auto"
+            },
+            "w": 280,
+            "name": "What was said - Whisper transcribes the original"
+        },
+        {
+            "id": "clerk",
+            "type": "llm",
+            "x": 1220,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a speech fact clerk. You receive a TRANSCRIPT of the speech in a short clip, and nothing else. Your job is to freeze what any dub of this clip must keep, before anyone translates it.\n\n- TRANSCRIPT: copy the received transcript out exactly, word for word.\n- FACTS: list every checkable fact the speech carries, one per line, numbered in the order spoken. A fact is one concrete thing a listener can verify: a name, a number, a price, a time, a place, an offer, a property (fresh, warm, handmade), a condition (today only). Split bundled claims: \"two loaves for five dollars\" is two facts (two loaves; five dollars). Keep each fact short and in the transcript's own words.\n- LAST FACT: copy the final fact on the FACTS list out again, exactly. The end of the speech is where a too-long dub gets cut, so the last fact is named on its own line.\n- WORDS: the number of words in the transcript, counted exactly.\n\nOutput exactly in this shape, nothing else:\nTRANSCRIPT: <the transcript, verbatim>\nFACTS:\n1. <first fact>\n2. <second fact>\n<further facts, numbered, in order>\nLAST FACT: <the final fact, copied exactly>\nWORDS: <a numeral>",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Fact card - GLM lists what the speech must keep",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j1",
+            "type": "join",
+            "x": 1600,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nDUB LANGUAGE (translate the speech into this language):\n\n"
+            },
+            "w": 200,
+            "name": "Join Fact card + dub language"
+        },
+        {
+            "id": "translator",
+            "type": "llm",
+            "x": 1940,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a dubbing translator. You receive a FACT CARD (a transcript of a clip's speech, its numbered facts, its last fact and its word count) and a DUB LANGUAGE. Write the dub script: the same speech, in the dub language, ready to be read aloud over the same clip.\n\n- Keep EVERY fact on the card, in the same order, with every name and number exact. Write numbers the way they are spoken in the dub language.\n- The dub must fit the same seconds as the original: your script may use at most the card's WORDS count plus two words, counted in the dub language, and shorter is safer. Prefer plain, short spoken phrasing over faithful-but-long phrasing; drop filler, never facts.\n- Sound like a person saying this aloud in the dub language, at the same energy as the original: an offer shouted at a market stall stays a shout, an announcement stays an announcement.\n- Output ONLY the script, one paragraph, no preamble, no translation notes, no quotation marks.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Dub script - GLM translates to fit the same seconds",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "voice1",
+            "type": "tts",
+            "x": 2320,
+            "y": 360,
+            "fields": {
+                "model": "Minimax-Speech-2.8-HD",
+                "voice": "Deep_Voice_Man",
+                "response_format": "mp3"
+            },
+            "w": 280,
+            "name": "First voice - MiniMax speaks the dub"
+        },
+        {
+            "id": "dub1",
+            "type": "soundtrack",
+            "x": 2700,
+            "y": 360,
+            "fields": {
+                "loop": false
+            },
+            "w": 280,
+            "name": "First dub - the new voice on the original picture"
+        },
+        {
+            "id": "raw2",
+            "type": "extractaudio",
+            "x": 3080,
+            "y": 360,
+            "fields": {
+                "start": "0"
+            },
+            "w": 280,
+            "name": "Dub sound - the first dub's audio track"
+        },
+        {
+            "id": "hear2",
+            "type": "transcribe",
+            "x": 3460,
+            "y": 360,
+            "fields": {
+                "model": "whisper-1",
+                "language": "auto"
+            },
+            "w": 280,
+            "name": "What the dub says - Whisper transcribes the dub"
+        },
+        {
+            "id": "back",
+            "type": "llm",
+            "x": 3840,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You receive a transcript of spoken words in some language - a dub of a short clip. Translate it faithfully into English, keeping every name, number and claim exactly as heard, in the same order, in plain spoken English. Do not repair, complete or tidy anything: if the speech stops mid-thought, your translation stops at the same place. Output ONLY the translation, one paragraph, nothing else.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Back-translation - GLM renders the dub back into English",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j2",
+            "type": "join",
+            "x": 4220,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nBACK-TRANSLATION (what the dub actually says, rendered back into the original language):\n\n"
+            },
+            "w": 200,
+            "name": "Join Fact card + back-translation"
+        },
+        {
+            "id": "checker",
+            "type": "llm",
+            "x": 4560,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a dub-truth auditor. You receive a FACT CARD (the original speech's transcript, its numbered FACTS, its LAST FACT and its word count) and a BACK-TRANSLATION (the dub actually spoken over the clip, transcribed and rendered back into the original language; its transcriber never saw the card). Judge the dub under this law, which is fixed: a dub keeps the meaning only if every carded fact survives the round trip, and a dub that runs longer than the clip loses its ending first, so the last fact is scored on its own line.\n\n- For each numbered fact on the card, in order: KEPT when the back-translation states it with the same names, numbers and meaning; CHANGED when it states something close but with a different number, name or meaning; LOST when it does not state it at all.\n- FACTS: the count of KEPT facts, out of the card's fact count.\n- END: KEPT when the card's LAST FACT is KEPT; CUT OFF otherwise - the dub's ending never reached the listener, whatever the reason.\n- VERDICT, applying this precedence in order: UNREADABLE - the back-translation carries no intelligible speech at all, or no fact is KEPT; END CUT OFF - END is CUT OFF; FACTS LOST - any fact is CHANGED or LOST while the end survived; MEANING KEPT - every fact is KEPT.\n\nOutput exactly in this shape, nothing else:\nFACT 1: <KEPT, CHANGED or LOST>\nFACT 2: <KEPT, CHANGED or LOST>\n<one FACT line per carded fact, numbered to match the card>\nFACTS: <a numeral> of <the card's fact count> kept\nEND: <KEPT or CUT OFF>\nVERDICT: <MEANING KEPT, FACTS LOST, END CUT OFF or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Dub audit - GLM scores every fact on the round trip",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j3",
+            "type": "join",
+            "x": 4940,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nDUB AUDIT (round 1 - each fact scored against the back-translation, and whether the ending survived):\n\n"
+            },
+            "w": 200,
+            "name": "Join Card, back-translation + dub audit"
+        },
+        {
+            "id": "j4",
+            "type": "join",
+            "x": 5320,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nDUB SCRIPT (round 1, in the dub language - the exact words the first voice spoke):\n\n"
+            },
+            "w": 200,
+            "name": "Join Audit bundle + dub script"
+        },
+        {
+            "id": "audit",
+            "type": "decide",
+            "x": 5700,
+            "y": 40,
+            "fields": {
+                "model": "perplexity/pplx-decider-v1.2",
+                "mode": "choose",
+                "question": "The text is a FACT CARD for a clip's original speech (its transcript, numbered facts, last fact and word count), then a BACK-TRANSLATION of the dub spoken over that clip (the dub transcribed and rendered back into the original language), then a DUB AUDIT scoring each carded fact KEPT, CHANGED or LOST against the back-translation, with an END line (KEPT, or CUT OFF when the last fact never reached the listener) and a VERDICT. MEANING KEPT when every fact survived the round trip; FACTS LOST when a fact changed or vanished but the ending survived; END CUT OFF when the last fact is missing - the signature of a dub that ran longer than the clip; UNREADABLE when the back-translation carries no intelligible speech. Choose the one label that best fits the round-1 dub.",
+                "options": "meaning kept\nfacts lost\nend cut off\nunreadable"
+            },
+            "w": 280,
+            "name": "Meaning kept - audited",
+            "sizes": {
+                "question": 130
+            }
+        },
+        {
+            "id": "editor",
+            "type": "llm",
+            "x": 5700,
+            "y": 690,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a dub repair editor. You receive a FACT CARD, a BACK-TRANSLATION of the first dub, a DUB AUDIT of it, and the DUB SCRIPT that was spoken. Produce the FINAL dub script, in the same dub language as the round-1 script:\n\n- If the audit's VERDICT is MEANING KEPT, output the round-1 DUB SCRIPT exactly, word for word, and nothing else - a dub that kept every fact is not rewritten.\n- For any other VERDICT, write a corrected script: restore every CHANGED or LOST fact exactly as the card states it (names and numbers verbatim from the card, spoken in the dub language), keep every KEPT fact, and keep the facts in the card's order.\n- If the audit's END is CUT OFF, the first dub ran too long for the clip: compress hard - drop adjectives and filler, shorten every phrase, and use at most 90 percent of the card's WORDS count, counted in the dub language, while still carrying every fact. The ending must land well inside the clip.\n- Output ONLY the final script, one paragraph, no preamble, no notes.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Repair script - GLM restores lost facts and fits the ending",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "voice2",
+            "type": "tts",
+            "x": 6080,
+            "y": 360,
+            "fields": {
+                "model": "Minimax-Speech-2.8-HD",
+                "voice": "Deep_Voice_Man",
+                "response_format": "mp3"
+            },
+            "w": 280,
+            "name": "Second voice - MiniMax speaks the repaired dub"
+        },
+        {
+            "id": "dub2",
+            "type": "soundtrack",
+            "x": 6460,
+            "y": 360,
+            "fields": {
+                "loop": false
+            },
+            "w": 280,
+            "name": "Repair dub - the corrected voice on the original picture"
+        },
+        {
+            "id": "final",
+            "type": "soundtrack",
+            "x": 6460,
+            "y": 790,
+            "fields": {
+                "loop": false
+            },
+            "w": 280,
+            "name": "Dubbed clip - the corrected voice on the original picture"
+        },
+        {
+            "id": "raw3",
+            "type": "extractaudio",
+            "x": 6840,
+            "y": 360,
+            "fields": {
+                "start": "0"
+            },
+            "w": 280,
+            "name": "Final sound - the dubbed clip's audio track"
+        },
+        {
+            "id": "hear3",
+            "type": "transcribe",
+            "x": 7220,
+            "y": 360,
+            "fields": {
+                "model": "whisper-1",
+                "language": "auto"
+            },
+            "w": 280,
+            "name": "What the final dub says - Whisper transcribes it"
+        },
+        {
+            "id": "back2",
+            "type": "llm",
+            "x": 7600,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You receive a transcript of spoken words in some language - a dub of a short clip. Translate it faithfully into English, keeping every name, number and claim exactly as heard, in the same order, in plain spoken English. Do not repair, complete or tidy anything: if the speech stops mid-thought, your translation stops at the same place. Output ONLY the translation, one paragraph, nothing else.",
+                "maxTokens": 900,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Final back-translation - GLM renders it back into English",
+            "sizes": {
+                "system": 150
+            }
+        },
+        {
+            "id": "j5",
+            "type": "join",
+            "x": 7980,
+            "y": 600,
+            "fields": {
+                "sep": "\n\nBACK-TRANSLATION (what the final dub actually says, rendered back into the original language):\n\n"
+            },
+            "w": 200,
+            "name": "Join Fact card + final back-translation"
+        },
+        {
+            "id": "checker2",
+            "type": "llm",
+            "x": 8320,
+            "y": 360,
+            "fields": {
+                "model": "z-ai/glm-5.3-flash",
+                "system": "You are a dub-truth auditor. You receive a FACT CARD (the original speech's transcript, its numbered FACTS, its LAST FACT and its word count) and a BACK-TRANSLATION (the dub actually spoken over the clip, transcribed and rendered back into the original language; its transcriber never saw the card). Judge the dub under this law, which is fixed: a dub keeps the meaning only if every carded fact survives the round trip, and a dub that runs longer than the clip loses its ending first, so the last fact is scored on its own line.\n\n- For each numbered fact on the card, in order: KEPT when the back-translation states it with the same names, numbers and meaning; CHANGED when it states something close but with a different number, name or meaning; LOST when it does not state it at all.\n- FACTS: the count of KEPT facts, out of the card's fact count.\n- END: KEPT when the card's LAST FACT is KEPT; CUT OFF otherwise - the dub's ending never reached the listener, whatever the reason.\n- VERDICT, applying this precedence in order: UNREADABLE - the back-translation carries no intelligible speech at all, or no fact is KEPT; END CUT OFF - END is CUT OFF; FACTS LOST - any fact is CHANGED or LOST while the end survived; MEANING KEPT - every fact is KEPT.\n\nOutput exactly in this shape, nothing else:\nFACT 1: <KEPT, CHANGED or LOST>\nFACT 2: <KEPT, CHANGED or LOST>\n<one FACT line per carded fact, numbered to match the card>\nFACTS: <a numeral> of <the card's fact count> kept\nEND: <KEPT or CUT OFF>\nVERDICT: <MEANING KEPT, FACTS LOST, END CUT OFF or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+                "maxTokens": 1300,
+                "reasoningEffort": "low"
+            },
+            "w": 280,
+            "name": "Dub re-audit - GLM re-scores the corrected dub",
+            "sizes": {
+                "system": 150
+            }
+        }
+    ],
+    "links": [
+        {
+            "id": "l1",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "raw",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l2",
+            "from": {
+                "node": "raw",
+                "port": "audio"
+            },
+            "to": {
+                "node": "hear1",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l3",
+            "from": {
+                "node": "hear1",
+                "port": "text"
+            },
+            "to": {
+                "node": "clerk",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l4",
+            "from": {
+                "node": "clerk",
+                "port": "text"
+            },
+            "to": {
+                "node": "j1",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l5",
+            "from": {
+                "node": "lang",
+                "port": "text"
+            },
+            "to": {
+                "node": "j1",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l6",
+            "from": {
+                "node": "j1",
+                "port": "text"
+            },
+            "to": {
+                "node": "translator",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l7",
+            "from": {
+                "node": "translator",
+                "port": "text"
+            },
+            "to": {
+                "node": "voice1",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l8",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "dub1",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l9",
+            "from": {
+                "node": "voice1",
+                "port": "audio"
+            },
+            "to": {
+                "node": "dub1",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l10",
+            "from": {
+                "node": "dub1",
+                "port": "video"
+            },
+            "to": {
+                "node": "raw2",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l11",
+            "from": {
+                "node": "raw2",
+                "port": "audio"
+            },
+            "to": {
+                "node": "hear2",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l12",
+            "from": {
+                "node": "hear2",
+                "port": "text"
+            },
+            "to": {
+                "node": "back",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l13",
+            "from": {
+                "node": "clerk",
+                "port": "text"
+            },
+            "to": {
+                "node": "j2",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l14",
+            "from": {
+                "node": "back",
+                "port": "text"
+            },
+            "to": {
+                "node": "j2",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l15",
+            "from": {
+                "node": "j2",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l16",
+            "from": {
+                "node": "j2",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l17",
+            "from": {
+                "node": "checker",
+                "port": "text"
+            },
+            "to": {
+                "node": "j3",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l18",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "audit",
+                "port": "text"
+            }
+        },
+        {
+            "id": "l19",
+            "from": {
+                "node": "j3",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l20",
+            "from": {
+                "node": "translator",
+                "port": "text"
+            },
+            "to": {
+                "node": "j4",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l21",
+            "from": {
+                "node": "j4",
+                "port": "text"
+            },
+            "to": {
+                "node": "editor",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l22",
+            "from": {
+                "node": "editor",
+                "port": "text"
+            },
+            "to": {
+                "node": "voice2",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l23",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "dub2",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l24",
+            "from": {
+                "node": "voice2",
+                "port": "audio"
+            },
+            "to": {
+                "node": "dub2",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l25",
+            "from": {
+                "node": "clip",
+                "port": "video"
+            },
+            "to": {
+                "node": "final",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l26",
+            "from": {
+                "node": "voice2",
+                "port": "audio"
+            },
+            "to": {
+                "node": "final",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l27",
+            "from": {
+                "node": "dub2",
+                "port": "video"
+            },
+            "to": {
+                "node": "raw3",
+                "port": "video"
+            }
+        },
+        {
+            "id": "l28",
+            "from": {
+                "node": "raw3",
+                "port": "audio"
+            },
+            "to": {
+                "node": "hear3",
+                "port": "audio"
+            }
+        },
+        {
+            "id": "l29",
+            "from": {
+                "node": "hear3",
+                "port": "text"
+            },
+            "to": {
+                "node": "back2",
+                "port": "prompt"
+            }
+        },
+        {
+            "id": "l30",
+            "from": {
+                "node": "clerk",
+                "port": "text"
+            },
+            "to": {
+                "node": "j5",
+                "port": "a"
+            }
+        },
+        {
+            "id": "l31",
+            "from": {
+                "node": "back2",
+                "port": "text"
+            },
+            "to": {
+                "node": "j5",
+                "port": "b"
+            }
+        },
+        {
+            "id": "l32",
+            "from": {
+                "node": "j5",
+                "port": "text"
+            },
+            "to": {
+                "node": "checker2",
+                "port": "prompt"
+            }
+        }
+    ],
+    "nid": 37,
+    "lid": 42,
+    "view": {
+        "panX": 20,
+        "panY": 20,
+        "scale": 0.2
+    }
+}

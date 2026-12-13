@@ -70,7 +70,7 @@ function recipe({ slug, copy: c, graph, href, file }) {
   <div class="wf-meta"><span>${label}</span><span>${practice ? 'Local · no key' : steps + ' steps'}</span></div>
   <h3>${esc(c.title)}</h3>
   <p>${esc(c.task)}</p>
-  <p class="wf-hint"><b>Start with ${esc(start.name)}</b> ${esc(directions)}</p>
+  <p class="wf-hint"><b>Input · ${esc(start.name)}</b> ${esc(directions)}</p>
   <p class="wf-hint"><b>What to look for</b> ${esc(c.check)}</p>${caution ? `\n  <p class="wf-hint wf-caution">${esc(caution)}</p>` : ''}
 ${practice ? '  <p class="wf-hint wf-result"><b>With the sample</b> ' + esc(practice.result) +
     '</p>\n  <p class="wf-hint">Choose <b>Use sample</b> in the editor or download the files. ' + files + '</p>' : ''}
@@ -186,7 +186,7 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
 <details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>
 <p>${help}</p>
-<p>In the editor, choose <b>Details</b> to read the task, run guidance and final check together. Use <b>Next</b> to visit related inputs, <b>Connections</b> to follow a wire or <b>Read text</b> to read and copy a full prompt. Check the cost before you run.</p></details>
+<p>Each workflow opens on the whole canvas. In <b>Outline</b>, expand a name to trace its wires or choose <b>Read text</b> to copy a prompt. The magnifier zooms to that box. <b>Details</b> explains what a run involves and how to check the result.</p></details>
 </aside>
 ${filters}
 <nav class="wf-jumps" aria-label="Browse by subject">

@@ -54,17 +54,19 @@ for (const lang of LANGS.slice(1)) {
   for (const k of maps[lang].keys()) if (!ref.has(k)) fail(`key missing in es (present in ${lang}): "${k}"`);
 }
 
-// Step tips are selected dynamically. A missing Join placeholder silently
-// drops a step number even if all languages contain the same keys.
+// These labels and tips are selected dynamically. Preserve the name of
+// each upstream node in Join hints and the target of every zoom action.
 const tips = JSON.parse(src.match(/const EXAMPLE_STEP_TIPS = (\{[\s\S]*?\n\});/)[1]);
 const slots = value => (value.match(/\{\w+\}/g) || []).sort().join();
 for (const s of [...Object.values(tips), 'Saved sound for the video · Audio {n}', 'Read text',
-  'Details', 'Before you run', 'First step', 'Last step', 'Connections', 'Receives from', 'Sends to',
+  'Outline', 'Processing', 'Inputs', 'Outputs', 'Zoom to {name}', 'Receives from', 'Sends to',
+  'Details', 'Before you run', 'Sample ready', 'On device', 'Free preview', 'Uses credit', 'Custom URL',
+  'Choose Run to see the result in “{name}”.',
   'Earlier version. The current recipe may use different prompts or settings.',
   'From an earlier run', 'Try this check', 'Try the diagram', 'Recipe and run notes', 'Copy', '✓ copied', 'copy failed']) {
   for (const lang of LANGS) {
     const value = maps[lang].get(s);
-    if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid walkthrough translation in ${lang}: "${s}"`);
+    if (!value?.trim() || slots(value) !== slots(s)) fail(`Invalid outline translation in ${lang}: "${s}"`);
   }
 }
 

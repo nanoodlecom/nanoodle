@@ -567,8 +567,18 @@
   #wscloseundo button{ min-height:44px; } #wscloseundo-dismiss{ min-width:44px; }
   #wscloseundo button:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
   body:has(#wscloseundo:not([hidden])) #toast{ top:calc(126px + var(--ws-h)); }
-  body:has(#wsdropmenu:not([hidden])) #wscloseundo,
-  body:has(#wschooser:not([hidden])) #wscloseundo{ top:auto; bottom:max(calc(var(--db-h,3rem) + .75rem),var(--ws-persistence-space,0px)); }
+  /* Keep the menu scrollable above Undo, even with the outline open. */
+  body:has(#wscloseundo:not([hidden])){
+    --ws-undo-bottom:calc(var(--db-h,3rem) + .75rem);
+    --ws-undo-room:calc(var(--ws-undo-bottom) + 4.5rem);
+  }
+  @media(max-height:440px){
+    body:has(#wscloseundo:not([hidden])){ --ws-undo-bottom:max(.5rem, env(safe-area-inset-bottom)) }
+  }
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo{
+    top:auto; bottom:max(var(--ws-undo-bottom),var(--ws-persistence-space,0px));
+  }
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #toast:not(.err,.warn){opacity:0}
   body:has(#wsdropmenu:not([hidden])):has(#wscloseundo:not([hidden])) #toast,
   body:has(#wschooser:not([hidden])):has(#wscloseundo:not([hidden])) #toast{ top:auto; }
   @media(max-width:540px){ #wscloseundo{ gap:.55rem; padding-left:.75rem; } #wscloseundo kbd{ display:none } }
@@ -693,28 +703,135 @@
   @media (prefers-reduced-motion:reduce){
     .node[data-status=run]{ box-shadow:0 0 0 calc(2px * var(--invz,1)) color-mix(in srgb, var(--warn) 70%, transparent), 0 10px 30px #0006 }
   }
-  #exampleguide[hidden], #exampleguide [hidden]{display:none}
-  #exampleguide{position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:8; box-sizing:border-box;
-    width:min(540px,calc(100% - 24px)); max-height:45%; overflow:auto; padding:.3rem .8rem .7rem; color:var(--ink);
-    background:var(--panel); border:1px solid var(--line); border-radius:1rem; box-shadow:0 6px 24px #0006;
-    font-size:.84rem; line-height:1.45; touch-action:pan-y; overscroll-behavior:contain}
-  /* Keep navigation in sight as instructions wrap. Scroll only the copy. */
-  #exampleguide:not([hidden]){display:flex; flex-direction:column}
-  #exampleguide:not([hidden]):has(#egstart:not([hidden])){max-height:max(11.5rem,63%)}
-  .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem; flex:none}
-  #egcopy{min-height:0; padding-right:.5rem; overflow:auto; overscroll-behavior:contain; user-select:text}
-  /* Make overflow visible even when the system hides scrollbars until a swipe. */
-  #egcopy.overlay-scroll{
-    background:linear-gradient(var(--dim),var(--dim)) right var(--eg-thumb-top) / 3px var(--eg-thumb-height) no-repeat,
-               linear-gradient(var(--line),var(--line)) right top / 3px 100% no-repeat}
-  #exampleguide #egcopy:focus-visible{outline-offset:-2px}
-  .eg-head strong{flex:1; min-width:0; font-size:.96rem; overflow-wrap:anywhere}
-  #egsummary{color:var(--dim); overflow-wrap:anywhere}
-  #eglesson{display:inline-flex; align-items:center; max-width:100%; min-height:32px; color:var(--ink);
-    font-weight:600; text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:3px; overflow-wrap:anywhere}
-  #eglesson:focus-visible{outline-offset:-2px}
-  #exampleguide #egread{padding:0 .15rem; border:0; color:var(--ink); background:none; min-height:28px;
-    text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:3px; font-weight:600}
+  /* The canvas owns its own rectangle. The outline, when requested, docks
+     alongside it (above on narrow screens) without covering any nodes. */
+  body{--eg-h:0px; --eg-left:0px; --eg-row:0px; --eg-top:calc(52px + var(--ws-h))}
+  body:has(#egpanel:not([hidden])){--eg-left:clamp(280px,26vw,350px)}
+  #exampleguide[hidden],#exampleguide [hidden],#egpanel[hidden],#eglesson[hidden]{display:none}
+  #exampleguide{margin-left:auto; height:100%; flex:none; font-size:.78rem; line-height:1.45; color:var(--ink)}
+  #workspaces #exampleguide:not([hidden]) ~ #wsmakeapp{margin-left:0}
+  #workspaces:has(#exampleguide:not([hidden])) .wstab.on{max-width:min(24rem,40vw)}
+  .eg-head,#egtools{display:flex; align-items:center; gap:.4rem}
+  #egtools{height:100%; gap:.18rem; padding-right:.45rem}
+  #egtools::after{content:""; width:1px; height:1.1rem; background:var(--line)}
+  #exampleguide button{display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
+    min-width:0; min-height:34px; font:inherit; font-weight:600; line-height:1.2; color:var(--ink); padding:.25rem .6rem;
+    background:none; border:1px solid transparent; border-radius:.5rem; cursor:pointer}
+  #exampleguide button:hover{background:var(--panel2)}
+  #exampleguide :focus-visible{outline-offset:-2px}
+  #exampleguide svg{width:.98rem; height:.98rem; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.65}
+  #egtools #egtoggle[aria-expanded=true]{background:#7c8cff22; color:var(--nano-color-accent-ink,#b7c2ff)}
+  #egcount{color:var(--dim); font-size:.74rem; font-variant-numeric:tabular-nums; font-weight:500}
+  #egtools #egsample{background:var(--panel); border-color:var(--line); color:var(--nano-color-accent-ink,#b7c2ff)}
+  #egtools #egsample:hover{border-color:var(--accent)}
+  #egtools button{padding:.3rem .5rem; min-height:27px}
+  #egprice,#egready{color:var(--dim); text-align:right; line-height:1.25}
+  #egprice{margin-inline:.4rem}
+  #egready:not(:empty){padding:0 .45rem; color:var(--good)}
+  #egnotice{display:none}
+  #exampleguide:has(#egnotice:not([hidden])) #egdetails svg{color:var(--warn)}
+  body:has(#exampleguide:not([hidden])) #toast.opened{width:max-content}
+  body:where(:has(#exampleguide:not([hidden]))) #wscloseundo{
+    top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px);
+    left:calc((100vw + var(--eg-left)) / 2); max-width:min(calc(100vw - var(--eg-left) - 1rem),620px)}
+  body:has(#exampleguide:not([hidden])) #delnode{top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px)}
+  body:has(#exampleguide:not([hidden])) #fit:not([disabled]){opacity:.85; pointer-events:auto}
+  #egpanel{position:fixed; top:calc(var(--eg-top) + var(--eg-h)); left:0; bottom:var(--db-h,3rem);
+    width:var(--eg-left); background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0; user-select:text; font-size:.84rem; overscroll-behavior:contain; overflow-wrap:anywhere}
+  #egpanel .eg-head{padding:.2rem .4rem .2rem 1rem; border-bottom:1px solid var(--line); flex:none}
+  #egtitle{margin:0; font-size:.95rem; line-height:1.3; min-width:0; flex:1; max-height:3.9em; overflow:auto}
+  #egpanel #egclose{width:40px; flex:none; color:var(--dim); font-size:1.15rem}
+  #egbody{overflow:auto; overscroll-behavior:contain; padding:.9rem .5rem; scrollbar-gutter:stable; flex:1}
+  #eglesson,.eg-info .eg-read{display:inline-flex; align-items:center; min-height:38px;
+    margin-left:.5rem; color:var(--ink); text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:3px; font-weight:600}
+  #eglist h3{margin:1rem .5rem .35rem; font-size:.73rem; font-weight:600; color:var(--dim); letter-spacing:.06em; text-transform:uppercase}
+  #eglist h3:first-child{margin-top:.05rem}
+  #eglist ul{margin:0; padding:0; list-style:none}
+  #eglist li{margin:.1rem 0; border-radius:.55rem}
+  #eglist li:has([aria-expanded=true]){background:#0b0d1280}
+  .eg-row{display:flex; align-items:center; border-radius:.5rem; gap:.15rem}
+  #eglist .eg-row:has([aria-current=true]){background:#7c8cff1c; box-shadow:inset 3px 0 var(--accent)}
+  #eglist .eg-name{justify-content:flex-start; text-align:left; padding:.45rem .5rem; flex:1; gap:.55rem; line-height:1.35; min-height:44px}
+  #eglist .eg-name span{min-width:0}
+  #eglist .eg-name svg{width:.8rem; height:.8rem; color:var(--dim)}
+  #eglist .eg-name[aria-expanded=true] svg{transform:rotate(90deg)}
+  #eglist small{display:block; font-size:.74rem; font-weight:400; color:var(--dim); margin-top:2px}
+  #eglist .eg-zoom{color:var(--dim); width:42px; min-height:42px; flex:none}
+  #eglist .eg-zoom:hover{color:var(--ink)}
+  .eg-info{font-size:.81rem; padding:.25rem .7rem .7rem 1.9rem; line-height:1.5}
+  .eg-info p{margin:0 0 .3rem}
+  .eg-info h4{font-size:.74rem; color:var(--dim); margin:.65rem 0 .2rem; font-weight:500}
+  #eglist .eg-info button{font-weight:500; text-align:left; line-height:1.35}
+  #eglist .eg-info .eg-read{padding:0; margin:0}
+  #eglist .eg-wire{justify-content:flex-start; width:100%; gap:.4rem; padding:.35rem .45rem; color:var(--nano-color-accent-ink,#b7c2ff)}
+  #eglist .eg-wire span{min-width:0}
+  .node.eg-current{outline:calc(3px * var(--invz,1)) solid var(--accent); outline-offset:calc(3px * var(--invz,1))}
+  #wires path.wire.eg-trace{stroke-width:4px; filter:drop-shadow(0 0 3px #a8adff88)}
+  body:has(#egpanel:not([hidden])) #controlbar{max-width:calc(100vw - var(--eg-left) - 1.8rem)}
+  body:has(#egpanel:not([hidden])) #runlive{left:calc(var(--eg-left) + .5rem); max-width:calc(100vw - var(--eg-left) - 1rem)}
+  body:has(#egpanel:not([hidden])) #cornerpills{left:calc(var(--eg-left) + .6rem)}
+  @media(max-width:900px){
+    body:has(#egpanel:not([hidden])) #cornerpills{display:none}
+  }
+  @media(max-width:1100px){
+    #egcount{display:none}
+    #egtools{font-size:.76rem; padding:0 .2rem}
+    #egtools button{padding:.25rem}
+    #egtools #egdetails{min-width:36px}
+  }
+  @media(min-width:721px) and (max-width:1000px){
+    #workspaces:has(#exampleguide:not([hidden])) #share .lbl,
+    #workspaces:has(#exampleguide:not([hidden])) #wsappname{display:none}
+    #workspaces:has(#exampleguide:not([hidden])) #share .compact{display:inline}
+    #egprice{max-width:7rem; text-wrap:balance}
+  }
+  @media(max-width:375px),(min-width:721px) and (max-width:1100px){
+    #eglabel{position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+  }
+  /* On phones use the full width below the single workspace selector. */
+  @media(max-width:720px){
+    body:has(#exampleguide:not([hidden])){--eg-h:48px}
+    #exampleguide{position:fixed; top:var(--eg-top); height:var(--eg-h); inset-inline:0}
+    #egtools{padding:0 .3rem; background:#090b10; border-bottom:1px solid var(--line)}
+    #egtools::after{display:none}
+    #egprice{margin-left:auto; margin-right:0}
+    #egtools button{gap:.3rem; padding:.25rem .35rem}
+  }
+  @media(max-width:720px),(pointer:coarse){
+    #exampleguide button,#eglist .eg-zoom,#eglesson{min-height:44px}
+    #egpanel #egclose,#eglist .eg-zoom,#egtools #egdetails{min-width:44px; flex:none}
+    #egtools #egtoggle{min-width:44px; flex:none}
+  }
+  @media(max-width:375px){
+    #egtools{font-size:.73rem}
+    #egtools #egtoggle svg{display:none}
+  }
+  @media(max-width:620px) and (min-height:521px), (max-width:519px){
+    body:has(#egpanel:not([hidden])){--eg-left:0px; --eg-row:calc((100dvh - var(--eg-top) - var(--eg-h) - var(--db-h,3rem)) * .50)}
+    #egpanel{width:100%; height:var(--eg-row); bottom:auto; border:0; border-bottom:1px solid var(--line)}
+    #egpanel .eg-head{padding-block:0}
+    #egtitle{white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+    #egbody{padding:.5rem}
+    body:has(#egpanel:not([hidden])) :is(#cornerpills,#sitelinks){display:none}
+    body:has(#egpanel:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .4rem)}
+  }
+  @media(max-height:520px) and (min-width:520px){
+    body:has(#exampleguide:not([hidden])) #sitelinks{display:none}
+    body:has(#exampleguide:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .4rem)}
+    body:has(#egpanel:not([hidden])){--eg-left:clamp(240px,42vw,314px)}
+  }
+  @media(max-height:610px){
+    /* Keep the workflow heading available to screen readers above the group headings. */
+    #egpanel .eg-head{position:absolute; width:1px; height:1px; padding:0; clip-path:inset(50%); overflow:hidden}
+    #egtitle{white-space:nowrap; overflow:hidden}
+    #egpanel #egclose{display:none}
+    #egbody{padding:.32rem}
+    #eglist h3{margin:.4rem .5rem .1rem}
+    #eglist .eg-name{padding-block:.2rem}
+    #eglist .eg-name small{display:inline; margin-left:.35rem}
+  }
+
   #egreader{box-sizing:border-box; width:min(42rem,calc(100% - 24px)); padding:0; color:var(--ink);
     background:var(--panel); border:1px solid var(--line); border-radius:1rem; overflow-wrap:anywhere}
   #egreader::backdrop{background:#000b}
@@ -727,70 +844,11 @@
   #egtext h3:not(:first-child){margin-top:1.1rem}
   #egtext a{display:flex; align-items:center; width:fit-content; max-width:100%; min-height:44px;
     margin-top:.5rem; color:var(--ink); text-underline-offset:3px; text-wrap:balance}
-  #exampleguide #egdetails{max-width:35%; padding:.3rem .5rem; font-size:.8rem; overflow-wrap:anywhere}
   #egtext h3::first-letter{text-transform:uppercase}
   #egtext .eg-field{display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.3rem}
   #egtext .eg-field button{font:inherit; min-height:40px; color:var(--ink); padding:.3rem .6rem;
     border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); cursor:pointer}
   #egtext div{white-space:pre-wrap}
-  #egnotice,#egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
-  #egruninfo{flex:none; padding-top:.28rem; border-top:1px solid var(--line); line-height:1.3}
-  .eg-actions{margin-top:.4rem}
-  #exampleguide button,#egstep,#egwires{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
-    border:1px solid var(--line); border-radius:.6rem; min-height:40px; min-width:40px; padding:.4rem .65rem; cursor:pointer}
-  #exampleguide #egclose{margin-right:-.4rem; border:0; background:transparent; font-size:1.15rem; color:var(--dim)}
-  #exampleguide #egstart{font-weight:700; background:var(--accent); color:var(--nano-color-on-accent,#101221); border:0}
-  #exampleguide button:hover, #egstep:hover, #egwires:hover{border-color:var(--accent); filter:brightness(1.15)}
-  #exampleguide button:disabled{opacity:.4; cursor:default}
-  #egstep{flex:1; min-width:0; text-overflow:ellipsis}
-  #egwires{font-size:.81rem; max-width:44%; width:9rem; min-width:0; text-overflow:ellipsis}
-  .node.eg-current{outline:3px solid var(--accent); outline-offset:4px}
-  @media (max-width:540px){
-    #exampleguide{top:7px; font-size:.81rem; padding:.2rem .65rem .6rem; max-height:max(11rem,50%)}
-    #egtitle{line-height:1.28; font-size:.92rem}
-    #exampleguide #egreview{max-width:32%; overflow-wrap:anywhere}
-    #exampleguide button,#egstep,#egwires{min-height:44px; padding:.4rem .52rem}
-    #exampleguide #egstart{flex:1; min-width:0}
-    #egfit,#egsample{max-width:40%}
-    #exampleguide #egwires{font-size:.79rem}
-  }
-
-  /* The estimate has its own row on short screens. Closing the guide
-     restores the footer links. Leave room for Apply beside its input. */
-  @media (max-height:620px){
-    #exampleguide:not([hidden]):has(#egstart:not([hidden])){max-height:max(12.5rem,70%)}
-    body:has(#exampleguide:not([hidden])) :is(#cornerpills,#sitelinks){display:none}
-    body:has(#exampleguide:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .55rem)}
-    body:has(#exampleguide:not([hidden])) #describegoal{min-width:0}
-    body:has(#exampleguide:not([hidden])) .db-label{display:none}
-  }
-  /* In landscape, read the task on the left and start on the right. */
-  @media (min-width:540px) and (max-height:450px){
-    #exampleguide{top:4px; padding:.2rem .6rem .25rem}
-    #exampleguide:not([hidden]):has(#egstart:not([hidden])){
-      width:min(810px,calc(100% - 16px)); display:grid;
-      grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(40px, auto) minmax(40px, 1fr);
-      grid-template-areas:"head cost" "copy buttons"; column-gap:.8rem;
-      max-height:calc(100% - 3.25rem)}
-    #exampleguide .eg-head{grid-area:head; gap:.25rem}
-    #exampleguide #egdetails{max-width:26%; padding-inline:.25rem; line-height:1.22}
-    #egcopy{grid-area:copy}
-    #egruninfo{grid-area:cost; align-self:center; border:0; margin:0; padding:0}
-    #exampleguide .eg-actions{grid-area:buttons; align-self:end; margin:0}
-    /* While editing, put the controls next to the selected step. */
-    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])){--guide-column:clamp(304px,47vw,410px)}
-    #exampleguide:has(#egstep:not([hidden])){
-      left:6px; transform:none; width:var(--guide-column); max-height:calc(100% - 8px)}
-    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) #controlbar{max-width:calc(100vw - var(--guide-column) - 24px)}
-    #exampleguide:has(#egstep:not([hidden])) .eg-actions{align-self:stretch; gap:.3rem; margin-top:.25rem}
-    #exampleguide #egreview{max-width:32%; overflow-wrap:anywhere}
-    #exampleguide #egfit{max-width:34%; overflow-wrap:anywhere}
-    #exampleguide button,#egstep,#egwires{min-height:40px; padding:.3rem .4rem}
-    #egtitle{font-size:.88rem; line-height:1.22}
-    #exampleguide #egwires{max-width:40%}
-    #exampleguide #egstart{flex:1; min-width:0; font-size:.81rem; line-height:1.2}
-    #egsample{max-width:40%; line-height:1.2}
-  }
 
   #canvashint[hidden], #connecthint[hidden]{ display:none }
   /* empty-canvas state: a blank workspace says what to do instead of showing a dark void */
@@ -826,10 +884,6 @@
      undo buttons can each take a whole row in the longer translations. */
   @media (max-width:680px){
     #controlbar{ bottom:calc(var(--db-h,3rem) + 4rem); }
-    /* Give the selected step space for its inputs and media controls.
-       Overview or closing the guide restores the navigation row. */
-    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) :is(#cornerpills,#sitelinks){ display:none }
-    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) #controlbar{ bottom:calc(var(--db-h,3rem) + .55rem) }
     #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
     #sitelinks > span{ display:none }
   }
@@ -848,7 +902,7 @@
                  font-size:.72rem; line-height:1.28; padding:.4rem .4rem .4rem .65rem; gap:.3rem; }
     #canvashint #hintx{ font-size:.95rem; align-self:flex-start; }
   }
-  #editor{ position:fixed; inset:calc(52px + var(--ws-h)) 0 var(--db-h,3rem) 0; overflow:hidden; cursor:grab;
+  #editor{ position:fixed; inset:calc(var(--eg-top) + var(--eg-h) + var(--eg-row)) 0 var(--db-h,3rem) var(--eg-left); overflow:hidden; cursor:grab;
            background-color:#0b0d12;
            background-image:radial-gradient(circle, #ffffff0d 1px, transparent 1px);
            background-size:22px 22px;
@@ -1461,7 +1515,9 @@
   /* ---------- workspaces: a document strip under the toolbar, not more pills in #top ---------- */
   #workspaces{ position:fixed; top:52px; left:0; right:0; height:var(--ws-h); z-index:29;
     display:flex; align-items:flex-end; gap:.15rem; padding:0 .5rem;
-    background:#090b10; border-bottom:1px solid var(--line); user-select:none; }
+    background:#090b10; border-bottom:1px solid var(--line); user-select:none; transition-property:none; }
+  /* Run and the composer must never take a tap meant for a workspace menu. */
+  #workspaces:has(#wschooser:not([hidden]), #wsdropmenu:not([hidden])){ z-index:121 }
   #share, #wsmakeapp{ flex:none; align-self:center; min-height:27px; padding:0 .65rem;
                      color:var(--dim); font-size:.78rem; white-space:nowrap }
   #wsmakeapp{ display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
@@ -1530,7 +1586,10 @@
   #wschooser button:focus-visible, #wsdropmenu button:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; background:var(--panel2); }
   #wsdropmenu button.on{ background:#7c8cff22 }
   #wschooser .wssep{ height:1px; background:var(--line); margin:.2rem .35rem }
-  #wsdropmenu:not([hidden]){ max-height:min(70vh, 440px); overflow:auto; }
+  #wschooser:not([hidden]), #wsdropmenu:not([hidden]){
+    max-height:min(440px, calc(100dvh - 52px - var(--ws-h) - .75rem - var(--ws-undo-room,0px)));
+    overflow:auto; overscroll-behavior:contain;
+  }
   #wsdropmenu .wshint{ font-size:.7rem; line-height:1.35; color:var(--dim); padding:.35rem .6rem .15rem; }
   #wsdropmenu .wsrow{ display:flex; align-items:center; gap:.15rem; border-radius:.4rem; }
   #wsdropmenu .wsrow.on{ background:#7c8cff22; box-shadow:inset 3px 0 0 var(--accent); }
@@ -1690,6 +1749,34 @@
     </div>
   </div>
   <div id="wsdropmenu" hidden role="dialog" tabindex="-1" aria-label="Workspaces"></div>
+<aside id="exampleguide" hidden aria-label="Workflow guide">
+  <div id="egtools">
+    <button id="egtoggle" type="button" aria-controls="egpanel" aria-expanded="false">
+      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 6v8h4M4 10h4M11 5h6m-6 5h6m-6 5h6"/><circle cx="4" cy="4" r="1.6"/></svg>
+      <span>Outline</span><span id="egcount" aria-hidden="true"></span>
+    </button>
+    <button id="egsample" type="button" hidden>Use sample</button>
+    <span id="egready" role="status" data-no-i18n></span>
+    <span id="egprice" data-no-i18n></span>
+    <button id="egdetails" type="button" aria-haspopup="dialog" aria-controls="egreader" aria-describedby="egruninfo egnotice">
+      <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-8v.2"/></svg>
+      <span id="eglabel">Details</span>
+    </button>
+    <span id="egruninfo" hidden data-no-i18n></span>
+  </div>
+  <div id="egpanel" role="region" aria-labelledby="egtitle" hidden>
+    <div class="eg-head">
+      <h2 id="egtitle" data-no-i18n></h2>
+      <button type="button" id="egclose" aria-label="Close"><span aria-hidden="true">×</span></button>
+    </div>
+    <div id="egbody">
+      <div id="egsummary" hidden data-no-i18n></div>
+      <div id="egnotice" data-no-i18n hidden></div>
+      <div id="eglist" data-no-i18n></div>
+      <a id="eglesson" target="_blank" rel="noopener" data-no-i18n hidden></a>
+    </div>
+  </div>
+</aside>
   <button id="wsmakeapp" type="button" title="App builder" disabled><span id="wsapplabel">Loading app…</span><span id="wsappname" hidden data-no-i18n></span></button>
   <button id="share" type="button" aria-label="Share workflow" title="Share workflow" aria-haspopup="dialog" aria-controls="sharemenu" aria-expanded="false"><span class="lbl">Share workflow</span><span class="compact">Share</span></button>
 </div>
@@ -1712,7 +1799,7 @@
   <div class="dp-actions">
     <button id="demosignin">Sign in with NanoGPT</button>
     <button id="demopaste">or paste a key</button>
-    <button id="demosteps" hidden>See steps</button>
+    <button id="demosteps" hidden>Outline</button>
     <button id="demostarter" hidden>Back to the starter sample</button>
   </div>
   <button id="demox" title="Close" aria-label="Close">×</button>
@@ -1911,40 +1998,13 @@
   <svg id="drop-wire-preview" aria-hidden="true"></svg>
   <div id="world"></div>
   <button id="delnode" title="Delete the selected node" aria-label="Delete the selected node">🗑 Delete</button>
-  <aside id="exampleguide" hidden aria-label="Workflow guide">
-    <div class="eg-head">
-      <strong id="egtitle" data-no-i18n></strong>
-      <button id="egdetails" type="button" aria-haspopup="dialog" aria-controls="egreader">Details</button>
-      <select id="egwires" aria-label="Jump to a connected step" hidden></select>
-      <button id="egclose" type="button" aria-label="Dismiss">×</button>
-    </div>
-    <div id="egcopy" role="group" aria-labelledby="egtitle">
-      <div id="eginstructions">
-        <span id="egsummary" aria-live="polite" data-no-i18n></span>
-        <button id="egread" type="button" aria-haspopup="dialog" aria-controls="egreader" hidden>Read text</button>
-        <a id="eglesson" target="_blank" rel="noopener" data-no-i18n hidden></a>
-        <div id="egnotice" data-no-i18n hidden></div>
-      </div>
-    </div>
-    <div id="egruninfo" data-no-i18n></div>
-    <div class="eg-actions">
-      <button id="egstart" type="button"></button>
-      <button id="egsample" type="button" hidden>Use sample</button>
-      <button id="egprev" type="button" hidden aria-label="Previous step">←</button>
-      <select id="egstep" aria-label="Workflow step" hidden></select>
-      <button id="egnext" type="button" hidden aria-label="Next step">→</button>
-      <button id="egreview" type="button" hidden aria-haspopup="dialog" aria-controls="egreader">Details</button>
-      <button id="egfit" type="button" hidden>Overview</button>
-    </div>
-  </aside>
-
   <div id="canvashint" hidden>
     <span class="ht" id="hinttitle">Each line carries a result to the next step.</span>
     <button id="hintx" title="Got it" aria-label="Dismiss">×</button>
     <span class="ht2" id="hintsample" data-no-i18n></span>
     <span class="ht2" id="hintactions">
       <button id="hintrun" class="link">▶ Run</button>
-      <button id="hintsteps" class="link" hidden>See steps</button>
+      <button id="hintsteps" class="link" hidden>Outline</button>
       <button id="hintexamples" class="link">📚 Examples</button>
       <button id="hintagents" class="link" aria-haspopup="dialog" aria-controls="agentpop">Agents (MCP)</button>
     </span>
@@ -2030,8 +2090,19 @@ const I18N = {
     "Workflow guide":"Guía del flujo",
     "Read on Subnano":"Leer en Subnano",
     "Original announcement":"Anuncio original",
-    "Previous step":"Paso anterior",
-    "Next step":"Paso siguiente",
+    "Choose Run to see the result in “{name}”.":"Pulsa Ejecutar para ver el resultado en «{name}».",
+    "Outline":"Esquema",
+    "On device":"Local",
+    "Free preview":"Vista gratis",
+    "Uses credit":"Usa saldo",
+    "Sample ready":"Muestra lista",
+    "Custom URL":"URL propia",
+    "Zoom to {name}":"Ampliar {name}",
+    "Processing":"Procesamiento",
+    "Outputs":"Salidas",
+    "Join “{a}” and “{b}”, in that order. The separator goes between them.":"Une «{a}» y «{b}» en ese orden. El separador va entre ambos textos.",
+    "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.":"En la prueba, el cambio de estilo conservó todos los elementos. El modelo que solo vio el resultado omitió los girasoles de su lista. Por eso las dos revisiones indicaron SUBJECTS LOST.",
+    "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Al ejecutar todo el flujo se pide una segunda lectura aunque la primera pase la prueba. En la grabación, los dos doblajes al alemán duraron más que el vídeo. Ambas revisiones indicaron END CUT OFF. El número de palabras solo permite estimar la duración.",
     "Read text":"Leer el texto",
     "Details":"Detalles",
     "From an earlier run":"En una ejecución anterior",
@@ -2053,16 +2124,11 @@ const I18N = {
     "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.":"Predice qué puntos quedarán visibles al doblar la hoja. Compara tu respuesta con dos dibujos.",
     "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.":"Compara con el plan la cara del papel y el punto de cada cuadrado. Cuenta un acierto solo si ambos coinciden.",
     "Before you run":"Antes de ejecutar",
-    "First step":"Primer paso",
-    "Last step":"Último paso",
-    "Connections":"Conexiones",
-    "Jump to a connected step":"Ir a un paso conectado",
     "Input":"Entrada",
     "Output":"Salida",
     "Receives from":"Recibe de",
     "Sends to":"Envía a",
     "Edit this text to change what the connected steps receive.":"Edita este texto para cambiar lo que reciben los pasos conectados.",
-    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Une los textos de los pasos {a} y {b}, en ese orden. El separador va entre ambos.",
     "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lee las instrucciones. Compara la respuesta con el original, sobre todo los nombres y las cifras.",
     "Read the question, then check which details you can actually see in the picture.":"Lee la pregunta y comprueba qué detalles se ven realmente en la imagen.",
     "Compare the pictures against the question. The chosen picture can feed the next step.":"Compara las imágenes según la pregunta. La imagen elegida puede pasar al siguiente paso.",
@@ -2094,8 +2160,6 @@ const I18N = {
     "Inspect the supplied model. Choose a different file here to try another character.":"Revisa el modelo incluido. Elige otro archivo para probar con otro personaje.",
     "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Revisa el ángulo de la cámara. Mira el clip entero para comprobar si algo sale del encuadre.",
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Este paso divide el modelo en capas. Revisa el nombre de la animación y el número de poses.",
-    "Workflow step":"Paso del flujo",
-    "Start with {name}":"Empezar por {name}",
     "Exact frame selection":"Selección exacta de fotogramas",
     "Frame stride":"Paso en fotogramas",
     "Range start (s)":"Desde (s)",
@@ -2105,7 +2169,6 @@ const I18N = {
     "Listen for the full sentence about the train. It ends with “kitchen table” and a short pause.":"Escucha la frase completa sobre el tren. Termina con «kitchen table» y una breve pausa.",
     "Looping is off. If the sound ends early, the picture continues in silence.":"La repetición está desactivada. Si el sonido termina antes, el vídeo continúa en silencio.",
     "See the sample result":"Ver el resultado del ejemplo",
-    "The sample files are ready. Choose Run, then check the last step.":"Los archivos de ejemplo están listos. Pulsa Ejecutar y revisa el último paso.",
     "A full run requests an image edit even if the first attempt passes.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión.",
     "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Al ejecutar todo el flujo se solicita una edición de la imagen aunque el primer intento pase la revisión. En ambos dibujos de COPPER BEECH faltaba la línea de 28 a 41. La primera evaluación dio la puntuación máxima. Solo coincidían 13 de las 14 posiciones de los hijos.",
     "Find the cheapest route on a map":"Encuentra la ruta más barata en el mapa",
@@ -2135,7 +2198,6 @@ const I18N = {
     "Use sample":"Usar muestra",
     "Play video":"Reproducir vídeo",
     "Play audio":"Reproducir audio",
-    "Overview":"Vista general",
     "Search tasks or models…":"Buscar tareas o modelos…",
     "Filter examples":"Filtrar ejemplos",
     "Workflow library":"Biblioteca de flujos",
@@ -2371,7 +2433,6 @@ const I18N = {
     "Model calls use your NanoGPT balance.":"Las llamadas a modelos consumen tu saldo de NanoGPT.",
     "Check the custom endpoint URL before sending data.":"Revisa la URL del endpoint personalizado antes de enviar datos.",
     "Agents (MCP)":"Agentes (MCP)",
-    "See steps":"Ver pasos",
     "Sketch to story":"Del dibujo al cuento",
     "Start with the sketch. Follow the picture and the narration along separate branches.":"Empieza con el dibujo. Sigue por separado las ramas de la imagen y de la narración.",
     "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Sube tu propio dibujo si quieres. La muestra gratuita siempre usa el dibujo original.",
@@ -3042,8 +3103,19 @@ const I18N = {
     "Workflow guide":"Guide du flux",
     "Read on Subnano":"Lire sur Subnano",
     "Original announcement":"Annonce d’origine",
-    "Previous step":"Étape précédente",
-    "Next step":"Étape suivante",
+    "Choose Run to see the result in “{name}”.":"Choisissez Exécuter pour voir le résultat dans « {name} ».",
+    "Outline":"Plan",
+    "On device":"Local",
+    "Free preview":"Aperçu gratuit",
+    "Uses credit":"Utilise le solde",
+    "Sample ready":"Exemple chargé",
+    "Custom URL":"URL perso.",
+    "Zoom to {name}":"Zoomer sur {name}",
+    "Processing":"Traitement",
+    "Outputs":"Sorties",
+    "Join “{a}” and “{b}”, in that order. The separator goes between them.":"Assemblez « {a} » et « {b} » dans cet ordre. Le séparateur se place entre les deux textes.",
+    "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.":"Dans l’essai enregistré, tous les sujets sont restés visibles. Le modèle qui a examiné la vidéo sans voir l’original a oublié les tournesols dans sa liste. Les deux contrôles ont donc indiqué SUBJECTS LOST.",
+    "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Une exécution complète demande une seconde lecture même si le premier essai réussit. Les deux doublages en allemand ont duré plus longtemps que la vidéo. Les deux contrôles ont indiqué END CUT OFF. Le nombre de mots donne seulement une estimation de la durée.",
     "Read text":"Lire le texte",
     "Details":"Détails",
     "From an earlier run":"Lors d’un essai précédent",
@@ -3065,16 +3137,11 @@ const I18N = {
     "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.":"Prévoyez quels points resteront visibles sur la feuille pliée. Comparez votre réponse aux deux dessins.",
     "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.":"Pour chaque carré, comparez la face visible du papier et le point au plan. Un carré est juste si les deux correspondent.",
     "Before you run":"Avant de lancer le flux",
-    "First step":"Première étape",
-    "Last step":"Dernière étape",
-    "Connections":"Connexions",
-    "Jump to a connected step":"Aller à une étape liée",
     "Input":"Entrée",
     "Output":"Sortie",
     "Receives from":"Reçoit de",
     "Sends to":"Envoie à",
     "Edit this text to change what the connected steps receive.":"Modifiez ce texte pour changer ce que reçoivent les étapes liées.",
-    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Assemblez les textes des étapes {a} et {b}, dans cet ordre. Le séparateur s’insère entre les deux.",
     "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lisez les consignes. Comparez la réponse à la source, surtout les noms et les chiffres.",
     "Read the question, then check which details you can actually see in the picture.":"Lisez la question et vérifiez quels détails sont réellement visibles sur l’image.",
     "Compare the pictures against the question. The chosen picture can feed the next step.":"Comparez les images selon la question. L’image retenue peut servir à l’étape suivante.",
@@ -3106,8 +3173,6 @@ const I18N = {
     "Inspect the supplied model. Choose a different file here to try another character.":"Examinez le modèle fourni. Choisissez un autre fichier ici pour essayer un autre personnage.",
     "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Vérifiez l’angle de la caméra. Regardez toute la vidéo pour voir si un élément sort du cadre.",
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Cette étape découpe le modèle en couches. Vérifiez le nom de l’animation et le nombre de poses.",
-    "Workflow step":"Étape du flux",
-    "Start with {name}":"Commencer par {name}",
     "Exact frame selection":"Sélection précise des images",
     "Frame stride":"Pas en images",
     "Range start (s)":"Début (s)",
@@ -3118,7 +3183,6 @@ const I18N = {
     "Looping is off. If the sound ends early, the picture continues in silence.":"La lecture en boucle est désactivée. Si le son s’arrête avant la fin, la vidéo continue en silence.",
     "Saved sound for the video · Audio {n}":"Son enregistré pour la vidéo · Audio {n}",
     "See the sample result":"Voir le résultat de l’exemple",
-    "The sample files are ready. Choose Run, then check the last step.":"Les fichiers de l’exemple sont prêts. Cliquez sur Exécuter, puis vérifiez la dernière étape.",
     "A full run requests an image edit even if the first attempt passes.":"Le flux complet demande une retouche même si la première image est validée.",
     "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Le flux complet demande une retouche même si la première image est validée. Dans les deux dessins de COPPER BEECH, le trait entre 28 et 41 manquait. Le premier contrôle a donné la note maximale. Seules 13 des 14 positions des enfants étaient correctes.",
     "Find the cheapest route on a map":"Trouver le trajet le moins cher sur la carte",
@@ -3148,7 +3212,6 @@ const I18N = {
     "Use sample":"Utiliser l’exemple",
     "Play video":"Lire la vidéo",
     "Play audio":"Lire l’audio",
-    "Overview":"Vue d’ensemble",
     "Search tasks or models…":"Tâche ou modèle…",
     "Filter examples":"Filtrer les exemples",
     "Workflow library":"Bibliothèque de flux",
@@ -3392,7 +3455,6 @@ const I18N = {
     "Model calls use your NanoGPT balance.":"Les appels aux modèles sont déduits de votre solde NanoGPT.",
     "Check the custom endpoint URL before sending data.":"Vérifiez l’URL du point de terminaison personnalisé avant d’envoyer des données.",
     "Agents (MCP)":"Agents (MCP)",
-    "See steps":"Étapes",
     "Sketch to story":"Du dessin au récit",
     "Start with the sketch. Follow the picture and the narration along separate branches.":"Partez du dessin. Suivez séparément le chemin de l’image et celui de la narration.",
     "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Vous pouvez importer votre dessin. La démo gratuite utilise toujours le dessin d’origine.",
@@ -4055,10 +4117,21 @@ const I18N = {
     "Workflow guide":"Anleitung zum Workflow",
     "Read on Subnano":"Auf Subnano lesen",
     "Original announcement":"Ursprüngliche Meldung",
-    "Previous step":"Vorheriger Schritt",
-    "Next step":"Nächster Schritt",
+    "Choose Run to see the result in “{name}”.":"Wähle „Ausführen“, um das Ergebnis in „{name}“ zu sehen.",
+    "Outline":"Übersicht",
+    "On device":"Lokal",
+    "Free preview":"Gratisvorschau",
+    "Uses credit":"Nutzt Guthaben",
+    "Sample ready":"Beispiel geladen",
+    "Custom URL":"Eigene URL",
+    "Zoom to {name}":"Auf {name} zoomen",
+    "Processing":"Verarbeitung",
+    "Outputs":"Ausgaben",
+    "Join “{a}” and “{b}”, in that order. The separator goes between them.":"Verbinde „{a}“ und „{b}“ in dieser Reihenfolge. Das Trennzeichen steht dazwischen.",
+    "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.":"Im aufgezeichneten Versuch blieben alle Motive erhalten. Das Modell, das nur die neue Fassung sah, ließ die Sonnenblumen in seiner Liste aus. Daher meldeten beide Prüfungen SUBJECTS LOST.",
+    "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"Bei einem vollständigen Durchlauf wird der Text auch nach einem erfolgreichen ersten Versuch erneut eingesprochen. Im aufgezeichneten Versuch waren beide deutschen Fassungen länger als der Clip. Beide Prüfungen meldeten END CUT OFF. Mit der Wortzahl lässt sich die Dauer nur schätzen.",
     "Read text":"Text lesen",
-    "Details":"Details ansehen",
+    "Details":"Details",
     "From an earlier run":"Bei einem früheren Durchlauf",
     "Earlier version. The current recipe may use different prompts or settings.":"Ältere Version. Das aktuelle Rezept kann andere Anweisungen oder Einstellungen verwenden.",
     "Try this check":"Selbst prüfen",
@@ -4078,16 +4151,11 @@ const I18N = {
     "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.":"Welche Punkte bleiben nach dem Falten sichtbar? Vergleiche deine Antwort mit zwei Zeichnungen.",
     "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.":"Vergleiche für jedes Quadrat die sichtbare Papierseite und den Punkt mit dem Plan. Nur wenn beides stimmt, zählt das Quadrat als richtig.",
     "Before you run":"Vor dem Start",
-    "First step":"Erster Schritt",
-    "Last step":"Letzter Schritt",
-    "Connections":"Verbindungen",
-    "Jump to a connected step":"Zu einem verbundenen Schritt springen",
     "Input":"Eingang",
     "Output":"Ausgang",
     "Receives from":"Eingabe von",
     "Sends to":"Ausgabe an",
     "Edit this text to change what the connected steps receive.":"Ändere den Text, den die verbundenen Schritte erhalten.",
-    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Verbinde die Texte aus Schritt {a} und {b} in dieser Reihenfolge. Der Trenner steht dazwischen.",
     "Read the instructions. Check the answer against the original material, especially names and numbers.":"Lies die Anweisungen. Vergleiche die Antwort mit der Vorlage, besonders Namen und Zahlen.",
     "Read the question, then check which details you can actually see in the picture.":"Lies die Frage. Welche Details kannst du im Bild tatsächlich erkennen?",
     "Compare the pictures against the question. The chosen picture can feed the next step.":"Vergleiche die Bilder anhand der Frage. Das gewählte Bild kann an den nächsten Schritt gehen.",
@@ -4119,8 +4187,6 @@ const I18N = {
     "Inspect the supplied model. Choose a different file here to try another character.":"Sieh dir das mitgelieferte Modell an. Wähle hier eine andere Datei, um eine neue Figur auszuprobieren.",
     "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Prüfe den Kamerawinkel. Achte im ganzen Clip darauf, ob Teile aus dem Bild geraten.",
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Dieser Schritt teilt das Modell in Schichten. Prüfe den Namen der Animation und die Anzahl der Posen.",
-    "Workflow step":"Schritt im Workflow",
-    "Start with {name}":"Mit {name} beginnen",
     "Exact frame selection":"Exakte Bildauswahl",
     "Frame stride":"Schrittweite in Bildern",
     "Range start (s)":"Anfang (s)",
@@ -4131,7 +4197,6 @@ const I18N = {
     "Looping is off. If the sound ends early, the picture continues in silence.":"Die Wiederholung ist aus. Endet der Ton früher, läuft das Video stumm weiter.",
     "Saved sound for the video · Audio {n}":"Tonaufnahme für das Video · Audio {n}",
     "See the sample result":"Beispielergebnis ansehen",
-    "The sample files are ready. Choose Run, then check the last step.":"Die Beispieldateien sind bereit. Wähle „Ausführen“ und prüfe dann den letzten Schritt.",
     "A full run requests an image edit even if the first attempt passes.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht.",
     "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"Ein vollständiger Durchlauf fordert auch dann eine Bildbearbeitung an, wenn das erste Bild die Prüfung besteht. In beiden Zeichnungen von COPPER BEECH fehlte die Linie von 28 zu 41. Die erste Prüfung ergab die volle Punktzahl. Nur 13 der 14 Positionen für Kindknoten stimmten.",
     "Find the cheapest route on a map":"Die günstigste Strecke auf der Karte finden",
@@ -4161,7 +4226,6 @@ const I18N = {
     "Use sample":"Beispiel nutzen",
     "Play video":"Video abspielen",
     "Play audio":"Audio abspielen",
-    "Overview":"Übersicht",
     "Search tasks or models…":"Aufgabe oder Modell suchen…",
     "Filter examples":"Beispiele filtern",
     "Workflow library":"Workflow-Bibliothek",
@@ -4405,7 +4469,6 @@ const I18N = {
     "Model calls use your NanoGPT balance.":"Modellaufrufe verbrauchen dein NanoGPT-Guthaben.",
     "Check the custom endpoint URL before sending data.":"Prüfe vor dem Senden von Daten die URL des eigenen Endpunkts.",
     "Agents (MCP)":"Agenten (MCP)",
-    "See steps":"Schritte",
     "Sketch to story":"Vom Bild zur Geschichte",
     "Start with the sketch. Follow the picture and the narration along separate branches.":"Beginne mit der Zeichnung. Folge den beiden Zweigen für Bild und Erzählung.",
     "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Du kannst eine eigene Zeichnung hochladen. Die kostenlose Demo zeigt immer das Original.",
@@ -5068,8 +5131,19 @@ const I18N = {
     "Workflow guide":"Guia do fluxo",
     "Read on Subnano":"Ler no Subnano",
     "Original announcement":"Anúncio original",
-    "Previous step":"Etapa anterior",
-    "Next step":"Próxima etapa",
+    "Choose Run to see the result in “{name}”.":"Escolha Executar para ver o resultado em “{name}”.",
+    "Outline":"Estrutura",
+    "On device":"Local",
+    "Free preview":"Prévia grátis",
+    "Uses credit":"Usa saldo",
+    "Sample ready":"Exemplo pronto",
+    "Custom URL":"URL própria",
+    "Zoom to {name}":"Ampliar {name}",
+    "Processing":"Processamento",
+    "Outputs":"Saídas",
+    "Join “{a}” and “{b}”, in that order. The separator goes between them.":"Junte “{a}” e “{b}” nessa ordem. O separador fica entre os textos.",
+    "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.":"No teste gravado, a mudança de estilo preservou todos os elementos. O modelo que viu apenas o resultado deixou os girassóis fora da lista. Por isso, as duas verificações indicaram SUBJECTS LOST.",
+    "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"A execução completa pede uma segunda leitura mesmo se a primeira passar no teste. Na gravação, as duas dublagens em alemão duraram mais que o vídeo. As duas verificações indicaram END CUT OFF. A contagem de palavras só permite estimar a duração.",
     "Read text":"Ler o texto",
     "Details":"Detalhes",
     "From an earlier run":"Em uma execução anterior",
@@ -5091,16 +5165,11 @@ const I18N = {
     "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.":"Preveja quais pontos ficarão visíveis na folha dobrada. Compare sua resposta com dois desenhos.",
     "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.":"Em cada quadrado, compare o lado visível do papel e o ponto com o plano. Só conte como acerto se os dois coincidirem.",
     "Before you run":"Antes de executar",
-    "First step":"Primeira etapa",
-    "Last step":"Última etapa",
-    "Connections":"Ligações",
-    "Jump to a connected step":"Ir para uma etapa ligada",
     "Input":"Entrada",
     "Output":"Saída",
     "Receives from":"Recebe de",
     "Sends to":"Envia para",
     "Edit this text to change what the connected steps receive.":"Edite este texto para alterar o que as etapas ligadas recebem.",
-    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"Junte os textos das etapas {a} e {b}, por esta ordem. O separador fica entre ambos.",
     "Read the instructions. Check the answer against the original material, especially names and numbers.":"Leia as instruções. Compare a resposta com o original, sobretudo os nomes e os números.",
     "Read the question, then check which details you can actually see in the picture.":"Leia a pergunta e confirme que detalhes consegue ver na imagem.",
     "Compare the pictures against the question. The chosen picture can feed the next step.":"Compare as imagens de acordo com a pergunta. A imagem escolhida pode passar à etapa seguinte.",
@@ -5132,8 +5201,6 @@ const I18N = {
     "Inspect the supplied model. Choose a different file here to try another character.":"Examine o modelo incluído. Escolha outro ficheiro para experimentar outra personagem.",
     "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"Verifique o ângulo da câmara. Veja o vídeo inteiro para confirmar se alguma parte sai do enquadramento.",
     "This step cuts the model into layers. Check the animation name and the number of poses.":"Esta etapa divide o modelo em camadas. Verifique o nome da animação e o número de poses.",
-    "Workflow step":"Etapa do fluxo",
-    "Start with {name}":"Começar por {name}",
     "Exact frame selection":"Seleção exata de quadros",
     "Frame stride":"Passo em quadros",
     "Range start (s)":"Início (s)",
@@ -5144,7 +5211,6 @@ const I18N = {
     "Looping is off. If the sound ends early, the picture continues in silence.":"A repetição está desativada. Se o áudio terminar antes, o vídeo continuará em silêncio.",
     "Saved sound for the video · Audio {n}":"Som salvo para o vídeo · Áudio {n}",
     "See the sample result":"Ver o resultado do exemplo",
-    "The sample files are ready. Choose Run, then check the last step.":"Os arquivos do exemplo estão prontos. Escolha Executar e confira a última etapa.",
     "A full run requests an image edit even if the first attempt passes.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação.",
     "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"A execução completa pede uma edição da imagem mesmo se a primeira tentativa passar na avaliação. Nos dois desenhos de COPPER BEECH, faltou a linha de 28 a 41. A primeira avaliação deu a nota máxima. Só 13 das 14 posições dos filhos estavam corretas.",
     "Find the cheapest route on a map":"Encontre o caminho mais barato no mapa",
@@ -5174,7 +5240,6 @@ const I18N = {
     "Use sample":"Usar exemplo",
     "Play video":"Reproduzir vídeo",
     "Play audio":"Reproduzir áudio",
-    "Overview":"Visão geral",
     "Search tasks or models…":"Procurar tarefas ou modelos…",
     "Filter examples":"Filtrar exemplos",
     "Workflow library":"Biblioteca de fluxos",
@@ -5411,7 +5476,6 @@ const I18N = {
     "Model calls use your NanoGPT balance.":"As chamadas aos modelos usam seu saldo do NanoGPT.",
     "Check the custom endpoint URL before sending data.":"Confira a URL do endpoint personalizado antes de enviar dados.",
     "Agents (MCP)":"Agentes (MCP)",
-    "See steps":"Ver etapas",
     "Sketch to story":"Do desenho à história",
     "Start with the sketch. Follow the picture and the narration along separate branches.":"Comece pelo desenho. A imagem e a narração seguem caminhos diferentes.",
     "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"Você pode enviar seu desenho. A demonstração gratuita sempre usa o desenho original.",
@@ -6081,8 +6145,19 @@ const I18N = {
     "Workflow guide":"ワークフローガイド",
     "Read on Subnano":"Subnano で読む",
     "Original announcement":"元のお知らせ",
-    "Previous step":"前のステップ",
-    "Next step":"次のステップ",
+    "Choose Run to see the result in “{name}”.":"「実行」を選ぶと「{name}」に結果が表示されます。",
+    "Outline":"構成",
+    "On device":"端末内",
+    "Free preview":"無料プレビュー",
+    "Uses credit":"残高を使用",
+    "Sample ready":"サンプル設定済み",
+    "Custom URL":"外部URL",
+    "Zoom to {name}":"{name}を拡大",
+    "Processing":"処理",
+    "Outputs":"出力",
+    "Join “{a}” and “{b}”, in that order. The separator goes between them.":"「{a}」と「{b}」をこの順につなぎます。間に区切り文字が入ります。",
+    "On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice.":"記録された実行では、画風を変えても被写体はすべて残りました。変換後の映像だけを見たモデルが一覧にヒマワリを入れ忘れたため、2回とも判定は SUBJECTS LOST でした。",
+    "A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch.":"全体を実行すると、最初の試行が合格しても2回目の読み上げをリクエストします。記録された実行では、ドイツ語の吹き替えがどちらも映像より長く、2回とも END CUT OFF と判定されました。単語数から分かるのは長さの目安だけです。",
     "Read text":"全文を読む",
     "Details":"詳細",
     "From an earlier run":"以前の実行結果",
@@ -6104,16 +6179,11 @@ const I18N = {
     "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.":"折りたたんだ紙にどの点が残って見えるかを予想し、2枚の絵と比べます。",
     "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.":"正方形ごとに、見えている紙の面と点を予定図と比べます。両方が合っていれば正解です。",
     "Before you run":"実行する前に",
-    "First step":"最初のステップ",
-    "Last step":"最後のステップ",
-    "Connections":"接続先",
-    "Jump to a connected step":"接続されたステップに移動",
     "Input":"入力",
     "Output":"出力",
     "Receives from":"入力元",
     "Sends to":"出力先",
     "Edit this text to change what the connected steps receive.":"ここでテキストを編集すると、接続先に渡す内容が変わります。",
-    "Join the text from steps {a} and {b}, in that order. The separator goes between them.":"ステップ{a}、{b}の順にテキストをつなぎます。間に区切り文字が入ります。",
     "Read the instructions. Check the answer against the original material, especially names and numbers.":"指示を読み、回答を元の資料と照らし合わせます。特に名前と数字を確認しましょう。",
     "Read the question, then check which details you can actually see in the picture.":"質問を読み、画像に実際に写っているものと回答を比べます。",
     "Compare the pictures against the question. The chosen picture can feed the next step.":"質問に沿って画像を比べます。選ばれた画像は次のステップに渡せます。",
@@ -6145,8 +6215,6 @@ const I18N = {
     "Inspect the supplied model. Choose a different file here to try another character.":"付属のモデルを確認します。別のファイルを選ぶとほかのキャラクターを試せます。",
     "Check the camera angle. Watch the whole clip to see whether any part leaves the frame.":"カメラの角度を確認します。動画の途中で画面からはみ出す部分がないか最後まで見ましょう。",
     "This step cuts the model into layers. Check the animation name and the number of poses.":"モデルを層に分けます。アニメーション名とポーズの数を確認します。",
-    "Workflow step":"ワークフローのステップ",
-    "Start with {name}":"{name} から開始",
     "Exact frame selection":"フレームを正確に指定",
     "Frame stride":"フレーム間隔（コマ数）",
     "Range start (s)":"開始（秒）",
@@ -6157,7 +6225,6 @@ const I18N = {
     "Looping is off. If the sound ends early, the picture continues in silence.":"ループはオフです。音声が先に終わると、映像だけが無音で続きます。",
     "Saved sound for the video · Audio {n}":"動画で使う録音 · 音声 {n}",
     "See the sample result":"サンプルの結果を見る",
-    "The sample files are ready. Choose Run, then check the last step.":"サンプルの準備ができました。「実行」を選び、最後のステップで結果を確認してください。",
     "A full run requests an image edit even if the first attempt passes.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。",
     "A full run requests an image edit even if the first attempt passes. Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.":"最初の画像が合格でも、全体を実行すると画像の編集が依頼されます。 記録した COPPER BEECH の図は2枚とも、28 と 41 を結ぶ線が抜けていました。最初の判定は満点でしたが、子の位置が正しかったのは14か所中13か所です。",
     "Find the cheapest route on a map":"路線図でいちばん安い経路を探す",
@@ -6187,7 +6254,6 @@ const I18N = {
     "Use sample":"サンプルを使う",
     "Play video":"動画を再生",
     "Play audio":"音声を再生",
-    "Overview":"全体図",
     "Search tasks or models…":"タスクやモデルを検索…",
     "Filter examples":"サンプルを絞り込む",
     "Workflow library":"ワークフロー集",
@@ -6420,7 +6486,6 @@ const I18N = {
     "Model calls use your NanoGPT balance.":"モデルの利用料は NanoGPT の残高から引かれます。",
     "Check the custom endpoint URL before sending data.":"データを送信する前にカスタムエンドポイントの URL を確認してください。",
     "Agents (MCP)":"エージェント (MCP)",
-    "See steps":"手順を見る",
     "Sketch to story":"絵から物語へ",
     "Start with the sketch. Follow the picture and the narration along separate branches.":"絵から始めます。画像とナレーションの2つの流れをたどってみましょう。",
     "Start with a drawing. You can upload your own, but the free sample always uses the original sketch.":"自分の絵をアップロードできます。無料サンプルでは常に元の絵を使います。",
@@ -10797,7 +10862,18 @@ function refreshRunGuidance(preview){
     $("hintsample").textContent = text;
     $("hintsteps").hidden = !preview;
   }
-  if(!example.hidden) $("egruninfo").textContent = text;
+  if(!example.hidden){
+    const labels=preview ? [t("Free preview")] : [];
+    if(!preview && text){
+      if(graph.nodes.some(n=>isPaidNanoType(n.type))) labels.push(t("Uses credit"));
+      if(graph.nodes.some(n=>n.type==="endpoint")) labels.push(t("Custom URL"));
+      if(!labels.length) labels.push(t("On device"));
+    }
+    $("egprice").title=text;
+    $("egdetails").title=[t("Details"),$("egnotice").textContent].filter(Boolean).join("\n");
+    $("egruninfo").textContent=text;
+    $("egprice").textContent=labels.join(" · ");
+  }
 }
 // Sync every image-output node's teaser to the current demo state. Piggybacks on refreshRunEstimate,
 // which already fires at the three sites where the demo state can flip (load, edit, sign in/out).
@@ -14445,7 +14521,6 @@ function deleteNodes(ids){
   });
 }
 function removeNode(id){
-  if(typeof exampleGuide!=="undefined" && exampleGuide?.ids.includes(id)) closeExampleGuide();
   pushUndo();
   // downstream image/clip inputs this node feeds — they must recompact so no hole is left behind
   const affected = [...new Set(graph.links
@@ -14776,6 +14851,7 @@ function redraw(){
   // arms first and the second tap snips. The old fixed "tap to remove" was wrong on desktop
   // and English-only in every language.
   const wireTip = esc(t(matchMedia("(pointer:coarse)").matches ? "tap twice to remove" : "click to remove"));
+  const trace = typeof exampleGuide!=="undefined" && exampleGuide?.current;
   for(const l of graph.links){
     if(l.id===draggingLinkId) continue;   // lifted off its input and following the cursor — drawn as the temp wire instead
     const a = document.querySelector(`.port[data-node=${JSON.stringify(String(l.from.node))}][data-port=${JSON.stringify(String(l.from.port))}][data-dir="out"]`);
@@ -14786,7 +14862,8 @@ function redraw(){
     const col = colorForType(a.dataset.ptype);
     const linkId = esc(l.id);
     html += `<path class="hit" data-link="${linkId}" d="${d}"><title>${wireTip}</title></path>`;
-    html += `<path class="wire${l.id===armedLinkId?" armed":""}" data-link="${linkId}" d="${d}" stroke="${col}"></path>`;
+    const traced=trace && (l.from.node===trace.id || l.to.node===trace.id);
+    html += `<path class="wire${traced?" eg-trace":""}${l.id===armedLinkId?" armed":""}" data-link="${linkId}" d="${d}" stroke="${col}"></path>`;
   }
   if(tempWire){
     const d = wirePath(tempWire.x1, tempWire.y1, tempWire.x2, tempWire.y2);
@@ -15849,26 +15926,18 @@ function hintPad(){
   if(editor.clientWidth >= 520 || !h || h.hidden || !h.offsetHeight) return FIT_HINT_PAD;
   return Math.min(h.offsetHeight + 22, editor.clientHeight*0.45);
 }
-// Only the short landscape layout reserves a column for instructions.
-function exampleGuideColumn(){
-  const guide=$("exampleguide");
-  if(!guide || guide.hidden || !getComputedStyle(guide).getPropertyValue("--guide-column")) return 0;
-  return guide.offsetLeft+guide.offsetWidth;
-}
 function fitView(topPad=0){
   const b=graphBBox(); if(!b) return;
   const ed = editor.getBoundingClientRect();
-  const left=exampleGuideColumn();
-  let bottom = editor.clientHeight, vw = editor.clientWidth-left;
-  for(const id of ["describebar","cornerpills","sitelinks","delnode","canvashint","connecthint","exampleguide","controlbar","demopop","wscloseundo"]){
+  let bottom = editor.clientHeight, vw = editor.clientWidth;
+  for(const id of ["describebar","cornerpills","sitelinks","delnode","canvashint","connecthint","controlbar","demopop","wscloseundo"]){
     const el = $(id);
     if(!el || !el.offsetHeight) continue;
     const r = el.getBoundingClientRect();
     if(r.right <= ed.left || r.left >= ed.right || r.bottom <= ed.top || r.top >= ed.bottom) continue;
     // A short landscape screen has more room beside the estimate than
     // above it. Keep the workflow in that space while the guide is open.
-    if(left && id==="exampleguide") continue;
-    if(!left && id==="controlbar" && !$("exampleguide").hidden && r.top-ed.top-topPad<40 && r.left-ed.left>240){
+    if(id==="controlbar" && !$("exampleguide").hidden && r.top-ed.top-topPad<80 && r.left-ed.left>140){
       vw=r.left-ed.left-8;
       continue;
     }
@@ -15879,13 +15948,18 @@ function fitView(topPad=0){
         vh=editor.clientHeight, avh=Math.max(1,bottom-topPad), bw=b.x1-b.x0, bh=b.y1-b.y0;
   const f=Math.min(vw/(bw+M*2), avh/(bh+M*2));
   scale = clamp(f, Math.min(ZMIN, f), 1);   // undershoot ZMIN only when the graph can't fit at the floor
-  panX = left + (vw - bw*scale)/2 - b.x0*scale;
+  panX = (vw - bw*scale)/2 - b.x0*scale;
   // Vertical placement: desktop keeps classic centering. Phones anchor the graph just below the pad
   // instead — a tall phone + a short 3-node graph otherwise centers it in the lower half with a dead
   // gap under the banner. Cap the top gap so the workflow sits right under the orientation line.
   const slack = (avh - bh*scale)/2;
   const topGap = vw < 520 ? Math.min(slack, Math.max(24, vh*0.05)) : slack;
   panY = topPad + topGap - b.y0*scale;
+  if(typeof exampleGuide!=="undefined" && exampleGuide?.canvas===graph){
+    exampleGuide.zoom=null;
+    exampleGuide.frame=exampleViewport();
+    if($("egpanel").hidden && exampleGuide.current) traceExample(null);
+  }
   applyWorld(); redraw();
 }
 // Does the whole graph already sit inside the viewport under the CURRENT (just-applied) view?
@@ -20487,7 +20561,7 @@ function save(){
   refreshRunEstimate();                 // keep the bottom-right run cost live as the graph is edited
   refreshPromptCaps();                  // …and the prompt-room notes: model swaps, typing and wiring all land here
   refreshAppButton();                   // update Open/Update as edits diverge from the app's saved graph
-  if(typeof refreshExampleStep==="function") refreshExampleStep();
+  if(typeof refreshExampleOutline==="function") refreshExampleOutline();
   clearTimeout(saveT?.timer);
   if(typeof markWorkspaceDirty==="function") markWorkspaceDirty();
   // A link opened after this edit belongs to a different navigation.
@@ -20531,7 +20605,7 @@ function pushUndo(boundary){      // call BEFORE a structural mutation — recor
   // the OUTGOING graph's paid results ride the entry itself and come back only when this exact
   // entry pops. That's what makes the "↺ Undo restores your previous workflow" toast honest:
   // structure AND paid results return.
-  undoStack.push({ s:_snap(), boundary:!!boundary, stash: boundary ? _stashResults() : null });
+  undoStack.push({ s:_snap(), boundary:!!boundary, outline:boundary ? window.captureExampleOutline?.() : null, stash: boundary ? _stashResults() : null });
   if(undoStack.length > UNDO_DEPTH) undoStack.shift();   // oldest steps fall off
   redoStack.length = 0;          // a fresh edit forks history — drop the redo tail
   syncUndoBtn();
@@ -20542,17 +20616,17 @@ function _restore(from, to){
   if(runningNodes.size){ flash("can’t change the workflow while running — Stop first"); return; }   // an undo/redo mid-run replaces the graph out from under in-flight (already-charged) nodes — their results would write into detached objects and vanish (mirrors the per-node delete guard)
   if(typeof hideWorkspaceCloseNotice==="function") hideWorkspaceCloseNotice();
   const entry = from.pop();
-  // Keep an open walkthrough during ordinary edits. A graph swap, closed
-  // guide or workspace change must never put instructions on another canvas.
-  const guide = !entry.boundary && typeof exampleGuide!=="undefined" && exampleGuide?.canvas===graph ? exampleGuide : null;
+  // Within a graph, keep open rows as they are now. Across a file
+  // load, bring back only the outline that belonged to that file.
+  const outline = window.captureExampleOutline?.();
   // A boundary crossed in either direction stays a boundary: park the outgoing side's results
   // on the counterpart entry (so redo/undo brings them back too) and rehydrate the entry's own
   // stash instead of carrying the unrelated current graph's results onto the restored one.
-  to.push({ s:_snap(), boundary:entry.boundary, stash: entry.boundary ? _stashResults() : null });
+  to.push({ s:_snap(), boundary:entry.boundary, outline:entry.boundary ? outline : null, stash: entry.boundary ? _stashResults() : null });
   undoMuted = true;
   try{ applyGraphData(JSON.parse(entry.s), entry.boundary ? {resultStash:entry.stash} : {carryResults:true}); }
   finally { undoMuted = false; }
-  if(guide && guide.ids.every(id=>byId(id))) startExampleGuide(guide.copy, false, guide);
+  window.restoreExampleOutline?.(entry.boundary ? entry.outline : outline);
   save();
 }
 function syncUndoBtn(){ const b=$("undo"); if(b) b.disabled = !undoStack.length && !(typeof visibleWorkspaceCloseUndo==="function" && visibleWorkspaceCloseUndo()); const r=$("redo"); if(r) r.disabled = !redoStack.length && !(typeof closedWorkspaceRedoAvailable==="function" && closedWorkspaceRedoAvailable()); }
@@ -20702,6 +20776,7 @@ function loadFile(file){
     try{ appId = pendingAppId; appTitle = pendingAppTitle; }catch(_){}
     try{ if(typeof wsSnapshotKey==="function") editorShot = wsSnapshotKey(EDITOR_APP_KEY); }catch(_){}
     describeShot = window.captureDescribeVersions?.();
+    const outline = window.captureExampleOutline?.();
     try{
       try{ claimInitialCanvas(); }catch(_){}
       // File Load stays IN this workspace (↺ Undo brings the previous graph back, paid results included).
@@ -20729,6 +20804,7 @@ function loadFile(file){
       try{ if(typeof undoStack!=="undefined" && undoStack.length>undoLen) undoStack.splice(undoLen); }catch(_){}
       try{ if(canvasJson && typeof reapplyWorkspaceGraph==="function") reapplyWorkspaceGraph(canvasJson, stash); }catch(_){}
       window.restoreDescribeVersions?.(describeShot);
+      window.restoreExampleOutline?.(outline);
       try{ if(typeof pendingAppId!=="undefined"){ pendingAppId = appId; pendingAppTitle = appTitle; } }catch(_){}
       try{ if(editorShot && typeof wsRestoreKey==="function") wsRestoreKey(EDITOR_APP_KEY, editorShot); }catch(_){}
       alert(t("Couldn’t load that file:")+" "+e.message);
@@ -21334,11 +21410,11 @@ function bindWorkspaceCloseNotice(){
 }
 function captureClosedWorkspace(d,tab,raw){
   const active=d.active===tab.id;
-  const stored=active?{undo:undoStack.slice(),redo:redoStack.slice(),describe:window.captureDescribeVersions?.()}:workspaceHist.get(tab.id);
+  const stored=active?{undo:undoStack.slice(),redo:redoStack.slice(),describe:window.captureDescribeVersions?.(),outline:window.captureExampleOutline?.()}:workspaceHist.get(tab.id);
   return {tab:copyWorkspaces(tab),index:d.tabs.indexOf(tab),active,last:d.tabs.length===1,
     graph:raw || JSON.stringify(blankGraph()),results:active?_stashResults():workspaceResults.get(tab.id) || null,
     mediaJobs:workspaceMediaJobs.get(tab.id),
-    history:stored?{undo:(stored.undo||[]).slice(),redo:(stored.redo||[]).slice(),describe:stored.describe}:{undo:[],redo:[]},epoch:wsAuthorityEpoch,token:++wsCloseSerial};
+    history:stored?{undo:(stored.undo||[]).slice(),redo:(stored.redo||[]).slice(),describe:stored.describe,outline:stored.outline}:{undo:[],redo:[]},epoch:wsAuthorityEpoch,token:++wsCloseSerial};
 }
 function recordClosedWorkspace(entry,opts){
   workspaceMediaJobs.delete(entry.tab.id);
@@ -22390,6 +22466,7 @@ function workspaceShot(activeId){
     hist: id ? captureHist(id) : null,
     canvas, stash,
     describe: window.captureDescribeVersions?.(),
+    outline: window.captureExampleOutline?.(),
     memory: workspaceMemory ? copyWorkspaces(workspaceMemory) : null,
   };
 }
@@ -22477,6 +22554,7 @@ function workspaceRollback(shot, extra){
     }catch(_){}
   }
   window.restoreDescribeVersions?.(onSource ? shot.describe : workspaceHist.get(activeNow)?.describe);
+  if(extra.canvas) window.restoreExampleOutline?.(onSource ? shot.outline : workspaceHist.get(activeNow)?.outline);
   try{ if(typeof updateTitle==="function") updateTitle(); }catch(_){}
   // Shelving mutates the index it was handed. When that object was the live
   // in-memory tab list, a failed write left Blank active while disk — and the
@@ -22582,7 +22660,8 @@ function flushSave(){
 }
 function parkWorkspaceHistory(id){
   if(!id || typeof undoStack==="undefined" || typeof redoStack==="undefined") return;
-  workspaceHist.set(id, { undo:undoStack.splice(0, undoStack.length), redo:redoStack.splice(0, redoStack.length), describe:window.captureDescribeVersions?.() });
+  workspaceHist.set(id, { undo:undoStack.splice(0, undoStack.length), redo:redoStack.splice(0, redoStack.length),
+    describe:window.captureDescribeVersions?.(), outline:window.captureExampleOutline?.() });
   try{ syncUndoBtn(); }catch(_){}
 }
 function restoreWorkspaceHistory(id){
@@ -22595,6 +22674,7 @@ function restoreWorkspaceHistory(id){
     if(h.redo && h.redo.length) redoStack.push(...h.redo);
   }
   window.restoreDescribeVersions?.(h && h.describe);
+  window.restoreExampleOutline?.(h && h.outline);
   try{ syncUndoBtn(); }catch(_){}
 }
 function workspaceBusy(){
@@ -23709,7 +23789,7 @@ function explainWorkflowLink(h,problem,detail){
 function exampleCopy(record,data){
   if(record.earlierFirst){
     // A previous download can have a different first line and budget.
-    // Keep its graph intact while using today's walkthrough for its inputs.
+    // Keep its graph intact while using today's notes for its inputs.
     const current=Object.values(EXAMPLE_LINKS).find(r=>r.kind==="library" && r.slug===record.slug);
     record={...current,...record};
   }
@@ -23877,7 +23957,7 @@ async function loadFromHash(){
     if(!shelved && prev){
       // No workspace list in this runtime, or the stored graph was empty: park it so one
       // undo brings it back. That is the pre-workspace contract.
-      try{ undoStack.push({ s:prev, boundary:true, stash:null }); syncUndoBtn(); }catch(_){}
+      try{ undoStack.push({ s:prev, boundary:true, outline:shot?.outline, stash:null }); syncUndoBtn(); }catch(_){}
       if(!ga) toast(t("↺ Undo restores your previous workflow"), "opened");
     } else if(shelved && !ga){
       toast(t("Opened in a new workspace — the one you were on is still here."), "opened");
@@ -24270,29 +24350,41 @@ $("hintx").onclick = dismissHint;
    hand; auto-dismissed for good on the first manual connect. Local flag only, no tracking. */
 const CONNECT_HINT_KEY = "noodle_connect_hint_dismissed";
 function dismissConnectHint(){ const h = $("connecthint"); if(h) h.hidden = true; try{ localStorage.setItem(CONNECT_HINT_KEY,"1"); }catch{} }
-// Keep guidance outside the zoom transform. We only attach it to a fresh
-// example import. Undo can maintain an open guide within the same workflow.
+// Imported examples bring their notes and sample files. Keep the outline
+// optional, and keep its reading state separate from canvas selection.
 let exampleGuide = null;
-function closeExampleGuide(){
-  const guide = exampleGuide;
-  if(!guide) return;
-  guide.observer?.disconnect();
-  if($("egreader").open) $("egreader").close();
-  guide.current?.el?.classList.remove("eg-current");
-  $("exampleguide").hidden = true;
-  exampleGuide = null;
+// Keep these notes with the same in-memory history as their graph. Never
+// put them in a saved workflow or retain canvas elements across switches.
+function captureExampleOutline(){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph) return null;
+  return {copy:g.copy, ids:g.ids, expanded:[...g.expanded], open:g.open,
+    current:g.current?.id, zoom:g.zoom?.id, frame:g.frame, scroll:$("egbody").scrollTop};
 }
-// Zoom into the starter without swapping workspaces, running anything or
-// changing saved node positions. Walk left to right so the two branches
-// stay together: illustration and film first, then the voice track.
-function showStarterSteps(results){
+function restoreExampleOutline(state){
+  if(!state || (state.copy.starter && !inDemoRun())) return;
+  startExampleGuide(state.copy,false,state);
+}
+function closeExampleGuide(){
+  const g=exampleGuide;
+  if(!g) return;
+  g.observer?.disconnect();
+  if($("egreader").open) $("egreader").close();
+  g.current?.el?.classList.remove("eg-current");
+  $("exampleguide").hidden=true;
+  $("egpanel").hidden=true;
+  $("egtoggle").setAttribute("aria-expanded","false");
+  $("eglist").replaceChildren();
+  exampleGuide=null;
+}
+function showStarterOutline(){
   if(!inDemoRun()) return;
-  const drawing = graph.nodes.find(n=>n.type==="upload");
+  const drawing=graph.nodes.find(n=>n.type==="upload");
   if(!drawing) return;
-  $("demopop").hidden = true;
+  $("demopop").hidden=true;
   startExampleGuide({
     starter:true, first:drawing.id, title:"Sketch to story",
-    desc:"Start with the sketch. Follow the picture and the narration along separate branches.",
+    desc:"A sketch becomes a story, a video and a voice track.",
     tips:{
       upload:"Start with a drawing. You can upload your own, but the free sample always uses the original sketch.",
       vision:"The vision model describes the drawing in words. Does it spot the cat?",
@@ -24302,20 +24394,15 @@ function showStarterSteps(results){
       tts:"The voice reads the story aloud. Press play on the audio to hear it separately from the video."
     }
   },false);
-  if(!exampleGuide) return;
-  const i = results ? exampleGuide.ids.findIndex(id=>byId(id).type==="image") : 0;
-  exampleStep(Math.max(0,i));
-  $("egstep").focus({preventScroll:true});
+  setOutlineOpen(true);
+  $("egtoggle").focus({preventScroll:true});
 }
-$("hintsteps").onclick=()=>showStarterSteps(false);
-$("demosteps").onclick=()=>showStarterSteps(true);
+$("hintsteps").onclick=$("demosteps").onclick=showStarterOutline;
+
 function exampleStepName(id){
   const n=byId(id);
   return (typeof n?.name==="string" && n.name.trim()) ||
     t(exampleGuide?.copy.labels?.[id] || NODE_TYPES[n?.type]?.title || id);
-}
-function exampleFirstLabel(n){
-  return exampleStepName(n.id).split(/\s+[·—–-]\s+/)[0].trim();
 }
 function emptySamples(copy){
   const empty = [];
@@ -24330,11 +24417,10 @@ function emptySamples(copy){
   }
   return empty;
 }
-// Describe the step's job, not its label. In particular, a Join can
-// receive text from two branches several steps apart in the walkthrough.
+// The two sides of a Join may come from different branches.
 const EXAMPLE_STEP_TIPS = {
   "text": "Edit this text to change what the connected steps receive.",
-  "join": "Join the text from steps {a} and {b}, in that order. The separator goes between them.",
+  "join": "Join “{a}” and “{b}”, in that order. The separator goes between them.",
   "llm": "Read the instructions. Check the answer against the original material, especially names and numbers.",
   "vision": "Read the question, then check which details you can actually see in the picture.",
   "pick": "Compare the pictures against the question. The chosen picture can feed the next step.",
@@ -24371,7 +24457,8 @@ const EXAMPLE_STEP_TIPS = {
 // the original edit settings are in use. Replacing one file is enough to
 // switch back to the general instructions.
 function hasPracticeFiles(copy){
-  return copy.clips && Object.entries(copy.clips).every(([id,path])=>{
+  const clips=Object.entries(copy.clips || {});
+  return clips.length>0 && clips.every(([id,path])=>{
     const n=byId(id);
     return (n?.type==="vupload" ? n.fields.video : n?.fields.audio)===path;
   });
@@ -24389,7 +24476,7 @@ function exampleStepTip(g, n, index){
   if(g.copy.tips && Object.hasOwn(g.copy.tips,n.id)) return t(g.copy.tips[n.id]);
   if(g.copy.result){
     const sample=hasPracticeFiles(g.copy);
-    if(sample && index===0) return t("The sample files are ready. Choose Run, then check the last step.");
+    if(sample && index===0 && byId(g.ids.at(-1))) return t("Choose Run to see the result in “{name}”.").replace("{name}",()=>exampleStepName(g.ids.at(-1)));
     if(index===g.ids.length-1){
       if(hasPracticeSettings(g.copy)){
         if(sample) return t(g.copy.result);
@@ -24411,13 +24498,10 @@ function exampleStepTip(g, n, index){
   const role = n.type==="decide" ? decideMode(n.fields) : n.type;
   const tip = t(EXAMPLE_STEP_TIPS[role] || NODE_TYPES[n.type].desc);
   if(role!=="join") return tip;
-  const step = port=>{
-    const link = graph.links.find(l=>l.to.node===n.id && l.to.port===port);
-    return link ? g.ids.indexOf(link.from.node)+1 : 0;
-  };
-  const a=step("a"), b=step("b");
+  const input=port=>graph.links.find(l=>l.to.node===n.id && l.to.port===port)?.from.node;
+  const a=input("a"), b=input("b");
   if(!a || !b) return t(NODE_TYPES.join.desc);
-  return tip.replace("{a}",a).replace("{b}",b);
+  return tip.replace(/\{([ab])\}/g, (_,port)=>exampleStepName(port==="a" ? a : b));
 }
 
 // Give long prompts a readable width without changing the zoom or running
@@ -24428,9 +24512,9 @@ function exampleTextFields(n){
     /^(text|prompt|system|sep|q|question|options|levels)$/.test(el.dataset.f) &&
     !el.disabled && !el.closest("[hidden]") && el.value.trim());
 }
-function showExampleText(sections, { lesson, recipe, copyFields } = {}){
+function showExampleText(sections, { title, lesson, recipe, copyFields } = {}){
   const body=$("egtext");
-  $("egreadtitle").textContent=$("egtitle").textContent;
+  $("egreadtitle").textContent=title || $("egtitle").textContent;
   body.replaceChildren();
   for(const [heading, value] of sections){
     if(!value) continue;
@@ -24474,35 +24558,31 @@ function showExampleText(sections, { lesson, recipe, copyFields } = {}){
   $("egreader").showModal();
   body.scrollTop=0;
 }
-// A phone may only show the first few lines above Start. Include the run
-// guidance and the current tips, even after someone changes the sample.
-$("egdetails").onclick=$("egreview").onclick=()=>{
+// Notes and comparisons are available everywhere in the workflow.
+$("egdetails").onclick=()=>{
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return;
-  const worked=g.copy.worked;
-  if(g.current && !(worked && g.current.id===g.ids.at(-1))) return;
-  const sections=g.current ? [] : [
+  const {worked}=g.copy;
+  const sections=[
     ["",$("egsummary").textContent],
     [t("Before you run"),[$("egruninfo").textContent,$("egnotice").textContent].filter(Boolean).join("\n\n")],
   ];
-  const last=g.ids.length-1;
-  const firstNode=byId(g.ids[0]), lastNode=byId(g.ids[last]);
-  if(!g.current && firstNode) sections.push([t("First step"),exampleStepTip(g,firstNode,0)]);
-  if(last>0 && lastNode) sections.push([t("Last step"),exampleStepTip(g,lastNode,last)]);
+  for(const i of new Set([0,g.ids.length-1])){
+    const n=byId(g.ids[i]);
+    if(n) sections.push([exampleStepName(n.id),exampleStepTip(g,n,i)]);
+  }
   if(worked){
     sections.push([t("From an earlier run"),t(worked.observation)], [t("Try this check"),t(worked.try)]);
   }
   showExampleText(sections,{lesson:$("eglesson"),recipe:worked && g.copy.slug});
 };
-$("egread").onclick=()=>{
-  const g=exampleGuide;
-  if(!g?.current || g.canvas!==graph) return;
-  const fields=exampleTextFields(g.current);
+function readExampleText(n){
+  const fields=exampleTextFields(n);
   if(!fields.length) return;
   showExampleText(fields.map(field=>[
     field.parentElement.querySelector("label")?.textContent.trim() || t("Text"),field.value,
-  ]),{copyFields:true});
-};
+  ]),{title:exampleStepName(n.id),copyFields:true});
+}
 $("egreadclose").onclick=()=>$("egreader").close();
 $("egreader").addEventListener("keydown",e=>e.stopPropagation());
 $("egreader").addEventListener("close",()=>{
@@ -24511,18 +24591,147 @@ $("egreader").addEventListener("close",()=>{
   $("egtext").replaceChildren();
 });
 
-// Previous and Next walk the whole guide. Connections follows one wire.
-// Only list other steps in this guide. A single step can supply several ports.
-function refreshExampleStep(){
-  const g=exampleGuide, n=g?.current;
+// Link the outline to the live canvas, without making inspection a
+// selection (Delete, copy and group editing act on the real selection).
+function traceExample(n){
+  const g=exampleGuide;
   if(!g || g.canvas!==graph) return;
-  // Show the guide before the first edit and again at the result. A
-  // preview made with the sample can be misleading after an upload.
-  const lesson=$("eglesson"), copy=g.copy;
-  const preview=copy.result && copy.clips && (!n || n.id===g.ids.at(-1)) &&
-    (hasPracticeFiles(copy) || (!n && emptySamples(copy).length===Object.keys(copy.clips).length));
-  const diagram=copy.worked && (!n || n.id===g.ids.at(-1)) &&
-    (copy.slug==="dijkstra-check" ? "map" : copy.slug==="bst-check" ? "tree" : null);
+  if(g.current===n && (!n || n.el.classList.contains("eg-current"))) return;
+  g.current?.el?.classList.remove("eg-current");
+  g.rows.get(g.current?.id)?.name.removeAttribute("aria-current");
+  g.current=n;
+  n?.el.classList.add("eg-current");
+  g.rows.get(n?.id)?.name.setAttribute("aria-current","true");
+  redraw();
+}
+function revealOutlineRow(id,focus){
+  const row=exampleGuide?.rows.get(id);
+  if(!row) return;
+  const body=$("egbody");
+  const box=body.getBoundingClientRect(), top=row.name.getBoundingClientRect().top;
+  const height=row.name.offsetHeight+(row.info.hidden ? 0 : row.info.offsetHeight);
+  if(top<box.top || top+height>box.bottom) body.scrollTop+=top-box.top-4;
+  if(focus) row.name.focus({preventScroll:true});
+}
+function expandOutlineRow(id,open,follow=false){
+  const g=exampleGuide, row=g?.rows.get(id);
+  if(!row) return;
+  row.name.setAttribute("aria-expanded", String(open));
+  row.info.hidden=!open;
+  if(open || g.current?.id===id) traceExample(open ? byId(id) : null);
+  if(open) g.expanded.add(id);
+  else g.expanded.delete(id);
+  if(open) revealOutlineRow(id,follow);
+}
+function buildOutlineRow(g,n){
+  const id=n.id, label=exampleStepName(id);
+  const item=document.createElement("li");
+  item.dataset.outlineId=id;
+  // Only static icons are markup. Imported names, prompts and IDs are data.
+  item.innerHTML=`<div class="eg-row">
+    <button type="button" class="eg-name">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+      <span><span></span><small></small></span>
+    </button>
+    <button type="button" class="eg-zoom">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l4 4M6 8.5h5m-2.5-2.5v5"/></svg>
+    </button></div>
+    <div class="eg-info"><p></p>
+      <button type="button" class="eg-read" aria-haspopup="dialog" aria-controls="egreader"></button>
+      <div class="eg-links"></div>
+    </div>`;
+  const name=item.querySelector(".eg-name"), zoom=item.querySelector(".eg-zoom");
+  const info=item.querySelector(".eg-info"), read=item.querySelector(".eg-read");
+  name.querySelector("span span").textContent=label;
+  const kind=t(NODE_TYPES[n.type]?.title || n.type);
+  if(kind!==label) name.querySelector("small").textContent=kind;
+  info.id="eg-info-"+g.rows.size;
+  name.setAttribute("aria-controls",info.id);
+  name.setAttribute("aria-expanded",String(g.expanded.has(id)));
+  info.hidden=!g.expanded.has(id);
+  if(g.current===n) name.setAttribute("aria-current","true");
+  name.onclick=()=>expandOutlineRow(id,info.hidden);
+  zoom.title=t("Zoom to {name}").replace("{name}",()=>label);
+  zoom.setAttribute("aria-label",zoom.title);
+  zoom.onclick=()=>zoomToExample(n);
+  read.textContent=t("Read text");
+  read.onclick=()=>readExampleText(n);
+  g.rows.set(id,{item,name,info,read,tip:info.querySelector("p")});
+  return item;
+}
+// A node may fill several sockets on the same recipient. Show each
+// neighbor once per direction and use names rather than step numbers.
+function addOutlineLinks(row,heading,ids){
+  if(!ids.size) return;
+  const links=row.info.querySelector(".eg-links");
+  const title=document.createElement("h4");
+  title.textContent=t(heading);
+  links.append(title);
+  for(const id of ids){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="eg-wire";
+    button.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11m-4-4 4 4-4 4"/></svg><span></span>';
+    if(heading==="Receives from") button.querySelector("path").setAttribute("transform","rotate(180 8 8)");
+    button.dataset.target=id;
+    button.querySelector("span").textContent=exampleStepName(id);
+    button.onclick=()=>expandOutlineRow(id,true,true);
+    links.append(button);
+  }
+}
+function populateOutline(g,nodes){
+  const list=$("eglist"), y=$("egbody").scrollTop;
+  g.rows.clear();
+  list.replaceChildren();
+  const connections=new Map(nodes.map(n=>[n.id,{incoming:[],to:new Set()}]));
+  for(const link of graph.links){
+    const {from,to}=link;
+    if(from.node===to.node || !connections.has(from.node) || !connections.has(to.node)) continue;
+    connections.get(from.node).to.add(to.node);
+    connections.get(to.node).incoming.push(link);
+  }
+  const groups={Inputs:[],Processing:[],Outputs:[]};
+  for(const n of nodes){
+    const {to}=connections.get(n.id);
+    const group=NODE_TYPES[n.type]?.group==="Inputs" ? "Inputs" : to.size ? "Processing" : "Outputs";
+    groups[group].push(n);
+  }
+  for(const [title,items] of Object.entries(groups)){
+    if(!items.length) continue;
+    const label=document.createElement("h3"), ul=document.createElement("ul");
+    label.textContent=t(title);
+    list.append(label,ul);
+    for(const n of items){
+      ul.append(buildOutlineRow(g,n));
+      const {incoming,to}=connections.get(n.id);
+      // File order can differ from the actual text or clip order.
+      if(n.type==="join" || n.type==="combine"){
+        incoming.sort((a,b)=>a.to.port.localeCompare(b.to.port,"en",{numeric:true}));
+      }
+      const row=g.rows.get(n.id);
+      addOutlineLinks(row,"Receives from",new Set(incoming.map(l=>l.from.node)));
+      addOutlineLinks(row,"Sends to",to);
+    }
+  }
+  $("egbody").scrollTop=y;
+}
+function refreshExampleOutline(){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph) return;
+  const nodes=graph.nodes.filter(n=>n.type!=="comment");
+  if(!nodes.length) return closeExampleGuide();
+  if(g.current && !nodes.includes(g.current)) traceExample(null);
+  const count=String(nodes.length);
+  if($("egcount").textContent!==count) $("egcount").textContent=count;
+  const copy=g.copy, empty=emptySamples(copy);
+  $("egsample").hidden=!empty.length;
+  const photos=Object.entries(copy.photos || {});
+  const ready=hasPracticeFiles(copy) || (photos.length && photos.every(([id,path])=>byId(id)?.fields.image===path));
+  const status=ready ? t("Sample ready") : "";
+  if($("egready").textContent!==status) $("egready").textContent=status;
+  const preview=copy.result && copy.clips && (hasPracticeFiles(copy) || empty.length===Object.keys(copy.clips).length);
+  const diagram=copy.worked && (copy.slug==="dijkstra-check" ? "map" : copy.slug==="bst-check" ? "tree" : null);
+  const lesson=$("eglesson");
   lesson.hidden=!preview && !diagram;
   if(preview || diagram){
     const url=diagram ? "/guide/check-a-drawing#"+diagram : "/guide/local-edits#"+encodeURIComponent(copy.slug);
@@ -24530,109 +24739,131 @@ function refreshExampleStep(){
     if(lesson.getAttribute("href")!==url) lesson.setAttribute("href",url);
     if(lesson.textContent!==label) lesson.textContent=label;
   }else lesson.removeAttribute("href");
-  if(!n){
-    const first=byId(g.ids[0]);
-    if(first){
-      const label=t("Start with {name}").replace("{name}",()=>exampleFirstLabel(first));
-      if($("egstart").textContent!==label) $("egstart").textContent=label;
-    }
+  if($("egpanel").hidden) return;
+  // Only rebuild on structural edits or a rename. Typing should not
+  // collapse open branches, move the scrollbar or repeat announcements.
+  const key=JSON.stringify([nodes.map(n=>[n.id,n.type,exampleStepName(n.id)]),graph.links.map(l=>[l.from.node,l.to.node,l.to.port])]);
+  if(g.key!==key){
+    g.key=key;
+    populateOutline(g,nodes);
+  }
+  for(const n of nodes){
+    const row=g.rows.get(n.id);
+    const tip=exampleStepTip(g,n,g.ids.indexOf(n.id));
+    if(row.tip.textContent!==tip) row.tip.textContent=tip;
+    row.read.hidden=!exampleTextFields(n).length;
+  }
+}
+function setOutlineOpen(open){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph) return;
+  const fit=stillFramed(g);
+  g.open=open;
+  $("egpanel").hidden=!open;
+  $("egtoggle").setAttribute("aria-expanded",String(open));
+  if(open){
+    refreshExampleOutline();
+    if(g.current) revealOutlineRow(g.current.id,false);
+  }else{
+    traceExample(null);
+  }
+  if(fit) frameExample(g);
+}
+// The short workspace confirmation has served its purpose as soon as
+// someone interacts with the example. Never dismiss warnings or errors.
+$("exampleguide").addEventListener("click",()=>{
+  if($("toast").classList.contains("opened")) $("toast").classList.remove("show");
+},true);
+$("egtoggle").onclick=()=>setOutlineOpen($("egpanel").hidden);
+$("egclose").onclick=()=>{
+  setOutlineOpen(false);
+  $("egtoggle").focus({preventScroll:true});
+};
+$("exampleguide").addEventListener("keydown",e=>{
+  if(e.key==="Escape" && !$("egpanel").hidden){
+    e.preventDefault();
+    $("egclose").click();
+  }
+  // Keep Fit and undo/redo available after using the outline. Do not
+  // let Delete or the run shortcut act on an unrelated selection.
+  if(/^[fF]$/.test(e.key) || ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) return;
+  e.stopPropagation();
+});
+// Looking at the actual box also finds it in the outline. Do not take
+// focus from its editor, initiate a drag, or change the canvas view.
+editor.addEventListener("click",e=>{
+  if(!exampleGuide) return;
+  if($("egpanel").hidden){
+    if(exampleGuide.current && !exampleGuide.current.el.contains(e.target)) traceExample(null);
     return;
   }
-  const index=g.ids.indexOf(n.id);
-  const incoming=new Set(), outgoing=new Set();
-  for(const link of graph.links){
-    if(link.to.node===n.id) incoming.add(link.from.node);
-    if(link.from.node===n.id) outgoing.add(link.to.node);
-  }
-  const names=g.ids.map(exampleStepName);
-  const title=g.copy.starter ? t(NODE_TYPES[n.type].title) : names[index];
-  const tip=exampleStepTip(g,n,index);
-  $("egread").hidden=!exampleTextFields(n).length;
-  // Typing in a prompt or moving a node shouldn't reset the menus or
-  // repeat unchanged instructions in the live region.
-  const key=JSON.stringify([index,title,tip,names,[...incoming],[...outgoing]]);
-  if(g.stepKey===key) return;
-  g.stepKey=key;
-  $("egtitle").textContent=title;
-  $("egsummary").textContent=tip;
-  const menu=$("egwires");
-  const placeholder=new Option(t("Connections"),"",true,true);
-  placeholder.disabled=true;
-  menu.replaceChildren(placeholder);
-  const steps=$("egstep");
-  for(const [links,label] of [[incoming,"Receives from"],[outgoing,"Sends to"]]){
-    const group=document.createElement("optgroup");
-    group.label=t(label);
-    for(const [i,id] of g.ids.entries()){
-      if(links.has(id) && id!==n.id) group.appendChild(new Option((i+1)+" · "+names[i],id));
-    }
-    if(group.children.length) menu.appendChild(group);
-  }
-  menu.hidden=g.ids.length<3 || menu.options.length<2;
-  for(const [i,name] of names.entries()) steps.options[i].text=(i+1)+"/"+names.length+" · "+name;
+  const node=e.target.closest(".node");
+  const n=node && byId(node.dataset.id);
+  if(n && exampleGuide.rows.has(n.id)){
+    traceExample(n);
+    revealOutlineRow(n.id,false);
+  }else if(onBg(e.target)) traceExample(null);
+},true);
+$("egsample").onclick=()=>{
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph || runningNodes.size) return;
+  const empty=emptySamples(g.copy);
+  if(!empty.length) return;
+  pushUndo();
+  for(const fill of empty) fill();
+  refreshExampleOutline();
+  if(document.activeElement===document.body) $("egtoggle").focus({preventScroll:true});
+};
+
+// Explicit zoom is independent of expanding a row or following a wire.
+// Leave room for the actual controls. The native Fit button gets back.
+function zoomToExample(n){
+  const g=exampleGuide;
+  if(!g || g.canvas!==graph || !n?.el?.isConnected) return;
+  if(!editor.offsetLeft) $("egclose").click();
+  g.observer?.disconnect();
+  traceExample(n);
+  g.zoom=n;
+  frameExample(g);
 }
-function exampleStep(index, keepView=false){
-  const g = exampleGuide;
-  if(!g || g.canvas!==graph) return closeExampleGuide();
-  const n = index>=0 && byId(g.ids[index]);
-  if(index>=0 && !n) return closeExampleGuide();
-  if(n){
-    g.observer?.disconnect();
-    // A workspace notice can cover the selected card on a small phone.
-    // Keep errors, warnings and other messages visible.
-    if($("toast").classList.contains("opened")) $("toast").classList.remove("show");
-  }
-  g.current?.el?.classList.remove("eg-current");
-  g.current = n || null;
-  $("egcopy").scrollTop=0;
-  $("egdetails").hidden = $("egstart").hidden = !!n;
-  // At the last step offer the comparison in place of the disabled
-  // arrow. Leave the full title beside Connections on narrow screens.
-  const review=!!n && !!g.copy.worked && index===g.ids.length-1;
-  const focusReview=review && document.activeElement===$("egnext");
-  $("egreview").hidden=!review;
-  $("egnotice").hidden = !!n || !(g.copy.caution || g.copy.earlierFirst);
-  $("egruninfo").hidden = !!n;
-  if(!n) refreshRunGuidance(inDemoRun());
-  $("egsample").hidden = !!n || !emptySamples(g.copy).length;
-  for(const id of ["egfit","egprev","egstep"]) $(id).hidden = !n;
-  $("egnext").hidden = !n || review;
-  if(focusReview) $("egreview").focus({preventScroll:true});
-  if(!n){
-    g.stepKey=null;
-    refreshExampleStep();
-    $("egwires").hidden=true;
-    $("egread").hidden=true;
-    $("egtitle").textContent=t(g.copy.title);
-    $("egsummary").textContent=t(g.copy.desc || g.copy.task);
-    $("egnotice").textContent=[
-      g.copy.caution && t(g.copy.caution),
-      g.copy.earlierFirst && t("Earlier version. The current recipe may use different prompts or settings."),
-    ].filter(Boolean).join(" ");
-    if(!keepView) frameExample(g);
-    return;
-  }
-  n.el.classList.add("eg-current");
-  $("egstep").value = n.id;
-  $("egprev").disabled = index===0;
-  $("egnext").disabled = index===g.ids.length-1;
-  refreshExampleStep();
-  if(!keepView) frameExample(g);
-}
-// Reframe on rotation only while the user is still looking at the view
-// we chose. Panning, zooming, and undoing an edit can all supply a custom view.
 function stillFramed(g){
   const f=g?.frame;
   return f && graph===g.canvas && f.x===panX && f.y===panY && f.scale===scale;
 }
 function frameExample(g){
-  if(g.current) frameExampleStep(g,g.current);
-  else fitView();
-  g.frame={x:panX,y:panY,scale,width:editor.clientWidth,height:editor.clientHeight};
+  if(!g.zoom?.el?.isConnected) return fitView();
+  frameExampleNode(g.zoom,g.copy.starter);
+  g.frame=exampleViewport();
+}
+function exampleViewport(){
+  return {x:panX,y:panY,scale,width:editor.clientWidth,height:editor.clientHeight};
+}
+function frameExampleNode(n,starter){
+  const w=editor.clientWidth, h=editor.clientHeight;
+  const reserve=Math.max(12,...["controlbar","cornerpills","sitelinks"].map(id=>{
+    const r=$(id).getBoundingClientRect();
+    return r.height ? editor.getBoundingClientRect().bottom-r.top+8 : 0;
+  }));
+  const avail=Math.max(100,h-reserve-12);
+  // A starter box can be taller than a phone. Bring the drawing or
+  // its recorded result into view when the user asks to zoom to it.
+  let target=n.el, last=n.el;
+  if(starter){
+    const field={vision:"q",llm:"system",ivideo:"prompt"}[n.type];
+    const input=field && n.el.querySelector(`textarea[data-f="${field}"]`)?.parentElement;
+    const preview=n.el.querySelector("[data-uprev]");
+    target=n.el.querySelector(".result.show") || preview || input || n.el;
+    last=target===preview ? n.el.querySelector("[data-up=file]") || target : target;
+  }
+  const top=target.getBoundingClientRect().top;
+  const dy=(top-n.el.getBoundingClientRect().top)/scale;
+  const height=(last.getBoundingClientRect().bottom-top)/scale;
+  scale=Math.min(1,(w-32)/n.el.offsetWidth,Math.max(.84,avail/height));
+  panX=(w-n.el.offsetWidth*scale)/2-n.x*scale;
+  panY=12+Math.max(0,(avail-height*scale)/2)-(n.y+dy)*scale;
+  applyWorld(); redraw();
 }
 if(typeof ResizeObserver!=="undefined"){
-  // The composer changes the editor's height in its own resize callback.
-  // Watch the inputs to that layout and let them settle before measuring.
   const observer=new ResizeObserver(()=>{
     const g=exampleGuide;
     if(stillFramed(g)) requestAnimationFrame(()=>{
@@ -24640,52 +24871,38 @@ if(typeof ResizeObserver!=="undefined"){
           (g.frame.width!==editor.clientWidth || g.frame.height!==editor.clientHeight)) frameExample(g);
     });
   });
+  // The composer updates the editor's inset in its own resize callback.
+  // Observe the two inputs to that layout, not the box it changes.
   observer.observe(document.documentElement);
   observer.observe($("describebar"));
 }
-function frameExampleStep(g,n){
-  // Prioritize readable controls over fitting an entire tall settings panel.
-  // Pan normally to reach the lower controls. Overview restores the full map.
-  const left = exampleGuideColumn();
-  const top = left ? 9 : $("exampleguide").offsetTop + $("exampleguide").offsetHeight + 16;
-  const w = editor.clientWidth-left, reserve = w<=680 ? Math.max(60,$("controlbar").offsetHeight+22) : 110;
-  const avail = Math.max(120, editor.clientHeight - top - reserve);
-  // Tall starter settings can push the very thing the tip is about
-  // off the screen. Frame the input or its recorded result instead.
-  let target = n.el, last = n.el;
-  if(g.copy.starter){
-    const field = {vision:"q", llm:"system", ivideo:"prompt"}[n.type];
-    const input = field && n.el.querySelector(`textarea[data-f="${field}"]`)?.parentElement;
-    const preview = n.el.querySelector("[data-uprev]");
-    target = n.el.querySelector(".result.show") || preview || input || n.el;
-    last = target===preview ? n.el.querySelector("[data-up=file]") || target : target;
-  }
-  const dy = (target.getBoundingClientRect().top-n.el.getBoundingClientRect().top)/scale;
-  const height = (last.getBoundingClientRect().bottom-target.getBoundingClientRect().top)/scale;
-  scale = Math.min(1, (w-32)/n.el.offsetWidth, Math.max(.84,avail/height));
-  panX = left + (w - n.el.offsetWidth*scale)/2 - n.x*scale;
-  panY = top + Math.max(0, (avail - height*scale)/2) - (n.y+dy)*scale;
-  applyWorld(); redraw();
-}
-function startExampleGuide(copy, fresh=true, resume=null){
+function startExampleGuide(copy,fresh=true,resume=null){
   closeExampleGuide();
-  const first = byId(copy.first);
-  if(!first?.el) return;
-  const {order} = topoOrder(new Set(graph.nodes.filter(n=>n.type!=="comment").map(n=>n.id)));
-  // Related inputs belong together, even when separated by a whole
-  // branch on the canvas. The build verifies each is independent.
-  const edits = new Set([first.id,...(copy.also || [])]);
-  const ids = copy.starter ? graph.nodes.filter(n=>n.type!=="comment").map(n=>n.id)
-    : [...edits,...order.filter(id=>!edits.has(id))];
-  const box=$("exampleguide"), picker=$("egstep");
-  const g=exampleGuide={canvas:graph,copy,ids,current:null,observer:null};
-  $("canvashint").hidden = $("connecthint").hidden = true;
-  picker.replaceChildren(...ids.map((id,i)=>new Option((i+1)+"/"+ids.length+" · "+exampleFirstLabel(byId(id)), id)));
-  box.hidden=false;
-  box.scrollTop=0;
+  const all=graph.nodes.filter(n=>n.type!=="comment");
+  if(!all.length) return;
+  const {order}=topoOrder(new Set(all.map(n=>n.id)));
+  // Preserve authored hints for the imported inputs and result even
+  // after adding, deleting or reconnecting a box.
+  const ids=resume?.ids || (copy.starter ? all.map(n=>n.id)
+    : [...new Set([copy.first,...(copy.also||[]),...order])]);
+  const g=exampleGuide={canvas:graph,copy,ids,open:!!resume?.open,rows:new Map(),expanded:new Set(resume?.expanded)};
+  $("canvashint").hidden=$("connecthint").hidden=true;
+  $("exampleguide").hidden=false;
+  $("egpanel").hidden=!resume?.open;
+  $("egtoggle").setAttribute("aria-expanded",String(!$("egpanel").hidden));
+  $("egtitle").textContent=t(copy.title);
+  $("egsummary").textContent=t(copy.desc || copy.task);
+  $("egnotice").hidden=!(copy.caution || copy.earlierFirst);
+  $("egnotice").textContent=[
+    copy.caution && t(copy.caution),
+    copy.earlierFirst && t("Earlier version. The current recipe may use different prompts or settings."),
+  ].filter(Boolean).join(" ");
+  refreshRunGuidance(inDemoRun());
+  refreshExampleOutline();
+  $("egbody").scrollTop=resume?.scroll || 0;
   if(fresh){
-    // The saved alternate runs predate taller catalog controls. Preserve their
-    // original files and only separate collisions on the newly imported canvas.
+    // Only separate collisions on the newly imported canvas. Preserve
+    // saved examples and respect manual changes to layout and zoom.
     const refit=()=>{
       if(exampleGuide!==g || graph!==g.canvas) return;
       const placed=[];
@@ -24702,60 +24919,18 @@ function startExampleGuide(copy, fresh=true, resume=null){
     };
     refit();
     g.observer=new ResizeObserver(refit);
-    for(const n of graph.nodes) g.observer.observe(n.el);
-    g.observer.observe(box);
+    for(const n of all) g.observer.observe(n.el);
+  }else if(resume){
+    g.frame=resume.frame;
+    if(resume.current && byId(resume.current)) traceExample(byId(resume.current));
+    if(stillFramed(g)){
+      g.zoom=resume.zoom && byId(resume.zoom);
+      frameExample(g);
+    }
+  }else if(copy.starter){
+    frameExample(g);
   }
-  exampleStep(resume?.current ? ids.indexOf(resume.current.id) : -1, !!resume);
 }
-// The text can change without resizing its box. Only add a keyboard
-// stop when there is something to scroll. Keep native scrollbars intact.
-if(typeof ResizeObserver!=="undefined"){
-  const copy=$("egcopy");
-  const showPosition=()=>{
-    if(!copy.classList.contains("overlay-scroll")) return;
-    const h=copy.clientHeight, total=copy.scrollHeight;
-    if(total<=h) return;
-    const thumb=Math.min(h,Math.max(12,h*h/total));
-    const progress=clamp(copy.scrollTop/(total-h),0,1);
-    copy.style.setProperty("--eg-thumb-height",thumb+"px");
-    copy.style.setProperty("--eg-thumb-top",progress*(h-thumb)+"px");
-  };
-  const observer=new ResizeObserver(()=>{
-    const scrollable=!!copy.clientHeight && copy.scrollHeight>copy.clientHeight+1;
-    if(scrollable) copy.tabIndex=0;
-    else copy.removeAttribute("tabindex");
-    copy.classList.toggle("overlay-scroll",scrollable && copy.clientWidth===copy.offsetWidth);
-    showPosition();
-  });
-  observer.observe(copy);
-  observer.observe($("eginstructions"));
-  copy.addEventListener("scroll",showPosition,{passive:true});
-}
-$("egstart").onclick=()=>exampleStep(0);
-$("egstep").onchange=e=>exampleStep(exampleGuide.ids.indexOf(e.target.value));
-$("egwires").onchange=e=>{
-  const i=exampleGuide.ids.indexOf(e.target.value);
-  if(i>=0) exampleStep(i);
-};
-$("egprev").onclick=()=>exampleStep($("egstep").selectedIndex-1);
-$("egnext").onclick=()=>exampleStep($("egstep").selectedIndex+1);
-$("egfit").onclick=()=>exampleStep(-1);
-$("egclose").onclick=()=>{
-  // The footer and estimate may take up more room without the guide.
-  const overview=stillFramed(exampleGuide) && !exampleGuide.current;
-  closeExampleGuide();
-  if(overview) fitView();
-};
-$("egsample").onclick=()=>{
-  const g=exampleGuide;
-  if(!g || g.canvas!==graph || runningNodes.size) return;
-  const empty=emptySamples(g.copy);
-  if(!empty.length) return;
-  pushUndo();
-  for(const fill of empty) fill();
-  exampleStep(0);
-};
-$("exampleguide").addEventListener("wheel",e=>e.stopPropagation(), {passive:true});
 // Let the user take over pan, zoom and layout on the first manual gesture.
 for(const type of ["pointerdown","wheel","input","keydown"]){
   editor.addEventListener(type,()=>exampleGuide?.observer?.disconnect(),{capture:true,passive:true});
@@ -25953,9 +26128,11 @@ const EXAMPLE_LINKS = {
   "ba778d7921b31927ffd7e417d2f26aa9892d72a076469d0982c55fba65bb0c68":{"kind":"library","slug":"photo-to-scene-mesh","first":"src","edit":"Choose a wide picture of one room or street with distinct objects near and far. Avoid faces and addresses.","worked":{"observation":"In the attic scene, the guide put the telescope, sewing table and lantern in depth order. It flagged the thin tripod legs and lantern glass as uncertain. The file check confirmed a mesh and texture.","try":"Start from the original viewpoint and move slightly to one side. Look for a thin object that stretches into the wall or leaves a gap behind it."}},
   "9eebbb0a9ce1dd4d43e8da7714821c395d8a17ec13e3bb4c81d69e7355472875":{"kind":"library","slug":"mesh-diet","first":"src","edit":"Choose a well-lit photo of one object. In Simplify the mesh, set a target number of triangles. The example asks for 4,000.","worked":{"observation":"The saved model fell from 30,000 triangles to 3,929, yet its file grew from 10.0 to 11.8 MB. The textures still took up space.","try":"Record the triangle count and file size of both models. Compare the dragon’s whiskers and teeth up close. Which small details survived the reduction?"}},
   "4bb5b67c07adf80b8f9e8e641da65abff60047f961dce5f4be121697024d65ae":{"kind":"library","slug":"talking-photo","first":"src","also":["script"],"edit":"Use a photo you have permission to animate. In Script, replace the emperor’s line with a sentence under five seconds and update the voice direction.","worked":{"observation":"In the revised performance, the statue’s mouth moved during the line, closed at the pause and pursed on the final word, NOW.","try":"Pick a pause and a word with a clear ending. Listen once without watching, then replay the clip and check whether the lips stop and start at those moments."}},
+  "9616359989a7fbbc09feb41c6ea1e64cb379665ed6f2e6fca7e660c864cd5042":{"kind":"library","slug":"repaint-the-clip","first":"setting","edit":"Change the brief to ask for a quieter look. Keep the promise that the subjects, the action and the camera stay the same.","worked":{"observation":"Both repaints kept every subject on the pixels, but the blind reader left the sunflowers off its subject list, so both audits returned SUBJECTS LOST.","try":"Compare a restyled frame with the source frame. Are the sunflowers and all three pots in both? Then check whether the reader listed them as subjects."},"caution":"On the recorded run the repaint kept every subject, but the blind reader left the sunflowers off its list, so the audit returned SUBJECTS LOST twice."},
   "6a6b0d3a3556c32908d3d7b1603d578b28855551345f2d4ba7f4c1968ced2d5c":{"kind":"library","slug":"composer-watches-your-film","first":"shot","also":["blind-text"],"edit":"Describe a ten-second scene with a sudden event. In Music brief without pictures, describe the same event without saying when it happens.","worked":{"observation":"The last domino was supposed to knock over a bell. In the saved variation the bell fell about four seconds in, with part of the row still standing.","try":"Open the domino variation under Saved result. Watch once on mute and mark when the bell falls. Listen to each version from the start. Which musical accent comes closest to your mark?"}},
   "c5e5eae0c913db72395707da405e04645c77284fc127abc93e8e40ea2ccaba2a":{"kind":"library","slug":"say-it-back","first":"brief","edit":"Give the event a new name, opening time and date. Include a number that would matter if it were misheard.","worked":{"observation":"All nine facts came through, including the café’s name. The transcript used a dollar sign for the price and periods between hours and minutes. The amounts and times stayed the same.","try":"Mark each fact on the script. Listen for it once, then read the transcript. Which differences would actually send someone to the wrong time or place?"}},
   "9c520289195deae23462054f1adc04afc4f0031a4c9580f40a2c9905bfabaa42":{"kind":"library","slug":"clean-voice-rescue","first":"brief","also":["line"],"edit":"Change the offer in Filming brief and copy those exact words into The line. The transcripts are compared against it.","worked":{"observation":"The final label said the voice was rescued, yet both transcripts already contained all fourteen words. The comparison found no recovered words.","try":"Listen to the original before reading either transcript. Write down any syllables you miss. Replay just those spots in the cleaned recording. Can you hear something new?"}},
+  "8842758045cd87873004580b97936ccd30883019a84c79b3a563528c7375fcf7":{"kind":"library","slug":"dub-the-clip","first":"clip","also":["lang"],"edit":"Change Dub language to the language you need. Keep the clip short and its speech clear - the dub must fit the same seconds.","worked":{"observation":"The German script fit its word budget, but the voice needed 7.37 seconds for a 6.04-second clip, so the dub's transcript stops before the stall number. The compressed repair script was spoken even more slowly.","try":"Read the fact card, then the back-translation. Which facts are missing? Is the last fact there? Then listen to the dubbed clip's final seconds - does the voice finish before the picture ends?"},"caution":"A full run requests a second reading even if the first attempt passes. On the recorded run both German dubs ran longer than the clip, so both audits returned END CUT OFF - the word budget is a proxy, not a stopwatch."},
   "de88372a549ad06a98d5ad1678da5ae87c44afe9e4e11d24dae143a38881d2b5":{"kind":"library","slug":"cover-version","first":"brief","also":["style"],"edit":"Choose a subject for an original song. In Cover style, ask for a different tempo or instrumentation.","worked":{"observation":"Both transcripts began with “Rose arms” where the written lyric began with “Rosa hums”. The review still counted all eight lines as preserved.","try":"Play the opening of each recording before reading the transcripts. Write the first two words you hear in each. Compare your notes with the written lyric and then with both transcripts."}},
   "d9b4f998d38c1f5a01e9150badc127a4312b4e7e5f1e332c7ff2cb31e9710b2d":{"kind":"library","slug":"hear-it-paint-it","first":"script","edit":"Replace the last event, the train whistle, with a bicycle bell. Keep the earlier church bell. Can the listener tell the two bells apart?","worked":{"observation":"The listener recognized only two of four scripted events. The painting scored three of three against that report, even counting the bell twice.","try":"Make one list from the script, another from the audio and a third from the picture. Where did the train whistle go missing? Look for one sound with two possible sources."}},
   "33e5a18be951cfdd7faffa1d8c72be67dfc22603f97113d1fd1c1ccaa972cdcb":{"kind":"library","slug":"paint-through-music","first":"scene","edit":"Replace the festival with a quieter scene. Choose one mood and a few objects you can check in the final picture.","worked":{"observation":"A joyful harbor festival led to a solemn memorial at a bridge. The brass came through in the music. The last picture followed the listener’s description closely.","try":"Listen before you read the report. Write down the mood and one instrument, then compare your notes with the plan and the scene the listener imagined."}},
@@ -26464,7 +26641,7 @@ function loadExample(i){
     const how = openExampleWorkspace(JSON.parse(JSON.stringify(ex.graph)), name, ex.slug);
     if(!how) return;
     dismissHint();
-    if(typeof startExampleGuide==="function") startExampleGuide(ex,how!=="switch");
+    if(typeof startExampleGuide==="function" && (how!=="switch" || exampleGuide?.copy.slug!==ex.slug)) startExampleGuide(ex,how!=="switch");
     if(how==="open") toast(t("Opened “{name}” in a new workspace.").replace("{name}", name));
     else if(how==="switch") toast(t("“{name}” is already open.").replace("{name}", name));
     else if(how==="absorb") toast(t("✓ loaded example")+": "+name);

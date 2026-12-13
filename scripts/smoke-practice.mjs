@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { verifyLinkedFrames } from "./lib/frame-check.mjs";
 import { checkPlayback, durationOf } from "./lib/recording-check.mjs";
 import { fieldWorkflows } from "./lib/workflow-catalog.mjs";
+import { inspectNode, openOutline, zoomToNode } from "./lib/example-outline.mjs";
 import { edits, changes } from "./lib/practice.mjs";
 
 export async function verifyPractice(browser, { origin }) {
@@ -18,11 +19,13 @@ export async function verifyPractice(browser, { origin }) {
     for (const edit of edits) {
       const page = await context.newPage();
       await page.goto(origin+"/?product=off&na=0"+edit.href.slice(1), {waitUntil:"domcontentloaded"});
+      await openOutline(page);
       const link = page.getByRole('link', {name:/See the sample result/});
       assert.equal(await link.getAttribute('href'), '/guide/local-edits#' + edit.slug, edit.slug);
       assert.equal(await link.getAttribute('target'), '_blank');
       assert.equal(await link.getAttribute('rel'), 'noopener');
       await page.locator("#egsample").click();
+      assert.equal(await page.locator('.eg-current').count(), 0, edit.slug + ' sample changed selection');
       await verifyEdit(page, edit);
       assert.deepEqual(writes,[]);
       await page.close();
@@ -32,20 +35,23 @@ export async function verifyPractice(browser, { origin }) {
 
 async function verifyEdit(page, edit) {
   const { slug, sink, copy } = edit;
-  const first = page.locator('#egstep');
   const comparison = page.locator('#eglesson');
-  await first.selectOption(copy.first);
-  assert(await comparison.isHidden(), slug + ' first step');
-  assert.equal(await page.locator('#egsummary').innerText(), 'The sample files are ready. Choose Run, then check the last step.', slug);
-  await first.selectOption(sink);
-  assert.equal(await page.locator('#egsummary').innerText(), copy.practice.result, slug + ' sample result');
+  assert.equal(await page.locator('#egready').innerText(), 'Sample ready', slug);
+  const resultRow = await inspectNode(page, sink);
+  const inputRow = await inspectNode(page, copy.first);
+  const name = edit.graph.nodes.find(n => n.id === sink).name;
+  assert.equal(await inputRow.locator('p').innerText(), `Choose Run to see the result in “${name}”.`, slug);
+  assert.equal(await resultRow.locator('p').innerText(), copy.practice.result, slug + ' sample result');
   assert(await comparison.isVisible(), slug + ' sample result link');
   assert.equal(await comparison.getAttribute('href'), '/guide/local-edits#' + slug);
+  // Keep the output in view during playback. Following an input link
+  // only highlights its wire and must never zoom to the result.
+  await zoomToNode(page, sink);
   const original = await timedRun(page, edit);
   const changed = changes[slug];
   for (const [key, value] of Object.entries(changed.set)) {
     const [id, field] = key.split(".");
-    if (await first.inputValue() !== id) await first.selectOption(id);
+    await zoomToNode(page, id);
     const node = page.locator('[data-id="' + id + '"]');
     const input = node.locator('[data-f="' + field + '"]');
     if (field === "stride") await node.locator('details summary').click();
@@ -54,13 +60,14 @@ async function verifyEdit(page, edit) {
     else await input.fill(value);
     await input.blur();
   }
-  await first.selectOption(sink);
+  await openOutline(page);
   assert(await comparison.isVisible(), slug + ' compare edited settings');
-  const revised = await page.locator('#egsummary').innerText();
+  const revised = await resultRow.locator('p').innerText();
   assert.notEqual(revised, copy.practice.result, slug + ' stale sample check');
   if (sink === 'frames') assert.match(revised, /fewer pictures/);
   if (sink === 'mix') assert.match(revised, /Looping is off/);
   if (sink === 'short') assert.match(revised, /kitchen table/);
+  await zoomToNode(page, sink);
   const result = await timedRun(page, { ...edit, ...changed });
   if (sink === 'frames') {
     assert.deepEqual(result.pictures, original.pictures.slice(1).reverse(), 'reversed lighthouse frames');
@@ -146,14 +153,18 @@ export async function verifyInputPreviews({ open, requests, width }) {
     const local = edits.includes(flow);
     const before = recordings().length;
     const page = await open(flow.slug, flow.href);
-    await page.locator(local ? "#egsample" : "#egstart").click();
+    if (local) {
+      await page.locator("#egsample").click();
+      assert.ok(await page.locator("#egpanel").isHidden(), flow.slug + " opened the outline on sample import");
+      assert.equal(await page.locator(".eg-current").count(), 0, flow.slug + " zoomed on sample import");
+    }
     const nodes = inputs(flow.graph);
     const pressed = [];
     for (const {id, fields, type} of nodes) {
       const path = local ? flow.paths[id] : fields.video || fields.audio;
       const kind = type === "vupload" ? "video" : "audio";
       const node = page.locator('[data-id="' + id + '"] [data-uprev]');
-      await page.locator("#egstep").selectOption(id);
+      await zoomToNode(page, id);
       const button = node.getByRole("button", { name: new RegExp("^Play " + kind) });
       if (kind === "video") await button.locator("img").evaluate(img => img.decode());
       assert(await button.evaluate(b => b.offsetHeight >= 44), path + " play target");

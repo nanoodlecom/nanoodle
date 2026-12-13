@@ -27,10 +27,10 @@ for (const [name, example, anchors] of cases) {
   if (example === 'greeting') {
     const { link } = greetingTutorial();
     assert.equal(primary, link);
-    assert(lesson.includes('Start with First word') && lesson.includes('Second word') && lesson.includes('Hello, reader!'));
+    assert(lesson.includes('Outline') && lesson.includes('magnifier') && lesson.includes('Second word') && lesson.includes('Hello, reader!'));
   } else if (example === 'slice-3d') {
     assert.equal(primary, '/#example=slice-3d');
-    assert(lesson.includes('Start with Slice 3D') && lesson.includes('Animation clip') && lesson.includes('Walk'));
+    assert(lesson.includes('Outline') && lesson.includes('magnifier') && lesson.includes('Slice 3D') && lesson.includes('Animation clip') && lesson.includes('Walk'));
   } else {
     const practice = edits.find(x => x.slug === example);
     assert.equal(primary, practice.href);

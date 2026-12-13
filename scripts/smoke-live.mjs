@@ -9,7 +9,7 @@
 //      confirm the workspace persisted
 //   4. open 📣 Updates and require real update cards (a dated heading + a non-empty item)
 //   5. search both deployed directories and follow a library link and field note,
-//      verify the downloaded bytes and open the first editable step
+//      verify the downloaded bytes, whole canvas and named inputs
 // Makes NO paid or generation calls and uses no API keys: every request to a provider API host
 // is aborted in the browser (except free, keyless model-catalog GETs), and nothing is ever run.
 //
@@ -271,17 +271,21 @@ try {
           throw new Error(`Directory search did not load for ${slug}`);
         }
         await page.locator(`#${slug} .wf-open[href="${href}"]`).click();
-        await page.locator("#egstart").waitFor({ state:"visible", timeout:20000 });
+        await page.locator("#egtoggle").waitFor({ state:"visible", timeout:20000 });
         await assertBuild("on example import");
         if (await page.locator("#egtitle").textContent() !== copy.title) throw new Error("Wrong example guide");
-        await page.locator("#egstart").click();
-        const selected = await page.locator("#egstep").inputValue();
         const count = await page.locator("#world .node").count();
-        if (selected !== copy.first || count !== graph.nodes.length) {
-          throw new Error(`${slug} opened on ${selected} with ${count} nodes`);
-        }
+        if (count !== graph.nodes.length || await page.locator("#egpanel").isVisible() ||
+            await page.locator(".eg-current").count()) throw new Error(`${slug} did not open on the whole workflow`);
+        await page.locator("#egtoggle").click();
+        const row = page.locator(`#eglist [data-outline-id="${copy.first}"]`);
+        const name = await row.locator(".eg-name span span").innerText();
+        if (!name || await page.locator(".eg-name").count() !== graph.nodes.filter(n => n.type !== "comment").length)
+          throw new Error(`Incomplete outline in ${slug}`);
+        await row.locator(".eg-name").click();
+        if (!await row.locator("p").isVisible()) throw new Error(`Missing input notes for ${name}`);
         await assertClean("on example import");
-        return `${count} nodes, first edit ${selected}, matching download`;
+        return `${count} nodes, outline includes ${name}, matching download`;
       });
     }
   }
