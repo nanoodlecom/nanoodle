@@ -567,8 +567,18 @@
   #wscloseundo button{ min-height:44px; } #wscloseundo-dismiss{ min-width:44px; }
   #wscloseundo button:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
   body:has(#wscloseundo:not([hidden])) #toast{ top:calc(126px + var(--ws-h)); }
-  body:has(#wsdropmenu:not([hidden])) #wscloseundo,
-  body:has(#wschooser:not([hidden])) #wscloseundo{ top:auto; bottom:max(calc(var(--db-h,3rem) + .75rem),var(--ws-persistence-space,0px)); }
+  /* Keep the menu scrollable above Undo, even with the outline open. */
+  body:has(#wscloseundo:not([hidden])){
+    --ws-undo-bottom:calc(var(--db-h,3rem) + .75rem);
+    --ws-undo-room:calc(var(--ws-undo-bottom) + 4.5rem);
+  }
+  @media(max-height:440px){
+    body:has(#wscloseundo:not([hidden])){ --ws-undo-bottom:max(.5rem, env(safe-area-inset-bottom)) }
+  }
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo{
+    top:auto; bottom:max(var(--ws-undo-bottom),var(--ws-persistence-space,0px));
+  }
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #toast:not(.err,.warn){opacity:0}
   body:has(#wsdropmenu:not([hidden])):has(#wscloseundo:not([hidden])) #toast,
   body:has(#wschooser:not([hidden])):has(#wscloseundo:not([hidden])) #toast{ top:auto; }
   @media(max-width:540px){ #wscloseundo{ gap:.55rem; padding-left:.75rem; } #wscloseundo kbd{ display:none } }
@@ -721,7 +731,7 @@
   #egnotice{display:none}
   #exampleguide:has(#egnotice:not([hidden])) #egdetails svg{color:var(--warn)}
   body:has(#exampleguide:not([hidden])) #toast.opened{width:max-content}
-  body:has(#exampleguide:not([hidden])) #wscloseundo{
+  body:where(:has(#exampleguide:not([hidden]))) #wscloseundo{
     top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px);
     left:calc((100vw + var(--eg-left)) / 2); max-width:min(calc(100vw - var(--eg-left) - 1rem),620px)}
   body:has(#exampleguide:not([hidden])) #delnode{top:calc(var(--eg-top) + var(--eg-h) + var(--eg-row) + 6px)}
@@ -1505,7 +1515,9 @@
   /* ---------- workspaces: a document strip under the toolbar, not more pills in #top ---------- */
   #workspaces{ position:fixed; top:52px; left:0; right:0; height:var(--ws-h); z-index:29;
     display:flex; align-items:flex-end; gap:.15rem; padding:0 .5rem;
-    background:#090b10; border-bottom:1px solid var(--line); user-select:none; }
+    background:#090b10; border-bottom:1px solid var(--line); user-select:none; transition-property:none; }
+  /* Run and the composer must never take a tap meant for a workspace menu. */
+  #workspaces:has(#wschooser:not([hidden]), #wsdropmenu:not([hidden])){ z-index:121 }
   #share, #wsmakeapp{ flex:none; align-self:center; min-height:27px; padding:0 .65rem;
                      color:var(--dim); font-size:.78rem; white-space:nowrap }
   #wsmakeapp{ display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
@@ -1574,7 +1586,10 @@
   #wschooser button:focus-visible, #wsdropmenu button:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; background:var(--panel2); }
   #wsdropmenu button.on{ background:#7c8cff22 }
   #wschooser .wssep{ height:1px; background:var(--line); margin:.2rem .35rem }
-  #wsdropmenu:not([hidden]){ max-height:min(70vh, 440px); overflow:auto; }
+  #wschooser:not([hidden]), #wsdropmenu:not([hidden]){
+    max-height:min(440px, calc(100dvh - 52px - var(--ws-h) - .75rem - var(--ws-undo-room,0px)));
+    overflow:auto; overscroll-behavior:contain;
+  }
   #wsdropmenu .wshint{ font-size:.7rem; line-height:1.35; color:var(--dim); padding:.35rem .6rem .15rem; }
   #wsdropmenu .wsrow{ display:flex; align-items:center; gap:.15rem; border-radius:.4rem; }
   #wsdropmenu .wsrow.on{ background:#7c8cff22; box-shadow:inset 3px 0 0 var(--accent); }

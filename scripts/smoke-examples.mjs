@@ -602,6 +602,29 @@ async function exercise(browser, width) {
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
+    if (phone) {
+      label = 'workspace-menu-over-outline';
+      await fresh('/#example=restore-the-photo');
+      await page.setViewportSize({ width: 320, height: 480 });
+      const repair = await inspectNode(page, 'restore');
+      await repair.locator('.eg-wire[data-target="photo"]').tap();
+      await page.locator('#runest').waitFor({ state: 'visible' });
+      // On a short screen the Run estimate used to intercept this tap.
+      await page.locator('#wsdrop').tap();
+      await page.locator('#wsdropmenu [data-ws="ask"]').tap();
+      assert.equal(await page.evaluate(() => readWorkspaces().tabs.length), 2);
+      assert.ok(await page.locator('#exampleguide').isHidden());
+      await page.locator('#wsdrop').tap();
+      await page.locator('#wsdropmenu .wsrow.on .wsx').tap();
+      await page.locator('#egpanel').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('.eg-name[aria-expanded="true"]').count(), 2);
+      if (await page.locator('#wsdropmenu').isHidden()) await page.locator('#wsdrop').tap();
+      assert.ok(await page.evaluate(() => $('wsdropmenu').getBoundingClientRect().bottom <=
+        $('wscloseundo').getBoundingClientRect().top), 'Undo covers the workspace menu');
+      await page.locator('#wscloseundo-action').tap();
+      assert.ok(await page.locator('#exampleguide').isHidden());
+      assert.deepEqual(errors, []);
+    }
     // A large graph used to scan every connector for each rebuilt input.
     // Count real DOM sweeps instead of relying on a machine-specific deadline.
     label = 'bulk-port-updates';
