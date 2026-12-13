@@ -2055,6 +2055,21 @@ const $ = (id) => document.getElementById(id);
 const clamp = (v,a,b)=> Math.max(a, Math.min(b, v));
 const esc = (s)=> String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+// A first visit has no service worker yet. Let it catch background downloads
+// so the next visit can use them offline. The canvas and user actions never
+// wait. A blocked or slow install falls back to ordinary downloads.
+const editorPreload = new Promise(resolve => {
+  const sw = navigator.serviceWorker;
+  if(!sw || sw.controller){ resolve(); return; }
+  const ready = () => {
+    clearTimeout(timer);
+    sw.removeEventListener("controllerchange", ready);
+    resolve();
+  };
+  const timer = setTimeout(ready, 2000);
+  sw.addEventListener("controllerchange", ready);
+}).catch(()=>{});
+
 /* ======================================================================
    i18n — the editor chrome is translatable here (es/fr/de/pt/ja). The app player
    and exported-app chrome are ALSO localized now — play.html carries its own compact
@@ -16549,7 +16564,7 @@ function loadNjsEngine(){
   }).then(engine=>{ if(!engine) njsLoading = null; return engine; });
   return njsLoading;
 }
-try{ if(njsOn()) loadNjsEngine(); }catch(e){}
+try{ if(njsOn()) editorPreload.then(loadNjsEngine); }catch(e){}
 // The library's payload gates (max_output_images, max_input_images, per-model video/audio
 // options) read RAW catalog items (supported_parameters …), not the editor's normalized ones.
 const _njsRaw = {};   // kind → Promise<rawItem[]> (cached only once it resolves non-empty)
@@ -20147,10 +20162,10 @@ function buildAddMenu(){
 let spawnN = 0;
 let planDeoverlap = null;
 let deoverlapFrame = 0;
-import("./vendor/next-action/deoverlap.mjs").then((m) => { planDeoverlap = m.planDeoverlap; }).catch(() => {});
+editorPreload.then(()=>import("./vendor/next-action/deoverlap.mjs")).then((m) => { planDeoverlap = m.planDeoverlap; }).catch(() => {});
 // Product · 34 — pulse #seltidy only when Arrange would move or unstick the selection.
 let suggestMultiTidyFn = null;
-import("./vendor/next-action/multi-tidy-suggest.mjs").then((m) => { suggestMultiTidyFn = m.suggestMultiTidy; try{ refreshMultiTidySuggest(); }catch(_){} }).catch(() => {});
+editorPreload.then(()=>import("./vendor/next-action/multi-tidy-suggest.mjs")).then((m) => { suggestMultiTidyFn = m.suggestMultiTidy; try{ refreshMultiTidySuggest(); }catch(_){} }).catch(() => {});
 document.addEventListener("pointerup", ()=>{ try{ if(typeof multiSel!=="undefined" && multiSel && multiSel.size>=2) refreshMultiTidySuggest(); }catch(_){} }, true);
 function refreshMultiTidySuggest(){
   const btn = $("seltidy");
@@ -20175,7 +20190,7 @@ function refreshMultiTidySuggest(){
 }
 // Product · 20 — stable first-node seat on an empty canvas (no cascade jitter).
 let firstNodeSeatFn = null;
-import("./vendor/next-action/first-node.mjs").then((m) => { firstNodeSeatFn = m.firstNodeSeat; }).catch(() => {});
+editorPreload.then(()=>import("./vendor/next-action/first-node.mjs")).then((m) => { firstNodeSeatFn = m.firstNodeSeat; }).catch(() => {});
 // The add menu and wire-drop quick-add land a card on a cascade that can cover
 // the card under it. Slide the overlap apart. addNode() already snapshotted the
 // pre-add graph, so this move undoes with the add and does not push again.
@@ -23749,6 +23764,17 @@ function exampleAddress(h){
   const [,kind,slug] = h.match(/^#(example|library|field)=([a-z0-9]+(?:-[a-z0-9]+)*)$/) || [];
   return slug && slug.length<=96 ? {kind,slug} : null;
 }
+// A first link can arrive before the service worker takes control. Keep
+// its verified, unedited HTTP response in the same cache as this build.
+// Opening the canvas never waits for storage or a worker installation.
+async function keepFirstExample(url,response){
+  await editorPreload;
+  const build=document.querySelector('meta[name="nanoodle-build"]').content;
+  const name="nanoodle-"+build;
+  if(!navigator.serviceWorker?.controller || !await caches.has(name)) return;
+  const cache=await caches.open(name);
+  await cache.put(url,response);
+}
 async function namedExample(h){
   const address=exampleAddress(h);
   if(!address) return {problem:"unknown"};
@@ -23762,12 +23788,19 @@ async function namedExample(h){
   const match=Object.entries(EXAMPLE_LINKS).find(([,r])=>r.kind===kind && r.slug===slug);
   if(!match) return {problem:"unknown"};
   const path=kind==="library" ? "examples/library/" : "examples/field-notes/";
-  const reply=await fetch(path+slug+".json",{signal:AbortSignal.timeout(15000),mode:"same-origin",redirect:"error",credentials:"omit"});
+  const url=path+slug+".json";
+  let early=false;
+  try{ early=!!navigator.serviceWorker && !navigator.serviceWorker.controller; }catch{}
+  const reply=await fetch(url,{signal:AbortSignal.timeout(15000),mode:"same-origin",redirect:"error",credentials:"omit"});
   if(!reply.ok) return {problem:"download"};
+  const original=early && reply.status===200 ? reply.clone() : null;
   const json=await reply.text();
   try{
     const data=JSON.parse(json);
-    if(await exampleDigest(JSON.stringify(data))===match[0]) return {copy:exampleCopy(match[0],data),json};
+    if(await exampleDigest(JSON.stringify(data))===match[0]){
+      if(original) keepFirstExample(url,original).catch(()=>{});
+      return {copy:exampleCopy(match[0],data),json};
+    }
   }catch(_){}
   return {problem:"mismatch"};
 }
@@ -25465,7 +25498,7 @@ $("updatesmodal").addEventListener("click", e=>{ if(e.target.id==="updatesmodal"
 document.addEventListener("visibilitychange", ()=>{
   if(document.hidden) document.querySelectorAll("#updateslist video").forEach(v=> v.pause());
 });
-refreshUpdatesBadge();
+editorPreload.then(refreshUpdatesBadge);
 
 /* ---- Examples: a small catalog of workflows with useful dependencies or comparisons.
    cards.json supplies the copy. The saved gallery and teaching JSON supply the graphs.
@@ -28714,7 +28747,7 @@ RULES for the diff:
 let computeMoveAlignFn = null;
 let applySnapDeltaFn = null;
 let SNAP_SCREEN_PX_MOVE = 10;
-import("./vendor/next-action/move-align-snap.mjs").then((m)=>{
+editorPreload.then(()=>import("./vendor/next-action/move-align-snap.mjs")).then((m)=>{
   computeMoveAlignFn = m.computeMoveAlign;
   applySnapDeltaFn = m.applySnapDelta;
   if(m.SNAP_SCREEN_PX != null) SNAP_SCREEN_PX_MOVE = m.SNAP_SCREEN_PX;
@@ -29016,7 +29049,7 @@ function tryDblclickDanglingAddWire(portEl){
   }
   return ok || rollback();
 }
-import("./vendor/next-action/dblclick-dangling-add-wire.mjs").catch(()=>{});
+editorPreload.then(()=>import("./vendor/next-action/dblclick-dangling-add-wire.mjs")).catch(()=>{});
 // Delegation includes newly-grown sockets; hover/focus only reveals a read-only cue.
 editor.addEventListener("pointerover", e=>{
   if(e.pointerType==="touch") return;
@@ -29060,7 +29093,7 @@ window.addEventListener("blur", clearDblclickPortCue);
    during the drag; release wires it and seats the moved card beside its partner. */
 let findDropOverlapTargetFn = null;
 let _dropAutoWirePulseTimer = 0;
-import("./vendor/next-action/drop-on-node-auto-wire.mjs").then((m)=>{
+editorPreload.then(()=>import("./vendor/next-action/drop-on-node-auto-wire.mjs")).then((m)=>{
   findDropOverlapTargetFn = m.findDropOverlapTarget;
 }).catch(()=>{});
 function dropAutoWireReducedMotion(){
@@ -29540,7 +29573,7 @@ function scheduleContinuePort(fromNodeId, toNodeId){
       if(picker && $("mpick") && $("mpick").classList.contains("open")) renderPicker();
     }catch(_){}
   }
-  import("./vendor/next-action/editor-surface.mjs").then(async (mod) => {
+  editorPreload.then(()=>import("./vendor/next-action/editor-surface.mjs")).then(async (mod) => {
     await mod.mount({
       getGraph: () => ({
         nodes: (graph.nodes||[]).map(n => ({ id:n.id, type:n.type, x:n.x, y:n.y })),

@@ -5,7 +5,7 @@
 // Runs as the wrangler `build.command` during Cloudflare Workers Builds, which sets
 // WORKERS_CI_COMMIT_SHA. The stamp lands on the *deployed* asset only; nothing is committed
 // back to git, so there's no bot-commit loop. Locally (no CI sha) it's a no-op, so `wrangler
-// dev` / a plain `python -m http.server` keep serving the checked-in `nanoodle-vN`.
+// dev` / a plain `python -m http.server` keep serving the checked-in `nanoodle-dev`.
 //
 // It must NEVER throw — a deploy must not fail because of a cache stamp. Worst case it's inert.
 import { readFileSync, writeFileSync } from "node:fs";

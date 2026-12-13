@@ -1,0 +1,154 @@
+#!/usr/bin/env node
+// Real first install. Stop a loopback server before reloading so even a browser
+// that bypasses service workers in simulated offline mode has to use its cache.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
+  ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
+const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
+assert(['chromium', 'firefox', 'webkit'].includes(engine));
+const root = new URL('../', import.meta.url);
+const json = async path => JSON.parse(await readFile(new URL(path, root)));
+const notes = (await json('articles.json')).length;
+const changes = (await json('updates.json')).length;
+const song = await json('scripts/fixtures/mcp/sing.json');
+const field = await json('examples/field-notes/clay-kitten.json');
+const library = await json('examples/library/humanize-comment.json');
+const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript',
+  '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
+  '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
+
+async function test({ graph, width, hash, id, stalled = false, altered = false }) {
+  const requests = new Map();
+  const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/clay-kitten.json'
+    : hash.startsWith('#library=') ? '/examples/library/humanize-comment.json' : null;
+  // Hold the very first installation until the named download is checked.
+  // This keeps the race reproducible even on a very fast server.
+  const install = Promise.withResolvers();
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+|examples\/(?:field-notes\/clay-kitten|library\/humanize-comment)\.json)?$/.test(path)
+      || path.includes('..')) return res.writeHead(404).end();
+    requests.set(path, (requests.get(path) || 0) + 1);
+    if ((stalled || pathForHash) && path === '/sw.js') await install.promise;
+    const file = ({ '/':'index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
+    try {
+      const data = altered && path === pathForHash ? JSON.stringify({ ...graph, links:[] })
+        : await readFile(new URL(file, root));
+      res.writeHead(200, {
+        'Content-Type': types[extname(file)] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': "connect-src 'self' data: blob:; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:",
+      });
+      res.end(data);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const origin = 'http://localhost:' + server.address().port;
+  const context = await browser.newContext({ viewport:{ width, height:860 }, reducedMotion:'reduce', hasTouch:width < 600 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await context.route(url => url.origin !== origin, route => route.abort());
+  const ready = () => page.waitForFunction(n => appWorkspaceReady && !wsRestorePending &&
+    document.querySelectorAll('#wires .wire').length === n, graph.links.length);
+  const helpers = () => page.waitForFunction(([notes, changes]) =>
+    typeof planDeoverlap === 'function' && window.NanoodleEngine &&
+    articlesCache?.length === notes && updatesCache?.length === changes, [notes, changes], {timeout:15000});
+  const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y, n.fields.model]));
+  try {
+    await page.goto(origin + '/' + hash, { waitUntil:'load' });
+    if (altered) {
+      await page.locator('#linkproblem[open]').waitFor();
+      install.resolve();
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await helpers();
+      assert.equal(await page.evaluate(async path => !!await caches.match(path), pathForHash), false);
+      assert.equal(requests.get(pathForHash), 1);
+      assert.deepEqual(errors, []);
+      console.log(engine, width, 'Rejected the changed download and kept it out of the cache');
+      return;
+    }
+    await ready();
+    if (pathForHash) {
+      assert.equal(requests.get(pathForHash), 1);
+      install.resolve();
+    }
+    assert.equal(await page.locator('#egtoggle').getAttribute('aria-expanded'), 'false');
+    const input = page.locator(`[data-id="${id}"] textarea[data-f="text"]`);
+    const edit = 'Keep my edit when I return.';
+    await input.fill(edit);
+    await input.blur();
+    await helpers();
+    assert.deepEqual(errors, []);
+    for (const path of ['/articles.json', '/updates.json', '/vendor/njs-engine.js', '/vendor/next-action/deoverlap.mjs']) {
+      assert.equal(requests.get(path), 1, 'downloaded ' + path + ' more than once');
+    }
+    if (stalled) {
+      assert.equal(requests.get('/sw.js'), 1);
+      console.log(engine, width, 'Editor works with a stalled install');
+      return;
+    }
+    await page.waitForFunction(async () => navigator.serviceWorker.controller &&
+      await caches.match('/articles.json') && await caches.match('/updates.json') &&
+      await caches.match('/vendor/njs-engine.js') && await caches.match('/vendor/next-action/deoverlap.mjs'));
+    await page.waitForLoadState('networkidle');
+    assert.ok(await page.evaluate(() => !!flushSave()));
+    const before = await layout();
+    const title = await page.locator('#egtitle').textContent();
+    assert.ok(title);
+    await new Promise(done => { server.close(done); server.closeAllConnections(); });
+    const response = await page.reload({ waitUntil:'domcontentloaded' });
+    assert.equal(response.status(), 200);
+    assert.ok(response.fromServiceWorker());
+    await ready();
+    await helpers();
+    assert.deepEqual(await layout(), before);
+    assert.equal(await input.inputValue(), edit);
+    assert.equal(await page.locator('#egtitle').textContent(), title);
+    if (pathForHash) {
+      // The original download stays untouched by private edits to the open tab.
+      const source = await page.evaluate(async h => {
+        try { return (await namedExample(h)).json; } catch { return null; }
+      }, hash);
+      assert.ok(source, hash + ' unavailable offline after first visit');
+      assert.deepEqual(JSON.parse(source), graph);
+    }
+    assert.equal(await page.locator('#egtoggle').getAttribute('aria-expanded'), 'false');
+    await page.locator('#egtoggle').click();
+    await page.locator('#eglist .eg-name').first().click();
+    assert.ok(await page.locator('#wires .eg-trace').count());
+    await page.keyboard.press('Escape');
+    assert.deepEqual(errors, []);
+    // The text is cached. Video, image and external article bodies remain on demand.
+    if (!await page.locator('#updates').isVisible()) await page.locator('#morebtn').click();
+    await page.locator('#updates').press('Enter');
+    await page.locator('.updates-archive > summary').press('Enter');
+    await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
+    console.log(engine, width, title, 'restored with', notes, 'field notes after one visit');
+  } finally {
+    install.resolve();
+    await context.close();
+    if (server.listening) { server.close(); server.closeAllConnections(); }
+  }
+}
+
+const browser = await playwright[engine].launch({
+  executablePath: engine === 'chromium' ? process.env.NANOODLE_CHROMIUM : undefined, headless:true,
+});
+try {
+  const mcp = {graph:song, width:390, hash:'#g=' + gzipSync(JSON.stringify(song)).toString('base64url'), id:'n1'};
+  await test(mcp);
+  const article = { graph:field, width:1366, hash:'#field=clay-kitten', id:'shotprompt' };
+  await test(article);
+  await test({ graph:library, width:390, hash:'#library=humanize-comment', id:'draft' });
+  await test({ ...article, altered:true });
+  await test({ ...mcp, stalled:true });
+} finally {
+  await browser.close();
+}

@@ -1,7 +1,7 @@
 // nanoodle service worker — makes the app installable + offline-capable.
 // Network-first for same-origin GETs (so new deploys always show when online),
 // cache fallback when offline. Cross-origin requests (the NanoGPT API) are never touched.
-const CACHE = "nanoodle-v6"; // bump this version on every release to purge stale offline caches
+const CACHE = "nanoodle-dev"; // stamp-sw.mjs gives this and the editor the same deploy ID
 // demo-sample.mp4 is deliberately NOT here. It is the signed-out sample clip, ~220 KB, and only
 // one path needs it (the starter plus an Image→Video node). Precaching it would cost every install
 // 4x the whole rest of this list for a screen most visitors never open. The fetch handler below
@@ -53,7 +53,9 @@ self.addEventListener("fetch", (e) => {
         // which would otherwise leave one unbounded cache entry per login.
         if (res.status === 200 && res.type === "basic" && !new URL(req.url).search) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          // Finish the write even if the tab closes. A full disk must not
+          // turn a usable network response into a failed download.
+          e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}));
         }
         return res;
       })
