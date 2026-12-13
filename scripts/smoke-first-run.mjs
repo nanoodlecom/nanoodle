@@ -1042,6 +1042,20 @@ try {
             throw new DOMException("Synthetic local quota","QuotaExceededError");
           return set.call(this,key,value);
         };
+        // Leave the last journal in place beyond the initial read deadline.
+        // A late result and the automatic retry must agree on tab identity.
+        const open=IDBFactory.prototype.open;
+        IDBFactory.prototype.open=function(name,...args){
+          if(name!=="nanoodle-workspaces" || !sessionStorage.getItem("delay-refresh-open")) return open.call(this,name,...args);
+          sessionStorage.removeItem("delay-refresh-open");
+          const request={};
+          setTimeout(()=>{
+            const native=open.call(this,name,...args);
+            native.onsuccess=()=>{request.result=native.result;request.onsuccess?.();window.__lateRefreshOpen=true;};
+            native.onerror=()=>{request.error=native.error;request.onerror?.();};
+          },3100);
+          return request;
+        };
         const put=IDBObjectStore.prototype.put;
         IDBObjectStore.prototype.put=function(...args){
           if(this.name==="workspaces" && window.__denyRefreshSave)throw new DOMException("Synthetic interrupted save","QuotaExceededError");
@@ -1061,17 +1075,27 @@ try {
             await input.fill("FAILED BACKGROUND SAVE "+attempt);
             assert.equal((await refreshPage.evaluate(()=>settleWorkspaceStorage())).mode,"session");
           }
+          const slowOpen=backend==="indexedDB" && attempt===3;
           await Promise.all([
             refreshPage.waitForNavigation({waitUntil:"networkidle"}),
-            input.evaluate((field,expected)=>{
+            input.evaluate((field,{expected,slowOpen})=>{
+              if(slowOpen) sessionStorage.setItem("delay-refresh-open","1");
               field.value="EARLIER KEYSTROKE";field.dispatchEvent(new Event("input",{bubbles:true}));
               field.value=expected;field.dispatchEvent(new Event("input",{bubbles:true}));
               location.reload();
-            },expected),
+            },{expected,slowOpen}),
           ]);
-          await refreshPage.waitForFunction(expected=>graph.nodes.find(n=>n.id==="n1")?.fields.text===expected,expected);
-          await refreshPage.evaluate(()=>settleWorkspaceStorage());
-          assert.equal(await refreshPage.evaluate(()=>readWorkspaces().tabs.length),2,"repeat refresh preserves tab identities");
+          await refreshPage.waitForFunction(({expected,slowOpen})=>graph.nodes.find(n=>n.id==="n1")?.fields.text===expected
+            && !wsRestorePending && !wsRestoreFailed && !wsInitFlight && (!slowOpen || window.__lateRefreshOpen),{expected,slowOpen});
+          const settled=await refreshPage.evaluate(()=>settleWorkspaceStorage());
+          if(backend==="indexedDB") assert.equal(settled.mode,"browser");
+          if(slowOpen) assert.equal(settled.cause?.name,"BrowserStorageTimeout");
+          assert.equal(settled.persistenceError,null);
+          assert.deepEqual(await refreshPage.evaluate(()=>{
+            const {active,tabs}=readWorkspaces();
+            return {active,ids:tabs.map(t=>t.id)};
+          }),{active:"w1",ids:["w1","w2"]},"repeat refresh preserves tab identities and focus");
+          assert.equal(await refreshPage.evaluate(()=>localStorage.getItem("noodle_workspace_recovery")),null);
           assert.equal(await refreshPage.evaluate(()=>graph.nodes.find(n=>n.id==="n2").fields.image),uploadedPNG);
           assert.equal(await refreshPage.evaluate(()=>JSON.parse(workspaceStorage.getItem("noodle_ws_w2")).nodes[0].fields.text),"OTHER REFRESH WORKSPACE");
           assert.equal(await refreshPage.evaluate(()=>sessionStorage.getItem("noodle_workspace_recovery")),null,"successful replay cleans its journal");
