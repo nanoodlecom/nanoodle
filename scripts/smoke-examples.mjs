@@ -70,7 +70,7 @@ async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
   let context, page, label = 'start', tamper = false, delay, videoGate;
-  async function fresh(href, chatGate) {
+  async function fresh(href, chatGate, lesson) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
       ...(engine === 'firefox' ? {} : { isMobile: phone }), hasTouch: phone, locale: 'en-US' });
@@ -126,13 +126,30 @@ async function exercise(browser, width) {
       if (/Content Security Policy.*invalid source/i.test(m.text())) errors.push(m.text().slice(0, 240));
     });
     page.on('dialog', d => { errors.push(d.message()); return d.dismiss(); });
-    await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
+    let directions;
+    if (lesson) {
+      await page.goto(origin + '/' + lesson + '/');
+      directions = await page.locator('ol strong').allTextContents();
+      await page.locator('a.cta').click();
+      await page.waitForURL(origin + href);
+    } else {
+      await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
+    }
     if (href.startsWith('/play#')) return;
     await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
     await page.evaluate(async pending => {
       await document.fonts.ready;
       await Promise.all(Object.keys(catalogs).filter(k => !pending || k !== 'video').map(k => loadCatalog(k)));
     }, !!videoGate);
+    if (directions) {
+      await page.locator('#egsample').waitFor({ state: 'visible' });
+      const labels = await page.evaluate(() => [
+        $('egsample').textContent.trim(), $('run').textContent.trim().replace(/\s+/g, ' '),
+        graph.nodes.find(n => n.id === 'combine').name,
+      ]);
+      assert.deepEqual(directions, labels, lesson + ' lesson must use the actual button and output names');
+      assert.equal(await page.evaluate(() => LANG), lesson);
+    }
   }
   async function open(href) {
     return page.evaluate(url => {
@@ -823,7 +840,7 @@ async function exercise(browser, width) {
     assert.match(await page.locator('#hintsample').innerText(), /recorded sample for free/);
     for (const language of ['en', 'es', 'fr', 'de', 'pt', 'ja']) {
       label = 'workflow guidance ' + language;
-      await fresh('/?lang=' + language + '#library=join-two-shots');
+      await fresh('/?lang=' + language + '#library=join-two-shots', null, language === 'en' ? null : language);
       const text = await page.locator('#egruninfo').innerText();
       if (language !== 'en') assert(text && text !== local, language + ' missing translation');
       assert.equal(text, await page.evaluate(message => t(message), local));
@@ -952,7 +969,19 @@ async function exercise(browser, width) {
               el.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1;
           }), name + ' readable result controls');
           await review.click();
-          if (diagram) assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
+          if (diagram) {
+            assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
+            // At 390px the two English links used to touch and read like one sentence.
+            for (const width of [390, 320]) {
+              await page.setViewportSize({ width, height: 568 });
+              const separate = await page.locator('#egtext').evaluate(body => {
+                const links = [...body.querySelectorAll('a')].map(a => a.getBoundingClientRect());
+                return links.length === 2 && links.every(r => r.height >= 44) &&
+                  links[1].top - links[0].bottom >= 6 && body.scrollWidth <= body.clientWidth + 1;
+              });
+              assert.ok(separate, name + ' separate recipe and diagram links at ' + width);
+            }
+          }
           assert(await page.locator('#egtext').evaluate(body =>
             body.textContent.includes(t(exampleGuide.copy.worked.try)) && !runningNodes.size &&
             body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');

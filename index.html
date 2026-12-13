@@ -725,7 +725,8 @@
   #egtext{overflow:auto; padding:1rem 1.25rem; font-size:1rem; line-height:1.6; overscroll-behavior:contain; user-select:text}
   #egtext h3{margin:0; color:var(--dim); font-size:.87rem}
   #egtext h3:not(:first-child){margin-top:1.1rem}
-  #egtext a{display:inline-flex; align-items:center; min-height:44px; color:var(--ink); text-underline-offset:3px}
+  #egtext a{display:flex; align-items:center; width:fit-content; max-width:100%; min-height:44px;
+    margin-top:.5rem; color:var(--ink); text-underline-offset:3px; text-wrap:balance}
   #exampleguide #egdetails{max-width:35%; padding:.3rem .5rem; font-size:.8rem; overflow-wrap:anywhere}
   #egtext h3::first-letter{text-transform:uppercase}
   #egtext .eg-field{display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.3rem}

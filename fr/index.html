@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>nanoodle — un playground d’IA en nœuds dans votre navigateur</title>
-<meta name="description" content="nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue." />
+<title>Nanoodle · Créez des séquences dans votre navigateur</title>
+<meta name="description" content="Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé." />
 
 <!-- Open Graph -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="nanoodle" />
 <meta property="og:locale" content="fr_FR" />
-<meta property="og:title" content="nanoodle — comme ComfyUI, mais bien plus simple" />
-<meta property="og:description" content="nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue." />
+<meta property="og:title" content="Deux caméras et un train miniature pour votre premier montage dans Nanoodle" />
+<meta property="og:description" content="Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé." />
 <meta property="og:url" content="https://nanoodle.com/fr/" />
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
@@ -20,8 +20,8 @@
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="nanoodle — comme ComfyUI, mais bien plus simple" />
-<meta name="twitter:description" content="nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue." />
+<meta name="twitter:title" content="Deux caméras et un train miniature pour votre premier montage dans Nanoodle" />
+<meta name="twitter:description" content="Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
 <meta name="twitter:image:alt" content="Des nouilles néon s’élevant d’un bol de ramen vers des câbles de workflow lumineux, avec le logo nanoodle" />
 
@@ -49,7 +49,7 @@
       "url": "https://nanoodle.com/fr/",
       "name": "nanoodle",
       "inLanguage": "fr",
-      "description": "nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue.",
+      "description": "Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé.",
       "sameAs": [
         "https://x.com/nanosapien1",
         "https://github.com/nanoodlecom",
@@ -65,7 +65,7 @@
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "inLanguage": "fr",
-      "description": "nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue.",
+      "description": "Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé.",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -92,7 +92,7 @@
   html,body{margin:0}
   body{ background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center;
         font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:2rem 1.1rem 3rem; }
-  a{ color:var(--accent); text-decoration:none } a:hover{ text-decoration:underline }
+  a{ color:var(--accent); text-decoration:underline } a:hover{ text-decoration-thickness:2px }
   :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
   main{ width:100%; max-width:660px }
   .logo{ font-weight:900; font-size:1.5rem; letter-spacing:.01em; margin:0 0 1.6rem }
@@ -100,14 +100,21 @@
   .logo .ui{ color:var(--dim); font-weight:700; font-size:.62rem; letter-spacing:.14em; margin-left:.35rem; vertical-align:.14em; text-transform:uppercase; }
   h1{ font-size:2rem; line-height:1.2; margin:0 0 .6rem; letter-spacing:-.01em }
   .tagline{ color:var(--muted); font-size:1.05rem; margin:0 0 1.6rem }
-  .hero{ display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:.9rem; margin:0 0 1.8rem; }
+  .shots{ display:grid; gap:.8rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:1.2rem }
+  figure{ margin:0 }
+  img{ display:block; width:100%; height:auto; border-radius:.65rem }
+  figcaption{ margin-top:.4rem; color:var(--muted); font-size:.95rem; line-height:1.45 }
+  ol{ padding-inline-start:1.4rem; margin:0 0 .95rem }
+  li + li{ margin-top:.5rem }
+  @media (max-width:30rem){ .shots{ grid-template-columns:1fr } h1{ font-size:1.65rem } }
+  @media (forced-colors:active){ .logo .nano{ -webkit-text-fill-color:CanvasText } .cta{ border:1px solid LinkText } }
   p{ color:var(--ink); margin:0 0 1.1rem }
   .faq{ background:var(--panel); border:1px solid var(--line); border-radius:.7rem; padding:.9rem 1.1rem; margin:.4rem 0 1.8rem }
   .faq .q{ font-weight:700; margin:0 0 .3rem } .faq .a{ color:var(--muted); margin:0 }
-  .cta{ display:inline-block; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12;
-        font-weight:800; font-size:1.05rem; padding:.8rem 1.5rem; border-radius:.6rem; }
+  .cta{ display:inline-block; text-decoration:none; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12;
+        font-weight:800; font-size:1.05rem; padding:.8rem 1.15rem; border-radius:.6rem; }
   .cta:hover{ text-decoration:none; filter:brightness(1.05) }
-  footer{ margin-top:2.4rem; color:var(--dim); font-size:.86rem; line-height:1.9 }
+  footer{ margin-top:2.4rem; color:var(--dim); font-size:.92rem; line-height:1.95 }
   footer a{ color:var(--dim) } footer a:hover{ color:var(--ink) }
   footer .langs strong{ color:var(--ink) }
   footer .sep{ margin:0 .5rem; opacity:.5 }
@@ -117,18 +124,32 @@
 <body>
 <main>
   <p class="logo"><span class="nano">nanoodle</span></p>
-  <h1>Des workflows d’IA dans votre navigateur, en français</h1>
-  <p class="tagline">Comme ComfyUI, mais bien plus simple. Sans serveur, sans compte nanoodle, sans analytique.</p>
-  <img class="hero" src="/og-card.png" width="1200" height="630" alt="Des nouilles néon s’élevant d’un bol de ramen vers des câbles de workflow lumineux, avec le logo nanoodle" />
-  <p>nanoodle est un petit playground de nœuds pour l’IA. Reliez des modèles de texte, d’image, de vidéo et d’audio de nano-gpt en un workflow, exécutez-le directement dans votre navigateur et regardez les résultats circuler d’un nœud à l’autre. Rien à installer, pas de compte nanoodle : vous ouvrez une URL, essayez un échantillon gratuit, puis générez pour de vrai avec votre clé nano-gpt.</p>
-  <p>Tout s’exécute sur votre propre machine avec votre clé nano-gpt, qui ne quitte jamais votre navigateur. Aucun serveur ne conserve votre travail, aucune analytique ne vous suit. Transformez n’importe quel workflow en une app que vous partagez d’un simple lien, ou exportez-le en un seul fichier HTML qui vous appartient. Toute l’interface — et les réponses des modèles — parle votre langue.</p>
-  <div class="faq">
-    <p class="q">C’est gratuit ?</p>
-    <p class="a">L’app elle-même est gratuite et ouverte. Vous ne payez que nano-gpt pour les appels aux modèles que vous effectuez, à l’usage et avec votre propre clé, sans abonnement.</p>
+  <h1>Assemblez deux plans d’un train miniature</h1>
+  <p class="tagline">Dans l’éditeur, chaque bloc a un rôle. Ici, deux blocs fournissent chacun une vidéo et un troisième les assemble. Essayez gratuitement, sans compte ni clé.</p>
+  <p><a class="cta" href="/?lang=fr#library=join-two-shots">Ouvrir l’exemple&nbsp;→</a></p>
+  <ol>
+    <li>Choisissez <strong>Utiliser l’exemple</strong> pour charger les deux vidéos.</li>
+    <li>En haut de l’écran, choisissez <strong><span aria-hidden="true">▶</span> Exécuter</strong>. Gardez l’onglet visible.</li>
+    <li>Lancez la lecture dans <strong lang="en">Both shots</strong> et activez le son. Le plan change juste après cinq secondes. Entendez-vous les roues dans les deux plans ?</li>
+  </ol>
+  <div class="shots">
+    <figure>
+      <img src="/examples/input-previews/cam-a-take-grok-83430341f1de.webp" width="480" height="272" alt="" />
+      <figcaption>Vu de côté, le train traverse la table de la cuisine.</figcaption>
+    </figure>
+    <figure>
+      <img src="/examples/input-previews/cam-c-h3lite-69f5ddef9206.webp" width="480" height="266" alt="" />
+      <figcaption>La caméra descend au niveau des rails. Le train vient vers vous.</figcaption>
+    </figure>
   </div>
-  <p><a class="cta" href="/?lang=fr">Ouvrir l’éditeur →</a></p>
+  <p><a href="/guide/local-edits#join-two-shots" hreflang="en">Voir le résultat avec les sous-titres en anglais</a></p>
+  <div class="faq">
+    <p class="q">Quand faut-il payer ?</p>
+    <p class="a">Ce montage se fait dans votre navigateur. Si vous lancez un modèle de NanoGPT, l’éditeur envoie les données de cette étape à NanoGPT et la requête peut consommer vos crédits. Vérifiez les données et le coût estimé avant de lancer le traitement.</p>
+  </div>
+  <p><a href="/?lang=fr">Ouvrir l’éditeur</a> · <a href="/guide/examples/" hreflang="en">Autres exemples en anglais</a></p>
   <footer>
-    <div class="langs">Autres langues: <a href="/">English</a> · <a href="/es/">Español</a> · <strong>Français</strong> · <a href="/de/">Deutsch</a> · <a href="/pt/">Português</a> · <a href="/ja/">日本語</a></div>
+    <div class="langs">Autres langues: <a href="/" lang="en">English</a> · <a href="/es/" lang="es">Español</a> · <strong>Français</strong> · <a href="/de/" lang="de">Deutsch</a> · <a href="/pt/" lang="pt">Português</a> · <a href="/ja/" lang="ja">日本語</a></div>
     <div><a href="/base">Paiements des agents sur Base (en préparation)</a></div>
     <div><a href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener">Open source (MIT) — lisez le code sur GitHub</a></div>
     <div><a href="/legal">Mentions légales et confidentialité</a></div>

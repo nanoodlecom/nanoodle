@@ -59,12 +59,36 @@ for (const code of nonEn) {
 for (const code of Object.keys(PAGES))
   if (!nonEn.includes(code)) fail(`gen-lang-pages.mjs has a copy table for '${code}', which is not in index.html's I18N_LANGS`);
 
+// Match the first lesson to the real edit. A camera swap or an added model
+// would otherwise leave plausible images and a promise of a free run.
+const read = name => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
+const train = read("examples/library/join-two-shots.json");
+const sample = read("examples/library/catalog.json")["Local video editing"]["join-two-shots"].practice;
+const media = read("examples/practice/sources.json");
+const output = train.nodes.find(node => node.id === "combine");
+if (output?.type !== "combine" || output.name !== "Both shots" || output.fields.dedup !== false ||
+    train.nodes.some(node => !["comment", "vupload", "combine"].includes(node.type)))
+  fail("Review the local train lesson. Its output or model requirements changed.");
+const posters = ["vid1", "vid2"].map(port => {
+  const link = train.links.find(link => link.to.node === "combine" && link.to.port === port);
+  const name = path.basename(sample.files[link.from.node]);
+  const file = media[name];
+  if (file.url !== sample.files[link.from.node] || Math.abs(file.seconds - 5) > 0.2)
+    fail(`Check the source and cut time for ${name}`);
+  return `/examples/input-previews/${path.parse(name).name}-${file.sha256.slice(0, 12)}.webp`;
+});
+
 // ---- 2. per-page cluster + self-canonical --------------------------------
 for (const code of nonEn) {
   const file = path.join(root, code, "index.html");
   if (!fs.existsSync(file)) continue;
   const html = fs.readFileSync(file, "utf8");
   hasFullCluster(html, `${code}/index.html`);
+  const images = [...html.matchAll(/<img src="(\/examples\/input-previews\/[^"]+)"/g)].map(m => m[1]);
+  if (images.join() !== posters.join()) fail(`${code}: the stills must match both sample inputs in playback order`);
+  for (const route of [`/?lang=${code}#library=join-two-shots`, `/?lang=${code}`, "/guide/local-edits#join-two-shots"]) {
+    if (!html.includes(`href="${route}"`)) fail(`${code}: missing link to ${route}`);
+  }
   const canon = `<link rel="canonical" href="https://nanoodle.com/${code}/" />`;
   if (!html.includes(canon)) fail(`${code}/index.html must be self-canonical (${canon})`);
   if (!new RegExp(`<html lang="${code}"`).test(html)) fail(`${code}/index.html must declare <html lang="${code}">`);

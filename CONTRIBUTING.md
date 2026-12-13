@@ -105,6 +105,13 @@ installed. It measures the durations for cost estimates and makes one small
 still per video. Review and remove obsolete stills in `examples/input-previews`.
 The filenames include part of the source checksum.
 
+The five translated welcome pages use both train stills from **Join two shots**.
+After changing the sample, the button names or the lesson, run
+`node scripts/gen-lang-pages.mjs` and `node scripts/check-lang-pages.mjs`.
+Keep the pictures in playback order. Check the cut time and the sound in
+the saved preview. The browser tests follow each translated link and compare
+its instructions with the editor controls.
+
 Verify live model IDs and settings with `node scripts/check-example-models.mjs`.
 After a reviewed provider change, refresh the small test catalog with
 `node scripts/refresh-example-fixture.mjs`. Both commands read public catalogs.

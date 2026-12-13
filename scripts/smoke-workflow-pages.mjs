@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { samples, articles, libraryWorkflows, beforeRunning } from './lib/workflow-catalog.mjs';
 
 import { base, site, serveExamples } from './lib/static-example-page.mjs';
+import { PAGES } from './gen-lang-pages.mjs';
 
 const { chromium } = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
@@ -296,6 +297,27 @@ async function browse(width, scripts) {
   }
 
   try {
+    // Read the lesson and compare both stills with scripting disabled too.
+    for (const language of Object.keys(PAGES)) {
+      await visit('/' + language + '/', true);
+      assert.equal(await page.locator('.cta').getAttribute('href'), '/?lang=' + language + '#library=join-two-shots');
+      const entry = await page.locator('.cta').evaluate(link => {
+        const rect = link.getBoundingClientRect();
+        const style = getComputedStyle(link);
+        return rect.bottom < innerHeight && rect.height - parseFloat(style.paddingBlockStart) -
+          parseFloat(style.paddingBlockEnd) < 1.5 * parseFloat(style.lineHeight);
+      });
+      assert.ok(entry, language + ' first action wraps or starts off screen');
+      assert.equal(await page.locator('ol > li strong').count(), 3);
+      assert.deepEqual(await page.locator('.shots figure').evaluateAll(figures => figures.map(figure => {
+        const img = figure.querySelector('img');
+        return !!figure.querySelector('figcaption')?.innerText.trim() && img.naturalWidth === +img.getAttribute('width') &&
+          img.naturalHeight === +img.getAttribute('height');
+      })), [true, true], language + ' sample stills');
+      await page.locator('a[href="/guide/local-edits#join-two-shots"]').click();
+      await page.waitForURL(site + '/guide/local-edits#join-two-shots');
+      assert.equal(await page.locator('figure[data-preview=train] track').getAttribute('srclang'), 'en');
+    }
     await characterExample();
     await checkDrawings();
     await visit('/examples/library/');

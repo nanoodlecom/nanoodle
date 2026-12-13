@@ -1,17 +1,13 @@
 #!/usr/bin/env node
 // Generator for the per-language crawlable landing pages (offline, no deps).
 //
-// nanoodle's UI is fully localized (es/fr/de/pt/ja) but 100% client-side at ONE
-// URL, so search engines only ever index the English shell. This emits five tiny
-// STATIC localized landing pages — es/index.html … ja/index.html — each with real
-// localized marketing copy, a self-referential <canonical>, and the full reciprocal
-// hreflang cluster. Cloudflare Pages serves es/index.html at /es/ automatically, so
-// the generated files are committed as-is (no build step at deploy time).
+// The editor at / switches languages on the client. These pages give readers
+// a first example before the editor loads, even without JavaScript. Keep the
+// self-canonical and reciprocal hreflang links. Commit the generated files.
 //
-// The editor itself stays at /. Each page's CTA opens /?lang=xx, which the editor's
-// i18nDetect() honors. Copy is hand-authored natively per language (informal register
-// matching the in-app translations: es=tú, fr=vous, de=du, pt=você, ja=polite);
-// brand terms (nanoodle, nano-gpt, ComfyUI, noodle) stay untranslated on purpose.
+// Keep the same register as the editor (es=tú, fr=vous, de=du, pt=você,
+// ja=polite). ?lang=xx selects the language for this visit. The fragment
+// selects the workflow. Neither starts a run.
 //
 // Run:  node scripts/gen-lang-pages.mjs           (writes into the repo root)
 //       node scripts/gen-lang-pages.mjs <outDir>  (writes into <outDir>, used by the guard)
@@ -46,16 +42,24 @@ export const NATIVE = { en: "English", es: "Español", fr: "Français", de: "Deu
 export const PAGES = {
   es: {
     ogLocale: "es_ES",
-    title: "nanoodle — un playground de IA por nodos en tu navegador",
-    desc: "nanoodle es un playground de nodos estilo ComfyUI que funciona por completo en tu navegador. Sin servidor, sin cuenta de nanoodle y sin analíticas: usas tu propia clave de nano-gpt (pago por uso). Conecta modelos de texto, imagen, vídeo y audio en un flujo y conviértelo en una app para compartir o en un único archivo HTML exportado. La interfaz y las respuestas de los modelos están en tu idioma.",
-    ogTitle: "nanoodle — como ComfyUI, pero mucho más simple",
-    h1: "Flujos de IA en tu navegador, en español",
-    tagline: "Como ComfyUI, pero mucho más simple. Sin servidor, sin cuenta de nanoodle, sin analíticas.",
+    title: "Nanoodle · Crea flujos de trabajo en tu navegador",
+    desc: "Une dos vídeos de un tren de juguete. Prueba el editor de Nanoodle en español, sin cuenta ni clave. El montaje se hace en tu navegador.",
+    ogTitle: "Dos cámaras, un tren de juguete y tu primer montaje en Nanoodle",
+    h1: "Une dos vídeos de un tren de juguete",
+    tagline: "Cada bloque del editor hace una tarea. Aquí dos bloques aportan los vídeos y un tercero los une. Puedes probarlo gratis, sin cuenta ni clave.",
     imgAlt: "Fideos de neón que se elevan desde un bol de ramen hacia cables de flujo brillantes, con el logotipo de nanoodle",
-    p1: "nanoodle es un pequeño playground de nodos para IA. Conecta modelos de texto, imagen, vídeo y audio de nano-gpt en un flujo, ejecútalo directamente en tu navegador y mira cómo los resultados pasan de un nodo a otro. Sin instalar nada y sin cuenta de nanoodle: abres una URL, pruebas una muestra gratis y, para generar de verdad, usas tu clave de nano-gpt.",
-    p2: "Todo se ejecuta en tu propio equipo con tu clave de nano-gpt, que nunca sale de tu navegador. No hay servidores que guarden tu trabajo ni analíticas que te rastreen. Convierte cualquier flujo en una app que compartes con un simple enlace, o expórtalo a un único archivo HTML que es tuyo para siempre. Toda la interfaz —y las respuestas de los modelos— habla tu idioma.",
-    faqQ: "¿Es gratis?",
-    faqA: "La app en sí es gratuita y abierta. Solo pagas a nano-gpt por las llamadas a los modelos que hagas, por uso y con tu propia clave, sin suscripción.",
+    side: "El tren cruza la mesa de la cocina, visto de lado.",
+    front: "La cámara baja a la altura de las vías y el tren se acerca.",
+    open: "Abrir el ejemplo del tren",
+    steps: [
+      "Elige {sample} para cargar los dos vídeos.",
+      "Pulsa {run} en la parte superior. Deja la pestaña a la vista.",
+      "Reproduce el vídeo de {output} con sonido. La cámara cambia justo después de los cinco segundos. ¿Oyes las ruedas en ambas tomas?",
+    ],
+    watch: "Ver el resultado con subtítulos en inglés",
+    faqQ: "¿Cuándo se paga?",
+    faqA: "Este montaje se hace en tu navegador. Si ejecutas un modelo de NanoGPT, el editor envía los datos de ese paso a NanoGPT y la solicitud puede consumir saldo. Revisa los datos y el coste estimado antes de ejecutar el flujo.",
+    more: "Más ejemplos en inglés",
     cta: "Abrir el editor",
     otherLabel: "Otros idiomas",
     legalLabel: "Aviso legal y privacidad",
@@ -64,16 +68,24 @@ export const PAGES = {
   },
   fr: {
     ogLocale: "fr_FR",
-    title: "nanoodle — un playground d’IA en nœuds dans votre navigateur",
-    desc: "nanoodle est un playground de nœuds façon ComfyUI qui fonctionne entièrement dans votre navigateur. Sans serveur, sans compte nanoodle et sans analytique : vous utilisez votre propre clé nano-gpt (paiement à l’usage). Reliez des modèles de texte, d’image, de vidéo et d’audio en un workflow, puis transformez-le en app partageable ou en un seul fichier HTML exporté. L’interface et les réponses des modèles sont dans votre langue.",
-    ogTitle: "nanoodle — comme ComfyUI, mais bien plus simple",
-    h1: "Des workflows d’IA dans votre navigateur, en français",
-    tagline: "Comme ComfyUI, mais bien plus simple. Sans serveur, sans compte nanoodle, sans analytique.",
+    title: "Nanoodle · Créez des séquences dans votre navigateur",
+    desc: "Assemblez deux plans d’un train miniature dans l’éditeur Nanoodle en français. Le montage se fait dans votre navigateur, sans compte ni clé.",
+    ogTitle: "Deux caméras et un train miniature pour votre premier montage dans Nanoodle",
+    h1: "Assemblez deux plans d’un train miniature",
+    tagline: "Dans l’éditeur, chaque bloc a un rôle. Ici, deux blocs fournissent chacun une vidéo et un troisième les assemble. Essayez gratuitement, sans compte ni clé.",
     imgAlt: "Des nouilles néon s’élevant d’un bol de ramen vers des câbles de workflow lumineux, avec le logo nanoodle",
-    p1: "nanoodle est un petit playground de nœuds pour l’IA. Reliez des modèles de texte, d’image, de vidéo et d’audio de nano-gpt en un workflow, exécutez-le directement dans votre navigateur et regardez les résultats circuler d’un nœud à l’autre. Rien à installer, pas de compte nanoodle : vous ouvrez une URL, essayez un échantillon gratuit, puis générez pour de vrai avec votre clé nano-gpt.",
-    p2: "Tout s’exécute sur votre propre machine avec votre clé nano-gpt, qui ne quitte jamais votre navigateur. Aucun serveur ne conserve votre travail, aucune analytique ne vous suit. Transformez n’importe quel workflow en une app que vous partagez d’un simple lien, ou exportez-le en un seul fichier HTML qui vous appartient. Toute l’interface — et les réponses des modèles — parle votre langue.",
-    faqQ: "C’est gratuit ?",
-    faqA: "L’app elle-même est gratuite et ouverte. Vous ne payez que nano-gpt pour les appels aux modèles que vous effectuez, à l’usage et avec votre propre clé, sans abonnement.",
+    side: "Vu de côté, le train traverse la table de la cuisine.",
+    front: "La caméra descend au niveau des rails. Le train vient vers vous.",
+    open: "Ouvrir l’exemple",
+    steps: [
+      "Choisissez {sample} pour charger les deux vidéos.",
+      "En haut de l’écran, choisissez {run}. Gardez l’onglet visible.",
+      "Lancez la lecture dans {output} et activez le son. Le plan change juste après cinq secondes. Entendez-vous les roues dans les deux plans ?",
+    ],
+    watch: "Voir le résultat avec les sous-titres en anglais",
+    faqQ: "Quand faut-il payer ?",
+    faqA: "Ce montage se fait dans votre navigateur. Si vous lancez un modèle de NanoGPT, l’éditeur envoie les données de cette étape à NanoGPT et la requête peut consommer vos crédits. Vérifiez les données et le coût estimé avant de lancer le traitement.",
+    more: "Autres exemples en anglais",
     cta: "Ouvrir l’éditeur",
     otherLabel: "Autres langues",
     legalLabel: "Mentions légales et confidentialité",
@@ -82,16 +94,24 @@ export const PAGES = {
   },
   de: {
     ogLocale: "de_DE",
-    title: "nanoodle — ein knotenbasiertes KI-Playground im Browser",
-    desc: "nanoodle ist ein knotenbasiertes Playground im Stil von ComfyUI, das komplett in deinem Browser läuft. Kein Server, kein nanoodle-Konto, kein Tracking – du nutzt deinen eigenen nano-gpt-Schlüssel (Bezahlung pro Nutzung). Verbinde Text-, Bild-, Video- und Audiomodelle zu einem Workflow und mach daraus eine teilbare App oder eine einzelne exportierte HTML-Datei. Die Oberfläche und die Antworten der Modelle sind in deiner Sprache.",
-    ogTitle: "nanoodle — wie ComfyUI, nur viel einfacher",
-    h1: "KI-Workflows im Browser, auf Deutsch",
-    tagline: "Wie ComfyUI, nur viel einfacher. Kein Server, kein nanoodle-Konto, kein Tracking.",
+    title: "Nanoodle · Arbeitsabläufe im Browser erstellen",
+    desc: "Verbinde zwei Aufnahmen einer Spielzeugeisenbahn im deutschen Nanoodle-Editor. Der Schnitt läuft im Browser. Du brauchst weder Konto noch API-Schlüssel.",
+    ogTitle: "Zwei Kameras und eine Spielzeugeisenbahn für deinen ersten Filmschnitt mit Nanoodle",
+    h1: "Mach aus zwei Aufnahmen einen Film",
+    tagline: "Jeder Block im Editor hat eine Aufgabe. Hier liefern zwei Blöcke jeweils ein Video. Der dritte fügt beide zusammen. Probier es kostenlos ohne Konto oder API-Schlüssel aus.",
     imgAlt: "Neon-Nudeln, die aus einer Ramen-Schale zu leuchtenden Workflow-Kabeln aufsteigen, mit dem nanoodle-Logo",
-    p1: "nanoodle ist ein kleines knotenbasiertes Playground für KI. Verbinde Text-, Bild-, Video- und Audiomodelle von nano-gpt zu einem Workflow, führe ihn direkt im Browser aus und sieh zu, wie die Ergebnisse von Knoten zu Knoten fließen. Nichts zu installieren, kein nanoodle-Konto: Du öffnest eine URL, testest ein kostenloses Beispiel und generierst für echt mit deinem nano-gpt-Schlüssel.",
-    p2: "Alles läuft auf deinem eigenen Rechner mit deinem nano-gpt-Schlüssel, der deinen Browser nie verlässt. Es gibt keine Server, die deine Arbeit speichern, und kein Tracking, das dich verfolgt. Mach aus jedem Workflow eine App, die du als einfachen Link teilst, oder exportiere ihn in eine einzelne HTML-Datei, die dir gehört. Die ganze Oberfläche – und die Antworten der Modelle – spricht deine Sprache.",
-    faqQ: "Ist es kostenlos?",
-    faqA: "Die App selbst ist kostenlos und offen. Du zahlst nur nano-gpt für die Modellaufrufe, die du machst – pro Nutzung und mit deinem eigenen Schlüssel, ohne Abo.",
+    side: "Von der Seite siehst du den Zug über den Küchentisch fahren.",
+    front: "Die Kamera wechselt auf Schienenhöhe. Der Zug kommt auf dich zu.",
+    open: "Beispiel öffnen",
+    steps: [
+      "Wähle {sample}, um beide Videos zu laden.",
+      "Klicke oben auf {run}. Lass den Tab im Vordergrund.",
+      "Spiele das Video in {output} mit Ton ab. Kurz nach fünf Sekunden wechselt die Perspektive. Hörst du die Räder in beiden Aufnahmen?",
+    ],
+    watch: "Ergebnis mit englischen Untertiteln ansehen",
+    faqQ: "Wann kostet es etwas?",
+    faqA: "Dieser Schnitt läuft in deinem Browser. Wenn du ein Modell von NanoGPT ausführst, sendet der Editor die Eingaben für diesen Schritt an NanoGPT. Das kann Guthaben kosten. Prüfe vorher die Eingaben und die Kostenschätzung.",
+    more: "Weitere Beispiele auf Englisch",
     cta: "Editor öffnen",
     otherLabel: "Andere Sprachen",
     legalLabel: "Rechtliches und Datenschutz",
@@ -100,16 +120,24 @@ export const PAGES = {
   },
   pt: {
     ogLocale: "pt_BR",
-    title: "nanoodle — um playground de IA em nós no seu navegador",
-    desc: "nanoodle é um playground de nós no estilo ComfyUI que roda inteiramente no seu navegador. Sem servidor, sem conta nanoodle e sem analytics: você usa a sua própria chave da nano-gpt (pagamento por uso). Conecte modelos de texto, imagem, vídeo e áudio em um fluxo e transforme-o em um app para compartilhar ou em um único arquivo HTML exportado. A interface e as respostas dos modelos ficam no seu idioma.",
-    ogTitle: "nanoodle — como o ComfyUI, mas muito mais simples",
-    h1: "Fluxos de IA no seu navegador, em português",
-    tagline: "Como o ComfyUI, mas muito mais simples. Sem servidor, sem conta nanoodle, sem analytics.",
+    title: "Nanoodle · Crie fluxos de trabalho no navegador",
+    desc: "Junte dois vídeos de um trem de brinquedo no editor do Nanoodle em português. A edição acontece no navegador, sem conta nem chave de API.",
+    ogTitle: "Duas câmeras e um trem de brinquedo para a sua primeira edição no Nanoodle",
+    h1: "Junte dois vídeos de um trem de brinquedo",
+    tagline: "Cada bloco do editor tem uma função. Aqui, dois blocos fornecem um vídeo cada e o terceiro junta os dois. Experimente de graça, sem conta nem chave de API.",
     imgAlt: "Macarrão de neon subindo de uma tigela de ramen até cabos de fluxo brilhantes, com o logotipo da nanoodle",
-    p1: "nanoodle é um pequeno playground de nós para IA. Conecte modelos de texto, imagem, vídeo e áudio da nano-gpt em um fluxo, execute-o direto no navegador e veja os resultados passarem de um nó para outro. Nada para instalar, sem conta nanoodle: você abre uma URL, testa uma amostra grátis e, para gerar de verdade, usa a sua chave da nano-gpt.",
-    p2: "Tudo roda na sua própria máquina com a sua chave da nano-gpt, que nunca sai do seu navegador. Não há servidores guardando o seu trabalho nem analytics te rastreando. Transforme qualquer fluxo em um app que você compartilha com um link simples, ou exporte-o para um único arquivo HTML que é só seu. Toda a interface — e as respostas dos modelos — fala o seu idioma.",
-    faqQ: "É grátis?",
-    faqA: "O app em si é gratuito e aberto. Você só paga a nano-gpt pelas chamadas aos modelos que fizer, por uso e com a sua própria chave, sem assinatura.",
+    side: "Visto de lado, o trem atravessa a mesa da cozinha.",
+    front: "A câmera desce até os trilhos e o trem vem na sua direção.",
+    open: "Abrir o exemplo do trem",
+    steps: [
+      "Escolha {sample} para carregar os dois vídeos.",
+      "Na parte de cima da tela, selecione {run}. Deixe a aba visível.",
+      "Reproduza o vídeo em {output} com o som ligado. A câmera muda logo depois dos cinco segundos. Dá para ouvir as rodas nas duas cenas?",
+    ],
+    watch: "Ver o resultado com legendas em inglês",
+    faqQ: "Quando há cobrança?",
+    faqA: "Esta edição acontece no seu navegador. Ao executar um modelo do NanoGPT, o editor envia os dados dessa etapa ao NanoGPT e o pedido pode consumir seu saldo. Confira os dados e a estimativa de custo antes de executar o fluxo.",
+    more: "Mais exemplos em inglês",
     cta: "Abrir o editor",
     otherLabel: "Outros idiomas",
     legalLabel: "Aviso legal e privacidade",
@@ -118,16 +146,24 @@ export const PAGES = {
   },
   ja: {
     ogLocale: "ja_JP",
-    title: "nanoodle — ブラウザで動くノード型AIプレイグラウンド",
-    desc: "nanoodle は、ブラウザだけで完結する ComfyUI ライクなノード型プレイグラウンドです。サーバー不要、nanoodle アカウント不要、解析なし。自分の nano-gpt キーを使います（従量課金）。テキスト・画像・動画・音声のモデルをワークフローにつなぎ、共有できるアプリや 1 つの HTML ファイルとして書き出せます。画面もモデルの返答も、あなたの言語で表示されます。",
-    ogTitle: "nanoodle — ComfyUI みたいに、でもずっとシンプルに",
-    h1: "ブラウザで動くAIワークフローを、日本語で",
-    tagline: "ComfyUI みたいに、でもずっとシンプル。サーバー不要、nanoodle アカウント不要、解析なし。",
+    title: "Nanoodle · ブラウザでワークフローを作成",
+    desc: "おもちゃの列車を撮った2本の動画を、Nanoodleの日本語エディターでつなげます。ブラウザで編集でき、アカウントもAPIキーも不要です。",
+    ogTitle: "2つの角度から撮った列車の映像で、Nanoodleの動画編集を体験",
+    h1: "おもちゃの列車の動画を2本つなげよう",
+    tagline: "エディターでは、ブロックごとに役割が決まっています。今回は2つのブロックに動画を1本ずつ入れ、3つ目でつなげます。アカウントもAPIキーも使わずに無料で試せます。",
     imgAlt: "ラーメンの丼から光るワークフローのケーブルへと立ちのぼるネオンの麺と、nanoodle のロゴ",
-    p1: "nanoodle は、AI のための小さなノード型プレイグラウンドです。nano-gpt のテキスト・画像・動画・音声モデルをワークフローにつなぎ、ブラウザでそのまま実行して、結果がノードからノードへ流れていく様子を見られます。インストールも nanoodle アカウントも不要。URL を開けば無料サンプルを試せ、本番の生成は自分の nano-gpt キーで行います。",
-    p2: "すべては、あなたの nano-gpt キーを使ってあなたの端末で動きます。キーがブラウザの外に出ることはありません。作業内容を保存するサーバーも、あなたを追跡する解析もありません。どんなワークフローも、リンク 1 つで共有できるアプリにしたり、そのまま持ち歩ける 1 つの HTML ファイルに書き出したりできます。画面もモデルの返答も、すべてあなたの言語で表示されます。",
-    faqQ: "無料ですか？",
-    faqA: "アプリ自体は無料でオープンです。料金がかかるのは、あなたが実行したモデル呼び出しの分だけ。自分のキーで、使った分だけ nano-gpt に支払います。サブスクリプションは不要です。",
+    side: "台所のテーブルを走る列車を横から見たところです。",
+    front: "カメラが線路の高さに移り、列車が手前に向かってきます。",
+    open: "列車のサンプルを開く",
+    steps: [
+      "「{sample}」を選んで、2本の動画を読み込みます。",
+      "画面上部の「{run}」を押します。このタブを表示したままお待ちください。",
+      "「{output}」の動画を音声付きで再生します。5秒を過ぎたところで画面が切り替わります。どちらの場面でも車輪の音が聞こえますか？",
+    ],
+    watch: "編集結果を英語字幕付きで見る",
+    faqQ: "料金がかかるのはどんなときですか？",
+    faqA: "今回の編集はブラウザ内で完結します。NanoGPTのモデルを実行すると、そのステップの入力内容がNanoGPTに送られ、残高が使われる場合があります。実行前に入力内容と見積額を確認してください。",
+    more: "ほかのサンプルを見る（英語）",
     cta: "エディターを開く",
     otherLabel: "他の言語",
     legalLabel: "利用規約とプライバシー",
@@ -192,9 +228,31 @@ function otherLangs(code) {
     .map((c) => {
       const href = c === "en" ? "/" : `/${c}/`;
       if (c === code) return `<strong>${esc(NATIVE[c])}</strong>`;
-      return `<a href="${href}">${esc(NATIVE[c])}</a>`;
+      return `<a href="${href}" lang="${c}">${esc(NATIVE[c])}</a>`;
     })
     .join(" · ");
+}
+
+// Use the same two stills and button names the reader sees in the editor.
+// The stills are keyed by the input bytes in sync-examples.mjs.
+const editor = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const previews = JSON.parse(editor.match(/const INPUT_PREVIEWS = (\{[\s\S]*?\n\});/)[1]);
+const photo = name => "/" + previews["examples/practice/" + name].poster;
+
+function instructions(code, steps) {
+  const block = editor.split("I18N-MAPS-BEGIN")[1].split("I18N-MAPS-END")[0];
+  const language = block.split(`\n  ${code}:{`)[1].split("\n  }")[0];
+  const labels = new Map();
+  for (const match of language.matchAll(/^\s*"(Use sample|Run)"\s*:\s*("(?:[^"\\]|\\.)*")/gm)) {
+    labels.set(match[1], JSON.parse(match[2]));
+  }
+  if (labels.size !== 2) throw new Error("Missing train controls for " + code);
+  const tokens = {
+    sample: `<strong>${esc(labels.get("Use sample"))}</strong>`,
+    run: `<strong><span aria-hidden="true">▶</span> ${esc(labels.get("Run"))}</strong>`,
+    output: '<strong lang="en">Both shots</strong>',
+  };
+  return steps.map(line => `<li>${esc(line).replace(/\{(sample|run|output)\}/g, (_, k) => tokens[k])}</li>`).join("\n    ");
 }
 
 export function renderPage(code) {
@@ -247,7 +305,7 @@ ${jsonLd(code)}
   html,body{margin:0}
   body{ background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center;
         font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:2rem 1.1rem 3rem; }
-  a{ color:var(--accent); text-decoration:none } a:hover{ text-decoration:underline }
+  a{ color:var(--accent); text-decoration:underline } a:hover{ text-decoration-thickness:2px }
   :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
   main{ width:100%; max-width:660px }
   .logo{ font-weight:900; font-size:1.5rem; letter-spacing:.01em; margin:0 0 1.6rem }
@@ -255,14 +313,21 @@ ${jsonLd(code)}
   .logo .ui{ color:var(--dim); font-weight:700; font-size:.62rem; letter-spacing:.14em; margin-left:.35rem; vertical-align:.14em; text-transform:uppercase; }
   h1{ font-size:2rem; line-height:1.2; margin:0 0 .6rem; letter-spacing:-.01em }
   .tagline{ color:var(--muted); font-size:1.05rem; margin:0 0 1.6rem }
-  .hero{ display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:.9rem; margin:0 0 1.8rem; }
+  .shots{ display:grid; gap:.8rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:1.2rem }
+  figure{ margin:0 }
+  img{ display:block; width:100%; height:auto; border-radius:.65rem }
+  figcaption{ margin-top:.4rem; color:var(--muted); font-size:.95rem; line-height:1.45 }
+  ol{ padding-inline-start:1.4rem; margin:0 0 .95rem }
+  li + li{ margin-top:.5rem }
+  @media (max-width:30rem){ .shots{ grid-template-columns:1fr } h1{ font-size:1.65rem } }
+  @media (forced-colors:active){ .logo .nano{ -webkit-text-fill-color:CanvasText } .cta{ border:1px solid LinkText } }
   p{ color:var(--ink); margin:0 0 1.1rem }
   .faq{ background:var(--panel); border:1px solid var(--line); border-radius:.7rem; padding:.9rem 1.1rem; margin:.4rem 0 1.8rem }
   .faq .q{ font-weight:700; margin:0 0 .3rem } .faq .a{ color:var(--muted); margin:0 }
-  .cta{ display:inline-block; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12;
-        font-weight:800; font-size:1.05rem; padding:.8rem 1.5rem; border-radius:.6rem; }
+  .cta{ display:inline-block; text-decoration:none; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12;
+        font-weight:800; font-size:1.05rem; padding:.8rem 1.15rem; border-radius:.6rem; }
   .cta:hover{ text-decoration:none; filter:brightness(1.05) }
-  footer{ margin-top:2.4rem; color:var(--dim); font-size:.86rem; line-height:1.9 }
+  footer{ margin-top:2.4rem; color:var(--dim); font-size:.92rem; line-height:1.95 }
   footer a{ color:var(--dim) } footer a:hover{ color:var(--ink) }
   footer .langs strong{ color:var(--ink) }
   footer .sep{ margin:0 .5rem; opacity:.5 }
@@ -274,14 +339,26 @@ ${jsonLd(code)}
   <p class="logo"><span class="nano">nanoodle</span></p>
   <h1>${esc(p.h1)}</h1>
   <p class="tagline">${esc(p.tagline)}</p>
-  <img class="hero" src="/og-card.png" width="1200" height="630" alt="${esc(p.imgAlt)}" />
-  <p>${esc(p.p1)}</p>
-  <p>${esc(p.p2)}</p>
+  <p><a class="cta" href="/?lang=${code}#library=join-two-shots">${esc(p.open)}&nbsp;→</a></p>
+  <ol>
+    ${instructions(code, p.steps)}
+  </ol>
+  <div class="shots">
+    <figure>
+      <img src="${photo("cam-a-take-grok.mp4")}" width="480" height="272" alt="" />
+      <figcaption>${esc(p.side)}</figcaption>
+    </figure>
+    <figure>
+      <img src="${photo("cam-c-h3lite.mp4")}" width="480" height="266" alt="" />
+      <figcaption>${esc(p.front)}</figcaption>
+    </figure>
+  </div>
+  <p><a href="/guide/local-edits#join-two-shots" hreflang="en">${esc(p.watch)}</a></p>
   <div class="faq">
     <p class="q">${esc(p.faqQ)}</p>
     <p class="a">${esc(p.faqA)}</p>
   </div>
-  <p><a class="cta" href="/?lang=${code}">${esc(p.cta)} →</a></p>
+  <p><a href="/?lang=${code}">${esc(p.cta)}</a> · <a href="/guide/examples/" hreflang="en">${esc(p.more)}</a></p>
   <footer>
     <div class="langs">${p.otherLabel}: ${otherLangs(code)}</div>
     <div><a href="/base">${esc(p.baseLabel)}</a></div>
