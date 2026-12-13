@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Run the editor bundle and the copy shipped inside offline apps on the same
 // local clips. Also guard against a hand-written parser creeping back in.
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -15,6 +16,16 @@ function extractMP4CAT(file) {
   const hand = page.replace(bundle, "");
   if (!source || !hand.includes("combineBrowserVideos(") || !hand.includes("MP4CAT")
       || hand.includes("function parseMp4(")) throw new Error("check-combine: wrong MP4 source in " + file);
+  // Some browsers can play both shots but cannot record a new file.
+  // Offer the same way forward in the editor and the exported player.
+  const picker = hand.match(/^([ \t]*)function pickVideoMime\(\)\{[\s\S]*?\n\1\}/m)?.[0];
+  assert(picker, file);
+  const choose = new Function("MediaRecorder", picker + "\nreturn pickVideoMime();");
+  for (const recorder of [undefined, {}, { isTypeSupported:() => false }]) {
+    assert.throws(() => choose(recorder), /can’t save.*another browser/, file);
+  }
+  assert.equal(choose({ isTypeSupported:m => m === "video/webm" }), "video/webm");
+  assert.equal(choose({ isTypeSupported:() => true }), "video/mp4;codecs=avc1.42E01E");
   return new Function("window", source + "\nreturn window.NanoodleEngine.MP4CAT;")({});
 }
 

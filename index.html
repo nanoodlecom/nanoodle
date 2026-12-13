@@ -18144,10 +18144,11 @@ async function extractAudioToWavUrl(url, start, len, rate){
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback
 // paints muted videos to a canvas and plays their decoded audio separately.
 function pickVideoMime(){
-  if(typeof MediaRecorder === "undefined") throw new Error("this browser can’t record video (no MediaRecorder)");
   const prefs = ["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
-  for(const m of prefs) if(MediaRecorder.isTypeSupported(m)) return m;
-  throw new Error("this browser can’t record a supported video format");
+  if (typeof MediaRecorder !== "undefined" && typeof MediaRecorder.isTypeSupported === "function") {
+    for (const mime of prefs) if (MediaRecorder.isTypeSupported(mime)) return mime;
+  }
+  throw new Error("This browser can’t save this video. Try a short H.264 MP4 or open the workflow in another browser.");
 }
 function loadVideoMeta(src){
   return new Promise((res, rej)=>{
