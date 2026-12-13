@@ -436,7 +436,7 @@ function editorFn(name) {
     setTimeout(fn){timers.set(++timer,fn);return timer;},clearTimeout(id){timers.delete(id);},
     addNode(){},select(){},loadExample(){},runGroup(){runs++;return "ran";},
     connect(fromNode,fromPort,toNode,toPort){graph.links.push({from:{node:fromNode,port:fromPort},to:{node:toNode,port:toPort}});return true;},
-    loadSurface:async()=>({mount:async()=>{}}),console,
+    editorPreload: Promise.resolve(), loadSurface:async()=>({mount:async()=>{}}),console,
   };
   vm.createContext(ctx);
   vm.runInContext('var _runFailPortTimer=0, _runFailPortKey="", _runFailPortCtx=null;\n'+

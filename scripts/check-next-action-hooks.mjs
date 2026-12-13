@@ -23,6 +23,7 @@ async function scenario(surface) {
   const node = { id: "new" }, runResult = Promise.resolve("done"), example = { id: "example" };
   const state = { wireOK: true, mount: null, warns: 0 };
   const ctx = {
+    editorPreload: Promise.resolve(),
     window: { __nextAction: surface(records) },
     graph: { nodes: [], links: [] }, selected: null, NODE_TYPES: { text: {} },
     addNode(...args) { calls.push(["add", ...args]); return node; },
@@ -67,7 +68,7 @@ await scenario(() => ({ record() { throw new Error("hint failed"); }, refresh() 
 // Missing browser module must be caught too, so the rest of the editor lives.
 let warns = 0;
 vm.runInNewContext(executable, {
-  addNode() {}, connect() {}, select() {}, loadExample() {},
+  editorPreload: Promise.resolve(),  addNode() {}, connect() {}, select() {}, loadExample() {},
   console: { warn() { warns++; } },
   loadSurface: async () => { throw new Error("module missing"); },
 }, { filename: "index.html#bootNextActionHints-missing" });

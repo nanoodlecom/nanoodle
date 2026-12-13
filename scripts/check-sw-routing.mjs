@@ -9,6 +9,7 @@
 //
 // Cheap: runs sw.js's real fetch handler in a node:vm with mocked caches/fetch.
 
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,6 +63,37 @@ async function serve({ url, mode = "navigate", offline = true }) {
   if (captured === undefined) return "PASSTHROUGH"; // handler declined (e.g. cross-origin)
   const res = await captured;
   return res ? res.tag : "NULL";
+}
+
+// A first visit can end while the field notes are being saved. Keep the
+// worker alive for that write without holding the response up for storage.
+for (const path of ["/articles.json", "/updates.json", "/?code=fixture", "/video.mp4"]) {
+  const { ctx, fetchHandler } = loadSw();
+  const request = { url: ORIGIN + path, method: "GET" };
+  const copy = {};
+  const response = { status:path.endsWith(".mp4") ? 206 : 200, type:"basic", clone:()=>copy };
+  const write = Promise.withResolvers();
+  const pending = [], saved = [];
+  ctx.fetch = async () => response;
+  ctx.caches.open = async () => ({
+    put(key, value) { saved.push([key, value]); return write.promise; },
+  });
+  let answer;
+  fetchHandler({request, respondWith(p) { answer = p; }, waitUntil(p) { pending.push(p); }});
+  assert.equal(await answer, response);
+  if (!path.endsWith(".json")) {
+    assert.deepEqual(saved, []);
+    continue;
+  }
+  assert.deepEqual(saved, [[request, copy]]);
+  assert.equal(pending.length, 1);
+  let done = false;
+  const finished = pending[0].then(() => { done = true; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(done, false);
+  if (path === "/updates.json") write.reject(new Error("storage full"));
+  else write.resolve();
+  await finished;
 }
 
 const checks = [

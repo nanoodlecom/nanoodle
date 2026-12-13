@@ -139,6 +139,15 @@ Run `node scripts/smoke-examples.mjs` for the editor and player,
 `node scripts/smoke-first-run.mjs` for the signed-out experience. These tests
 use fixtures and fail on unexpected requests. No account or paid run is needed.
 
+Run `node scripts/smoke-offline.mjs` to check a first visit. The test opens
+a hosted example, a field note and a library workflow in separate browser
+profiles. It edits an input, stops its local server and reloads the editor.
+The workspace should keep the edit. The original named download should
+stay unchanged. Open **Updates** to see the field-note text. External
+articles, media and remote model calls still need a connection. This test
+also checks a stalled service worker installation. Set `NANOODLE_TEST_BROWSER`
+to `firefox` or `webkit` to repeat the test in those engines.
+
 To check the outline, run `NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs`.
 It opens each workflow on the whole canvas, compares the names and directions
 in **Outline** with the saved wires and checks that **Read text** preserves

@@ -344,7 +344,7 @@ function toy(name, ok, detail) {
     cut("function pushUndo(boundary){", "\nfunction _restore("),
     cut("function _restore(from, to){", "\nfunction syncUndoBtn()"),
     cut("let _dblclickAddWireCueTimer", "function dblclickDanglingAddWireCandidate("),
-    cut("function dblclickDanglingAddWireCandidate(portEl){", '\nimport("./vendor/next-action/dblclick-dangling-add-wire.mjs")'),
+    cut("function dblclickDanglingAddWireCandidate(portEl){", '\neditorPreload.then(()=>import("./vendor/next-action/dblclick-dangling-add-wire.mjs")'),
     cut("// Delegation includes newly-grown sockets", "\n/* Next-action scores"),
   ].join("\n");
   function attempt(options = {}) {
@@ -375,6 +375,7 @@ function toy(name, ok, detail) {
     let timerId = 0;
     if(options.fullHistory) while(undoBefore.length < 25) undoBefore.push({ s: `step ${undoBefore.length}` });
     const context = {
+      editorPreload: Promise.resolve(),
       graph: { nodes: [initial], links: [] }, nid: 2, lid: 1,
       undoStack: undoBefore.slice(), redoStack: redoBefore.slice(), undoMuted: false, UNDO_DEPTH: 25,
       selected: initial, multiSel: new Set(),

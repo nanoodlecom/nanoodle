@@ -11,6 +11,8 @@ on:
       - "legal.html"
       - "articles.json"
       - "app-title.js"
+      - "sw.js"
+      - "scripts/stamp-sw.mjs"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
@@ -48,6 +50,8 @@ on:
       - "legal.html"
       - "articles.json"
       - "app-title.js"
+      - "sw.js"
+      - "scripts/stamp-sw.mjs"
       - "noodle-graph.json"
       - "demo-sample.*"
       - "vendor/**"
@@ -150,6 +154,12 @@ jobs:
             /examples/library/*.json
             /examples/gallery/*/workflow.json
             /examples/gallery/*/alternates/*/workflow.json
+      # These three jobs already install one browser each.
+      - name: Check examples and field notes after a single online visit
+        if: matrix.journey == 'recordings'
+        env:
+          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
+        run: node scripts/smoke-offline.mjs
       - name: Check desktop and phone journeys
         env:
           NANOODLE_EARLIER_EXAMPLES: ${{ matrix.group == 'files' && 'earlier-source/examples' || '' }}
