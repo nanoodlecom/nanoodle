@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { root, community, otherWorkflows, libraryWorkflows, fieldWorkflows, alternates, samples, read, json, beforeRunning } from './lib/workflow-catalog.mjs';
 import { ENDPOINTS, parseExamples } from './check-example-models.mjs';
+import { mcpWorkflows } from './lib/mcp-workflows.mjs';
 import { greetingTutorial, foxTutorial, writerTutorial, tutorialWorkflows } from './lib/workflow-tutorial.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
@@ -33,33 +34,36 @@ const downloads = samples.map(s => {
 // editor must recognize both those links and each pretty-printed file.
 const portable = libraryWorkflows.map(x => ({ ...x, kind: 'portable',
   href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-// The variation pages also offer the original capture. Opening either
-// download should show the edit for this version.
+// Older gallery and MCP downloads have the same legacy Wan settings.
+// Compare the imported fields separately, keeping the original URL intact.
+function expectedImport(slug, source) {
+  if (slug !== 'tiny-world-film') return source;
+  const graph = structuredClone(source);
+  // The 2026 capture specified the frame count and rate. Wan's current
+  // catalog controls those. The editor drops the obsolete options and
+  // keeps the original five seconds at 480p on the video node.
+  const { fields } = graph.nodes.find(n => n.id === 'n4');
+  assert.deepEqual(fields.modelOpts, { num_frames: 81, frames_per_second: 16, resolution: '480p' });
+  assert.equal(fields.duration, '5');
+  assert.equal(fields.resolution, '480p');
+  fields.modelOpts = {};
+  return graph;
+}
 const captured = alternates.map(x => {
   const file = 'gallery/' + x.alt.graph;
-  const graph = json(file);
-  if (x.sample.slug === 'tiny-world-film') {
-    // The 2026 capture specified the frame count and rate. Wan's current
-    // catalog controls those. The editor drops the obsolete options and
-    // keeps the original five seconds at 480p on the video node.
-    const { fields } = graph.nodes.find(n => n.id === 'n4');
-    assert.deepEqual(fields.modelOpts, { num_frames: 81, frames_per_second: 16, resolution: '480p' });
-    assert.equal(fields.duration, '5');
-    assert.equal(fields.resolution, '480p');
-    fields.modelOpts = {};
-  }
-  return { ...x, file, graph };
+  return { ...x, file, graph: expectedImport(x.sample.slug, json(file)) };
 });
+const hosted = mcpWorkflows.map(x => ({ ...x, graph: expectedImport(x.slug, x.graph) }));
 const oldRoot = process.env.NANOODLE_EARLIER_EXAMPLES;
 const previous = oldRoot ? (await import('./lib/earlier-guides.mjs')).earlierGuides(resolve(oldRoot), cards) : [];
 const previousLinks = previous.filter(x => [
   'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
 ].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous,
+const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous, ...hosted,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
-const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
+const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable, ...hosted];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
 const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
@@ -71,7 +75,7 @@ const failures = [];
 async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
-  let context, page, label = 'start', tamper = false, delay, videoGate;
+  let context, page, label = 'start', tamper = false, delay, videoGate, audioGate;
   async function fresh(href, chatGate, lesson) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
@@ -92,6 +96,7 @@ async function exercise(browser, width) {
       if (u.protocol === 'blob:') return route.continue();
       if (u.origin === 'https://nano-gpt.com' && kind) {
         if (kind === 'video' && videoGate) await videoGate;
+        if (kind === 'audio' && audioGate) await audioGate;
         if (kind === 'chat' && chatGate) await chatGate;
         return route.fulfill({ json: { data: catalogs[kind] } });
       }
@@ -141,8 +146,8 @@ async function exercise(browser, width) {
     await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
     await page.evaluate(async pending => {
       await document.fonts.ready;
-      await Promise.all(Object.keys(catalogs).filter(k => !pending || k !== 'video').map(k => loadCatalog(k)));
-    }, !!videoGate);
+      await Promise.all(Object.keys(catalogs).filter(k => !pending.includes(k)).map(k => loadCatalog(k)));
+    }, [videoGate && 'video', audioGate && 'audio'].filter(Boolean));
     if (directions) {
       await page.locator('#egsample').waitFor({ state: 'visible' });
       const labels = await page.evaluate(() => [
@@ -212,7 +217,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution, article, blankInputs }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -250,7 +255,8 @@ async function exercise(browser, width) {
         const before = g.nodes.find(m => m.id === n.id);
         const box = n.el.getBoundingClientRect();
         expect(n.type === (before?.type === 'decide-branch' ? 'decide' : before?.type) && !n._unsupportedNode, 'unknown node ' + n.id);
-        expect(!modelDrifted(n) && !missingRequiredPrompt(n), 'preflight ' + n.id);
+        const missing = blankInputs.includes(n.id) ? 'text' : '';
+        expect(!modelDrifted(n) && (missingRequiredPrompt(n) || '') === missing, 'preflight ' + n.id);
         const group = n.el.getAttribute('aria-label');
         expect(n.el.getAttribute('role') === 'group' && group && (!n.name || group.includes(n.name.trim())), 'step name ' + n.id);
         for (const field of n.el.querySelectorAll('select, textarea, input:not([type=hidden])')) {
@@ -436,7 +442,8 @@ async function exercise(browser, width) {
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
       also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
-      traverse: ['file', 'community', 'artwork'].includes(x.kind),
+      blankInputs: x.blankInputs || [],
+      traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
@@ -687,10 +694,10 @@ async function exercise(browser, width) {
         await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
       }
       await inspect(x);
-      if (x.earlier) {
+      if (x.earlier || x.kind === 'mcp') {
         // Wording alone must never let someone's edited file borrow a guide.
-        const changed = structuredClone(x.graph);
-        changed.nodes[0].x++;
+        const changed = x.kind === 'mcp' ? json(x.file) : structuredClone(x.graph);
+        changed.nodes[0].x = (changed.nodes[0].x ?? 0) + 1;
         assert.equal(await page.evaluate(g => linkedExample(g), changed), null, label);
       }
     }
@@ -781,6 +788,31 @@ async function exercise(browser, width) {
     assert.deepEqual(await layout(), spaced, 'reopened the file before spacing the boxes');
     await inspect({ ...writer, kind: 'file' });
     assert.equal(requests.filter(path => path.endsWith('.json')).length, downloadsBefore);
+    assert.deepEqual(errors, []);
+    // The hosted reply has no coordinates. Once placed, it belongs to the
+    // user. Reloading must keep their positions, draft and original models.
+    label = 'reopen-mcp-reply';
+    const reply = hosted.find(x => x.slug === 'humanize-comment');
+    await fresh(reply.href);
+    await zoomToNode(page, 'draft');
+    const replyDraft = page.locator('[data-id="draft"] textarea[data-f="text"]');
+    await replyDraft.fill('I can bring them on Friday.');
+    await replyDraft.blur();
+    assert.equal(await page.evaluate(() => {
+      const n = byId('draft');
+      n.x -= 180;
+      n.el.style.left = n.x + 'px';
+      redraw();
+      return !!flushSave();
+    }), true);
+    const editedReply = await layout();
+    await reopen();
+    assert.deepEqual(await layout(), editedReply, 'hosted positions replaced a saved edit');
+    assert.equal(await replyDraft.inputValue(), 'I can bring them on Friday.');
+    assert.equal(await page.locator('#egtitle').textContent(), reply.copy.title);
+    assert.equal(await page.locator('#wires .wire').count(), reply.graph.links.length);
+    assert.deepEqual(await page.evaluate(() => graph.nodes.filter(n => n.fields.model).map(n => n.fields.model)),
+      reply.graph.nodes.filter(n => n.fields.model).map(n => n.fields.model));
     assert.deepEqual(errors, []);
     // A field note can use a different model from the recorded run.
     // Keep its comparison and source after a reload, outside the graph.
@@ -897,6 +929,42 @@ async function exercise(browser, width) {
     assert.equal(await page.locator('[data-port="keyframe"][data-dir="in"]').count(), 1);
     assert.equal(await page.locator('[data-keyframetime-in]').inputValue(), '3');
     await inspect(train);
+    // A shared song can open before its model metadata. It must show the
+    // lyrics connection immediately and keep exactly one copy after refresh.
+    label = 'slow-audio-catalog';
+    const song = cards.find(x => x.slug === 'sing');
+    const checkLyrics = async () => {
+      const edge = song.graph.links.find(l => l.to.port === 'lyrics');
+      const wire = page.locator(`#wires .wire[data-link="${edge.id}"]`);
+      assert.equal(await wire.count(), 1, 'missing or duplicate lyrics wire');
+      const gap = await wire.evaluate((line, id) => {
+        const port = byId(id).el.querySelector('.port.filled[data-port="lyrics"]');
+        const a = portCenter(port), b = line.getPointAtLength(line.getTotalLength());
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }, edge.to.node);
+      assert.ok(gap <= 1, 'lyrics wire misses its input by ' + gap);
+    };
+    let unblockAudio;
+    audioGate = new Promise(resolve => { unblockAudio = resolve; });
+    try {
+      await fresh(song.href);
+      assert.equal(await page.locator('[data-pf="instrumental"]').count(), 0);
+      await checkLyrics();
+      const lyrics = page.locator('[data-pf="lyrics"]');
+      assert.equal(await lyrics.count(), 1);
+      assert.ok(await lyrics.isHidden(), 'connected field must collapse to a chip');
+      await page.evaluate(() => removeLink(graph.links.find(l => l.to.port === 'lyrics').id));
+      assert.ok(await lyrics.isVisible(), 'disconnecting exposes the editable words');
+      await page.evaluate(() => undo());
+      await checkLyrics();
+    } finally {
+      unblockAudio();
+      audioGate = undefined;
+    }
+    await page.locator('[data-pf="instrumental"]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('[data-pf="lyrics"]').count(), 1);
+    await checkLyrics();
+    await inspect(song);
     label = 'connections-after-edit';
     await fresh('/#library=humanize-comment');
     await zoomToNode(page, 'j-cg');

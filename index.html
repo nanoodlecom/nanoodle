@@ -8469,12 +8469,15 @@ function refreshAudioParams(n){
   const box = n.el.querySelector("[data-params]"); if(!box) return;
   const it = catItem("audio", n.fields.model);
   const advBox = n.el.querySelector("[data-advparams]");
-  if(!it){ box.innerHTML=""; if(advBox) advBox.innerHTML=""; return; }
-  const fields = audioFields(n.type, it);
+  // A saved wire needs its socket even when the catalog is slow, offline or
+  // missing a typed model ID. Show only text the workflow already uses until
+  // we know which controls, ranges and defaults the model actually supports.
+  const fields = it ? audioFields(n.type, it) : AUDIO_PARAMS[n.type].filter(f=>
+    f.type==="textarea" && (n.fields[f.id] || graph.links.some(l=>l.to.node===n.id && l.to.port===f.id)));
   // A select still sitting on the PREVIOUS model's default was never chosen — it follows the new model's
   // default (song mp3 → SFX 2.0 wav). A value the user picked stays when the new list still has it.
   const prevDef = n._audioDefaults || {};
-  n._audioDefaults = {};
+  if(it) n._audioDefaults = {};
   for(const f of fields){
     if(f.type!=="select") continue;
     n._audioDefaults[f.id] = f.default ?? (f.options||[])[0];
@@ -8501,7 +8504,7 @@ function refreshAudioParams(n){
     if(num!==+v) n.fields[f.id] = String(num);
   }
   // a Samples value from SFX 2.0 must not ride along (or multiply the chip) on a model without the knob
-  const mk = (it.pricing||{}).multiplier_parameter;
+  const mk = it?.pricing?.multiplier_parameter;
   if(typeof mk==="string" && mk && !fields.some(f=> f.id===mk)) delete n.fields[mk];
   syncAudioPromptLabel(n, it);
   const basicFields = fields.filter(f=>!f.advanced);
@@ -8541,7 +8544,7 @@ function refreshAudioParams(n){
       sel.addEventListener("pointerdown", e=>e.stopPropagation());
     });
   });
-  const ta = n.el.querySelector('[data-f="prompt"]'), mc = it.params?.max_chars;
+  const ta = n.el.querySelector('[data-f="prompt"]'), mc = it?.params?.max_chars;
   if(ta){ mc ? ta.setAttribute("maxlength", mc) : ta.removeAttribute("maxlength"); }
   addFieldPorts(n); refreshPortFills(); redraw();   // re-attach ports to the rebuilt param fields + reconnect wires
   prepTextareas(n);
@@ -24947,6 +24950,16 @@ function startExampleGuide(copy,fresh=true,resume=null){
   const all=graph.nodes.filter(n=>n.type!=="comment");
   if(!all.length) return;
   const {order}=topoOrder(new Set(all.map(n=>n.id)));
+  // Some public MCP graphs have no coordinates. Use the reviewed positions
+  // on first import only. A workspace restore or undo keeps the user's edits.
+  if(fresh && copy.layout){
+    for(const [id,x,y] of copy.layout){
+      const n=byId(id);
+      if(!n?.el || n.x!=null || n.y!=null) continue;
+      n.x=x; n.y=y;
+      n.el.style.left=x+"px"; n.el.style.top=y+"px";
+    }
+  }
   // Preserve authored hints for the imported inputs and result even
   // after adding, deleting or reconnecting a box.
   const ids=resume?.ids || (copy.starter ? all.map(n=>n.id)
@@ -26593,6 +26606,17 @@ const EXAMPLE_LINKS = {
   "edce3f25f4f7370379cdbd57d215eacfc89e579543e3f9bb0ca86f17035dc2b2":{"slug":"fox-view","title":"See a 3D model from another angle","task":"Run to draw the fox. Then turn the camera and compare.","first":"fox","edit":"This step supplies the fox. Keep the same model for both pictures.","tips":{},"check":"Change Azimuth from 35 to 125 and run again. Look for the tail."},
   "9052280adf42e6fb0181745e22dd0fe89f3829866efc512676fd2337e118afe6":{"slug":"choose-a-writer","title":"Choose a writer for one request","task":"Start with Request. A phone question, a story and a shopping list should take different routes.","first":"n1","edit":"Try the phone question first. For a different route, ask for a story about a lost mitten.","tips":{"n2":"Yes leads to a technical answer. No sends the request to the next decision.","n3":"This step suggests one point. Every route can use it, but it runs only once.","n5":"Yes picks the playful writer. No picks the direct writer.","n10":"This route joins the request and one point to cover. The other briefs stay idle.","n11":"This route joins the request and one point to cover. The other briefs stay idle.","n12":"This route joins the request and one point to cover. The other briefs stay idle.","n4":"Read the style instructions. This writer receives the full request if its route opens.","n6":"Read the style instructions. This writer receives the full request if its route opens.","n7":"Read the style instructions. This writer receives the full request if its route opens.","n8":"Only the selected reply passes through. A technical answer skips this step."},"check":"Read Answer. Only one writer should have run. Did the reply cover the point from Shared context?"},
   "8f0b4c8d53191f19dce2e764c379ac005c8564c20b646938274f5aff60a39b5c":{"slug":"choose-a-writer","title":"Choose a writer for one request","task":"Start with Request. A phone question, a story and a shopping list should take different routes.","first":"n1","edit":"Try the phone question first. For a different route, ask for a story about a lost mitten.","tips":{"n2":"Yes leads to a technical answer. No sends the request to the next decision.","n3":"This step suggests one point. Every route can use it, but it runs only once.","n5":"Yes picks the playful writer. No picks the direct writer.","n10":"This route joins the request and one point to cover. The other briefs stay idle.","n11":"This route joins the request and one point to cover. The other briefs stay idle.","n12":"This route joins the request and one point to cover. The other briefs stay idle.","n4":"Read the style instructions. This writer receives the full request if its route opens.","n6":"Read the style instructions. This writer receives the full request if its route opens.","n7":"Read the style instructions. This writer receives the full request if its route opens.","n8":"Only the selected reply passes through. A technical answer skips this step."},"check":"Read Answer. Only one writer should have run. Did the reply cover the point from Shared context?"},
+  "19b9e3245da5328a188baf603128d0035881a481aba5f4c1db4dbdc251149780":{"slug":"humanize-comment","title":"Rewrite a reply","task":"Give five writers the same draft and context, then compare their rewrites.","first":"draft","also":["context","guidance"],"edit":"In Draft, try “I’ll bring the samples on Friday.” In Context, try “Can you bring them this week?” Set the tone in Guidance.","check":"In the JSON result, read “text” and check who is promising what, where and when.","caution":"Earlier version. The current recipe may use different prompts or settings.","layout":[["note",40,1270],["draft",40,1640],["context",40,1950],["guidance",40,2260],["j-cg",460,1770],["j-in",800,1620],["w-a",1140,40],["w-b",1140,790],["w-c",1140,1540],["w-d",1140,2290],["w-e",1140,3040],["k1",800,1920],["k2",1540,1770],["k3",1880,1770],["k4",2220,1770],["k5",2560,1770],["k6",2900,1770],["judge",3240,1540]]},
+  "56aa68aebfda27a094f29b970a4b17b7809a11822cf34716b8ea24ff0f702674":{"slug":"idea-to-3d-model","title":"Turn an idea into a 3D model","task":"Describe an object, draw a reference and turn it into a downloadable 3D model.","first":"idea","edit":"Name a single object, its material and one feature that should survive the conversion.","check":"Compare the reference with several angles of the model. Look for missing parts.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "60b5b97f7342fbf7bdab44628a1069a89cc216cca2567f7d834e8707f1940bd8":{"slug":"image-model-arena","title":"Compare four image models","task":"Give four models the same brief and compare how they follow it.","first":"n2","edit":"Ask for three tire levers beside the red wheel. Keep the workshop heading and time the same.","check":"Count the levers beside each wheel. Read the heading and time on every poster. Which version gets all three details right?","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "d0ebc7f1fe43734db35d603e2c0d5be59d790cf2cb303ca8907e506a61556e71":{"slug":"mix-the-references","title":"Combine four visual references","task":"Create a character, outfit, prop and setting separately, then combine them.","first":"p1","also":["mixp"],"edit":"Give the fox blue eyes. In Mix instruction, give image 1 the same eyes and keep its nose black. Leave the other three references alone.","check":"Find each reference in the final picture. Look for details that migrated between them.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "a9f8e736f39a39a9f15516628f9808c0c2e9a17ae2d9d3598a2a49e279b5ceaa":{"slug":"idea-to-3d-model","title":"Turn an idea into a 3D model","task":"Describe an object, draw a reference and turn it into a downloadable 3D model.","first":"idea","edit":"Name a single object, its material and one feature that should survive the conversion.","check":"Compare the reference with several angles of the model. Look for missing parts.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "810edf93e0e8a4488c7b0cba6770cfd5053492ee7e03805ecb51a1887b341730":{"slug":"neon-shrine-duel","title":"Animate a neon fantasy scene","task":"Turn a story idea into a stylized still and a short action sequence.","first":"n1","edit":"Give the dancer and courier different mask colors. Describe which one moves first and where the other one stands.","check":"Compare the still and clip. Track the characters’ colors and screen positions.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "eee4526b03e9c05ddafece02b054a9c6de5a1be5b8cbc96db2c336916b439f04":{"slug":"photo-to-video","title":"Animate a still from text","task":"Create a still image and turn it into a short moving shot.","first":"n1","also":["n8"],"edit":"Change the tea to hot cocoa. In Motion brief, make the steam curl to the left above the cocoa. Keep the camera still.","check":"Compare the first frame with the still. Watch for changes outside the requested movement.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "c00e423dd828e1612394bbd9a2d378de7163c78749c45ee32ef2950b10338008":{"slug":"sing","title":"Write and sing a trip-hop track","task":"Turn a song idea and musical references into lyrics and a recording.","first":"n1","also":["n5"],"edit":"Give the song a new subject, such as missing the last train. In Preferred bands, change one reference or keep the three supplied.","check":"Listen with the lyrics open. Check repeated words, missing lines and the ending.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "5e4b8d75e472c0914f9b0c403909c7cb9ebfa2028966b975c2f8016d616ad090":{"slug":"storyboard-relay","title":"Continue a storyboard","task":"Make two frames, review their continuity and revise the second frame.","first":"first-brief","also":["next-beat","rules"],"edit":"Give the robot a blue satchel. Use the same color in Next beat and Continuity rules. Keep the seedling and glass capsule in the story.","check":"Compare the draft and revision. Count recurring objects and check their positions.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "44be6f8ee0b6405c95a0ad6a4c18bc873c7de929f40084811a4d044dd348e7b4":{"slug":"talking-avatar","title":"Give a presenter a script","task":"Create a presenter, synthesize a voice and animate the speech.","first":"n0","also":["n2"],"edit":"Give the fictional guide a red shirt. In Spoken script, replace the greeting with two short sentences. Leave room for a pause.","check":"Listen for skipped words and compare lip movement with the start of each sentence.","caution":"Earlier version. The current recipe may use different prompts or settings."},
+  "39e5b9ff206820cf6f3aff7728879920d1f8985db2dce7c7604db049111ee014":{"slug":"tiny-world-film","title":"Animate a miniature scene","task":"Build a tiny world from text, animate it and add matching sound effects.","first":"n1","also":["n2"],"edit":"Give the mill a wooden wheel. In Motion, make the same wheel turn faster. What sound would fit the new speed?","check":"Listen for the sound of the movement. Check whether the timing and scale fit.","caution":"Earlier version. The current recipe may use different prompts or settings."},
   "45b40fa171345dbb9910f672b77bbd84d90ca36d7f4cf942e66c675ce1a9c2b0":{"slug":"character-sprites"},
 };
 /* ---- 🏆 community shelf data — hand-curated, edited in place (no fetch, no build step).

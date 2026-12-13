@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { alternateEdits } from "./lib/gallery-editorial.mjs";
 import { beforeRunning } from "./lib/workflow-catalog.mjs";
 import { tutorialWorkflows } from "./lib/workflow-tutorial.mjs";
+import { mcpWorkflows } from "./lib/mcp-workflows.mjs";
 import { buildRecipes } from "../vendor/next-action/recipe.mjs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -350,6 +351,11 @@ for (const { slug, graph, copy } of tutorialWorkflows()) {
     const { cases, legacy, ...linked } = graph;
     register(linked, { slug, ...copy });
   }
+}
+// The public MCP links and JSON downloads contain the same data. Recognize
+// only an exact file, outside the current named-download allowlist.
+for (const { slug, graph, copy } of mcpWorkflows) {
+  remember(sha(JSON.stringify(graph)), { slug, ...copy });
 }
 const iron = read(join(ROOT, "scripts/fixtures/iron-verdict-open-url.txt")).trim();
 register(JSON.parse(gunzipSync(Buffer.from(iron.split("#g=")[1], "base64url"))), { slug: "character-sprites" });
