@@ -602,9 +602,12 @@ newest field notes. Older archive entries do not inflate it. The latest seen
 change is stored locally; field notes are marked seen only when rendered in an
 open panel, including older notes when the archive is opened.
 
-Clips load near view and use native inline controls. They start paused and
-muted; users choose play, sound and fullscreen. Field notes may carry the same
-`media` shape under `updates-media/`. The changelog shows a linked poster.
+Load posters as they approach the viewport. **Play video** fetches only the
+chosen clip and starts it muted. The browser can seek through the local copy
+even when the host ignores byte ranges. Keep the native controls for sound,
+captions, seeking and fullscreen. Closing Updates stops playback and cancels
+pending downloads. Field notes use the same `media` shape under
+`updates-media/`. The changelog shows a linked poster.
 
 #### Narrated clips (voiceover, captions, logo)
 

@@ -290,10 +290,16 @@
   .update-examples a{ color:var(--accent); text-decoration:none }
   .update-examples a:hover{ text-decoration:underline }
   #updatesempty{ font-size:.85rem; color:var(--dim); padding:1.4rem 0 }
-  /* Same-origin clips load near view; native controls start inline playback. */
+  /* Show the poster first. One press loads the selected clip for native playback. */
   .update-clip{ display:block; margin:.6rem 0 .3rem; padding:0; width:100%; border:1px solid var(--line);
                 border-radius:.5rem; overflow:hidden; background:#000; position:relative; line-height:0 }
-  .update-clip:hover, .update-clip:focus-visible{ border-color:var(--accent) }
+  .update-clip:hover, .update-clip:focus-within{ border-color:var(--accent) }
+  .update-clip button{ position:absolute; inset:0; display:flex; align-items:end; padding:.5rem .5rem 7%; border:none; background:transparent }
+  #updatespanel .update-clip button:focus-visible, #updatespanel .update-clip video:focus-visible{ outline-offset:-3px }
+  .update-clip button[aria-busy]{ cursor:progress }
+  .update-clip button span{ display:flex; align-items:center; min-height:44px; padding:.4rem .85rem; gap:.5rem;
+    line-height:1.2; font-weight:600; color:#fff; background:#090b10ed; border:1px solid #7985a3; border-radius:2rem }
+  .update-clip button:not([aria-busy]) span::before{ content:""; border:.4rem solid transparent; border-left:.64rem solid #78e5fa; border-right:none }
   .update-clip video{ display:block; width:100%; height:auto }
   .updates-archive{ margin-top:1.2rem; border-top:1px solid var(--line); padding-top:.8rem }
   .updates-archive>summary{ cursor:pointer; color:var(--accent); font-size:.85rem; padding:.4rem 0 }
@@ -25346,17 +25352,16 @@ async function openUpdates(){
 /* ARTICLE-SLOTS-END */
 // Usage clips: an entry may carry media:{src,poster,w,h} (same-origin files under
 // updates-media/, checked by scripts/check-updates-media.mjs). w/h reserve the box;
-// poster + mp4 only load once the clip scrolls near view inside the panel.
-// Playback requires the native controls; sound never starts on its own.
+// load the poster near the viewport, then the clip only on request.
 const UPD_MEDIA_RE = /^updates-media\/[a-z0-9][a-z0-9._-]*\.(mp4|webp|png|jpg|vtt)$/;
 let updClipObs = null;
+const updClipLoads = new Set();
 function updClipObserver(){
   if(updClipObs || typeof IntersectionObserver!=="function") return updClipObs;
   updClipObs = new IntersectionObserver(ents=> ents.forEach(en=>{
     const v = en.target;
     if(en.isIntersecting){
-      if(!v.getAttribute("src")){ if(v.dataset.poster) v.poster = v.dataset.poster; v.src = v.dataset.src; }
-      // Loading the poster/metadata never starts playback; native controls own play.
+      if(!v.poster && v.dataset.poster) v.poster = v.dataset.poster;
     } else if(!v.paused) v.pause();
   }), { root: $("updatespanel"), rootMargin: "120px 0px" });
   return updClipObs;
@@ -25364,16 +25369,17 @@ function updClipObserver(){
 function updClip(e){
   const m = e && e.media;
   if(!m || typeof m.src!=="string" || !UPD_MEDIA_RE.test(m.src) || !/\.mp4$/.test(m.src)) return null;
-  const btn = document.createElement("div");
-  btn.className = "update-clip";
+  const wrapper = document.createElement("div");
+  wrapper.className = "update-clip";
   const label = updText(e);
   const clipVid = document.createElement("video");
-  clipVid.muted = true; clipVid.controls = true; clipVid.playsInline = true; clipVid.preload = "none";
-  clipVid.setAttribute("muted", ""); clipVid.setAttribute("playsinline", ""); clipVid.setAttribute("aria-label", label); clipVid.setAttribute("controls", "");
+  clipVid.muted = true; clipVid.playsInline = true; clipVid.preload = "none";
+  clipVid.setAttribute("muted", ""); clipVid.setAttribute("playsinline", ""); clipVid.setAttribute("aria-label", label);
+  clipVid.setAttribute("aria-hidden","true");
   if(typeof m.poster==="string" && UPD_MEDIA_RE.test(m.poster)) clipVid.dataset.poster = m.poster;
   if(m.w>0 && m.h>0){ clipVid.width = m.w; clipVid.height = m.h; clipVid.style.aspectRatio = m.w + " / " + m.h; }
   clipVid.dataset.src = m.src;
-  btn.appendChild(clipVid);
+  wrapper.appendChild(clipVid);
   const caps = m.captions || {};
   for(const [lang, src] of Object.entries(caps)){
     if(!UPD_CAP_LABEL[lang] || !UPD_MEDIA_RE.test(src) || !/\.vtt$/.test(src)) continue;
@@ -25382,12 +25388,56 @@ function updClip(e){
     clipVid.appendChild(tr);
   }
   const io = updClipObserver();
-  if(io) io.observe(clipVid); else { if(clipVid.dataset.poster) clipVid.poster = clipVid.dataset.poster; clipVid.src = m.src; }
-  return btn;
+  if(io) io.observe(clipVid);
+  else if(clipVid.dataset.poster) clipVid.poster = clipVid.dataset.poster;
+
+  // The static host can serve an entire MP4 for a byte range. Native
+  // seeking would jump back to zero. As for sample inputs, load only
+  // the chosen recording (at most 1.5 MB) and let the browser seek locally.
+  const play=document.createElement("button"), text=document.createElement("span");
+  play.type="button";
+  play.append(text);
+  const action=key=>{
+    text.textContent=t(key);
+    play.setAttribute("aria-label",text.textContent+" · "+label);
+  };
+  action("Play video");
+  play.onclick=async()=>{
+    if(play.hasAttribute("aria-busy")) return;
+    play.setAttribute("aria-busy","true");
+    action("Loading…");
+    const ctl=new AbortController();
+    updClipLoads.add(ctl);
+    const timer=setTimeout(()=>ctl.abort(),30000);
+    try{
+      const src=await loadSampleDataUrl(m.src,"video",ctl.signal);
+      if(!play.isConnected || !$("updatesmodal").open) return;
+      const focus=document.activeElement===play;
+      clipVid.controls = true;
+      clipVid.removeAttribute("aria-hidden");
+      clipVid.src=src;
+      play.remove();
+      if(focus) clipVid.focus({preventScroll:true});
+      const r=clipVid.getBoundingClientRect(), panel=$("updatespanel").getBoundingClientRect();
+      if(!document.hidden && r.bottom>panel.top && r.top<panel.bottom)
+        clipVid.play().catch(()=>{}); // Native controls remain if a second tap is required.
+    }catch{
+      play.removeAttribute("aria-busy");
+      action("Try again");
+    }finally{
+      clearTimeout(timer);
+      updClipLoads.delete(ctl);
+    }
+  };
+  wrapper.appendChild(play);
+  return wrapper;
 }
 const UPD_CAP_LABEL = { en:"English", es:"Español", fr:"Français", de:"Deutsch", pt:"Português", ja:"日本語" };
 function closeUpdates(){
+  for(const ctl of updClipLoads) ctl.abort();
+  updClipObs?.disconnect();
   document.querySelectorAll("#updateslist video").forEach(v=> v.pause());
+  $("updateslist").replaceChildren(); // Release loaded clips and discard any pending Play buttons.
   $("updatesmodal").close();
   $("updatesmodal").hidden = true;
   // A narrow toolbar closes its More menu when opening the dialog.
