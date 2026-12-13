@@ -574,6 +574,9 @@ try {
       await hosted.waitFor();
       await page.locator("#agentskill > summary").click();
       await page.locator("#agentmcp > summary").click();
+      const install = page.getByRole("group", { name: "MCP install command" });
+      assert(await install.locator("#agentmcpcmd").isVisible());
+      assert(await install.getByRole("button", { name: "Copy" }).isVisible());
       // Exercise Copy with a private clipboard and a synthetic signed-in key.
       const command = await page.evaluate(() => {
         const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");

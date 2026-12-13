@@ -631,9 +631,10 @@ function ironPage(prev, next) {
 }
 
 function hubPage() {
-  const renderCards = (slugs) => slugs.map((slug) => slug === "iron-verdict"
-    ? ironCard()
-    : cardForSample(sampleBySlug(slug))).join("\n      ");
+  const renderCards = (slugs) => slugs.map((slug) => {
+    const card = slug === "iron-verdict" ? ironCard() : cardForSample(sampleBySlug(slug));
+    return `<li>${card}</li>`;
+  }).join("\n      ");
 
   const body = `    <h1>Workflow <span class="grad">guides</span></h1>
     <p class="lede compact">Pick a project. See a saved result, change one input and check the difference.</p>
@@ -644,9 +645,9 @@ function hubPage() {
       <p>Viewing and opening examples is free. The fox runs in your browser. Other generation steps use your NanoGPT key and balance. The prices below are from past runs.</p>
       <p>In the editor, open <strong>Details</strong> for the first edit and a way to check the result. Use the arrows to walk through the steps, <strong>Connections</strong> to follow one branch or <strong>Read text</strong> to see a long prompt.</p>
       ${GROUPS.map(([id, name, slugs]) => `<h2 id="${esc(id)}">${esc(name)}</h2>
-      <div class="howto-grid${id === "first" ? " featured" : ""}" aria-label="${esc(name)}">
+      <ul class="howto-grid${id === "first" ? " featured" : ""}" role="list" aria-labelledby="${esc(id)}">
       ${renderCards(slugs)}
-      </div>`).join("\n      ")}
+      </ul>`).join("\n      ")}
       <h2>More ways to start</h2>
       <p>Browse the <a href="/examples/library/">full workflow library</a> or read the <a href="/guide/field-notes/">field notes</a> for more experiments and their limitations.</p>
       <p>Two editor lessons have no saved output. <a href="/#example=custom-endpoint">Send a public test request</a> to learn how an endpoint works, or <a href="/#example=product-shot-to-3d">choose a 3D model for a teapot</a> to try a different model with the same picture.</p>`;

@@ -58,7 +58,9 @@ async function browse(width, scripts) {
         const areas = [...document.querySelectorAll('nav')].map(el => el.getAttribute('aria-label')?.trim());
         if (areas.some(name => !name) || new Set(areas).size !== areas.length) errors.push('unnamed or repeated navigation');
         for (const link of document.querySelectorAll('p:not(.cta) a, figcaption a, td a, li a')) {
-          if (!getComputedStyle(link).textDecorationLine.includes('underline')) {
+          // A project card underlines the title, leaving the task and cost as plain text.
+          const label = link.matches('.howto-card') ? link.querySelector('b') : link;
+          if (!label?.textContent.trim() || !getComputedStyle(label).textDecorationLine.includes('underline')) {
             errors.push('link identified by color alone: ' + link.textContent.trim().slice(0, 40));
           }
         }
@@ -369,7 +371,20 @@ async function browse(width, scripts) {
     }
     await fit();
     await visit('/guide/examples/');
-    assert.equal(await visible('.howto-card'), projects.length);
+    const topics = page.getByRole('navigation', { name: 'Browse by project' }).getByRole('link');
+    const names = await topics.allTextContents();
+    assert(names.length > 0, 'missing project topics');
+    assert.equal(await visible('.howto-grid'), names.length);
+    let total = 0;
+    for (const name of names) {
+      const list = page.getByRole('list', { name, exact: true });
+      assert.equal(await list.count(), 1, 'expected one list for ' + name);
+      const items = await list.getByRole('listitem').count();
+      assert(items > 0, name + ' has no guides');
+      assert.equal(await list.locator('li > a.howto-card:only-child:visible').count(), items, name);
+      total += items;
+    }
+    assert.equal(total, projects.length);
     await page.locator('a[href="/guide/examples/slice-3d"].howto-card').click();
     await page.locator('.input-list').waitFor({ state: 'visible' });
     assert.match(await page.locator('.cta .primary').getAttribute('href'), /^https:\/\/nanoodle\.com\/#g=/);
