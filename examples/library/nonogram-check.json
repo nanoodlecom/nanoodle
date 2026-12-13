@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Solve a picture grid\n\nTurn row and column clues into a filled 5×5 grid and check each run of dark cells.\n\nStart with Grid setting. Count the runs of filled squares in both directions. A gap starts a new run."
+    "text": "Solve a picture grid\n\nTurn row and column clues into a filled 5×5 grid and check each run of dark cells.\n\nStart with First reading instructions. Count the runs of filled squares in both directions. A gap starts a new run."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the nonogram grid in the attached picture now, following your instructions exactly."
+    "text": "Read the nonogram grid. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the nonogram grid in the attached picture now, following your instructions exactly."
+    "text": "Read the nonogram grid. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

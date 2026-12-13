@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Toggle a light puzzle\n\nShow how a button press changes a grid of lights and check the resulting pattern.\n\nStart with Panel setting. Trace the affected neighbors and compare the lights before and after the move."
+    "text": "Check a grid of changing lights\n\nDraw the starting lights, the button presses and the result. Check which lights flip more than once.\n\nStart with First reading instructions. Each press flips its light and its neighbors above, below and to either side. A light flipped an even number of times should finish as it started."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the lamp panels in the attached picture now, following your instructions exactly."
+    "text": "Read the lamp panels. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the lamp panels in the attached picture now, following your instructions exactly."
+    "text": "Read the lamp panels. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

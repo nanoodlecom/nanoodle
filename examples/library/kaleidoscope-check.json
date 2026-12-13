@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Reflect a radial pattern\n\nBuild a circular design and compare neighboring sectors for mirror symmetry.\n\nStart with Backdrop setting. Follow one off-center detail. Check whether it flips at each boundary."
+        "text": "Reflect a pattern across a square\n\nDraw a square design in four parts. Check the directions of small shapes as you cross the center lines.\n\nStart with First review instructions. Compare each part with its reflection across both center lines. Look for tips and curves that should change direction."
       },
       "w": 320,
       "name": "Start here"
@@ -93,7 +93,7 @@
         "reasoningEffort": "low"
       },
       "w": 280,
-      "name": "Read adjoining sectors",
+      "name": "Read the four quadrants",
       "sizes": {
         "system": 150
       }
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Inspect the medallion picture in the attached image now, following your instructions exactly."
+        "text": "Inspect the medallion picture. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First review instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Inspect the medallion picture in the attached image now, following your instructions exactly."
+        "text": "Inspect the medallion picture. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second review instructions"

@@ -7,7 +7,7 @@
       "x": 40,
       "y": 410,
       "fields": {
-        "text": "Trace a sorting network\n\nDraw a sequence of pairwise comparisons that sorts four digits.\n\nStart with Chart setting. Read from left to right. Track the four digits through every swap and check the final column from top to bottom."
+        "text": "Trace a sorting network\n\nDraw a sequence of pairwise comparisons that sorts four digits.\n\nStart with First reading instructions. Read from left to right. Track the four digits through every swap and check the final column from top to bottom."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the sorting chart in the attached picture now, following your instructions exactly."
+        "text": "Read the sorting chart. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the sorting chart in the attached picture now, following your instructions exactly."
+        "text": "Read the sorting chart. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

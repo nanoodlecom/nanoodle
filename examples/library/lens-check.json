@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Check a lens diagram\n\nIllustrate a scene on an optics bench and compare the image with the lens setup.\n\nStart with Bench setting. Check which side the image appears on, its orientation and its relative size."
+    "text": "Check a lens diagram\n\nIllustrate a scene on an optics bench and compare the image with the lens setup.\n\nStart with First reading instructions. Check which side the image appears on, its orientation and its relative size."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the bench in the attached picture now, following your instructions exactly."
+    "text": "Read the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the bench in the attached picture now, following your instructions exactly."
+    "text": "Read the bench. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

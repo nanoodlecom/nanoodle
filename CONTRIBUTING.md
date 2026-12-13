@@ -34,7 +34,7 @@ step gives the result a passing score.
 | --- | --- |
 | Built-in example | `examples/cards.json` and the corresponding current workflow under `examples/gallery/` or `examples/teaching/` |
 | Gallery evidence | `examples/gallery/samples.json` and `scripts/lib/gallery-editorial.mjs`. Keep captured graphs and outputs intact. A revised graph gets its own workflow file and SHA-256. |
-| Community library | Edit the graph and catalog in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
+| Community library | Edit the graph, catalog and worked check in [Awesome Noodles](https://github.com/nanoodlecom/awesome-noodles/blob/main/CONTRIBUTING.md), run its tests, then import the reviewed revision below. |
 | Article | `examples/field-notes/catalog.json`, the current workflow JSON and any public sample files. Record the original URL, byte length and SHA-256 in `media/sources.json`. Explain model replacements or reconstructions in `change`. |
 | Guided lesson | `guide/greeting.json`, `guide/fox-view.json` or `examples/conditional-execution/noodle-graph.json` and the step instructions in `scripts/lib/workflow-tutorial.mjs`. |
 | Community share | `examples/community/`. Preserve attribution and check the editor or player link. |
@@ -57,6 +57,24 @@ node scripts/check-workflow-library.mjs
 node scripts/check-i18n-coverage.mjs
 node scripts/check-example-models-offline.mjs
 ```
+
+For a model recipe, the import reads the short observation and exercise
+from `recipe-checks.json` beside the catalog. Awesome Noodles verifies the
+source line in the original run notes. Keep those notes intact. Compare the
+worked example on the library page with **Details** in the editor, both at
+the beginning and at the last step. Check **Recipe and run notes** as well.
+
+Use **Next** to check each additional input in `also`. It should be possible
+to make the suggested edit before visiting any model steps. Try **Read text**
+and **Copy** after changing a prompt. Follow an incoming wire to make sure
+the step numbers still match the recipe.
+
+When a gallery example has a recipe, match its title, task, first edit,
+related steps and result check in `examples/cards.json`. The editor takes
+the earlier observation and exercise from the recipe. For a variation,
+write an edit for that version in `alternateEdits` in
+`scripts/lib/gallery-editorial.mjs`. Try both its original download and its
+current link. The crab and kite should never get the robot’s instructions.
 
 Translate new sample results and before-run warnings in the five language
 maps in `index.html`. The warning can combine the cost of a second attempt
@@ -104,6 +122,23 @@ It visits each step, checks the names and directions in **Connections** against
 the saved wires and checks that **Read text** preserves long instructions.
 The `links` group covers renaming, disconnecting and undoing an edit.
 It also opens each guided lesson in six languages on a 320-pixel screen.
+
+Some people will reopen a file or portable link from before the recipe
+update. The file tests in CI also load 113 of those downloads. To run the
+same check locally with the earlier revision available, use a clean temporary
+folder for the JSON files.
+
+```sh
+old=$(mktemp -d)
+git archive 3d85e98218b3e6ce8e9c5ac9e93e5c2330eafb7d examples/library 'examples/gallery/*workflow.json' | tar -x -C "$old"
+NANOODLE_EARLIER_EXAMPLES="$old/examples" NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs
+```
+
+The fingerprints in `scripts/fixtures/earlier-guides.json` identify the
+exact published graphs. Keep the earlier prompts, report limits and cost
+warnings intact. Check the steps and wires before reusing a walkthrough.
+An edited file should open without that walkthrough. Named links always
+require the current digest.
 
 For the greeting, fox view and three writers, keep the links in the guides
 and their JSON downloads together. Run `node scripts/check-workflow-docs.mjs`

@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Advance a grid one turn\n\nPicture one generation of Conway’s Game of Life and compare it with the starting cells.\n\nStart with Board setting. Count the eight neighbors of each cell in the original grid before applying any changes."
+        "text": "Advance a grid one turn\n\nPicture one generation of Conway’s Game of Life and compare it with the starting cells.\n\nStart with First reading instructions. Count live neighbors in the starting grid, including diagonals. A live cell stays on with two or three neighbors. An empty one turns on with three."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the evolution board in the attached picture now, following your instructions exactly."
+        "text": "Read the grids in order. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the evolution board in the attached picture now, following your instructions exactly."
+        "text": "Read the grids in order. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

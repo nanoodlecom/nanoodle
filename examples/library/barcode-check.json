@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Can a scanner read the label?\n\nDraw a product label and compare the printed digits with the barcode.\n\nStart with Label setting. Scan both pictures with a UPC-A reader. The model accepted both in the original run, but neither scanned."
+    "text": "Can a scanner read the label?\n\nDraw a product label and compare the printed digits with the barcode.\n\nStart with First reading instructions. Scan both pictures with a UPC-A reader. The model accepted both in the original run, but neither scanned."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Decode the barcode in the attached picture now, following your instructions exactly."
+    "text": "Decode the barcode. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Decode the barcode in the attached picture now, following your instructions exactly."
+    "text": "Decode the barcode. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

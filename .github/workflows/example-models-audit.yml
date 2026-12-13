@@ -57,6 +57,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /catalog.json
+            /recipe-checks.json
             /graphs/*.noodle-graph.json
       - name: Check that every published short link has its current workflow
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

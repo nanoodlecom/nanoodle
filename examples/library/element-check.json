@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Spell with element symbols\n\nWrite a word using chemical symbols and check the letter groups.\n\nStart with Poster setting. Check each symbol and its capitalization. Read the grouped letters as a word."
+    "text": "Spell with element symbols\n\nWrite a word using chemical symbols and check the letter groups.\n\nStart with First reading instructions. Check each symbol and its capitalization. Read the grouped letters as a word."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the tile row in the attached picture now, following your instructions exactly."
+    "text": "Read the tile row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the tile row in the attached picture now, following your instructions exactly."
+    "text": "Read the tile row. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

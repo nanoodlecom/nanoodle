@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Count neighboring mines\n\nDraw a small minefield and verify the clue numbers against the pictured mines.\n\nStart with Board setting. Count diagonal neighbors too. Start with a corner, then try an interior square."
+    "text": "Count neighboring mines\n\nDraw a small minefield and verify the clue numbers against the pictured mines.\n\nStart with First reading instructions. Count diagonal neighbors too. Start with a corner, then try an interior square."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the minesweeper board in the attached picture now, following your instructions exactly."
+    "text": "Read the Minesweeper board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the minesweeper board in the attached picture now, following your instructions exactly."
+    "text": "Read the Minesweeper board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

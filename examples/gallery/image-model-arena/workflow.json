@@ -7,7 +7,7 @@
       "x": 40,
       "y": 610,
       "fields": {
-        "text": "Compare four image models\n\nGive four models the same brief and compare how they follow it.\n\nStart with Shared test brief. Count the objects in each output and compare their positions. A polished image can still miss the brief."
+        "text": "Compare four image models\n\nGive four models the same brief and compare how they follow it.\n\nStart with Shared test brief. Count the levers beside each wheel. Read the heading and time on every poster. Which version gets all three details right?"
       },
       "w": 320,
       "name": "Start here"

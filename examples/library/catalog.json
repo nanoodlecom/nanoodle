@@ -89,66 +89,124 @@
       "edit": "Choose a scan with one face, visible scratches and no private information.",
       "check": "Look closely at the eyes, ears and jewelry. The repair may invent details that the review misses.",
       "guide": true,
+      "worked": {
+        "observation": "An early repair added a necklace to a portrait. The first review missed it. A later version kept the neck bare while filling in the torn corner.",
+        "try": "Place the original beside the repair. Cover the damaged areas on both. Check the ears, collar and hairline for details that appeared where the original was already intact."
+      },
       "sha256": "9055584ed0e5430ad81bec391cadc71ae0fbfda4bb8b702985e0e85eca5a5c28"
     },
     "photo-to-editable-layers": {
       "title": "Separate a photo into layers",
       "task": "Turn one picture into PNG layers you can move independently.",
       "first": "src",
-      "edit": "Pick a photo with separated objects. Change the layer instruction to name what you want to move.",
+      "edit": "Choose a photo with separated objects. In Layer instruction, name the object you want to move.",
       "check": "Stack the layers in an editor. Look for halos, missing edges and gaps behind the subject.",
       "guide": true,
+      "also": [
+        "how"
+      ],
+      "worked": {
+        "observation": "The saved edit put the bust on the third of four layers. In an earlier attempt it was on the fourth. Stacking them left small differences from the photo.",
+        "try": "Hide each layer in turn to find the object you want. Move it a few pixels to check what was drawn underneath, then put it back and compare the edges."
+      },
       "sha256": "f21e79410301f26e4942a0c95b516fc170c6adb1c6320a6f615105e7090dc06b"
     },
     "edit-with-references": {
       "title": "Dress a portrait from references",
       "task": "Combine a portrait, outfit, accessory and companion in one picture.",
       "first": "main",
-      "edit": "Provide the portrait first, followed by the jacket, glasses and companion photos. Keep the picture numbers in the instruction in that order.",
+      "edit": "Add the portrait, outfit, accessory and companion in order. In How to use each photo, update the descriptions to match your four pictures. Keep the picture numbers.",
       "check": "Check the face and pose against the portrait. Find each requested addition.",
       "guide": true,
+      "also": [
+        "refjacket",
+        "refshades",
+        "refdog",
+        "instruction"
+      ],
+      "worked": {
+        "observation": "The reviewer was unsure about the sunglasses and the open jacket. The notes describe round gold rims and a white T-shirt clearly visible under the jacket.",
+        "try": "Cover the written review. Find one feature from each reference in the edited portrait, then look back at the pose and background. Which details did the reviewer miss?"
+      },
       "sha256": "abf8f56f2c7d4540f2d047489ed0934cb477479624560135ba2361ecebc4622d"
     },
     "one-photo-whole-campaign": {
       "title": "Make a sale poster",
       "task": "Change a product photo’s background, add props and set the offer text.",
       "first": "src",
-      "edit": "Choose a product photo. Change one instruction at a time, starting with the backdrop.",
+      "edit": "Choose a product photo. In Edit 1, Edit 2 and Edit 3, replace the candle and label with your product and its exact wording. Then try a different backdrop.",
       "check": "Read every label and price against your brief. Check for stray punctuation.",
       "guide": true,
+      "also": [
+        "step1",
+        "step2",
+        "step3"
+      ],
+      "worked": {
+        "observation": "The candle label survived all three edits. The sale text had the right words and an extra opening quotation mark.",
+        "try": "Read the label and offer character by character, including punctuation. If a report mentions a change to the lid, compare the pictures to see if only the descriptions changed."
+      },
       "sha256": "1fce3d7c1bfd480c99fecf0b55c384924413197e144bb7f3b74c32b7e679e655"
     },
     "subject-anywhere": {
       "title": "Move a product to a new scene",
       "task": "Cut out a product and put it into a scene you describe.",
       "first": "src",
-      "edit": "Choose a product photo, then describe a new location and the light it casts.",
+      "edit": "Choose a product photo. In New scene, describe a different location and the direction of the light.",
       "check": "Compare the smallest label text, shadows and reflections with the original.",
       "guide": true,
+      "also": [
+        "scene"
+      ],
+      "worked": {
+        "observation": "The coffee bag’s main label was readable on the new terrace. The smallest line at the bottom looked warped even though the report preserved the words.",
+        "try": "Zoom to the same size in both images. Compare the smallest lettering one line at a time, then look for a shadow where the product meets the surface."
+      },
       "sha256": "0d1ff42edb35261ceb7481fec04477a182f990efb49eecd2b3717e1984067a36"
     },
     "adetailer-finisher": {
       "title": "Retouch a portrait",
-      "task": "Find face and hand defects, guide a targeted edit and upscale the result.",
+      "task": "Inspect a portrait, make two rounds of edits and enlarge the chosen version.",
       "first": "src",
       "edit": "Choose a portrait with the hands in view. In Watch for, name one detail to protect and one to inspect.",
       "check": "Compare eyes and fingers with the original. Check that the face still looks like the same person.",
-      "sha256": "0054c5e1a7a9dde7ff90aac85097263031679cb10d9553de7a2275d038b3ff35"
+      "also": [
+        "focus"
+      ],
+      "worked": {
+        "observation": "Both inspections called the portrait clean. The workflow still produced two edits, chose the second and enlarged it.",
+        "try": "Choose one small feature that was already clear, such as a freckle. Compare all three pictures at the same face size. Does the winning edit keep that feature?"
+      },
+      "sha256": "e7cb62e411f080ca88c80848610ccda7d01d94eb371e3c3ed02b0bce9b947ebf"
     },
     "haircut-preview": {
       "title": "Preview a haircut",
       "task": "Try a new hairstyle on a portrait and compare the face before and after.",
       "first": "src",
-      "edit": "Use a clear front view. Describe the length, part and fringe you want while keeping the face visible.",
+      "edit": "Use a clear front view. In Haircut brief, describe the length, part and fringe you want while keeping the face visible.",
       "check": "Check the hairline, ears and face shape for unintended edits.",
+      "also": [
+        "prefs"
+      ],
+      "worked": {
+        "observation": "The review accepted the new bob, but the feature check gave five of seven. One description said “rounded chin” and the other said “soft square jawline.”",
+        "try": "Crop both versions to the same face size. Cover the hair and compare the outlines of the chin and lips. Decide whether the picture changed or the descriptions used different words."
+      },
       "sha256": "1716c932300d4093f180cd8383aa7543bfe5254f1199bad6649fd34402b60f5d"
     },
     "pet-portrait-studio": {
       "title": "Paint a pet portrait",
       "task": "Turn a pet photo into a painting and compare the animal’s distinctive markings.",
       "first": "src",
-      "edit": "Choose a photo with a clear view of the markings. Change the painting style and keep the pose.",
+      "edit": "Choose a photo with clear markings. In Portrait brief, ask for a playful portrait in bright colors and keep the pose.",
       "check": "Check which ear, paw or side has each marking. Compare with the original photo.",
+      "also": [
+        "prefs"
+      ],
+      "worked": {
+        "observation": "The cat kept its split face and wrapped tail. The report gave credit for five of seven features, counting a change from pale green to pale yellowish-green eyes as a mismatch.",
+        "try": "Compare both eyes, the patches on each side and the tail. For each reported change, decide whether the mark moved, changed color or just got a different name."
+      },
       "sha256": "16f0e94d1e95dee8d09306d5213b10be894896520033310ac5b732b903677ed4"
     },
     "palette-transplant": {
@@ -157,6 +215,10 @@
       "first": "src",
       "edit": "Replace the forest with a scene that has two dominant colors. Keep the harbor the same for comparison.",
       "check": "Compare the dominant colors and their proportions. The color readings are approximate.",
+      "worked": {
+        "observation": "The autumn forest and the harbor shared all six color families. The estimated share of gold rose from 20% to 30%, and the second reading called it amber gold.",
+        "try": "Pick one large patch of color in each picture. Compare how much space it takes up before you decide whether two shade names describe the same color."
+      },
       "sha256": "0a5c8b828e524539cdf8b9083cb1e6a01f8c0b70cb123a3a6e02fba9d83cd873"
     },
     "words-only-repaint": {
@@ -165,7 +227,12 @@
       "first": "src",
       "edit": "Pick a photo with a clear foreground and background. Note where three objects are before reading the description.",
       "check": "Look for missing objects and changed positions. Check what the description left out.",
-      "sha256": "8b178e2ad865a6c295f9d2589749e16c43430759f0978d23e94ac9da100e795d"
+      "caution": "The comparison can now use up to 1,200 tokens. The earlier limit of 400 cut off the summary. Longer replies can cost more.",
+      "worked": {
+        "observation": "All eight details were present. A changed name explained several differences, but the umbrella really did switch hands. The comparison stopped before its summary.",
+        "try": "List each object and its position in the photo, the description and the repaint. Did the first change happen in the words or when the picture was redrawn?"
+      },
+      "sha256": "c7d4c90bc08dbd2791ca05fd7fe0489a1ec4663624814bff826ffeca657d72d9"
     },
     "spot-the-difference": {
       "title": "Make a spot-the-difference puzzle",
@@ -173,6 +240,10 @@
       "first": "brief",
       "edit": "Describe a new desk with distinct objects that can move or change color. Keep the five-change rule.",
       "check": "Compare the images yourself before opening the answer list. Look for extra changes.",
+      "worked": {
+        "observation": "The finder caught all five planned changes on the desk and two extras. A red wax seal and a loose feather disappeared.",
+        "try": "Put the two images side by side and cover the answer list. Check the edges and the spaces between objects again after you find the fifth change."
+      },
       "sha256": "b57da45d600915994b70f11330fcdca49c2aa9ff30fa142520e0f1eb76ba5d0b"
     },
     "hidden-word": {
@@ -181,6 +252,10 @@
       "first": "word",
       "edit": "Replace DREAM with another short word, such as PLANT. Avoid punctuation and spaces.",
       "check": "Name each object from left to right. Check whether another plausible name changes the answer.",
+      "worked": {
+        "observation": "The reader spelled DREAM by calling the third object an egg timer. The notes point out that “hourglass” fits the same shape.",
+        "try": "Ask someone to name the middle object before seeing the other four. Write the initials both ways. Which letter changes, and what could you draw in its place?"
+      },
       "sha256": "2a6bc4aacab2b6a36a5cf94e336c3d08b3feedef6a5a2b19914c210e5b02a97a"
     }
   },
@@ -191,6 +266,13 @@
       "first": "src",
       "edit": "Photograph the visible ingredients. Update Constraints with the portions, time available and staples you have.",
       "check": "Check the ingredient list against your fridge, including anything the model guessed.",
+      "also": [
+        "prefs"
+      ],
+      "worked": {
+        "observation": "The example started with a generated fridge photo. One partially hidden vegetable could have been zucchini or cucumber. The suggested meal was cheddar fried rice.",
+        "try": "Cover the recipe and make your own inventory. Separate the items you recognize, the ones you’re unsure about and the extra staples allowed in Constraints. Where did each ingredient come from?"
+      },
       "sha256": "9d5a15fb6a17640bbd7bd922294126c05df9b17532953499fca8c37a8136755f"
     },
     "menu-to-plate": {
@@ -199,6 +281,13 @@
       "first": "src",
       "edit": "Use a sharp, evenly lit menu photo. In Dining brief, describe a price range and a flavor you like.",
       "check": "Check the dish number and price on the menu. Confirm ingredients with the restaurant.",
+      "also": [
+        "prefs"
+      ],
+      "worked": {
+        "observation": "The contributor used a typeset menu. The workflow chose dish five, ratatouille, and the reviewer found all seven requested components on the illustrated plate.",
+        "try": "Underline what the menu actually promises. Use a different color for details added by the recipe writer. Which toppings came from the menu, and which need confirmation from the restaurant?"
+      },
       "sha256": "df496211e027c8c2ec40441062ad584ac2b98ca5622dae5b2d13d40b1691ba6c"
     },
     "bookshelf-next-read": {
@@ -207,6 +296,13 @@
       "first": "src",
       "edit": "Take a straight-on picture with readable spines. Add a genre or a book you enjoyed to Reading brief.",
       "check": "Find the suggested title on the shelf and check the author against the spine.",
+      "also": [
+        "prefs"
+      ],
+      "worked": {
+        "observation": "The pictured book had the right title and author. A request to place a bookmark on page 60 also put “60” on the front cover.",
+        "try": "Match the title and author to the same spine. Then look for every other word or number on the cover. Which of those also appeared in the input picture?"
+      },
       "sha256": "8ebf6d8aa2f7eb141a47376d1e13dda3324e999e9f0cbf974caf7d427ccfb1b3"
     },
     "humanize-comment": {
@@ -216,6 +312,14 @@
       "edit": "Replace the bookshop reply with a short draft. Give the reader’s question in Context and your preferred tone in Guidance.",
       "check": "In the JSON result, read “text” and check who is promising what, where and when.",
       "caution": "“winner” can be A to E or ORIGINAL. “why” explains the choice. “ranked” gives a reason for each candidate. Nothing is posted automatically.",
+      "also": [
+        "context",
+        "guidance"
+      ],
+      "worked": {
+        "observation": "In one trial, two writers failed. The result still listed five entries and selected B. The length of the ranking alone didn’t tell the reader how many replies arrived.",
+        "try": "Read the selected text aloud. In the bookshop example, can you still name what will be installed, which door it will be beside and on what day? Check the run for skipped writers too."
+      },
       "sha256": "42e9ff578c8fe57539770b0f5f13bcaf19c6ef9e2ab441db4db0bc60fe8bb903"
     },
     "bar-chart-audit": {
@@ -224,6 +328,10 @@
       "first": "brief",
       "edit": "Replace Saturday with another day in the title and the brief. Keep five drinks, one unit and a common baseline.",
       "check": "Match each label, color and height to the table. Recheck the numbers yourself.",
+      "worked": {
+        "observation": "All five drink names and values matched. The poster said “Cafe Drinks” where the brief asked for “Saturday in Cups”.",
+        "try": "Read the title from the brief first. Then cover the printed numbers. Cold Brew at 84 should stand about three times as high as Espresso at 27. Do the heights tell the same story as the labels?"
+      },
       "sha256": "ec477c860ea9c327f19203fc2625a08b15f8f8aa4d5d4dc74a2bb5b86f5e1ff0"
     },
     "metro-map-audit": {
@@ -232,6 +340,10 @@
       "first": "brief",
       "edit": "Give the fictional city a theme for its station names. Keep five stops on each route and the transfer in the middle.",
       "check": "Trace both lines in order. Check that they meet only at the intended station.",
+      "worked": {
+        "observation": "Larkspur was the third stop on both lines of Kestwick Metro. The routes and names earned full marks, even though the vertical line crossed the label at the transfer.",
+        "try": "Trace five stops in each direction. Count the shared stop once to get nine distinct stations, then see if you can read its name without the plan."
+      },
       "sha256": "c8465f74b973bee749144fb3468d93ff1feea533ddaa633b171fe9e25419ca88"
     }
   },
@@ -240,35 +352,64 @@
       "title": "Continue a storyboard",
       "task": "Make two frames, review their continuity and revise the second frame.",
       "first": "first-brief",
-      "edit": "Describe the opening scene, one action for the next frame and a detail that must stay the same.",
+      "edit": "Give the robot a blue satchel. Use the same color in Next beat and Continuity rules. Keep the seedling and glass capsule in the story.",
       "check": "Compare the draft and revision. Count recurring objects and check their positions.",
       "guide": true,
+      "also": [
+        "next-beat",
+        "rules"
+      ],
+      "worked": {
+        "observation": "The robot’s draft showed one seedling in the capsule and another being planted. The revision removed the extra plant and improved the pose, but the hatch stayed closed.",
+        "try": "Count the plants in all three frames. Then check the hatch, the robot’s pose and the satchel separately. Which parts of the draft criticism still apply?"
+      },
       "sha256": "933c080d6b117850c62ad938d9b306bba9478228431ca7f7506de5248a2055de"
     },
     "clip-to-comic": {
       "title": "Turn a clip into a comic",
       "task": "Sample six frames and retell the action as a four-panel comic.",
       "first": "src",
-      "edit": "Choose a short clip with one action and a clear ending. Preview the six stills before judging the comic.",
+      "edit": "Choose a short clip with a clear action. In Frame reading instructions, ask for one object to follow across the six pictures.",
       "check": "Read the panels in order. Check that each caption agrees with the action in the clip.",
+      "also": [
+        "ask"
+      ],
+      "worked": {
+        "observation": "The comic started with “Bell gets hit”. All four captions matched the written scene log, but the first video frame still showed every domino and the bell standing.",
+        "try": "Pause on the opening frame and compare it with panel one. Find the first frame that actually matches the caption. If the mistake is already in the scene log, fix that before redrawing the page."
+      },
       "sha256": "8b9a821225fcac3c75541b59224fc21653031bf4725e9189cb6721fa1c70cb04"
     },
     "act-it-out": {
       "title": "Animate one action",
       "task": "Create a still, describe one movement and check which details moved in the clip.",
       "first": "scene",
-      "edit": "Put one object in a quiet setting. Ask it to move in a single direction and leave the camera still.",
+      "edit": "Move the watering can over the middle pot. In Motion brief, direct the stream into that same pot. Keep the cat and camera still.",
       "check": "Compare the first and last frames. Watch the camera and the objects meant to stay still.",
+      "also": [
+        "act"
+      ],
+      "worked": {
+        "observation": "The gardener poured water and the cat stayed asleep. The brief asked for the first pot, but the stream landed in the middle one. Both headline ratings accepted the action.",
+        "try": "Number the three pots from left to right before playing the clip. Pause where the stream ends. Check the action and its target separately."
+      },
       "sha256": "82bfc05b2922b219ae7d84c184a7b3c813e80f74cae88878ba59f60a757a6274"
     },
     "permanence-check": {
       "title": "Follow a hidden object",
       "task": "Animate an object passing behind an obstacle and check what emerges.",
-      "first": "setting",
-      "edit": "Change the tabletop material. Leave the obstacle and travel path for the planning step to fill in.",
+      "first": "ask",
+      "edit": "Add “Check every frame for a visible edge of the moving object before marking it absent.” Make the same change in Second reading instructions.",
       "check": "Compare the shape, color and direction just before it disappears and after it returns.",
       "revision": "ivideo",
-      "sha256": "beff615ed13b9f6ed8210ebd0797656cde7e76a786222c84324a77b2fcba2671"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The blue van stayed in view throughout the first crossing. In the revision it disappeared in sample 6 and returned with its white roof in the last two samples.",
+        "try": "Find the last clear view before the obstacle and the first one after it. Check the frames between them for a wheel or a corner still in view."
+      },
+      "sha256": "9d04ab4f4077371b2f3c3b975b03e91e936c6e2646b5ed1ac04625e646b153aa"
     },
     "relay-drift": {
       "title": "Retell a picture in words",
@@ -276,6 +417,10 @@
       "first": "seed",
       "edit": "Try a different harbor or street. Include a landmark and a small object to follow through the retellings.",
       "check": "Track each original detail across generations and note where it first changes.",
+      "worked": {
+        "observation": "The first picture had the planned six parasols, but its description said seven. By the third picture there were eight, all closed.",
+        "try": "Choose a detail with a count. Make a row for each picture and write the actual count beside the number in its description. Where did they first disagree?"
+      },
       "sha256": "0f783019153a8e15a9cc70f12974dd5738edcb491b6d2d1c5514aa975989ca6e"
     },
     "idea-to-3d-model": {
@@ -285,6 +430,10 @@
       "edit": "Name a single object, its material and one feature that should survive the conversion.",
       "check": "Compare the reference with several angles of the model. Look for missing parts.",
       "guide": true,
+      "worked": {
+        "observation": "The toy submarine kept its brass periscope and striped tail. Thin details such as the key and propeller looked less distinct from some angles. The far side had a simpler stripe.",
+        "try": "Set the model beside its reference. Rotate it halfway around. Which details on the second side could you have predicted from the drawing? Turn it end on to check the propeller."
+      },
       "sha256": "0a21271db817e7fbf18e194349149ed3c995364fe2764b3758b9bc61d5c7a7ef"
     },
     "character-to-rigged": {
@@ -293,6 +442,10 @@
       "first": "brief",
       "edit": "Describe an original two-legged figure. Keep its arms and legs apart so you can inspect the joints.",
       "check": "Check the joints and skin weights in a 3D viewer. Watch how the limbs bend.",
+      "worked": {
+        "observation": "The robot gardener’s first model had no skeleton. The rigged model contained a skin with 52 joints. That count alone says little about how the character moves.",
+        "try": "Open the rigged file and bend one elbow. Watch the wrist and sleeve. The forearm should follow the elbow without pulling the torso with it."
+      },
       "sha256": "21c37a0ea03072f3deb53881d4b50d4e855f122b70d234306bb0952ec2c8b51e"
     },
     "photo-to-3d-splat": {
@@ -302,6 +455,10 @@
       "edit": "Use one sharply focused object. Leave a margin around its outline.",
       "check": "Rotate the point preview. Check the back for gaps. This representation has no polygon surfaces.",
       "guide": true,
+      "worked": {
+        "observation": "The dragon statue produced a GLB with 245,428 colored points. The original photo showed the front, so the backs of the wings and the bottom of the base had to be inferred.",
+        "try": "Start at the camera angle of the photo. Orbit past the tip of a wing and watch what happens to the outline as you reach the back."
+      },
       "sha256": "55a2d8142b391bc9b3a73399518f78aaf9f972a9901dc4c96409959b42a8c395"
     },
     "photo-to-game-ready-mesh": {
@@ -311,6 +468,10 @@
       "edit": "Pick a clean view of the whole object with a plain background.",
       "check": "Rotate the model and inspect the back, underside and thin edges. A single view leaves these areas uncertain.",
       "guide": true,
+      "worked": {
+        "observation": "The dragon’s wings, coiled body and base survived as textured surfaces. The whiskers and horns were approximate, and the original photo never showed the back of the wings.",
+        "try": "Turn the object until a fine detail crosses the outer edge. Does it change the silhouette, or does it disappear as the surface turns away?"
+      },
       "sha256": "205247372de585f27294fa7f3e5b19d04df648a862372aa8b0dadc4db2bcc356"
     },
     "photo-to-scene-mesh": {
@@ -319,24 +480,39 @@
       "first": "src",
       "edit": "Choose a wide picture of one room or street with distinct objects near and far. Avoid faces and addresses.",
       "check": "Move the camera sideways. Inspect gaps behind objects and along the image edges.",
+      "worked": {
+        "observation": "In the attic scene, the guide put the telescope, sewing table and lantern in depth order. It flagged the thin tripod legs and lantern glass as uncertain. The file check confirmed a mesh and texture.",
+        "try": "Start from the original viewpoint and move slightly to one side. Look for a thin object that stretches into the wall or leaves a gap behind it."
+      },
       "sha256": "055e1ac776b6a15ac9e216db2a0013d97143d850dc4f8cddfe7606f996a4232c"
     },
     "mesh-diet": {
       "title": "Simplify a 3D mesh",
       "task": "Build a textured 3D model from a photo and reduce its face count.",
       "first": "src",
-      "edit": "Use a well-lit photo of one object. In Mesh diet, choose a target face count.",
-      "check": "Rotate the lighter mesh. Compare the silhouette, thin parts and texture seams with the full version.",
+      "edit": "Choose a well-lit photo of one object. In Simplify the mesh, set a target number of triangles. The example asks for 4,000.",
+      "check": "Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details.",
       "guide": true,
-      "sha256": "1c5f5e6864a5954e8cc83c004bcb8c87d4868a7fb0ca96b160841028b7ae15c2"
+      "worked": {
+        "observation": "The saved model fell from 30,000 triangles to 3,929, yet its file grew from 10.0 to 11.8 MB. The textures still took up space.",
+        "try": "Record the triangle count and file size of both models. Compare the dragon’s whiskers and teeth up close. Which small details survived the reduction?"
+      },
+      "sha256": "06214f598477664d219646f773ea41a1f5bbeef988e7f23e072296696cf68cd3"
     },
     "talking-photo": {
       "title": "Make a photo speak",
       "task": "Pair a portrait with a short script and generate a talking clip.",
       "first": "src",
-      "edit": "Use a portrait you have permission to animate and replace the script with one short sentence.",
+      "edit": "Use a photo you have permission to animate. In Script, replace the emperor’s line with a sentence under five seconds and update the voice direction.",
       "check": "Listen for dropped words. Compare the mouth movements with the first and last sounds.",
       "guide": true,
+      "also": [
+        "script"
+      ],
+      "worked": {
+        "observation": "In the revised performance, the statue’s mouth moved during the line, closed at the pause and pursed on the final word, NOW.",
+        "try": "Pick a pause and a word with a clear ending. Listen once without watching, then replay the clip and check whether the lips stop and start at those moments."
+      },
       "sha256": "05a6b188a7090a54eab3722e5ad7db7a6d63f22f340c41924e54a0edb9d84711"
     }
   },
@@ -345,9 +521,16 @@
       "title": "Score a scene two ways",
       "task": "Compare music written from sampled frames with music written from text alone.",
       "first": "shot",
-      "edit": "Describe a scene with a visible change of pace. Keep the second music brief broad.",
+      "edit": "Describe a ten-second scene with a sudden event. In Music brief without pictures, describe the same event without saying when it happens.",
       "check": "Listen to both scores over the clip. Note where either one follows the change of pace.",
       "guide": true,
+      "also": [
+        "blind-text"
+      ],
+      "worked": {
+        "observation": "The last domino was supposed to knock over a bell. In the saved variation the bell fell about four seconds in, with part of the row still standing.",
+        "try": "Open the domino variation under Saved result. Watch once on mute and mark when the bell falls. Listen to each version from the start. Which musical accent comes closest to your mark?"
+      },
       "sha256": "278115f963247240df9647622a816a8376bfd279bae8e73d02218d7642e8ef09"
     },
     "say-it-back": {
@@ -356,6 +539,10 @@
       "first": "brief",
       "edit": "Give the event a new name, opening time and date. Include a number that would matter if it were misheard.",
       "check": "Compare names, dates and numbers with the brief. Listen to each disputed word.",
+      "worked": {
+        "observation": "All nine facts came through, including the café’s name. The transcript used a dollar sign for the price and periods between hours and minutes. The amounts and times stayed the same.",
+        "try": "Mark each fact on the script. Listen for it once, then read the transcript. Which differences would actually send someone to the wrong time or place?"
+      },
       "sha256": "839d90cc2b832a2684058abc1627f03d398a58aa1aa2e79264b2645bc3d5fc73"
     },
     "clean-voice-rescue": {
@@ -364,6 +551,13 @@
       "first": "brief",
       "edit": "Change the offer in Filming brief and copy those exact words into The line. The transcripts are compared against it.",
       "check": "Listen for lost syllables. Check the spoken line against both transcripts.",
+      "also": [
+        "line"
+      ],
+      "worked": {
+        "observation": "The final label said the voice was rescued, yet both transcripts already contained all fourteen words. The comparison found no recovered words.",
+        "try": "Listen to the original before reading either transcript. Write down any syllables you miss. Replay just those spots in the cleaned recording. Can you hear something new?"
+      },
       "sha256": "c03a00fbf4a26f80377a7472e60ff727c2de109f59d2d61e0e46f89edd14bf5a"
     },
     "cover-version": {
@@ -372,14 +566,25 @@
       "first": "brief",
       "edit": "Choose a subject for an original song. In Cover style, ask for a different tempo or instrumentation.",
       "check": "Listen to each chorus. Check omissions and repeated lines against the written lyrics.",
+      "also": [
+        "style"
+      ],
+      "worked": {
+        "observation": "Both transcripts began with “Rose arms” where the written lyric began with “Rosa hums”. The review still counted all eight lines as preserved.",
+        "try": "Play the opening of each recording before reading the transcripts. Write the first two words you hear in each. Compare your notes with the written lyric and then with both transcripts."
+      },
       "sha256": "61ed1cb81aea690fe08490c6fe2e18f7a35e3c10044aa9d80bb3a9ac4ee38f00"
     },
     "hear-it-paint-it": {
       "title": "Draw a scene from its sound",
       "task": "Make a soundscape, describe the events by ear and illustrate the description.",
       "first": "script",
-      "edit": "Describe three sounds in order. Use a distinctive first sound and leave out spoken explanations.",
+      "edit": "Replace the last event, the train whistle, with a bicycle bell. Keep the earlier church bell. Can the listener tell the two bells apart?",
       "check": "Listen without looking first. Compare the order of events with the objects in the picture.",
+      "worked": {
+        "observation": "The listener recognized only two of four scripted events. The painting scored three of three against that report, even counting the bell twice.",
+        "try": "Make one list from the script, another from the audio and a third from the picture. Where did the train whistle go missing? Look for one sound with two possible sources."
+      },
       "sha256": "d483bee42ad41e2c1eb25166d0e84ab63f522ef71aec04cd70dde69ed5735b98"
     },
     "paint-through-music": {
@@ -388,60 +593,97 @@
       "first": "scene",
       "edit": "Replace the festival with a quieter scene. Choose one mood and a few objects you can check in the final picture.",
       "check": "Compare the mood, energy and setting of the two pictures. Look for clues the music lost.",
+      "worked": {
+        "observation": "A joyful harbor festival led to a solemn memorial at a bridge. The brass came through in the music. The last picture followed the listener’s description closely.",
+        "try": "Listen before you read the report. Write down the mood and one instrument, then compare your notes with the plan and the scene the listener imagined."
+      },
       "sha256": "97b298e470266df81d09532e37b29136502fcb7fc7af7a85b810e4ce69617de4"
     },
     "score-the-still": {
       "title": "Score a still image",
       "task": "Translate a picture into a music brief and compare the track with the intended mood.",
       "first": "scene",
-      "edit": "Change the weather around the lighthouse. Keep the framing fixed and listen for the change in mood.",
+      "edit": "Keep the lighthouse, rocks and boat. Replace the storm, waves and rain with calm water and a clear dusk sky.",
       "check": "Listen before reading the ratings. Compare the lead instrument, tempo and ending.",
+      "worked": {
+        "observation": "The listener heard fast, dramatic strings and a steady build. The plan called for the music to swell and then settle, so the last of five checks was only a near match.",
+        "try": "Replay just the final seconds. Listen for a drop in intensity, then compare your impression with the ending described in the plan."
+      },
       "sha256": "023c2450ad5f97123edbfc92bfaf453ee796398bfc5aeb889e8d520527e45193"
     },
     "chord-check": {
       "title": "Listen for a chord",
       "task": "Generate a short performance and compare the notes a listener hears with the requested chord.",
-      "first": "setting",
-      "edit": "Try a different room acoustic. Keep one instrument, a simultaneous three-note chord and the single note that follows.",
+      "first": "ask",
+      "edit": "Add “Listen for the last sound separately. Is it one note or several?” Make the same change in Second reading instructions.",
       "check": "Check each pitch against a reference instrument. Treat the model’s hearing as an estimate.",
       "revision": "music",
-      "sha256": "d65e0b996374c749e3536bea10b134e895a986e40e9c95e3643024c3a7c02468"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The listener heard D, F sharp and A in both versions of MEADOW CHORD. Both performances left out the separate E requested at the end.",
+        "try": "Play the three notes together on a keyboard. Wait for them to fade and play E on its own. Listen for those two distinct sounds in the recording."
+      },
+      "sha256": "9484e887e3d7fc8b6c580f1702fa652c6408886e1693bcf084f22bd510a1fc26"
     },
     "echo-check": {
-      "title": "Measure a recorded echo",
-      "task": "Make a sharp sound in a described space and compare the spacing of its echoes.",
-      "first": "setting",
-      "edit": "Describe a longer, hard-walled space. Keep a single sharp sound so the repeats are easier to separate.",
-      "check": "Listen for separate repeats and compare their spacing with the proposed delay.",
+      "title": "Listen for three echoes",
+      "task": "Make two recordings of a single strike followed by three echoes. Count the sounds and listen for the fade.",
+      "first": "ask",
+      "edit": "Add “Count the original strike separately from the repeats.” Make the same change in Second reading instructions.",
+      "check": "Listen for four sounds in total. The three repeats should arrive at even intervals, each quieter than the last. Check for silence at the end.",
       "revision": "music",
-      "sha256": "5ed63e393357ca35a799e34103bc48fa2e90f5ac8f605e639b703b9b6186b87a"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The canyon recording asked for one wood block strike plus three echoes. The first listener counted three sounds altogether, at uneven intervals.",
+        "try": "Tap once for every sound you hear. Set the first tap aside. Do three repeats remain? Compare the gaps, then listen again for a drop in volume after each repeat."
+      },
+      "sha256": "cb502b4c88c94f15fd495050f674e18db5b0492cbd3fbbbdeb4a052324d24e92"
     },
     "feeling-check": {
       "title": "Compare voice and emotion",
-      "task": "Voice an announcement and ask listeners what emotion survives delivery.",
-      "first": "setting",
-      "edit": "Set the announcement in a library or school. Keep the words neutral and let the voice carry the feeling.",
+      "task": "Make two recordings of an announcement. Does the second delivery sound closer to the intended emotion?",
+      "first": "ask",
+      "edit": "Ask the listener to focus on the pace and tone of the voice. Keep the intended emotion a surprise.",
       "check": "Listen before reading the script. Compare the tone with the intended emotion.",
       "revision": "tts",
-      "sha256": "d9efe9473abf37a44a5a0c5c7b91b1c51e084f2440ac7211b9f0ac8938489ef3"
+      "worked": {
+        "observation": "An extra pause helped stretch a 3.55-second announcement to 4.83 seconds. The listener called both takes calm, even though the brief asked for joy.",
+        "try": "Listen before reading the brief. For each take, write down one word for the mood and the point where the voice pauses. Did your impression change with the timing?"
+      },
+      "sha256": "008eeebdc06748237bd4c57e011faef3251ddd2ca676fa27434615b598cb89be"
     },
     "rhyme-check": {
       "title": "Check a spoken rhyme",
       "task": "Write a four-line poem, perform it and compare the rhyme pattern with the plan.",
       "first": "setting",
-      "edit": "Replace the lighthouse keeper’s cat with another subject. Keep four lines so you can compare the rhyme endings.",
+      "edit": "Replace the lighthouse keeper’s cat with a small train climbing to a hill town at dawn. Keep four lines of eight syllables.",
       "check": "Listen to each line ending. Similar spelling can hide a different sound.",
       "revision": "tts",
+      "worked": {
+        "observation": "The cat poem paired light with night and sea with free. All four lines had eight syllables, but the first report counted 25 words where there were 28.",
+        "try": "Write down the four end words as you hear them. Join the rhyming pairs, then tap out the syllables in each line and compare with the written plan."
+      },
       "sha256": "39ae715acbb3f69af95f21838caae6a6ac9fc6960b8da519c243eecaca59b9a0"
     },
     "sheet-music-check": {
       "title": "Read a melody from a score",
       "task": "Draw a short melody and compare the notes and timing with the original bars.",
-      "first": "setting",
-      "edit": "Change the paper tint. Keep the staff, clef and bar layout unchanged so you can compare the drawn notes.",
+      "first": "ask",
+      "edit": "Add “Use the center of each note head to decide whether it sits on a line or in a space.” Make the same change in Second reading instructions.",
       "check": "Count the beats in each measure and check the pitches against the requested melody.",
       "revision": "edit",
-      "sha256": "8c70af6ac5da34cdfa8364446a2d4bf8d5d582c2023537d43aa84ef9bad2c05a"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "All six notes had the requested durations, but only two pitches matched on a manual check. The reader credited one. The edit added a seventh note.",
+        "try": "Find the center of each note head and identify its line or space. Compare pitch first, then recount the beats on both sides of the bar line."
+      },
+      "sha256": "c988085f9a80af7276877f2b2f6d28d5e82494105f9d987a870fa8cdbe762f96"
     }
   },
   "Puzzles and games": {
@@ -451,188 +693,332 @@
       "first": "theme",
       "edit": "Try a winter garden with dark hedges and snowy paths. Keep the entrance and exit markers distinct.",
       "check": "Trace the route from entrance to exit. Mark any step through a wall.",
+      "worked": {
+        "observation": "The solver called a wall in row two, column seven a path. It was a dead end off the route. The same 16 moves still reached the exit on both maps.",
+        "try": "Replay the directions with a finger on the plan. Repeat on the drawing. Circle the first cell where the two grids differ and check whether the route ever enters it."
+      },
       "sha256": "0fa1aa05abf2bad31fee2da8ed978d02289602e3a979c95e48993c87c8f0512c"
     },
     "sudoku-check": {
       "title": "Check a 4×4 Sudoku",
       "task": "Draw a small Sudoku and test the solution against its clues.",
-      "first": "setting",
-      "edit": "Give the poster a new paper color. Keep the four rows, four columns and heavier lines around each group of four.",
+      "first": "ask",
+      "edit": "Add “Keep repeated digits in place, even if a row looks wrong for a Sudoku.” Make the same change in Second review instructions.",
       "check": "Check that the original clues stayed put. Count each digit in every row, column and box.",
       "revision": "edit",
-      "sha256": "e23f70b4fce2395e721175d938df9dd045d23aec8cf36552e657f4983c17f4b8"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first row read 2, 1, 4, 3. All seven starting clues stayed put, and every row, column and box contained the digits 1 through 4 once.",
+        "try": "Mark the original clues on your copy before checking the solution. A filled grid can obey all the Sudoku rules and still belong to a different puzzle."
+      },
+      "sha256": "54938f415c92561ea23d80d50271c12fb89777f685c32bab4ed05c1344653932"
     },
     "nonogram-check": {
       "title": "Solve a picture grid",
       "task": "Turn row and column clues into a filled 5×5 grid and check each run of dark cells.",
-      "first": "setting",
-      "edit": "Try a thicker outer frame around the five-by-five grid. Keep the numbers in the written clues and off the picture.",
+      "first": "ask",
+      "edit": "Add “Count the cells in each row and keep any unreadable square in its original position.” Make the same change in Second reading instructions.",
       "check": "Count the runs of filled squares in both directions. A gap starts a new run.",
       "revision": "edit",
-      "sha256": "1a1fbbcd843e3c62c5b997ae3b1d7cf392bdf9fcb932d43352faa3b7e9137e6f"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "All five rows matched the clues, but only two columns did. Six squares differed from the solution, so 19 of 25 were correct despite the reported 21. The edit fixed all six.",
+        "try": "Mark each differing square once. A single change can fix both a row and a column. Count again after the edit."
+      },
+      "sha256": "4a2f095902f74184a844983ec1cca30b5ddccd3df91860a963d3e7ac243b8f0e"
     },
     "queens-check": {
       "title": "Place chess queens",
       "task": "Make a chess puzzle and check whether any two queens attack each other.",
-      "first": "setting",
-      "edit": "Keep the five-by-five board and change the style of the queens. Use flat, clearly separated symbols.",
+      "first": "ask",
+      "edit": "Add “Read each row in order, including any row with no crowns or several crowns.” Make the same change in Second reading instructions.",
       "check": "Count the queens, then trace every occupied row, column and diagonal.",
       "revision": "edit",
-      "sha256": "30bad91f9d0f6feb91263326ace5e8156e234626487b60c6daedf8a1273cc428"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The revised board had exactly five queens, but three were on the top row. The repair instructions had asked for removals and left out the missing pieces.",
+        "try": "Write down both the squares to clear and the squares to fill. Compare those lists with the suggested edit, then trace a diagonal from each queen on the revised board."
+      },
+      "sha256": "0e1befd959f4e15150407578e71d1550bef1464f5c8402e1d879d789d278026f"
     },
     "knight-check": {
       "title": "Find a knight’s moves",
       "task": "Draw a board showing the squares a chess knight can reach in one move.",
-      "first": "setting",
-      "edit": "Try a stronger contrast between the knight and its destination squares. Keep the six-by-six board.",
+      "first": "ask",
+      "edit": "Add “Record only the stars you see. Check each of the four edges of the board.” Make the same change in Second reading instructions.",
       "check": "Check each marked square for a two-by-one move. Look for missing moves near the board edge.",
       "revision": "edit",
-      "sha256": "76205878d7d38a514f437d03326ffc9397a74236f0a464f98f772dbc516adde2"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The knight started on A2. The first board missed all three destinations. The edit added B4 and C3, but it still missed C1 and showed two extra stars.",
+        "try": "From A2, move two columns to the right, then one row up or down. Mark both squares. Can you reach C2 that way? Try starting with the long step along a column."
+      },
+      "sha256": "d46b0db0e131f7e846342cf489c32f18e3d187737e8d0664947979dd4a02d25a"
     },
     "checkers-check": {
       "title": "Trace a double jump",
       "task": "Draw a checkers position and test each jump in the proposed path.",
-      "first": "setting",
-      "edit": "Change the finish of the checkers to matte wood. Keep both sides distinct and all six rows visible.",
+      "first": "ask",
+      "edit": "Add “Check for a crown on each piece before recording its square.” Make the same change in Second reading instructions.",
       "check": "Check that the landing squares are empty and each jump clears an opposing piece.",
       "revision": "edit",
-      "sha256": "93c043d9d9cf8ddf06f998c21e8550f1c16a4aa28ad371afa3b41a52d538912a"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The red king on COPPER ZIGZAG finished at F3 in both pictures. The two jumped pieces were gone. The other pieces remained at A6 and A2.",
+        "try": "On a six by six grid, move a counter from B3 to D5 to F3. Cross out C4 and E4 as you pass over them. The start and both captured squares should be empty, as should D5."
+      },
+      "sha256": "5ab6824cac2eb3332ce3f8ee01174f75027ee70bf40dea7e089f84e0270961b4"
     },
     "minesweeper-check": {
       "title": "Count neighboring mines",
       "task": "Draw a small minefield and verify the clue numbers against the pictured mines.",
-      "first": "setting",
-      "edit": "Use a pale board with heavy outlines. Leave room for one readable number or symbol in each of the 25 cells.",
+      "first": "ask",
+      "edit": "Add “Record a blank square separately from a digit you can’t read.” Make the same change in Second reading instructions.",
       "check": "Count diagonal neighbors too. Start with a corner, then try an interior square.",
       "revision": "edit",
-      "sha256": "9046655ba30235fefa6c3f1a3edc277a68753eb576dc4cb84142b04960e0a003"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The Orchard board showed five symbols, 19 numbers and one blank. The reader counted the blank as a zero, which explains how 20 clues could match.",
+        "try": "Find a blank cell and check every square touching it, including the diagonals. A blank should have no neighboring symbols."
+      },
+      "sha256": "c9c551644e1a33e65cbc15a1dade6caa0909ecfd6c84bf0d4bbc76a38294c07d"
     },
     "mastermind-check": {
       "title": "Score a code-breaking guess",
       "task": "Make a code and guess, then check the feedback for color and position.",
-      "first": "setting",
-      "edit": "Change the frame around the board. Keep the two rows of four positions and leave the colors available for the code.",
+      "first": "ask",
+      "edit": "Add “Copy both rows of pegs before inspecting the small feedback pegs.” Make the same change in Second reading instructions.",
       "check": "Count exact matches first. Use each remaining peg only once when matching colors.",
       "revision": "edit",
-      "sha256": "2631ed986ecd220ebc365a75417232a418e694915b6cc554924096e6c304e3b0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The top row had orange, red, blue and purple. The guess was orange, blue, red and red. The feedback showed one exact match, two misplaced colors and one empty hole.",
+        "try": "Cross out the matching oranges first. Pair each blue and then each red across the two rows. Why does one red get no credit?"
+      },
+      "sha256": "f696cb23c3c2a04c6f1df51b9beff6230b59b9dbbe2ab98a2e5a5cdf9d650404"
     },
     "lights-out-check": {
-      "title": "Toggle a light puzzle",
-      "task": "Show how a button press changes a grid of lights and check the resulting pattern.",
-      "first": "setting",
-      "edit": "Try a plain background around the three panels. Keep the same lamp colors and positions in all three.",
-      "check": "Trace the affected neighbors and compare the lights before and after the move.",
+      "title": "Check a grid of changing lights",
+      "task": "Draw the starting lights, the button presses and the result. Check which lights flip more than once.",
+      "first": "ask",
+      "edit": "Add “Read the three panels in order. Check the corner lights on each one.” Make the same change in Second reading instructions.",
+      "check": "Each press flips its light and its neighbors above, below and to either side. A light flipped an even number of times should finish as it started.",
       "revision": "edit",
-      "sha256": "d563b3b573736e82aea6778b9c6ae6c6f5502872bef7e23369c87234449ee093"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The Copper panel had all nine final lights right. The separate rating called the ending wrong. B1 and A2 both changed twice, so they stayed dark.",
+        "try": "Draw a three-by-three grid. Mark A1 and its side neighbors, then B2 and its side neighbors. Cross out any pair of marks on the same square. Which lights change?"
+      },
+      "sha256": "ca22feddb68fb58eae51830c6c65e428e267c2516b80991a3f05d87baa6b91bf"
     },
     "flow-check": {
       "title": "Connect matching dots",
       "task": "Draw paths between paired endpoints and check the routes on the grid.",
-      "first": "setting",
-      "edit": "Keep the four-by-four grid. Ask for smaller endpoint dots so the routes remain visible where they join.",
+      "first": "ask",
+      "edit": "Add “Record the two endpoint dots of each color separately from the path cells.” Make the same change in Second reading instructions.",
       "check": "Follow each color from end to end. Watch for crossings and cells left empty.",
       "revision": "edit",
-      "sha256": "fc67ebebdf3f24a663bfba7660db4095e109137b7c92515aa2fc084c6ea11158"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The four paths covered all 16 cells. Every path joined its own two dots, and the second picture matched the first.",
+        "try": "Number the squares along each path. Add the four counts and check you touched each square just once. Each dot needs one neighbor of its color. Each other square needs two."
+      },
+      "sha256": "3962fc08131716e8192a1e0841c07f52a54c9be542229113eec5629e7b7cbf0c"
     },
     "domino-check": {
       "title": "Check a domino chain",
       "task": "Draw a set of dominoes and check the chain against the puzzle rules.",
-      "first": "setting",
-      "edit": "Make the dominoes a little wider. Keep five tiles, one row and a clear divider through each tile.",
+      "first": "ask",
+      "edit": "Add “Look for the divider on each tile before counting dots on either side.” Make the same change in Second reading instructions.",
       "check": "Read both halves of each tile. Check the touching ends and count the pieces.",
       "revision": "edit",
-      "sha256": "70605683ed38d3e8b8f5c5748b59ae6463a99b26f7b80077deb23dc55c75f53d"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The HARBOUR chain began with a star and ended with the sun. All four joins matched.",
+        "try": "Sketch five dominoes in a line. At the four joins, look for matching pairs of moons, fish, keys and leaves, in that order. A missing tile can leave the first and last symbols unchanged."
+      },
+      "sha256": "a12166336c8f42d4c88785846be09206fc8a1dc9dd5d36ae290691d6baa43499"
     },
     "map-colouring-check": {
       "title": "Color a map",
       "task": "Fill neighboring regions with colors and inspect every shared boundary.",
-      "first": "setting",
-      "edit": "Change the map’s outer frame. Leave the borders between the sixteen cells clear for tracing.",
+      "first": "ask",
+      "edit": "Add “Read every square separately, even when neighboring cells share a color.” Make the same change in Second reading instructions.",
       "check": "Check long borders and tiny shared edges. Distinguish a shared edge from a corner.",
       "revision": "edit",
-      "sha256": "2bd01aec6207085107a8c49d91f52cb786f011ac6ad728788434e8f34af3664a"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The map swapped blue and green between two regions. Seven of the sixteen cells differed from the plan, yet all nine shared borders still separated different colors.",
+        "try": "Follow the edge of region B, then region C. Check the color on both sides of each border and confirm the fixed red region stayed red. Which differences can you accept?"
+      },
+      "sha256": "ea7c3465ad48b11e08dd69ebc472049cfcde9b2ddb983b348c82b76da3add47e"
     },
     "jug-check": {
       "title": "Measure water with two jugs",
       "task": "Draw a sequence of fills, pours and emptyings to reach a target volume.",
-      "first": "setting",
-      "edit": "Give the jugs a darker outline. Keep the big jug on the left and the small one on the right in all seven panels.",
-      "check": "Track the volume in both jugs after each step. Check capacity and the final amount.",
+      "first": "ask",
+      "edit": "Add “Read the digits under the jugs. Keep the left and right amounts in that order.” Make the same change in Second reading instructions.",
+      "check": "Read the amounts below the two jugs in each panel. Check each transfer, fill and emptying against the plan.",
       "revision": "edit",
-      "sha256": "fa8ad39d481c127783f73baea66e5ff01c9d5a1fd9333ef5c62fe1197649a477"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The printed amounts earned full marks. In panel three, the label said three liters in a seven-liter jug, but the drawing showed it more than half full.",
+        "try": "Cover the drawings. Add the two numbers in successive panels that show a transfer between jugs. The total should stay the same. Then compare each picture with its labels."
+      },
+      "sha256": "48b9bf1ee244f4c2e6bca4220c010158b7a12b249fcc559cda0e4e4a5c96d7de"
     },
     "hanoi-check": {
       "title": "Move a stack of disks",
       "task": "Illustrate a Tower of Hanoi solution and check the disks after each move.",
-      "first": "setting",
-      "edit": "Try darker pegs on a pale background. Keep all eight panels visible so you can follow each move.",
+      "first": "ask",
+      "edit": "Add “Read each group of A, B and C pegs separately, even where a border is missing.” Make the same change in Second reading instructions.",
       "check": "Move one top disk at a time. Check that a larger disk never rests on a smaller one.",
       "revision": "edit",
-      "sha256": "b413c87184a9b3a86317c3e6a9bc0888a824a0c1663c8e92e5bd5296188d128e"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "In the tenth attempt, the first drawing still duplicated disks. The redraw matched all eight arrangements. It dropped the panel borders, so the repeated A, B, C labels matter.",
+        "try": "Use three coins of different sizes and three places on a table. Recreate the first arrangement. Move just one top coin to match each next picture. Can you reach the last one in seven moves?"
+      },
+      "sha256": "71b0e5c9f3f3bffb53669f028725e031fe136fe28f850cbf5d2cd062a1a61693"
     },
     "river-check": {
       "title": "Plan a river crossing",
-      "task": "Draw a route across a river with a small boat and passengers who cannot be left together.",
-      "first": "setting",
-      "edit": "Widen the river in the illustration. Keep both bank labels and leave room to trace each trip.",
+      "task": "Draw seven boat trips that get everyone across a river without leaving a forbidden pair alone.",
+      "first": "ask",
+      "edit": "Add “Read each arrow and token together before moving to the next numbered panel.” Make the same change in Second reading instructions.",
       "check": "Trace every trip in order. Check both banks after the boat leaves and after it arrives.",
       "revision": "edit",
-      "sha256": "fbb39b3b20af96a0dc90a76ad039e005be1097b145b50d2fb4a499cd267091a7"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Two trips called for the mouse when it was on the other bank. The revised chart showed the farmer returning alone on trips 2 and 6, and all seven trips worked.",
+        "try": "Move three counters between two drawn banks. Before each trip, check that the passenger is there. Afterward, check who has been left together."
+      },
+      "sha256": "be5920b85ff57f017fb8600a1af55a9407a6a78ac8f91f180a598b4f0b3512f3"
     },
     "twist-check": {
       "title": "Turn a cube and check the stickers",
       "task": "Draw a cube after a few turns. Compare the 27 visible stickers with the expected pattern.",
-      "first": "setting",
-      "edit": "Change the desk or backdrop. Keep one cube, three faces and a clear 3 by 3 grid on each face.",
-      "check": "Check the centers first. White stays on top, green in front and red on the right. In the original run, the repair turned the top center green.",
+      "first": "ask",
+      "edit": "Add “Keep each face in the order shown and use a question mark for an uncertain sticker.” Make the same change in Second reading instructions.",
+      "check": "Check the centers first. White stays on top, green in front and red on the right. Count matching stickers on each face.",
       "revision": "edit",
-      "sha256": "5d6b4532271b701be60de884c1d19cddff06937d5fe72d7bdca5a78d38e430ad"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first cube matched 18 of 27 visible stickers. The revision matched 25, but the top center changed from white to green and broke a rule that every turn must preserve.",
+        "try": "Cover the outer stickers and check just the centers. Then compare the rows of all three faces with the reference, keeping a separate count for each face."
+      },
+      "sha256": "360762061eeeb7e60f7f6dee379b3f63b3858fc8b7ac88e51e7a456d42178226"
     },
     "life-check": {
       "title": "Advance a grid one turn",
       "task": "Picture one generation of Conway’s Game of Life and compare it with the starting cells.",
-      "first": "setting",
-      "edit": "Change both grid backgrounds to the same pale tint. Line up the two five-by-five grids cell for cell.",
-      "check": "Count the eight neighbors of each cell in the original grid before applying any changes.",
+      "first": "ask",
+      "edit": "Add “Read the two grids independently. Check every corner before moving to the next grid.” Make the same change in Second reading instructions.",
+      "check": "Count live neighbors in the starting grid, including diagonals. A live cell stays on with two or three neighbors. An empty one turns on with three.",
       "revision": "edit",
-      "sha256": "c0fd4f23068f52667108a6e1abe7396924e4df5f651083800a81f7e9ee77079b"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "In the glider example, two cells turned on, two turned off and three stayed on. Both grids had five live cells, but the shape changed.",
+        "try": "Place a tracing of the second grid over the first and mark the new cells. Each should have exactly three live neighbors in the original grid, counting diagonals."
+      },
+      "sha256": "caf574a46c1c44a0c347fc46c9985a0b357615c98f473a83e9f052c57fb6049d"
     },
     "punch-check": {
       "title": "Unfold a punched sheet",
       "task": "Draw a folded paper puzzle and predict where the holes appear after unfolding.",
-      "first": "setting",
-      "edit": "Choose a different paper color. Keep the hole round and both the folded and unfolded views directly overhead.",
+      "first": "ask",
+      "edit": "Add “Read the open sheet row by row and include the holes closest to the creases.” Make the same change in Second reading instructions.",
       "check": "Undo one fold at a time and reflect each hole across the crease.",
       "revision": "edit",
-      "sha256": "28e5b080759936af39fd01136ee17fd5c2f79636b7d2dad0cd62a3dad324646c"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "After the edit, the folded paper had the right hole. The open sheet showed all four expected holes plus an extra one in row 2, column 2.",
+        "try": "Mark the expected holes on a separate grid. Cross them off one by one, then look for any extra holes still visible on the sheet."
+      },
+      "sha256": "52dcc452abbefc88476cb4959564cc31a9572e4c8cfcd3989812dfe457190763"
     },
     "cube-net-check": {
       "title": "Fold a paper cube",
       "task": "Illustrate a flat cube pattern and compare the markings with the folded cube.",
-      "first": "setting",
-      "edit": "Change the backdrop behind the paper. Leave space for the flat pattern on the left and the cube on the right.",
+      "first": "ask",
+      "edit": "Add “Check each visible cube face separately, even if a motif appears twice.” Make the same change in Second review instructions.",
       "check": "Follow the shared edges. Check opposite faces and which way each picture points.",
       "revision": "edit",
-      "sha256": "89373480e3386f4c7d11e020e720e9f043187512b7ae823d2c9b7821c75818e2"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both HARBOUR CUBE drawings showed the anchor facing forward, the star on top and the shell on the right.",
+        "try": "Copy the six symbols onto a paper version of the flat shape. Hold the anchor toward you and fold the sides back. Can the same corner touch the anchor, star and shell?"
+      },
+      "sha256": "99cd7c52924c4cb9606ba3fd01cbdd766e855d722a0ec04a61ee6bb21b423240"
     },
     "fold-check": {
       "title": "Fold a sheet twice and check the dots",
       "task": "Predict which dots stay visible on a folded sheet. Compare your answer with two drawings.",
-      "first": "setting",
-      "edit": "Change the desk or background. Keep the folded square flat and all four cells visible from above.",
-      "check": "For each square, check the paper side and the dot. In the first drawing, the model counted two matches. All four squares showed the wrong side.",
+      "first": "ask",
+      "edit": "Add “Check the paper side and the dot on every square separately.” Make the same change in Second reading instructions.",
+      "check": "For each square, compare the exposed side of the paper and the dot with the plan. Count a match only if both are right.",
       "revision": "edit",
-      "sha256": "5072c61a58b8b061bc393695e7a0264c56a2efaf35809bae60bc92eb89e6dcc1"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first check credited the two blank squares in the top row. All four squares showed the back of the paper when the front should have been visible. The true score was zero. The revised drawing matched all four squares.",
+        "try": "Copy the six dots from the FIRST EDITION grid at the start of the run notes. Tuck the left half underneath, then fold the bottom half up. Which two dots can you see?"
+      },
+      "sha256": "4e0d14f51bbddf954b4ac6b9a4526f190e0f3c012e5a21cde1f397a4a4ac9713"
     },
     "rewrite-check": {
       "title": "Check a mosaic one tile at a time",
       "task": "Turn a letter pattern into a row of tiles. A means a gold circle and B means a teal square.",
       "revision": "edit",
-      "first": "setting",
-      "edit": "Change the wall or the flowers. Keep a single row and the same two shapes and colors.",
+      "first": "ask",
+      "edit": "Add “Trace the strip from the left. Count adjacent matching tiles separately.” Make the same change in Second reading instructions.",
       "check": "Replace all letters at once in each round. On SUN TERRACE, A becomes BBA, then AAAABBA. Read both drawings from the left.",
       "caution": "In the recorded run, both rows showed four circles, two squares and one circle. Check which card your run chose. Each has its own pattern.",
-      "sha256": "f04baba33b573c504320958b68bafb45afcd72a98c6e54e9eddb79a1c4b4925b"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both SUN TERRACE drawings had four circles, two squares and one last circle. Reading the row backward gives the same totals but puts the squares in the wrong places.",
+        "try": "Start with A and replace it with BBA. For the next round, change each B to AA and each A to BBA at the same time. Join AA, AA and BBA. The squares should be fifth and sixth."
+      },
+      "sha256": "472d17dc3d3a80f57b3818fbfb01751b6fca4aa51dcba2fd998a3aebae024103"
     },
     "bst-check": {
       "title": "Check each line in a binary search tree",
@@ -642,6 +1028,10 @@
       "edit": "Change the frame color. Keep all seven numbers and leave room for six lines between them.",
       "check": "Trace every number from the top of each drawing. For COPPER BEECH, follow 52 to 28 to 41 to 35. Count six lines in the whole tree.",
       "caution": "Both recorded COPPER BEECH drawings lacked the line from 28 to 41. The first check gave full marks. Only 13 of the 14 child positions matched.",
+      "worked": {
+        "observation": "Both COPPER BEECH pictures had all seven numbers. The missing line from 28 to 41 meant you could reach neither 41 nor 35 from the top.",
+        "try": "Cover the line from 28 to 41 in the diagram at the start of the run notes. Try to reach 35 from 52 without lifting your finger. Uncover the line and try again."
+      },
       "sha256": "f4d1f819b073bbe0cd610a98c5f914e65b58f3effd717a39bc33b8d6356f1ec5"
     }
   },
@@ -649,74 +1039,130 @@
     "word-square-check": {
       "title": "Build a word square",
       "task": "Fill a four-letter grid and compare each row with the matching column.",
-      "first": "setting",
-      "edit": "Try a bold, simple typeface that makes I and L distinct. Keep one letter per cell and four cells per side.",
-      "check": "Read the same word across and down from each position along the first edge.",
+      "first": "ask",
+      "edit": "Add “Keep an odd spelling if that is what the letters show, even in a familiar word.” Make the same change in Second review instructions.",
+      "check": "Compare row 1 with column 1, row 2 with column 2 and so on. Each pair should spell the same word.",
       "revision": "edit",
-      "sha256": "c27284fcd9d5d073eecf6f87e0bfe5e5845505727b91cbb24773d664ea99d327"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The four clues led to FISH, IDEA, SEAL and HALL. Each word also appeared down the column with the same number, and the edit kept all 16 letters.",
+        "try": "Write the four rows on paper. Read the second column from the top and check it against the second row, then repeat for the other three pairs."
+      },
+      "sha256": "286f4777e35d037c6b9a1bde4ab8e2feba79794e6404c13af2e0b42031f7e689"
     },
     "ladder-check": {
       "title": "Build a word ladder",
       "task": "Connect two words by changing one letter at each step, then check the printed ladder.",
-      "first": "setting",
-      "edit": "Try a monospaced typeface to line up the four letters in each row. Leave space between the words.",
+      "first": "ask",
+      "edit": "Add “Copy one rung at a time. Keep odd spellings exactly as printed.” Make the same change in Second reading instructions.",
       "check": "Check the start and end words. Compare each adjacent pair letter by letter.",
       "revision": "edit",
-      "sha256": "d1a78470d5a595da1aec87e38bc9ba1707d98bf59a0445df50c6b382d60ef674"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The drawing went from COLD to WARM through CORD, WORD and WARD. The plan used CARD in the middle. Both ladders change one letter at each step.",
+        "try": "Write CORD above WARD and leave a blank line between them. Fill it with WORD, then try CARD. Underline just the changed letters on each step."
+      },
+      "sha256": "d08503a386b631336b5df7af59abe3e2e00115fd9fdb4d6197a55ae62068b026"
     },
     "element-check": {
       "title": "Spell with element symbols",
       "task": "Write a word using chemical symbols and check the letter groups.",
-      "first": "setting",
-      "edit": "Change the background behind the tiles. Keep the capital and lowercase letters easy to distinguish.",
+      "first": "ask",
+      "edit": "Add “Copy each tile separately. Preserve every uppercase and lowercase letter.” Make the same change in Second reading instructions.",
       "check": "Check each symbol and its capitalization. Read the grouped letters as a word.",
       "revision": "edit",
-      "sha256": "313415de6385609e4d32b502fcd84b6508df2df7ab686ad1428a7e044b1279db"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The plan divided BACON into three tiles, Ba Co N. The picture used four, Ba C O N. The checker accepted both ways to spell the word.",
+        "try": "Read each tile as a symbol and then join the letters. Which two tiles can you replace with one by changing a capital O to a lowercase o?"
+      },
+      "sha256": "a1d705598bfe96d3b660d0efb904311e9d90a1ff971df125f4a9285a019676e2"
     },
     "pigpen-check": {
       "title": "Decode a symbol cipher",
       "task": "Draw a Pigpen cipher message and compare the symbols with the key.",
-      "first": "setting",
-      "edit": "Use a dark sign with light strokes. Keep five symbols and make the dots easy to see inside the shapes.",
+      "first": "ask",
+      "edit": "Add “Check for a dot and trace each open side before recording a symbol.” Make the same change in Second reading instructions.",
       "check": "Check open sides and dots in each symbol before reading the decoded word.",
       "revision": "edit",
-      "sha256": "ddcb214193c78a3cd870cc523005df4c445b66d123ac24a7a3ca1ef556da4dc8"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first picture spelled MAGIC in block letters. The revision used the cipher but added a right edge to the fourth symbol. It decoded as MAGHC.",
+        "try": "For each symbol, mark which sides of a square you can see and whether there is a dot. Compare that list with the key before guessing the word."
+      },
+      "sha256": "29b1eec5e8992127bb3dfc5e96160c5279963c41e887d29a6b7992d4ad0be6d4"
     },
     "roman-check": {
       "title": "Write Roman numerals",
       "task": "Turn a number into a Roman inscription and check its value and spelling.",
-      "first": "setting",
-      "edit": "Try a marble plaque with dark carved letters. Keep one line of plain capitals with space around it.",
+      "first": "ask",
+      "edit": "Add “Copy repeated letters individually and keep the order exactly as carved.” Make the same change in Second reading instructions.",
       "check": "Convert it back to digits and check the order of any subtractive pairs.",
       "revision": "edit",
-      "sha256": "c1ba4fb0eea2f21af7ef1067d2b6453722624f5890d94bbdc3fd0c3d6629dba0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "For 944, the plaque read CMXLIV. The three pairs stood for 900, 40 and 4, and the edit preserved all six letters.",
+        "try": "Copy the letters first. Group a smaller value with the larger one immediately after it, subtract within each allowed pair and add the results."
+      },
+      "sha256": "d0bd5bdc492ea0b9c569bb54399e0a9cf1820eb3ef6b8d65537b8a2f6a088b0f"
     },
     "morse-check": {
       "title": "Read dots and dashes",
       "task": "Draw a Morse message and decode the lengths and gaps.",
-      "first": "setting",
-      "edit": "Keep four rows of signals. Ask for a larger gap between groups so the reader can tell where a letter ends.",
+      "first": "ask",
+      "edit": "Add “Compare bar lengths within each row and keep empty rows in their original positions.” Make the same change in Second reading instructions.",
       "check": "Compare each group with a Morse chart. Check the spacing between letters.",
       "revision": "edit",
-      "sha256": "4c7e7a642f23f0ce0f430b4fae04f8837b0a7fbcf4b126aeba7c1e3060cbbe0b"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The second row of SUN lost one of the two short bars in U. The edit restored the pattern but put it in the third row, erasing N and leaving the second row empty.",
+        "try": "Copy the short and long bars on each row before decoding them. Compare the same rows after the edit, including the unbroken bar at the bottom."
+      },
+      "sha256": "6946b6395acb7bd38343a29a38fb6684f3c589caa5b4b0b02cd4d3f54ebebeab"
     },
     "hamming-check": {
       "title": "Decode a seven-bit message",
       "task": "Draw a Hamming code and check the data and parity bits.",
-      "first": "setting",
-      "edit": "Change the backdrop to a neutral midtone. Keep seven discs in one row and use a clear light and dark pair.",
+      "first": "ask",
+      "edit": "Add “Read the discs in order. Check light and dark separately before writing the bits.” Make the same change in Second reading instructions.",
       "check": "Number the positions from one and recompute each parity group separately.",
       "revision": "edit",
-      "sha256": "23643723f9bf2197bdd154f813751ed6f484706ad407a074b241a568d8db361a"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The Lantern row read 0110011, with ivory for zero and black for one. It carried 1011. Both readings matched the plan.",
+        "try": "Take the third, fifth, sixth and seventh digits to recover the message. For one parity check, count the ones at positions 1, 3, 5 and 7. Is the total even?"
+      },
+      "sha256": "8046fb6981f9cc84fcc45e86d3981cd7a4cbf972e8c3be0a29bfd5ae4e4c75ea"
     },
     "luhn-check": {
       "title": "Verify a check digit",
       "task": "Picture a numeric code and check its final digit with the Luhn calculation.",
-      "first": "setting",
-      "edit": "Keep the eight fictional digits and the final tile in a different color. Change the border around the row.",
+      "first": "ask",
+      "edit": "Add “Copy the digits one by one, including any zeros. Record the gold tile’s position.” Make the same change in Second reading instructions.",
       "check": "Work from the right with the supplied example digits. Compare each intermediate total.",
       "revision": "edit",
-      "sha256": "a70ceddd4831f365e0b1a62fb4e35aa0ded7bb2f0318f31ea2caf9d73712e0e1"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The seven cream tiles read 3141592. The weighted sum was 30. The gold tile showed 0, which kept the total a multiple of ten.",
+        "try": "Cover the gold tile. Double the rightmost cream digit and then every other digit, adding the digits of any two-digit result. From left to right you should have 6, 1, 8, 1, 1, 9 and 4. Add them."
+      },
+      "sha256": "3e296577b6802caa129b97f290bc14dc506026abb42e99c01e4830c1feb3c27b"
     },
     "braille-check": {
       "title": "Read a raised-dot word",
@@ -725,234 +1171,401 @@
       "edit": "Change the plaque material and keep the raised dots large. Use this as a drawing exercise only.",
       "check": "Check the six positions in every cell against a reference. Use this as a drawing exercise only.",
       "revision": "edit",
+      "worked": {
+        "observation": "In the first drawing of LIGHT, the review credited three cells. The contributor counted only two correct cells. The fourth had an extra dot.",
+        "try": "Copy the six positions of cell four. The H on this card uses 1, 2 and 5. Mark the extra dot at position 4. Keep this exercise on paper. A generated picture cannot substitute for accessible Braille."
+      },
       "sha256": "c28ece5c90db0d1e75814e2c9c5bf91a0863f54459d85cc73405d7acb6c876ec"
     },
     "fingerspell-check": {
       "title": "Read a handshape",
       "task": "Spell a word with handshapes and compare each pose with the requested letter.",
-      "first": "setting",
-      "edit": "Vary the backdrop behind the four hands. Keep all fingertips and thumbs visible. Check poses with a fluent signer.",
+      "first": "ask",
+      "edit": "Add “Check thumb position and any crossed fingers separately on each hand.” Make the same change in Second reading instructions.",
       "check": "Check the palm direction and thumb. Compare with a reliable sign reference.",
       "revision": "edit",
-      "sha256": "42bec741d310fdcf3c64279584892446097be9025c1f16131385c090d9630dab"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The second picture got full marks for anatomy. Only two of the four handshapes matched the requested letters.",
+        "try": "Cover the word. Note which fingers cross, where the thumb rests and which way each palm faces. Ask a fluent signer to read the poses before revealing the word."
+      },
+      "sha256": "0c1a16662b9b96d4a94b53f3697bbbe00a92bc292310c58f43b25c71349505d6"
     },
     "semaphore-check": {
       "title": "Read flag positions",
       "task": "Illustrate a semaphore message and check each pair of flag angles.",
-      "first": "setting",
-      "edit": "Give the five figures more space. Keep the viewpoint fixed and leave room for both flags on each figure.",
-      "check": "Check the sender’s left and right before decoding the flags.",
+      "first": "ask",
+      "edit": "Add “Use the viewer’s left and right for every arm, even when a flag crosses the body.” Make the same change in Second reading instructions.",
+      "check": "Read left and right from your own viewpoint. Check each pair of arm angles before decoding the flags.",
       "revision": "edit",
-      "sha256": "11c031bda5de62d00d7abf4d81e718255445ff1eb51079dc4d0768fcd50488f0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The edit fixed the first figure so it signaled S. The second then had both arms pointing down and lost its letter.",
+        "try": "Write each arm direction from your own viewpoint. After the edit, check the neighbors of the changed figure before you try to read the word."
+      },
+      "sha256": "fdcd81922912420eb0255afc803724dd26fecbd2e5438cf56fe7d16c704f33b7"
     },
     "pictogram-check": {
       "title": "Test a public sign",
-      "task": "Illustrate a sign for a venue and see what a reader thinks it means.",
+      "task": "Design five signs for a venue and see what a reader thinks each one means.",
       "first": "setting",
-      "edit": "Set the scene in a train station. Leave a blank stretch of wall for the five signs.",
+      "edit": "Try a ferry terminal with one blank wall. Leave room for five signs side by side.",
       "check": "Hide the brief and try to name the action from the icon alone.",
       "revision": "edit",
-      "sha256": "cdd8e1ab3ca391e456c4becae4b72780192b801a4257c4965adc68fe6587701a"
+      "worked": {
+        "observation": "A bin under the recycling arrows led the first reader to see two messages, recycling and general trash disposal. The revised sign still showed a bin but the reader took it to mean recycling alone.",
+        "try": "Describe each sign without looking at the plan. Cover a smaller detail and see whether that changes which action you would take."
+      },
+      "sha256": "23088ae8ab830d7c880c489406b21a9ae42bb36d17985b4ddd7d521e0225df42"
     },
     "blazon-check": {
       "title": "Draw a coat of arms",
       "task": "Paint a shield from a written description and compare the symbols and colors.",
-      "first": "setting",
-      "edit": "Change the color behind the shield. Keep its shape and leave all heraldic details for the description step.",
+      "first": "ask",
+      "edit": "Add “Work one region at a time. Look closely where a shape crosses a boundary.” Make the same change in Second reading instructions.",
       "check": "Count each symbol. Check left and right from the bearer’s perspective.",
       "revision": "edit",
-      "sha256": "2e2de72cc72ae84238f21d1b00651a7677999f62e5e8c315ee9deacdbc7c6215"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The ASHFORD TOWER picture put a black tower on the white half and a white tower on the black half. Both halves met at the same dividing line.",
+        "try": "Fold a piece of paper down the middle to make a straight edge. Place it on the dividing line and check the top, walls and base. Does the tower switch colors at that line every time?"
+      },
+      "sha256": "aae6c85aa7732d24f8f3d7d6fe6d2802d5f8719bd65f6b3f2031dc9e69be5160"
     },
     "dewey-check": {
       "title": "Sort a library shelf",
       "task": "Illustrate a row of books and check the order of the spine labels.",
-      "first": "setting",
-      "edit": "Try a cooler light on the shelf. Leave space for six spines with large, legible call numbers.",
+      "first": "ask",
+      "edit": "Add “Check the decimal point on every label. Use ? if you can’t read the number.” Make the same change in Second reading instructions.",
       "check": "Read the printed numbers from left to right. Compare the digits after the decimal point.",
       "revision": "edit",
-      "sha256": "74cc634a8b35c8964aa971a52731b6e4a46230d2ac341b6c282495bbfc968033"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The KITCHEN shelf placed SUPPERS at 641.5 before FEASTS at 641.508. It also put BROTHS at 641.09 before SAUCES at 641.1.",
+        "try": "Give each number three digits after the point by adding zeros on the right. Compare 641.500 with 641.508, then 641.090 with 641.100. Do the pairs appear in that order?"
+      },
+      "sha256": "30e2f43b2dfe71f20c7f3f38f4ec9b28fd566cc779f853310246cc67b6e9f4ec"
     },
     "dna-check": {
       "title": "Check a DNA tile diagram",
       "task": "Draw two rows of letter tiles and compare the pairs with the diagram brief.",
-      "first": "setting",
-      "edit": "Give the board a new border. Keep the two rows of eight tiles aligned, with one star at the end of each row.",
+      "first": "ask",
+      "edit": "Add “Read each row from left to right. Check the stars at the ends separately.” Make the same change in Second reading instructions.",
       "check": "Read both rows, one tile at a time. Check that the stars are at the requested ends.",
       "revision": "edit",
-      "sha256": "f61abfcabd76f25ecfed2782b1995d0b84715a827ce0f8840a113be46a63d7ef"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The FERN picture had two rows of eight tiles and two gold stars. The upper star sat at the left end and the lower star at the right.",
+        "try": "Cover the letters. Count eight spaces in each row and mark both starred corners. Uncover the tiles one at a time and compare their positions with the diagram card."
+      },
+      "sha256": "e54c8928cb091d8200d27fffc3407bbbcea0f7b6502e32f14eb59ded8af7d254"
     },
     "fingerprint-check": {
       "title": "Inspect a fingerprint drawing",
       "task": "Illustrate a fingerprint pattern and compare its ridges with the requested features.",
-      "first": "setting",
-      "edit": "Work from the fictional drawing. Try a lighter card and darker ink so the separate ridges are easier to follow.",
+      "first": "ask",
+      "edit": "Add “Follow the ridges around the center. In the detail line, say if a ridge closes.” Make the same change in Second reading instructions.",
       "check": "Trace the visible loops and forks. Treat the picture as an illustration only.",
       "revision": "edit",
-      "sha256": "c7b405814d3ad28b05c81f2b5e6891c7d14c0893dce7639ccab09a9a6b43dcba"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The fictional print got the expected whorl label. The center actually spiraled inward. The check never asked whether the rings closed.",
+        "try": "Start on the innermost ridge and follow it around once. Does it return to the same spot? Check the straight lines below the print separately."
+      },
+      "sha256": "c90455e1e2421c33493537825d288a59ae9de8c330e4876b8905707a3f0ec1ae"
     },
     "barcode-check": {
       "title": "Can a scanner read the label?",
       "task": "Draw a product label and compare the printed digits with the barcode.",
-      "first": "setting",
-      "edit": "Change the label border. Keep the bars dark on white with space on both sides.",
+      "first": "ask",
+      "edit": "Add “Read the bars before looking at the digits below them.” Make the same change in Second reading instructions.",
       "check": "Scan both pictures with a UPC-A reader. The model accepted both in the original run, but neither scanned.",
       "revision": "edit",
-      "sha256": "fbd95d944a040ed0a1c6f7ec0d5da214bfb94c49bc692fbf300204169791e054"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both model readings agreed on 012345678905. An independent barcode reader found no code in either picture.",
+        "try": "Cover the digits below the bars, leaving the bars and white margins intact. A successful scan of the MEADOW SOAP label should still give 012345678905."
+      },
+      "sha256": "0c40c0e7083186d89d1d20328da5a41be4dfe426b3978acd4e97c2220d85dd0c"
     }
   },
   "Numbers, time and notation": {
     "abacus-check": {
       "title": "Add on an abacus",
       "task": "Draw a sum on a Japanese abacus and check the beads against the arithmetic.",
-      "first": "setting",
-      "edit": "Change the frame material. Keep the divider and the gaps between beads clear enough to count.",
+      "first": "ask",
+      "edit": "Add “Check the gap above and below the bar on each rod before counting.” Make the same change in Second reading instructions.",
       "check": "Read the beads touching the bar on each rod. Check carries one column at a time.",
       "revision": "edit",
-      "sha256": "47fec67b83042c3d2351245b1d3c3b16f6595453a021b0ffe7e6b80112c21fe6"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "In the second drawing of 189 + 452, the tens rod showed zero. The reader got 601. The sum is 641.",
+        "try": "Start on the right. Nine plus two leaves one and carries one. Now add eight, five and the carry. Look for four lower beads touching the bar on the tens rod."
+      },
+      "sha256": "4cbe3fa663c62c49e2dfe5a540dc361972dd2f8c1599cc657fa25c8671dcc645"
     },
     "alphametic-check": {
       "title": "Solve a letter sum",
       "task": "Illustrate a puzzle where letters stand for digits and check the proposed solution.",
-      "first": "setting",
-      "edit": "Give the printed letters a heavier weight. Keep the two lines of the puzzle and all digit columns aligned.",
+      "first": "ask",
+      "edit": "Add “Use ? wherever you can’t read a character, even if the sum suggests an answer.” Make the same change in Second reading instructions.",
       "check": "Substitute every occurrence of each letter and check the addition column by column.",
       "revision": "edit",
-      "sha256": "0d971b0706c7ff7209dd687c1bd4c79a95169843c0252a87233c7df25a6d061d"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The poster solved GO + GO = TOO with 50 + 50 = 100. Both written reviews claimed that a number began with zero.",
+        "try": "Underline just the first letter of each word. G stands for 5 and T for 1. O stands for 0, but it never comes first. Check the sum again."
+      },
+      "sha256": "51935daa2747eb9f8f31cd0fb32bcd31fc3fe6d2ea57c6b004b02b7fabc4bf11"
     },
     "sort-check": {
       "title": "Trace a sorting network",
       "task": "Draw a sequence of pairwise comparisons that sorts four digits.",
-      "first": "setting",
-      "edit": "Try a single color for the grid lines so the tiles stand out. Keep room to follow each of the four starting digits.",
+      "first": "ask",
+      "edit": "Add “Read each column from top to bottom, keeping unclear digits in their original positions.” Make the same change in Second reading instructions.",
       "check": "Read from left to right. Track the four digits through every swap and check the final column from top to bottom.",
       "revision": "edit",
-      "sha256": "28d85d98a013bdd9575319877ee876ba69e5423359d06a467a7f044c9536eee4"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The four digits kept their colors through all three steps. Each intermediate column matched the sorting rule, and the second image preserved the whole sequence.",
+        "try": "Number the rows from the top. Compare rows 1 and 2, then 3 and 4. In the next step compare 1 with 3 and 2 with 4. Finish with 2 and 3, always putting the smaller digit above."
+      },
+      "sha256": "3f87f44c76f50bc0bd5cca095033420cd7b39c5dbcb24c38708c66754332d6c1"
     },
     "venn-check": {
       "title": "Sort objects into sets",
       "task": "Make a Venn diagram and check which region contains each object.",
-      "first": "setting",
-      "edit": "Pick a new background while keeping the two circles transparent. Leave the shared region clearly visible.",
+      "first": "ask",
+      "edit": "Add “Check the entire outline of each object, including small parts that cross a circle.” Make the same change in Second review instructions.",
       "check": "Name the two rules, then check the overlap and the area outside both sets.",
       "revision": "edit",
-      "sha256": "9ebbd0a2ab3aeba7b8fe863331a139b9f5309f9bc1d5708ae5cc681ffb54e4d3"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The buoy was in the correct overlap. The reader kept rejecting it as round because of a small fitting at the top, even after the edit.",
+        "try": "Name each object’s color and shape before you assign it to a region. Check whether a small attachment changes your answer or crosses a circle."
+      },
+      "sha256": "af8b758c0038f3da84445e62705bf96a433ad205356e8357ecc023abb8e9d6f2"
     },
     "calendar-check": {
       "title": "Lay out a month",
       "task": "Draw a calendar from a starting weekday and month length and check each date.",
-      "first": "setting",
-      "edit": "Ask for a darker header above the weekday names. Keep the seven columns evenly spaced.",
+      "first": "ask",
+      "edit": "Add “Check the first and last rows for empty squares before reading the dates.” Make the same change in Second reading instructions.",
       "check": "Count forward from day one. Check the week breaks and the final date.",
       "revision": "edit",
-      "sha256": "12da4c7ffb379bb0d8ceb2395081b529e3484f04512a88ba23788111a9a43c71"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both pictures got all 28 dates right on VELVET MONTH. It starts on Monday and ends on Sunday. This case has no empty cells to place.",
+        "try": "Trace Monday down the calendar. You should see 1, 8, 15 and 22. Try the last column too. If you get a different month, check the blank cells before day one separately."
+      },
+      "sha256": "a24a34a7a8b333eb8e318f04aa6aed5a209be5a4a31dae9b6fba3b310e1ad458"
     },
     "clock-check": {
       "title": "Read a clock face",
       "task": "Draw an analog clock for a requested time and read the hands back.",
-      "first": "setting",
-      "edit": "Change the clock frame to pale wood. Keep one round face with two hands that differ clearly in length.",
+      "first": "ask",
+      "edit": "Add “Trace each hand from the center to its tip. Check which hand is longer.” Make the same change in Second review instructions.",
       "check": "Check the minute hand first, then where the hour hand should fall between numbers.",
       "revision": "edit",
-      "sha256": "cdae8479ebc4dc11eeda72b7e65b88ee12abbf776ac607f4a573525ed7f871dd"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first TEATIME clock read 4:37. After a request to copy it unchanged, the second reading was 4:36. Both were within the allowed margin.",
+        "try": "On a clock face, seven marks 35 minutes. Count two more ticks for 37. The short hand should be a little over halfway from four to five. Compare the two drawings one hand at a time."
+      },
+      "sha256": "105c1a086ff765490d366506410f26842a17000eb2ffe5557c11f4f80d047c92"
     },
     "segment-check": {
       "title": "Read a digital clock",
       "task": "Draw a segmented display and check which bars form each digit.",
-      "first": "setting",
-      "edit": "Try a different panel finish. Preserve the straight-on view so every lit segment can be counted.",
+      "first": "ask",
+      "edit": "Add “Count only bars that glow, even if you can see the outlines of the others.” Make the same change in Second reading instructions.",
       "check": "Count the lit bars for each digit. Compare the decoded time with the brief.",
       "revision": "edit",
-      "sha256": "37ff3fe688d0f5b4086481d5c115f266053e21417d4dbbd5b65e6f6ae430306d"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Three zeros and a nine glowed red on the display. Both readers left out the faint outlines of unlit bars, including the middle bar on each zero.",
+        "try": "Cover all but one digit. List only the bars that glow. Compare the middle and lower left bars of a zero with the same positions on a nine."
+      },
+      "sha256": "5bec2f8dd13a5856056022cfff705e43d3f2a558a1f16ad20e00b97a03b2f790"
     },
     "fret-check": {
       "title": "Check a guitar chord chart",
       "task": "Draw a fingering diagram and work out the pitches from the strings and frets.",
-      "first": "setting",
-      "edit": "Change the paper color. Keep the string lines, fret lines and fingertip dots visually distinct.",
+      "first": "ask",
+      "edit": "Add “Count vertical lines and spaces between frets before reading any markers.” Make the same change in Second reading instructions.",
       "check": "Read from low string to high. Check the tuning, open strings and muted strings.",
       "revision": "edit",
-      "sha256": "2304e6e7be43b28aee07f71f9d3d9d8ebb4d63ec14bd86941612ee425392e0c3"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The chord chart gained an extra vertical line beside the lowest string and seven rows instead of five. The edit moved some marks but left the extra lines.",
+        "try": "Count six string lines and five fret spaces before working out any notes. If you counted seven verticals, is one actually the edge of the box?"
+      },
+      "sha256": "c5483b7a620a365931d6e0736e97b8fdf8f51357582523eddb4716582ade0ce8"
     }
   },
   "Pictures that play tricks": {
     "anamorphosis-check": {
       "title": "Stretch a hidden word",
       "task": "Paint a word so wide it becomes readable only after squeezing the image.",
-      "first": "setting",
-      "edit": "Start with the wide panel as supplied. Try a different border color while keeping the horizontal squeeze the same.",
+      "first": "ask",
+      "edit": "Add “Look at the shape in the corner separately from the letters.” Make the same change in Second reading instructions.",
       "check": "Compare the wide and compressed views. Try reading the letters before seeing the answer.",
       "revision": "edit",
-      "sha256": "df677492f282df278194299521b8787d8a58295427fd1fc909ac8652cfe6a1e3"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "COMET was already easy to read on the wide sign. Squeezing it made the letters tall and narrow and turned the round reference disc into an oval.",
+        "try": "Cover the word and compare the disc in the two views. Then uncover the word. Does it only become easy to read after squeezing?"
+      },
+      "sha256": "afe87f3d19805bb95f309cf447ef358e79b79af89e16cdefe0aa173052f80c16"
     },
     "bistable-check": {
       "title": "Flip a wireframe cube",
       "task": "Draw a Necker cube and test whether the same lines suggest two orientations.",
-      "first": "setting",
-      "edit": "Change the background from white to a pale tint. Keep the lines the same weight so either cube face can seem closer.",
+      "first": "ask",
+      "edit": "Add “Record the first face you see before looking for clues in the lines.” Make the same change in Revised image prompt.",
       "check": "Pick one corner as the front, then try the other reading. Look for depth cues that force a choice.",
       "revision": "edit",
-      "sha256": "a0ed7bed4c8a8dbecf7b75bbd96ad8dd50fb5e4cb878730d712fe3b24305e370"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Readers could see the original cube with either corner in front. A reader called an edge broken on the copy, even though the contributor could trace all twelve lines.",
+        "try": "Draw two overlapping squares and connect their matching corners with four straight lines. Try bringing the lower left square forward, then the upper right. Compare this with each version of the drawing."
+      },
+      "sha256": "5a9d20d96ebdc0423ec3cb09a2fa8ff6658c9db12c0d2ec1cc32a87c87bb7719"
     },
     "blend-check": {
       "title": "Camouflage an animal",
       "task": "Hide an animal in a habitat and see whether a fresh viewer can find it.",
-      "first": "setting",
-      "edit": "Pick a single habitat, such as a snowy forest. Let the planner choose the animal so the search stays a surprise.",
+      "first": "ask",
+      "edit": "Add “Scan the edges as carefully as the center. Flag any uncertain sighting.” Make the same change in Second search instructions.",
       "check": "Look without the answer first. Trace the outline and check the markings after the reveal.",
       "revision": "edit",
-      "sha256": "478be6aab591a09d71464d4617621e2a6ed40904db42c0d9856df99b71048804"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The edit made the cuttlefish paler and softened its bright outline. The reader still spotted it immediately. The eye and folded arms stood out.",
+        "try": "Show only the revised picture to someone who hasn’t seen the answer. Ask what they notice first. Once you point out the cuttlefish, can they find the five marks in the brief?"
+      },
+      "sha256": "d793075bc64f95f3a9cd76d4c555084cd431c5be73b7c0e5ccdeff4f327ebee0"
     },
     "impossible-loop-check": {
       "title": "Draw an impossible triangle",
       "task": "Build a Penrose triangle and check where the depth order reverses.",
-      "first": "setting",
-      "edit": "Give the studio a darker floor. Leave the three corners and their overlaps to the drawing brief.",
+      "first": "ask",
+      "edit": "Add “Look at one corner at a time. Which beam covers the other one here?” Make the same change in Second review instructions.",
       "check": "Follow one beam all the way around. Inspect how each corner joins its neighbors.",
       "revision": "edit",
-      "sha256": "c959220ee6e167278db8ac83de07652128f7330ed99c56a4819384100b4487b9"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "One reading called all three joints clean. The next called all three broken on a nearly identical image. Both readings agreed on which beam was in front at each corner.",
+        "try": "Name the beams A, B and C. At each corner, write which passes in front. If A covers B and B covers C, does C cover A? Check the seams separately."
+      },
+      "sha256": "1d751a3f2ea612d38cabf37f7b626d93affe7389d531cd7f30fbb8fb72c6f76c"
     },
     "ishihara-check": {
       "title": "Hide a number in color",
       "task": "Design a dotted plate and test how much the number depends on color.",
-      "first": "setting",
-      "edit": "Change the paper surrounding the dots. Compare the same design in color and grayscale. Use it for art only.",
+      "first": "ask",
+      "edit": "Add “Check whether outlines, dot size or shading give the digits away.” Make the same change in Second review instructions.",
       "check": "Compare the color and grayscale versions. This is an illustration exercise only.",
       "revision": "edit",
-      "sha256": "ea368854cf839d00aace3c1dbc89f754532fa2c56c7923874b586fb87b5ce59b"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "In the saved design, the reader saw a green 74 among red and orange dots. Both grayscale versions hid the number.",
+        "try": "Look at the gray image first. Can you trace any outline before seeing the colors? Compare dot sizes and spacing too. Use this as an art exercise only."
+      },
+      "sha256": "39ce6c9e681541682bca62611c96cbbdcbe84a2dd144e76026fdb481985e7f81"
     },
     "kanizsa-check": {
       "title": "Suggest a shape with gaps",
       "task": "Arrange cutout disks so an unwritten shape appears between them.",
-      "first": "setting",
-      "edit": "Try a warm white background. Leave the space between the cutout disks empty so the viewer supplies the missing edges.",
+      "first": "ask",
+      "edit": "Add “Go with your first impression before looking at individual disks.” Make the same change in Revised image prompt.",
       "check": "Trace the implied edges. Check that the picture did not add a literal outline.",
       "revision": "edit",
-      "sha256": "3c48a71840ea9e37eb1d695df4d7046dc027bbf3c4c4320fcc82e565e2f26167"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The plan called for a square. The four cutouts pointed diagonally and suggested a diamond. The reader saw no complete shape in either version.",
+        "try": "Glance once and write down your first impression. For the square example, put a ruler along each edge of a cutout. Does it line up with an edge in the next disk?"
+      },
+      "sha256": "daa39d4310b95a0bf896bcfc6707afd536553a29190ac222f685cf848b000ca1"
     },
     "negative-space-check": {
       "title": "Make a shape from empty space",
-      "task": "Frame an object with silhouettes so that the gap forms a second shape.",
+      "task": "Arrange silhouettes so that the gap between them forms a shape in the sky.",
       "first": "setting",
       "edit": "Change the sky behind the silhouettes. Keep it evenly lit so the gaps read as clearly as the solid shapes.",
       "check": "Look at the empty region first. Check its outline against the requested shape.",
-      "sha256": "ea6a2d607533fbed004ec8aa366ed6611dbbf1c387aba63b8ccc65c1c1029eb3"
+      "worked": {
+        "observation": "All five objects were present, but a pale heart was painted behind them. The straight sides of the spire and lighthouse never formed the curves of a heart.",
+        "try": "Trace the boundary of the gap. Where does it follow the silhouettes? Where does it depend on a change of color in the sky?"
+      },
+      "sha256": "93a044f71718b61482c0e957838ed2d284550441175f5117cd5fee0ff983c7f3"
     },
     "red-reveal-check": {
       "title": "Reveal a second word",
-      "task": "Layer two words in different colors and inspect what a red filter reveals.",
+      "task": "Layer two words in different colors and see what a simulated red filter reveals.",
       "first": "setting",
-      "edit": "Try a smoother poster surface. Keep the ink colors and both filter instructions unchanged for comparison.",
+      "edit": "Ask for a pattern of red stars and ribbons around the words. Keep both ink colors and the Red filter instructions unchanged.",
       "check": "Read the poster before and after filtering. Check for letters that show through too soon.",
       "revision": "edit",
-      "sha256": "8d30569aa2601f1abd344f920019c51bb491b29da53e2b3c196e7eab6b68514b"
+      "worked": {
+        "observation": "The simulated filter made MAGIC easy to read both times. The edit faded SPELL so much that the reader saw MAGIC first even without the filter.",
+        "try": "Take a quick look at the original poster and write down the first word you see. Then check the filtered version. A clear reveal can still fail as a hiding place."
+      },
+      "sha256": "64e25a8593a7ab872f48329344b041b8972eb8a8b2fffee6a8ff6e766cf3ce2f"
     },
     "squint-test": {
       "title": "Read a picture at two sizes",
-      "task": "Design a scene that shows one shape up close and another from a distance.",
+      "task": "Arrange small objects to form a larger shape that stays clear in a tiny preview.",
       "first": "surface",
       "edit": "Swap the linen for another plain tablecloth. Look at a tiny thumbnail before opening the full image.",
       "check": "Compare the full picture with the small preview. Name each shape before checking the prompt.",
-      "sha256": "ec6dbdb825d1e5f4317ff08fc10f3eb3b9cf40632f7afa7339005a340025a615"
+      "worked": {
+        "observation": "The full picture showed dark red and cream beans. At 64 pixels across, the reader saw a red heart but could no longer identify the beans.",
+        "try": "Look at the small preview first. Name the shape without zooming, then open the large version and identify a single object along its edge."
+      },
+      "sha256": "ea54edbf3afa7c53ebd92c2c27cba9f2675cf7427279ca353ad5e7a603e61fb3"
     },
     "stereo-check": {
       "title": "Compare a stereo pair",
@@ -960,25 +1573,40 @@
       "first": "setting",
       "edit": "Change the painted scenery behind the five pieces. Keep the sun on the backdrop and the pieces on the board.",
       "check": "Compare the horizontal shift of near and far objects. Look for changes in size or height.",
+      "worked": {
+        "observation": "The painted sun stayed put and all five pieces appeared twice. The nearby rowboat shifted by only two units, while the distant lighthouse shifted by four. The depth order failed.",
+        "try": "Measure from the left edge of each panel to the same point on a near object and a far one. Which shifts more between the two views?"
+      },
       "sha256": "9a99fa3395173f624806f6b75264169141e8bb32385987353ce6911c3d328cb8"
     },
     "stroop-check": {
       "title": "Separate words from ink colors",
       "task": "Print color names in conflicting inks and ask readers to report each independently.",
-      "first": "setting",
-      "edit": "Try a different paper texture. Read all six words, then name the ink color of each word separately.",
+      "first": "ask",
+      "edit": "Add “Check the spelling in every cell, even when the word looks familiar.” Make the same change in Revised word instructions.",
       "check": "Cover the answer and name the ink in order. Check for any text that the image misspelled.",
       "revision": "edit",
-      "sha256": "5dfed7df577584a202e3a70ba97df9d185f7ba95858065070d2899389cdf61d6"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The first cell said BLUE in green ink. The last two cells matched their inks. The readers kept the six words and six ink colors separate in both pictures.",
+        "try": "Read just the words across the top row and then the bottom row. On a second pass, cover most of each word and record only the color of its letters."
+      },
+      "sha256": "c1b26b0f48417b1869b40848175f83edd68652bc4835fd97a2aea028c6004928"
     },
     "droste-check": {
-      "title": "Repeat a scene inside itself",
-      "task": "Draw a picture containing a smaller copy of the same scene, then count the repeats.",
+      "title": "Check the picture inside the frame",
+      "task": "Hang a painting in a plain room. Check that its five objects stay inside the frame and appear in the requested order.",
       "first": "setting",
-      "edit": "Change the wall color inside the room. Choose an easy-to-recognize detail to follow into each smaller picture.",
-      "check": "Look one level deeper at a time. Count only copies that still show the requested details.",
+      "edit": "Change the wall color. Keep the frame large, facing you, with a clear view of the wall and floor around it.",
+      "check": "Read the plan, then list the five objects from left to right. Look outside the frame too. Did any of the objects appear in the room?",
       "revision": "edit",
-      "sha256": "268992d24edc96fe5a3f66d80293abe168a08e1dbea1bdc45b96cce6020911b9"
+      "worked": {
+        "observation": "The harbor painting contained all five requested objects. The pier extended to the left of the lighthouse, which the card listed first. The review credited only two of four neighboring pairs.",
+        "try": "Cover the room with paper, leaving the painting visible. Write down the five objects in the order you see them. Which come before the lighthouse? Uncover the room and check it for stray objects."
+      },
+      "sha256": "c33814ead42516dac793238e1e0e69b78f4ea10bd96b0d231e160d219edea9a9"
     }
   },
   "Composition and illustration": {
@@ -987,17 +1615,25 @@
       "task": "Draw a cutaway and compare the visible parts with the requested interior.",
       "first": "setting",
       "edit": "Keep a single familiar object in the center. Ask for a clean edge along the cut so you can see what lies inside.",
-      "check": "Trace the outside contour. Check whether each internal part sits inside the object.",
+      "check": "Find the five parts in the plan. Check each position separately. For a long part, say which end you used to judge its position.",
       "revision": "edit",
-      "sha256": "42e9caa1a6a6f1d9073fd8bff3abcd421709b0624a23a52e1c1fe477ca898fda"
+      "worked": {
+        "observation": "The tower clock had all five requested parts. The reader placed the pendulum in the middle left by its rod. Its brass weight was already at the bottom left.",
+        "try": "Divide the picture into nine equal boxes. Mark the top and bottom of the pendulum separately. Decide which point you will use to compare the position across drawings."
+      },
+      "sha256": "ba41d70bb64fe43bd9f5580e9df3cebad778b8df7c7e5473bbc47273ed971609"
     },
     "exploded-check": {
       "title": "Take an object apart",
       "task": "Illustrate separated parts and compare how they would fit back together.",
       "first": "setting",
-      "edit": "Leave one object in the studio. Try a darker backdrop to make the gaps between its separate parts easier to see.",
-      "check": "Count the pieces. Reassemble them in order and look for missing or duplicate parts.",
-      "sha256": "dc5ff6ea6c213a6cef7b318418ad1cf87e9a6f7d233ff22589e904bb69ecd54e"
+      "edit": "Try asking for a French press with the knob and rod shown as separate parts. Keep the light gray studio background.",
+      "check": "Count six parts from top to bottom. Look for five clear gaps. Which parts touch or appear twice?",
+      "worked": {
+        "observation": "The plan listed six parts for a French press. The picture showed five separate pieces because the knob was still attached to the plunger rod.",
+        "try": "Sketch the six parts in order. Mark each gap you can see. If a gap is absent, can you still point to both of the parts it should separate?"
+      },
+      "sha256": "d7eab95c9919c2462a68f6fb581a1f1ba9c24052b112b27e9d70ffc5e1229001"
     },
     "turnaround-check": {
       "title": "Compare front and back views",
@@ -1005,34 +1641,56 @@
       "first": "setting",
       "edit": "Try a darker toy shelf. Keep all five pieces in a single row so you can compare the views from opposite sides.",
       "check": "Compare the order, markings and hidden surfaces in the two views.",
+      "worked": {
+        "observation": "The back of the clock was mistaken for a birdhouse. The report credited only one position, although the car, sunflower, robot and teddy were all in the expected places.",
+        "try": "Write the front row backward before inspecting the rear view. Score each position separately and mark any object you cannot name from behind."
+      },
       "sha256": "1d0516c843e80a01335890cfd0f78df132dd0d01f8becd45ca43187f85742049"
     },
     "metamorphosis-check": {
       "title": "Show a change over time",
       "task": "Paint a before-and-after pair for a transformation in one setting.",
-      "first": "setting",
-      "edit": "Use the same light in both panels and change the frame around them. Keep the viewpoint fixed across the gap.",
+      "first": "ask",
+      "edit": "Add “Record what belongs to the subject in the left panel before judging how much remains.” Make the same change in Revised left panel prompt.",
       "check": "Separate changes caused by the transformation from accidental changes to the background.",
       "revision": "edit",
-      "sha256": "3f0efde70db5a9ffef3d41fe04272c3eefa675b9292f55e63bd7695b117e8f24"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The snowman melted into a puddle and a low mound. Its hat, carrot and two twigs were still there, and the fence and trees stayed in place.",
+        "try": "List the small things you can pick out in the first panel. Find each one in the second, then compare a fixed point in the background."
+      },
+      "sha256": "261354ebdeaf4cd907cbc2230ffe6d2d0860398c7dadb724c39717f6140f7328"
     },
     "vanish-check": {
       "title": "Remove an object and its traces",
       "task": "Erase one object from a scene and look for signs that it was there.",
-      "first": "setting",
-      "edit": "Change the material of the table. Keep the light direction fixed so leftover shadows are easier to spot.",
+      "first": "ask",
+      "edit": "Add “Check the wall and tabletop separately for a patch of light with no visible source.” Make the same change in Second reading instructions.",
       "check": "Check the surface below it, its reflection and its shadow. Compare nearby objects too.",
       "revision": "edit",
-      "sha256": "346bb9715fc78e630768eb4adb6b11b8503ade2067f9dbd40c7ff9a2a71aadde"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The candle, shadow and reflection disappeared. A faint warm patch remained on the wall. Both readings treated it as daylight.",
+        "try": "Cover the place where the object stood. Inspect nearby surfaces for a reflection or a change in brightness, then compare those spots with the original."
+      },
+      "sha256": "4856c0bf69a4f24613b60f591e64b2a29ae897412b38c027754163f47c5e1312"
     },
     "focus-check": {
       "title": "Place the focus in a scene",
       "task": "Arrange objects at different distances and put one depth in sharp focus.",
       "first": "setting",
-      "edit": "Choose a different location with one row of objects stretching away from you. Keep the nearest and farthest visible.",
-      "check": "Compare edge sharpness from front to back. Check that the requested object is clearest.",
+      "edit": "Try a harbor scene. Ask for a row of five objects and a sharp middle object. Read the chosen plan to see which scene and spot it used.",
+      "check": "Check the order of the objects before comparing sharpness. The clearest object should match both the name and the position in the plan.",
       "revision": "edit",
-      "sha256": "2080922440c084065113ac30bea7d876fea6eeb653124bfbf9fc857317e24e0e"
+      "worked": {
+        "observation": "The crate was sharp, as requested. It traded places with the bollard, so the sharpest object sat second in the row. The edit kept that order.",
+        "try": "Write two lists from near to far, one for the plan and one for the picture. Underline the object in focus on each. Does the name match, the position match, or both?"
+      },
+      "sha256": "eba83d4c12a809c9c0d399821aed46ec2bf68d1fb7ae450da23ed97447058e39"
     },
     "scale-check": {
       "title": "Compare object sizes",
@@ -1040,6 +1698,10 @@
       "first": "setting",
       "edit": "Add a clearer boundary between the studio floor and wall. Keep every object on that same baseline.",
       "check": "Compare objects on the same ground line. Check large and small pairs against the size plan.",
+      "worked": {
+        "observation": "With the bookcase set to 100, the bicycle measured 38 against a target of 53. That difference of 15 was just inside the allowed range. Every smaller object came out short.",
+        "try": "Measure both objects from the floor. Divide the smaller height by the largest and multiply by 100. Would the result still pass with a margin of 10 points?"
+      },
       "sha256": "73278a5d581adeb8c7ac83400e9a04d0eed13d3e677644a6636b06d3a3856e8e"
     },
     "stack-check": {
@@ -1048,14 +1710,22 @@
       "first": "setting",
       "edit": "Change the tabletop color. Use a straight side view so you can see where the pieces meet.",
       "check": "Work from the bottom up. Look for floating pieces, gaps and unsupported edges.",
+      "worked": {
+        "observation": "The stack went from crate to lunchbox, book, tin, platter and pot. All six supports matched, although the reader called the platter a saucer.",
+        "try": "Start at the table and name what touches it. At each level, check what the next object is resting on before you compare the names."
+      },
       "sha256": "15cb1e16efb8293ce6e18711c7fe6457f2d5334aed4d19be556ef3cd815b6140"
     },
     "perspective-check": {
       "title": "Test a vanishing point",
       "task": "Draw a one-point perspective scene and check the direction of its receding edges.",
       "first": "setting",
-      "edit": "Try a straight corridor with visible floor seams. Keep the camera centered and the horizon level.",
+      "edit": "Ask for a library aisle with tall shelves. Keep the aisle straight so you can extend the top and bottom edges of each shelf.",
       "check": "Extend several edges toward the horizon and compare where they meet.",
+      "worked": {
+        "observation": "All four lines converged near the middle of the station scene. The final verdict said the scene was wrong after the reader missed a visible yellow signal post and black lamps.",
+        "try": "Draw along two pairs of receding edges. Mark where each pair meets, then check the planned objects separately from the geometry."
+      },
       "sha256": "ec3221775ff994793662fd420c8e4d4e3f9b96dece84ec7d8242035350010a4d"
     },
     "mirror-check": {
@@ -1064,6 +1734,10 @@
       "first": "scene",
       "edit": "Change one landmark along the shore. Leave all five in a row with enough still water below to see each reflection.",
       "check": "Trace one object at a time across the waterline. Look for missing and extra reflections.",
+      "worked": {
+        "observation": "The sailboat and its reflection matched. The boat had two sails, though the scene brief called for one.",
+        "try": "Compare the real object with the brief before checking its reflection. Which details could be wrong in both places?"
+      },
       "sha256": "2c39578b87323ed0cf8ba0d692c21f3a22bc2fc8d6d48454b747a3e5ca06d49b"
     },
     "shadow-check": {
@@ -1072,326 +1746,576 @@
       "first": "scene",
       "edit": "Change the promenade to a level path. Leave room for the shadows on both sides of the objects.",
       "check": "Trace each shadow back to its base. Compare direction and length with the light source.",
+      "worked": {
+        "observation": "The sun was low on the right. All five shadows pointed left, but the reader put all five well below the planned length. A closer look showed the bench shadow was longer than the reader thought.",
+        "try": "Pick the shortest object and compare the length of its shadow with its height. Repeat with the tallest object. Which estimate is easier to make?"
+      },
       "sha256": "25fb14ecd36f7d76f57985b05a246072ebb5dd0ed39a1a45e8e728905f8e0eb4"
     },
     "shadow-play-check": {
       "title": "Make a shadow picture",
       "task": "Arrange objects so their combined shadow takes a recognizable shape.",
-      "first": "setting",
-      "edit": "Change the tabletop finish. Keep the background pale and clear so the outline of the combined shadow is easy to trace.",
-      "check": "Compare the silhouette with the target. Trace which object could cast each part.",
+      "first": "ask",
+      "edit": "Add “Describe the outline on the wall before trying to name the objects on the table.” Make the same change in Second review instructions.",
+      "check": "Name the shadow by its outline and check the parts of that shape. The score does not test whether the objects could cast it.",
       "revision": "edit",
-      "sha256": "84c5e378dee25e9485253e38965eb9610293cf51b20af5613e59addb049cd59f"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The shadow looked like a sitting cat, complete with two pointed ears and a curled tail. The report counted the lamp as a fifth object, while the plan listed the four props separately.",
+        "try": "Hide the props and name the shadow. Uncover the table and check each prop. How much of the outline can you trace back to a particular object?"
+      },
+      "sha256": "82592b0bc0360d98cb40826ccd877f7072d7af18962b2968bfbcefc4acd8f95b"
     },
     "shutter-check": {
       "title": "Compare water and rock detail",
       "task": "Draw a waterfall scene with a chosen exposure and inspect how motion looks.",
-      "first": "setting",
-      "edit": "Try a rocky gorge with fewer trees. Keep a sharp rock next to the falling water to compare still and moving detail.",
+      "first": "ask",
+      "edit": "Add “Judge the edges of the rocks separately from the texture of the falling water.” Make the same change in Second reading instructions.",
       "check": "Compare moving water with stationary rocks. Check what blurred and what stayed sharp.",
       "revision": "edit",
-      "sha256": "9e90e499bca3cbb0ac0f5702107358c8e46901b7a281af96169dfdc2738234f0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The waterfall changed from streaks to a smooth veil. The bridge and rocks stayed sharp, but the mist covered more of the pool after the edit.",
+        "try": "Compare the edges of a single rock in both views. Then trace the boundary of the spray to see how far the blur has spread."
+      },
+      "sha256": "0e2be0cc741e57625eab0ddd4ac4be6f3cbe6192405d86d4ee00aafbe805ca72"
     },
     "strobe-check": {
       "title": "Freeze a moving ball",
       "task": "Show successive positions of a ball at equal time intervals in one picture.",
-      "first": "setting",
-      "edit": "Leave the camera still and darken the studio background. Keep the different ball positions easy to separate.",
+      "first": "ask",
+      "edit": "Add “Compare the first pair of positions separately before judging the whole path.” Make the same change in Second reading instructions.",
       "check": "Trace the centers. Compare the horizontal and vertical gaps between successive images.",
       "revision": "edit",
-      "sha256": "68dfe6c65674cf9aead82009432668a8b0d8c9c0bc1a10f2a4db20f062ea5e40"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "After the edit the ball dropped farther with each interval, but the start of the path still rose. The score improved from three of five to four of five.",
+        "try": "Dot the center of each ball. Check the direction between the first two dots before comparing the later gaps."
+      },
+      "sha256": "466a0b98ab57580723106c09a5a76433264dedb06b0b7ed9621b7d020ee3e012"
     }
   },
   "Patterns and materials": {
     "tile-check": {
       "title": "Test a repeating tile",
       "task": "Create a repeating pattern and look for visible seams along the edges.",
-      "first": "setting",
-      "edit": "Choose a motif that crosses an edge, such as a curling stem. Leave the pattern borderless so copies can meet.",
+      "first": "ask",
+      "edit": "Add “Trace the center seams and the outer edges separately, including all four corners.” Make the same change in Second review instructions.",
       "check": "Repeat the tile in both directions. Follow motifs across the joins and inspect the corners.",
       "revision": "edit",
-      "sha256": "2e4c0a2d3eabc98b58b4117377bf3a8c32b204a132383ac2c19f4868980864c4"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The revised gold star crossed both center lines. At the edges, half stars disappeared and a border grew down the right side, so neighboring copies no longer joined cleanly.",
+        "try": "Slide a copy against the right edge and another below. Check whether cut shapes continue across both joins, especially where four corners would meet."
+      },
+      "sha256": "ba97ea6bd219c6af221378a2e6dd15298bd28df26a6f7537ae45bb0471f3c14c"
     },
     "weave-check": {
       "title": "Trace a woven pattern",
       "task": "Draw a close-up of plain weave and check where threads cross.",
-      "first": "setting",
-      "edit": "Try a smoother yarn with little fuzz. Keep the threads wide enough to see which one passes over each crossing.",
+      "first": "ask",
+      "edit": "Add “At each crossing, trace which strand continues across the other without a break.” Make the same change in Second review instructions.",
       "check": "Follow one thread across the fabric. Check that over and under alternate in both directions.",
       "revision": "edit",
-      "sha256": "997f012d5db21329cfdb522c54f3080e7e94ca4d74970e33ce8daf88351d60e4"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "All 20 crossings alternated in both pictures. Small pieces of extra rows were visible along the top and bottom edges.",
+        "try": "Start with a complete crossing at the upper left. Record which strand is on top, work across one row and then down one column. Count complete crossings separately from clipped ones."
+      },
+      "sha256": "62d705f035d159f0de5c32729fd23fa1009d554a919901b4b840a8f78ef4636f"
     },
     "kaleidoscope-check": {
-      "title": "Reflect a radial pattern",
-      "task": "Build a circular design and compare neighboring sectors for mirror symmetry.",
-      "first": "setting",
-      "edit": "Try a darker background outside the medallion. Keep the center easy to locate for comparing adjacent wedges.",
-      "check": "Follow one off-center detail. Check whether it flips at each boundary.",
+      "title": "Reflect a pattern across a square",
+      "task": "Draw a square design in four parts. Check the directions of small shapes as you cross the center lines.",
+      "first": "ask",
+      "edit": "Add “Check each quadrant separately. Record tip directions relative to the whole page.” Make the same change in Second review instructions.",
+      "check": "Compare each part with its reflection across both center lines. Look for tips and curves that should change direction.",
       "revision": "edit",
-      "sha256": "c9d3d4f162977505046c11eec5b72f057f3aa4b72777d8a4757c2969764321d3"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "An edit reshaped the small commas into teardrops. Their tips still pointed toward the middle of the picture. The plan asked them to point outward.",
+        "try": "Cover half the square and predict the direction of a matching tip on the other half. Uncover it. Even if the tips are mirror images of each other, do they face the way the plan asked?"
+      },
+      "sha256": "34cb540dd0eb2527b3a8e329e37806b13eb5c6fda02a5bc9b88cf6419001cfab"
     },
     "paint-mix-check": {
       "title": "Check a paint chart",
       "task": "Illustrate a mixing chart and compare the painted results with the specified color rules.",
-      "first": "setting",
-      "edit": "Change the paper texture around the paint samples. Leave the swatches evenly lit and in the same four rows.",
+      "first": "ask",
+      "edit": "Add “Check each result for streaks before deciding whether it is one even color.” Make the same change in Second review instructions.",
       "check": "Read each pair of starting swatches, then compare the mixture with the chart key.",
       "revision": "edit",
-      "sha256": "d3c7aa600b4a0d9ae54bcc45e9821a309eba3fcb2ba6070810ce27aa20b02b4d"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Adding white gave pale pink and pale blue. With black, the results were maroon and navy. All four mixtures looked uniform.",
+        "try": "Cover the result column and predict which samples should get lighter or darker. Then look for streaks of either starting color in each result."
+      },
+      "sha256": "a545b5904878dfb749ad4ac19d3fdcacac7e6652cd97580c219518ee1bf23651"
     },
     "glow-check": {
       "title": "Show fluorescent colors",
       "task": "Illustrate different materials under ultraviolet light and check the colors they emit.",
-      "first": "setting",
-      "edit": "Make the room darker and keep a single light source. Compare the drawn colors with the written material list.",
+      "first": "ask",
+      "edit": "Add “Look for color throughout the material. Check for reflections along the edges.” Make the same change in Second reading instructions.",
       "check": "Match each item to its requested glow. Look for unrelated surfaces that light up too.",
       "revision": "edit",
-      "sha256": "697871d01682178cdec1a9dd920c4336ee3c320122a08859e99a14cc09e07c2f"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The drawing showed a green stripe on the water glass. The reader treated it as a reflection from the neighboring vial and still called the water dark.",
+        "try": "Compare the stripe on the edge of the glass with the color in the middle of the liquid. Which areas seem to glow throughout, and which just catch light along an edge?"
+      },
+      "sha256": "1f28c8b14051bd5ac327b0248c3095f4e2a4abfc96814a1418b8abc1106a8107"
     },
     "thermal-check": {
       "title": "Draw a heat map",
-      "task": "Arrange objects in a thermal illustration and compare their relative temperatures.",
-      "first": "setting",
-      "edit": "Change the worktop texture. Keep the same color scale so you can compare the model’s illustration with the brief.",
-      "check": "Read the legend first. Rank the pictured colors and check the order against the brief.",
+      "task": "Draw a thermal image and compare the color of each object with its planned temperature range.",
+      "first": "ask",
+      "edit": "Add “Judge each object by its main color and ignore thin edges and small bright centers.” Make the same change in Second review instructions.",
+      "check": "Compare the main color on each object with the scale in Choose the temperatures. The picture has no printed scale.",
       "revision": "edit",
-      "sha256": "b14ba0781105e81d0518cfb5a5e5935cc48bb5fb40815f1d2b772079816a3802"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The illustration showed a yellow skillet and a purple toaster. All five main colors matched the planned temperature bands. The picture had no printed scale.",
+        "try": "Write down the dominant color of each object before looking at the plan. Check the order there. This is a drawing, so it cannot tell you the temperature of a real object."
+      },
+      "sha256": "827868a912e3627c3a8f5df062e97ba24ce757b72a9c0be63806bb92bef7e786"
     },
     "settle-check": {
       "title": "Layer liquids by density",
-      "task": "Draw a jar of liquids and compare the layer order with the density list.",
-      "first": "setting",
-      "edit": "Try a darker backdrop behind the clear cylinder. Keep the view level and leave room to count the layer boundaries.",
-      "check": "Read the layers from the bottom up. Check the boundaries and count each layer once.",
+      "task": "Draw five layers in a clear cylinder and compare their order with the density list.",
+      "first": "ask",
+      "edit": "Add “Start with the top band and work down, counting a new layer at each boundary.” Make the same change in Second review instructions.",
+      "check": "Read the colors from top to bottom. Compare them with the plan, starting with the least dense liquid.",
       "revision": "edit",
-      "sha256": "c36208d925a3740a4780bf8332d3af1416413772da57656255455097f57a6a02"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The edit swapped the navy and teal layers and left the other three in place. The reader called navy dark blue and gold yellow. All five colors matched once the names were compared.",
+        "try": "List the colors from top to bottom. Put the planned liquids in order from least dense to most dense and compare the lists one boundary at a time."
+      },
+      "sha256": "ebba068dcdc3110beccb7907950970d54677b9c02dba263ca2a86be5b60cb4d5"
     },
     "repose-check": {
       "title": "Compare piles of material",
       "task": "Illustrate piles of loose material and compare the steepness of their sides.",
-      "first": "setting",
-      "edit": "Keep the four heaps on one level bench. Choose a contrasting wall color so each slope has a clear outline.",
+      "first": "ask",
+      "edit": "Add “Compare each pile’s height with its own base width, including the widest pile.” Make the same change in Second reading instructions.",
       "check": "Check the slope of each pile against the proposed order. Look for impossible overhangs.",
       "revision": "edit",
-      "sha256": "1e8f00dae3ad3ee8a42ad61e6c5a39c901557e75e8163c83ddd1334ca4107ca1"
+      "also": [
+        "ask2"
+      ],
+      "caution": "Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.",
+      "worked": {
+        "observation": "The edit lowered the sand and marbles too far while leaving the gravel alone. The second report stopped mid-sentence, so that comparison came from the pictures.",
+        "try": "Measure each pile from the bench to its peak. Divide by the width of that same pile. A pile half as high as it is wide should read about 50."
+      },
+      "sha256": "fef2c969f1e464ccf0b816d82b92d2fa5998bcd0570a5092e0099fc14c9b44fd"
     },
     "tree-ring-check": {
       "title": "Read a tree’s rings",
       "task": "Illustrate a cross-section and compare its ring widths with a sequence of growing seasons.",
-      "first": "setting",
-      "edit": "Change the surface behind the tree section. Keep the view directly overhead and the center of the rings visible.",
+      "first": "ask",
+      "edit": "Add “Trace a second path from center to bark before counting a faint line as a new ring.” Make the same change in Second reading instructions.",
       "check": "Trace a radius from the center outward. Check the order of narrow and wide bands.",
       "revision": "edit",
-      "sha256": "c5f8f6b8a4681efd8842c4b46f665455e82119af8ea9f39ec23571b3eb4b75c0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The plan had nine rings. The first reader found 12 by counting faint lines inside broad bands. After the edit it found 10 and called them all medium width.",
+        "try": "Trace two paths outward from the center. Check whether a faint line lies inside one broad band or marks the start of another."
+      },
+      "sha256": "9fd71c6a43492583cd7aafc933449b6344b1dda6e430b39de5d7b696750aa13e"
     },
     "phyllotaxis-check": {
       "title": "Count spirals in a flower",
       "task": "Illustrate a sunflower head and inspect the opposing families of seed spirals.",
-      "first": "setting",
-      "edit": "Change the color around the sunflower. Keep the head face-on and large enough to trace individual seeds.",
+      "first": "ask",
+      "edit": "Add “Mark a count as unclear when two neighboring spirals become hard to separate.” Make the same change in Second reading instructions.",
       "check": "Follow the two spiral directions separately. Check where individual seeds become hard to distinguish.",
       "revision": "edit",
-      "sha256": "784f8f77e86b963aa16656d04a7fdfd6701115e06956581dfa33467e02b4fd47"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "After the edit, the florets were small in the center and grew larger toward the edge. Spirals were visible both times, but neither reading could count the two sets reliably.",
+        "try": "Follow one spiral from the outside inward. Switch direction and try again. If neighboring spirals merge, note where you lost the path and leave the count open."
+      },
+      "sha256": "9f267e0c66409944716cc4c64234a3e403523f6a68ba070c4deacb79cb29bfd9"
     },
     "knot-check": {
       "title": "Trace a drawn knot",
       "task": "Draw a closed strand and compare the crossings with a knot diagram.",
-      "first": "setting",
-      "edit": "Choose a plain background that contrasts with the rope. Keep the top view and trace the same strand through each crossing.",
+      "first": "ask",
+      "edit": "Ask the reader to follow the edges of both strands at every crossing. Keep the same wording for both pictures.",
       "check": "Start at one point and follow the strand. Record each over and under crossing in order.",
       "revision": "edit",
-      "sha256": "9b2ad2822f6dd0da43bedaf838c8f28e120226814b93e79a58f7f9154577867d"
+      "worked": {
+        "observation": "Both pictures showed one continuous rope. Neither reading matched any of the five planned crossings. At several points the strands appeared to merge.",
+        "try": "Use a finger to follow the strand. At each crossing stop and mark the direction that passes on top. Mark a question mark anywhere you lose the edge of the upper strand."
+      },
+      "sha256": "01ee8798bf3b3760b032e9a6b59bbeea51778f1542712750400336a1ad21d392"
     }
   },
   "Science and diagrams": {
     "balance-check": {
       "title": "Balance a beam",
       "task": "Illustrate a beam with weights and check which end should dip.",
-      "first": "setting",
-      "edit": "Ask for a plain background behind the beam. Leave the pivot and both ends fully visible for comparison.",
-      "check": "Compare each weight and its distance from the pivot. Check the tilt against the totals on both sides.",
+      "first": "ask",
+      "edit": "Add “Use the center of each object to judge how far it sits from the pivot.” Make the same change in Second review instructions.",
+      "check": "Use the plan to multiply each weight by its distance from the pivot. Add the results on each side. The higher total should tip that end down. A tie should leave the beam level.",
       "revision": "edit",
-      "sha256": "a9cf53393905749324bae627b3f185c6393bcf055abc5f3fe43230af43d1b0c4"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The lighter watering can tilted the beam down because it sat farther from the pivot. The edit moved the stone closer to the pivot but left it halfway inside the beam.",
+        "try": "Use the card’s distance steps. The stone gives 9 × 1 and the can gives 4 × 3. Check which side should drop, then look under each object to see whether it rests on the beam."
+      },
+      "sha256": "52798db5218c74878bd684eb42804061ffb1120c460e8b4080433ca41004d8e1"
     },
     "cradle-check": {
       "title": "Follow a Newton’s cradle",
       "task": "Picture a row of swinging balls and check the motion at the opposite end.",
-      "first": "setting",
-      "edit": "Try a darker background. Keep all five balls and their strings visible in both panels.",
+      "first": "ask",
+      "edit": "Add “Count the balls in each panel separately, including any raised at the ends.” Make the same change in Second reading instructions.",
       "check": "Count the raised balls and check the side and height of each swing.",
       "revision": "edit",
-      "sha256": "0b8c51ffd29d0f45f699e459f8bb3ddb00719e3322ff46f52260264732126d64"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "TRIO BENCH specified five balls with three raised on the left. The drawing had two raised and four hanging. That adds a ball to the whole device.",
+        "try": "Mark five spots on paper. Move three to the left and leave two below the frame. In the second panel move the same three to the right. Count the whole set before comparing the two swings."
+      },
+      "sha256": "cbb08f7bcd911efd7ab83d443938667d2f6ea67fd4ef80bd533f47bd23ebfbf2"
     },
     "gear-check": {
       "title": "Follow a gear train",
       "task": "Draw two states of a set of gears and inspect how far each has turned.",
-      "first": "setting",
-      "edit": "Keep both drawings at the same scale. Change the color behind the gears so you can see the teeth and position marks.",
+      "first": "ask",
+      "edit": "Add “Read each marker as a clock position before choosing the closest direction.” Make the same change in Revised start panel prompt.",
       "check": "Trace the direction at every contact. Compare marked teeth in the two views.",
       "revision": "edit",
-      "sha256": "6c79224041d305654eef8ad640f4db9226330906872e5171b79b7a0f90ff5fbb"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The final positions earned three out of three. In both starting panels the left marker sat near eleven o’clock, one tooth away from the planned twelve.",
+        "try": "Draw a clock face over each gear. Mark the start and end separately. Check for a second faint mark on the large gear before deciding how far it turned."
+      },
+      "sha256": "a88b47a0bdee408971500753859ebb45978bf60d5954ed545c61e53e65ec227a"
     },
     "pulley-check": {
       "title": "Trace a pulley system",
       "task": "Illustrate a hoist and compare the movement of the rope and the load.",
-      "first": "setting",
-      "edit": "Give the paired illustrations a plain wall. Keep the support beam at the same height in both panels.",
+      "first": "ask",
+      "edit": "Add “Count only strands that support the moving part, then check which way each marker moved.” Make the same change in Second reading instructions.",
       "check": "Trace the continuous rope and count the strands supporting the moving part.",
       "revision": "edit",
-      "sha256": "ea1133143b34c856eebf900a5be078d197a88a33df56a3ab4cf815829db67f1a"
+      "also": [
+        "ask2"
+      ],
+      "caution": "Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.",
+      "worked": {
+        "observation": "The plan called for three supporting strands. The revision still showed too many and added three red markers under the barrel. Both written descriptions ended early.",
+        "try": "Trace the rope before measuring any movement. If several markers could be the one you tracked in the first panel, flag the uncertainty in your measurement."
+      },
+      "sha256": "435580ef180e6125c6447da160d82c9963128431601b2ef1252ebed1b2e3768c"
     },
     "spring-check": {
       "title": "Compare stretched springs",
       "task": "Draw a row of loaded springs and compare their extensions with the plan.",
-      "first": "setting",
-      "edit": "Change the background behind the springs. Keep the attachment points lined up to compare their lengths.",
-      "check": "Measure the change from the unloaded length. Compare loads and spring stiffness separately.",
+      "first": "ask",
+      "edit": "Add “Measure only the coiled part of each spring and count the weights below it separately.” Make the same change in Second reading instructions.",
+      "check": "Measure how much longer each coil is than the empty one. Look for the same increase with each extra weight.",
       "revision": "edit",
-      "sha256": "a1f80ce3ca3c851d016154e3ef2387a35b4e39630fec52e8eeeb622be211a248"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The edit made the empty spring the shortest, as intended. The third spring lost one of its two weights, so the revised lengths could no longer be compared against the original loads alone.",
+        "try": "Count the weights again after the edit. If the longest coil is 100, the plan calls for 40 with no weights and 20 more for each added weight."
+      },
+      "sha256": "a11897d686ad1bde212dafad284599b7171553fb7babb044f951460af7922276"
     },
     "trajectory-check": {
       "title": "Trace a ball in flight",
       "task": "Illustrate a ball crossing a field and compare the arc with its starting direction.",
-      "first": "setting",
-      "edit": "Try a grassy field against a pale sky. Keep the camera level and the whole path of the ball in view.",
+      "first": "ask",
+      "edit": "Add “Check the highest dot against both ends of the arc before judging its position.” Make the same change in Second reading instructions.",
       "check": "Check the rise, highest point and landing against the requested path.",
       "revision": "edit",
-      "sha256": "418ac4912d7f730c7c6abe07791a97bf41e0f18f45bfaef04e3303d417360810"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The arch peaked halfway across. A manual check put its height at about 39% of the horizontal distance. The closest choice the reader had was three sevenths, about 43%.",
+        "try": "Mark the highest dot. Compare its height above the starting level with the horizontal distance across the whole arch. How close is that ratio to the reader’s choice?"
+      },
+      "sha256": "45994b2e00088bdec71da586bcffd088a8cf24aceac1b8280f2ae402b99f998d"
     },
     "cycloid-check": {
       "title": "Trace a rolling wheel",
       "task": "Picture the path of a point on a wheel as it rolls along a line.",
-      "first": "setting",
-      "edit": "Try a brighter wheel rim on a darker road. Leave space for the complete trail and the line where the wheel meets the ground.",
+      "first": "ask",
+      "edit": "Add “Look closely at the lowest points of the trail. Do they touch the ground?” Make the same change in Second reading instructions.",
       "check": "Follow the mark through one turn and inspect where the curve meets the ground.",
       "revision": "edit",
-      "sha256": "fa8c55eedbe9e102865a12bb7694cd0feda8cc910f349cc5614842de506b2a2d"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The reader called the red trail three arches touching the cobbles, then a floating wave on the copy. The contributor saw nearly identical curves with rounded tips.",
+        "try": "Follow the red line from one low point to the next and count three arches. Zoom in on each low point. Can you see daylight between the line and the ground? Trace the blue line separately."
+      },
+      "sha256": "05218d7532a59533d81b02cc7fe22283a3229be560e2fc98d666af6ade6453da"
     },
     "float-check": {
       "title": "Compare floating objects",
       "task": "Illustrate objects in a tank and check how much of each sits below the water.",
-      "first": "setting",
-      "edit": "Change the tank’s backdrop. Keep the waterline clear and the same side view for all objects.",
+      "first": "ask",
+      "edit": "Add “Locate the black cube as well as the colored ones. Include the control line.” Make the same change in Second reading instructions.",
       "check": "Compare the submerged fractions against the specified densities and the common waterline.",
       "revision": "edit",
-      "sha256": "17f9ab441cef40ec2fefb7973b87c6114fae9635f9cbf708193e402923261adb"
+      "also": [
+        "ask2"
+      ],
+      "caution": "Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.",
+      "worked": {
+        "observation": "The notes say the black cube stayed on the floor. Both readings stopped before reporting it, so the checker marked it wrong twice. The edit also sank the green cube instead of lifting it.",
+        "try": "Find the black cube first. Then mark the waterline on each colored cube and estimate what fraction is below it. A missing line in the report tells you nothing about where a cube landed."
+      },
+      "sha256": "290d7ddacfc7a516c65df74fe4f0f4eb77a3c3f87ab89ec0122e85eb1595af20"
     },
     "level-check": {
       "title": "Compare connected water levels",
       "task": "Illustrate oddly shaped vessels joined at the bottom and check their water surfaces.",
-      "first": "setting",
-      "edit": "Try a darker backdrop to make the liquid surfaces visible. Leave the full row of connected vessels in view.",
+      "first": "ask",
+      "edit": "Add “Measure every surface from the same picture edge, including the separate vessel.” Make the same change in Second review instructions.",
       "check": "Draw a horizontal line through one water surface and compare the others.",
       "revision": "edit",
-      "sha256": "2649915f6b2f6ac71fc180e5d0075f2f1e43642d1e1fbdaf8d0d851ae83ef422"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The gap between the highest and lowest connected surfaces fell from 35 points to 11. The plan allowed eight. The separate jug on the right was meant to sit outside that comparison.",
+        "try": "Trace the tube along the bottom with your finger. Mark only the four connected vessels. Measure each waterline from the top of the picture using the same ruler."
+      },
+      "sha256": "f606e21d8989febaca60ebff7fce83d026d71c3e88d025df1f102c19f51edd13"
     },
     "capillary-check": {
       "title": "Compare liquid in narrow tubes",
       "task": "Show liquid rising in tubes and compare the heights with the requested pattern.",
-      "first": "setting",
-      "edit": "Give the diagram a plain background. Keep the tubes parallel so their widths and liquid heights are easy to compare.",
+      "first": "ask",
+      "edit": "Add “Use the water in the trough as the same starting level for every tube.” Make the same change in Second reading instructions.",
       "check": "Find the shared reservoir level. Compare each tube’s width and the height above it.",
       "revision": "edit",
-      "sha256": "16685e16cc5915c71e8d252a5c933869b10a6afea2bbcb5326d102d000237303"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "BLUE BENCH called for the thinnest tube in position three. It appeared in position one. Two liquid levels still matched their planned heights.",
+        "try": "Rank the tubes by width. Then measure from the water line in the trough to the top of each blue column. Does the narrowest tube show the greatest rise?"
+      },
+      "sha256": "4424a45912bbb2c5b43776856d1a45f0efe59d0758e8f05514fd3713fe15136a"
     },
     "diffusion-check": {
       "title": "Track a spreading spot",
       "task": "Draw a dye stain at several times and compare its size in each view.",
-      "first": "setting",
-      "edit": "Change the bench color and keep the same framing for all four views. Compare the size and center of each illustrated stain.",
+      "first": "ask",
+      "edit": "Add “Check the size and the color at the center of each spot separately.” Make the same change in Second reading instructions.",
       "check": "Read the times, then compare the radii. Check the expected pattern for the supplied example.",
       "revision": "edit",
-      "sha256": "7f3adca38d1734669a17cfcb6818a50adcc714d455ca69604fb2ef3b9eebf349"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "GREEN RETURN put the oldest drop on the left. The drops grew paler in the right order, but each colored area was one size larger than the card specified.",
+        "try": "Start at time 1 on the right. The three radii should cover one fifth, two fifths and three fifths of a dish radius as you move left. Mark those distances on a strip of paper."
+      },
+      "sha256": "803c4c70de0cde9809498055dd49d49cc9374dc2dfc04e0b8f70a587011004d6"
     },
     "chladni-check": {
       "title": "Draw a vibrating plate pattern",
       "task": "Picture sand on a vibrating plate and compare the lines with the selected pattern.",
-      "first": "setting",
-      "edit": "Pick a darker finish for the square plate. Keep the overhead view and leave the surface clear for the sand pattern.",
+      "first": "ask",
+      "edit": "Add “Trace each line from edge to edge. Mention any line that stops partway.” Make the same change in Second review instructions.",
       "check": "Count the lines and inspect their crossings and symmetry against the plan.",
       "revision": "edit",
-      "sha256": "c77ccccb7fb04a7698b025b2c41ac1a502b4b5270a97b72ef713088bd132dacd"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both FOUR SQUARES images showed two sand lines crossing in the middle of the plate. They divided it into four equal areas.",
+        "try": "Trace each line all the way across. A cross has four arms but only two full lines. Check that no extra ridge cuts one of the four areas in half."
+      },
+      "sha256": "740583321d0229edadc874d7eb13a1107c851512251cbd7463d77a961efc32a8"
     },
     "lissajous-check": {
       "title": "Trace an oscilloscope curve",
       "task": "Draw a Lissajous figure and compare its loops with the signal settings.",
-      "first": "setting",
-      "edit": "Change the lighting around the oscilloscope. Leave the screen face-on and the entire curve visible.",
+      "first": "ask",
+      "edit": "Add “Trace the line to check for open ends before counting peaks and side contacts.” Make the same change in Second reading instructions.",
       "check": "Trace one complete curve and count the turns along each axis.",
       "revision": "edit",
-      "sha256": "6e706f8d79436c4a46d5dc24e4d2270c9d19142787d6e9db14ab3694876704c9"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The editor asked for a closed curve with three peaks and two touches on the right. The new drawing had all three peaks, one touch on the right and a loose end.",
+        "try": "Follow the curve with a pencil on tracing paper. Mark each contact with the top and right edges in different colors. Can you reach your starting point without lifting the pencil?"
+      },
+      "sha256": "b2d84a7214dcc3593d0847a13c51e9facf3ca8589b96d995e170e764dc75f70e"
     },
     "superposition-check": {
       "title": "Add two waveforms",
       "task": "Illustrate two waves and check whether a third line shows their sum.",
-      "first": "setting",
-      "edit": "Keep the three panels aligned. Try stronger grid lines so you can compare the curves at the same horizontal position.",
+      "first": "ask",
+      "edit": "Add “Read the small reference wave separately from the three main curves.” Make the same change in Second reading instructions.",
       "check": "Pick several horizontal positions. Add the two heights at each one and check the result.",
       "revision": "edit",
-      "sha256": "e23a915e7a178d5424632c3d23077b35f8e32dd5aaf4e75e4e9c426e17a8f04c"
+      "also": [
+        "ask2"
+      ],
+      "caution": "Each picture report can now use up to 2,400 tokens. The earlier limit of 700 cut a report short. Longer replies can cost more.",
+      "worked": {
+        "observation": "The revised picture still lined up the middle wave’s peaks with the top ones. The second report ended early, so it missed a reference wave that was still visible in the inset.",
+        "try": "Draw a vertical line through one peak. Count squares up as positive and down as negative. Compare the total with the bottom wave at that same position."
+      },
+      "sha256": "728a7b06fa75f2def377232e20ac597d385930f68a4a365be2c66f2f437979c9"
     },
     "circuit-check": {
       "title": "Trace a circuit diagram",
       "task": "Draw a board of lamps and switches and check which lamps are lit.",
-      "first": "setting",
-      "edit": "Change the illustrated board’s background. Keep all four lamp positions, switches and connections in view.",
+      "first": "ask",
+      "edit": "Add “Examine each bulb for a glow of its own. Check for reflections.” Make the same change in Second review instructions.",
       "check": "Follow each pictured path around the diagram. Compare open switches with the lights shown.",
       "revision": "edit",
-      "sha256": "325883691000fe881b9a210e9d3cf1e17952249420bd9224948000e0da56430c"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "On WORKSHOP BOARD, the reader called the blue and green bulbs off. After the edit, both were dim. The red bulb stayed bright and the yellow one stayed off.",
+        "try": "Read the four bulbs as two pairs. Blue and green should look equally bright. Compare them with yellow to see whether either one is actually glowing."
+      },
+      "sha256": "634d17b9489c5c4853568110b871094b8a6562ba135c0e3bdda7f26af85184c6"
     },
     "resistor-check": {
       "title": "Read color bands",
       "task": "Picture a row of resistors and decode the colored bands in the illustration.",
-      "first": "setting",
-      "edit": "Try more even lighting across the three components. Keep their colored bands large and distinct.",
+      "first": "ask",
+      "edit": "Add “Keep pale bands in the sequence and check the order from the same end each time.” Make the same change in Second reading instructions.",
       "check": "Check the reading direction and each stripe against the color key.",
       "revision": "edit",
-      "sha256": "7e8272105444251e14e45b1a47395bc9f9949d2256e730de8dac337a8e7749b0"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "All the color sequences matched. The faint lavender stripe was read as violet, and the picture showed the three bodies end to end instead of side by side.",
+        "try": "Read each set of bands from the same end and circle the hardest color to name. Check the arrangement of the three bodies separately."
+      },
+      "sha256": "9c3539b408ae99869d051e63eaca4eb930f8024e82c4341b4bbc82faf74b6dc2"
     },
     "field-check": {
       "title": "Compare compass directions",
       "task": "Draw compasses around magnets and check which way the needles point.",
-      "first": "setting",
-      "edit": "Change the board’s surface and keep the overhead view. Leave space to see both ends of every compass needle.",
+      "first": "ask",
+      "edit": "Add “Check both ends of each needle before you choose the red tip.” Make the same change in Second review instructions.",
       "check": "Locate the poles, then compare the direction of each needle with the field diagram.",
       "revision": "edit",
-      "sha256": "c775d51d5cb09a8b34ed38111e6b30fd1b4ca628c4b886864189d1ecee35d7d8"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The edit gave five needles a silver tail. Four of the six test compasses now pointed the right way. The one at bottom right still had red at both ends.",
+        "try": "Cover the answer. For each dial, mark the red tip with a dot. If you could mark either end, record the direction as unclear. Keep the reference compass separate from the six you’re scoring."
+      },
+      "sha256": "11d70efc924049cb3481959e511d97aee71a8bb4ca8f20783a682766da9aaa87"
     },
     "falloff-check": {
       "title": "Compare light at a distance",
       "task": "Illuminate a row of cards and check how brightness changes with distance.",
-      "first": "setting",
-      "edit": "Keep the studio dark. Give the cards distinct outlines so you can compare the brightness inside each one.",
+      "first": "ask",
+      "edit": "Add “Check that you can see the card behind the screen before judging its shade.” Make the same change in Second reading instructions.",
       "check": "Read the distance labels and rank the cards from lightest to darkest.",
       "revision": "edit",
-      "sha256": "6e30039073e5450f9965d798c018297e2644b4fae1c51b5ee7c0a4f36f06f6d2"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "After the edit, the three cards went from white to light gray to mid gray. The fourth card disappeared behind the screen, so the reader couldn’t check its shade.",
+        "try": "Find all four card outlines first. Put the three lit cards in order of distance from the bulb. Which pair shows the biggest change in shade?"
+      },
+      "sha256": "674e5758fb1039ffcd0cd9ba8957c12ac3d4ff16988d349f1f62395ad450934c"
     },
     "refraction-check": {
       "title": "Draw light bending in glass",
       "task": "See how a patterned wall looks through transparent objects and check the shift.",
-      "first": "setting",
-      "edit": "Change the stripe colors while keeping their widths and spacing regular. Leave the wall unobstructed in the setup.",
+      "first": "ask",
+      "edit": "Add “Compare the stripes inside each object with the nearest unobstructed stripes.” Make the same change in Second review instructions.",
       "check": "Follow each line across a boundary. Compare the offset with the intended direction.",
       "revision": "edit",
-      "sha256": "ea55932206da0f3a26cb423d231d7bfc6563abe04bf10dfdf0486925226776fe"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The stripes looked narrower through the last lens. The reader spotted the change but called it a second magnifying glass, so one object name failed even though all four effects matched.",
+        "try": "Compare the gap between two stripes inside and just outside each object. Record any shift separately from any change in width, then check the object names."
+      },
+      "sha256": "b9ade41891b87be0ebd97ddabf704322ee84cdb658cca40ba3efe4328fc303ac"
     },
     "lens-check": {
       "title": "Check a lens diagram",
       "task": "Illustrate a scene on an optics bench and compare the image with the lens setup.",
-      "first": "setting",
-      "edit": "Try a dark surface beneath the illustrated bench. Keep the object, lens and screen lined up in the side view.",
+      "first": "ask",
+      "edit": "Add “Compare heights from base to tip, even when one image is upside down.” Make the same change in Second reading instructions.",
       "check": "Check which side the image appears on, its orientation and its relative size.",
       "revision": "edit",
-      "sha256": "07fe49a60989f5e12381e7e52e8982a6d6a39f8ee2e3bd1c521b625ef477bce9"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The projected candle started out smaller than the original. The edit made it the same size. Both drawings turned it upside down correctly, but the plan also required a larger image.",
+        "try": "Measure each candle from the base to the tip of the flame. Compare the two lengths on one bench at a time. Which part of the requested change did the edit achieve?"
+      },
+      "sha256": "eb6ce8acecf89479bcb32dfba3b904c6225adbd6bfb27c24a03776329f7926d3"
     },
     "spectrum-check": {
       "title": "Split light with a prism",
       "task": "Draw a beam passing through a prism and compare the emerging colors.",
-      "first": "setting",
-      "edit": "Darken the background around the prism. Leave room on the exit side to see how the colors spread out.",
-      "check": "Follow the beam through both faces. Check the color order and which end bends farther.",
+      "first": "ask",
+      "edit": "Add “Read the bands in order on the screen and inspect the separate spot for any color.” Make the same change in Second reading instructions.",
+      "check": "Count the bands and compare their order with the plan. Check the color of the separate spot on the screen.",
       "revision": "edit",
-      "sha256": "20db89b09ffee9a95808df0f014b11e692b34bd8c2ef6e1fe3884a5139c2f7a2"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The screen showed six bands, with red at the top and violet at the bottom. The separate white spot touched the violet band, and the glass looked more like a pyramid than a prism.",
+        "try": "Start at the top of the screen and name each band. Then check whether the white spot is clear of the colors. Inspect the glass separately from the result on the screen."
+      },
+      "sha256": "7dd429fae56f6f4b0611640f07f5330a2b274132ca0d1992eee87357e7b02cd5"
     },
     "molecule-check": {
       "title": "Inspect a ball-and-stick model",
@@ -1400,43 +2324,75 @@
       "edit": "Change the studio backdrop. Keep the color key fixed and leave gaps between the spheres so you can count the connections.",
       "check": "Count each color and trace the visible connections. Look for missing or extra bonds.",
       "revision": "edit",
-      "sha256": "50c77643914dacb2b084fa367f84d39efc576a4da697b12ade80a4e66f24a0ce"
+      "worked": {
+        "observation": "The editor was asked to copy the picture exactly. It kept all six spheres and five rods but turned three white spheres gold and a red one blue.",
+        "try": "Compare the colors with the key twice, once for each picture. Then trace the rods to see whether the same pairs are still joined."
+      },
+      "sha256": "abbe556f2357ae8036cee058db2986be2710d53d51b9dabbc174c61444890bf5"
     },
     "contour-check": {
       "title": "Read a contour map",
       "task": "Draw a hill as contour lines and compare the steep and gentle slopes.",
-      "first": "setting",
-      "edit": "Give the contour lines a darker ink. Keep the overhead view and leave the space between neighboring lines clear.",
+      "first": "ask",
+      "edit": "Add “Follow the stream and look at the direction of each bend in the brown lines.” Make the same change in Second reading instructions.",
       "check": "Trace the nested lines and check where the gaps narrow. Inspect the elevation labels.",
       "revision": "edit",
-      "sha256": "cd7b0e995cd7ba2eb1e5113c896bdd7bd53f8bbbf1defc4642b8d44e09c066e1"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The reader counted four closed rings and reported a line across the meadow. The contributor found a gap in the outer ring and a clear meadow.",
+        "try": "Start at the southeast end of the outer line and trace it without jumping across gaps. Can you get back to your first point? Look at the northwest meadow separately."
+      },
+      "sha256": "672a7fa91bf5c01f2d40202c1ea801f0eb1d72e8ee93666c3a4594bf852b2d76"
     },
     "constellation-check": {
       "title": "Map a constellation",
       "task": "Draw a star chart and compare the stars and connections with the requested figure.",
-      "first": "setting",
-      "edit": "Change the night sky to a different dark blue. Preserve the six columns and five rows so you can locate each star.",
+      "first": "ask",
+      "edit": "Add “Follow each line all the way to its ends before recording the pair of stars.” Make the same change in Second reading instructions.",
       "check": "Count the stars, then follow the connecting lines one at a time.",
       "revision": "edit",
-      "sha256": "ded07894a1d3fdeeeccf42ba47359740a0ef6961ddbe94cdee6ac247939b98cb"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The ORISON picture contained six stars. Only three were in their intended cells. All four drawn lines joined the wrong pairs.",
+        "try": "Start with the largest star. The card puts it at C2, but the drawing put it at F1. Write down both ends of each line. Can you trace a chain of five lines through all six stars?"
+      },
+      "sha256": "d16514735058ff61a284ec2442c36103b74502f218212d2329a279a0cd10140b"
     },
     "moon-phase-check": {
       "title": "Light a crescent moon",
       "task": "Draw a night scene and check the moon’s illuminated side against the light direction.",
-      "first": "setting",
-      "edit": "Try a different treeline across the lake. Keep the glow on one side of the horizon and let the next step add the moon.",
+      "first": "ask",
+      "edit": "Add “Judge the bright rim before comparing it with the glow on the horizon.” Make the same change in Second reading instructions.",
       "check": "Locate the light source and the bright rim. Compare the phase with the brief.",
       "revision": "edit",
-      "sha256": "c27d3d36f3c01869da4d3486ca2eb7e7e77bbb10c11124e3285d590dfc272c98"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "The thin crescent and the glow on the horizon were both on the left. The faint outline of the rest of the moon was still visible.",
+        "try": "Cover the horizon and note which side of the moon is bright. Uncover it and compare the two directions. Ignore the faint outline when judging the width of the crescent."
+      },
+      "sha256": "921457b33b032a5bbc96635d49ef19842ba656f18a4c5a7d6fdf85da5dfe480b"
     },
     "solstice-check": {
       "title": "Compare seasons in orbit",
       "task": "Illustrate a planet at different points in its orbit and compare its tilted axis.",
-      "first": "setting",
-      "edit": "Change the paper color around the two views. Keep the same orientation in both panels to compare the tilted axes.",
+      "first": "ask",
+      "edit": "Add “Find the marked pole in each panel and record its tilt separately from the sun’s position.” Make the same change in Second reading instructions.",
       "check": "Check that the axes stay parallel and that the hemisphere facing the light changes.",
       "revision": "edit",
-      "sha256": "e054643439df4d418f3fc9ebeaf41a730a4c59d43047a359d861cfa4a7c00992"
+      "also": [
+        "ask2"
+      ],
+      "worked": {
+        "observation": "Both axes leaned left, but the suns were on the wrong sides. After the edit the north pole was lit in the first panel and dark in the second.",
+        "try": "Use the small star to find the north pole in each panel. Compare the two tilts, then check which end of each axis is lit."
+      },
+      "sha256": "6821969b987b9b8feba9b6c08e2d0b6898f0c05a6681c5af664eff7fc374b20f"
     }
   }
 }

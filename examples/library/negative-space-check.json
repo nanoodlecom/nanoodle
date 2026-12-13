@@ -7,7 +7,7 @@
       "x": 40,
       "y": 80,
       "fields": {
-        "text": "Make a shape from empty space\n\nFrame an object with silhouettes so that the gap forms a second shape.\n\nStart with Setting. Look at the empty region first. Check its outline against the requested shape."
+        "text": "Make a shape from empty space\n\nArrange silhouettes so that the gap between them forms a shape in the sky.\n\nStart with Setting. Look at the empty region first. Check its outline against the requested shape."
       },
       "w": 320,
       "name": "Start here"

@@ -31,14 +31,36 @@ const downloads = samples.map(s => {
 // editor must recognize both those links and each pretty-printed file.
 const portable = libraryWorkflows.map(x => ({ ...x, kind: 'portable',
   href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
-const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates,
+// The variation pages also offer the original capture. Opening either
+// download should show the edit for this version.
+const captured = alternates.map(x => {
+  const file = 'gallery/' + x.alt.graph;
+  const graph = json(file);
+  if (x.sample.slug === 'tiny-world-film') {
+    // The 2026 capture specified the frame count and rate. Wan's current
+    // catalog controls those. The editor drops the obsolete options and
+    // keeps the original five seconds at 480p on the video node.
+    const { fields } = graph.nodes.find(n => n.id === 'n4');
+    assert.deepEqual(fields.modelOpts, { num_frames: 81, frames_per_second: 16, resolution: '480p' });
+    assert.equal(fields.duration, '5');
+    assert.equal(fields.resolution, '480p');
+    fields.modelOpts = {};
+  }
+  return { ...x, file, graph };
+});
+const oldRoot = process.env.NANOODLE_EARLIER_EXAMPLES;
+const previous = oldRoot ? (await import('./lib/earlier-guides.mjs')).earlierGuides(resolve(oldRoot), cards) : [];
+const previousLinks = previous.filter(x => [
+  'fold-check', 'float-check', 'stroop-check', 'mesh-diet', 'creator-ad--workshop-lunchbox',
+].includes(x.slug)).map(x => ({ ...x, kind: 'previous', href: '/#g=' + gzipSync(JSON.stringify(x.graph)).toString('base64url') }));
+const files = [...tutorialWorkflows(), ...libraryWorkflows, ...fieldWorkflows, ...alternates, ...captured, ...previous,
   ...cards.map(c => ({ ...c, file: samples.some(s => s.slug === c.slug)
     ? 'gallery/' + samples.find(s => s.slug === c.slug).workflow : 'teaching/' + c.slug + '.json' })),
 ].map(c => ({ ...c, kind: 'file', href: '/' }));
 const links = [...cards, ...otherWorkflows.filter(x => x.kind !== 'player'), ...downloads, ...portable];
 const group = process.env.NANOODLE_TEST_GROUP || 'all';
 assert.ok(['all', 'links', 'files', 'apps', 'media'].includes(group), 'Unknown workflow test group ' + group);
-const cases = group === 'files' ? files : group === 'links' ? links : [...links, ...files];
+const cases = group === 'files' ? [...previousLinks, ...files] : group === 'links' ? links : [...links, ...previousLinks, ...files];
 const artifacts = process.env.NANOODLE_SMOKE_ARTIFACTS;
 const engine = process.env.NANOODLE_TEST_BROWSER || 'chromium';
 assert.ok(engine === 'chromium' || (group === 'media' && ['firefox', 'webkit'].includes(engine)));
@@ -125,7 +147,7 @@ async function exercise(browser, width) {
   }
   async function inspect(x) {
     const related = x.copy.guide ? cards.find(c => c.slug === x.slug).copy : x.copy;
-    const issues = await page.evaluate(async ({ g, title, first, hasSample, edit, check, tips, labels, traverse, runInfo, caution }) => {
+    const issues = await page.evaluate(async ({ g, title, first, also, worked, slug, hasSample, edit, check, tips, labels, traverse, runInfo, caution }) => {
       const mistakes = [];
       const expect = (value, message) => { if (!value) mistakes.push(message); };
       const paint = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -201,7 +223,15 @@ async function exercise(browser, width) {
           contents.includes($('egsummary').textContent) && contents.includes(runInfo) &&
           (!caution || contents.includes(caution)), 'incomplete overview reader');
         const lesson = $('eglesson');
-        expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
+        const exampleUrl = 'https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/' + slug + '.md#check-the-result';
+        const verifyExample = () => {
+          const link = body.querySelector('a');
+          expect(reader.open && body.textContent.includes(worked.observation) && body.textContent.includes(worked.try)
+            && body.scrollWidth <= body.clientWidth + 1 && !runningNodes.size, 'incomplete worked example');
+          expect(link?.href === exampleUrl && link.target === '_blank' && link.relList.contains('noopener'), 'wrong recipe link');
+        };
+        if (worked) verifyExample();
+        else expect(body.querySelector('a')?.href === (lesson.hidden ? undefined : lesson.href), 'wrong sample link');
         $('egreadclose').click();
         $('egstart').click();
         expect(!reader.open && details.hidden && contents.includes($('egsummary').textContent), 'first step in reader');
@@ -224,6 +254,16 @@ async function exercise(browser, width) {
           expect($('egstep').selectedIndex === 0, 'previous');
         }
         const steps = $('egstep');
+        if (also.length) {
+          for (const id of also) {
+            $('egnext').click();
+            expect(steps.value === id && $('egsummary').textContent === edit, 'next edit ' + id);
+          }
+          for (const id of [first, ...also.slice(0, -1)].reverse()) {
+            $('egprev').click();
+            expect(steps.value === id && $('egsummary').textContent === edit, 'previous edit ' + id);
+          }
+        }
         if (traverse) {
           // Use the saved wires as the reference, independent of the guide's
           // direction groups and step numbers. A source may feed several ports.
@@ -259,6 +299,7 @@ async function exercise(browser, width) {
               expect($('egreader').open && $('egreadtitle').textContent === name(id)
                 && body.scrollWidth <= body.clientWidth + 1, id + ' text panel');
               const shown = [...body.querySelectorAll('div')].map(el => el.textContent);
+              expect(body.querySelectorAll('button').length === shown.length, id + ' missing copy button');
               for (const el of fields) {
                 const saved = n.fields[el.dataset.f];
                 if (saved) expect(shown.includes(saved.replace(/\r\n?/g, '\n')), id + '.' + el.dataset.f + ' missing text');
@@ -298,13 +339,25 @@ async function exercise(browser, width) {
         expect($('egnext').disabled && !$('egprev').disabled, 'last step');
         expect($('egsummary').textContent === check, 'wrong result check');
         expect(contents.includes(check), 'result check missing from reader');
+        if (worked) {
+          const review = $('egreview');
+          expect(details.hidden && !review.hidden && $('egnext').hidden, 'cannot compare at last step');
+          const bounds = area.getBoundingClientRect();
+          const copy = $('egcopy');
+          expect($('egtitle').offsetWidth >= 100 && review.getBoundingClientRect().bottom <= bounds.bottom + 1 &&
+            $('egstep').offsetWidth >= 40 && copy.clientHeight >= Math.min(copy.scrollHeight, 36), 'cramped final step');
+          review.click();
+          verifyExample();
+          expect(body.textContent.includes(check), 'missing last step in reader');
+          $('egreadclose').click();
+        }
         $('egfit').click();
         expect(!$('egstart').hidden && notice.offsetHeight && notice.textContent === runInfo, 'overview');
         expect(extra.hidden === !caution, 'missing reminder on return to overview');
       }
       return [...new Set(mistakes)];
     }, { g: x.graph, title: x.copy.title, first: x.copy.first, edit: x.copy.edit, check: x.copy.check, tips: x.copy.tips, labels: x.copy.labels,
-      caution: beforeRunning(x.copy),
+      also: x.copy.also || [], worked: x.copy.worked, slug: x.slug, caution: [beforeRunning(x.copy), x.earlierNotice].filter(Boolean).join(' '),
       traverse: ['file', 'community', 'artwork'].includes(x.kind),
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
       runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
@@ -446,7 +499,7 @@ async function exercise(browser, width) {
     for (let i = 0; i < cases.length; i++) {
       const x = cases[i];
       if (i && i % 50 === 0) console.log(`${width}px: ${i} workflows opened`);
-      label = x.kind + '-' + x.slug;
+      label = (x.earlier ? 'earlier-' : '') + x.kind + '-' + x.slug;
       // Exercise cold boot, then actual same-tab hash changes with a live workspace.
       if (i % 16 === 0 || cases[i - 1]?.kind !== x.kind) await fresh(x.href);
       else if (x.kind !== 'file') assert.equal(await open(x.href), true, label);
@@ -455,8 +508,25 @@ async function exercise(browser, width) {
         await page.waitForFunction(title => !$('exampleguide').hidden && $('egtitle').textContent === title, x.copy.title);
       }
       await inspect(x);
+      if (x.earlier) {
+        // Wording alone must never let someone's edited file borrow a guide.
+        const changed = structuredClone(x.graph);
+        changed.nodes[0].x++;
+        assert.equal(await page.evaluate(g => linkedExample(g), changed), null, label);
+      }
     }
     console.log(`${width}px: ${cases.length} workflow imports checked`);
+    if (previous.length && group === 'files') {
+      // A portable copy can reopen offline. The current named route
+      // must reject the exact same bytes if a stale cache serves them.
+      const old = previous.find(x => x.slug === 'fold-check');
+      const pattern = '**/library/fold-check.json';
+      const stale = route => route.fulfill({ json: old.graph });
+      await page.route(pattern, stale);
+      assert.equal(await page.evaluate(async () => (await namedExample('#library=fold-check')).problem), 'mismatch');
+      await page.unroute(pattern, stale);
+      assert.equal(await page.evaluate(async () => (await namedExample('#library=fold-check')).copy.earlierFirst), undefined);
+    }
     // In CI the file and link lists run on separate workers. Only run the
     // interactive scenarios once, on the link worker or a full local run.
     if (group === 'files') return;
@@ -568,6 +638,31 @@ async function exercise(browser, width) {
     assert.equal(await textBox.locator('div').textContent(), literal);
     assert.equal(await textBox.locator('em').count(), 0);
     assert.ok(await textBox.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    // The visible value (including newlines) is the copy target. Never
+    // touch a desktop clipboard in this test, including the fallback.
+    await page.evaluate(() => {
+      window.testCopies = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => {
+        if (window.testCopies.length) throw new Error('Use fallback');
+        window.testCopies.push(text);
+      } } });
+      document.execCommand = cmd => {
+        const el = document.activeElement;
+        if (cmd !== 'copy' || el.tagName !== 'TEXTAREA' || !$('egreader').contains(el)) return false;
+        window.testCopies.push(el.value.slice(el.selectionStart, el.selectionEnd));
+        return true;
+      };
+    });
+    const copyButton = textBox.getByRole('button', { name: 'Copy', exact: true });
+    await copyButton.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.testCopies.length === 1);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.testCopies.length === 2);
+    assert.deepEqual(await page.evaluate(() => window.testCopies), [literal, literal]);
+    assert.equal(await textBox.locator('textarea').count(), 0);
+    assert.ok(await textBox.locator('button').evaluate(el => document.activeElement === el));
+    await page.evaluate(() => { delete navigator.clipboard; delete document.execCommand; delete window.testCopies; });
     await page.keyboard.press('Escape');
     await page.locator('#egreader').waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'egread');
@@ -715,13 +810,14 @@ async function exercise(browser, width) {
           const name = language + ' ' + slug;
           assert.equal(await open('/?lang=' + language + '#library=' + slug), true, name);
           const puzzle = await page.evaluate(() => {
-            const { title, task, caution, edit, check } = exampleGuide.copy;
+            const { title, task, caution, edit, check, worked } = exampleGuide.copy;
             const guide = $('exampleguide');
             return {
               overview: $('egtitle').textContent === t(title) && $('egsummary').textContent === t(task) &&
                 !$('egnotice').hidden && $('egnotice').textContent === t(caution) &&
                 guide.scrollWidth <= guide.clientWidth + 1 && !runningNodes.size,
-              translated: [title, task, caution, edit, check].every(text => LANG === 'en' || t(text) !== text),
+              translated: [title, task, caution, edit, check, worked.observation, worked.try, 'From an earlier run',
+                'Try this check', 'Recipe and run notes'].every(text => LANG === 'en' || t(text) !== text),
               edit: t(edit), check: t(check), last: exampleGuide.ids.at(-1),
             };
           });
@@ -735,6 +831,8 @@ async function exercise(browser, width) {
               body.scrollWidth <= body.clientWidth + 1 && body.clientHeight > 100 &&
               ['egsummary', 'egnotice', 'egruninfo'].every(id => text.includes($(id).textContent)) &&
               text.includes(t(exampleGuide.copy.edit)) && text.includes(t(exampleGuide.copy.check)) &&
+              text.includes(t(exampleGuide.copy.worked.observation)) && text.includes(t(exampleGuide.copy.worked.try)) &&
+              body.querySelector('a')?.textContent.includes(t('Recipe and run notes')) &&
               (LANG === 'en' || $('egdetails').textContent !== 'Details') && !runningNodes.size;
           });
           assert.ok(complete, name + ' full instructions');
@@ -746,6 +844,19 @@ async function exercise(browser, width) {
           await page.locator('#egstep').selectOption(puzzle.last);
           assert.equal(await page.locator('#egsummary').textContent(), puzzle.check, name + ' result');
           assert.ok(puzzle.check.includes(clue), name + ' worked example');
+          const review = page.locator('#egreview');
+          assert.ok(await review.evaluate(el => {
+            const area = $('exampleguide');
+            return $('egtitle').offsetWidth >= 100 && $('egstep').offsetWidth >= 40 &&
+              $('egcopy').clientHeight >= 36 && area.scrollWidth <= area.clientWidth + 1 &&
+              el.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1;
+          }), name + ' readable result controls');
+          await review.click();
+          assert(await page.locator('#egtext').evaluate(body =>
+            body.textContent.includes(t(exampleGuide.copy.worked.try)) && !runningNodes.size &&
+            body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');
+          await page.keyboard.press('Escape');
+          await page.locator('#egreader').waitFor({ state: 'hidden' });
         }
         assert.equal(await open('/?lang=' + language + '#library=missing-recipe'), false);
         const usable = await page.locator('#linkproblem').evaluate(box =>
@@ -1005,7 +1116,18 @@ async function exercise(browser, width) {
     assert.equal(requests.length, calls, 'rejected route tried to load a file');
     tamper = true;
     const url = '/#library=restore-the-photo';
-    assert.equal(await open(url), false, 'accepted a mismatched graph digest');
+    // An edit on the previous canvas can finish saving after navigation.
+    // Reproduce a visibility checkpoint during the fetch without a timer race.
+    assert.equal(await page.evaluate(async url => {
+      save();
+      history.replaceState({}, '', url);
+      const opening = onWorkspaceHash();
+      await Promise.resolve();
+      checkpointWorkspaceEdits();
+      return opening;
+    }, url), false, 'accepted a mismatched graph digest');
+    assert.ok(await issue().isVisible(), 'missing download error');
+    assert.equal(new URL(page.url()).hash, '#library=restore-the-photo');
     assert.match(await page.locator('#linkreason').textContent(), /doesn’t match/);
     assert.ok(await page.locator('#linkretry').isHidden());
     await closeProblem();

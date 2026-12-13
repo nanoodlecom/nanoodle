@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Read a digital clock\n\nDraw a segmented display and check which bars form each digit.\n\nStart with Panel setting. Count the lit bars for each digit. Compare the decoded time with the brief."
+    "text": "Read a digital clock\n\nDraw a segmented display and check which bars form each digit.\n\nStart with First reading instructions. Count the lit bars for each digit. Compare the decoded time with the brief."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the lit segments on the digits in the attached picture now, following your instructions exactly."
+    "text": "Read the lit segments on the digits. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the lit segments on the digits in the attached picture now, following your instructions exactly."
+    "text": "Read the lit segments on the digits. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

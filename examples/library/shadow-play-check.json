@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Make a shadow picture\n\nArrange objects so their combined shadow takes a recognizable shape.\n\nStart with Stage setting. Compare the silhouette with the target. Trace which object could cast each part."
+    "text": "Make a shadow picture\n\nArrange objects so their combined shadow takes a recognizable shape.\n\nStart with First review instructions. Name the shadow by its outline and check the parts of that shape. The score does not test whether the objects could cast it."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the shadow-art photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect the shadow-art photograph. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the shadow-art photograph in the attached picture now, following your instructions exactly."
+    "text": "Inspect the shadow-art photograph. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

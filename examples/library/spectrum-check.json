@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Split light with a prism\n\nDraw a beam passing through a prism and compare the emerging colors.\n\nStart with Bench setting. Follow the beam through both faces. Check the color order and which end bends farther."
+    "text": "Split light with a prism\n\nDraw a beam passing through a prism and compare the emerging colors.\n\nStart with First reading instructions. Count the bands and compare their order with the plan. Check the color of the separate spot on the screen."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the spectrum in the attached picture now, following your instructions exactly."
+    "text": "Read the spectrum. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the spectrum in the attached picture now, following your instructions exactly."
+    "text": "Read the spectrum. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

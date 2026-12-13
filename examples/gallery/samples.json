@@ -263,7 +263,7 @@
   ],
   "preview": "mesh-diet/preview.webp",
   "workflow": "mesh-diet/workflow.json",
-  "workflowSha256": "4496a2b945ac66b9787803ece6f934de862eb880219c17cc27489e41cf44a317",
+  "workflowSha256": "44ebe269955df88b2602535873d16d8dd07a59188c0ab465634ae5e95b3bdcee",
   "workflowNote": "The editor includes a saved GLB preview. The simplifier now explicitly takes the mesh made in the previous step and carries its texture into the smaller model."
  },
  {
@@ -974,7 +974,7 @@
   ],
   "preview": "image-model-arena/preview.webp",
   "workflow": "image-model-arena/workflow.json",
-  "workflowSha256": "46ae7e5db0893eee3d83df7e7b23135acfd224b68925e324068530946a3633b2",
+  "workflowSha256": "f13eb165614d83651ab670d9278b4e7b220054aef4c7194eb9ab8d93ed1a8c4d",
   "workflowNote": "The brief is unchanged. The second picture now uses Flare in place of Krea. The saved Krea picture and its price are from the original comparison."
  },
  {
@@ -1789,7 +1789,7 @@
   ],
   "preview": "product-photo-to-hero-ad/preview.webp",
   "workflow": "product-photo-to-hero-ad/workflow.json",
-  "workflowSha256": "2a6e3f18aaae9ac03201e2c06e8490f92474498a92ec7c05d11ab155ff4307bd",
+  "workflowSha256": "d6cb3503adca28f4a296b96566649dbfaa0a377ef3332714e0b31e99131ca6ce",
   "workflowNote": "The saved clip and price are from Seedance 1.5 Pro, which has retired. The editor now asks Seedance 1.0 Lite for five seconds of silent video at 720p. This replacement has not been sampled."
  },
  {
@@ -2637,7 +2637,7 @@
   ],
   "preview": "creator-ad/preview.webp",
   "workflow": "creator-ad/workflow.json",
-  "workflowSha256": "04b30cd521bdb8cb37d9eb2bec6e87b527418afcca01d9ca969c6e1fee6894c8",
+  "workflowSha256": "4818a8dd753c20e783cf73a349965e3879f4fde527bde4b5eaed9ddc02cec4fb",
   "alternates": [
    {
     "id": "workshop-lunchbox",
@@ -2727,7 +2727,7 @@
     "graph": "creator-ad/alternates/workshop-lunchbox/graph.json",
     "graphSha256": "7bd3dc4d167550083123f7fce5aba8e8f34021c9805082f14b05b87253bcd745",
     "workflow": "creator-ad/alternates/workshop-lunchbox/workflow.json",
-    "workflowSha256": "4d65a9718ee602dbd8783caffe6b55ac73d563acdf19062fdae24ceac37448d7",
+    "workflowSha256": "7fb4ec828207a4768cbcf42310f47e234518550cbcb80803d8a6d2145108fe4f",
     "sourceGraph": "creator-ad/alternates/workshop-lunchbox/source-graph.json",
     "sourceGraphSha256": "48b68f2dd19a9f234986e23722bf45723ec8908bff244b6f61f4de0aa289c2fc",
     "inputOverrides": "creator-ad/alternates/workshop-lunchbox/inputs.json",

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Read color bands\n\nPicture a row of resistors and decode the colored bands in the illustration.\n\nStart with Bench setting. Check the reading direction and each stripe against the color key."
+    "text": "Read color bands\n\nPicture a row of resistors and decode the colored bands in the illustration.\n\nStart with First reading instructions. Check the reading direction and each stripe against the color key."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the colour bands on the resistors in the attached picture now, following your instructions exactly."
+    "text": "Read the colour bands on the resistors. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the colour bands on the resistors in the attached picture now, following your instructions exactly."
+    "text": "Read the colour bands on the resistors. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

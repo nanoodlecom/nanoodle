@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Sort a library shelf\n\nIllustrate a row of books and check the order of the spine labels.\n\nStart with Shelf setting. Read the printed numbers from left to right. Compare the digits after the decimal point."
+    "text": "Sort a library shelf\n\nIllustrate a row of books and check the order of the spine labels.\n\nStart with First reading instructions. Read the printed numbers from left to right. Compare the digits after the decimal point."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the bookshelf in the attached picture now, following your instructions exactly."
+    "text": "Read the bookshelf. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the bookshelf in the attached picture now, following your instructions exactly."
+    "text": "Read the bookshelf. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

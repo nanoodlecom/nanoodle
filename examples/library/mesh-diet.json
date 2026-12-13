@@ -9,7 +9,7 @@
    "name": "Start here",
    "fields": {
     "color": "yellow",
-    "text": "Simplify a 3D mesh\n\nBuild a textured 3D model from a photo and reduce its face count.\n\nStart with Object photo. Rotate the lighter mesh. Compare the silhouette, thin parts and texture seams with the full version."
+    "text": "Simplify a 3D mesh\n\nBuild a textured 3D model from a photo and reduce its face count.\n\nStart with Object photo. Compare the two models’ triangle counts and file sizes separately. Rotate each model and check thin parts and surface details."
    },
    "w": 320,
    "x": 40,

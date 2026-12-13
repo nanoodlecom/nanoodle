@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Trace a drawn knot\n\nDraw a closed strand and compare the crossings with a knot diagram.\n\nStart with Strand setting. Start at one point and follow the strand. Record each over and under crossing in order."
+        "text": "Trace a drawn knot\n\nDraw a closed strand and compare the crossings with a knot diagram.\n\nStart with Tracing instructions. Start at one point and follow the strand. Record each over and under crossing in order."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Trace the knot in the attached picture now, following your instructions exactly."
+        "text": "Trace the knot. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Tracing instructions"

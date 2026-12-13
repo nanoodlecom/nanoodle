@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Place the focus in a scene\n\nArrange objects at different distances and put one depth in sharp focus.\n\nStart with Setting. Compare edge sharpness from front to back. Check that the requested object is clearest."
+        "text": "Place the focus in a scene\n\nArrange objects at different distances and put one depth in sharp focus.\n\nStart with Setting. Check the order of the objects before comparing sharpness. The clearest object should match both the name and the position in the plan."
       },
       "w": 320,
       "name": "Start here"

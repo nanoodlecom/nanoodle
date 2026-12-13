@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Turn a cube and check the stickers\n\nDraw a cube after a few turns. Compare the 27 visible stickers with the expected pattern.\n\nStart with Cube setting. Check the centers first. White stays on top, green in front and red on the right. In the original run, the repair turned the top center green."
+    "text": "Turn a cube and check the stickers\n\nDraw a cube after a few turns. Compare the 27 visible stickers with the expected pattern.\n\nStart with First reading instructions. Check the centers first. White stays on top, green in front and red on the right. Count matching stickers on each face."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the cube in the attached picture now, following your instructions exactly."
+    "text": "Read the cube. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the cube in the attached picture now, following your instructions exactly."
+    "text": "Read the cube. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

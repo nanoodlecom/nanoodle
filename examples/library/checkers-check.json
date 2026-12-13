@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Trace a double jump\n\nDraw a checkers position and test each jump in the proposed path.\n\nStart with Checkers setting. Check that the landing squares are empty and each jump clears an opposing piece."
+    "text": "Trace a double jump\n\nDraw a checkers position and test each jump in the proposed path.\n\nStart with First reading instructions. Check that the landing squares are empty and each jump clears an opposing piece."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the checkers board in the attached picture now, following your instructions exactly."
+    "text": "Read the checkers board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the checkers board in the attached picture now, following your instructions exactly."
+    "text": "Read the checkers board. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

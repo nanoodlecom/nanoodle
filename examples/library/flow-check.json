@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Connect matching dots\n\nDraw paths between paired endpoints and check the routes on the grid.\n\nStart with Board setting. Follow each color from end to end. Watch for crossings and cells left empty."
+    "text": "Connect matching dots\n\nDraw paths between paired endpoints and check the routes on the grid.\n\nStart with First reading instructions. Follow each color from end to end. Watch for crossings and cells left empty."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the flow board in the attached picture now, following your instructions exactly."
+    "text": "Read the color of each cell and locate the dots. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the flow board in the attached picture now, following your instructions exactly."
+    "text": "Read the color of each cell and locate the dots. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Remove an object and its traces\n\nErase one object from a scene and look for signs that it was there.\n\nStart with Stage setting. Check the surface below it, its reflection and its shadow. Compare nearby objects too."
+    "text": "Remove an object and its traces\n\nErase one object from a scene and look for signs that it was there.\n\nStart with First reading instructions. Check the surface below it, its reflection and its shadow. Compare nearby objects too."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 3140,
    "y": 830,
    "fields": {
-    "text": "Read the emptied scene in the attached picture now, following your instructions exactly."
+    "text": "Inspect what remains in the scene. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 5420,
    "y": 830,
    "fields": {
-    "text": "Read the emptied scene in the attached picture now, following your instructions exactly."
+    "text": "Inspect what remains in the scene. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"
@@ -273,7 +273,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inventory the lit object and every trace it causes in the attached picture now, following your instructions exactly."
+    "text": "Inventory the lit object and every trace it causes. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Inventory instructions"

@@ -7,7 +7,7 @@
    "x": 40,
    "y": 480,
    "fields": {
-    "text": "Suggest a shape with gaps\n\nArrange cutout disks so an unwritten shape appears between them.\n\nStart with Backdrop setting. Trace the implied edges. Check that the picture did not add a literal outline."
+    "text": "Suggest a shape with gaps\n\nArrange cutout disks so an unwritten shape appears between them.\n\nStart with First impression prompt. Trace the implied edges. Check that the picture did not add a literal outline."
    },
    "w": 320,
    "name": "Start here"
@@ -290,7 +290,7 @@
    "x": 1600,
    "y": 740,
    "fields": {
-    "text": "Glance at the diagram picture in the attached image now and report your first impression, following your instructions exactly."
+    "text": "Glance at the diagram and report your first impression. Use the requested format."
    },
    "w": 240,
    "name": "First impression prompt"
@@ -301,7 +301,7 @@
    "x": 1600,
    "y": 1050,
    "fields": {
-    "text": "Inspect the diagram picture in the attached image now, disc by disc, following your instructions exactly."
+    "text": "Inspect the diagram one disc at a time. Use the requested format."
    },
    "w": 240,
    "name": "Shape reading prompt"
@@ -312,7 +312,7 @@
    "x": 4220,
    "y": 1060,
    "fields": {
-    "text": "Glance at the diagram picture in the attached image now and report your first impression, following your instructions exactly."
+    "text": "Glance at the diagram and report your first impression. Use the requested format."
    },
    "w": 240,
    "name": "Revised image prompt"
@@ -323,7 +323,7 @@
    "x": 4220,
    "y": 750,
    "fields": {
-    "text": "Inspect the diagram picture in the attached image now, disc by disc, following your instructions exactly."
+    "text": "Inspect the diagram one disc at a time. Use the requested format."
    },
    "w": 240,
    "name": "Revised shape prompt"

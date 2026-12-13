@@ -85,14 +85,14 @@ async function browse(width, scripts) {
     await page.goto(site + path, { waitUntil: 'load' });
     await fit(expand);
   }
-  // Query once per distinct label. Several recipes may use the same model.
+  // Query each distinct label and each paragraph of the worked examples.
+  // Several recipes may use the same model.
   async function checkIndex() {
     const missing = await page.evaluate(() => {
       const index = new Map();
       for (const card of document.querySelectorAll('.wf-card')) {
         const labels = [card.querySelector('h3').textContent, card.querySelector('cite')?.textContent];
-        const models = card.querySelector('.wf-models')?.lastChild;
-        if (models?.nodeType === Node.TEXT_NODE) labels.push(...models.textContent.trim().split(' · '));
+        for (const el of card.querySelectorAll('.wf-example p, .wf-models li')) labels.push(el.textContent);
         for (const label of labels.filter(Boolean)) {
           if (!index.has(label)) index.set(label, []);
           index.get(label).push(card);
@@ -108,7 +108,7 @@ async function browse(width, scripts) {
       document.getElementById('wf-clear').click();
       return errors;
     });
-    assert.deepEqual(missing, [], 'Missing results for a workflow name, article title or model');
+    assert.deepEqual(missing, [], 'Missing search result for a title, model, observation or exercise');
   }
   async function directoryHelp() {
     const intro = page.locator('.callout details');
@@ -142,10 +142,28 @@ async function browse(width, scripts) {
       await checkIndex();
       const search = page.getByRole('searchbox', { name: 'Find a workflow' });
       await search.fill('Recipe');
-      assert.equal(await visible(library), 1, 'Ignore the Recipe link on every card');
       assert.equal(await visible('#fridge-to-feast'), 1);
+      assert.equal(await visible('#mesh-diet'), 0, 'Ignore the Recipe link on every card');
+      assert(await page.locator('#menu-to-plate .wf-example p').first().isVisible());
       await search.fill('HYPER3D  mesh');
       assert(await page.locator('#mesh-diet .wf-models').isVisible());
+      const observation = page.locator('#mesh-diet .wf-example p').first();
+      const models = page.locator('#mesh-diet .wf-models');
+      const names = await models.locator('li').allTextContents();
+      assert(names.includes('hyper3d/lowpoly') && names.length === 4, 'Each model has its own line');
+      assert(await observation.isHidden());
+      await search.fill('whiskers mesh');
+      assert(await observation.isVisible());
+      assert(await models.isHidden());
+      await search.fill('whiskers HYPER3D');
+      assert(await observation.isVisible() && await models.isVisible(), 'terms in two different sections');
+      const summary = page.locator('#mesh-diet .wf-example summary');
+      await summary.click();
+      await summary.click();
+      await page.locator('#wf-clear').click();
+      assert(await observation.isVisible() && await models.isHidden(), 'preserve the manually opened worked check');
+      await summary.click();
+      await search.fill('HYPER3D mesh');
       await page.locator('#wf-kind').selectOption('video');
       assert.equal(await visible('#mesh-diet'), 0);
       await search.fill('no-such-word-93401');
@@ -170,7 +188,13 @@ async function browse(width, scripts) {
       await page.locator('#wf-clear').click();
       assert.equal(await page.evaluate(() => location.hash), '');
     }
-    await page.locator('#mesh-diet summary').click();
+    const mesh = page.locator('#mesh-diet');
+    const worked = mesh.locator('.wf-example summary');
+    await worked.click();
+    assert(await mesh.locator('.wf-example p').first().isVisible());
+    assert(await mesh.locator('a[href$="mesh-diet.md#check-the-result"]').isVisible());
+    await worked.click();
+    await mesh.getByText('Models and files', { exact: true }).click();
     assert.equal(await visible('#mesh-diet a[download]'), 1);
     await fit();
     // The first lessons should also be reachable with scripting turned off.
@@ -326,10 +350,14 @@ async function browse(width, scripts) {
       // Related workflows and alternate recordings also have searchable model names.
       for (const { slug } of articles.filter(x => !x.file)) {
         const models = page.locator('#' + slug + ' .wf-models');
-        const first = await models.evaluate(el => el.lastChild.textContent.trim().split(' · ')[0]);
+        const item = models.locator('li').first();
+        // The disclosure can still be closed when we read the search term.
+        const first = (await item.textContent()).trim();
         assert(first.length && !first.includes('://'), slug + ' expected a model name');
         await search.fill(first);
         assert.equal(await visible('#' + slug), 1, slug + ' not found by model');
+        assert(await item.isVisible(), slug + ' kept the matched model hidden');
+        assert.equal(await item.innerText(), first);
       }
       await search.fill('no-such-run-93401');
       assert.equal(await visible(library), 0);

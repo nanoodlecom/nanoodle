@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Trace a pulley system\n\nIllustrate a hoist and compare the movement of the rope and the load.\n\nStart with Hoist setting. Trace the continuous rope and count the strands supporting the moving part."
+    "text": "Trace a pulley system\n\nIllustrate a hoist and compare the movement of the rope and the load.\n\nStart with First reading instructions. Trace the continuous rope and count the strands supporting the moving part."
    },
    "w": 320,
    "name": "Start here"
@@ -89,7 +89,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind hoist reader. You see one picture: two side-by-side panels of the same hoist bay, left BEFORE a pull and right AFTER it, each with a beam, a rope-and-pulley tackle, a hanging load, a tall board ruled into wide equal horizontal bands behind everything, and at the right side a rope free end with one bright red marker ball. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hoist ought to do, never tidy the rigging into the tackle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible in BOTH panels - the beam and tackle, the load, the banded board, and the free end with its red marker ball; otherwise INCOMPLETE.\nThen STRANDS: in one panel (use the left), count the separate vertical rope segments that hold up the moving pulley block the load hangs from - every distinct vertical run of rope between the beam's fixed block and the moving block, including a segment anchored at the beam or at the moving block, but NOT counting the free end that hangs down at the right side carrying the red marker ball. Report 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen PULL: compare the red marker ball's height between the panels against the board's bands. Count how many whole bands LOWER the ball sits in the right panel than in the left - one band is one stripe of the board; judge by which band the ball's centre sits in. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it moved seven or more bands, or if it plainly moved UP say UP.\nThen RISE: compare the load's BOTTOM edge between the panels against the board's bands. Count how many whole bands HIGHER the load's bottom sits in the right panel than in the left. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it rose seven or more bands, or if it plainly sank say DOWN.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRANDS: <1 or 2 or 3 or 4 or 5 or MORE>\nPULL: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or UP>\nRISE: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or DOWN>\nDETAIL: <the rigging and the two moves, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -191,7 +191,7 @@
    "fields": {
     "model": "google/gemini-3.8-flash",
     "system": "You are a blind hoist reader. You see one picture: two side-by-side panels of the same hoist bay, left BEFORE a pull and right AFTER it, each with a beam, a rope-and-pulley tackle, a hanging load, a tall board ruled into wide equal horizontal bands behind everything, and at the right side a rope free end with one bright red marker ball. You have never seen any plan or card, and you must report only what you can actually see - never guess what a hoist ought to do, never tidy the rigging into the tackle you expect.\nFirst the scene itself: SCENE is COMPLETE only if all of these are plainly visible in BOTH panels - the beam and tackle, the load, the banded board, and the free end with its red marker ball; otherwise INCOMPLETE.\nThen STRANDS: in one panel (use the left), count the separate vertical rope segments that hold up the moving pulley block the load hangs from - every distinct vertical run of rope between the beam's fixed block and the moving block, including a segment anchored at the beam or at the moving block, but NOT counting the free end that hangs down at the right side carrying the red marker ball. Report 1, 2, 3, 4, 5, or MORE if you count six or more.\nThen PULL: compare the red marker ball's height between the panels against the board's bands. Count how many whole bands LOWER the ball sits in the right panel than in the left - one band is one stripe of the board; judge by which band the ball's centre sits in. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it moved seven or more bands, or if it plainly moved UP say UP.\nThen RISE: compare the load's BOTTOM edge between the panels against the board's bands. Count how many whole bands HIGHER the load's bottom sits in the right panel than in the left. Report 0, 1, 2, 3, 4, 5, 6, or MORE if it rose seven or more bands, or if it plainly sank say DOWN.\nReport in exactly this shape, nothing else:\nSCENE: <COMPLETE or INCOMPLETE>\nSTRANDS: <1 or 2 or 3 or 4 or 5 or MORE>\nPULL: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or UP>\nRISE: <0 or 1 or 2 or 3 or 4 or 5 or 6 or MORE or DOWN>\nDETAIL: <the rigging and the two moves, one short phrase>\nReport the picture exactly as it lies - do not use any word outside the choices given.",
-    "maxTokens": 700,
+    "maxTokens": 2400,
     "reasoningEffort": "low"
    },
    "w": 280,
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Compare the two views of the hoist. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Compare the two views of the hoist. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

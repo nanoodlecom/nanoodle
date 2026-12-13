@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Find a knight’s moves\n\nDraw a board showing the squares a chess knight can reach in one move.\n\nStart with Board setting. Check each marked square for a two-by-one move. Look for missing moves near the board edge."
+        "text": "Find a knight’s moves\n\nDraw a board showing the squares a chess knight can reach in one move.\n\nStart with First reading instructions. Check each marked square for a two-by-one move. Look for missing moves near the board edge."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the board in the attached picture now, following your instructions exactly."
+        "text": "Read the board. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the board in the attached picture now, following your instructions exactly."
+        "text": "Read the board. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

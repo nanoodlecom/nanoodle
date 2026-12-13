@@ -7,7 +7,7 @@
       "x": 40,
       "y": 90,
       "fields": {
-        "text": "Read a picture at two sizes\n\nDesign a scene that shows one shape up close and another from a distance.\n\nStart with Surface. Compare the full picture with the small preview. Name each shape before checking the prompt."
+        "text": "Read a picture at two sizes\n\nArrange small objects to form a larger shape that stays clear in a tiny preview.\n\nStart with Surface. Compare the full picture with the small preview. Name each shape before checking the prompt."
       },
       "w": 320,
       "name": "Start here"

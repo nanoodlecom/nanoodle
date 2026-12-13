@@ -7,7 +7,7 @@
       "x": 40,
       "y": 410,
       "fields": {
-        "text": "Compare connected water levels\n\nIllustrate oddly shaped vessels joined at the bottom and check their water surfaces.\n\nStart with Bench setting. Draw a horizontal line through one water surface and compare the others."
+        "text": "Compare connected water levels\n\nIllustrate oddly shaped vessels joined at the bottom and check their water surfaces.\n\nStart with First review instructions. Draw a horizontal line through one water surface and compare the others."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Inspect the communicating-vessels picture in the attached image now, following your instructions exactly."
+        "text": "Compare the liquid levels in the connected vessels. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First review instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Inspect the communicating-vessels picture in the attached image now, following your instructions exactly."
+        "text": "Compare the liquid levels in the connected vessels. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second review instructions"

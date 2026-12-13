@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Draw a heat map\n\nArrange objects in a thermal illustration and compare their relative temperatures.\n\nStart with Bench setting. Read the legend first. Rank the pictured colors and check the order against the brief."
+    "text": "Draw a heat map\n\nDraw a thermal image and compare the color of each object with its planned temperature range.\n\nStart with First review instructions. Compare the main color on each object with the scale in Choose the temperatures. The picture has no printed scale."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the thermal-camera image in the attached picture now, following your instructions exactly."
+    "text": "Inspect the thermal-camera image. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the thermal-camera image in the attached picture now, following your instructions exactly."
+    "text": "Inspect the thermal-camera image. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

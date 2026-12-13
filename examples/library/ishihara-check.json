@@ -7,7 +7,7 @@
    "x": 40,
    "y": 470,
    "fields": {
-    "text": "Hide a number in color\n\nDesign a dotted plate and test how much the number depends on color.\n\nStart with Plate setting. Compare the color and grayscale versions. This is an illustration exercise only."
+    "text": "Hide a number in color\n\nDesign a dotted plate and test how much the number depends on color.\n\nStart with First review instructions. Compare the color and grayscale versions. This is an illustration exercise only."
    },
    "w": 320,
    "name": "Start here"
@@ -314,7 +314,7 @@
    "x": 1600,
    "y": 1050,
    "fields": {
-    "text": "Inspect the colour dot plate in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colour dot plate. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -325,7 +325,7 @@
    "x": 4280,
    "y": 900,
    "fields": {
-    "text": "Inspect the colour dot plate in the attached picture now, following your instructions exactly."
+    "text": "Inspect the colour dot plate. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

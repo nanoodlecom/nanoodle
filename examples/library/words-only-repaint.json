@@ -119,7 +119,7 @@
       "fields": {
         "model": "z-ai/glm-5.3-flash",
         "system": "You are a survival auditor. The input gives a SCENE INVENTORY - 8 numbered factual lines describing an original photo - then the marker 'REPAINT READ-BACK:' and a reader's inventory, in the same 8 slots, of a repaint that was made from the first inventory's words alone. Compare slot by slot. Output one line per numbered slot, in order, starting 'SURVIVED - ' if the read-back carries the same fact (same subject, count, colour and position), 'CHANGED - ' if the slot is there but a count, colour, position or identity differs (say what differs), or 'LOST - ' if the fact cannot be found in the read-back at all, followed by the fact in a few words. Then one 'INVENTED - ' line for each notable element the read-back lists that the original inventory never had, if any. End with one line 'Summary: X of 8 facts survived.' Judge by the two texts only. Output the audit only, no preamble.",
-        "maxTokens": "400",
+        "maxTokens": "1200",
         "reasoningEffort": "low"
       },
       "w": 280,

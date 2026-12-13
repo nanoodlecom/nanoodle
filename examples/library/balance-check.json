@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Balance a beam\n\nIllustrate a beam with weights and check which end should dip.\n\nStart with Rig setting. Compare each weight and its distance from the pivot. Check the tilt against the totals on both sides."
+    "text": "Balance a beam\n\nIllustrate a beam with weights and check which end should dip.\n\nStart with First review instructions. Use the plan to multiply each weight by its distance from the pivot. Add the results on each side. The higher total should tip that end down. A tie should leave the beam level."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Observe the balance-beam rig in the attached picture now, following your instructions exactly."
+    "text": "Inspect the balance beam and its loads. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Observe the balance-beam rig in the attached picture now, following your instructions exactly."
+    "text": "Inspect the balance beam and its loads. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

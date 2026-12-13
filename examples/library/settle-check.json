@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Layer liquids by density\n\nDraw a jar of liquids and compare the layer order with the density list.\n\nStart with Jar setting. Read the layers from the bottom up. Check the boundaries and count each layer once."
+    "text": "Layer liquids by density\n\nDraw five layers in a clear cylinder and compare their order with the density list.\n\nStart with First review instructions. Read the colors from top to bottom. Compare them with the plan, starting with the least dense liquid."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Inspect the density tower in the attached picture now, following your instructions exactly."
+    "text": "Inspect the density tower. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First review instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Inspect the density tower in the attached picture now, following your instructions exactly."
+    "text": "Inspect the density tower. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second review instructions"

@@ -7,7 +7,7 @@
       "x": 40,
       "y": 400,
       "fields": {
-        "text": "Build a word ladder\n\nConnect two words by changing one letter at each step, then check the printed ladder.\n\nStart with Poster setting. Check the start and end words. Compare each adjacent pair letter by letter."
+        "text": "Build a word ladder\n\nConnect two words by changing one letter at each step, then check the printed ladder.\n\nStart with First reading instructions. Check the start and end words. Compare each adjacent pair letter by letter."
       },
       "w": 320,
       "name": "Start here"
@@ -234,7 +234,7 @@
       "x": 1600,
       "y": 820,
       "fields": {
-        "text": "Read the ladder in the attached picture now, following your instructions exactly."
+        "text": "Read the ladder. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "First reading instructions"
@@ -245,7 +245,7 @@
       "x": 3880,
       "y": 830,
       "fields": {
-        "text": "Read the ladder in the attached picture now, following your instructions exactly."
+        "text": "Read the ladder. Report only what you see, in the requested format."
       },
       "w": 240,
       "name": "Second reading instructions"

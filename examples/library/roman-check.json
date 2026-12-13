@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Write Roman numerals\n\nTurn a number into a Roman inscription and check its value and spelling.\n\nStart with Plaque setting. Convert it back to digits and check the order of any subtractive pairs."
+    "text": "Write Roman numerals\n\nTurn a number into a Roman inscription and check its value and spelling.\n\nStart with First reading instructions. Convert it back to digits and check the order of any subtractive pairs."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Transcribe the inscription in the attached picture now, following your instructions exactly."
+    "text": "Transcribe the inscription. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Transcribe the inscription in the attached picture now, following your instructions exactly."
+    "text": "Transcribe the inscription. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

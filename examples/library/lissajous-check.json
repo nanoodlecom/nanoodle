@@ -7,7 +7,7 @@
    "x": 40,
    "y": 410,
    "fields": {
-    "text": "Trace an oscilloscope curve\n\nDraw a Lissajous figure and compare its loops with the signal settings.\n\nStart with Scope setting. Trace one complete curve and count the turns along each axis."
+    "text": "Trace an oscilloscope curve\n\nDraw a Lissajous figure and compare its loops with the signal settings.\n\nStart with First reading instructions. Trace one complete curve and count the turns along each axis."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Trace the curve on the screen. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Trace the curve on the screen. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"

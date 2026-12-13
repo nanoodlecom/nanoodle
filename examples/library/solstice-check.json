@@ -7,7 +7,7 @@
    "x": 40,
    "y": 400,
    "fields": {
-    "text": "Compare seasons in orbit\n\nIllustrate a planet at different points in its orbit and compare its tilted axis.\n\nStart with Solstice plate setting. Check that the axes stay parallel and that the hemisphere facing the light changes."
+    "text": "Compare seasons in orbit\n\nIllustrate a planet at different points in its orbit and compare its tilted axis.\n\nStart with First reading instructions. Check that the axes stay parallel and that the hemisphere facing the light changes."
    },
    "w": 320,
    "name": "Start here"
@@ -234,7 +234,7 @@
    "x": 1600,
    "y": 820,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Inspect the tilt and lighting in each panel. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "First reading instructions"
@@ -245,7 +245,7 @@
    "x": 3880,
    "y": 830,
    "fields": {
-    "text": "Read the picture in the attached picture now, following your instructions exactly."
+    "text": "Inspect the tilt and lighting in each panel. Report only what you see, in the requested format."
    },
    "w": 240,
    "name": "Second reading instructions"
