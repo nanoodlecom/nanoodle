@@ -774,7 +774,7 @@
   #eglist .eg-wire{justify-content:flex-start; width:100%; gap:.4rem; padding:.35rem .45rem; color:var(--nano-color-accent-ink,#b7c2ff)}
   #eglist .eg-wire span{min-width:0}
   .node.eg-current{outline:calc(3px * var(--invz,1)) solid var(--accent); outline-offset:calc(3px * var(--invz,1))}
-  #wires path.wire.eg-trace{stroke-width:4px; filter:drop-shadow(0 0 3px #a8adff88)}
+  #wires path.wire.eg-trace{stroke-width:var(--nano-noodle-trace,4px); filter:drop-shadow(0 0 3px #a8adff88)}
   body:has(#egpanel:not([hidden])) #controlbar{max-width:calc(100vw - var(--eg-left) - 1.8rem)}
   body:has(#egpanel:not([hidden])) #runlive{left:calc(var(--eg-left) + .5rem); max-width:calc(100vw - var(--eg-left) - 1rem)}
   body:has(#egpanel:not([hidden])) #cornerpills{left:calc(var(--eg-left) + .6rem)}
@@ -946,11 +946,12 @@
     body:has(#demopop:not([hidden])) #delnode.show,
     body:has(#mpick.open) #delnode.show{ display:none } }
   #wires{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1; overflow:visible }
-  #wires path.wire{ fill:none; stroke-width:2.5; pointer-events:stroke; cursor:pointer; }
-  #wires path.hit{ fill:none; stroke:transparent; stroke-width:14; pointer-events:stroke; cursor:pointer; }
-  #wires path.hit:hover + path.wire{ stroke:var(--bad); stroke-width:3.5; }   /* hovering a wire previews the snip (click removes it) */
-  #wires path.wire.armed{ stroke:var(--bad); stroke-width:3.5; }   /* touch: first tap arms the snip (red), a second tap removes it */
-  #wires path.temp{ fill:none; stroke:#ffffff88; stroke-width:2.5; stroke-dasharray:5 4; pointer-events:none }
+  #wires path.wire{ fill:none; stroke-width:var(--nano-noodle-stroke,2.5px); pointer-events:stroke; cursor:pointer; }
+  #wires path.hit{ fill:none; stroke:transparent; stroke-width:var(--nano-noodle-hit,14px); pointer-events:stroke; cursor:pointer; }
+  #wires path.hit:hover + path.wire{ stroke:var(--bad); stroke-width:var(--nano-noodle-remove,3.5px); }   /* hovering a wire previews the snip (click removes it) */
+  #wires path.wire.armed{ stroke:var(--bad); stroke-width:var(--nano-noodle-remove,3.5px); }   /* touch: first tap arms the snip (red), a second tap removes it */
+  #wires path.temp{ fill:none; stroke:var(--nano-noodle-drag-ink,#ffffff88); stroke-width:var(--nano-noodle-stroke,2.5px);
+                    stroke-dasharray:var(--nano-noodle-drag-dash,5 4); pointer-events:none }
 
   /* Product · 36 — move-align snap guides (world-space SVG lines during single-node drag) */
   #na-move-align-layer{
@@ -1032,7 +1033,8 @@
   .prow{ display:flex; align-items:center; gap:.4rem; font-size:.74rem; color:var(--muted) }
   .prow[hidden]{ display:none }
   .col.out .prow{ flex-direction:row-reverse }
-  .port{ position:relative; width:13px; height:13px; border-radius:50%; border:2px solid var(--bg); background:var(--dim);
+  .port{ position:relative; width:var(--nano-noodle-port,13px); height:var(--nano-noodle-port,13px);
+         border-radius:50%; border:var(--nano-noodle-rim,2px) solid var(--bg); background:var(--dim);
          cursor:crosshair; flex:0 0 auto; transition:transform .1s }
   .col.in{ margin-left:-7px } .col.out{ margin-right:-7px }
   /* a generous invisible grab zone so the tiny wire handle is easy to hit. Ports stack vertically,
@@ -1040,7 +1042,7 @@
      neighbour socket on multi-input nodes). Touch widens it further below. */
   .port::after{ content:""; position:absolute; inset:-5px -11px }
   .body .fieldport::after{ right:0 }   /* …but keep the text-field socket's zone off the adjacent textarea */
-  .port:hover{ transform:scale(1.35); box-shadow:0 0 0 4px #ffffff1f }   /* clear "this is a draggable link handle" affordance */
+  .port:hover{ transform:scale(var(--nano-noodle-hover-scale,1.35)); box-shadow:0 0 0 4px #ffffff1f }   /* clear "this is a draggable link handle" affordance */
   .port.text{ background:var(--text-port) } .port.image{ background:var(--image-port) }
   .port.video{ background:var(--video-port) } .port.audio{ background:var(--audio-port) }
   .port.model3d{ background:var(--model3d-port) }
@@ -1095,7 +1097,8 @@
   .port.na-dual-bridge-port{ transform:scale(1.15); box-shadow:0 0 0 3px #a5b4fc66; animation:naDualBridgePulse .9s ease-in-out 2 }
   @keyframes naDualBridgePulse{ 50%{ box-shadow:0 0 0 5px #a5b4fc44; transform:scale(1.3) } }
   #wires path.na-dual-bridge-hit{ fill:none; stroke:transparent; stroke-width:24; pointer-events:stroke; cursor:pointer; outline:none }
-  #wires path.na-dual-bridge-ghost{ fill:none; stroke:#a5b4fc88; stroke-width:2.25; stroke-dasharray:7 6; pointer-events:none; transition:stroke .14s ease }
+  #wires path.na-dual-bridge-ghost{ fill:none; stroke:var(--nano-noodle-bridge-ink,#a5b4fc88); stroke-width:var(--nano-noodle-bridge-stroke,2.25px);
+                                  stroke-dasharray:var(--nano-noodle-bridge-dash,7 6); pointer-events:none; transition:stroke .14s ease }
   #wires .na-dual-bridge-chip{ opacity:0; pointer-events:none; transition:opacity .14s ease }
   #wires .na-dual-bridge-chip circle{ fill:var(--panel); stroke:#a5b4fc; stroke-width:1.5 }
   #wires .na-dual-bridge-chip path{ fill:none; stroke:#c7d2fe; stroke-width:1.6; stroke-linecap:round }
@@ -1446,7 +1449,7 @@
        written by applyWorld) so the screen-space hit zone stays ~36px+ even at the 0.4 fit zoom.
        Horizontal is biased wide (you aim a wire from the side); vertical stays modest so stacked
        in-ports don't swallow each other. */
-    .port{ width:16px; height:16px }
+    .port{ width:var(--nano-noodle-touch-port,16px); height:var(--nano-noodle-touch-port,16px) }
     .port::after{ content:""; position:absolute; inset: calc(-6px * var(--invz,1)) calc(-16px * var(--invz,1)) }
     .col.in{ margin-left:-8px } .col.out{ margin-right:-8px }
     .body .fieldport{ left:-1.25rem }
@@ -14857,8 +14860,19 @@ function portCenter(el){
   const r = el.getBoundingClientRect(), e = editor.getBoundingClientRect();
   return { x: r.left + r.width/2 - e.left, y: r.top + r.height/2 - e.top };
 }
-function wirePath(x1,y1,x2,y2){
-  const dx = Math.max(40, Math.abs(x2-x1)*0.5);
+// Read a studio stylesheet once per redraw. The bundled 1.0 theme predates
+// the noodle properties, so it keeps the original dimensions and curve.
+function wireCurve(){
+  const style=getComputedStyle(document.documentElement);
+  const minimum=parseFloat(style.getPropertyValue("--nano-noodle-min-bend"));
+  const factor=parseFloat(style.getPropertyValue("--nano-noodle-bend-factor"));
+  return {
+    minimum: Number.isFinite(minimum) && minimum>=0 ? minimum : 40,
+    factor: Number.isFinite(factor) && factor>=0 ? factor : .5,
+  };
+}
+function wirePath(x1,y1,x2,y2,curve=wireCurve()){
+  const dx = Math.max(curve.minimum, Math.abs(x2-x1)*curve.factor);
   return `M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2} ${y2}`;
 }
 function colorForType(tp){
@@ -14876,6 +14890,7 @@ let dropAutoWirePreview = null;
 let draggingLinkId = null; // a link being grab-moved: hidden while dragging but kept in graph.links until the drag commits (so an aborted gesture never silently drops it)
 function redraw(){
   let html = "";
+  const curve = wireCurve();
   // Say what the gesture actually is (handleWireTap): a mouse click snips at once; a touch
   // arms first and the second tap snips. The old fixed "tap to remove" was wrong on desktop
   // and English-only in every language.
@@ -14887,7 +14902,7 @@ function redraw(){
     const b = document.querySelector(`.port[data-node=${JSON.stringify(String(l.to.node))}][data-port=${JSON.stringify(String(l.to.port))}][data-dir="in"]`);
     if(!a||!b) continue;
     const p1 = portCenter(a), p2 = portCenter(b);
-    const d = wirePath(p1.x,p1.y,p2.x,p2.y);
+    const d = wirePath(p1.x,p1.y,p2.x,p2.y,curve);
     const col = colorForType(a.dataset.ptype);
     const linkId = esc(l.id);
     html += `<path class="hit" data-link="${linkId}" d="${d}"><title>${wireTip}</title></path>`;
@@ -14895,7 +14910,7 @@ function redraw(){
     html += `<path class="wire${traced?" eg-trace":""}${l.id===armedLinkId?" armed":""}" data-link="${linkId}" d="${d}" stroke="${col}"></path>`;
   }
   if(tempWire){
-    const d = wirePath(tempWire.x1, tempWire.y1, tempWire.x2, tempWire.y2);
+    const d = wirePath(tempWire.x1, tempWire.y1, tempWire.x2, tempWire.y2, curve);
     html += `<path class="temp" d="${d}"></path>`;
   }
   // Product · 37 — dual-select bridge ghost (interactive click → connect; not a real link)
@@ -14903,7 +14918,7 @@ function redraw(){
     const ports = dualSelectBridgePorts(_dualBridgeGhost);
     if(ports){
       const gp1 = portCenter(ports.a), gp2 = portCenter(ports.b);
-      const gd = wirePath(gp1.x, gp1.y, gp2.x, gp2.y);
+      const gd = wirePath(gp1.x, gp1.y, gp2.x, gp2.y, curve);
       const cx = (gp1.x + gp2.x) / 2, cy = (gp1.y + gp2.y) / 2;
       const label = esc(t("Connect nodes"));
       html += `<g class="na-dual-bridge-action"><path class="na-dual-bridge-hit" d="${gd}" tabindex="0" role="button" aria-label="${label}"><title>${label} · ↵</title></path>`;
@@ -14918,7 +14933,7 @@ function redraw(){
     if(source.isConnected && target.isConnected){
       const a = portCenter(source), b = portCenter(target);
       const color = colorForType(source.dataset.ptype);
-      dropPreviewHtml = `<path class="na-drop-auto-wire-preview-line" d="${wirePath(a.x,a.y,b.x,b.y)}" stroke="${color}"></path>`
+      dropPreviewHtml = `<path class="na-drop-auto-wire-preview-line" d="${wirePath(a.x,a.y,b.x,b.y,curve)}" stroke="${color}"></path>`
         + `<circle class="na-drop-auto-wire-preview-end" cx="${a.x}" cy="${a.y}" r="5" stroke="${color}"></circle>`
         + `<circle class="na-drop-auto-wire-preview-end" cx="${b.x}" cy="${b.y}" r="5" stroke="${color}"></circle>`;
     }
@@ -21063,85 +21078,16 @@ const SHORTEN_CEILING = { nanolink: 131072, dagd: 9000 };
 // apps, and messengers reliably cut multi-kB URLs — so packShareFit keeps trimming the share
 // payload toward this budget (the same ~9k figure the old shortener pipeline imposed).
 const SHARE_FIT_MAX = 9000;
-// ---- share card (per-link og:image) --------------------------------------------------------
-// When shortening, we also render a 1200×630 PNG of the workflow's STRUCTURE — node cards and
-// wires only, never field contents or media — and send it alongside the URL. nanolink stores
-// it once at slug creation and serves it as the short link's og:image, so a shared noodle
-// unfurls as a picture of itself instead of the generic ramen card. Best-effort everywhere:
-// any failure (or an implausibly large PNG) just means no card, and shortening proceeds.
-// Emoji/labels mirror NODE_TYPES (kept inline: play.html's registry lives inside RUNTIME_JS).
-const CARD_TYPE_META = { text:["📝","Text"], upload:["📷","Image input"], aupload:["🎤","Audio input"], vupload:["📹","Video input"], mupload:["📦","3D input"], choice:["🔘","Choice"], join:["🔗","Join"], llm:["🧠","LLM"], image:["🖼","Image"], edit:["✂️","Edit"], inpaint:["🩹","Inpaint"], resize:["📐","Resize / crop"], vision:["👁","Vision"], decide:["⚖️","Decide"], tvideo:["🎬","Text→Video"], ivideo:["📽️","Image→Video"], model3d:["🧊","3D model"], vedit:["🎞️","Video edit"], vframes:["🎞","Video → frames"], combine:["🎬","Combine videos"], soundtrack:["🎚","Soundtrack"], lipsync:["🎭","Avatar / lipsync"], music:["🎵","Music"], remix:["🎛","Remix audio"], tts:["🗣️","Speech"], trim:["✂️","Trim audio"], extractaudio:["🔊","Extract audio"], transcribe:["🎙️","Transcribe"], cleanvoice:["🎧","Clean voice"], endpoint:["🔌","Custom endpoint"], comment:["💬","Comment"] };
-// Decode the graph out of the link being shortened (not live editor state) so the card always
-// depicts exactly what the link opens. Returns null on anything unexpected.
-async function shareCardGraph(longUrl){
-  try{
-    const h = new URL(longUrl).hash; let m;
-    if((m = h.match(/^#([gj])=(.+)$/))){
-      const bytes = b64urlToBytes(m[2]);
-      return JSON.parse(m[1]==="g" ? await gunzip(bytes) : new TextDecoder().decode(bytes));
-    }
-    if((m = h.match(/^#a=(u?)(.+)$/))){
-      const bytes = b64urlToBytes(m[2]);
-      const app = JSON.parse(m[1] ? new TextDecoder().decode(bytes) : await gunzip(bytes));
-      return (app && app.graph) || null;
-    }
-  }catch(_){}
-  return null;
-}
-function drawShareCard(graph){
-  const nodes = (graph && Array.isArray(graph.nodes) ? graph.nodes : [])
-    .filter(n => n && typeof n.x==="number" && typeof n.y==="number" && typeof n.type==="string");
-  if(!nodes.length) return null;
-  const W=1200, H=630, PAD=80, BW=200, BH=64;
-  const c = document.createElement("canvas"); c.width=W; c.height=H;
-  const g = c.getContext("2d"); if(!g || typeof g.roundRect!=="function") return null;
-  // Flat fills only: a gradient here balloons the PNG ~10x past nanolink's card cap.
-  g.fillStyle="#111116"; g.fillRect(0,0,W,H);
-  g.fillStyle="#16161d"; g.fillRect(0,H-92,W,92);
-  // Map node centers into the safe area (footer strip reserved), preserving layout shape.
-  const cx = n => n.x + (typeof n.w==="number" ? n.w : 220)/2, cy = n => n.y + 60;
-  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
-  for(const n of nodes){ x0=Math.min(x0,cx(n)); x1=Math.max(x1,cx(n)); y0=Math.min(y0,cy(n)); y1=Math.max(y1,cy(n)); }
-  const iw = W-2*PAD-BW, ih = H-2*PAD-BH-40;
-  const s = Math.min(iw/Math.max(1,x1-x0), ih/Math.max(1,y1-y0));
-  const px = n => PAD+BW/2 + (cx(n)-x0)*s + (iw-(x1-x0)*s)/2;
-  const py = n => PAD+BH/2 + (cy(n)-y0)*s + (ih-(y1-y0)*s)/2;
-  const at = new Map(nodes.map(n=>[n.id,{x:px(n),y:py(n)}]));
-  g.lineWidth=3; g.strokeStyle="#4c4c5c";
-  for(const l of (Array.isArray(graph.links)?graph.links:[])){
-    const a = l&&l.from&&at.get(l.from.node), b = l&&l.to&&at.get(l.to.node);
-    if(!a||!b) continue;
-    const dx = Math.max(40,(b.x-a.x)/2);
-    g.beginPath(); g.moveTo(a.x+BW/2,a.y);
-    g.bezierCurveTo(a.x+BW/2+dx,a.y, b.x-BW/2-dx,b.y, b.x-BW/2,b.y); g.stroke();
-  }
-  g.textBaseline="middle";
-  for(const n of nodes){
-    const p = at.get(n.id), meta = CARD_TYPE_META[n.type] || ["·", n.type];
-    const x = p.x-BW/2, y = p.y-BH/2;
-    g.fillStyle="#1e1e26"; g.strokeStyle="#3c3c4a"; g.lineWidth=2;
-    g.beginPath(); g.roundRect(x,y,BW,BH,14); g.fill(); g.stroke();
-    g.font="28px system-ui, sans-serif"; g.fillStyle="#ececf2"; g.textAlign="left";
-    g.fillText(meta[0], x+16, p.y);
-    g.font="600 22px system-ui, sans-serif";
-    const label = (typeof n.name==="string" && n.name.trim()) ? n.name.trim() : meta[1];
-    g.fillText(label.length>14 ? label.slice(0,13)+"…" : label, x+56, p.y, BW-70);
-  }
-  g.textBaseline="alphabetic"; g.textAlign="left";
-  g.font="600 34px system-ui, sans-serif"; g.fillStyle="#f4f4f8";
-  g.fillText("🍜 nanoodle", PAD-20, H-46);
-  g.font="22px system-ui, sans-serif"; g.fillStyle="#9a9aa8"; g.textAlign="right";
-  g.fillText("check the steps before you run", W-PAD+20, H-46);
-  return c;
-}
+// Only fetch the preview renderer when shortening. A missing module or
+// slow font must not hold up the full link or prevent shortening.
 async function shareCardB64(longUrl){
+  let timer;
   try{
-    const c = drawShareCard(await shareCardGraph(longUrl));
-    if(!c) return null;
-    const b64 = c.toDataURL("image/png").split(",")[1] || "";
-    // nanolink caps cards at 200 kB decoded; stay well clear (flat art is ~30–60 kB).
-    return (b64 && b64.length*0.75 <= 190*1024) ? b64 : null;
+    const preview = import("./share-card.mjs").then(m=>m.linkPreview(longUrl,b64urlToBytes,gunzip));
+    const timeout = new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1200);});
+    return await Promise.race([preview,timeout]);
   }catch(_){ return null; }
+  finally{ clearTimeout(timer); }
 }
 async function shortenWith(svc, longUrl){
   const max = SHORTEN_CEILING[svc];   // fail fast (and cheap) on links the service is known to reject

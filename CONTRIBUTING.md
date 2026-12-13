@@ -148,6 +148,19 @@ articles, media and remote model calls still need a connection. This test
 also checks a stalled service worker installation. Set `NANOODLE_TEST_BROWSER`
 to `firefox` or `webkit` to repeat the test in those engines.
 
+To try a change to the noodles, export the CSS from the
+[brand studio](https://branding.nanoodle.com/studio/) and add it after
+the current styles on a local copy of the editor. Reload the copy or call
+`redraw()` after changing a bend. Keep the versioned brand files intact.
+The default wire is 2.5 px wide with a 14 px click target.
+
+Run `node scripts/check-share-card.mjs` to check the layout of the example
+previews and `node scripts/smoke-brand.mjs` to try a draft at both screen
+sizes. The browser test also compares the images sent to a local copy of
+the short-link endpoint. Anyone who sees a preview can read custom step
+names. Keep private information out of them. The picture omits prompts,
+notes and media. The link itself can still include text and settings.
+
 To check the outline, run `NANOODLE_TEST_GROUP=files node scripts/smoke-examples.mjs`.
 It opens each workflow on the whole canvas, compares the names and directions
 in **Outline** with the saved wires and checks that **Read text** preserves

@@ -5,6 +5,9 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "share-card.mjs"
+      - "brand/**"
+      - "icon-192.png"
       - "comfyui-alternative*.html"
       - "nanoodle-vs-*.html"
       - "base.html"
@@ -44,6 +47,9 @@ on:
     paths:
       - "index.html"
       - "play.html"
+      - "share-card.mjs"
+      - "brand/**"
+      - "icon-192.png"
       - "comfyui-alternative*.html"
       - "nanoodle-vs-*.html"
       - "base.html"
@@ -160,6 +166,11 @@ jobs:
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-offline.mjs
+      - name: Check studio styles and editor and player previews
+        if: matrix.journey == 'recordings'
+        env:
+          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
+        run: node scripts/smoke-brand.mjs
       - name: Check desktop and phone journeys
         env:
           NANOODLE_EARLIER_EXAMPLES: ${{ matrix.group == 'files' && 'earlier-source/examples' || '' }}
