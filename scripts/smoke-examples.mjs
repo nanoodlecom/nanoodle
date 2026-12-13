@@ -858,6 +858,7 @@ async function exercise(browser, width) {
           // The longer Details label leaves just enough room for the title.
           assert(await open('/?lang=de#field=hummingbird-review'));
           await checkGuideAt('hummingbird review', 320, 480);
+          await checkGuideAt('hummingbird review', 568, 320);
         }
         await page.setViewportSize({ width: 320, height: 568 });
         for (const [slug, clue] of [['rewrite-check', 'AAAABBA'], ['bst-check', 'COPPER BEECH']]) {

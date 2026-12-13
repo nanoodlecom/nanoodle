@@ -757,7 +757,8 @@
       grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(40px, auto) minmax(40px, 1fr);
       grid-template-areas:"head cost" "copy buttons"; column-gap:.8rem;
       max-height:calc(100% - 3.25rem)}
-    #exampleguide .eg-head{grid-area:head}
+    #exampleguide .eg-head{grid-area:head; gap:.25rem}
+    #exampleguide #egdetails{max-width:26%; padding-inline:.25rem; line-height:1.22}
     #egcopy{grid-area:copy}
     #egruninfo{grid-area:cost; align-self:center; border:0; margin:0; padding:0}
     #exampleguide .eg-actions{grid-area:buttons; align-self:end; margin:0}
