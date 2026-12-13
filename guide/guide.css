@@ -223,3 +223,29 @@ section.walkthrough{padding-top:1.35rem}
   .cta a,.next a{min-height:44px;display:inline-flex;align-items:center}
   .media figure{margin:0}
 }
+
+/* Keep the edit, expected result and two ways to try it together. */
+section.tool-lesson{
+  display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+  align-items:center; gap:1.25rem; margin:1.4rem 0 1.8rem; padding:1.2rem;
+  background:var(--panel); border:1px solid var(--line); border-radius:.85rem;
+}
+.tool-lesson h2{line-height:1.25; margin-bottom:.65rem}
+.tool-lesson .cta{margin-top:1rem}
+.tool-lesson .cta a{min-height:44px; white-space:normal}
+.tool-lesson img{display:block; width:100%; height:auto; border-radius:.5rem}
+.tool-lesson figure{margin:0}
+.tool-lesson figure img{margin:-10% auto 0; max-width:13rem}
+.tool-lesson figcaption{font-size:.8rem; line-height:1.45; text-align:center}
+.tool-result{display:grid; padding:1rem; background:var(--panel2); border-radius:.5rem; gap:.3rem}
+.tool-result strong{color:var(--dim); font-size:.9rem}
+.tool-result samp{font-family:var(--nano-font-mono)}
+.tool-result samp:last-child{color:var(--cyan)}
+.tool-result samp+strong{margin-top:.65rem}
+.tool-table table{table-layout:fixed; font-size:.95rem}
+.tool-table th{white-space:normal}
+@media(max-width:42rem){
+  section.tool-lesson{grid-template-columns:minmax(0,1fr); padding:1rem}
+  .tool-lesson>img,.tool-lesson figure{max-width:25rem; justify-self:center}
+  .tool-table td,.tool-table th{padding:.5rem; font-size:.88rem}
+}

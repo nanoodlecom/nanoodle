@@ -12,7 +12,11 @@ const policy = path => {
   assert.match(row, /^Content-Security-Policy:/);
   return { 'Content-Security-Policy': row.slice(row.indexOf(':') + 1).trim() };
 };
-const guideHeaders = policy('guide/*'), exampleHeaders = policy('examples/*'), changelogHeaders = policy('changelog');
+function pageHeaders(path) {
+  if (path.startsWith('/guide/')) return policy('guide/*');
+  if (path.startsWith('/examples/')) return policy('examples/*');
+  return policy(path.slice(1));
+}
 
 export async function serveExamples(context, failures, recordings = [], delay) {
   await context.route('**/*', async route => {
@@ -25,10 +29,7 @@ export async function serveExamples(context, failures, recordings = [], delay) {
       return route.abort();
     }
     if (/\.(?:mp4|mp3)$/.test(u.pathname)) recordings.push(u.pathname);
-    const headers = extname(path) === '.html'
-      ? u.pathname === '/changelog' ? changelogHeaders
-        : u.pathname.startsWith('/guide/') ? guideHeaders : exampleHeaders
-      : {};
+    const headers = extname(path) === '.html' ? pageHeaders(u.pathname) : {};
     if (delay) await delay(u.pathname);
     return route.fulfill({ path, headers });
   });

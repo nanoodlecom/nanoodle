@@ -214,6 +214,51 @@ async function browse(width, scripts) {
       }
       await fit(true);
     }
+    for (const [path, lesson] of [['/base', '/guide/graph-format#greeting'], ['/legal', '/guide/local-edits']]) {
+      await visit(path);
+      await page.locator('a[href="' + lesson + '"]').press('Enter');
+      await page.waitForURL(site + lesson);
+      await fit();
+    }
+    // Follow the second link to an actual worked result, even without JavaScript.
+    // The first link opens an exercise covered by the editor journeys.
+    for (const path of ['/comfyui-alternative', '/comfyui-alternative-no-gpu',
+        '/nanoodle-vs-comfyui', '/nanoodle-vs-n8n']) {
+      await visit('/guide/');
+      await page.locator('main a[href="' + path + '"]').press('Enter');
+      await page.waitForURL(site + path);
+      await fit();
+      const lesson = page.locator('.tool-lesson');
+      assert.equal(await lesson.locator('.cta a:visible').count(), 2);
+      assert(await lesson.locator('a.primary').evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.height >= 44 && box.bottom <= innerHeight;
+      }), path + ' first exercise should fit on screen');
+      const mismatches = await page.evaluate(() => {
+        const issues = [];
+        const entries = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent).mainEntity;
+        const questions = Array.from(document.querySelectorAll('#faq h3'));
+        const text = element => element.textContent.replace(/\s+/g, ' ').trim();
+        if (questions.length !== entries.length) issues.push('number of questions');
+        for (const [i, h] of questions.entries()) {
+          if (text(h) !== entries[i]?.name || text(h.nextElementSibling) !== entries[i]?.acceptedAnswer.text) {
+            issues.push(text(h));
+          }
+        }
+        for (const el of document.querySelectorAll('th,td,.tool-table,.tool-lesson')) {
+          if (el.scrollWidth > el.clientWidth + 1) issues.push(el.textContent.slice(0, 60));
+        }
+        return issues;
+      });
+      assert.deepEqual(mismatches, [], path + ' FAQ or width');
+      const more = lesson.locator('a.secondary');
+      const href = await more.getAttribute('href');
+      assert(href.startsWith('/guide/') && href.includes('#'));
+      await more.press('Enter');
+      await page.waitForURL(site + href);
+      await page.locator('#' + href.split('#')[1]).waitFor({ state: 'visible' });
+      await fit();
+    }
     // Check the route on a phone where the complete update history appears
     // before the article list. The jump and disclosures use native controls.
     await visit('/changelog');

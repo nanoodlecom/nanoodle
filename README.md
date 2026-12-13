@@ -15,7 +15,7 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 
 | What you want to do | Where to start | How to check it |
 | --- | --- | --- |
-| Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). Change **Second word** to `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
+| Join two words | [Open the greeting](https://nanoodle.com/guide/graph-format#greeting). Choose **Start with First word**, then the right arrow for **Second word**. Enter `reader!` and choose **Run**. | Look for `Hello, reader!` with a comma and a space. This runs locally. |
 | Join two shots without a key | [Open the two-camera edit](https://nanoodle.com/#library=join-two-shots). Choose **Use sample**, preview the two angles, then choose **Run**. | The camera should move from a side view to a low angle. Listen for sound on both sides of the cut. |
 | Pick video frames | [Follow the lighthouse clip](https://nanoodle.com/guide/local-edits#inspect-four-frames). Take four pictures, then work backward through part of the clip. | The second run gives you three pictures. Look for the beam, the paw and the wave. |
 | Trim a voice recording | [Compare the two cuts](https://nanoodle.com/guide/local-edits#save-a-sound-bite). Start at 1.6 seconds and keep 4.4 seconds. | The last word changes from “toy” to “table”. |
@@ -25,6 +25,11 @@ Opening a workflow and viewing saved results are free. To run models, sign in wi
 | Compare four models | [See the saved posters](https://nanoodle.com/guide/examples/image-model-arena) before paying for a run. | Check each sign against the exact title, time and object count. |
 
 [Five free edits](https://nanoodle.com/guide/local-edits) · [Step-by-step guides](https://nanoodle.com/guide/examples/) · [Search the library](https://nanoodle.com/examples/library/) · [Nano Maxi’s articles and updated workflows](https://nanoodle.com/guide/field-notes/)
+
+If you use [ComfyUI](https://nanoodle.com/nanoodle-vs-comfyui) or
+[n8n](https://nanoodle.com/nanoodle-vs-n8n), try a local exercise to see
+which steps carry over. [Pick frames without a dedicated GPU](https://nanoodle.com/comfyui-alternative-no-gpu)
+or [join two camera angles](https://nanoodle.com/comfyui-alternative).
 
 In **Examples**, search for a task or model. Choose **Search the library**
 for recipes or **Search field notes** for articles. Each opens the same
