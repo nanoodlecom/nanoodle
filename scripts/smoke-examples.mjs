@@ -969,7 +969,19 @@ async function exercise(browser, width) {
               el.getBoundingClientRect().bottom <= area.getBoundingClientRect().bottom + 1;
           }), name + ' readable result controls');
           await review.click();
-          if (diagram) assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
+          if (diagram) {
+            assert(await page.locator('#egtext a[href="' + drawing + '"]').isVisible());
+            // At 390px the two English links used to touch and read like one sentence.
+            for (const width of [390, 320]) {
+              await page.setViewportSize({ width, height: 568 });
+              const separate = await page.locator('#egtext').evaluate(body => {
+                const links = [...body.querySelectorAll('a')].map(a => a.getBoundingClientRect());
+                return links.length === 2 && links.every(r => r.height >= 44) &&
+                  links[1].top - links[0].bottom >= 6 && body.scrollWidth <= body.clientWidth + 1;
+              });
+              assert.ok(separate, name + ' separate recipe and diagram links at ' + width);
+            }
+          }
           assert(await page.locator('#egtext').evaluate(body =>
             body.textContent.includes(t(exampleGuide.copy.worked.try)) && !runningNodes.size &&
             body.scrollWidth <= body.clientWidth + 1), name + ' worked example at last step');
