@@ -4,7 +4,7 @@
 //
 // An entry may carry media:{ src:"updates-media/<name>.mp4", poster:"updates-media/
 // <name>.webp", w, h } — the PR's real-editor usage GIF, re-encoded. The editor's
-// Updates panel lazy-plays it inline; changelog.html shows the poster linking to it.
+// Updates panel loads it on Play. changelog.html shows a linked poster.
 // Editorial rule (CONTRIBUTING.md, not machine-checkable): attach a clip ONLY when
 // the change is substantial + user-visible AND the clip clearly, accurately shows
 // exactly that entry's change. Tiny changes (price/estimate fixes, default swaps)
@@ -157,7 +157,13 @@ const idx = readFileSync(join(root, "index.html"), "utf8");
 if (!/function updClip\(e\)/.test(idx) || !/updClip\(e\)/.test(idx.split("function updClip(e)")[0])) fail("index.html openUpdates() no longer renders media via updClip(e)");
 if (!/preload = "none"/.test(idx) || !/IntersectionObserver/.test(idx)) fail("index.html update clips must stay lazy (preload none + IntersectionObserver)");
 if (!/clipVid\.controls = true/.test(idx)) fail("index.html clips need native inline controls");
-if (/v\.play\(\)/.test(idx.slice(idx.indexOf("function updClipObserver()"), idx.indexOf("function closeUpdates()")))) fail("Updates must not autoplay media");
+// The observer may load posters and pause a clip. Only a reader's Play
+// action should request an MP4 or start the clock (see smoke-examples).
+const clipCode = idx.slice(idx.indexOf("function updClipObserver()"), idx.indexOf("function closeUpdates()"));
+const beforePlay = clipCode.split(/play\.onclick\s*=/)[0];
+if (!beforePlay || beforePlay === clipCode || /\.play\(|\.autoplay\s*=|loadSampleDataUrl\(|(?:v|clipVid)\.src\s*=/.test(beforePlay)) {
+  fail("Wait for Play before loading Updates recordings");
+}
 if (!/clipVid\.muted = true/.test(idx)) fail("index.html panel clips must stay muted (autoplay-safe)");
 const gen = readFileSync(join(root, "scripts", "gen-changelog.mjs"), "utf8");
 if (!/clipHtml\(e\)/.test(gen) || !/loading="lazy"/.test(gen)) fail("gen-changelog.mjs no longer renders lazy clip posters");

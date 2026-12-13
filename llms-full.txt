@@ -75,7 +75,8 @@ works with a saved model, use **3D input** as in the fox example.
 - **Recent Updates** — see the 12 latest changes and three newest field notes.
   An announcement and its article share one card and count once on the badge.
   Choose **Workflow guide** for a first edit or **Original announcement** for
-  the release details. Expand **Older updates** for the archive.
+  the release details. Choose **Play video** to load just that clip, then
+  drag the timeline to replay a part. Expand **Older updates** for the archive.
 
 ### Privacy architecture
 

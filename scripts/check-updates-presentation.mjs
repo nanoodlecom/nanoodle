@@ -109,7 +109,7 @@ check("document visibility pauses Updates clips only when hidden", ()=>{
 });
 check("the wrapper does not duplicate the native video's accessible label", ()=>{
   const clip = index.slice(index.indexOf("function updClip(e){"), index.indexOf("const UPD_CAP_LABEL"));
-  assert.ok(!/btn\.title\s*=|btn\.setAttribute\("aria-label"/.test(clip));
+  assert.ok(!/wrapper\.title\s*=|wrapper\.setAttribute\("aria-label"/.test(clip));
   assert.match(clip,/clipVid\.setAttribute\("aria-label", label\)/);
   assert.match(clip,/clipVid\.controls = true/);
 });

@@ -4,6 +4,7 @@
 // See first-run.yml for the development-only Playwright install.
 import assert from 'node:assert/strict';
 import { inspectNode, openOutline, outlineRow, zoomToNode } from './lib/example-outline.mjs';
+import { checkPlayback } from './lib/recording-check.mjs';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -449,6 +450,66 @@ async function exercise(browser, width) {
     }
   }
 
+  async function checkUpdates() {
+    label = 'updates';
+    await fresh('/');
+    const movies = [];
+    page.on('request', req => {
+      const path = new URL(req.url()).pathname;
+      if (path.startsWith('/updates-media/') && path.endsWith('.mp4')) movies.push(path);
+    });
+    const trigger = page.locator('#updates');
+    const more = !await trigger.isVisible();
+    if (more) await page.locator('#morebtn').click();
+    await trigger.press('Enter');
+    await page.locator('#updateslist .field-note').first().waitFor();
+    assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
+    assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
+    const archive = page.locator('.updates-archive');
+    assert.equal(await archive.locator('video').count(), 0, 'Wait for the archive to open');
+    await archive.locator(':scope > summary').press('Enter');
+    await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
+      json('../articles.json').length);
+    assert(await page.locator('#updatespanel').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const glass = page.locator('.field-note').filter({
+      has: page.locator('a[href="guide/field-notes/#slow-mo-glass"]'),
+    });
+    await glass.locator('summary').press('Enter');
+    assert.match(await glass.locator('details a').getAttribute('href'), /^https:\/\/subnano\.ai\/@nano_maxi\//);
+    assert.equal(await page.locator('#updateslist a[href*="subnano.me/"]').count(), 0);
+    const source = 'updates-media/slow-mo-glass.mp4';
+    assert.equal(await page.locator(`#updateslist video[data-src="${source}"]`).count(), 1);
+    const clip = glass.locator('video');
+    assert.deepEqual(await clip.locator('track').evaluateAll(nodes => nodes.map(n => n.srclang).sort()),
+      ['de', 'en', 'es', 'fr', 'ja', 'pt']);
+    await clip.scrollIntoViewIfNeeded();
+    const play = glass.getByRole('button', { name: /^Play video/ });
+    assert(await clip.evaluate(v => v.paused && !v.src && v.muted), 'Wait for Play');
+    assert.deepEqual(movies, [], 'Opening Updates or scrolling downloaded a recording');
+    if (phone) {
+      await play.tap();
+    } else {
+      await page.route('**/' + source, route => route.fulfill({ status: 503 }), { times: 1 });
+      await play.press('Enter');
+      const retry = glass.getByRole('button', { name: /^Try again/ });
+      await retry.waitFor();
+      assert.deepEqual(movies.splice(0), ['/' + source]);
+      assert(await retry.evaluate(b => b === document.activeElement && !b.hasAttribute('aria-busy')));
+      await retry.press('Enter');
+    }
+    await clip.evaluate(checkPlayback, source);
+    if (!phone) assert(await clip.evaluate(v => v === document.activeElement), 'Keyboard focus follows Play');
+    assert(await clip.evaluate(v => v.muted && v.playsInline));
+    assert.deepEqual(movies, ['/' + source], 'Load just the selected clip once');
+    const playing = await clip.elementHandle();
+    await playing.evaluate(v => v.play());
+    await page.keyboard.press('Escape');
+    await page.locator('#updatesmodal').waitFor({ state: 'hidden' });
+    assert(await playing.evaluate(v => v.paused && !v.isConnected), 'Close stops and releases playback');
+    await playing.dispose();
+    assert.equal(await page.evaluate(() => document.activeElement.id), more ? 'morebtn' : 'updates');
+  }
+
   try {
     if (!companion && ['apps', 'all', 'media'].includes(group)) {
       // The dock changes the available width on desktop and height on a
@@ -504,6 +565,10 @@ async function exercise(browser, width) {
         return page;
       } });
       assert.deepEqual(errors, [], label);
+      if (group === 'media') {
+        await checkUpdates();
+        assert.deepEqual(errors, [], label);
+      }
       if (group !== 'all') return;
     }
     if (companion) {
@@ -1306,43 +1371,7 @@ async function exercise(browser, width) {
     });
     assert.deepEqual(viewport.before, viewport.after, 'late starter fit took over focus');
     assert.equal(viewport.covered, false, 'Undo message covered the first edit');
-    label = 'updates';
-    await fresh('/');
-    {
-      const trigger = page.locator('#updates');
-      const more = !await trigger.isVisible();
-      if (more) await page.locator('#morebtn').click();
-      await trigger.press('Enter');
-      await page.locator('#updateslist .field-note').first().waitFor();
-      assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
-      assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
-      const archive = page.locator('.updates-archive');
-      assert.equal(await archive.locator('video').count(), 0, 'Wait for the archive to open');
-      await archive.locator(':scope > summary').press('Enter');
-      await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
-        json('../articles.json').length);
-      assert(await page.locator('#updatespanel').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-      const glass = page.locator('.field-note').filter({
-        has: page.locator('a[href="guide/field-notes/#slow-mo-glass"]'),
-      });
-      await glass.locator('summary').press('Enter');
-      assert.match(await glass.locator('details a').getAttribute('href'), /^https:\/\/subnano\.ai\/@nano_maxi\//);
-      assert.equal(await page.locator('#updateslist a[href*="subnano.me/"]').count(), 0);
-      const source = 'updates-media/slow-mo-glass.mp4';
-      assert.equal(await page.locator(`#updateslist video[data-src="${source}"]`).count(), 1);
-      const clip = glass.locator('video');
-      assert.deepEqual(await clip.locator('track').evaluateAll(nodes => nodes.map(n => n.srclang).sort()),
-        ['de', 'en', 'es', 'fr', 'ja', 'pt']);
-      await clip.scrollIntoViewIfNeeded();
-      await glass.locator('video[src]').waitFor();
-      assert(await clip.evaluate(v => v.paused && v.controls && v.muted), 'Wait for Play');
-      await clip.evaluate(v => Promise.race([v.play(), new Promise((_, reject) =>
-        setTimeout(() => reject(Error('Field note clip did not start')), 12000))]));
-      await page.keyboard.press('Escape');
-      await page.locator('#updatesmodal').waitFor({ state: 'hidden' });
-      assert(await clip.evaluate(v => v.paused), 'Close stops playback');
-      assert.equal(await page.evaluate(() => document.activeElement.id), more ? 'morebtn' : 'updates');
-    }
+    await checkUpdates();
     label = 'chooser';
     await fresh('/');
     await page.evaluate(() => openExamples());
