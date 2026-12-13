@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { root, json } from './lib/workflow-catalog.mjs';
 import { workflowFixtures } from './lib/workflow-tutorial.mjs';
 import { replayRunners } from './lib/replay-runners.mjs';
+import { changeScarf, referencePictures } from './lib/replay-references.mjs';
 
 const [mode, slug] = process.argv.slice(2);
 const compare = mode === '--all-runners';
@@ -67,7 +68,7 @@ function decide(question) {
   return { type, noul: 1, confidence: 1 };
 }
 
-function provider(slug, { models, heard }, checkBrief, files = media) {
+function provider(slug, { models, heard }, checkBrief, files = media, reference) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -117,7 +118,9 @@ function provider(slug, { models, heard }, checkBrief, files = media) {
       case '/api/v1/decisions':
         return ok({ answers: { answer: decide(body.questions.answer) } });
       case '/v1/images/generations':
-        return ok({ data: Array.from({ length: body.n || 1 }, () => ({ b64_json: inline.image.split(',')[1] })) });
+        return ok({ data: Array.from({ length: body.n || 1 }, () => ({
+          b64_json: reference?.image(body) ?? inline.image.split(',')[1],
+        })) });
       case '/api/generate-video': {
         if (slug === 'field/clay-kitten') {
           assert.equal(body.model, 'blackforestlabs/flux-3.1-video');
@@ -152,12 +155,12 @@ function provider(slug, { models, heard }, checkBrief, files = media) {
 
 // Fill only empty media inputs through the public run interface.
 // Keep the author's default text and published article inputs intact.
-function mediaInputs(workflow) {
+function mediaInputs(workflow, uploads = {}) {
   const inputs = {};
   for (const { key, kind, nodeId, field } of workflow.inputs) {
     if (!Object.hasOwn(samples, kind)) continue;
     const source = workflow.graph.nodes.find(n => n.id === nodeId).fields[field];
-    if (!source) inputs[key] = inline[kind];
+    if (!source) inputs[key] = uploads[nodeId] ?? inline[kind];
   }
   return inputs;
 }
@@ -207,13 +210,16 @@ function oneSentence(graph) {
 
 async function replay({ slug, graph }) {
   const calls = { models: [], heard: [] };
-  const edit = slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
+  const edit = slug === 'field/rocket-ride' ? changeScarf(graph) :
+    slug === 'library/humanize-comment' || slug === 'field/five-writers' ? oneSentence(graph) : {};
+  const pictures = referencePictures(slug, graph, edit.inputs);
+  const fetch = provider(slug, calls, edit.checkBrief, media, pictures);
   const workflow = Workflow.fromJSON(graph, {
-    apiKey: 'test-only', baseUrl: api, fetch: provider(slug, calls, edit.checkBrief), catalog, quiet: true,
+    apiKey: 'test-only', baseUrl: api, fetch, catalog, quiet: true,
     pollIntervals: { video: 1, model3d: 1, audio: 1 }, timeouts: { video: 8000, model3d: 8000 },
   });
   assert.deepEqual(workflow.warnings, []);
-  const inputs = { ...mediaInputs(workflow), ...edit.inputs };
+  const inputs = { ...mediaInputs(workflow, pictures?.uploads), ...edit.inputs };
   const result = await workflow.run(inputs, { timeoutMs: 120000 });
   assert.deepEqual(result.errors, []);
   assert.equal(result.costUsd, 0);
@@ -235,7 +241,9 @@ async function replay({ slug, graph }) {
   assert(workflow.outputs.length, 'workflow has no result');
   for (const { key } of workflow.outputs) assert(result.get(key), 'missing result ' + key);
   if (compare) {
-    await replayRunners(graph, inline, expected, (record, files) => provider(slug, record, null, files));
+    const defaults = referencePictures(slug, graph);
+    await replayRunners(graph, inline, expected, (record, files) =>
+      provider(slug, record, null, files, defaults), defaults?.uploads);
   }
   return { steps: steps.length, requests: calls.models.length };
 }

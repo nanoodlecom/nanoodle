@@ -1,0 +1,253 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c-intent",
+      "type": "comment",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "fields": {
+        "text": "Launch a robot on a noodle rocket\n\nDraw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.\n\nCheck the scarf’s new color. Can you spot a single eye below the goggles, a blue rocket and a trail of noodles?",
+        "color": "yellow"
+      },
+      "name": "Start here"
+    },
+    {
+      "id": "p1",
+      "type": "text",
+      "x": 40,
+      "y": 760,
+      "w": 300,
+      "name": "Robot pilot",
+      "fields": {
+        "text": "A tiny robot with a glossy white round head, a single glowing blue eye on a black face and a lightning bolt antenna. One arm raised in a wave. Plain background, painted storybook style."
+      }
+    },
+    {
+      "id": "r1",
+      "type": "image",
+      "x": 480,
+      "y": 100,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "1 · Robot",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p2",
+      "type": "text",
+      "x": 40,
+      "y": 450,
+      "w": 300,
+      "name": "Scarf and goggles",
+      "fields": {
+        "text": "A long knit scarf with blue and white stripes and a pair of tan aviator goggles. Lay them side by side on a plain background. Painted storybook style."
+      }
+    },
+    {
+      "id": "r2",
+      "type": "image",
+      "x": 480,
+      "y": 560,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "2 · Flight gear",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p3",
+      "type": "text",
+      "x": 40,
+      "y": 1380,
+      "w": 300,
+      "name": "Rocket design",
+      "fields": {
+        "text": "A blue and white toy rocket with a single open cockpit, two round portholes and golden noodles streaming from the engine. Side view, nose pointing up to the right. Painted storybook style."
+      }
+    },
+    {
+      "id": "r3",
+      "type": "image",
+      "x": 480,
+      "y": 1020,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "3 · Rocket",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "p4",
+      "type": "text",
+      "x": 40,
+      "y": 1690,
+      "w": 300,
+      "name": "Crowd at sunrise",
+      "fields": {
+        "text": "A crowd of small robots cheering on a grassy hill at dawn. Leave most of the square picture open for a bright sky with peach and pink clouds. Painted storybook style."
+      }
+    },
+    {
+      "id": "r4",
+      "type": "image",
+      "x": 480,
+      "y": 1480,
+      "w": 260,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "4 · Crowd",
+      "fields": {
+        "model": "meta/muse-image/text-to-image",
+        "size": "1:1",
+        "variations": "1"
+      }
+    },
+    {
+      "id": "mixp",
+      "type": "text",
+      "x": 40,
+      "y": 1070,
+      "w": 340,
+      "name": "Combine pictures 1 to 4",
+      "fields": {
+        "text": "Paint one square illustration. Put the one-eyed pilot from picture 1 in the cockpit of the rocket from picture 3, waving. Tie the scarf from picture 2 around the pilot’s head. Keep its stripe colors and put the goggles above the eye. Fly up to the right over the cheering crowd in picture 4. Leave a long, curly trail of golden noodles across the sunrise sky."
+      }
+    },
+    {
+      "id": "mix",
+      "type": "edit",
+      "x": 880,
+      "y": 780,
+      "w": 340,
+      "sizes": {
+        "prompt": 0
+      },
+      "name": "Launch the rocket",
+      "fields": {
+        "model": "blackforestlabs/flux-3/klein/edit-image",
+        "size": "1024x1024",
+        "prompt": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "p1",
+        "port": "text"
+      },
+      "to": {
+        "node": "r1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "p2",
+        "port": "text"
+      },
+      "to": {
+        "node": "r2",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "p3",
+        "port": "text"
+      },
+      "to": {
+        "node": "r3",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "p4",
+        "port": "text"
+      },
+      "to": {
+        "node": "r4",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "r1",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "r2",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "r3",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image3"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "r4",
+        "port": "image"
+      },
+      "to": {
+        "node": "mix",
+        "port": "image4"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "mixp",
+        "port": "text"
+      },
+      "to": {
+        "node": "mix",
+        "port": "prompt"
+      }
+    }
+  ]
+}

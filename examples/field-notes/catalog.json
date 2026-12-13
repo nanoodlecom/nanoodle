@@ -404,6 +404,18 @@
       "sha256": "c16447475dd8180265dd94b2ff7f3bbbf6e83d7ec35a9240ae4caad5a10876bc",
       "thumb": "articles-media/bridge-depth.jpg"
     },
+    "rocket-ride": {
+      "title": "Launch a robot on a noodle rocket",
+      "task": "Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.",
+      "edit": "Change “blue and white stripes” to “orange and white stripes” in the scarf description. Leave the rocket blue.",
+      "check": "Check the scarf’s new color. Can you spot a single eye below the goggles, a blue rocket and a trail of noodles?",
+      "change": "The post names the tool and shows the illustration. This reconstruction uses new prompts. A full run pays for four pictures and one edit.",
+      "date": "2026-11-13",
+      "url": "https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle",
+      "first": "p2",
+      "sha256": "347350181aa3104c8dbbf5f6194b852b8c91af63b278b97ae2b31dacdd8e3712",
+      "thumb": "articles-media/rocket-ride.jpg"
+    },
     "robot-two-scenes": {
       "title": "Move one mascot between two scenes",
       "task": "Hold the robot, clothing and bowl descriptions steady and change the location.",
