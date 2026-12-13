@@ -686,9 +686,13 @@
     font-size:.84rem; line-height:1.45; touch-action:pan-y; overscroll-behavior:contain}
   /* Keep navigation in sight as instructions wrap. Scroll only the copy. */
   #exampleguide:not([hidden]){display:flex; flex-direction:column}
-  #exampleguide:not([hidden]):has(#egstart:not([hidden])){max-height:max(9rem,58%)}
+  #exampleguide:not([hidden]):has(#egstart:not([hidden])){max-height:max(11.5rem,63%)}
   .eg-head,.eg-actions{display:flex; align-items:center; gap:.4rem; flex:none}
-  #egcopy{min-height:0; overflow:auto; overscroll-behavior:contain; user-select:text}
+  #egcopy{min-height:0; padding-right:.5rem; overflow:auto; overscroll-behavior:contain; user-select:text}
+  /* Make overflow visible even when the system hides scrollbars until a swipe. */
+  #egcopy.overlay-scroll{
+    background:linear-gradient(var(--dim),var(--dim)) right var(--eg-thumb-top) / 3px var(--eg-thumb-height) no-repeat,
+               linear-gradient(var(--line),var(--line)) right top / 3px 100% no-repeat}
   #exampleguide #egcopy:focus-visible{outline-offset:-2px}
   .eg-head strong{flex:1; min-width:0; font-size:.96rem; overflow-wrap:anywhere}
   #egsummary{color:var(--dim); overflow-wrap:anywhere}
@@ -715,7 +719,8 @@
     border:1px solid var(--line); border-radius:.6rem; background:var(--panel2); cursor:pointer}
   #egtext div{white-space:pre-wrap}
   #egnotice,#egruninfo{margin-top:.25rem; font-size:.79rem; color:var(--ink); overflow-wrap:anywhere}
-  .eg-actions{margin-top:.55rem}
+  #egruninfo{flex:none; padding-top:.28rem; border-top:1px solid var(--line); line-height:1.3}
+  .eg-actions{margin-top:.4rem}
   #exampleguide button,#egstep,#egwires{box-sizing:border-box; font:inherit; color:var(--ink); background:var(--panel2);
     border:1px solid var(--line); border-radius:.6rem; min-height:40px; min-width:40px; padding:.4rem .65rem; cursor:pointer}
   #exampleguide #egclose{margin-right:-.4rem; border:0; background:transparent; font-size:1.15rem; color:var(--dim)}
@@ -733,6 +738,42 @@
     #exampleguide #egstart{flex:1; min-width:0}
     #egfit,#egsample{max-width:40%}
     #exampleguide #egwires{font-size:.79rem}
+  }
+
+  /* The estimate has its own row on short screens. Closing the guide
+     restores the footer links. Leave room for Apply beside its input. */
+  @media (max-height:620px){
+    #exampleguide:not([hidden]):has(#egstart:not([hidden])){max-height:max(12.5rem,70%)}
+    body:has(#exampleguide:not([hidden])) :is(#cornerpills,#sitelinks){display:none}
+    body:has(#exampleguide:not([hidden])) #controlbar{bottom:calc(var(--db-h,3rem) + .55rem)}
+    body:has(#exampleguide:not([hidden])) #describegoal{min-width:0}
+    body:has(#exampleguide:not([hidden])) .db-label{display:none}
+  }
+  /* In landscape, read the task on the left and start on the right. */
+  @media (min-width:540px) and (max-height:450px){
+    #exampleguide{top:4px; padding:.2rem .6rem .25rem}
+    #exampleguide:not([hidden]):has(#egstart:not([hidden])){
+      width:min(810px,calc(100% - 16px)); display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(40px, auto) minmax(40px, 1fr);
+      grid-template-areas:"head cost" "copy buttons"; column-gap:.8rem;
+      max-height:calc(100% - 3.25rem)}
+    #exampleguide .eg-head{grid-area:head}
+    #egcopy{grid-area:copy}
+    #egruninfo{grid-area:cost; align-self:center; border:0; margin:0; padding:0}
+    #exampleguide .eg-actions{grid-area:buttons; align-self:end; margin:0}
+    /* While editing, put the controls next to the selected step. */
+    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])){--guide-column:clamp(304px,47vw,410px)}
+    #exampleguide:has(#egstep:not([hidden])){
+      left:6px; transform:none; width:var(--guide-column); max-height:calc(100% - 8px)}
+    body:has(#exampleguide:not([hidden]) #egstep:not([hidden])) #controlbar{max-width:calc(100vw - var(--guide-column) - 24px)}
+    #exampleguide:has(#egstep:not([hidden])) .eg-actions{align-self:stretch; gap:.3rem; margin-top:.25rem}
+    #exampleguide #egreview{max-width:32%; overflow-wrap:anywhere}
+    #exampleguide #egfit{max-width:34%; overflow-wrap:anywhere}
+    #exampleguide button,#egstep,#egwires{min-height:40px; padding:.3rem .4rem}
+    #egtitle{font-size:.88rem; line-height:1.22}
+    #exampleguide #egwires{max-width:40%}
+    #exampleguide #egstart{flex:1; min-width:0; font-size:.81rem; line-height:1.2}
+    #egsample{max-width:40%; line-height:1.2}
   }
 
   #canvashint[hidden], #connecthint[hidden]{ display:none }
@@ -1862,12 +1903,14 @@
       <button id="egclose" type="button" aria-label="Dismiss">×</button>
     </div>
     <div id="egcopy" role="group" aria-labelledby="egtitle">
-      <span id="egsummary" aria-live="polite" data-no-i18n></span>
-      <button id="egread" type="button" aria-haspopup="dialog" aria-controls="egreader" hidden>Read text</button>
-      <a id="eglesson" target="_blank" rel="noopener" data-no-i18n hidden></a>
-      <div id="egnotice" data-no-i18n hidden></div>
-      <div id="egruninfo" data-no-i18n></div>
+      <div id="eginstructions">
+        <span id="egsummary" aria-live="polite" data-no-i18n></span>
+        <button id="egread" type="button" aria-haspopup="dialog" aria-controls="egreader" hidden>Read text</button>
+        <a id="eglesson" target="_blank" rel="noopener" data-no-i18n hidden></a>
+        <div id="egnotice" data-no-i18n hidden></div>
+      </div>
     </div>
+    <div id="egruninfo" data-no-i18n></div>
     <div class="eg-actions">
       <button id="egstart" type="button"></button>
       <button id="egsample" type="button" hidden>Use sample</button>
@@ -15745,23 +15788,37 @@ function hintPad(){
   if(editor.clientWidth >= 520 || !h || h.hidden || !h.offsetHeight) return FIT_HINT_PAD;
   return Math.min(h.offsetHeight + 22, editor.clientHeight*0.45);
 }
+// Only the short landscape layout reserves a column for instructions.
+function exampleGuideColumn(){
+  const guide=$("exampleguide");
+  if(!guide || guide.hidden || !getComputedStyle(guide).getPropertyValue("--guide-column")) return 0;
+  return guide.offsetLeft+guide.offsetWidth;
+}
 function fitView(topPad=0){
   const b=graphBBox(); if(!b) return;
   const ed = editor.getBoundingClientRect();
-  let bottom = editor.clientHeight;
-  for(const id of ["describebar","cornerpills","sitelinks","controlbar","delnode","canvashint","connecthint","exampleguide","demopop","wscloseundo"]){
+  const left=exampleGuideColumn();
+  let bottom = editor.clientHeight, vw = editor.clientWidth-left;
+  for(const id of ["describebar","cornerpills","sitelinks","delnode","canvashint","connecthint","exampleguide","controlbar","demopop","wscloseundo"]){
     const el = $(id);
     if(!el || !el.offsetHeight) continue;
     const r = el.getBoundingClientRect();
     if(r.right <= ed.left || r.left >= ed.right || r.bottom <= ed.top || r.top >= ed.bottom) continue;
+    // A short landscape screen has more room beside the estimate than
+    // above it. Keep the workflow in that space while the guide is open.
+    if(left && id==="exampleguide") continue;
+    if(!left && id==="controlbar" && !$("exampleguide").hidden && r.top-ed.top-topPad<40 && r.left-ed.left>240){
+      vw=r.left-ed.left-8;
+      continue;
+    }
     if(r.top + r.height/2 < ed.top + editor.clientHeight/2) topPad = Math.max(topPad,r.bottom-ed.top);
     else bottom = Math.min(bottom,r.top-ed.top);
   }
   const M = editor.clientWidth < 520 ? 20 : 48,   // tighter gutters on a phone → the graph fills more of the narrow width
-        vw=editor.clientWidth, vh=editor.clientHeight, avh=Math.max(1,bottom-topPad), bw=b.x1-b.x0, bh=b.y1-b.y0;
+        vh=editor.clientHeight, avh=Math.max(1,bottom-topPad), bw=b.x1-b.x0, bh=b.y1-b.y0;
   const f=Math.min(vw/(bw+M*2), avh/(bh+M*2));
   scale = clamp(f, Math.min(ZMIN, f), 1);   // undershoot ZMIN only when the graph can't fit at the floor
-  panX = (vw - bw*scale)/2 - b.x0*scale;
+  panX = left + (vw - bw*scale)/2 - b.x0*scale;
   // Vertical placement: desktop keeps classic centering. Phones anchor the graph just below the pad
   // instead — a tall phone + a short 3-node graph otherwise centers it in the lower half with a dead
   // gap under the banner. Cap the top gap so the workflow sits right under the orientation line.
@@ -24474,7 +24531,7 @@ function exampleStep(index, keepView=false){
       g.copy.caution && t(g.copy.caution),
       g.copy.earlierFirst && t("Earlier version. The current recipe may use different prompts or settings."),
     ].filter(Boolean).join(" ");
-    if(!keepView) fitView();
+    if(!keepView) frameExample(g);
     return;
   }
   n.el.classList.add("eg-current");
@@ -24482,11 +24539,38 @@ function exampleStep(index, keepView=false){
   $("egprev").disabled = index===0;
   $("egnext").disabled = index===g.ids.length-1;
   refreshExampleStep();
-  if(keepView) return;
+  if(!keepView) frameExample(g);
+}
+// Reframe on rotation only while the user is still looking at the view
+// we chose. Panning, zooming, and undoing an edit can all supply a custom view.
+function stillFramed(g){
+  const f=g?.frame;
+  return f && graph===g.canvas && f.x===panX && f.y===panY && f.scale===scale;
+}
+function frameExample(g){
+  if(g.current) frameExampleStep(g,g.current);
+  else fitView();
+  g.frame={x:panX,y:panY,scale,width:editor.clientWidth,height:editor.clientHeight};
+}
+if(typeof ResizeObserver!=="undefined"){
+  // The composer changes the editor's height in its own resize callback.
+  // Watch the inputs to that layout and let them settle before measuring.
+  const observer=new ResizeObserver(()=>{
+    const g=exampleGuide;
+    if(stillFramed(g)) requestAnimationFrame(()=>{
+      if(exampleGuide===g && stillFramed(g) &&
+          (g.frame.width!==editor.clientWidth || g.frame.height!==editor.clientHeight)) frameExample(g);
+    });
+  });
+  observer.observe(document.documentElement);
+  observer.observe($("describebar"));
+}
+function frameExampleStep(g,n){
   // Prioritize readable controls over fitting an entire tall settings panel.
   // Pan normally to reach the lower controls. Overview restores the full map.
-  const top = $("exampleguide").offsetTop + $("exampleguide").offsetHeight + 16;
-  const w = editor.clientWidth, reserve = w<=680 ? Math.max(60,$("controlbar").offsetHeight+22) : 110;
+  const left = exampleGuideColumn();
+  const top = left ? 9 : $("exampleguide").offsetTop + $("exampleguide").offsetHeight + 16;
+  const w = editor.clientWidth-left, reserve = w<=680 ? Math.max(60,$("controlbar").offsetHeight+22) : 110;
   const avail = Math.max(120, editor.clientHeight - top - reserve);
   // Tall starter settings can push the very thing the tip is about
   // off the screen. Frame the input or its recorded result instead.
@@ -24501,7 +24585,7 @@ function exampleStep(index, keepView=false){
   const dy = (target.getBoundingClientRect().top-n.el.getBoundingClientRect().top)/scale;
   const height = (last.getBoundingClientRect().bottom-target.getBoundingClientRect().top)/scale;
   scale = Math.min(1, (w-32)/n.el.offsetWidth, Math.max(.84,avail/height));
-  panX = (w - n.el.offsetWidth*scale)/2 - n.x*scale;
+  panX = left + (w - n.el.offsetWidth*scale)/2 - n.x*scale;
   panY = top + Math.max(0, (avail - height*scale)/2) - (n.y+dy)*scale;
   applyWorld(); redraw();
 }
@@ -24536,7 +24620,7 @@ function startExampleGuide(copy, fresh=true, resume=null){
         }
         placed.push(n);
       }
-      fitView();
+      frameExample(g);
     };
     refit();
     g.observer=new ResizeObserver(refit);
@@ -24545,12 +24629,30 @@ function startExampleGuide(copy, fresh=true, resume=null){
   }
   exampleStep(resume?.current ? ids.indexOf(resume.current.id) : -1, !!resume);
 }
-// Only add a keyboard stop when there is actually something to scroll.
-if(typeof ResizeObserver!=="undefined") new ResizeObserver(([entry])=>{
-  const copy=entry.target;
-  if(copy.clientHeight && copy.scrollHeight>copy.clientHeight+1) copy.tabIndex=0;
-  else copy.removeAttribute("tabindex");
-}).observe($("egcopy"));
+// The text can change without resizing its box. Only add a keyboard
+// stop when there is something to scroll. Keep native scrollbars intact.
+if(typeof ResizeObserver!=="undefined"){
+  const copy=$("egcopy");
+  const showPosition=()=>{
+    if(!copy.classList.contains("overlay-scroll")) return;
+    const h=copy.clientHeight, total=copy.scrollHeight;
+    if(total<=h) return;
+    const thumb=Math.min(h,Math.max(12,h*h/total));
+    const progress=clamp(copy.scrollTop/(total-h),0,1);
+    copy.style.setProperty("--eg-thumb-height",thumb+"px");
+    copy.style.setProperty("--eg-thumb-top",progress*(h-thumb)+"px");
+  };
+  const observer=new ResizeObserver(()=>{
+    const scrollable=!!copy.clientHeight && copy.scrollHeight>copy.clientHeight+1;
+    if(scrollable) copy.tabIndex=0;
+    else copy.removeAttribute("tabindex");
+    copy.classList.toggle("overlay-scroll",scrollable && copy.clientWidth===copy.offsetWidth);
+    showPosition();
+  });
+  observer.observe(copy);
+  observer.observe($("eginstructions"));
+  copy.addEventListener("scroll",showPosition,{passive:true});
+}
 $("egstart").onclick=()=>exampleStep(0);
 $("egstep").onchange=e=>exampleStep(exampleGuide.ids.indexOf(e.target.value));
 $("egwires").onchange=e=>{
@@ -24560,7 +24662,12 @@ $("egwires").onchange=e=>{
 $("egprev").onclick=()=>exampleStep($("egstep").selectedIndex-1);
 $("egnext").onclick=()=>exampleStep($("egstep").selectedIndex+1);
 $("egfit").onclick=()=>exampleStep(-1);
-$("egclose").onclick=()=>{ closeExampleGuide(); };
+$("egclose").onclick=()=>{
+  // The footer and estimate may take up more room without the guide.
+  const overview=stillFramed(exampleGuide) && !exampleGuide.current;
+  closeExampleGuide();
+  if(overview) fitView();
+};
 $("egsample").onclick=()=>{
   const g=exampleGuide;
   if(!g || g.canvas!==graph || runningNodes.size) return;
