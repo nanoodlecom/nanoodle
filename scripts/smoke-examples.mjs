@@ -71,7 +71,7 @@ const failures = [];
 async function exercise(browser, width) {
   const phone = width < 600;
   const errors = [], requests = [];
-  let context, page, label = 'start', tamper = false, delay, videoGate;
+  let context, page, label = 'start', tamper = false, delay, videoGate, audioGate;
   async function fresh(href, chatGate, lesson) {
     if (context) await context.close();
     context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 },
@@ -92,6 +92,7 @@ async function exercise(browser, width) {
       if (u.protocol === 'blob:') return route.continue();
       if (u.origin === 'https://nano-gpt.com' && kind) {
         if (kind === 'video' && videoGate) await videoGate;
+        if (kind === 'audio' && audioGate) await audioGate;
         if (kind === 'chat' && chatGate) await chatGate;
         return route.fulfill({ json: { data: catalogs[kind] } });
       }
@@ -141,8 +142,8 @@ async function exercise(browser, width) {
     await page.waitForFunction(() => typeof appWorkspaceReady !== 'undefined' && appWorkspaceReady && !wsRestorePending);
     await page.evaluate(async pending => {
       await document.fonts.ready;
-      await Promise.all(Object.keys(catalogs).filter(k => !pending || k !== 'video').map(k => loadCatalog(k)));
-    }, !!videoGate);
+      await Promise.all(Object.keys(catalogs).filter(k => !pending.includes(k)).map(k => loadCatalog(k)));
+    }, [videoGate && 'video', audioGate && 'audio'].filter(Boolean));
     if (directions) {
       await page.locator('#egsample').waitFor({ state: 'visible' });
       const labels = await page.evaluate(() => [
@@ -897,6 +898,42 @@ async function exercise(browser, width) {
     assert.equal(await page.locator('[data-port="keyframe"][data-dir="in"]').count(), 1);
     assert.equal(await page.locator('[data-keyframetime-in]').inputValue(), '3');
     await inspect(train);
+    // A shared song can open before its model metadata. It must show the
+    // lyrics connection immediately and keep exactly one copy after refresh.
+    label = 'slow-audio-catalog';
+    const song = cards.find(x => x.slug === 'sing');
+    const checkLyrics = async () => {
+      const edge = song.graph.links.find(l => l.to.port === 'lyrics');
+      const wire = page.locator(`#wires .wire[data-link="${edge.id}"]`);
+      assert.equal(await wire.count(), 1, 'missing or duplicate lyrics wire');
+      const gap = await wire.evaluate((line, id) => {
+        const port = byId(id).el.querySelector('.port.filled[data-port="lyrics"]');
+        const a = portCenter(port), b = line.getPointAtLength(line.getTotalLength());
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }, edge.to.node);
+      assert.ok(gap <= 1, 'lyrics wire misses its input by ' + gap);
+    };
+    let unblockAudio;
+    audioGate = new Promise(resolve => { unblockAudio = resolve; });
+    try {
+      await fresh(song.href);
+      assert.equal(await page.locator('[data-pf="instrumental"]').count(), 0);
+      await checkLyrics();
+      const lyrics = page.locator('[data-pf="lyrics"]');
+      assert.equal(await lyrics.count(), 1);
+      assert.ok(await lyrics.isHidden(), 'connected field must collapse to a chip');
+      await page.evaluate(() => removeLink(graph.links.find(l => l.to.port === 'lyrics').id));
+      assert.ok(await lyrics.isVisible(), 'disconnecting exposes the editable words');
+      await page.evaluate(() => undo());
+      await checkLyrics();
+    } finally {
+      unblockAudio();
+      audioGate = undefined;
+    }
+    await page.locator('[data-pf="instrumental"]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('[data-pf="lyrics"]').count(), 1);
+    await checkLyrics();
+    await inspect(song);
     label = 'connections-after-edit';
     await fresh('/#library=humanize-comment');
     await zoomToNode(page, 'j-cg');

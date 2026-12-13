@@ -8469,12 +8469,15 @@ function refreshAudioParams(n){
   const box = n.el.querySelector("[data-params]"); if(!box) return;
   const it = catItem("audio", n.fields.model);
   const advBox = n.el.querySelector("[data-advparams]");
-  if(!it){ box.innerHTML=""; if(advBox) advBox.innerHTML=""; return; }
-  const fields = audioFields(n.type, it);
+  // A saved wire needs its socket even when the catalog is slow, offline or
+  // missing a typed model ID. Show only text the workflow already uses until
+  // we know which controls, ranges and defaults the model actually supports.
+  const fields = it ? audioFields(n.type, it) : AUDIO_PARAMS[n.type].filter(f=>
+    f.type==="textarea" && (n.fields[f.id] || graph.links.some(l=>l.to.node===n.id && l.to.port===f.id)));
   // A select still sitting on the PREVIOUS model's default was never chosen — it follows the new model's
   // default (song mp3 → SFX 2.0 wav). A value the user picked stays when the new list still has it.
   const prevDef = n._audioDefaults || {};
-  n._audioDefaults = {};
+  if(it) n._audioDefaults = {};
   for(const f of fields){
     if(f.type!=="select") continue;
     n._audioDefaults[f.id] = f.default ?? (f.options||[])[0];
@@ -8501,7 +8504,7 @@ function refreshAudioParams(n){
     if(num!==+v) n.fields[f.id] = String(num);
   }
   // a Samples value from SFX 2.0 must not ride along (or multiply the chip) on a model without the knob
-  const mk = (it.pricing||{}).multiplier_parameter;
+  const mk = it?.pricing?.multiplier_parameter;
   if(typeof mk==="string" && mk && !fields.some(f=> f.id===mk)) delete n.fields[mk];
   syncAudioPromptLabel(n, it);
   const basicFields = fields.filter(f=>!f.advanced);
@@ -8541,7 +8544,7 @@ function refreshAudioParams(n){
       sel.addEventListener("pointerdown", e=>e.stopPropagation());
     });
   });
-  const ta = n.el.querySelector('[data-f="prompt"]'), mc = it.params?.max_chars;
+  const ta = n.el.querySelector('[data-f="prompt"]'), mc = it?.params?.max_chars;
   if(ta){ mc ? ta.setAttribute("maxlength", mc) : ta.removeAttribute("maxlength"); }
   addFieldPorts(n); refreshPortFills(); redraw();   // re-attach ports to the rebuilt param fields + reconnect wires
   prepTextareas(n);
