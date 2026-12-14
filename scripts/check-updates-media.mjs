@@ -19,7 +19,7 @@
 //     (media.audio, AAC, ≤ 1.5 MB, with WebVTT captions — scripts/make-update-clip.mjs);
 //  4. the poster's real pixel size matches media.w × media.h (no layout shift);
 //  5. no orphans: every file in updates-media/ is referenced by some entry.
-//  6. the public comparison clip is playable from its Subnano article.
+//  6. only the two public article videos permit cross-site playback.
 //
 // Recipe (from a PR's docs/media/<feature>.gif or raw recording):
 //   ffmpeg -i in.gif -an -vf "fps=12,scale='min(720,iw)':-2:flags=lanczos,format=yuv420p" \
@@ -128,11 +128,25 @@ if (existsSync(join(root, DIR))) {
   }
 }
 
-// Subnano embeds this file in a cross-site <video>. An HTTP 200 with a
+// Subnano embeds each file in a cross-site <video>. An HTTP 200 with a
 // same-origin resource policy still fails to play. Cloudflare applies these
 // rules in order, so the exception must detach the wildcard's value first.
 const comparison = "updates-media/same-workflow-different-input.mp4";
 if (!referenced.has(comparison)) fail(`Subnano still embeds ${comparison}`);
+// The long cut lives outside the Updates panel and is never precached.
+// Allow only this captioned movie as a second embed, preserving the small
+// file limit on every clip in Updates.
+const trailer = "media/grimpack-v2/launch.mp4";
+if (ignored(trailer) || !existsSync(join(root, trailer))) fail(`Missing public film: ${trailer}`);
+else {
+  const buf = readFileSync(join(root, trailer));
+  if (buf.length > 20_000_000) fail("Keep the full launch film below 20 MB");
+  const boxes = mp4Boxes(buf);
+  const meta = boxes.find(b => b.type === "moov"), data = boxes.find(b => b.type === "mdat");
+  const codecs = meta && buf.subarray(meta.off, meta.off + meta.size);
+  if (boxes[0]?.type !== "ftyp" || !meta || !data || meta.off > data.off ||
+      !codecs.includes("avc1") || !codecs.includes("mp4a")) fail("The launch film needs a fast-start H.264/AAC MP4");
+}
 const policies = [];
 let route;
 for (const line of readFileSync(join(root, "_headers"), "utf8").split(/\r?\n/)) {
@@ -145,11 +159,13 @@ for (const line of readFileSync(join(root, "_headers"), "utf8").split(/\r?\n/)) 
 const policy = "cross-origin-resource-policy";
 const expected = [
   ["/*", policy + ": same-origin"],
-  ["/" + comparison, "! " + policy],
-  ["/" + comparison, policy + ": cross-origin"],
+  ...[comparison, trailer].flatMap(file => [
+    ["/" + file, "! " + policy],
+    ["/" + file, policy + ": cross-origin"],
+  ]),
 ];
 if (JSON.stringify(policies) !== JSON.stringify(expected)) {
-  fail(`Keep the default same-origin policy and allow the exact Subnano clip only. Found ${JSON.stringify(policies)}`);
+  fail(`Keep the default same-origin policy and allow only the two exact Subnano movie paths. Found ${JSON.stringify(policies)}`);
 }
 
 // The renderers must keep reading the field (a silent drop would hide every clip).

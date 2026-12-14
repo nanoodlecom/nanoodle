@@ -40,9 +40,12 @@
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: same-origin
 
-# Subnano embeds this public gallery comparison as a video. Keep the
-# same-origin default for the editor, graphs and all other assets.
+# Two public videos play inside Subnano posts. Keep the same-origin
+# default for the editor, graphs and all other assets.
 /updates-media/same-workflow-different-input.mp4
+  ! Cross-Origin-Resource-Policy
+  Cross-Origin-Resource-Policy: cross-origin
+/media/grimpack-v2/launch.mp4
   ! Cross-Origin-Resource-Policy
   Cross-Origin-Resource-Policy: cross-origin
 
