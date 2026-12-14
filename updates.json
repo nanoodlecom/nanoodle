@@ -31,7 +31,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/glass-prequel.en.vtt"
+        "en": "updates-media/glass-prequel.en.vtt",
+        "es": "updates-media/glass-prequel.es.vtt",
+        "fr": "updates-media/glass-prequel.fr.vtt",
+        "de": "updates-media/glass-prequel.de.vtt",
+        "pt": "updates-media/glass-prequel.pt.vtt",
+        "ja": "updates-media/glass-prequel.ja.vtt"
       }
     },
     "i18n": {
