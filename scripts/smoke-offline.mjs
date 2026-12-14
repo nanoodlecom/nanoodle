@@ -94,9 +94,14 @@ async function test({ graph, width, hash, id, stalled = false, altered = false }
       console.log(engine, width, 'Editor works with a stalled install');
       return;
     }
+    // Service worker fetches can outlive the page's networkidle event in
+    // WebKit. Wait for the last suggestion table as well as the app shell
+    // before cutting the connection. Keep the stalled-install case above.
     await page.waitForFunction(async () => navigator.serviceWorker.controller &&
       await caches.match('/articles.json') && await caches.match('/updates.json') &&
-      await caches.match('/vendor/njs-engine.js') && await caches.match('/vendor/next-action/deoverlap.mjs'));
+      await caches.match('/vendor/njs-engine.js') && await caches.match('/vendor/next-action/deoverlap.mjs') &&
+      await caches.match('/vendor/next-action/fixtures/smoke-weights.json') &&
+      await caches.match('/brand/nanoodle-v1.2.0/identity.css') && await caches.match('/icon-maskable.png'));
     await page.waitForLoadState('networkidle');
     assert.ok(await page.evaluate(() => !!flushSave()));
     const before = await layout();
@@ -110,6 +115,8 @@ async function test({ graph, width, hash, id, stalled = false, altered = false }
     await helpers();
     assert.deepEqual(await layout(), before);
     assert.equal(await input.inputValue(), edit);
+    assert.equal(await page.locator('.node header svg.step-symbol').count(),graph.nodes.length);
+    await page.locator('#top .logo img').evaluate(img=>img.decode());
     assert.equal(await page.locator('#egtitle').textContent(), title);
     if (pathForHash) {
       // The original download stays untouched by private edits to the open tab.

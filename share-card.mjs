@@ -9,6 +9,15 @@ const labels = {
   lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
   extractaudio:'Extract audio', transcribe:'Transcribe', cleanvoice:'Clean voice', endpoint:'Custom endpoint',
 };
+// BEGIN PORT SYMBOLS
+const portSymbols = {
+  "text": "M4 8V5H20V8M12 5V20M8 20H16",
+  "image": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1",
+  "video": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z",
+  "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
+  "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"
+};
+// END PORT SYMBOLS
 const kinds = { text:'Text', image:'Image', video:'Video', audio:'Audio', model3d:'3D model' };
 function output(port) {
   if (port === 'model') return 'model3d';
@@ -247,7 +256,16 @@ export async function drawShareCard(graph) {
     const spacing = Math.min(205,1080/keys.length);
     keys.forEach((k,i) => {
       const x=600+spacing*(i-(keys.length-1)/2)-g.measureText(kinds[k]).width/2;
-      dot(x-17,578,9,color(k));
+      if (typeof Path2D === 'function') {
+        g.save();
+        g.translate(x-30,563);
+        g.scale(1.25,1.25);
+        g.lineCap=g.lineJoin='round';
+        g.lineWidth=2;
+        g.strokeStyle=color(k);
+        g.stroke(new Path2D(portSymbols[k]));
+        g.restore();
+      } else dot(x-17,578,9,color(k));
       g.fillStyle=muted; g.textAlign='left';g.fillText(kinds[k],x+12,578);
     });
   }

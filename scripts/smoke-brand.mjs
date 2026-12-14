@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { nodes as drawings, types } from './lib/brand-icons.mjs';
 
 const playwright = await import(process.env.NANOODLE_PLAYWRIGHT
   ? pathToFileURL(resolve(process.env.NANOODLE_PLAYWRIGHT)).href : 'playwright');
@@ -77,6 +78,42 @@ async function fixture(width,stall=false) {
   return {page,errors,fetches,shorten,close:()=>context.close()};
 }
 
+async function savedApps(width) {
+  const {page,close,errors}=await fixture(width);
+  try {
+    const greeting=JSON.parse(await readFile(new URL('guide/greeting.json',root)));
+    greeting.nodes[0].name='Opening';
+    await page.goto(urlFor(greeting,true));
+    const frame=page.frameLocator('#appframe');
+    await frame.locator('.step-symbol').first().waitFor({state:'visible'});
+    assert.ok(await frame.locator('.step-symbol path').first().getAttribute('d'));
+    await page.locator('#bar .brand img').evaluate(img=>img.decode());
+    assert.ok(await page.locator('#bar .brand img').isVisible());
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+
+    // Populate the local drawer just as the editor would. A missing media
+    // type used to silently turn uploaded video, audio and models into Text.
+    await page.evaluate(()=>{
+      const apps=['text','upload','vupload','aupload','mupload'].map((type,i)=>({
+        id:'saved-'+i,title:type,updated:Date.now()-i,
+        graph:{v:1,nodes:[{id:'n1',type,x:0,y:0,fields:{}}],links:[]},
+      }));
+      localStorage.setItem('noodle_apps', JSON.stringify(apps));
+    });
+    await page.goto(origin+'/play');
+    await page.locator('#myapps').click();
+    for (const [title,type,label] of [['text','text','Text'],['upload','image','Image'],
+      ['vupload','video','Video'],['aupload','audio','Audio'],['mupload','model3d','3D model']]) {
+      const row=page.locator('.am-row').filter({has:page.getByText(title,{exact:true})});
+      const chip=row.locator('.am-chip').first();
+      assert.equal((await chip.innerText()).trim(),label);
+      assert.equal(await chip.locator('path').getAttribute('d'),types[type]);
+    }
+    assert.deepEqual(errors,[]);
+    console.log(engine,width,'Embedded app icons and all five saved app inputs');
+  } finally { await close(); }
+}
+
 async function editor(width) {
   const {page,close,errors,fetches}=await fixture(width);
   try {
@@ -132,6 +169,43 @@ async function editor(width) {
     assert.equal(changed.snapshot,base.snapshot);
     await sheet.evaluate(element=>element.remove());
     assert.deepEqual(await measure(),base);
+    const headers=await page.locator('.node header').evaluateAll(items=>items.map(header=>{
+      const icon=header.querySelector('svg.step-symbol');
+      const port=header.closest('.node').querySelector('.col.out .port');
+      return [icon?.dataset.stepInk,header.dataset.stepInk,port?.dataset.ptype || 'note'];
+    }));
+    assert.equal(headers.length,photo.nodes.length);
+    for (const [icon,heading,port] of headers) {
+      assert.equal(icon,port);
+      assert.equal(heading,port);
+    }
+    await page.locator('#addbtn').click();
+    const menu=await page.locator('#addpop button[data-type]').evaluateAll(buttons=>buttons.map(button=>{
+      const icon=button.querySelector('svg.step-symbol');
+      const {width,height}=icon.querySelector('use').getBBox();
+      return {id:button.dataset.type,ref:icon.firstElementChild.getAttribute('href'),
+        ink:icon.dataset.stepInk,decorative:icon.getAttribute('aria-hidden'),
+        drawn:width>0 && height>0 && getComputedStyle(icon).stroke!=='none',
+        text:button.innerText.trim().length>0};
+    }));
+    assert.deepEqual(menu.map(x=>x.id).sort(),Object.keys(drawings).sort());
+    for (const item of menu) {
+      assert.equal(item.ref,'#step-drawing-'+item.id);
+      assert.ok(item.drawn && item.text && item.decorative==='true',item.id);
+      assert.equal(item.ink,drawings[item.id].kind,item.id);
+    }
+    await page.keyboard.press('Escape');
+    for (const [type,mode,ink] of [['endpoint','audio','audio'],['render3d','video','video']]) {
+      const actual=await page.evaluate(({type,mode})=>{
+        const n=addNode(type,10,10,{});
+        const control=n.el.querySelector('select[data-f=mode]');
+        control.value=mode;
+        control.dispatchEvent(new Event('change',{bubbles:true}));
+        const header=n.el.querySelector('header');
+        return [header.dataset.stepInk,header.querySelector('.step-symbol').dataset.stepInk];
+      },{type,mode});
+      assert.deepEqual(actual,[ink,ink],type);
+    }
     assert.deepEqual(fetches,[]);
     assert.deepEqual(errors,[]);
     console.log(engine,width,'Restored the original wires and unchanged workflow after a studio edit');
@@ -191,6 +265,8 @@ async function previews(app,reference) {
 try {
   await editor(1366);
   await editor(390);
+  await savedApps(1366);
+  await savedApps(390);
   await previews(true,await previews(false));
   const {page,shorten,fetches,close}=await fixture(390,true);
   try {

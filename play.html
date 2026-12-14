@@ -12,17 +12,17 @@
 <meta property="og:title" content="nanoodle app builder — turn an AI workflow into a shareable single-file app" />
 <meta property="og:description" content="Turn a nanoodle workflow into a form. Check the inputs, run it and compare results. Share a link or export a single HTML file. Model calls use your NanoGPT balance." />
 <meta property="og:url" content="https://nanoodle.com/play" />
-<meta property="og:image" content="https://nanoodle.com/og-card.png" />
+<meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/app-social.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta property="og:image:alt" content="Nanoodle player. Open a shared app. A workflow connects to a browser and an agent." />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="nanoodle app builder — turn an AI workflow into a shareable single-file app" />
 <meta name="twitter:description" content="Turn a nanoodle workflow into a form. Check the inputs, run it and compare results. Share a link or export a single HTML file. Model calls use your NanoGPT balance." />
-<meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
-<meta name="twitter:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta name="twitter:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/app-social.jpg" />
+<meta name="twitter:image:alt" content="Nanoodle player. Open a shared app. A workflow connects to a browser and an agent." />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -31,6 +31,7 @@
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="canonical" href="https://nanoodle.com/play" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/app-shell.css" />
+<link rel="stylesheet" href="/brand/nanoodle-v1.2.0/identity.css" />
 <meta name="theme-color" content="#0b0d12" />
 <script src="/brand/nanoodle-v1.0.0/fonts/app-fonts.js"></script>
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
@@ -88,9 +89,7 @@
   #recwelcome .rw-x{ flex:0 0 auto; background:transparent; border:0; color:inherit; cursor:pointer;
                   font-size:1rem; line-height:1; opacity:.65; padding:.15rem .35rem; border-radius:.3rem; }
   #recwelcome .rw-x:hover{ opacity:1; background:#ffffff14; }
-  .brand{ font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif);
-          font-weight:400; font-size:1.2rem; letter-spacing:.01em; }
-  .brand .nano{ background:linear-gradient(90deg,var(--nano-color-wordmark-start,#67e8f9),var(--accent) 70%); background-clip:text; color:transparent; }
+  #bar .brand{ flex:none; }
   .title-wrap{ margin:0; font-size:inherit; min-width:0; flex:0 1 auto; max-width:42ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
                color:var(--ink); font-weight:600; opacity:.9; }
   /* the app title doubles as a rename field — click it to edit in place */
@@ -434,7 +433,8 @@
     #auth-status{ display:none; }        /* the sign-in link / sign-out button carry the state; drop the status text */
     #bal{ display:none; }                /* balance follows the status text into the ⋯ menu */
     .title-wrap{ flex:1 1 auto; min-width:0; max-width:none; }
-    .brand{ display:none; }            /* the title identifies the app; reclaim width for a one-row bar */
+    .brand > span{ display:none; }  /* Preserve the connector and leave room for the app title. */
+    #bar .brand img{ width:24px; height:24px; }
     #barmore{ display:inline-flex; align-items:center; justify-content:center; font-size:1.1rem; padding:.2rem .5rem; min-width:44px; min-height:44px; }
     #baractions{ display:none; position:absolute; top:calc(100% + .3rem); right:.5rem; z-index:92;
                  flex-direction:column; align-items:stretch; gap:.4rem; min-width:210px;
@@ -490,7 +490,7 @@
 </head>
 <body>
 <div id="bar" role="banner">
-  <div class="brand"><span class="nano">nano</span>odle</div>
+  <div class="brand"><img src="/favicon-32.png" width="26" height="26" alt="Nanoodle"><span aria-hidden="true"><span class="nano">nano</span>odle</span></div>
   <h1 class="title-wrap"><span id="bar-title">My nanoodle app</span></h1>
 
   <!-- only shown once the user has created/imported at least one app -->
@@ -508,10 +508,10 @@
 
   <div class="sep"></div>
   <span id="sharehint" hidden>✱ Check samples</span>
-  <button id="share" aria-haspopup="dialog" aria-controls="sharemenu" aria-expanded="false" title="Copy a link to this app">🔗 Share</button>
-  <button id="export" title="Download this app as one self-contained .html (no key inside)">⭳ Export</button>
-  <button id="openeditor" title="Edit this app's underlying workflow in the nanoodle editor — your app UI is kept">✎ Edit workflow</button>
-  <button id="agentbtn" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false" title="Use this workflow in a terminal or coding agent">🤖 Agent</button>
+  <button id="share" aria-haspopup="dialog" aria-controls="sharemenu" aria-expanded="false" title="Copy a link to this app"><svg data-action-symbol="share" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M10 13Q13 16 16 13L20 9A4 4 0 0 0 14.5 3.5L12 6M14 11Q11 8 8 11L4 15A4 4 0 0 0 9.5 20.5L12 18"/></svg> Share</button>
+  <button id="export" title="Download this app as one self-contained .html (no key inside)"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> Export</button>
+  <button id="openeditor" title="Edit this app's underlying workflow in the nanoodle editor — your app UI is kept"><svg data-action-symbol="workflow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M8 17C15 17 9 7 16 7M8 17A3 3 0 1 1 2 17A3 3 0 1 1 8 17ZM22 7A3 3 0 1 1 16 7A3 3 0 1 1 22 7Z"/></svg> <span>Edit workflow</span></button>
+  <button id="agentbtn" aria-haspopup="dialog" aria-controls="agentpop" aria-expanded="false" title="Use this workflow in a terminal or coding agent"><svg data-action-symbol="terminal" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM7 9L10 12L7 15M13 15H17"/></svg> Agent</button>
   </div>
   <button id="barmore" class="link" title="More" aria-label="More" aria-expanded="false">⋯</button>
 </div>
@@ -588,7 +588,7 @@
 
 <!-- Commands refer to the saved, shareable graph. Never copy the browser's credential. -->
 <div id="agentpop" hidden role="dialog" aria-label="Use this app in your coding agent">
-  <div class="am-head">🤖 <span>This app in your coding agent</span></div>
+  <div class="am-head"><svg data-action-symbol="terminal" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM7 9L10 12L7 15M13 15H17"/></svg> <span>This app in your coding agent</span></div>
   <p class="ap-note">Use the saved workflow in a terminal. Form edits stay in the browser.</p>
   <p class="ap-note ap-mode">
     <label for="agentmode">Command</label>
@@ -11451,12 +11451,12 @@ const PLAY_I18N_B = {
   "≡ My apps ▾":{es:"≡ Mis apps ▾",fr:"≡ Mes apps ▾",de:"≡ Meine Apps ▾",pt:"≡ Meus apps ▾",ja:"≡ マイアプリ ▾"},
   "Apps you've created or imported":{es:"Apps que has creado o importado",fr:"Les apps que vous avez créées ou importées",de:"Von dir erstellte oder importierte Apps",pt:"Apps que você criou ou importou",ja:"作成またはインポートしたアプリ"},
   "Sign in with NanoGPT":{es:"Iniciar sesión con NanoGPT",fr:"Se connecter avec NanoGPT",de:"Mit NanoGPT anmelden",pt:"Entrar com NanoGPT",ja:"NanoGPTでサインイン"},
-  "🔗 Share":{es:"🔗 Compartir",fr:"🔗 Partager",de:"🔗 Teilen",pt:"🔗 Compartilhar",ja:"🔗 共有"},
+  "Share":{es:"Compartir",fr:"Partager",de:"Teilen",pt:"Compartilhar",ja:"共有"},
   "Copy a link to this app":{es:"Copiar un enlace a esta aplicación",fr:"Copier un lien vers cette appli",de:"Link zu dieser App kopieren",pt:"Copiar um link para este aplicativo",ja:"このアプリのリンクをコピー"},
-  "⭳ Export":{es:"⭳ Exportar",fr:"⭳ Exporter",de:"⭳ Exportieren",pt:"⭳ Exportar",ja:"⭳ エクスポート"},
+  "Export":{es:"Exportar",fr:"Exporter",de:"Exportieren",pt:"Exportar",ja:"エクスポート"},
   "Download this app as one self-contained .html (no key inside)":{es:"Descarga esta app como un único .html autónomo (sin clave dentro)",fr:"Télécharger cette app en un seul .html autonome (sans clé à l’intérieur)",de:"Diese App als eine eigenständige .html herunterladen (kein Schlüssel enthalten)",pt:"Baixe este app como um único .html autônomo (sem chave dentro)",ja:"このアプリを単一の自己完結型.htmlとしてダウンロード（キーは含まれません）"},
-  "✎ Edit workflow":{es:"✎ Editar flujo",fr:"✎ Modifier le flux",de:"✎ Workflow bearbeiten",pt:"✎ Editar fluxo",ja:"✎ ワークフローを編集"},
-  "🪄 See how it’s made":{es:"🪄 Mira cómo está hecho",fr:"🪄 Voir comment c’est fait",de:"🪄 So ist es gebaut",pt:"🪄 Veja como foi feito",ja:"🪄 作り方を見る"},
+  "Edit workflow":{es:"Editar flujo",fr:"Modifier le flux",de:"Workflow bearbeiten",pt:"Editar fluxo",ja:"ワークフローを編集"},
+  "See how it’s made":{es:"Mira cómo está hecho",fr:"Voir comment c’est fait",de:"So ist es gebaut",pt:"Veja como foi feito",ja:"作り方を見る"},
   "See the visual node workflow behind this app — open it in the nanoodle editor to remix your own copy. The original stays untouched.":{es:"Mira el flujo visual de nodos detrás de esta app — ábrelo en el editor de nanoodle para remezclar tu propia copia. El original queda intacto.",fr:"Découvre le flux visuel de nœuds derrière cette app — ouvre-le dans l’éditeur nanoodle pour remixer ta propre copie. L’original reste intact.",de:"Sieh den visuellen Node-Workflow hinter dieser App — öffne ihn im nanoodle-Editor, um deine eigene Kopie zu remixen. Das Original bleibt unberührt.",pt:"Veja o fluxo visual de nós por trás deste app — abra-o no editor do nanoodle para remixar sua própria cópia. O original permanece intacto.",ja:"このアプリの裏側にあるビジュアルなノードワークフローを見てみましょう — nanoodleエディタで開けば、自分のコピーを自由に作り替えられます。元のアプリはそのまま残ります。"},
   "My apps":{es:"Mis apps",fr:"Mes apps",de:"Meine Apps",pt:"Meus apps",ja:"マイアプリ"},
   "＋ New app from this workflow":{es:"＋ Nueva app desde este flujo",fr:"＋ Nouvelle app depuis ce flux",de:"＋ Neue App aus diesem Workflow",pt:"＋ Novo app a partir deste fluxo",ja:"＋ このワークフローから新規アプリ"},
@@ -11511,13 +11511,13 @@ const PLAY_I18N_B = {
   "✨ Like it? Make it yours — customize this app or export it.":{es:"✨ ¿Te gusta? Hazla tuya — personaliza esta app o expórtala.",fr:"✨ Ça vous plaît ? Faites-la vôtre — personnalisez cette app ou exportez-la.",de:"✨ Gefällt sie dir? Mach sie zu deiner — passe diese App an oder exportiere sie.",pt:"✨ Gostou? Torne-a sua — personalize este app ou exporte-o.",ja:"✨ 気に入りましたか？ 自分のものに — このアプリをカスタマイズするかエクスポートしましょう。"},
   "Someone built this mini AI app with nanoodle and shared it with you. It runs right here in your browser with your own NanoGPT key — there's no nanoodle server in the middle.":{es:"Alguien creó esta mini app de IA con nanoodle y la compartió contigo. Se ejecuta aquí mismo, en tu navegador, con tu propia clave de NanoGPT — no hay ningún servidor de nanoodle de por medio.",fr:"Quelqu'un a créé cette mini app d'IA avec nanoodle et l'a partagée avec vous. Elle s'exécute directement ici, dans votre navigateur, avec votre propre clé NanoGPT — il n'y a aucun serveur nanoodle au milieu.",de:"Jemand hat diese Mini-KI-App mit nanoodle gebaut und mit dir geteilt. Sie läuft direkt hier in deinem Browser mit deinem eigenen NanoGPT-Schlüssel — es gibt keinen nanoodle-Server dazwischen.",pt:"Alguém criou este mini app de IA com o nanoodle e compartilhou com você. Ele roda aqui mesmo, no seu navegador, com a sua própria chave da NanoGPT — não há nenhum servidor nanoodle no meio.",ja:"誰かが nanoodle でこのミニAIアプリを作り、あなたに共有しました。あなた自身の NanoGPT キーを使って、このブラウザー内でそのまま動きます — 間に nanoodle のサーバーはありません。"},
   "Build your own →":{es:"Crea la tuya →",fr:"Créez la vôtre →",de:"Bau deine eigene →",pt:"Crie o seu →",ja:"自分のアプリを作る →"},
-  "🤖 Agent":{es:"🤖 Agente",fr:"🤖 Agent",de:"🤖 Agent",pt:"🤖 Agente",ja:"🤖 エージェント"},
+  "Agent":{es:"Agente",fr:"Agent",de:"Agent",pt:"Agente",ja:"エージェント"},
   "Use this workflow in a terminal or coding agent":{es:"Usar este flujo en un terminal o agente de programación",fr:"Utiliser ce workflow dans un terminal ou un agent de code",de:"Workflow im Terminal oder mit einem Programmierassistenten nutzen",pt:"Usar este fluxo em um terminal ou agente de programação",ja:"ターミナルまたはコーディングエージェントでこのワークフローを使用"},
   "Use this app in your coding agent":{es:"Usa esta app en tu agente de código",fr:"Utiliser cette app dans votre agent de code",de:"Diese App in deinem Coding-Agenten nutzen",pt:"Use este app no seu agente de código",ja:"このアプリをコーディングエージェントで使う"},
   "This app in your coding agent":{es:"Esta app en tu agente de código",fr:"Cette app dans votre agent de code",de:"Diese App in deinem Coding-Agenten",pt:"Este app no seu agente de código",ja:"このアプリをコーディングエージェントで"},
   "Use the saved workflow in a terminal. Form edits stay in the browser.":{es:"Usa el flujo guardado en un terminal. Los cambios en el formulario se quedan en el navegador.",fr:"Utilisez le workflow enregistré dans un terminal. Les modifications du formulaire restent dans le navigateur.",de:"Nutze den gespeicherten Workflow im Terminal. Änderungen im Formular bleiben im Browser.",pt:"Use o fluxo salvo no terminal. As alterações do formulário ficam no navegador.",ja:"保存済みのワークフローをターミナルで使えます。フォームの変更内容はブラウザにのみ反映されます。"},
   "Serve local workflows in Claude Code":{es:"Usar flujos locales en Claude Code",fr:"Utiliser des workflows locaux dans Claude Code",de:"Lokale Workflows in Claude Code bereitstellen",pt:"Usar fluxos locais no Claude Code",ja:"Claude Code でローカルのワークフローを使う"},
-  "⭳ Download this app's graph":{es:"⭳ Descarga el grafo de esta app",fr:"⭳ Téléchargez le graphe de cette app",de:"⭳ Lade den Graphen dieser App herunter",pt:"⭳ Baixe o grafo deste app",ja:"⭳ このアプリのグラフをダウンロード"},
+  "Download this app's graph":{es:"Descarga el grafo de esta app",fr:"Téléchargez le graphe de cette app",de:"Lade den Graphen dieser App herunter",pt:"Baixe o grafo deste app",ja:"このアプリのグラフをダウンロード"},
   "into a folder — every graph there becomes a typed tool your agent can call.":{es:"a una carpeta — cada grafo ahí se convierte en una herramienta tipada que tu agente puede llamar.",fr:"dans un dossier — chaque graphe devient un outil typé que votre agent peut appeler.",de:"in einen Ordner — jeder Graph dort wird zu einem typisierten Tool, das dein Agent aufrufen kann.",pt:"para uma pasta — cada grafo ali vira uma ferramenta tipada que seu agente pode chamar.",ja:"フォルダへ — そこにある各グラフが、エージェントが呼び出せる型付きツールになります。"},
   "works in":{es:"funciona en",fr:"fonctionne dans",de:"funktioniert in",pt:"funciona no",ja:"対応:"},
   "& more":{es:"y más",fr:"et plus",de:"& mehr",pt:"e mais",ja:"ほか多数"},
@@ -11566,7 +11566,7 @@ function mountLangPickerB(){
   if(document.getElementById("langbtn-b")) return;
   const bar=document.getElementById("bar"); if(!bar) return;
   const wrap=document.createElement("span"); wrap.id="langbtn-b"; wrap.style.cssText="display:inline-flex;align-items:center;gap:.25rem;margin-left:.3rem;background:var(--panel,#161a27);border:1px solid var(--line,#2a3150);border-radius:.4rem;padding:.1rem .35rem;color:var(--dim,#8b93b4);";
-  const gl=document.createElement("span"); gl.textContent="🌐"; gl.setAttribute("aria-hidden","true"); gl.style.cssText="font-size:.85rem;line-height:1;";
+  const gl=document.createElement("span"); gl.innerHTML='<svg data-action-symbol="language" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM2 12H22M12 2C6 6 6 18 12 22C18 18 18 6 12 2Z"/></svg>'; gl.setAttribute("aria-hidden","true"); gl.style.cssText="font-size:.85rem;line-height:1;";
   const sel=document.createElement("select");
   sel.setAttribute("aria-label", tB("Language"));
   sel.title = tB("Language");
@@ -11943,7 +11943,7 @@ window.NoodleApp = (function () {
     if(EMBEDDED || document.getElementById("noodle-lang")) return;
     const wrap=document.createElement("div"); wrap.id="noodle-lang";
     wrap.style.cssText="position:fixed;top:.5rem;right:.6rem;z-index:9;font-size:.74rem;opacity:.9;display:inline-flex;align-items:center;gap:.25rem;background:var(--panel,#161a27);border:1px solid var(--line,#2a3150);border-radius:.4rem;padding:.12rem .35rem;color:var(--dim,#8b93b4);";
-    const gl=document.createElement("span"); gl.textContent="🌐"; gl.setAttribute("aria-hidden","true"); gl.style.cssText="line-height:1;";
+    const gl=document.createElement("span"); gl.innerHTML='<svg data-action-symbol="language" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM2 12H22M12 2C6 6 6 18 12 22C18 18 18 6 12 2Z"/></svg>'; gl.setAttribute("aria-hidden","true"); gl.style.cssText="line-height:1;";
     const sel=document.createElement("select");
     sel.setAttribute("aria-label", t("Language"));
     sel.title = t("Language");
@@ -15066,6 +15066,53 @@ return "image/png";
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
   }
+// BEGIN STEP SYMBOLS
+const STEP_SYMBOLS = {
+  "text":["text","M4 8V5H20V8M12 5V20M8 20H16"],
+  "upload":["image","M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1"],
+  "vupload":["video","M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z"],
+  "aupload":["audio","M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14"],
+  "mupload":["model3d","M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"],
+  "choice":["text","M6 5H18Q21 5 21 8V16Q21 19 18 19H6Q3 19 3 16V8Q3 5 6 5ZM8 10L12 14L16 10"],
+  "join":["text","M3 5H6C12 5 9 12 15 12H21M3 19H6C12 19 9 12 15 12M17 8L21 12L17 16"],
+  "llm":["text","M5 4H19Q22 4 22 7V15Q22 18 19 18H10L5 21V18Q2 18 2 15V7Q2 4 5 4ZM7 9H17M7 13H13"],
+  "vision":["text","M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"],
+  "decide":["text","M12 2L22 12L12 22L2 12ZM8.5 12L11 14.5L15.5 10"],
+  "transcribe":["text","M3 6V10M7 3V13M11 6V10M15 8H21M3 16H21M3 20H15"],
+  "image":["image","M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"],
+  "edit":["image","M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"],
+  "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
+  "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
+  "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
+  "slice-3d":["image","M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"],
+  "sprite-stack-render":["image","M4 4H11V11H4ZM14 4H20V10H14ZM4 14H10V20H4ZM15 13L21 17L15 21Z"],
+  "tvideo":["video","M3 7V4H13V7M8 4V20M5 20H11M15 11L22 15.5L15 20Z"],
+  "ivideo":["video","M3 5H17V10M3 5V19H10M3 16L8 11L11 14M14 12L21 16L14 20Z"],
+  "vedit":["video","M3 5H21V19H3ZM3 9H21M7 5L9 9M13 5L15 9M12 9V19"],
+  "combine":["video","M3 5H9V19H3ZM15 5H21V19H15ZM9 12H15"],
+  "soundtrack":["video","M3 5H21V19H3ZM7 10V14M12 8V16M17 11V13"],
+  "lipsync":["video","M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 9H8.1M16 9H16.1M8 14Q12 19 16 14"],
+  "music":["audio","M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"],
+  "remix":["audio","M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"],
+  "tts":["audio","M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"],
+  "trim":["audio","M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"],
+  "extractaudio":["audio","M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"],
+  "cleanvoice":["audio","M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"],
+  "model3d":["model3d","M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22M7.5 4.5L16.5 9.5V14"],
+  "endpoint":["text","M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"],
+  "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
+};
+// END STEP SYMBOLS
+  // This runtime is also embedded in exported apps. Draw from the bundled
+  // path table only, never from a workflow, a custom label or a remote file.
+  function stepSymbol(node){
+    if(!node || !Object.hasOwn(STEP_SYMBOLS,node.type)) return "";
+    const entry=STEP_SYMBOLS[node.type];
+    const ink={text:"#7c8cff",image:"#ff79c6",audio:"#3ddc97",video:"#5ad1e6",model3d:"#a78bfa",note:"#ffcf6b"};
+    const kind=primaryOutputPort(node).type || entry[0];
+    return '<svg aria-hidden="true" class="step-symbol" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" style="vertical-align:-.24em" stroke="'+ink[kind]+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+entry[1]+'"/></svg>';
+  }
   const NODE_TYPES = {
     text: {
       em:"📝", title:"Text", inputs:[], outputs:[{name:"text", type:"text"}],
@@ -17631,8 +17678,8 @@ const PROMPT_CAPS = {
                return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(it.node.type==="vframes" ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
-      const blab = ((!grouped && it.em) ? it.em+' ' : "") + t(it.label);
-      ctrl = '<label class="setbool"><input type="checkbox" id="'+id+'" '+di+(mediaToggle(cur, false)?" checked":"")+'> '+esc(blab)+'</label>';
+      const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
+      ctrl = '<label class="setbool"><input type="checkbox" id="'+id+'" '+di+(mediaToggle(cur, false)?" checked":"")+'> '+blab+'</label>';
       ownLabel = true;
     }
     else if(it.kind==="number"){
@@ -17654,7 +17701,7 @@ const PROMPT_CAPS = {
     else
       ctrl = '<input id="'+id+'" '+di+' value="'+esc(cur||"")+'" placeholder="'+esc(t(it.label))+'">';
     if(ownLabel) return '<div class="field">'+ctrl+'</div>';
-    const tag = (!grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim())) ? esc(it.em)+' ' : "";
+    const tag = !grouped && it.em && !(it.node.type==="text" && !it.node.name?.trim()) ? stepSymbol(it.node)+" " : "";
     // it.label is always OUR literal (renamed nodes arrive via labelHtml, [data-no-i18n]-wrapped),
     // so localize at the call site — renderInputs runs after the boot translateTree pass.
     const labText = (labelHtml != null) ? labelHtml : esc(t(separator ? "Separator between the two texts" : it.label));
@@ -17759,7 +17806,7 @@ const PROMPT_CAPS = {
       for(const n of STATE.graph.nodes){
         const g = byNode.get(n.id); if(!g) continue;
         const h = g[0].it;
-        groups += '<div class="setgroup"><div class="setgroup-h">'+(h.em?esc(h.em)+' ':'')+esc(h.title||"step")+'</div>'
+        groups += '<div class="setgroup"><div class="setgroup-h">'+(h.em?stepSymbol(n)+' ':'')+esc(h.title||"step")+'</div>'
                 + (n.type==="slice-3d" ? sliceOutputHtml(g) : g.map(e=>fieldHtml(e.it,e.idx,e.ns,true)).join(""))
                 + (n.type==="vframes" ? '<p class="muted">'+esc(t("Use an H.264 MP4. A stride of 60 takes every 60th frame. Clear the stride to use the gap in seconds."))+'</p>' : "")
                 + '</div>';
@@ -18279,7 +18326,7 @@ const PROMPT_CAPS = {
     for(let i=0;i<count;i++){ const v = out["frame"+(i+1)]; if(v!=null) frames.push({ v:v, k:i+1 }); }
     if(!frames.length) return null;
     const card = document.createElement("div"); card.className="card";
-    const head = '<div class="rhead">'+(badge||"")+esc(NODE_TYPES[n.type].em)+' '+esc(displayName(n))+costChip(n)+'</div>';
+    const head = '<div class="rhead">'+(badge||"")+stepSymbol(n)+' '+esc(displayName(n))+costChip(n)+'</div>';
     card.innerHTML = head + '<div class="frames"></div>';
     const grid = card.querySelector(".frames");
     frames.forEach(function(f){
@@ -18307,7 +18354,7 @@ const PROMPT_CAPS = {
     if(val==null) return null;
     const card = document.createElement("div"); card.className="card";
     card.dataset.node = n.id;   // playback continuity: lets a remount find "the 2nd card of node X" again
-    const head = '<div class="rhead">'+(badge||"")+esc(NODE_TYPES[n.type].em)+' '+esc(displayName(n))+costChip(n)+'</div>';
+    const head = '<div class="rhead">'+(badge||"")+stepSymbol(n)+' '+esc(displayName(n))+costChip(n)+'</div>';
     const gallery = (port.type==="image" && out.images && out.images.length>1) ? out.images : null;
     let media;
     if(port.type==="image"){
@@ -19900,13 +19947,13 @@ function deriveTagline(graph){
 // or move #app-made-with freely, but a diff that deletes it gets re-injected by bundle()'s
 // self-heal, same engine-piece protection as the mount points.
 const MADE_WITH =
-  '<footer id="app-made-with" class="made-with"><a href="https://nanoodle.com/" target="_blank" rel="noopener">Made with nanoodle — build your own AI app</a></footer>';
+  '<footer id="app-made-with" class="made-with"><a href="https://nanoodle.com/" target="_blank" rel="noopener"><svg data-nano-connector="19" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 32 32"><defs><linearGradient id="nanoodle-tile" x2=".6" y2="1"><stop stop-color="#242d4a"/><stop offset="1" stop-color="#0a0b16"/></linearGradient><linearGradient id="nanoodle-cable" x1="8" y1="22.5" x2="24" y2="9.5" gradientUnits="userSpaceOnUse"><stop stop-color="#67e8f9"/><stop offset=".58" stop-color="#7c8cff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect x=".4" y=".4" width="31.2" height="31.2" rx="8" stroke="#404869" stroke-width=".8" fill="url(#nanoodle-tile)"/><g stroke="url(#nanoodle-cable)" fill="none"><path d="M11.2 22.5 C20 22.5 12 9.5 20.8 9.5" stroke-width="3.2"/><circle cx="8" cy="22.5" r="3.1" stroke-width="2.2"/><circle cx="24" cy="9.5" r="3.1" stroke-width="2.2"/></g></svg> Made with nanoodle — build your own AI app</a></footer>';
 // Its default look, shared by the app.css template below and the self-heal: apps saved before
 // the footer existed have no .made-with rules in their stored css, so a bare re-inject would
 // render as a raw blue link — the heal carries the style along when the css lacks it.
 const MADE_WITH_CSS =
-  '.made-with{ margin-top:2.4rem; text-align:center; font-size:.75rem; color:var(--faint,#5d6788); }\n'
-+ '.made-with a{ color:var(--faint,#5d6788); text-decoration:none; }\n'
+  '.made-with{ margin-top:2.4rem; text-align:center; font-size:.8rem; color:var(--dim,#aeb7c8); }\n'
++ '.made-with a{ color:var(--dim,#aeb7c8); text-decoration:none; } .made-with svg{ vertical-align:-.34em; margin-right:.2em }\n'
 + '.made-with a:hover{ color:var(--accent,#7c8cff); text-decoration:underline; }';
 
 // CSS the RUNTIME's own rendered widgets require to function (settings disclosure, model
@@ -20085,13 +20132,15 @@ function defaultFiles(graph, name){
 <meta property="og:site_name" content="nanoodle" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(tagline)}" />
-<meta property="og:image" content="https://nanoodle.com/og-card.png" />
+<meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/app-social.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Nanoodle player. Open a shared app. A workflow connects to a browser and an agent." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(tagline)}" />
-<meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
+<meta name="twitter:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/app-social.jpg" />
+<meta name="twitter:image:alt" content="Nanoodle player. Open a shared app. A workflow connects to a browser and an agent." />
 <meta name="nanoodle-app-brand" content="1.0.0" />
 <style><!-- include: app.css --></style>
 </head>
@@ -21776,7 +21825,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   // editor DOES let them edit — their changes round-trip to THEIR imported copy, not the sender's.
   { const oe = $("openeditor"); if(oe){
     oe.hidden = !!(EMBEDDED_EDITOR && workspaceAppId && workspaceAppId===id);
-    oe.textContent = tB(curImported ? "🪄 See how it’s made" : "✎ Edit workflow");
+    oe.querySelector("span").textContent = tB(curImported ? "See how it’s made" : "Edit workflow");
     oe.title = tB(curImported
       ? "See the visual node workflow behind this app — open it in the nanoodle editor to remix your own copy. The original stays untouched."
       : "Edit this app's underlying workflow in the nanoodle editor — your app UI is kept");
@@ -21984,14 +22033,22 @@ function dispatchAppHandoff(request){
 }
 
 /* ---------- "My apps" library UI ---------- */
-const IO_CHIP = { text:{em:"📝",label:"Text"}, image:{em:"🖼",label:"Image"},
-                  video:{em:"🎬",label:"Video"}, audio:{em:"🎵",label:"Audio"} };
+// BEGIN PORT SYMBOLS
+const portSymbols = {
+  "text": "M4 8V5H20V8M12 5V20M8 20H16",
+  "image": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1",
+  "video": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z",
+  "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
+  "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"
+};
+// END PORT SYMBOLS
+const IO_CHIP = { text:"Text", image:"Image", video:"Video", audio:"Audio", model3d:"3D model" };
 // the workflow's user-facing input types and final output types, for the list rows
 function workflowIO(graph){
   try{
     const m = NoodleApp.materialize(graph), inT=[], outT=[];
     for(const it of NoodleApp.deriveInputs(m)){
-      const t = it.kind==="image" ? "image" : "text";
+      const t = it.kind==="inpaint" ? "image" : Object.hasOwn(IO_CHIP,it.kind) ? it.kind : "text";
       if(!inT.includes(t)) inT.push(t);
     }
     for(const o of NoodleApp.deriveOutputs(m)){
@@ -22043,8 +22100,11 @@ function relTime(ts){
 }
 function renderAppsBtn(){ $("myapps").style.display = loadApps().length ? "" : "none"; }
 function chipHtml(types){
-  return types.map(t=>{ const c = IO_CHIP[t] || {em:"•",label:t};
-    return '<span class="am-chip">'+c.em+' '+esc(c.label)+'</span>'; }).join(" ");
+  return types.map(kind=>{
+    if(!Object.hasOwn(portSymbols,kind)) return '<span class="am-chip">'+esc(kind)+'</span>';
+    const path = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--nano-color-'+kind+'-port)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+portSymbols[kind]+'"/></svg>';
+    return '<span class="am-chip">'+path+' '+esc(IO_CHIP[kind])+'</span>';
+  }).join(" ");
 }
 function renderAppsMenu(){
   const apps = loadApps().slice().sort((a,b)=> (b.updated||0)-(a.updated||0));

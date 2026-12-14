@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SITE = "https://nanoodle.com";
-const OG_IMAGE = SITE + "/og-card.png"; // language-neutral art (logo + neon noodles)
+const OG_IMAGE = SITE + "/brand/nanoodle-v1.2.0/world-social.jpg"; // No English heading on translated pages.
 
 // The full alternate cluster, shared by every page. `/` is the en member AND
 // x-default; the same set is mirrored into index.html's <head> for reciprocity.
@@ -47,7 +47,7 @@ export const PAGES = {
     ogTitle: "Dos cámaras, un tren de juguete y tu primer montaje en Nanoodle",
     h1: "Une dos vídeos de un tren de juguete",
     tagline: "Cada bloque del editor hace una tarea. Aquí dos bloques aportan los vídeos y un tercero los une. Puedes probarlo gratis, sin cuenta ni clave.",
-    imgAlt: "Fideos de neón que se elevan desde un bol de ramen hacia cables de flujo brillantes, con el logotipo de nanoodle",
+    imgAlt: "Logotipo de nanoodle y cinco cables de colores que llevan a los símbolos de texto, imagen, vídeo, audio y modelo 3D.",
     side: "El tren cruza la mesa de la cocina, visto de lado.",
     front: "La cámara baja a la altura de las vías y el tren se acerca.",
     open: "Abrir el ejemplo del tren",
@@ -73,7 +73,7 @@ export const PAGES = {
     ogTitle: "Deux caméras et un train miniature pour votre premier montage dans Nanoodle",
     h1: "Assemblez deux plans d’un train miniature",
     tagline: "Dans l’éditeur, chaque bloc a un rôle. Ici, deux blocs fournissent chacun une vidéo et un troisième les assemble. Essayez gratuitement, sans compte ni clé.",
-    imgAlt: "Des nouilles néon s’élevant d’un bol de ramen vers des câbles de workflow lumineux, avec le logo nanoodle",
+    imgAlt: "Logo de nanoodle et cinq câbles colorés reliés aux symboles de texte, d’image, de vidéo, de son et de modèle 3D.",
     side: "Vu de côté, le train traverse la table de la cuisine.",
     front: "La caméra descend au niveau des rails. Le train vient vers vous.",
     open: "Ouvrir l’exemple",
@@ -99,7 +99,7 @@ export const PAGES = {
     ogTitle: "Zwei Kameras und eine Spielzeugeisenbahn für deinen ersten Filmschnitt mit Nanoodle",
     h1: "Mach aus zwei Aufnahmen einen Film",
     tagline: "Jeder Block im Editor hat eine Aufgabe. Hier liefern zwei Blöcke jeweils ein Video. Der dritte fügt beide zusammen. Probier es kostenlos ohne Konto oder API-Schlüssel aus.",
-    imgAlt: "Neon-Nudeln, die aus einer Ramen-Schale zu leuchtenden Workflow-Kabeln aufsteigen, mit dem nanoodle-Logo",
+    imgAlt: "Das nanoodle-Logo und fünf farbige Kabel zu den Symbolen für Text, Bild, Video, Audio und 3D-Modell.",
     side: "Von der Seite siehst du den Zug über den Küchentisch fahren.",
     front: "Die Kamera wechselt auf Schienenhöhe. Der Zug kommt auf dich zu.",
     open: "Beispiel öffnen",
@@ -125,7 +125,7 @@ export const PAGES = {
     ogTitle: "Duas câmeras e um trem de brinquedo para a sua primeira edição no Nanoodle",
     h1: "Junte dois vídeos de um trem de brinquedo",
     tagline: "Cada bloco do editor tem uma função. Aqui, dois blocos fornecem um vídeo cada e o terceiro junta os dois. Experimente de graça, sem conta nem chave de API.",
-    imgAlt: "Macarrão de neon subindo de uma tigela de ramen até cabos de fluxo brilhantes, com o logotipo da nanoodle",
+    imgAlt: "Logotipo do nanoodle e cinco fios coloridos ligados aos símbolos de texto, imagem, vídeo, áudio e modelo 3D.",
     side: "Visto de lado, o trem atravessa a mesa da cozinha.",
     front: "A câmera desce até os trilhos e o trem vem na sua direção.",
     open: "Abrir o exemplo do trem",
@@ -151,7 +151,7 @@ export const PAGES = {
     ogTitle: "2つの角度から撮った列車の映像で、Nanoodleの動画編集を体験",
     h1: "おもちゃの列車の動画を2本つなげよう",
     tagline: "エディターでは、ブロックごとに役割が決まっています。今回は2つのブロックに動画を1本ずつ入れ、3つ目でつなげます。アカウントもAPIキーも使わずに無料で試せます。",
-    imgAlt: "ラーメンの丼から光るワークフローのケーブルへと立ちのぼるネオンの麺と、nanoodle のロゴ",
+    imgAlt: "nanoodle のロゴと、テキスト、画像、動画、音声、3D モデルのアイコンにつながる5色の線。",
     side: "台所のテーブルを走る列車を横から見たところです。",
     front: "カメラが線路の高さに移り、列車が手前に向かってきます。",
     open: "列車のサンプルを開く",
@@ -336,7 +336,7 @@ ${jsonLd(code)}
 </head>
 <body>
 <main>
-  <p class="logo"><span class="nano">nanoodle</span></p>
+  <p class="logo"><span><span class="nano">nano</span>odle</span></p>
   <h1>${esc(p.h1)}</h1>
   <p class="tagline">${esc(p.tagline)}</p>
   <p><a class="cta" href="/?lang=${code}#library=join-two-shots">${esc(p.open)}&nbsp;→</a></p>

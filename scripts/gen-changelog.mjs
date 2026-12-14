@@ -296,14 +296,14 @@ const html = `<!doctype html>
 <meta property="og:image" content="${SITE}/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta property="og:image:alt" content="Nanoodle editor. Build an AI workflow. Share an app. Five noodles lead to text, image, video, audio and 3D symbols." />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="nanoodle - Changelog" />
 <meta name="twitter:description" content="${escHtml(DESC)}" />
 <meta name="twitter:image" content="${SITE}/og-card.png" />
-<meta name="twitter:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta name="twitter:image:alt" content="Nanoodle editor. Build an AI workflow. Share an app. Five noodles lead to text, image, video, audio and 3D symbols." />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

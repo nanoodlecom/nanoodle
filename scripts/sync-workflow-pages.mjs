@@ -139,6 +139,8 @@ function directory(isLibrary) {
   const items = isLibrary ? libraryWorkflows : latest;
   const groups = Object.groupBy(items, x => x.group);
   const title = isLibrary ? 'Workflow library' : 'Field notes';
+  const socialImage = "https://nanoodle.com/brand/nanoodle-v1.2.0/" + (isLibrary ? "gallery" : "guide") + "-social.jpg";
+  const socialAlt = isLibrary ? "Nanoodle examples. See what each step makes. Five wires cross between input and output symbols." : "Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols.";
   const path = isLibrary ? '/examples/library/' : '/guide/field-notes/';
   const description = isLibrary
     ? `Choose from ${items.length} Awesome Noodles recipes. Each one shows what to change and how to check the result.`
@@ -167,7 +169,13 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${title} · Nanoodle">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="https://nanoodle.com/og-card.png">
+<meta property="og:image" content="${socialImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${socialAlt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${socialImage}">
+<meta name="twitter:image:alt" content="${socialAlt}">
 <meta property="og:url" content="https://nanoodle.com${path}">
 <link rel="canonical" href="https://nanoodle.com${path}">
 <link rel="icon" href="/favicon.ico">
@@ -180,8 +188,11 @@ ${isLibrary ? '  <label>Starting input<select id="wf-kind"><option value="">Any 
 <header><a class="logo" href="/"><span><span class="nano">nano</span>odle</span></a><span class="spacer"></span><a class="ghost" href="/">Open editor</a></header>
 <nav class="wf-links" aria-label="Example resources">${out('/guide/examples/', 'Step-by-step guides')} ${out('/examples/gallery/', 'Saved runs')} ${links}</nav>
 <main>
+<div class="guide-intro">
 <h1>${title}</h1>
+<img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/${isLibrary ? 'weave' : 'five-ports'}.svg">
 <p class="lede">${esc(description)}</p>
+</div>
 <aside class="callout">
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. ${start}</p>
 <details><summary>${isLibrary ? 'How to use a recipe' : 'How to read a field note'}</summary>

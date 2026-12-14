@@ -154,6 +154,16 @@ the current styles on a local copy of the editor. Reload the copy or call
 `redraw()` after changing a bend. Keep the versioned brand files intact.
 The default wire is 2.5 px wide with a 14 px click target.
 
+To add a step, give it a drawing in the
+[icon library](https://branding.nanoodle.com/icons/). Use the current
+kit’s `components/icons.json` as the source for the local copy under
+`brand/`. Keep the step’s visible name alongside the symbol. Its color
+follows the primary output, so changing a custom endpoint from text to
+audio should also change its header. Run `node scripts/sync-brand-icons.mjs`
+after updating the local copy. This embeds the same drawings in the editor,
+the standalone player and shared previews. Run `node scripts/check-brand-icons.mjs`
+to check their labels, shapes, install icons and preview descriptions.
+
 Run `node scripts/check-share-card.mjs` to check the layout of the example
 previews and `node scripts/smoke-brand.mjs` to try a draft at both screen
 sizes. The browser test also compares the images sent to a local copy of

@@ -134,22 +134,22 @@ img, video { display: block; max-width: 100%; height: auto; }
 
 .port-label {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: .65em;
   color: inherit;
 }
 .port-label::before {
   content: '';
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
-  background: var(--port-color, var(--nano-color-text-port));
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: 0 0 1.2rem;
+  background: var(--port-icon) center / contain no-repeat;
 }
-[data-type="image"] { --port-color: var(--nano-color-image-port); }
-[data-type="video"] { --port-color: var(--nano-color-video-port); }
-[data-type="audio"] { --port-color: var(--nano-color-audio-port); }
-[data-type="model3d"] { --port-color: var(--nano-color-model3d-port); }
+[data-type="text"] { --port-color: var(--nano-color-text-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-text.svg"); }
+[data-type="image"] { --port-color: var(--nano-color-image-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-image.svg"); }
+[data-type="video"] { --port-color: var(--nano-color-video-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-video.svg"); }
+[data-type="audio"] { --port-color: var(--nano-color-audio-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-audio.svg"); }
+[data-type="model3d"] { --port-color: var(--nano-color-model3d-port); --port-icon: url("/brand/nanoodle-v1.2.0/type-model3d.svg"); }
 
 .hero-feature {
   min-width: 0;

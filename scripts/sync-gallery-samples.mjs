@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { imageDimensions } from './lib/image-dimensions.mjs';
 import { recordingNotes } from './lib/recording-notes.mjs';
-import { alternateEditorial, alternateEdits, editorial } from './lib/gallery-editorial.mjs';
+import { alternateEditorial, alternateEdits, editorial, mediaLabels as types, leadKind, sampleType } from './lib/gallery-editorial.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../examples/gallery');
 import { samples, cards } from './lib/workflow-catalog.mjs';
@@ -27,9 +27,6 @@ const checkedGraph = (file, hash) => {
   return bytes;
 };
 
-const types = { image: 'Image', video: 'Video', audio: 'Audio', model3d: '3D model', text: 'Text' };
-const leadKind = s => s.outputs.find(o => o.kind !== 'text')?.kind || 'text';
-const sampleType = s => editorial[s.slug]?.type || leadKind(s);
 const port = (type, label = types[type]) => `<span class="port-label" data-type="${esc(type)}">${esc(label)}</span>`;
 const cost = s => `${s.costExact ? '' : 'at least '}$${Number(s.costUsd.toFixed(5))}`;
 const openLink = graph => 'https://nanoodle.com/#g=' + gzipSync(graph).toString('base64url');
@@ -209,6 +206,18 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Workflow gallery · nanoodle</title>
 <meta name="description" content="Explore saved images, videos, songs, and 3D models made with nanoodle. See the inputs, inspect the results, and open any workflow in the editor.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nanoodle">
+<meta property="og:title" content="Workflow gallery · nanoodle">
+<meta property="og:description" content="See a saved result, inspect its inputs and open the workflow to try your own edit.">
+<meta property="og:url" content="https://nanoodle.com/examples/gallery/">
+<meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/gallery-social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nanoodle examples. See what each step makes. Five wires cross between input and output symbols.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/gallery-social.jpg">
+<meta name="twitter:image:alt" content="Nanoodle examples. See what each step makes. Five wires cross between input and output symbols.">
 <meta name="theme-color" content="#0b0d12">
 <link rel="canonical" href="https://nanoodle.com/examples/gallery/">
 <link rel="icon" href="/favicon.ico" sizes="any">

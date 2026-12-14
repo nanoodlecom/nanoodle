@@ -8,6 +8,7 @@ const CACHE = "nanoodle-dev"; // stamp-sw.mjs gives this and the editor the same
 // caches it on first use instead, and index.html degrades to the sign-in wall when it is missing.
 const SHELL = [
   "/brand/nanoodle-v1.0.0/app-shell.css",
+  "/brand/nanoodle-v1.2.0/identity.css",
   "/brand/nanoodle-v1.0.0/fonts/app-fonts.js",
   "/brand/nanoodle-v1.0.0/tokens/tokens.css",
   "/brand/nanoodle-v1.0.0/fonts/fonts.css",
@@ -16,7 +17,7 @@ const SHELL = [
   "/brand/nanoodle-v1.0.0/fonts/manrope-latin-variable.woff2",
   "/brand/nanoodle-v1.0.0/fonts/ibm-plex-mono-latin-400.woff2",
   "/", "/index.html", "/play", "/app-title.js", "/legal", "/site.webmanifest", "/noodle-graph.json", "/demo-sample.jpg",
-  "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png",
+  "/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/icon-maskable.png",
 ];
 
 // Which cached shell answers a navigation we couldn't fetch. /play is the app

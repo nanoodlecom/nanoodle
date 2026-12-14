@@ -298,7 +298,9 @@ async function verifyAppLifecycle(page) {
   const selectedApp = await id();
   const selectedTitle = await rename.textContent();
   await frame.locator('#langbtn-b select').selectOption('fr');
-  await frame.locator('#openeditor').getByText('✎ Modifier le flux',{exact:true}).waitFor({state:'attached'});
+  const edit=frame.locator('#openeditor');
+  await edit.getByText('Modifier le flux',{exact:true}).waitFor({state:'attached'});
+  assert.equal(await edit.locator('svg[data-action-symbol="workflow"]').getAttribute('aria-hidden'),'true');
   await rename.getByText(selectedTitle,{exact:true}).waitFor();
   assert.equal(await id(),selectedApp);
   assert.equal((await saved()).length,3);

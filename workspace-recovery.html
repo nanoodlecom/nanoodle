@@ -9,10 +9,13 @@
   :root{color-scheme:dark;font:16px/1.5 system-ui;background:#0b0d12;color:#eef1f7}
   body{max-width:48rem;margin:3rem auto;padding:0 1.25rem} h1{font-size:1.8rem} h2{font-size:1.1rem;margin:2rem 0 .5rem}
   a{color:#a9b6ff} button{color:inherit;min-height:44px;border:1px solid #67728a;border-radius:8px;background:#171b25;padding:.65rem .9rem;cursor:pointer}
+  .signature{display:flex;gap:.5rem;align-items:center;font-weight:650;font-size:1.15rem} .signature b{color:#a9b6ff}
   :focus-visible{outline:2px solid #a9b6ff;outline-offset:3px}
   li{margin:.6rem 0;display:flex;gap:.75rem;align-items:center;justify-content:space-between} ul{padding:0;list-style:none}
   #notice{padding:.8rem;border:1px solid #262c3a;border-radius:12px;background:#12151d} small{display:block;color:#b9c0d3}
 </style>
+<!-- Keep recovery independent of the network and the editor bundle. -->
+<div class="signature"><svg data-nano-connector="26" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 32 32"><defs><linearGradient id="nanoodle-tile" x2=".6" y2="1"><stop stop-color="#242d4a"/><stop offset="1" stop-color="#0a0b16"/></linearGradient><linearGradient id="nanoodle-cable" x1="8" y1="22.5" x2="24" y2="9.5" gradientUnits="userSpaceOnUse"><stop stop-color="#67e8f9"/><stop offset=".58" stop-color="#7c8cff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect x=".4" y=".4" width="31.2" height="31.2" rx="8" stroke="#404869" stroke-width=".8" fill="url(#nanoodle-tile)"/><g stroke="url(#nanoodle-cable)" fill="none"><path d="M11.2 22.5 C20 22.5 12 9.5 20.8 9.5" stroke-width="3.2"/><circle cx="8" cy="22.5" r="3.1" stroke-width="2.2"/><circle cx="24" cy="9.5" r="3.1" stroke-width="2.2"/></g></svg><span><b>nano</b>odle</span></div>
 <h1>Recover saved workspaces</h1>
 <p>This page only reads backups from this browser. It never changes or deletes them and sends nothing to a server.</p>
 <p>Download a workflow, then open it with <b>Load</b> in the editor. Workflow files include uploaded inputs. Generated results and unsaved in-memory edits are not included.</p>

@@ -16,14 +16,14 @@
 <meta property="og:image" content="https://nanoodle.com/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta property="og:image:alt" content="Nanoodle editor. Build an AI workflow. Share an app. Five noodles lead to text, image, video, audio and 3D symbols." />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="nanoodle — build workflows, give your agents new abilities" />
 <meta name="twitter:description" content="Build workflows and give your agents new abilities: connect text, image, video, audio and 3D models in a visual editor, run graphs from JavaScript, Python or Rust, or call hosted workflows over MCP." />
 <meta name="twitter:image" content="https://nanoodle.com/og-card.png" />
-<meta name="twitter:image:alt" content="Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo" />
+<meta name="twitter:image:alt" content="Nanoodle editor. Build an AI workflow. Share an app. Five noodles lead to text, image, video, audio and 3D symbols." />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -31,6 +31,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/app-shell.css" />
+<link rel="stylesheet" href="/brand/nanoodle-v1.2.0/identity.css" />
 <meta name="theme-color" content="#0b0d12" />
 <link rel="canonical" href="https://nanoodle.com/" />
 <link rel="alternate" type="application/atom+xml" title="nanoodle changelog" href="/feed.xml" />
@@ -121,10 +122,7 @@
   #top{ transition-property:none }
   #top:has(#agentpop:not([hidden]), #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
   #top button{ white-space:nowrap }   /* a toolbar label must never wrap into a multi-line pill — overflow is measured & collapsed into ⋯ (layoutBar) */
-  #top .logo{display:inline-flex; align-items:center; gap:.35rem; font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif); font-weight:400; letter-spacing:.01em; font-size:1.25rem; margin-right:.3rem;}
-  #top .logo img{width:22px; height:22px; flex:none}
-  #top .logo .nano{ background:linear-gradient(90deg,var(--nano-color-wordmark-start,#67e8f9),var(--accent) 70%); -webkit-background-clip:text; background-clip:text;
-        color:transparent; }
+  #top .logo{ margin-right:.3rem; }
   #top .logo .ui{ color:var(--dim); font-weight:700; font-size:.72rem; letter-spacing:.12em; margin-left:.3rem; vertical-align:.08em; text-transform:uppercase; }
   #top .sep{width:1px; height:24px; background:var(--line); margin:0 .2rem}
   #top .spacer{flex:1}
@@ -490,7 +488,7 @@
     transition:border-top-color .18s ease; }
   #describebar:focus-within{ border-top-color:var(--accent); }
   .db-row{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-  .db-label{ font-size:.84rem; color:var(--accent); font-weight:600; white-space:nowrap; }
+  .db-label{ font-size:.84rem; color:var(--nano-color-accent-ink,#a9b6ff); font-weight:600; white-space:nowrap; }
   #describegoal{ flex:1; min-width:240px; background:var(--panel2); border:1px solid var(--line); border-radius:.5rem;
     color:var(--ink); padding:.5rem .6rem; font:inherit; font-size:.88rem; }
   #describegoal::placeholder{ color:var(--dim) }
@@ -761,8 +759,8 @@
   #eglist .eg-row:has([aria-current=true]){background:#7c8cff1c; box-shadow:inset 3px 0 var(--accent)}
   #eglist .eg-name{justify-content:flex-start; text-align:left; padding:.45rem .5rem; flex:1; gap:.55rem; line-height:1.35; min-height:44px}
   #eglist .eg-name span{min-width:0}
-  #eglist .eg-name svg{width:.8rem; height:.8rem; color:var(--dim)}
-  #eglist .eg-name[aria-expanded=true] svg{transform:rotate(90deg)}
+  #eglist .eg-name svg:first-child{width:.8rem; height:.8rem; color:var(--dim)}
+  #eglist .eg-name[aria-expanded=true] svg:first-child{transform:rotate(90deg)}
   #eglist small{display:block; font-size:.74rem; font-weight:400; color:var(--dim); margin-top:2px}
   #eglist .eg-zoom{color:var(--dim); width:42px; min-height:42px; flex:none}
   #eglist .eg-zoom:hover{color:var(--ink)}
@@ -989,26 +987,23 @@
   .node[data-status=skip]{ border-color:var(--dim); border-style:dashed }
   .node header{ display:flex; align-items:center; gap:.4rem; padding:.45rem .55rem; cursor:grab;
                 border-bottom:1px solid var(--line); border-radius:.7rem .7rem 0 0; }
-  .node header.t-image{ background:linear-gradient(90deg,#ff79c622,transparent) }
-  .node header.t-text{ background:linear-gradient(90deg,#7c8cff22,transparent) }
-  .node header.t-llm{ background:linear-gradient(90deg,#3ddc9722,transparent) }
-  .node header.t-vision{ background:linear-gradient(90deg,#ffcf6b22,transparent) }
-  .node header.t-decide{ background:linear-gradient(90deg,#f5b94222,#3ddc9714,transparent) }
-  .node header.t-edit{ background:linear-gradient(90deg,#ff79c622,#7c8cff14,transparent) }
-  .node header.t-tvideo, .node header.t-ivideo, .node header.t-combine{ background:linear-gradient(90deg,#5ad1e622,transparent) }
-  .node header.t-soundtrack{ background:linear-gradient(90deg,#5ad1e622,#7c8cff14,transparent) }
-  .node header.t-vframes{ background:linear-gradient(90deg,#5ad1e622,#ff79c614,transparent) }
-  .node header.t-extractaudio{ background:linear-gradient(90deg,#5ad1e622,#3ddc9714,transparent) }
-  .node header.t-cleanvoice{ background:linear-gradient(90deg,#9b8cff22,#3ddc9714,transparent) }
-  .node header.t-music, .node header.t-tts{ background:linear-gradient(90deg,#3ddc9722,transparent) }
-  .node header.t-model3d{ background:linear-gradient(90deg,#a78bfa22,transparent) }
-  .node header.t-mupload{ background:linear-gradient(90deg,#67e8f922,transparent) }
-  .node header.t-join{ background:linear-gradient(90deg,#9aa3b222,transparent) }
-  .node header.t-endpoint{ background:linear-gradient(90deg,#9aa3b222,#5ad1e622,transparent) }
+  /* Symbols keep their silhouette in monochrome. The header picks up the first output's ink. */
+  [data-step-ink="text"]{ --step-ink:var(--text-port) }
+  [data-step-ink="image"]{ --step-ink:var(--image-port) }
+  [data-step-ink="video"]{ --step-ink:var(--video-port) }
+  [data-step-ink="audio"]{ --step-ink:var(--audio-port) }
+  [data-step-ink="model3d"]{ --step-ink:var(--model3d-port) }
+  [data-step-ink="note"]{ --step-ink:var(--cmt-ink,var(--warn)) }
+  .node header{ background:linear-gradient(100deg,color-mix(in srgb,var(--step-ink,var(--dim)) 12%,transparent),transparent 92%) }
+  .step-symbol{ display:block; flex:none; width:1.22rem; height:1.22rem; color:var(--step-ink); pointer-events:none }
+  #addpop .k,#quickadd .k{ display:grid; place-items:center; flex:none }
+  #runlive .step-symbol{ width:1rem; height:1rem }
+  #eglist .eg-name .step-symbol{ width:1.1rem; height:1.1rem; stroke-width:2 }
+  @media(forced-colors:active){ .step-symbol{ color:CanvasText } }
   .node header.t-comment{ background:linear-gradient(90deg, var(--cmt-tint,#f5d76e22), transparent) }
   .ep-contract{ font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.45rem .55rem; white-space:pre-wrap; word-break:break-word; max-height:220px; overflow:auto; color:var(--muted); margin:0 }
   .ep-cors{ font-size:.78em; opacity:.75; margin:.35rem 0 0 }
-  .node header .em{font-size:1rem}
+  .node header .em{display:grid; place-items:center; width:1.25rem; height:1.25rem; flex:none}
   .node header .ttl{font-weight:700; font-size:.85rem; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   /* at rest the rename field is a quiet subtitle (no chrome); hover/focus reveal an editable box */
   .node-name{ width:100%; box-sizing:border-box; background:transparent; border:1px solid transparent; border-radius:.4rem; color:var(--muted); font:inherit; font-size:.76rem; padding:.12rem .55rem; outline:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -1414,7 +1409,8 @@
   /* Keep the icon and hide the whole wordmark when it wraps. The exact
      width depends on language and can change between Run and Stop. */
   body.narrowbar #top .logo{ font-size:1.05rem; margin-right:.1rem; flex-wrap:wrap; align-content:flex-start;
-    min-width:22px; max-height:22px; line-height:22px; overflow:hidden }
+    min-width:24px; max-height:24px; line-height:24px; overflow:hidden }
+  body.narrowbar #top .logo img{ width:24px; height:24px }
   body.narrowbar #top .logo > span{ flex:none }
   body.narrowbar #addbtn .lbl{ display:none }          /* ＋ ▾ only — the popover lists every node anyway */
   body.narrowbar #run{ min-width:3.3rem }
@@ -1660,7 +1656,44 @@
 <script src="app-title.js"></script>
 </head>
 <body>
-
+<!-- BEGIN STEP SYMBOLS -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <path id="step-drawing-text" data-kind="text" d="M4 8V5H20V8M12 5V20M8 20H16"/>
+  <path id="step-drawing-upload" data-kind="image" d="M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1"/>
+  <path id="step-drawing-vupload" data-kind="video" d="M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z"/>
+  <path id="step-drawing-aupload" data-kind="audio" d="M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14"/>
+  <path id="step-drawing-mupload" data-kind="model3d" d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"/>
+  <path id="step-drawing-choice" data-kind="text" d="M6 5H18Q21 5 21 8V16Q21 19 18 19H6Q3 19 3 16V8Q3 5 6 5ZM8 10L12 14L16 10"/>
+  <path id="step-drawing-join" data-kind="text" d="M3 5H6C12 5 9 12 15 12H21M3 19H6C12 19 9 12 15 12M17 8L21 12L17 16"/>
+  <path id="step-drawing-llm" data-kind="text" d="M5 4H19Q22 4 22 7V15Q22 18 19 18H10L5 21V18Q2 18 2 15V7Q2 4 5 4ZM7 9H17M7 13H13"/>
+  <path id="step-drawing-vision" data-kind="text" d="M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"/>
+  <path id="step-drawing-decide" data-kind="text" d="M12 2L22 12L12 22L2 12ZM8.5 12L11 14.5L15.5 10"/>
+  <path id="step-drawing-transcribe" data-kind="text" d="M3 6V10M7 3V13M11 6V10M15 8H21M3 16H21M3 20H15"/>
+  <path id="step-drawing-image" data-kind="image" d="M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"/>
+  <path id="step-drawing-edit" data-kind="image" d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"/>
+  <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
+  <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
+  <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
+  <path id="step-drawing-render3d" data-kind="image" d="M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"/>
+  <path id="step-drawing-slice-3d" data-kind="image" d="M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"/>
+  <path id="step-drawing-sprite-stack-render" data-kind="image" d="M4 4H11V11H4ZM14 4H20V10H14ZM4 14H10V20H4ZM15 13L21 17L15 21Z"/>
+  <path id="step-drawing-tvideo" data-kind="video" d="M3 7V4H13V7M8 4V20M5 20H11M15 11L22 15.5L15 20Z"/>
+  <path id="step-drawing-ivideo" data-kind="video" d="M3 5H17V10M3 5V19H10M3 16L8 11L11 14M14 12L21 16L14 20Z"/>
+  <path id="step-drawing-vedit" data-kind="video" d="M3 5H21V19H3ZM3 9H21M7 5L9 9M13 5L15 9M12 9V19"/>
+  <path id="step-drawing-combine" data-kind="video" d="M3 5H9V19H3ZM15 5H21V19H15ZM9 12H15"/>
+  <path id="step-drawing-soundtrack" data-kind="video" d="M3 5H21V19H3ZM7 10V14M12 8V16M17 11V13"/>
+  <path id="step-drawing-lipsync" data-kind="video" d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 9H8.1M16 9H16.1M8 14Q12 19 16 14"/>
+  <path id="step-drawing-music" data-kind="audio" d="M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"/>
+  <path id="step-drawing-remix" data-kind="audio" d="M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"/>
+  <path id="step-drawing-tts" data-kind="audio" d="M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+  <path id="step-drawing-trim" data-kind="audio" d="M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"/>
+  <path id="step-drawing-extractaudio" data-kind="audio" d="M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"/>
+  <path id="step-drawing-cleanvoice" data-kind="audio" d="M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"/>
+  <path id="step-drawing-model3d" data-kind="model3d" d="M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22M7.5 4.5L16.5 9.5V14"/>
+  <path id="step-drawing-endpoint" data-kind="text" d="M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"/>
+  <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
+</defs></svg>
+<!-- END STEP SYMBOLS -->
 <header id="top">
   <h1 class="vh">nanoodle — build workflows, give your agents new abilities</h1>
   <div class="logo" aria-hidden="true"><img src="/favicon-32.png" alt="" width="32" height="32"><span><span class="nano">nano</span>odle</span></div>
@@ -1710,9 +1743,9 @@
     <div id="addpop"></div>
   </div>
   <button id="run" class="primary" title="run every flow (Ctrl/⌘+Enter)">▶ <span>Run</span></button>
-  <button id="save" title="download this graph as JSON">⭳ <span>Save</span></button>
-  <button id="load" title="open a graph JSON file">⭱ <span>Load</span></button>
-  <button id="updates" title="What’s new in nanoodle">📣 <span>Updates</span><span id="updbadge" hidden></span></button>
+  <button id="save" title="download this graph as JSON"><svg data-action-symbol="save" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Save</span></button>
+  <button id="load" title="open a graph JSON file"><svg data-action-symbol="load" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 15V3M7 8L12 3L17 8M4 15V18Q4 21 7 21H17Q20 21 20 18V15"/></svg> <span>Load</span></button>
+  <button id="updates" title="What’s new in nanoodle"><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> <span>Updates</span><span id="updbadge" hidden></span></button>
   <input id="loadfile" type="file" accept="application/json,.json" hidden />
   <div id="moremenu">
     <button id="morebtn" type="button" title="More actions" aria-label="More actions" aria-controls="morepop" aria-expanded="false">⋯</button>
@@ -1726,7 +1759,7 @@
   <div class="spacer"></div>
   <span id="status">checking…</span>
   <div id="langmenu">
-    <button id="langbtn" title="Language" aria-label="Language"><span class="gl">🌐</span><span id="langcur" data-no-i18n></span> ▾</button>
+    <button id="langbtn" title="Language" aria-label="Language"><span class="gl"><svg data-action-symbol="language" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM2 12H22M12 2C6 6 6 18 12 22C18 18 18 6 12 2Z"/></svg></span><span id="langcur" data-no-i18n></span> ▾</button>
     <div id="langpop" role="menu"></div>
   </div>
   <div id="authmenu" style="display:none">
@@ -1844,7 +1877,7 @@
 <dialog id="updatesmodal" aria-label="What’s new" hidden>
   <div id="updatespanel">
     <div id="updateshead">
-      <h2>📣 What’s new</h2>
+      <h2><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> What’s new</h2>
       <span class="sub">Recent changes and field notes.</span>
       <button id="updatesclose" class="hbtn" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
@@ -1856,7 +1889,7 @@
 <div id="examplesmodal" hidden>
   <div id="examplespanel" role="dialog" aria-label="Examples" aria-modal="true">
     <div id="exampleshead">
-      <h2>📚 Examples</h2>
+      <h2><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg> Examples</h2>
       <span class="sub">workflows with results you can inspect</span>
       <button id="examplesclose" class="hbtn" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
@@ -1929,7 +1962,7 @@
      describes a change to the workflow and applies it via the vendored patchling engine. -->
 <div id="describebar" role="region" aria-labelledby="describelabel">
   <div class="db-row">
-    <label class="db-label" for="describegoal" id="describelabel">💬 Describe changes</label>
+    <label class="db-label" for="describegoal" id="describelabel"><svg data-action-symbol="message" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M5 4H19Q22 4 22 7V15Q22 18 19 18H10L5 21V18Q2 18 2 15V7Q2 4 5 4ZM8 11H8.1M12 11H12.1M16 11H16.1"/></svg> Describe changes</label>
     <input id="describegoal" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="e.g. “add a node that speaks the result aloud”" />
     <button id="describemodel" class="ghost" title="Choose the model that plans your change">✨ model ▾</button>
     <button id="describego" class="primary" title="Apply the described change (Enter). Planning uses your NanoGPT key and shows the cost as it runs.">✦ Apply</button>
@@ -1941,8 +1974,8 @@
 
 <!-- bottom-left corner pills -->
 <div id="cornerpills" role="navigation" aria-label="Examples">
-<button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true">📚</span> <span>Examples</span></button>
-<a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true">⭐</span> <span data-no-i18n>GitHub</span></a>
+<button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg></span> <span>Examples</span></button>
+<a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true"><svg data-action-symbol="star" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 2L15 8.5L22 9.5L17 14.5L18 21L12 18L6 21L7 14.5L2 9.5L9 8.5Z"/></svg></span> <span data-no-i18n>GitHub</span></a>
 </div>
 
 <!-- ⛽ Refuel — opens when a run just failed for lack of credit, or from a click on the balance
@@ -2014,7 +2047,7 @@
     <span class="ht2" id="hintactions">
       <button id="hintrun" class="link">▶ Run</button>
       <button id="hintsteps" class="link" hidden>Outline</button>
-      <button id="hintexamples" class="link">📚 Examples</button>
+      <button id="hintexamples" class="link"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg> Examples</button>
       <button id="hintagents" class="link" aria-haspopup="dialog" aria-controls="agentpop">Agents (MCP)</button>
     </span>
   </div>
@@ -2024,7 +2057,7 @@
       <div class="ec-sub">Start from a node, an example, or the starter sample.</div>
       <div class="ec-actions">
         <button type="button" id="ecadd">＋ <span>Add a node</span></button>
-        <button type="button" id="ecexamples">📚 <span>Examples</span></button>
+        <button type="button" id="ecexamples"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg> <span>Examples</span></button>
         <button type="button" id="ecstarter">Try the starter sample</button>
       </div>
       <div class="ec-sub">or describe what you want in the box below ↓</div>
@@ -2673,8 +2706,7 @@ const I18N = {
     "⬆ Upload":"⬆ Subir",
     "⬆ Upload audio":"⬆ Subir audio",
     "⬆ Upload video":"⬆ Subir vídeo",
-    "💬 Describe changes":"💬 Describir cambios",
-    "📣 What’s new":"📣 Novedades",
+    "Describe changes":"Describir cambios",
     "📷 Webcam":"📷 Cámara",
     "🔌 mask ← wired (white = repaint)":"🔌 máscara ← conectada (blanco = repintar)",
     "🔌 source image ← wired":"🔌 imagen fuente ← conectada",
@@ -3031,7 +3063,6 @@ const I18N = {
     "subtle head movement, warm lighting…":"movimiento sutil de cabeza, luz cálida…",
     "Load a ready-made example workflow":"Cargar un flujo de ejemplo ya preparado",
     "Examples":"Ejemplos",
-    "📚 Examples":"📚 Ejemplos",
     "🏆 From the community":"🏆 De la comunidad",
     "built by nanoodle users — opens in a new tab":"creado por usuarios de nanoodle — se abre en una pestaña nueva",
     "by":"por",
@@ -3689,8 +3720,7 @@ const I18N = {
     "⬆ Upload":"⬆ Importer",
     "⬆ Upload audio":"⬆ Importer l’audio",
     "⬆ Upload video":"⬆ Importer la vidéo",
-    "💬 Describe changes":"💬 Décrire les changements",
-    "📣 What’s new":"📣 Nouveautés",
+    "Describe changes":"Décrire les changements",
     "🔌 mask ← wired (white = repaint)":"🔌 masque ← branché (blanc = à repeindre)",
     "🔌 source image ← wired":"🔌 image source ← branchée",
     "＋ Add node":"＋ Ajouter un nœud",
@@ -4046,7 +4076,6 @@ const I18N = {
     "subtle head movement, warm lighting…":"léger mouvement de tête, lumière chaude…",
     "Load a ready-made example workflow":"Charger un workflow d'exemple prêt à l'emploi",
     "Examples":"Exemples",
-    "📚 Examples":"📚 Exemples",
     "🏆 From the community":"🏆 De la communauté",
     "built by nanoodle users — opens in a new tab":"créé par des utilisateurs de nanoodle — s'ouvre dans un nouvel onglet",
     "by":"par",
@@ -4704,8 +4733,7 @@ const I18N = {
     "⬆ Upload":"⬆ Hochladen",
     "⬆ Upload audio":"⬆ Audio hochladen",
     "⬆ Upload video":"⬆ Video hochladen",
-    "💬 Describe changes":"💬 Änderungen beschreiben",
-    "📣 What’s new":"📣 Was ist neu",
+    "Describe changes":"Änderungen beschreiben",
     "🔌 mask ← wired (white = repaint)":"🔌 Maske ← verbunden (weiß = wird neu gezeichnet)",
     "🔌 source image ← wired":"🔌 Quellbild ← verbunden",
     "＋ Add node":"＋ Node hinzufügen",
@@ -5061,7 +5089,6 @@ const I18N = {
     "subtle head movement, warm lighting…":"leichte Kopfbewegung, warmes Licht…",
     "Load a ready-made example workflow":"Lade einen fertigen Beispiel-Workflow",
     "Examples":"Beispiele",
-    "📚 Examples":"📚 Beispiele",
     "🏆 From the community":"🏆 Aus der Community",
     "built by nanoodle users — opens in a new tab":"von nanoodle-Nutzern gebaut — öffnet in einem neuen Tab",
     "by":"von",
@@ -5719,8 +5746,7 @@ const I18N = {
     "⬆ Upload":"⬆ Enviar",
     "⬆ Upload audio":"⬆ Enviar áudio",
     "⬆ Upload video":"⬆ Enviar vídeo",
-    "💬 Describe changes":"💬 Descrever alterações",
-    "📣 What’s new":"📣 Novidades",
+    "Describe changes":"Descrever alterações",
     "🔌 mask ← wired (white = repaint)":"🔌 máscara ← conectada (branco = repintar)",
     "🔌 source image ← wired":"🔌 imagem de origem ← conectada",
     "＋ Add node":"＋ Adicionar nó",
@@ -6076,7 +6102,6 @@ const I18N = {
     "subtle head movement, warm lighting…":"leve movimento da cabeça, iluminação quente…",
     "Load a ready-made example workflow":"Carregar um fluxo de exemplo pronto",
     "Examples":"Exemplos",
-    "📚 Examples":"📚 Exemplos",
     "🏆 From the community":"🏆 Da comunidade",
     "built by nanoodle users — opens in a new tab":"criado por usuários do nanoodle — abre em uma nova aba",
     "by":"por",
@@ -6733,8 +6758,7 @@ const I18N = {
     "⬆ Upload":"⬆ アップロード",
     "⬆ Upload audio":"⬆ 音声をアップロード",
     "⬆ Upload video":"⬆ 動画をアップロード",
-    "💬 Describe changes":"💬 変更を説明",
-    "📣 What’s new":"📣 新着情報",
+    "Describe changes":"変更を説明",
     "📷 Webcam":"📷 ウェブカメラ",
     "🔌 mask ← wired (white = repaint)":"🔌 マスク ← 接続済み（白 = 塗り直す部分）",
     "🔌 source image ← wired":"🔌 ソース画像 ← 接続済み",
@@ -7091,7 +7115,6 @@ const I18N = {
     "subtle head movement, warm lighting…":"わずかな頭の動き、温かみのある照明…",
     "Load a ready-made example workflow":"すぐ使えるサンプルワークフローを読み込む",
     "Examples":"サンプル",
-    "📚 Examples":"📚 サンプル",
     "🏆 From the community":"🏆 コミュニティから",
     "built by nanoodle users — opens in a new tab":"nanoodleユーザーの作品 — 新しいタブで開きます",
     "by":"作:",
@@ -12816,6 +12839,33 @@ const NODE_TYPES = {
   },
 };
 
+// Artwork is trusted local data. Keep the text labels and the plain-text
+// catalog's emoji separate from what we draw in the editor.
+function stepSymbol(type, output){
+  if(!Object.hasOwn(NODE_TYPES,type)) return "";
+  const drawing=document.getElementById("step-drawing-"+type);
+  if(!drawing) return "";
+  const ink = Object.hasOwn(STEP_INKS,output) ? output : drawing.dataset.kind;
+  return `<svg class="step-symbol" data-step-ink="${ink}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#${drawing.id}"/></svg>`;
+}
+const STEP_INKS = {text:1,image:1,video:1,audio:1,model3d:1};
+for(const [type,spec] of Object.entries(NODE_TYPES)) spec.icon=stepSymbol(type);
+function stepInk(n, ports=outputsOf(n)){
+  if(n.type==="render3d" && n.fields.mode==="video") return "video";
+  const type=ports[0]?.type;
+  return Object.hasOwn(STEP_INKS,type) ? type : "note";
+}
+function refreshStepInk(n, ports){
+  const header=n.el?.querySelector("header");
+  if(!header) return;
+  const ink=stepInk(n,ports);
+  header.dataset.stepInk=ink;
+  const symbol=header.querySelector(".step-symbol");
+  if(symbol) symbol.dataset.stepInk=ink;
+  const row=exampleGuide?.rows.get(n.id)?.name.querySelector(".step-symbol");
+  if(row) row.dataset.stepInk=ink;
+}
+
 // Source / input kinds: the user types or drops into these (text, uploads, choice,
 // sticky note). Playing them is meaningless — they don't call a model. group:"Inputs"
 // is the Add-menu class; note:true is the comment annotation. The explicit set keeps
@@ -12881,6 +12931,7 @@ const portRowHTML = (nodeId, p, dir)=>
 function refreshFramePorts(n, preserveWires=false){
   if(!n.el || typeof NODE_TYPES[n.type].outputs !== "function") return;
   const ports = outputsOf(n);
+  refreshStepInk(n,ports);
   const col = n.el.querySelector(".col.out");
   if(!col) return;
   col.innerHTML = ports.map(p=> portRowHTML(n.id, p, "out")).join("");
@@ -12918,10 +12969,11 @@ function buildNodeEl(n){
   el.style.left = n.x+"px"; el.style.top = n.y+"px";
   if(n.w){ el.style.width = n.w+"px"; el.style.maxWidth = "none"; }   // restore a horizontally-stretched card
   const inRows  = t.inputs.map(p=>portRowHTML(n.id, p, "in")).join("");
-  const outRows = outputsOf(n).map(p=>portRowHTML(n.id, p, "out")).join("");
+  const ports = outputsOf(n);
+  const outRows = ports.map(p=>portRowHTML(n.id, p, "out")).join("");
   el.innerHTML = `
     <header class="t-${n.type}">
-      <span class="em">${t.em}</span>${isNote && n.name && n.name.trim() ? `<span class="ttl" data-no-i18n>${esc(n.name.trim())}</span>` : `<span class="ttl">${t.title}</span>`}
+      <span class="em" aria-hidden="true">${n._unsupportedNode ? t.em : t.icon}</span>${isNote && n.name && n.name.trim() ? `<span class="ttl" data-no-i18n>${esc(n.name.trim())}</span>` : `<span class="ttl">${t.title}</span>`}
       ${isNote ? "" : `<span class="dot"></span>${hidePlay ? "" : `<button class="hbtn" data-act="run" title="run this branch" aria-label="run this branch">▶</button>`}`}
       <button class="hbtn" data-act="del" title="delete (Del)" aria-label="delete (Del)">✕</button>
     </header>
@@ -12935,6 +12987,7 @@ function buildNodeEl(n){
     <i class="rgrip" title="drag to resize"></i>`;
   world.appendChild(el);
   n.el = el;
+  refreshStepInk(n,ports);
   fitRO?.observe(el);   // content growth (image result, ghost teaser) re-judges ⊡ — see syncFitBtn
   translateTree(el);   // localize header title, labels, placeholders (skips model id, user fields, results)
 
@@ -12962,7 +13015,9 @@ function buildNodeEl(n){
           if(control.type==="checkbox") control.checked=value; else control.value=value;
         }
       }
-      n.fields[f] = inp.type==="checkbox" ? inp.checked : inp.value; save();
+      n.fields[f] = inp.type==="checkbox" ? inp.checked : inp.value;
+      if(n.type==="render3d" && f==="mode") refreshStepInk(n);
+      save();
       if(n.type==="choice"){
         refreshPortFills();
         graph.nodes.forEach(x=>{
@@ -16406,7 +16461,7 @@ let runLiveSig = "";   // last-built active-id + msg signature — skip rebuild 
 function liveNodeLabel(n){
   const ty = NODE_TYPES[n.type];
   const name = (typeof n.name==="string" && n.name.trim()) ? n.name.trim() : (ty?.title || n.type);
-  return { em: ty?.em || "●", name };
+  return { em: ty?.icon ? stepSymbol(n.type,stepInk(n)) : ty?.em || "●", name };
 }
 // Editor-only elapsed label for the live run strip (kept distinct from play's fmtClock
 // so twin-drift doesn't count a second copy of the same two-line helper).
@@ -16498,7 +16553,7 @@ function paintRunLive(){
       }
       // template-literal title= so the i18n coverage guard treats it as dynamic (${…})
       return `<button type="button" class="rl-row" data-rid="${esc(String(n.id))}" title="${esc(t("Show this node on the canvas"))}">`
-           + `<span class="rl-em">${em}</span>`
+           + `<span class="rl-em" aria-hidden="true">${em}</span>`
            + `<span class="rl-meta"><span class="rl-name">${esc(name)}</span>`
            + `<span class="rl-msg">${esc(msg)}</span>${poll}</span>`
            + `<span class="rl-el">${esc(el)}</span>`
@@ -20033,9 +20088,9 @@ function recentTypeMap(base){
   }catch(_){ return base; }
 }
 function nodeRow(k,t,sug){
-  if(!sug) return `<button data-type="${k}"><span class="k">${t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span></button>`;
+  if(!sug) return `<button data-type="${k}"><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span></button>`;
   const why = sug.reason ? ` title="${esc(sug.reason)}"` : "";
-  return `<button class="suggested" data-type="${k}"${why}><span class="k">${t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span><span class="sug">suggested</span></button>`;
+  return `<button class="suggested" data-type="${k}"${why}><span class="k" aria-hidden="true">${t.icon || t.em}</span><span><div>${esc(t.title)}</div><div class="d">${esc(t.desc)}</div></span><span class="sug">suggested</span></button>`;
 }
 // Rank a query hit: title-prefix(0) beats title-substring(1) beats desc/keyword-substring(2); -1 = no match.
 function addMatchRank(t, q){
@@ -24679,7 +24734,7 @@ function buildOutlineRow(g,n){
   item.innerHTML=`<div class="eg-row">
     <button type="button" class="eg-name">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
-      <span><span></span><small></small></span>
+      ${stepSymbol(n.type,stepInk(n))}<span><span></span><small></small></span>
     </button>
     <button type="button" class="eg-zoom">
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l4 4M6 8.5h5m-2.5-2.5v5"/></svg>
