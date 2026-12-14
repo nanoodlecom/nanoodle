@@ -15,13 +15,20 @@ assert.match(game, /id="btn-trailer"[^>]*href="v2\/"/);
 assert.match(film, /<video\b[^>]*preload="none"/);
 assert.match(film, /class="seed" href="\.\.\/\?mode=vigil&amp;seed=255"/);
 assert.deepEqual(Array.from(film.matchAll(/<source\b[^>]*src="([^"]+)"/g), m => m[1]), movies);
-const policy = read('_headers').split('\n/grimpack-v2/*\n')[1].split('\n')[0];
+const headers = read('_headers');
+const policy = headers.split('\n/grimpack-v2/*\n')[1].split('\n')[0];
 assert.match(policy, /script-src 'self';/);
 assert.match(policy, /connect-src 'self';/);
 assert.deepEqual(policy.match(/media-src ([^;]+)/)[1].split(' ').filter(v => v.startsWith('https:')), movies);
 assert.equal(read('grimpack-v2/v2/grimpack-v2.en.vtt').match(/-->/g).length, 18);
 
-const graph = JSON.parse(read('grimpack-v2/grimpack-v2.noodle-graph.json'));
+// An ordinary link from the Subnano article must download the portable
+// graph without navigating away from the story into a JSON viewer.
+const file = 'grimpack-v2.noodle-graph.json';
+const attachment = headers.split(`\n/grimpack-v2/${file}\n`)[1]?.split('\n\n')[0];
+assert(attachment?.includes(`Content-Disposition: attachment; filename="${file}"`),
+  'Serve the portable GRIMPACK workflow as an attachment');
+const graph = JSON.parse(read('grimpack-v2/' + file));
 for (const [id, field, digest] of [
   ['actor', 'model', 'f13d187609e06131ea206ba720d3ff653c5078af27cf9bfc15b99291694786ae'],
   ['glass', 'image', 'f2d94c259878272b12bbb9c41cb85953a43e007a470d24736c6308886aa6be8b']

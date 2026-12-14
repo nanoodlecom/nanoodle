@@ -167,3 +167,7 @@
 # Standalone game and captioned trailer. Only the two published movie files use the media host.
 /grimpack-v2/*
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob: https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/launch.mp4 https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/v2/grimpack-v2.webm; connect-src 'self'; font-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'; object-src 'none'
+
+# A direct link from the Subnano article should save the portable workflow.
+/grimpack-v2/grimpack-v2.noodle-graph.json
+  Content-Disposition: attachment; filename="grimpack-v2.noodle-graph.json"
