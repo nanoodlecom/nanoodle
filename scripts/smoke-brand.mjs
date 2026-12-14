@@ -101,6 +101,21 @@ async function savedApps(width) {
       localStorage.setItem('noodle_apps', JSON.stringify(apps));
     });
     await page.goto(origin+'/play');
+    await page.locator('#myapps').waitFor();
+    if (width < 500) {
+      await page.setViewportSize({width:320,height:680});
+      await page.locator('#bar').evaluate(()=>document.fonts.ready);
+      for (const label of ['My apps','Meine Apps','Mes apps','Mis apps','Meus apps','マイアプリ']) {
+        const bar=await page.locator('#bar').evaluate((bar,name)=>{
+          bar.querySelector('#myapps span').textContent=name;
+          return {title:bar.querySelector('.title-wrap').clientWidth,lang:bar.querySelector('#langbtn-b select').clientWidth,
+            width:bar.scrollWidth,available:innerWidth};
+        },label);
+        assert.ok(bar.title>=60 && bar.lang>=38 && bar.width<=bar.available+1, label+' '+JSON.stringify(bar));
+      }
+      await page.locator('#myapps span').evaluate(el=>el.textContent='My apps');
+      await page.setViewportSize({width,height:860});
+    }
     await page.locator('#myapps').click();
     for (const [title,type,label] of [['text','text','Text'],['upload','image','Image'],
       ['vupload','video','Video'],['aupload','audio','Audio'],['mupload','model3d','3D model']]) {

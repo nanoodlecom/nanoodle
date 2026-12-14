@@ -126,6 +126,12 @@
            display:inline-flex; align-items:center; }
   #signin:hover{ text-decoration:none; box-shadow:0 0 28px #7c8cff55; }
   #myapps{ font-weight:600; }
+  /* In a saved session the app name and My apps share this row. Drop
+     only the decorative grid at narrow widths, in every language. */
+  @media(max-width:24rem){
+    #bar #myapps{ padding-inline:.4rem }
+    #myapps [data-action-symbol]{ display:none }
+  }
   #baractions{ display:contents; }   /* desktop: children lay out in #bar exactly as before */
   /* empty landing (no app loaded): the app-scoped actions would act on a blank default app
      — Share would mint a link to nothing, Export would bundle it. Hide them until an app exists.
@@ -494,7 +500,7 @@
   <h1 class="title-wrap"><span id="bar-title">My nanoodle app</span></h1>
 
   <!-- only shown once the user has created/imported at least one app -->
-  <button id="myapps" class="link" style="display:none" aria-haspopup="dialog" aria-controls="appsmenu" aria-expanded="false" title="Apps you've created or imported">≡ My apps ▾</button>
+  <button id="myapps" class="link" style="display:none" aria-haspopup="dialog" aria-controls="appsmenu" aria-expanded="false" title="Apps you've created or imported"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg> <span>My apps</span></button>
 
   <div class="grow"></div>
 
@@ -11448,7 +11454,6 @@ const PLAY_I18N_B = {
   "Model for app changes":{es:"Modelo para los cambios de la app",fr:"Modèle pour les modifications de l’app",de:"Modell für App-Änderungen",pt:"Modelo para as mudanças do app",ja:"アプリ変更用のモデル"},
   "filter the full list, or type an exact id + Enter…":{es:"filtra la lista completa, o escribe un id exacto + Enter…",fr:"filtrer la liste, ou saisir un id exact + Entrée…",de:"Liste filtern oder exakte ID + Enter eingeben…",pt:"filtre a lista completa, ou digite um id exato + Enter…",ja:"一覧を絞り込み、または正確なIDを入力 + Enter…"},
   "your app":{es:"tu app",fr:"votre app",de:"deine App",pt:"seu app",ja:"あなたのアプリ"},
-  "≡ My apps ▾":{es:"≡ Mis apps ▾",fr:"≡ Mes apps ▾",de:"≡ Meine Apps ▾",pt:"≡ Meus apps ▾",ja:"≡ マイアプリ ▾"},
   "Apps you've created or imported":{es:"Apps que has creado o importado",fr:"Les apps que vous avez créées ou importées",de:"Von dir erstellte oder importierte Apps",pt:"Apps que você criou ou importou",ja:"作成またはインポートしたアプリ"},
   "Sign in with NanoGPT":{es:"Iniciar sesión con NanoGPT",fr:"Se connecter avec NanoGPT",de:"Mit NanoGPT anmelden",pt:"Entrar com NanoGPT",ja:"NanoGPTでサインイン"},
   "Share":{es:"Compartir",fr:"Partager",de:"Teilen",pt:"Compartilhar",ja:"共有"},
