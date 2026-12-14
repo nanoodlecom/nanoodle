@@ -1,0 +1,121 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "intro",
+      "type": "comment",
+      "x": 20,
+      "y": 50,
+      "w": 350,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Score the Mother of Bells\n\nThree new recordings for the GRIMPACK v2 trailer. Each brief makes a paid sound generation.\n\nListen for the wood in the strings, the choir breathing and the gaps in the percussion. The trailer cuts and mixes these separately."
+      }
+    },
+    {
+      "id": "prompt0",
+      "name": "Sinew brief",
+      "x": 465,
+      "y": 70,
+      "w": 380,
+      "type": "text",
+      "fields": {
+        "text": "Cinematic horror score, instrumental, raw tactile close-miked bass cellos and contrabass bowed col legno, the dry clacking sounds of wood on strings, feverish stabbing irregular staccato low string ostinato at 120 bpm in D minor below dissonant violins creeping a semitone higher, terrifying accelerating string orchestra crescendo. Nervous, vicious and rhythmic, claustrophobic. Strings only, no voice, no synths, no drums, no heroic melody."
+      }
+    },
+    {
+      "id": "stem0",
+      "name": "Sinew",
+      "type": "music",
+      "x": 970,
+      "y": 70,
+      "w": 340,
+      "fields": {
+        "model": "stable-audio-3/small/music/text-to-audio",
+        "response_format": "mp3"
+      }
+    },
+    {
+      "id": "prompt1",
+      "name": "Throat brief",
+      "x": 465,
+      "y": 720,
+      "w": 380,
+      "type": "text",
+      "fields": {
+        "text": "A vast choir of adult female altos and low male basses in the stone apse of an empty flooded cathedral. Isolated haunting wordless choral cluster on a sustained low D, voices slowly glissando from pitch into semitone dissonance and swell to a terrifying giant scream. Pure a cappella horror vocal texture, no words, no melody, no rhythm, no percussion, no instruments."
+      }
+    },
+    {
+      "id": "stem1",
+      "name": "Throat",
+      "type": "music",
+      "x": 970,
+      "y": 720,
+      "w": 340,
+      "fields": {
+        "model": "stable-audio-3/small/music/text-to-audio",
+        "response_format": "mp3"
+      }
+    },
+    {
+      "id": "prompt2",
+      "name": "Iron brief",
+      "x": 465,
+      "y": 1370,
+      "w": 380,
+      "type": "text",
+      "fields": {
+        "text": "Cinematic trailer horror percussion sample sequence. Massive, slow ominous industrial percussion in a stone hall. A brutal rhythm of heavy hollow iron slabs hammered with huge sledgehammers, low wet bass drum strikes resonating, dragged rusty chains in the pauses. 120 bpm, large gaps between each dry metallic accent. Pure percussion, no melody, no voices, no strings, no synths."
+      }
+    },
+    {
+      "id": "stem2",
+      "name": "Iron",
+      "type": "music",
+      "x": 970,
+      "y": 1370,
+      "w": 340,
+      "fields": {
+        "model": "stable-audio-3/small/music/text-to-audio",
+        "response_format": "mp3"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l0",
+      "from": {
+        "node": "prompt0",
+        "port": "text"
+      },
+      "to": {
+        "node": "stem0",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l1",
+      "from": {
+        "node": "prompt1",
+        "port": "text"
+      },
+      "to": {
+        "node": "stem1",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "prompt2",
+        "port": "text"
+      },
+      "to": {
+        "node": "stem2",
+        "port": "prompt"
+      }
+    }
+  ]
+}
