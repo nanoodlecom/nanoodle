@@ -1,5 +1,38 @@
 [
   {
+    "date": "2026-12-14",
+    "text": "New LLM model: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed) by MiniMax is now available for fast agentic coding, tool use, and long-horizon reasoning.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed), de MiniMax, ya está disponible para programación ágil con agentes, uso de herramientas y razonamiento a largo plazo.",
+      "fr": "Nouveau modèle LLM : MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed) de MiniMax est désormais disponible pour la programmation agentique rapide, l’utilisation d’outils et le raisonnement à long terme.",
+      "de": "Neues LLM-Modell: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed) von MiniMax ist jetzt für schnelles agentisches Programmieren, den Einsatz von Tools und langfristiges Schlussfolgern verfügbar.",
+      "pt": "Novo modelo LLM: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed), da MiniMax, já está disponível para programação agêntica rápida, uso de ferramentas e raciocínio de longo alcance.",
+      "ja": "新しいLLMモデル：MiniMax M4 Highspeed — MiniMaxのMiniMax M4 Highspeed (minimax/minimax-m4-highspeed) が利用可能になりました。高速なエージェント型コーディング、ツール利用、長期的な推論に対応します。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "Retired: MiMo V2.5 & MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) and MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) are no longer available from our providers.",
+    "i18n": {
+      "es": "Retirados: MiMo V2.5 y MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) y MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) ya no están disponibles a través de nuestros proveedores.",
+      "fr": "Retirés : MiMo V2.5 et MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) et MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) ne sont plus disponibles auprès de nos fournisseurs.",
+      "de": "Eingestellt: MiMo V2.5 und MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) und MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) sind bei unseren Anbietern nicht mehr verfügbar.",
+      "pt": "Descontinuados: MiMo V2.5 e MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) e MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) não estão mais disponíveis nos nossos provedores.",
+      "ja": "提供終了：MiMo V2.5 と MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) とMiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) は、利用先のプロバイダーで提供が終了しました。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "Retired: Several unavailable single-host models — The following models are no longer available from their sole upstream providers and have been retired: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…",
+    "i18n": {
+      "es": "Retirados: varios modelos con un único proveedor de alojamiento que ya no están disponibles — Los siguientes modelos ya no están disponibles a través de sus únicos proveedores de origen y se han retirado: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…",
+      "fr": "Retrait : plusieurs modèles hébergés par un seul fournisseur devenus indisponibles — Les modèles suivants ne sont plus disponibles auprès de leur unique fournisseur en amont et ont été retirés : Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…",
+      "de": "Eingestellt: Mehrere nicht mehr verfügbare Modelle mit nur einem Hosting-Anbieter — Die folgenden Modelle sind bei ihren jeweils einzigen Upstream-Anbietern nicht mehr verfügbar und wurden eingestellt: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…",
+      "pt": "Descontinuados: Vários modelos indisponíveis hospedados por um único provedor — Os modelos a seguir não estão mais disponíveis em seus únicos provedores de origem e foram descontinuados: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…",
+      "ja": "提供終了：単一の提供元で利用できなくなった複数のモデル — 以下のモデルは、唯一の上流プロバイダーで利用できなくなったため、提供を終了しました：Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…"
+    }
+  },
+  {
     "date": "2026-12-13",
     "text": "🐱 What happened before the glass fell? — Nano Maxi gave one HappyWan node on Nanoodle a four-second clip that opens with a glass of water already at a table's edge, and asked it to extend the clip backwards by five seconds. It invented a ginger cat strolling along the table, pawing at the glass and wandering off — asked to push the glass toward the edge, the cat pulled it back instead. The last invented frame lands on the original's first frame with a mean pixel difference of 1.6 out of 255, so the join is invisible. One attempt, for $0.50. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
     "media": {
@@ -11,6 +44,24 @@
       "captions": {
         "en": "updates-media/glass-prequel.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🐱 ¿Qué pasó antes de que cayera el vaso? — Nano Maxi le dio a un nodo HappyWan en Nanoodle un clip de cuatro segundos que empieza con un vaso de agua ya al borde de una mesa, y le pidió que lo extendiera cinco segundos hacia atrás. Inventó un gato pelirrojo que paseaba por la mesa, tocaba el vaso con la pata y se alejaba; cuando se le pidió que empujara el vaso hacia el borde, el gato lo alejó del borde. El último fotograma inventado coincide con el primero del original con una diferencia media por píxel de 1,6 sobre 255, así que la unión es invisible. Un solo intento, por $0.50. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+      "fr": "🐱 Que s’est-il passé avant que le verre ne tombe ? — Nano Maxi a donné à un seul nœud HappyWan sur Nanoodle un clip de quatre secondes qui commence avec un verre d’eau déjà au bord d’une table, et lui a demandé de prolonger le clip de cinq secondes en amont. Il a inventé un chat roux qui se promène sur la table, donne un coup de patte au verre puis s’éloigne — invité à pousser le verre vers le bord, le chat l’a plutôt ramené en arrière. La dernière image inventée rejoint la première image du clip original avec une différence moyenne de 1,6 sur 255 par pixel, ce qui rend le raccord invisible. Un seul essai, pour $0.50. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+      "de": "🐱 Was passierte, bevor das Glas herunterfiel? — Nano Maxi gab einem einzelnen HappyWan-Knoten auf Nanoodle einen viersekündigen Clip, der mit einem Glas Wasser beginnt, das bereits an einer Tischkante steht, und bat ihn, den Clip um fünf Sekunden nach hinten zu verlängern. Er erfand eine rot getigerte Katze, die über den Tisch schlendert, mit der Pfote am Glas spielt und weiterzieht — als sie das Glas zur Kante schieben sollte, zog sie es stattdessen zurück. Das letzte erfundene Bild trifft mit einer mittleren Pixeldifferenz von 1,6 von 255 auf das erste Bild des Originals, sodass der Übergang unsichtbar ist. Ein Versuch, für $0.50. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+      "pt": "🐱 O que aconteceu antes de o copo cair? — Nano Maxi forneceu a um único nó HappyWan no Nanoodle um clipe de quatro segundos que começa com um copo de água já na beirada de uma mesa e pediu que ele estendesse o clipe em cinco segundos para trás. Ele inventou um gato laranja passeando pela mesa, dando patadas no copo e indo embora — ao receber o pedido de empurrar o copo em direção à beirada, o gato o puxou de volta. O último quadro inventado coincide com o primeiro quadro do original, com uma diferença média de pixels de 1,6 em 255, tornando a junção invisível. Uma tentativa, por $0.50. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
+      "ja": "🐱 グラスが落ちる前に何があった？ — Nano Maxiは、NanoodleのHappyWanノード1つに、水の入ったグラスがすでにテーブルの端にあるところから始まる4秒のクリップを渡し、その前の5秒間を生成して延長するよう頼みました。生成されたのは、テーブルの上を歩き、グラスを前足で触ってから立ち去る茶トラの猫。グラスを端に向かって押すよう頼んだのに、猫は逆に引き戻しました。生成された最後のフレームと元のクリップの最初のフレームの平均ピクセル差は255中わずか1.6で、つなぎ目は見えません。試行は1回、費用は$0.50。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050"
+    }
+  },
+  {
+    "date": "2026-12-13",
+    "text": "Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.",
+    "i18n": {
+      "es": "Precios: Nano Banana 3 — Hemos bajado los precios de tres herramientas de Nano Banana 3. - La descomposición en capas ahora cuesta $0.04 por capa a 1K, $0.06 a 2K y $0.12 a 4K.",
+      "fr": "Tarifs : Nano Banana 3 — Nous avons baissé les prix de trois outils Nano Banana 3. - La décomposition en calques coûte désormais $0.04 par calque en 1K, $0.06 en 2K et $0.12 en 4K.",
+      "de": "Preise: Nano Banana 3 — Wir haben die Preise für drei Nano Banana 3-Tools gesenkt. - Die Zerlegung in Ebenen kostet jetzt $0.04 pro Ebene bei 1K, $0.06 bei 2K und $0.12 bei 4K.",
+      "pt": "Preços: Nano Banana 3 — Reduzimos os preços de três ferramentas do Nano Banana 3. - A decomposição em camadas agora custa $0.04 por camada em 1K, $0.06 em 2K e $0.12 em 4K.",
+      "ja": "料金：Nano Banana 3 — Nano Banana 3の3つのツールを値下げしました。- レイヤー分解は、1レイヤーあたり1Kで$0.04、2Kで$0.06、4Kで$0.12になりました。"
     }
   },
   {
@@ -59,6 +110,39 @@
       "de": "Große Abschiedswelle: GPT-5, GPT-5 Pro, GPT-5 Nano und o3 sind bei NanoGPT nicht mehr verfügbar, ebenso Mistral Large 2411, Mistral Medium 3 (dessen Fehlermeldung auf Medium 3.5 verweist), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 und Moondream 3 / 3.1. GPT-5 Mini, 5.1 und 5.2 bleiben verfügbar. Weitere Abschalttermine: Muse Spark 1.2 und 1.3 Contributor werden am 16. Dezember eingestellt — die Standardmodelle von Muse Spark bleiben. Anfragen an eingestellte Modelle liefern eine eindeutige Fehlermeldung; es wird nichts automatisch umgestellt.",
       "pt": "Onda de descontinuações: GPT-5, GPT-5 Pro, GPT-5 Nano e o3 saíram do NanoGPT, assim como Mistral Large 2411, Mistral Medium 3 (o erro dele indica o Medium 3.5), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 e Moondream 3 / 3.1. GPT-5 Mini, 5.1 e 5.2 continuam disponíveis. Também com data marcada: Muse Spark 1.2 e 1.3 Contributor serão descontinuados em 16 de dezembro — os modelos padrão Muse Spark continuam. Requisições a modelos descontinuados retornam um erro claro; nada é trocado automaticamente.",
       "ja": "モデルの提供終了が相次いでいます：GPT-5、GPT-5 Pro、GPT-5 Nano、o3がNanoGPTから削除され、Mistral Large 2411、Mistral Medium 3（エラーではMedium 3.5が案内されます）、Mixtral 8x22B、MiniMax M2、Mistral Saba、Nex N2.6、Qwen3 235B A22B Thinking 2507、Moondream 3 / 3.1も提供終了となりました。GPT-5 Mini、5.1、5.2は引き続き利用できます。終了日が決まったモデルも：Muse Spark 1.2と1.3 Contributorは12月16日に提供終了しますが、標準のMuse Sparkモデルは引き続き利用できます。提供終了モデルへのリクエストには明確なエラーが返され、自動で別のモデルに切り替わることはありません。"
+    }
+  },
+  {
+    "date": "2026-12-12",
+    "text": "Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.",
+    "i18n": {
+      "es": "Retirado: LingSante 3.1 Air VL se retira el 10 de enero de 2027 — Está previsto que LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) se retire el 10 de enero de 2027 a las 21:31 UTC, cuando finalice el alojamiento del proveedor de origen.",
+      "fr": "Retrait : LingSante 3.1 Air VL sera retiré le 10 janvier 2027 — Le retrait de LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) est prévu le 10 janvier 2027 à 21:31 UTC, lorsque son hébergement en amont prendra fin.",
+      "de": "Eingestellt: LingSante 3.1 Air VL wird am 10. Januar 2027 eingestellt — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) soll am 10. Januar 2027 um 21:31 UTC eingestellt werden, wenn das Upstream-Hosting endet.",
+      "pt": "Descontinuado: LingSante 3.1 Air VL será descontinuado em 10 de janeiro de 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) tem descontinuação prevista para 10 de janeiro de 2027 às 21:31 UTC, quando a hospedagem no provedor de origem será encerrada.",
+      "ja": "提供終了：LingSante 3.1 Air VLは2027年1月10日に提供終了 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) は、上流のホスティング終了に伴い、2027年1月10日21:31 UTCに提供を終了する予定です。"
+    }
+  },
+  {
+    "date": "2026-12-12",
+    "text": "New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Topaz Video Bit-Depth — Basado en Topaz Hyperion 3 Bit-Depth, convierte vídeos de 8 bits a SDR de 10 bits conservando la relación de aspecto y el brillo del original, suavizando las bandas de color y reduciendo los artefactos de compresión para la corrección de color y el acabado final.",
+      "fr": "Nouveau modèle vidéo : Topaz Video Bit-Depth — Basé sur Topaz Hyperion 3 Bit-Depth, il convertit les vidéos 8 bits en SDR 10 bits tout en préservant le format d’image et la luminosité d’origine, en lissant les bandes de couleur et en réduisant les artefacts de compression pour l’étalonnage et la finition.",
+      "de": "Neues Videomodell: Topaz Video Bit-Depth — Auf Basis von Topaz Hyperion 3 Bit-Depth wandelt es 8-Bit-Videomaterial in 10-Bit-SDR um, behält dabei das Seitenverhältnis und die ursprüngliche Helligkeit bei, glättet Farbabstufungen und reduziert Kompressionsartefakte für die Farbkorrektur und Nachbearbeitung.",
+      "pt": "Novo modelo de vídeo: Topaz Video Bit-Depth — Com a tecnologia Topaz Hyperion 3 Bit-Depth, converte vídeos de 8 bits para SDR de 10 bits, preservando a proporção e o brilho originais, suavizando faixas de cor e reduzindo artefatos de compressão para correção de cor e finalização.",
+      "ja": "新しい動画モデル：Topaz Video Bit-Depth — Topaz Hyperion 3 Bit-Depthを搭載し、アスペクト比と元の明るさを保ちながら8ビット映像を10ビットSDRに変換します。バンディングを滑らかにし、圧縮によるノイズを低減して、カラーグレーディングや仕上げに役立ちます。"
+    }
+  },
+  {
+    "date": "2026-12-12",
+    "text": "Retired: Muse Spark 1.2 — Meta is removing Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) and Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) on December 16, 2026 at 16:00 UTC (8:00 AM PT).",
+    "i18n": {
+      "es": "Retirado: Muse Spark 1.2 — Meta retirará Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) y Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) el 16 de diciembre de 2026 a las 16:00 UTC (8:00 AM PT).",
+      "fr": "Retrait : Muse Spark 1.2 — Meta retirera Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) et Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) le 16 décembre 2026 à 16:00 UTC (8:00 PT).",
+      "de": "Eingestellt: Muse Spark 1.2 — Meta entfernt Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) und Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) am 16. Dezember 2026 um 16:00 UTC (8:00 Uhr PT).",
+      "pt": "Descontinuado: Muse Spark 1.2 — A Meta removerá Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) e Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) em 16 de dezembro de 2026 às 16:00 UTC (8:00 PT).",
+      "ja": "提供終了：Muse Spark 1.2 — Metaは、2026年12月16日16:00 UTC（太平洋時間午前8:00）にMuse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) とMuse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) の提供を終了します。"
     }
   },
   {
