@@ -285,6 +285,15 @@
     }
   },
   "3D and games": {
+    "grimpack-v2": {
+      "title": "Slice the GRIMPACK v2 knight into 120 layers",
+      "task": "Ten nights. Four fires. Keep one burning. Play on subnano.ai for free. Then turn the knight here in Nanoodle.",
+      "edit": "Run once. In Second view, set Yaw to 66 and run again to match First view. Then try Layer spacing at 1.5.",
+      "check": "Both views share 12 poses and 36 colors. Change Yaw in Second view. Watch the visor turn while the planted foot keeps its beat. Raise Layer spacing to see the slices.",
+      "first": "open",
+      "sha256": "f62346876881386c6bec89e269fc203c5f84922213d7d054fc6ae647a86699b4",
+      "workflowOnly": true
+    },
     "seed3d-kettle": {
       "title": "Make a 3D kettle from a still",
       "task": "Draw a copper kettle, turn the picture into a textured model and inspect it from eight angles.",

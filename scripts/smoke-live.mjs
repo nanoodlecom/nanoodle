@@ -253,10 +253,10 @@ try {
   if (verifyEngine) {
     // A missing JSON asset can get a successful HTML fallback on a static host.
     // Check bytes as well as the actual handoff from each directory to the editor.
-    const { libraryWorkflows, fieldWorkflows } = await import("./lib/workflow-catalog.mjs");
+    const { libraryWorkflows, articles } = await import("./lib/workflow-catalog.mjs");
     for (const [directory, example] of [
       ["/examples/library/", libraryWorkflows.find(w => w.copy.practice)],
-      ["/guide/field-notes/", fieldWorkflows[0]],
+      ["/guide/field-notes/", articles.find(a => a.file)],
     ]) {
       const { slug, file, href, copy, graph } = example;
       await step(`Open ${slug} from ${directory}`, async () => {

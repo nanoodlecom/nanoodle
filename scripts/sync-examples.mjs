@@ -123,7 +123,9 @@ function registerGuide(graph, slug, copy, kind) {
   // Carry the published comparison with its exact graph, including file
   // imports and offline workspaces. Never take a URL from a loaded file.
   let article;
-  if (kind === "field") {
+  if (kind === "field" && copy.workflowOnly === true) {
+    assert(!copy.url && !copy.articleTitle && !copy.date, slug + " has article metadata on a standalone graph");
+  } else if (kind === "field") {
     assert(/^https:\/\/subnano\.ai\/@nano_maxi\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(copy.url) &&
       copy.articleTitle?.trim() && copy.change?.trim(), slug + " needs the original article and version note");
     article = { title: copy.articleTitle, url: copy.url, change: copy.change };
@@ -181,6 +183,7 @@ assert.deepEqual(Object.keys(cards).sort(), [...samples.map(s => s.slug), ...LOC
 const built = [], recipes = [];
 for (const items of Object.values(json(join(EX, "field-notes/catalog.json")))) {
   for (const [slug, copy] of Object.entries(items)) {
+    if (copy.workflowOnly === true) assert(copy.sha256, slug + " needs a verified graph file");
     if (!copy.sha256) continue;
     assert(validSlug(slug), slug);
     const bytes = read(join(EX, "field-notes", slug + ".json"));

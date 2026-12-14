@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -35,6 +35,13 @@ async function forward(req, res, fetch) {
   res.end(bytes);
 }
 
+// The isolated Python and Rust working directories have no editor origin.
+// Use the two checked-in inputs when replaying the free knight walk.
+const localInputs = new Map([
+  ['examples/field-notes/media/64-knight.glb', 'model/gltf-binary'],
+  ['examples/field-notes/media/64-enamel.png', 'image/png'],
+]);
+
 function prepare(graph, origin, inline, uploads) {
   const copy = structuredClone(graph);
   const media = { upload: 'image', aupload: 'audio', vupload: 'video', mupload: 'model' };
@@ -45,6 +52,10 @@ function prepare(graph, origin, inline, uploads) {
     if (field && !fields[field]) fields[field] = uploads[id] ?? inline[field === 'model' ? 'model3d' : field];
     if (type === 'mupload' && fields.model === 'examples/gallery/slice-3d/Fox.glb') {
       fields.model = inline.model3d;
+    }
+    if (field && localInputs.has(fields[field])) {
+      const path = fields[field];
+      fields[field] = 'data:' + localInputs.get(path) + ';base64,' + readFileSync(resolve(site, path)).toString('base64');
     }
     if (type === 'endpoint') {
       assert.equal(fields.url, 'https://httpbingo.org');

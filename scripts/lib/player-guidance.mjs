@@ -50,7 +50,7 @@ async function checkCommands(page, graph, needs, slug) {
     assert.equal(await page.locator('#agentraw').textContent(), text);
     assert.doesNotMatch(text, /NANOGPT_API_KEY|fake-credential|your-key|…|\n/);
     const [, option, action, payload, args] = text.match(/^npx (?:--package=(\S+) )?nanoodle (inspect|run) "https:\/\/nanoodle\.com\/play#a=([\w-]+)"(.*)$/);
-    const media = keeping || ['slice-3d', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
+    const media = keeping || ['slice-3d', 'grimpack-v2', 'photo-to-video', 'product-photo-to-hero-ad', 'fox-view', ...edits.map(edit => edit.slug)].includes(slug);
     assert.equal(!!option, media, slug);
     assert.equal(await page.locator('#agentmedia').isVisible(), media, slug);
     if (option) {
@@ -245,6 +245,26 @@ async function checkReceivedGreeting(open, { full, bare }) {
 // Exercise the same files as the editor, through the generated app's
 // file controls. Keep this allowlist separate from the UI's cost hints.
 async function checkLocal(app, slug, graph, inputs) {
+  if (slug === 'grimpack-v2') {
+    assert.deepEqual(graph.nodes.map(n => n.type),
+      ['comment', 'mupload', 'upload', 'slice-3d', 'sprite-stack-render', 'sprite-stack-render']);
+    const paths = { actor: '64-knight.glb', glass: '64-enamel.png' };
+    for (const [id, name] of Object.entries(paths)) {
+      const index = inputs.findIndex(input => input.nodeId === id);
+      assert.notEqual(index, -1, id);
+      await app.locator('#in_' + index).setInputFiles(resolve(root, 'field-notes/media', name));
+    }
+    await app.locator('#app-run').click();
+    await app.locator('#app-run:not(.stop)').waitFor({ timeout: 120000 });
+    const results = app.locator('#app-output .card.nd-latest');
+    assert.equal(await results.count(), 2, slug + ': ' + await app.locator('#app-status').innerText());
+    const movies = results.locator('video');
+    const first = await durationOf(movies.nth(0));
+    const second = await durationOf(movies.nth(1));
+    assert(first > 0 && Math.abs(first - second) < 0.04, 'Both views must show the same walk');
+    assert.equal(await results.getByRole('button', { name: /Save still/ }).count(), 2);
+    return;
+  }
   const fox = slug === 'slice-3d';
   const edit = edits.find(item => item.slug === slug);
   if (fox) assert.deepEqual(Array.from(graph.nodes, n => n.type), ['mupload', 'slice-3d', 'sprite-stack-render']);
@@ -637,7 +657,7 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
   // directly into the builder. Don't send custom URLs to a live server.
   let forms = 0, blocked = 0, runs = 0;
   for (const { kind, slug, graph, copy } of [...cards, ...otherWorkflows]) {
-    if (mediaOnly && slug !== 'slice-3d' && slug !== 'gingerbread-train' && !edits.some(edit => edit.slug === slug)) continue;
+    if (mediaOnly && slug !== 'slice-3d' && slug !== 'grimpack-v2' && slug !== 'gingerbread-train' && !edits.some(edit => edit.slug === slug)) continue;
     const page = await open(kind + '-' + slug, '/play#g=' + packed(graph));
     const app = frame(page);
     const player = engine.materialize(graph);
@@ -711,6 +731,6 @@ export async function checkPlayerGuidance({ width, cards, open, mediaOnly = fals
     forms++;
     if (forms % 50 === 0) console.log(`${width}px: ${forms} app forms opened`);
   }
-  assert.equal(runs, edits.length + 1);
+  assert.equal(runs, edits.length + 2);
   console.log(`${width}px: ${forms} app forms and ${blocked} editor-only notices checked`);
 }
