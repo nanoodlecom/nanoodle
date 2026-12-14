@@ -1,0 +1,222 @@
+/* Settings share the parchment frame and gilded controls of the pause menu. */
+#menu[data-page=settings] {
+  --pad:clamp(17px,3.5vw,30px);width:min(566px,95vw);max-height:95dvh;
+  background:linear-gradient(#211712aa,#0e0d10 280px),#110f10;
+  text-align:left;overscroll-behavior:contain;
+}
+#menu[data-page=settings] h2 {display:flex;align-items:center;gap:18px;text-align:center;
+  font-size:clamp(22px,3.6vw,29px);margin:0 42px 16px}
+#menu[data-page=settings] h2:before,#menu[data-page=settings] h2:after {
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#97633d)}
+#menu[data-page=settings] h2:after {transform:scaleX(-1)}
+#menu[data-page=settings] #close-menu {top:calc(var(--pad) - 2px);right:calc(var(--pad) - 2px);
+  width:36px;height:36px;z-index:1}
+#menu[data-page=settings] .muted {font-size:13px;line-height:1.35;text-align:center;color:#bba891;margin:10px 0 0}
+#menu[data-page=settings] .menu-links {justify-content:center;gap:2px 15px;margin-top:9px}
+#menu[data-page=settings] #resume {margin:16px auto 0}
+.settings-tabs {display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:4px;border-bottom:1px solid #64432d}
+.settings-tabs button {min-height:42px;color:#baa895;padding:4px 0 8px;font-size:16px;font-weight:600;gap:7px;
+  border-bottom:2px solid transparent;position:relative}
+.settings-tabs button svg {width:19px;height:19px}
+.settings-tabs button:hover {color:#f9d296}
+.settings-tabs button[aria-selected=true] {color:#ffe1a4;
+  border-bottom-color:#f2aa5d;background:linear-gradient(transparent,#cf682420)}
+.settings-tabs button[aria-selected=true]:after {content:"";position:absolute;bottom:-5px;left:calc(50% - 3px);
+  width:6px;height:6px;transform:rotate(45deg);background:#ffe19f;box-shadow:0 0 9px #ff9940}
+.setting-list {font-size:17px;font-weight:600;color:#f6e1bf;margin-top:13px}
+.setting-list .option-row,.volume-row {display:flex;gap:14px;align-items:center;justify-content:space-between;
+  padding:9px 0;min-height:48px;border-bottom:1px solid #ffffff14;cursor:pointer}
+.setting-list small {display:block;color:#c7b6a2;font:500 14px/1.25 var(--body);margin-top:1px}
+.setting-list label:hover {color:#ffedcf}
+.setting-list input {cursor:pointer;margin:0;accent-color:#e49648}
+.setting-list input[type=checkbox] {
+  appearance:none;position:relative;width:46px;height:26px;flex:none;border-radius:15px;
+  border:1px solid #746050;background:#0a090b;box-shadow:inset 0 1px 4px #070505;
+  transition:background-color .18s,border-color .18s;
+}
+.setting-list input[type=checkbox]:before {
+  content:"";display:block;position:absolute;top:3px;left:4px;width:16px;height:16px;border-radius:50%;
+  background:linear-gradient(145deg,#bda888,#675b4d);border:1px solid #a39178;
+  box-shadow:0 1px 4px #090502;transition:transform .19s ease-out;
+}
+.setting-list input[type=checkbox]:checked {background:linear-gradient(90deg,#823319,#cd6825);
+  border-color:#e69d56;box-shadow:0 0 9px #fc872725,inset 0 1px 4px #5b260e}
+.setting-list input[type=checkbox]:checked:before {transform:translateX(18px);
+  background:linear-gradient(145deg,#fff6db,#ffbf6a);border-color:#ffe9b6}
+.setting-list label:has(input:disabled),.setting-list fieldset:disabled {opacity:.52;cursor:default}
+.setting-list fieldset {min-width:0;border:none;margin:14px 0 0;padding:0}
+.setting-list legend {padding:0;margin:0 0 6px}
+.choice-row {display:flex;gap:6px}
+.choice-row label {flex:1;min-width:0;position:relative;color:#d1bfac;font-size:15px}
+.choice-row input {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.choice-row span,.listen-btn {display:flex;align-items:center;justify-content:center;
+  gap:9px;min-height:39px;border:1px solid #584434;background:#0b0b0ea8;border-radius:2px}
+.choice-row input:checked + span,.listen-btn:hover:not(:disabled) {color:#ffe1a4;
+  border-color:#dd994e;box-shadow:inset 0 0 0 3px #1b130e,inset 0 0 0 4px #845b32;
+  background:linear-gradient(110deg,#3d2718,#251a13)}
+.choice-row input:focus-visible + span {outline:2px solid var(--bone);outline-offset:2px}
+.choice-row i {width:10px;height:10px;transform:rotate(45deg);background:linear-gradient(135deg,white -44%,var(--gem) 61%,#000 158%);
+  border:1px solid var(--gem);box-shadow:0 0 8px var(--gem)}
+#reset-animations {display:flex;min-height:35px;margin:6px auto 0;font-size:14px;color:#d8b382}
+#reset-animations:hover {text-decoration:underline}
+.volume-row input {flex:1;min-width:0;min-height:34px}
+.volume-row span {min-width:60px}
+.volume-row output {text-align:right;color:#e8c697;min-width:44px;font-variant-numeric:tabular-nums}
+.listen-btn {font-size:16px;margin:16px auto;width:100%}
+.listen-btn svg {color:var(--gold);width:17px}
+
+/* Preview the selected light on a route, then fan the illustrated backs. */
+#effect-preview {
+  width:100%;position:relative;display:block;border:1px solid #77502e;isolation:isolate;
+  overflow:hidden;background:linear-gradient(90deg,#06040759,#12070542,#09070890),
+    url(assets/road/valley.webp) center 65%/cover;
+  box-shadow:inset 0 0 20px #000;
+}
+#effect-preview:before {content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at 72% 50%,var(--spark-glow),transparent 57%);opacity:.32}
+#effect-preview .sample-scene {width:100%;height:auto;display:block;color:var(--spark-light)}
+#effect-preview .replay-icon {width:29px;height:29px;position:absolute;right:7px;top:7px;
+  padding:5px;background:#09090cb8;border:1px solid #af8c5c70;border-radius:50%;color:#ffe3ad}
+#effect-preview:hover:not(:disabled) {border-color:var(--spark)}
+#effect-preview:disabled {filter:grayscale(.65);opacity:.65}
+#effect-preview:disabled .replay-icon {display:none}
+.sample-seal,.sample-halo,.sample-line {filter:drop-shadow(0 0 5px var(--spark)) drop-shadow(0 0 10px var(--spark-glow))}
+.sample-line {stroke:var(--spark-light);stroke-width:2.2;stroke-dasharray:1}
+.sample-track {stroke:#1d0e0c;stroke-width:5}
+.sample-knight,.sample-card,.sample-pack {filter:drop-shadow(0 2px 3px #050505)}
+.sample-knight {transform-origin:51px 90px}
+.sample-card.left {transform:translate(-31px,6px) rotate(-23deg)}
+.sample-card.right {transform:translate(32px,5px) rotate(23deg)}
+body:not([data-flame=ember]) .sample-pack {filter:url(#flame-tint)}
+.show-road.playing .sample-line {animation:thread-road calc(.76s * var(--scene-time)) ease-out}
+.show-road.playing .sample-knight {animation:ride-road calc(1.7s * var(--scene-time)) ease-in-out}
+.show-road.playing .sample-halo {animation:light-gate calc(.88s * var(--scene-time)) calc(.58s * var(--scene-time)) ease-out}
+#effect-preview {--delay:0s}
+#effect-preview.show-road {--delay:calc(.68s * var(--scene-time))}
+.show-pack.playing .sample-card {animation:fan-cards calc(.65s * var(--scene-time)) var(--delay) cubic-bezier(.19,.87,.3,1.4) backwards}
+.show-pack.playing .sample-pack {animation:lift-seal calc(.64s * var(--scene-time)) var(--delay) ease-in-out}
+.show-pack.playing .sample-seal {animation:light-gate calc(.87s * var(--scene-time)) var(--delay) ease-out}
+@keyframes thread-road {from{stroke-dashoffset:1}}
+@keyframes ride-road {
+  21% {transform:translate(43px,-19px) scale(.8)}
+  33% {transform:translate(88px,-16px) scale(.73)}
+  51%,62% {transform:translate(145px,-35px) scale(.6);opacity:1}
+  73% {transform:translate(148px,-37px) scale(.56);opacity:0}
+  74% {transform:translate(-12px,4px);opacity:0}
+}
+@keyframes light-gate {from{opacity:.12;transform:scale(.4) rotate(-50deg)}45%{transform:scale(1.24) rotate(-10deg)}}
+@keyframes fan-cards {from{transform:scale(.5);opacity:.1}}
+@keyframes lift-seal {25%{transform:scale(.93) rotate(-7deg)}55%{transform:scale(1.13) rotate(5deg)}}
+
+/* Keep the tabs in place while changing panels.
+   Inactive panels size the grid but are absent from keyboard navigation. */
+.setting-list {display:grid}
+.setting-list > section {grid-area:1/1;min-width:0}
+.setting-list > section[inert] {visibility:hidden;pointer-events:none}
+#options-audio {display:flex;flex-direction:column;justify-content:space-evenly}
+#options-audio .listen-btn {min-height:52px}
+#options-game .muted {padding:14px 0 0}
+body:not([data-flame=ember]) .sample-knight .torch {
+  clip-path:ellipse(22px 19px at 78px 12px);filter:url(#flame-tint)}
+body[data-flame=ember] .sample-knight .torch {display:none}
+
+@media(max-width:550px),(max-height:770px) {
+  #menu[data-page=settings] {--pad:18px}
+  #menu[data-page=settings] h2 {margin-bottom:10px}
+  #menu[data-page=settings] .muted {font-size:12px;margin-top:6px}
+  #menu[data-page=settings] #resume {margin-top:10px;min-height:44px}
+  .setting-list {font-size:16px;margin-top:10px}
+  .setting-list .option-row {min-height:44px;padding:7px 0}
+  .setting-list small {font-size:13px}
+  .setting-list fieldset {margin-top:10px}
+  .settings-tabs button {font-size:15px;gap:5px;min-height:36px}
+  .choice-row {gap:4px}
+  .choice-row label {font-size:14px}
+  .choice-row span {gap:6px}
+  .choice-row i {width:8px;height:8px}
+}
+@media(max-width:380px) {
+  .settings-tabs button svg {display:none}
+  .choice-row span {flex-direction:column;gap:3px;padding:6px 0}
+  .choice-row label {font-size:13px}
+}
+@media(max-height:640px) {
+  .setting-list .option-row small {display:none}
+}
+@media(forced-colors:active) {
+  .setting-list input[type=checkbox] {appearance:auto}
+  .choice-row input:checked + span {outline:2px solid Highlight;outline-offset:-3px}
+}
+
+@media(max-height:770px) {
+  #effect-preview .sample-scene {max-height:94px}
+}
+@media(max-height:640px) and (orientation:portrait) {
+  #menu[data-page=settings] {--pad:14px;max-height:97dvh}
+  #effect-preview .sample-scene {max-height:56px}
+  .setting-list .option-row {min-height:40px;padding:5px 0}
+  .setting-list fieldset {margin-top:7px}
+  #menu[data-page=settings] #resume {margin-top:4px;padding:8px;min-height:40px}
+  #reset-animations {margin-top:2px;min-height:31px}
+}
+@media(max-height:530px) and (orientation:landscape) and (min-width:470px) {
+  #menu[data-page=settings] {--pad:14px;width:min(820px,97vw);max-height:97dvh}
+  #menu[data-page=settings] #menu-content {display:grid;grid-template-columns:1fr 2fr;align-items:center}
+  #menu[data-page=settings] h2 {margin:0 11px;gap:9px;font-size:21px}
+  .settings-tabs {margin:0 42px 0 10px}
+  .setting-list,#menu[data-page=settings] :is(.menu-links,#resume,.muted) {grid-column:1/-1}
+  .setting-list {margin-top:7px}
+  .setting-list > section,#options-audio {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-content:start}
+  #effect-preview {max-height:72px}
+  #effect-preview .sample-scene {max-height:70px}
+  .setting-list .option-row {padding:5px 0;min-height:42px}
+  .setting-list small {display:none}
+  #options-animations .option-row {grid-column:1}
+  #options-animations .options-pace {grid-area:1/2;margin:0}
+  #options-animations .options-flame {grid-area:2/2/4;align-self:center;margin:0}
+  #reset-animations {grid-area:4/2;margin:0 auto}
+  #options-game #road-settings {display:contents}
+  #menu[data-page=settings] #options-game .muted {padding:0;margin:4px 0 0}
+  #options-audio .listen-btn {margin:10px auto;min-height:45px}
+  #options-audio .options-instrument {margin-top:8px}
+  #menu[data-page=settings] #resume {margin:6px auto 0;padding:8px;min-height:40px;max-width:380px}
+  .choice-row {gap:4px}
+  .choice-row span {gap:5px}
+}
+@media(max-height:360px) and (orientation:landscape) and (min-width:470px) {
+  #menu[data-page=settings] {--pad:10px}
+  .setting-list .option-row {min-height:38px}
+  #menu[data-page=settings] #options-game .muted {font-size:11px;line-height:1.2}
+  #menu[data-page=settings] .menu-links {grid-row:3;margin:4px 120px 0 0;gap:2px 9px}
+  #menu[data-page=settings] .menu-links .text-btn {font-size:14px}
+  #menu[data-page=settings] .menu-links + #resume {grid-row:3;width:114px;margin:4px 0 0 auto;font-size:15px}
+  .volume-row {gap:5px}
+  .volume-row input {width:0}
+  .setting-list small,.settings-tabs button svg {display:none}
+  .choice-row label {font-size:13px}
+  .choice-row i {width:7px;height:7px}
+}
+
+@media (max-width:585px) and (orientation:landscape) {
+  #menu[data-page=settings] h2 {font-size:17px;margin:0}
+  .settings-tabs {margin:0 34px 0 4px}
+  .settings-tabs button {font-size:14px}
+  .setting-list {font-size:14px}
+  .setting-list > section,#options-audio {column-gap:13px}
+  .choice-row span {gap:3px}
+  .choice-row label {font-size:12px}
+  #menu[data-page=settings] .menu-links {gap:0 3px}
+  #menu[data-page=settings] .menu-links .text-btn {font-size:13px}
+}
+@media (max-height:720px) and (orientation:portrait) {
+  #menu[data-page=settings] .menu-links {gap:0 8px;margin-top:2px}
+  #menu[data-page=settings] .menu-links .text-btn {padding:6px 1px;font-size:14px}
+  #menu[data-page=settings] #options-game .muted {padding-top:0}
+}
+@media (max-height:605px) and (orientation:portrait) {
+  #menu[data-page=settings]:has(.menu-links) .setting-list {margin-top:5px}
+  #menu[data-page=settings]:has(.menu-links) #effect-preview .sample-scene {max-height:46px}
+  #menu[data-page=settings]:has(.menu-links) h2 {margin-bottom:5px}
+  #menu[data-page=settings]:has(.menu-links) .option-row {min-height:36px;padding:3px 0}
+  #menu[data-page=settings]:has(.menu-links) .menu-links .text-btn {padding:4px 1px}
+}

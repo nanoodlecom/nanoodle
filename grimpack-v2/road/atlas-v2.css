@@ -1,0 +1,668 @@
+/* The Bell Road */
+#pilgrimage {
+  --aureole:#ffb25e; --tar:#08090b; --dim:#c7bcaa;
+  position:fixed;inset:0;margin:0;padding:0;max-width:none;max-height:none;width:100%;height:100dvh;
+  overflow:hidden;background:var(--tar);color:#fff3d9;isolation:isolate;
+  grid-template-columns:minmax(0,1fr) clamp(428px,39vw,690px);grid-template-rows:100%;
+}
+#pilgrimage[open]{display:grid;animation:unveil calc(.38s * var(--scene-time)) ease-out}
+#pilgrimage::backdrop{background:#090908;backdrop-filter:none}
+#pilgrimage.walking {pointer-events:none}
+#pilgrimage.walking * {pointer-events:none!important}
+#pilgrimage[data-act="2"]{--aureole:#ff895a}
+#roadworld{position:relative;min-height:0;isolation:isolate;overflow:hidden;background:#100e0e}
+#hills{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;outline-offset:-3px;
+  touch-action:pan-y pinch-zoom;mask-image:linear-gradient(90deg,#000 89%,transparent 101%);}
+#hills::-webkit-scrollbar{display:none}
+#parchment{position:relative;width:100%;aspect-ratio:2/3;min-height:100%;background:#130d0a;user-select:none;isolation:isolate;}
+#valley,#roads,#stones,#road-mist,.road-vignette,#parchment:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#valley{display:block;object-fit:fill;z-index:-3}
+#parchment:after{content:"";z-index:-2;background:radial-gradient(ellipse at 52% 61%,#0803080e 20%,#0c080b33 70%,#0c090955 96%)}
+#road-mist{z-index:-1;background:
+  radial-gradient(ellipse at 22% 54%,#c2cdc061,transparent 26%),
+  radial-gradient(ellipse at 61% 77%,#96a1ab54,transparent 33%),
+  radial-gradient(ellipse at 70% 32%,#caab7c4a,transparent 24%);
+  opacity:.28;mix-blend-mode:screen;animation:hill-mist 22s ease-in-out infinite alternate}
+.road-vignette{background:linear-gradient(0deg,#0a0808e6,transparent 13%,transparent 82%,#060404c9),linear-gradient(90deg,#14080428,transparent 20%,transparent 76%,#08090b77 100%);
+  box-shadow:inset 0 0 45px #0004}
+.territory,#road-footer{position:absolute;inset:auto 0;display:flex;align-items:center;justify-content:space-between;padding-inline:clamp(19px,2.65vw,55px);pointer-events:none;
+  text-shadow:0 2px 3px #100805,0 1px 18px #070302,0 1px 10px #050204;}
+.territory{top:max(22px,env(safe-area-inset-top));align-items:flex-start;}
+.territory .eyebrow{color:#ffe1a7;font-size:12px;letter-spacing:.24em}
+#province{font-size:clamp(19px,1.96vw,38px);margin-top:2px;color:#ffeed5;line-height:1.16}
+.road-tools{display:flex;gap:6px;pointer-events:all;}
+.road-tools .icon-btn{color:#f5dcaf;background:#080606aa;border-color:#ffe3a250}
+.road-tools .icon-btn:hover{border-color:#e6b367;background:#26170cc4}
+#road-footer{bottom:max(25px,env(safe-area-inset-bottom));align-items:end}
+#road-last b{display:block;font:700 clamp(15px,1.3vw,24px)/1.3 var(--display);color:#ffe2a5;}
+#road-last span{display:block;color:#f2e1c8;font-size:clamp(14px,1.08vw,19px)}
+#find-me{color:#ffe1a7;pointer-events:all;text-shadow:inherit;white-space:nowrap}
+#find-me svg{fill:#fabe714a}
+#scouting{position:absolute;bottom:11%;left:50%;transform:translateX(-50%);width:min(90%,340px);background:linear-gradient(135deg,#211718f5,#08080af7);
+  border:1px solid #9e754e;box-shadow:0 7px 48px #06010094,inset 0 0 0 3px #090706, inset 0 0 0 4px #f2b46b33;padding:15px 40px 15px 20px}
+#scouting.at-top{bottom:auto;top:14%}
+#landmark b{display:block;margin:4px 0;font:700 18px/1.22 var(--display)}
+#landmark p{font-size:15px;color:#e5d9bc}
+#close-scout,#fold-map{position:absolute;right:8px;top:8px;width:33px;height:33px;}
+/* Meandering lines and gilded, die-cut seals on the painted landscape */
+.road-path{fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.68}
+.road-path path:first-child{stroke:#0d0705db;stroke-width:7}
+.road-path path:nth-child(2){stroke-width:2.2;stroke:#ffedc6;stroke-dasharray:4 8}
+.road-path.other{opacity:.26}
+.road-path.other path:first-child{stroke-width:4}
+.road-path.other path:nth-child(2){stroke:#f3d09f;stroke-width:1.4}
+.road-path.next,.road-path.toward,.road-path.passed,.road-path.fork{opacity:1}
+.road-path.next path:nth-child(2){stroke:#ffd276;stroke-width:3}
+.road-path.fork path:nth-child(2){stroke:#fff4cf;stroke-width:4;stroke-dasharray:3 9}
+.road-path.toward path:first-child,.road-path.passed path:first-child{stroke:#300b01ec;stroke-width:9}
+.road-path.toward path:nth-child(2),.road-path.passed path:nth-child(2){stroke:#ff7415;stroke-width:5;stroke-dasharray:none}
+.road-path.toward path:last-child,.road-path.passed path:last-child{stroke:#ffe7a8;stroke-width:2}
+.road-path.toward path:nth-child(2){stroke:var(--spark-glow)}
+.road-path.toward path:last-child{stroke:var(--spark-light);stroke-width:3.5;stroke-dasharray:16 31;animation:lead 1.6s linear infinite}
+#pilgrimage.walking .road-path.toward path:last-child{stroke-width:7;animation-duration:.4s}
+#stones .milestone {
+  --size:clamp(25px,2.32vw,42px);--seal:#ecd1a1;--shadow:#2c1c16;
+  position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:0;isolation:isolate;
+  height:max(44px,var(--size));width:max(44px,var(--size));pointer-events:all;touch-action:pan-y pinch-zoom;
+  outline-offset:6px;
+}
+.glyph,.focus-beacon,.glyph:after,.glyph:before{display:grid;place-items:center;position:absolute;}
+.glyph{width:var(--size);height:var(--size);color:var(--seal);text-shadow:0 1px 3px #090405;transition:transform .19s ease;
+  filter:drop-shadow(0 3px 3px #0a0604cb);}
+.glyph:before,.glyph:after{content:"";z-index:-1}
+.glyph:before{inset:8%;transform:rotate(45deg);border:1.5px solid var(--seal);background:radial-gradient(var(--shadow),#120b0a 83%);
+  box-shadow:inset 0 0 0 2px #060405,inset 0 0 0 3px #f1bd694a,0 0 0 2px #08040399;}
+.glyph svg{width:62%;height:62%;stroke-width:1.65;fill:#15090875;stroke:var(--seal)}
+.glyph:after{inset:-1px 49%;background:var(--seal);height:calc(100% + 4px);top:-2px;z-index:-2}
+.milestone:is(:hover,:focus-visible,.examined) .glyph{transform:scale(1.19);color:#fff5c4;filter:drop-shadow(0 0 9px #ff8925);}
+#stones .great{--size:clamp(34px,3.8vw,66px);--seal:#f8ae91;--shadow:#691d12}
+#stones .distant:not(.great),#stones .ashen{opacity:.62;--seal:#c0b095;--shadow:#4f473e}
+#stones .visited,#stones .current {--seal:#ffdb8c;--shadow:#9e3708;}
+#stones .missed{--seal:#fea690;--shadow:#900d04}
+#stones .dispersed{--seal:#ae9d7d;--shadow:#130601}
+#stones .visited svg,#stones .current svg{fill:#ffe8a9;stroke-width:1}
+#stones .current{--size:clamp(32px,3vw,53px)}
+#stones .chosen,#stones .offer{--size:clamp(45px,4.52vw,75px);--seal:#fff1bb;--shadow:#49301c;z-index:2}
+#stones .chosen{--seal:#ffe49c;--shadow:#932302;z-index:3}
+#stones .offer .glyph:before,#stones .chosen .glyph:before{border-width:2px;box-shadow:inset 0 0 0 3px #241108,inset 0 0 0 4px #eab44688,0 0 0 2px #0c0304,0 0 18px #300b06}
+#stones .chosen .glyph:before{box-shadow:0 0 17px var(--spark),0 0 0 2px #301002,inset 0 0 0 3px #371105,inset 0 0 0 4px #f8c17893}
+.milestone.chosen .glyph svg{stroke:#fff9d8;filter:drop-shadow(0 0 5px #ffbd3a9e)}
+.chosen .focus-beacon,.current .focus-beacon,.great.distant .focus-beacon,.great.ahead .focus-beacon {
+ width:calc(var(--size)*2.8);height:calc(var(--size)*2.8);
+ background:radial-gradient(ellipse,#ffdc6693 0%,#ff47042b 46%,transparent 69%);pointer-events:none;
+ animation:coal 2.4s ease-out infinite alternate}
+.chosen .focus-beacon:before,.chosen .focus-beacon:after{content:"";position:absolute;width:calc(var(--size)*1.2);aspect-ratio:1;
+ transform:rotate(45deg);border:1px solid #ffe497ab;outline:1px solid #17060277;}
+.chosen .focus-beacon:after{width:calc(var(--size)*1.53);clip-path:polygon(0 0,28% 0,28% 27%,73% 27%,73% 0,100% 0,100% 28%,79% 28%,75% 75%,100% 75%,100% 100%,74% 100%,74% 75%,25% 74%,25% 100%,0 100%,0 74%,25% 74%,25% 25%,0 25%);border-width:2px;}
+.site-label{position:absolute;white-space:nowrap;pointer-events:all;top:calc(50% + var(--size)*.74);font:700 clamp(11px,1.08vw,19px)/1.27 var(--display);
+  padding:4px 12px;color:#fff0cd;text-shadow:0 2px 2px #000,0 0 9px #140800;background:linear-gradient(90deg,transparent,#0e0909d4 11%,#0e0909e0 87%,transparent)}
+.chosen .site-label{color:#ffdf8b;text-shadow:0 0 9px #983007;}
+.near-west .site-label{left:calc(50% - 72px)}
+.near-east .site-label{right:calc(50% - 70px)}
+.current .site-label{font:600 14px/1.22 var(--body);color:#ffd38a;top:calc(50% + var(--size)*.55)}
+.great:not(.chosen) .site-label{color:#ffcbb2}
+@keyframes coal{0%{opacity:.58}100%{opacity:1;filter:brightness(1.28)}}
+@keyframes hill-mist{0%{opacity:.19;transform:translateX(-6%)}100%{opacity:.46;transform:translateX(8%)}}
+@keyframes lead{to{stroke-dashoffset:-94}}
+@keyframes unveil{from{opacity:0}to{opacity:1}}
+/* The choice is deliberately quiet against the larger map. */
+#road-side{position:relative;isolation:isolate;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ background:radial-gradient(ellipse at 0% 41%,#31201a6e,transparent 68%),linear-gradient(100deg,#0c0a0a,#0b0b0d 90%);}
+#road-side:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.155;background:url(../assets/road/gate.webp) center/cover;mix-blend-mode:luminosity}
+.itinerary{width:min(100%,650px);min-height:100%;margin:auto;position:relative;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(20px,4.3vh,64px) clamp(25px,3.1vw,66px);gap:clamp(18px,3.6vh,50px);font-size:clamp(16px,1.16vw,21px);}
+#road-state{font-size:clamp(12px,.93vw,17px);letter-spacing:.16em;position:relative;padding-bottom:16px;flex-wrap:wrap;row-gap:3px}
+#road-recovery{width:100%;text-align:right;font-size:max(12px,1.08em);line-height:1.2;letter-spacing:.01em;text-transform:none;color:#f7d7a1}
+#road-state:after{content:"";height:1px;background:linear-gradient(to right,#efb97991,#d993522a 52%,#efb97970);position:absolute;inset:auto 0 0}
+#road-vitals,#road-vitals>span{display:flex;gap:clamp(7px,1vw,23px);align-items:center;letter-spacing:0;text-transform:none;font-size:1.24em;font-variant-numeric:tabular-nums}
+#road-vitals>span{gap:4px;font-size:1em}
+#road-vitals span[role]{gap:0}
+#road-vitals .lit,#road-vitals .out{display:flex;align-items:center}
+#road-vitals svg,#road-price svg{width:1.17em;height:1.17em;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+#road-vitals .lit{color:#ffb967;filter:drop-shadow(0 0 3px #fa630387)}
+#road-vitals .out{color:#574e44}
+#road-vitals .lit svg{fill:#f49139;stroke:#ffdc8d;stroke-width:1.35}
+#road-vitals .vital-health{color:#ffb293}
+#road-vitals .vital-health svg{width:1em}
+.road-scroll{display:flex;flex-direction:column;gap:clamp(14px,2.35vh,30px)}
+.verse h2{font-size:clamp(26px,2.6vw,46px);color:#ffedcd;letter-spacing:.001em;line-height:1.12}
+.verse p{font:italic 1.03em/1.4 Georgia,serif;color:#d3bd9e;min-height:2.8em;margin-top:8px;text-wrap:pretty}
+#fork{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#fork button{justify-content:flex-start;align-items:center;text-align:left;padding:9px 6px 9px 11px;line-height:1.15;border:1px solid #a8916955;
+ color:#f4e8d0;background:#06050941;position:relative}
+#fork span{display:grid;gap:4px}
+#fork button small{color:#c4b391;font-size:.9em}
+#fork button[aria-pressed=true]{border-color:#edb669;color:#fff1b5;background:linear-gradient(110deg,#553122a8,#211712);
+ box-shadow:inset 0 0 0 2px #160f0a,inset 0 0 0 3px #eca25144}
+#fork button[aria-pressed=true] small{color:#ffcc82}
+#fork button:hover{border-color:#ccaa72}
+.calling #fork button small{text-decoration:line-through;opacity:.75}
+#survey-row{display:grid;gap:clamp(12px,1.3vw,22px);align-items:center;grid-template-columns:47% 1fr}
+#floor-preview{position:relative;display:block;align-self:center;box-shadow:0 0 0 1px #4c3c2f,0 0 0 4px #050509,0 0 0 5px #c8965446;}
+#floor-preview canvas,#road-inspect canvas{display:block;width:100%;height:auto;background:#0e0c0c}
+#floor-preview svg{position:absolute;right:0;bottom:0;filter:drop-shadow(1px 2px 2px #080409);width:1.54em;height:1.54em;padding:3px;color:#fff2c9;background:#050204b8;}
+#floor-preview:hover{filter:brightness(1.22)}
+#floor-preview:hover svg{color:#fff}
+#ground-notes{display:flex;flex-direction:column;gap:5px;line-height:1.23;}
+#ground-notes b{color:#f8dfb4;font:700 1em/1.18 var(--display)}
+#ground-notes span{font-size:.945em;color:#d6ccb9}
+#ground-notes small{color:#ffc270;font-size:.895em;font-weight:700}
+#road-price{display:grid;gap:.8em;}
+#road-price>div{display:flex;gap:.8em;align-items:flex-start;line-height:1.2}
+#road-price svg{width:1.45em;height:1.45em;color:#ebba7c;stroke-width:1.45}
+#road-price b,#road-price small{display:block}
+#road-price b{color:#f7e5c8;font-size:1.055em}
+#road-price .rivals b,#road-price .rivals svg{color:#ffac90}
+#road-price .blessing b,#road-price .blessing svg{color:#f1ce7d}
+#road-price small{font-size:.96em;color:var(--dim);margin-top:4px}
+#summon{padding:10px 14px;display:flex;align-items:center;justify-content:flex-start;gap:.81em;line-height:1.2;position:relative;
+ text-align:left;color:#ffe3b4;border:1px solid #bb9c625c;background:#d9af7406}
+#summon .seal-ring{display:flex;align-items:center}
+#summon small{display:block;color:#bcb2a3;font-size:.9em;margin-top:3px}
+#summon kbd{margin-left:auto}
+#summon[aria-pressed=true]{background:#72231659;border-color:#fec48d}
+#summon:hover{border-color:#eba05c}
+#pursuers{color:#cdc2b5;font-size:.92em;line-height:1.23}
+#pursuers b{color:#e2b99e}
+.walk{text-align:center}
+#road-travel{min-height:clamp(48px,6.7vh,72px);font-size:clamp(17px,1.45vw,26px)}
+#carry{display:block;margin-top:12px;color:#c7b499;font-size:.92em;line-height:1.1}
+#road-inspect{width:min(94vw,1040px,109vh);max-height:95dvh;padding:17px 22px}
+#inspection{font-size:clamp(16px,2vw,26px);padding-inline-end:28px;margin:0 0 12px}
+#road-inspect canvas{width:min(100%,85vh);margin:0 auto;outline:1px solid #d1b27a4b}
+#road-recon{font-size:15px;margin-top:12px}
+#road-recon>div{margin:7px 0;text-align:left;line-height:1.25}
+#road-recon b{color:var(--gold);margin-right:7px}
+#finish-inspect{color:var(--gold);margin-top:6px}
+@media(max-height:830px) and (min-width:761px),(min-aspect-ratio:2/1) {
+  .itinerary{gap:15px;padding-block:19px;font-size:15px}
+  #road-state{padding-bottom:9px}
+  .road-scroll{gap:14px}
+  .verse p{min-height:0;margin-top:4px}
+  .verse h2{font-size:29px}
+  #carry{margin-top:10px}
+  #fork button{padding-block:8px}
+  #survey-row{grid-template-columns:min(45%,25vh) 1fr}
+  #road-price{gap:.63em}
+  #summon{padding-block:7px}
+}
+@media(max-height:689px){
+  .verse p{display:none}
+  .itinerary{font-size:14px;gap:11px;padding-block:14px}
+  .road-scroll{gap:11px}
+  #road-travel{font-size:16px;min-height:39px;padding:9px 10px;}
+  #carry{display:none}
+  .verse h2{font-size:23px}
+  #road-price small{margin-top:1px}
+  #survey-row{grid-template-columns:min(43%,27vh) 1fr}
+  #fork button{padding:6px 8px}
+  #ground-notes{gap:3px}
+  #summon-words small{margin-top:0}
+  #summon{padding:5px 9px}
+  #road-state{font-size:11px;padding-bottom:7px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #pilgrimage{grid-template-columns:1fr clamp(330px,48vw,425px)}
+  .itinerary{padding:8px max(17px,env(safe-area-inset-right)) 9px 16px;font-size:13px;gap:7px}
+  .road-scroll{gap:7px}
+  #road-state{font-size:10px;padding-bottom:4px}
+  .dual .verse{display:none}
+  #road-vitals{gap:11px}
+  #survey-row{gap:10px;grid-template-columns:min(36%,28vh) 1fr}
+  #ground-notes b{font-size:13px}
+  #ground-notes span,#ground-notes small{font-size:12px}
+  #road-price{gap:5px}
+  #road-price>div{gap:7px}
+  #road-price b{font-size:1em;display:inline}
+  #road-price b:after{content:" · "}
+  #road-price small{display:inline}
+  #pursuers{font-size:12px}
+  #fork span{gap:1px}
+  #summon{padding:4px 9px}
+  #summon b,#summon-words small{display:inline;}
+  #summon b{margin-right:6px}
+  #road-travel{min-height:34px;font-size:15px;padding:5px}
+}
+@media (max-width:760px) and (min-height:541px),(max-width:560px) and (orientation:portrait),(max-aspect-ratio:4/5) {
+  #pilgrimage{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;}
+  #roadworld{min-height:0}
+  #hills{mask-image:none}
+  #road-side{max-height:65dvh;border-top:1px solid #b4905e73;overflow-y:auto;}
+  .road-vignette{background:linear-gradient(#080708bf,transparent 27%,transparent 73%,#0b0709ed)}
+  #road-footer{bottom:8px;align-items:center}
+  #road-last b,#road-last span{display:inline;font:700 13px var(--body)}
+  #road-last span:before{content:" · "}
+  #road-last span{font-weight:500}
+  .itinerary{width:min(600px,100%);padding:13px clamp(18px,5.1vw,54px) max(17px,env(safe-area-inset-bottom));gap:13px;font-size:15px;}
+  .road-scroll{gap:12px}
+  .verse h2{font-size:25px}
+  .verse p{min-height:0;font-size:14px;margin-top:5px;line-height:1.2;}
+  .dual .verse{display:none}
+  #fork span{gap:2px}
+  #fork button{padding:7px 9px}
+  #road-price{gap:8px}
+  #road-price>div{gap:9px}
+  #road-price small{margin-top:1px}
+  #survey-row{grid-template-columns:min(40%,176px) 1fr;gap:17px}
+  #ground-notes{gap:4px}
+  #road-state{padding-bottom:8px;font-size:11px;}
+  #carry{margin-top:11px;font-size:.88em}
+  #summon{padding:6px 10px}
+  #summon-words small{margin-top:0}
+  #road-travel{padding:9px;min-height:44px}
+  #road-inspect{padding:16px;}
+  #road-recon{font-size:14px}
+}
+@media(max-width:500px),(max-height:540px) {
+  #pilgrimage kbd{display:none}
+  .territory,#road-footer{padding-inline: max(14px,env(safe-area-inset-left)) 12px}
+  .territory{top:max(13px,env(safe-area-inset-top))}
+  #province{font-size:15px;line-height:1.08}
+  .territory .eyebrow{font-size:10px;letter-spacing:.19em}
+  .road-tools .icon-btn{width:34px;height:34px}
+  #find-me {font-size:13px;padding:4px 0}
+  #find-me svg{width:1em}
+  #road-footer{bottom:8px}
+  #road-last b{font-size:13px}
+  #road-last span{font-size:12px}
+  #road-last{line-height:1.05;padding-right:12px}
+  #stones .chosen,#stones .offer{--size:35px}
+  #stones .great{--size:27px}
+  #stones .milestone:not(.chosen,.offer,.great){--size:22px}
+  #stones .current .site-label{display:none}
+  .site-label{top:calc(50% + var(--size)*.78);font-size:10px;padding:3px 5px;}
+  .near-east .site-label{right:calc(50% - 42px)}
+  .near-west .site-label{left:calc(50% - 43px)}
+  #scouting,#scouting.at-top{top:50%;bottom:auto;transform:translate(-50%,-50%);width:85%;}
+}
+@media(max-width:395px) and (orientation:portrait),(max-height:737px) and (orientation:portrait) {
+  .itinerary{font-size:14px;gap:10px;padding-block:max(10px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-bottom));}
+  #carry{display:none}
+  #survey-row{grid-template-columns:37% 1fr}
+  #road-state{font-size:10px;padding-bottom:6px}
+  #road-price{gap:6px}
+  .road-scroll{gap:10px}
+  #summon{padding:6px 9px}
+  #summon-words b,#summon-words small{display:inline}
+  #summon-words b{margin-right:6px}
+  #road-travel{min-height:40px;font-size:16px}
+}
+@media(max-height:660px) and (orientation:portrait){
+  .itinerary{font-size:13px;gap:8px}
+  .road-scroll{gap:8px}
+  #road-price b{display:inline;font-size:13px}
+  #road-price b:after{content:" · "}
+  #road-price small{display:inline}
+  #road-price>div{gap:7px}
+  #survey-row{grid-template-columns:32% 1fr}
+  #ground-notes{gap:1px}
+  #fork button{padding:6px}
+  .verse p{display:none}
+  #road-vitals{gap:6px}
+  #road-travel{min-height:35px;padding:7px}
+  #road-side{max-height:69dvh}
+}
+/* Leave the oath and the whole travel button in sight on a short
+   viewport, including when the next boss already has a guard. */
+@media(max-height:345px) and (orientation:landscape){
+  .itinerary{padding:6px max(10px,env(safe-area-inset-right)) 6px 10px;gap:5px}
+  .road-scroll{gap:4px}
+  .walk{margin-top:3px}
+}
+@media(max-height:550px) and (orientation:portrait){
+  .itinerary{gap:5px;padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+  .road-scroll{gap:5px}
+  #road-side{max-height:70dvh}
+  #road-price{gap:4px}
+}
+.mileposts{display:contents}
+#road-return{position:absolute;inset:auto 0;min-width:40px;justify-content:flex-end;font-size:14px;color:var(--gold);padding:0;gap:4px}
+#road-return kbd{font-size:10px}
+.mileposts:has(#road-return:not([hidden])){display:flex;position:relative;align-items:center;margin-bottom:10px;min-height:13px;}
+.mileposts:has(#road-return:not([hidden])) #night-road{flex:1;margin:0 61px 0 0}
+#road-return{left:auto}
+@media (max-width:850px),(max-height:550px){
+ .mileposts:has(#road-return:not([hidden])){display:contents}
+ #night-head{position:relative}
+ #road-return{position:static;display:none}
+}
+
+@media(max-width:510px),(max-height:540px) {
+  #road-last b,#road-last span {display:block}
+  #road-last span:before{content:none}
+  #road-last span{font-size:12px}
+  .first-step #stones .chosen .site-label,
+  #pilgrimage[data-night="8"] #stones .site-label:not(.great .site-label){display:none}
+  #pilgrimage[data-night="8"] #fork kbd{display:inline-block;padding:.18em .34em}
+  #pilgrimage[data-night="8"] #fork button{gap:5px}
+  #pilgrimage[data-night="8"].dual #stones :is(.chosen,.offer) .glyph:after {
+    top:calc(100% + 6px);left:50%;transform:translateX(-50%);height:18px;width:18px;
+    z-index:3;color:#ffeabe;content:attr(data-number);font:bold 13px/1 var(--body);border-radius:2px;border:1px solid #c09a65;background:#1e140f;}
+}
+@media(max-height:660px) and (orientation:portrait) {
+  #road-last span{display:none}
+}
+@media(min-width:510px) and (max-width:970px) and (min-aspect-ratio:4/5){
+  #pilgrimage[data-night="8"] .offer .site-label {top:auto;bottom:calc(50% + var(--size)*.71)}
+}
+
+#resume-road {
+  width: 100%;
+  margin-top: 9px;
+  justify-content:center;
+  color:#ffe1a1;
+  min-height:36px;
+  font-size:17px;
+  background:linear-gradient(90deg,transparent,#8c58273b,transparent);
+}
+.journey-saved .title-links {margin-top:9px;}
+@media(max-height:790px) {
+  .journey-saved .mode-select{margin-top:clamp(12px,3vh,30px)}
+  #resume-road {min-height:30px; margin-top:4px;}
+}
+
+/* One uninterrupted climb. Fade from cold crags to the valley at the
+   crossing. Both paintings and every live path share an identical scale. */
+#parchment{aspect-ratio:1024/2400;min-height:156.25%}
+#valley,#ascent{position:absolute;display:block;width:100%;height:64%;object-fit:fill;left:0;pointer-events:none}
+#ascent{top:0;z-index:-4}
+#valley{inset:auto 0 0;mask-image:linear-gradient(transparent 19%,#000 30%)}
+#province{display:flex;align-items:center;gap:8px;background:none;padding:0;border:none;text-align:left;
+ font-family:var(--display);font-weight:700;text-shadow:0 1px 4px #080303,0 2px 15px #070508;pointer-events:all}
+#province:after{content:"";width:.35em;height:.35em;border-top:2px solid;border-left:2px solid;transform:rotate(45deg);opacity:.8}
+#pilgrimage[data-looking="2"] #province:after{transform:rotate(225deg)}
+#pursuers{padding:0;background:none;border:none;text-align:left;display:block}
+#province:is(:hover,:focus-visible),#pursuers:is(:hover,:focus-visible){color:#ffca7e}
+.bloodline{fill:none;stroke-linecap:round;pointer-events:none}
+.bloodline path:first-child{stroke:#120306bb;stroke-width:4.7}
+.bloodline path:nth-child(2){stroke:#d9392f;stroke-width:2.4}
+.bloodline path:nth-child(3){stroke:#ffa590;stroke-width:2.4;stroke-dasharray:2 77;animation:following 2.15s linear infinite}
+.bloodline.proposed path:nth-child(2){stroke:#ee6251;stroke-dasharray:5 7}
+.bloodline.proposed path:first-child{stroke-width:3}
+.bloodline.proposed path:nth-child(3){stroke-dasharray:4 75}
+@keyframes following{to{stroke-dashoffset:-79}}
+
+.leaves {margin:14px auto; text-align:left;border:1px solid #694a34;background:#130e0c94;padding:11px 15px;color:#cebead}
+.leaves summary{color:#f4d69e;font-weight:650;cursor:pointer}
+#menu-content .leaves p{font-size:15px;text-align:left;line-height:1.35;color:#d4c4b5;margin:.55em 0 .08em;}
+#menu-content .leaf p.fate{font:14px/1.25 var(--body);color:#d9ac80}
+.leaf{display:flex;gap:10px;margin-top:8px;padding-top:9px;border-top:1px solid #483225;color:#93877a}
+.leaf.lit{color:#ffe9c2}
+.leaf span{flex:none;color:#aa8b67;display:inline-block;font:600 16px var(--display);width:1.5em}
+.leaf.lit span {color:#ffb870}
+.leaf small{margin-left:12px;color:#b5b8ae}
+#menu-content .leaf p,.inscription{font:italic 15px/1.45 Georgia,serif}
+.milestone.familiar:before{content:"";position:absolute;top:11%;right:10%;width:6px;height:6px;transform:rotate(45deg);background:#ffe6c3;box-shadow:0 0 2px 2px #120805,0 0 6px 1px #ff9414;z-index:2}
+#landmark i{display:block;font:italic 15px/1.29 Georgia,serif;color:#d2bda3;margin-top:8px}
+@media(max-height:600px){#landmark i{display:none}}
+
+/* The full-screen decision replaces the arena. Do not let the previous
+   night's counters set the page width underneath the map. */
+#app[data-phase="road"]{display:none}
+
+/* The portraits hang above their seals. Pointer targets remain on the
+   road itself, clear of neighbouring forks. */
+.wayfarer {pointer-events:none;position:absolute;bottom:50%;width:calc(var(--size)*1.78);aspect-ratio:1;
+ background:var(--wayfarers,url(../assets/road/wayfarers.webp)) 0 0/200% 200% no-repeat;
+ filter:drop-shadow(0 3px 1px #080606) drop-shadow(0 0 9px #170907);z-index:1}
+.wayfarer.pilgrim{margin-left:-10%;bottom:40%;width:calc(var(--size)*1.58)}
+.wayfarer.west{transform:scaleX(-1);margin-left:10%}
+.wayfarer.pilgrim:before,.wayfarer.vesper:before,.wayfarer.abbot:before{
+ content:"";position:absolute;inset:-36% -18% 57% 35%;
+ background:radial-gradient(#ffca6c80,#ff731636 26%,transparent 67%);mix-blend-mode:screen;
+ animation:torch-glow 1.8s ease-in-out infinite alternate;
+}
+.wayfarer.vesper{background-position:100% 100%}
+.wayfarer.abbot{background-position:0 100%}
+.wayfarer:is(.vesper,.abbot){bottom:57%;mask-image:linear-gradient(#000 73%,#000b 87%,transparent 100%)}
+.wayfarer:is(.abbot,.vesper):before{inset:19% 10% 13%;background:radial-gradient(#ff470155,transparent 60%)}
+#stones .distant .wayfarer{opacity:.75;filter:sepia(.35) drop-shadow(0 0 6px #140100)}
+#stones .with-figure:is(.chosen,.current) .wayfarer.pilgrim{width:calc(var(--size)*1.66);bottom:45%}
+#stones .current.with-figure .glyph svg,.first-step #stones .with-figure .glyph svg{opacity:.24}
+#stones .with-figure .site-label{z-index:2}
+@keyframes torch-glow{0%,48%{opacity:.68}60%,100%{opacity:.94}78%{opacity:.76}}
+/* One moving coal per member of the company that was actually passed. */
+.bloodline path.marchers:last-child{stroke-width:5;stroke:#ffab80;stroke-dasharray:.012 .988;animation:company-climb 3.8s linear infinite}
+@keyframes company-climb{to{stroke-dashoffset:-1}}
+.gold-thread{fill:none;stroke:var(--spark-light);stroke-width:5;stroke-linecap:round;
+  filter:drop-shadow(0 0 5px var(--spark)) drop-shadow(0 0 12px var(--spark-glow))}
+.lantern{filter:drop-shadow(0 0 10px var(--spark-glow))}
+.arrival{fill:none;stroke:currentColor;color:var(--spark-light);stroke-width:4;
+  filter:drop-shadow(0 0 4px var(--spark)) drop-shadow(0 0 14px var(--spark-glow))}
+.procession{filter:drop-shadow(0 0 5px #dd2013)}
+.procession image{filter:sepia(.66) saturate(1.6) brightness(1.34)}
+#pilgrimage.walking .bloodline.proposed path:nth-child(2){stroke-dasharray:none}
+#pilgrimage.walking .current.with-figure{z-index:4}
+#pilgrimage.walking .current .site-label{visibility:hidden}
+#pilgrimage.walking .itinerary{animation:fold-itinerary calc(.47s * var(--scene-time)) ease-in both}
+#pilgrimage.walking .milestone.chosen .focus-beacon{animation:kindle-gate calc(.64s * var(--scene-time)) ease-out both}
+@keyframes fold-itinerary{to{opacity:.3}}
+@keyframes kindle-gate{to{scale:1.58;filter:brightness(1.6)}}
+@media(max-width:720px) {
+ .wayfarer:is(.abbot,.vesper){width:calc(var(--size)*1.32);bottom:56%}
+ #stones .with-figure.current .wayfarer.pilgrim{width:calc(var(--size)*1.29)}
+}
+
+#road-inspect{width:min(94vw,1080px,max(720px,114vh));padding-bottom:14px}
+#road-inspect canvas{width:min(100%,77vh)}
+#road-recon{margin-top:9px}
+#road-recon .scout-key{font-size:1em;color:#bfb4aa}
+#road-recon .scout-key strong:first-child{color:#ff9b88}
+#road-recon .scout-key strong:nth-child(2){color:#ffcf6b}
+#road-recon .scout-key strong:nth-child(3){color:#96e5ff}
+.scout-notes{display:grid;grid-template-columns:minmax(0,.89fr) minmax(0,1.4fr);gap:20px;padding-top:8px;border-top:1px solid #d2a97436}
+.scout-notes .gates{padding:6px 0 0 20px;border-left:1px solid #cf9e6b42;color:#dacec1}
+.scout-notes .gates details{margin:9px 0}
+.scout-notes .gates summary{cursor:pointer;color:var(--gold);padding:3px 0}
+.scout-notes .gates summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#road-recon .gates p{font-size:1em;line-height:1.25;margin:4px 0}
+#road-recon .gates>b{margin:0}
+#road-recon .timetable>div b{color:#ffdfac}
+#road-recon .timetable .effigy{width:64px}
+@media(max-width:760px){
+ #road-inspect{padding:14px}
+ .scout-notes{grid-template-columns:1fr;gap:8px}
+ .scout-notes .gates{border:none;border-top:1px solid #cf9e6b47;padding:10px 0 0}
+ #road-recon .timetable .effigy{width:53px}
+}
+@media(max-height:670px) and (min-width:761px){
+ #road-inspect{width:min(1080px,96vw);padding:15px}
+ #road-inspect canvas{float:left;width:51%;margin:8px 15px 10px 0}
+ #road-recon{font-size:14px}
+ #road-recon .scout-key{font-size:13px}
+ #road-recon .scout-notes{display:block;overflow:hidden}
+ #road-recon .gates{border:none;border-top:1px solid #ce9d6544;padding:12px 0 0;margin-top:4px}
+ #finish-inspect{clear:both;display:block;margin:auto}
+}
+
+/* A pin is a note to the player. The gold path still shows their
+   current choice. Blue silk covers all roads left to the mark. */
+#pilgrimage{--mark:#abeaff}
+.signpost{position:absolute;white-space:nowrap;top:calc(50% + var(--size)*.59);color:#ffdb95;
+ text-shadow:0 1px 3px #050303,0 0 5px #050303;background:linear-gradient(90deg,transparent,#100906ce 13%,#100906db 86%,transparent);
+ font:600 clamp(12px,1vw,17px)/1.24 var(--body);padding:3px 9px;pointer-events:none;}
+.road-path.tracked:not(.toward){opacity:1}
+.signpost.route-name{color:var(--mark)}
+.road-path.tracked:not(.toward) path:nth-child(2){stroke:#75d7ff;stroke-width:4;stroke-dasharray:none}
+.road-path.tracked:not(.toward) path:last-child{stroke:#fff5cd;stroke-width:2;stroke-dasharray:4 10}
+#show-mark,#pin-road,#read-stone{display:inline-flex;align-items:center;gap:5px;background:none;border:0;
+ color:var(--mark);text-align:left;pointer-events:all;text-shadow:inherit;cursor:pointer;font:650 1em/1.25 var(--body);}
+#show-mark{display:flex;padding:5px 0;font-size:clamp(14px,1.15vw,19px)}
+#show-mark.lost{color:#ffad87}
+#landmark .route-step{display:block;color:#ffdb95;margin-top:7px}
+#pin-road{padding:6px 6px 6px 0;min-height:38px;margin-top:3px;}
+#route-hint{display:block;color:#c7d6df;font-size:13px;line-height:1.2}
+#pin-road[hidden],#pin-road[hidden]+#route-hint,#show-mark[hidden]{display:none}
+#show-mark svg,#pin-road svg,.pennant svg,.direction svg{
+  width:1.15em;height:1.3em;stroke:currentColor;fill:currentColor;stroke-width:1.55;stroke-linejoin:round;flex-shrink:0}
+#show-mark:is(:hover,:focus-visible),#pin-road:is(:hover,:focus-visible),#read-stone:is(:hover,:focus-visible){color:#fff;text-decoration:underline}
+.direction,.pennant{position:absolute;line-height:0;pointer-events:none;color:var(--mark);
+ filter:drop-shadow(0 0 2px #100405) drop-shadow(0 0 4px #030a0c)}
+.direction{right:-4px;top:-6px;}
+.pennant{bottom:74%;left:67%;font-size:clamp(17px,2vw,35px)}
+#pilgrimage :is(.direction,.pennant,#show-mark,#pin-road) path:nth-child(2){fill:#244758;stroke-width:1.3}
+#pilgrimage :is(.direction,.pennant,#show-mark,#pin-road) path:last-child{stroke-width:.3}
+#show-mark.lost path:nth-child(2){fill:#582118}
+#stones .goal.distant{opacity:1}
+#stones .goal .glyph:before{border-color:var(--mark);box-shadow:0 0 20px #56b5f6,inset 0 0 0 2px #16191d}
+#fork button.leads{box-shadow:inset 0 -2px #86d2ea99}
+#read-stone{padding:4px;margin:-4px 0 0 7px;vertical-align:middle;color:#d8b28c;font-size:.89em}
+#read-stone svg{width:1.12em;height:1.12em;stroke:currentColor;stroke-width:1.6;fill:none}
+#read-stone.new{color:#ffe597;filter:drop-shadow(0 0 4px #ff672146)}
+#scouting{max-height:78%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#scouting #landmark i{display:block}
+@media(max-width:990px) and (min-aspect-ratio:4/5),(max-width:525px) {
+ .signpost{white-space:normal;font-size:11px;min-width:63px;max-width:70px;padding:2px 4px;line-height:1.04;}
+ .pennant{font-size:15px}
+ #read-stone{font-size:12px;margin-left:3px}
+ #show-mark{font-size:13px;padding:3px 0}
+}
+@media(max-width:540px),(max-height:620px) {
+ #pilgrimage[data-night="2"] .signpost{bottom:calc(50% + var(--size)*.6);top:auto}
+ #scouting{padding:10px 40px 12px 14px;max-height:92%}
+ #scouting :is(p,#landmark i,#pin-road){font-size:13px;line-height:1.2}
+ #scouting .eyebrow{font-size:10px}
+ #scouting #landmark b{font-size:16px;margin:0 0 4px}
+ #show-mark:not([hidden])+#road-last span{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #road-last span{display:none}
+ #find-me svg{display:none}
+ .signpost{font-size:10px;min-width:51px}
+ #show-mark:not([hidden])+#road-last{display:none}
+}
+@media(max-width:640px) and (orientation:landscape){.signpost{display:none}}
+
+/* On the map each red count belongs to a company that reached the bell.
+   Its portrait stays behind the directions and never intercepts a tap. */
+#stones .pale-guard{pointer-events:none;position:absolute;bottom:53%;width:calc(var(--size)*1.65);
+ height:auto;max-width:none;opacity:.94;filter:drop-shadow(0 3px 5px #0b0100);z-index:-1}
+#stones .debt-count{font:700 clamp(13px,1.2vw,18px)/1 var(--body);color:#ffe4c9}
+#pursuers svg,#muster-bell svg{width:1.1em;height:1.1em;flex-shrink:0;stroke:currentColor;
+ fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+#pursuers svg{color:#e9b477;margin-left:.22em}
+#pilgrimage #scouting.guard{width:min(93%,410px);display:flex;flex-direction:column;
+ padding:16px 16px 12px;overflow:hidden;max-height:76%;background:radial-gradient(ellipse at 66% -7%,#51231af5,#100e10fc 77%)}
+#scouting.guard #landmark {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ min-height:0;padding:0 3px 4px;scrollbar-color:#95644a #190f09}
+#scouting.guard #landmark :is(.eyebrow,b) {padding-right:36px}
+#scouting.guard #landmark p{font-size:14px;line-height:1.3;color:#ddc5ad}
+#landmark .roll-call{margin:10px 0 0;padding:0;list-style:none;color:#ffe2b9}
+.roll-call li {display:flex;align-items:center;gap:10px;border-top:1px solid #a977513f;padding-block:7px;text-align:left}
+.roll-call img{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 3px #07000099)}
+.roll-call span span{display:block;font-size:14px;color:#d1c1b5}
+.roll-call small{display:block;color:#e6b685;font-style:italic;font-size:14px}
+.roll-call strong{font-size:16px;line-height:1.2}
+.roll-call .possible{border-top:1px dashed #f77153}
+.roll-call .possible strong,.roll-call .possible small{color:#ffae8c}
+.roll-call .spared img{opacity:.52;filter:grayscale(.7)}
+.roll-call .spared strong,.roll-call .spared small{color:#b5d7d8}
+#muster-bell{display:flex;align-items:center;justify-content:center;gap:8px;
+ flex-shrink:0;min-height:39px;padding:8px 5px;margin-top:4px;color:#ffd8a2;
+ background:#342014;border:1px solid #9a724d;line-height:1.17;font-weight:700}
+#muster-bell[aria-pressed=true]{color:#c8f2ed;background:#10242a;border-color:#82a699}
+#muster-bell:is(:hover,:focus-visible){border-color:#ffde8c;color:#fffce2}
+#scouting.guard #close-scout{z-index:1;background:#100b0a}
+@media(max-height:650px),(max-width:760px){
+ #pilgrimage #scouting.guard{padding:10px 9px 8px;max-height:94%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+ #scouting.guard #landmark p,.roll-call small,.roll-call span span{font-size:12px}
+ #landmark .roll-call{margin-top:5px}
+ .roll-call img{width:43px;height:43px}
+ .roll-call li{gap:6px;padding-block:4px;line-height:1.1}
+ .roll-call strong,#muster-bell{font-size:14px}
+ #muster-bell{padding:5px 4px;min-height:35px}
+}
+@media(max-width:740px){
+ #stones .pale-guard{width:calc(var(--size)*1.25);bottom:48%}
+}
+#inspect-guard{display:inline;cursor:pointer;color:inherit;font:inherit;padding:0;border:0;background:none;
+ line-height:inherit;text-decoration:underline dotted #e6ab77;text-underline-offset:3px}
+#inspect-guard:is(:hover,:focus-visible){color:#ffe595;text-decoration-style:solid}
+#landmark .roll-call .possible,#landmark .roll-call .spared{border-bottom:1px dashed #c7654d}
+#scouting.guard #landmark:focus-visible {outline:1px solid #d8b57d;outline-offset:-1px}
+
+/* The seven decisions. The pearl outline belongs to the move the
+   player is weighing. The wider gap is the Abbot's Bridge. */
+.bell-tally {margin:14px auto 4px;border-top:1px solid #a0795354;color:#ecd5af;font-size:14px;line-height:1.3;}
+.bell-tally>div{display:flex;gap:9px;align-items:center;padding:12px 4px 8px;}
+.bell-tally i {display:block;width:10px;height:10px;border:1px solid #756354;transform:rotate(45deg)}
+.bell-tally i:nth-child(3){margin-right:10px}
+.bell-tally i.gift{background:#f0b54c;border-color:#ffe8b7}
+.bell-tally i.early{background:#134964;border-color:#97dfff;border-radius:50%}
+.bell-tally i.pending{outline:1px solid #fff8e2;outline-offset:2px}
+.bell-tally span{display:block}
+.bell-tally span:last-child{color:#d4c2b1}
+#ending[data-scene=won].empty-bridge #end-art{translate:none}
+#last-pages .last-entry{margin:14px 0;border-top:1px solid #6e573e8f;padding-top:11px;}
+#last-pages .last-picture {overflow:hidden;aspect-ratio:3.06;margin-bottom:10px}
+#last-pages .last-picture img{width:100%;display:block}
+#last-pages .last-picture.beneath img{transform:translateY(-50.4%)}
+#last-pages .last-entry strong{color:#ffdfa6;font:700 18px/1 var(--display)}
+#last-pages .last-entry span{color:#bbddea;font:600 14px/1.2 var(--body);margin-left:9px}
+#last-pages .last-entry em{font:italic 15px/1.4 Georgia,serif;color:#eadbc9}
+#road-counsel label{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+  color:#f4ddc5;cursor:pointer;margin-bottom:3px;padding:3px 0;font-size:15px}
+#keep-toll{height:17px;width:17px;accent-color:#853810}
+@media (max-width:500px),(max-height:540px) {
+  .bell-tally{font-size:13px;margin-top:9px}
+  #road-counsel label{font-size:14px;margin-bottom:0}
+}
+
+/* The Book of the Living. One dot per place in the order it appears
+   from west to east. The darker part of the diptych covers the seam. */
+#read-living {display:flex;width:100%;flex-wrap:wrap;margin:12px auto;justify-content:space-between;gap:4px 12px;
+  padding:12px 15px;border-radius:0;text-align:left}
+#read-living span {font:600 17px/1.18 var(--display)}
+#read-living small {font:600 14px/1.2 var(--body)}
+#menu[data-page=folio] {width:min(638px,94vw);--pad:clamp(16px,3vw,29px);
+  background:radial-gradient(ellipse at center top,#39251b98,transparent 56%),#110e0e}
+#menu-content #living-book h2 {font-size:clamp(20px,4.3vw,31px);margin:5px auto 15px}
+#living-book .eyebrow {color:var(--gold);font-size:11px;letter-spacing:.17em}
+#folio-image {margin:0;overflow:hidden;aspect-ratio:3.0556/1;position:relative;background:#181210;
+  border-block:1px solid #b68d55}
+#folio-image img {position:absolute;left:0;top:0;width:100%;display:block}
+#folio-image.other img {top:auto;bottom:0}
+#living-book #folio-count {font-size:14px;color:#e5c290;margin:11px 0}
+#folio-tabs {display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:0 auto 12px}
+#folio-tabs button {display:flex;flex-direction:column;padding:4px 0 7px;gap:5px;min-height:44px;
+  background:#171414;border:1px solid #4c3b30;color:#c4b4a0}
+#folio-tabs button.complete {color:#f5ce88;border-color:#9f774a;background:#2b1f17}
+#folio-tabs button:hover,#folio-tabs button[aria-pressed=true] {color:#fff2d7;border-color:#ffe4aa;background:#56251b;
+  box-shadow:inset 0 0 8px #ff9b5533}
+#folio-tabs button b {font:600 17px/1.16 var(--display)}
+#folio-tabs span {display:flex;justify-content:center;gap:4px}
+#folio-tabs i {display:block;width:5px;height:5px;transform:rotate(45deg);border:1px solid #ad926f}
+#folio-tabs .ink {background:#f8bc5d;border-color:#ffdb86;box-shadow:0 0 6px #ff830378}
+#folio-entry {text-align:left;color:#eeddbf;}
+#folio-entry h3 {color:#ffdb96;text-align:center;font:600 21px/1.18 var(--display);margin:9px auto}
+#folio-entry small {display:block;font:500 14px/1.3 var(--body);color:#c7b9aa}
+#folio-entry>small {text-align:center;margin:-3px auto 9px}
+#folio-entry blockquote,#folio-entry .folio-after p {max-width:43ch;color:#fbe5c0;margin:8px auto 14px;font:italic 18px/1.4 Georgia,serif;text-align:center}
+#folio-entry .folio-after p:last-child {font:600 24px/1.3 var(--display);color:#ffdc92}
+.folio-place {border-top:1px solid #5b4433;padding:10px 8px;}
+.folio-place>div {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;justify-content:space-between}
+.folio-place strong {font:600 17px/1.35 var(--body)}
+.folio-place>small {margin:3px 0}
+.folio-place.here {background:linear-gradient(90deg,#50301f54,transparent)}
+#folio-entry .folio-place p {margin:4px 0 0;color:#dacec1;font:italic 16px/1.35 Georgia,serif}
+.folio-place .text-btn {padding:5px 2px;color:#ffcf8c;min-height:38px;border-bottom:1px dotted #cfa570;font-weight:600}
+.folio-place .text-btn:hover {color:#fff2cd}
+#living-book #folio-help {color:#cebba6;font-size:15px;margin:3px auto 0;border-top:1px solid #5b4433;padding-top:11px;max-width:49ch}
+#folio-turn {margin-top:10px}
+@media(max-width:530px) {
+  #folio-tabs {grid-template-columns:repeat(5,1fr)}
+  #living-book .eyebrow {font-size:10px;letter-spacing:.12em;margin:7px 18px 0}
+  #menu-content #living-book h2 {margin:5px 7px 12px}
+  #folio-entry blockquote,#folio-entry .folio-after p {font-size:16px}
+  #folio-entry .folio-place p {font-size:15px}
+  .folio-place {padding-inline:2px}
+  #read-living span {font-size:16px}
+}
+
+/* Color only the torch. The knight keeps the red cloak on every road. */
+body:not([data-flame=ember]) .wayfarer.pilgrim:after {
+  content:"";position:absolute;inset:0;background:inherit;
+  clip-path:ellipse(22% 19% at 78% 12%);filter:hue-rotate(var(--flame-shift))}
+body:not([data-flame=ember]) .wayfarer.pilgrim:before,
+body:not([data-flame=ember]) .chosen .focus-beacon {
+  filter:hue-rotate(var(--flame-shift))}

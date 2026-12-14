@@ -1,0 +1,67 @@
+/* Keep past battles distinct from the live route and its saving slot. */
+#end-roads{color:#ffd496}
+#other-roads{width:min(960px,96vw);--pad:clamp(15px,2vw,26px);
+  padding:var(--pad);text-align:center;background:
+  radial-gradient(ellipse at 50% 0,#40231e91,transparent 60%),
+  linear-gradient(115deg,#171316,#0c0b0c 72%);font-variant-numeric:tabular-nums}
+#other-close{position:absolute;top:13px;right:13px}
+#other-roads .eyebrow{justify-content:center;letter-spacing:.21em;padding:0 38px}
+#other-roads h2{font-size:clamp(24px,4vw,32px);margin:5px 0 13px}
+.other-head{display:flex;align-items:center;justify-content:center;gap:7px 20px;flex-wrap:wrap}
+#other-night{background:#141113;color:#ffda99;border:1px solid #aa8657;
+  padding:7px 12px;max-width:100%;font:700 16px var(--body);cursor:pointer;min-height:38px}
+#other-start{color:#e5c8a4;font-size:16px}
+#other-roads p{font:16px/1.33 var(--body);margin-block:11px;color:#d0bfa8;text-wrap:balance}
+#other-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+#other-cards article{min-width:0;border:1px solid #98754d80;padding:10px;
+  background:linear-gradient(137deg,#291f1e82,#100f11b8)}
+#other-cards header{display:flex;gap:14px;align-items:center;margin-bottom:9px}
+#other-cards canvas{width:40%;height:auto;box-shadow:0 0 0 1px #ad885b6e}
+#other-cards h3{font-size:clamp(15px,1.9vw,20px);line-height:1.14;margin:0 0 .32em;text-wrap:balance}
+#other-cards header div{display:grid;gap:2px;font-size:16px;color:#f4c39c}
+#other-cards header small{color:#d3c1ac;font-size:15px;line-height:1.17;text-wrap:pretty}
+.other-option{width:100%;min-height:103px;display:grid;grid-template-columns:1fr auto;align-items:center;
+ gap:4px 5px;padding:10px 12px;background:#0c0c0ddb;border:1px solid #a27e544c;cursor:pointer;
+ text-align:left;color:#ebdcc6;font:16px/1.22 var(--body)}
+.other-option+.other-option{margin-top:8px}
+.other-option.yours{background:linear-gradient(110deg,#44271a89,#1b1311);border-color:#dcb079}
+.other-option:is(:hover,:focus-visible){background:#422720;border-color:#ffdb95}
+.other-move{display:flex;align-items:baseline;grid-column:1/-1;gap:4px 9px;flex-wrap:wrap}
+.other-move b{color:#ffda9e;font-size:18px}
+.other-move em{font-size:14px;font-style:normal;color:#ffbf79}
+.other-move .foreseen{color:#98dfea}
+.other-option small{font-size:15px;color:#cbbda9}
+.other-end{font-size:16px;grid-column:1}
+.other-end.lives{color:#c1e5b4}
+.other-end.lost{color:#ffab93}
+.other-attempt{color:#c8eaf7;font-size:15px;grid-column:1/-1}
+.view-fight{color:#ffda9e;grid-area:2 / 2 / 4 / 3;font-size:15px}
+.view-fight i{font-size:11px;font-style:normal}
+#other-roads #other-status{margin:15px 0 2px;color:#f9d493;font-weight:700}
+#other-roads #other-play{margin:0 0 5px;color:#c9baac}
+#other-finish{min-height:38px}
+@media(max-width:870px),(max-height:710px) {
+ #other-roads h2{margin:2px 0 8px;font-size:23px}
+ #other-roads p{font-size:14px;margin:7px 0}
+ #other-cards{gap:7px}
+ #other-cards article{padding:7px}
+ #other-cards header{gap:8px}
+ #other-cards canvas{width:34%}
+ #other-cards header div,#other-start,#other-cards header small{font-size:14px}
+ .other-move b{font-size:16px}
+ .other-option{padding:8px;min-height:86px;gap:3px 5px}
+ .other-option small,.other-end,.other-attempt{font-size:14px}
+ #other-roads #other-status{margin-top:10px}
+}
+@media(max-width:690px) {
+ #other-roads{width:min(458px,96vw);padding:15px 12px 10px}
+ #other-cards{grid-template-columns:1fr}
+ .other-head{gap:6px}
+ #other-close{right:7px;top:7px}
+ #other-night{font-size:15px;min-height:36px}
+ #other-cards h3{font-size:16px;margin-bottom:1px}
+ #other-cards header{margin-bottom:6px}
+ .other-move em,.view-fight{font-size:13px}
+ .other-option{min-height:76px;padding:7px}
+ .other-option+.other-option{margin-top:6px}
+}

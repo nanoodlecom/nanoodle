@@ -2,8 +2,8 @@
 // Static policy checks over our HTML — cheap greps that enforce two promises:
 //
 //   1. No third-party origins. The privacy policy promises zero analytics and
-//      self-hosted assets, so the only external host a page may LOAD from or
-//      CONNECT to is the nano-gpt API. Everything else must be same-origin /
+//      self-hosted assets. The only third-party host a page may LOAD from or
+//      CONNECT to is the nano-gpt API. Assets are normally same-origin /
 //      relative (fonts, icons, styles are vendored under /vendor, /favicon…).
 //      This is the check that would have caught the Google Fonts dependency
 //      before it had to be self-hosted by hand.
@@ -18,10 +18,21 @@
 //   node scripts/check-policy.mjs                   # all tracked *.html
 
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
-// The ONLY external origin any page may load or connect to. Subdomains allowed.
+// The only general external origin. Subdomains allowed.
 const ALLOWED_HOSTS = ["nano-gpt.com"];
+
+// The first-party movie host supports HTTP range requests for seeking.
+// Only the two reviewed video sources on this player use it. Other tags,
+// pages and connection sinks keep their existing checks.
+const trailer = fileURLToPath(new URL("../grimpack-v2/v2/index.html", import.meta.url));
+const trailerSources = new Set([
+  "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/launch.mp4",
+  "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/v2/grimpack-v2.webm",
+]);
 
 // NOTE: the Share popover's shorten button calls our own nanolink worker
 // (NANOLINK_ORIGIN, a first-party Cloudflare Worker + KV) by default. da.gd is
@@ -79,6 +90,8 @@ function scan(file, html, out) {
   for (const { re, what } of resource) {
     let m;
     while ((m = re.exec(html))) {
+      if (trailerSources.has(m[1]) && resolve(file) === trailer &&
+          /^<source\s+type=["']video\/(?:mp4|webm)\b/i.test(m[0])) continue;
       const host = disallowedHost(m[1]);
       if (host) add(m.index, `loads ${what} from third-party origin "${host}" — self-host it (only ${ALLOWED_HOSTS.join(", ")} is allowed)`);
     }

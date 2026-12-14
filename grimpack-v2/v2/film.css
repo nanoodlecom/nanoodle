@@ -1,0 +1,83 @@
+@font-face{font-family:Gilt;src:url(../assets/fonts/cinzel-700.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Body;src:url(../assets/fonts/source-sans-3-500.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Body;src:url(../assets/fonts/source-sans-3-700.woff2);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#08080a;color:#f4e8d4;font:500 17px/1.4 Body,system-ui,sans-serif}
+body,p,h1{margin:0}
+body{min-height:100vh;min-height:100svh;display:flex;position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(180deg,#07060a63,#0406098a 46%,#060508f0 93%,#060609),linear-gradient(90deg,#0007,#0002,#0007),url(../assets/ashglass/vale.webp) center top/cover no-repeat}
+main{width:min(1140px,92vw,max(680px,calc((100svh - 245px) * 16 / 9)));margin:auto;padding:clamp(18px,3svh,38px) 0 20px}
+header,.invitation,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{margin:0 0 17px;text-shadow:0 2px 5px #000}
+.eyebrow{font-weight:700;color:#e0b077;letter-spacing:.21em;font-size:13px;text-transform:uppercase}
+.eyebrow span{display:inline-block;vertical-align:.13em;font-size:.69em;margin:0 .45em}
+h1{font:700 clamp(29px,3vw,44px)/1.12 Gilt,Georgia,serif;color:#fcf0da;letter-spacing:-.035em;margin-top:5px}
+a,button,summary{color:#e1c8a6;text-underline-offset:4px;cursor:pointer}
+a:hover,summary:hover{color:#ffedcf}
+:focus-visible{outline:3px solid #ffdb93;outline-offset:5px}
+.play{display:inline-flex;gap:20px;align-items:center;justify-content:center;
+ background:linear-gradient(103deg,#7c281c,#4e1714 75%);border:1px solid #bf865a;box-shadow:inset 0 0 0 3px #13050396,0 4px 23px #05020299;
+ font:700 18px/1.12 Gilt,Georgia,serif;text-decoration:none;color:#fff0d0;padding:15px 24px;white-space:nowrap}
+.play:hover{border-color:#ffdcaa;background:#853623}
+.play span,.seed span{font:500 23px/1 Body,sans-serif;color:#ecbc84}
+.screen{position:relative;outline:1px solid #90704c;background:#030305;isolation:isolate;box-shadow:0 16px 60px #000a}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#040507}
+video::cue{font:500 1em Body,sans-serif;color:#fff4e3}
+#watch{padding:0;position:absolute;inset:0;width:100%;height:100%;border:0;z-index:1;background:#040508 url(threshold.webp) center/cover no-repeat}
+#watch span{position:absolute;display:flex;align-items:center;justify-content:center;gap:.75em;top:74%;left:29%;width:max-content;
+ transform:translate(-50%,-50%);font:700 clamp(14px,1.43vw,20px)/1 Gilt,Georgia,serif;letter-spacing:.035em;
+ padding:.72em 1.01em .76em;color:#fae9d2;background:#120f0cd9;border:1px solid #936c43}
+#watch svg{width:.79em;height:1em;color:#edb878}
+#watch em{font:500 .9em/1 Body,sans-serif;color:#d6bda3;font-variant-numeric:tabular-nums}
+#watch:hover span,#watch:focus-visible span{border-color:#efd2a4;background:#3b1b10;color:#fff}
+#status{padding:10px 0;font-size:16px}
+.invitation{margin:21px 0 15px}
+#story{font:italic clamp(18px,1.6vw,23px)/1.25 Georgia,serif;color:#d4c7bb}
+#story strong{font-weight:400;color:#f5d7a9}
+.seed{color:#f1c689;text-decoration:none;font-size:17px}
+.seed span{display:inline-block;vertical-align:-.06em;margin-left:.25em}
+footer{border-top:1px solid #79604473;font-size:15px}
+nav{gap:clamp(20px,2.3vw,37px)}
+footer a,summary{display:inline-block;text-decoration:none;color:#c6b8aa;padding:12px 0}
+footer a:hover{text-decoration:underline}
+.download span{margin-left:3px;color:#e4b474}
+summary{display:list-item;list-style-position:inside;font-size:14px;color:#b8a596;padding:3px 0 9px}
+.transcript{font-size:17px;max-width:720px;color:#cfc3b9;margin:14px 0}
+.transcript p{margin:0 0 14px}
+.transcript b{color:#e4b479;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-right:.5em}
+.credit{border-top:1px solid #665642;padding-top:14px}
+@media(max-width:760px){
+ main{width:94vw;padding-top:30px}
+ .eyebrow{font-size:11px;letter-spacing:.12em}
+ h1{font-size:29px}
+ .play{font-size:16px;gap:8px;padding:12px 16px}
+ .invitation{flex-wrap:wrap;gap:9px}nav{flex-wrap:wrap;gap:0 20px}footer{align-items:flex-start;gap:0 12px}.download{white-space:nowrap}
+}
+@media(max-width:590px){
+ main{margin:auto;padding:35px 0}
+ body::before{background:linear-gradient(180deg,#07060a44,#07070bdd 53%,#050509),url(../assets/ashglass/vale.webp) 60% 0/auto 73% no-repeat}
+ header{align-items:flex-end;gap:5px;margin:0 3px 20px}
+ .eyebrow{font-size:10px;letter-spacing:.1em}
+ .eyebrow span{margin:0 .17em}
+ h1{font-size:clamp(21px,6.4vw,33px);margin-top:4px}
+ .play{font-size:14px;padding:9px 11px}.play span{font-size:18px}
+ #watch span{font-size:clamp(11px,3.2vw,15px);padding:.7em .8em;top:76%;gap:.6em}
+ #watch em{display:none}
+ .invitation{display:grid;gap:18px;justify-content:start;margin:22px 3px 17px}
+ #story{font-size:clamp(15px,4.4vw,21px)}
+ .seed{font-size:16px}
+ footer{flex-wrap:wrap;padding:6px 3px 4px;font-size:14px}nav{width:100%;justify-content:space-between;gap:3px 12px}
+ .download{padding:5px 0 10px}
+ details{margin:2px 3px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ main{margin:0 auto;padding:12px 0;width:min(96vw,calc(100svh * 16 / 9))}
+ .screen{scroll-margin-top:0}h1{font-size:26px}.play{padding:10px 15px;font-size:16px}
+}
+
+@media(max-width:370px){
+  .eyebrow{font-size:9px;letter-spacing:.05em;white-space:nowrap}
+  .play{gap:4px;padding:9px 8px}
+  nav{gap:1px 5px;font-size:13px}
+}

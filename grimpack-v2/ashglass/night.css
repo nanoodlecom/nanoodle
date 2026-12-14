@@ -1,0 +1,215 @@
+/* The unlit controls are
+   cold iron. Preserve the charge fill, focus ring and warning states. */
+#nave-entry {
+  isolation:isolate;pointer-events:auto;text-align:center;
+  background:radial-gradient(ellipse at 50% 40%,transparent 12%,#05070b5c 58%,#06070aef),
+    linear-gradient(#05070bdd,transparent 32% 61%,#050709ef 98%),
+    url(../assets/ashglass/west.webp) center / cover no-repeat,#080a0e;
+}
+#nave-entry .threshold {
+  position:absolute;left:50%;top:45%;width:min(112dvh,208vw);aspect-ratio:1;translate:-50% -50%;
+}
+#nave-entry .threshold::before {
+  content:"";position:absolute;left:36%;top:73%;width:28%;height:4%;
+  background:radial-gradient(ellipse,#010204ef 21%,transparent 72%);
+}
+#nave-entry canvas {position:absolute;inset:0;width:100%;height:auto;aspect-ratio:auto;filter:drop-shadow(0 0 16px #04060ba8)}
+#nave-entry canvas+canvas {top:71.5%;left:8%;width:84%;filter:none;mix-blend-mode:screen}
+#nave-entry .lintel,#nave-entry .nave-inscription {
+  position:absolute;left:0;right:0;text-shadow:0 1px 12px #000,0 1px 6px #000;
+}
+#nave-entry .lintel {
+  top:7%;display:flex;align-items:center;justify-content:center;gap:1.35em;
+  color:#d7be9f;font:700 clamp(10px,1.6dvh,15px)/1 var(--body);text-transform:uppercase;letter-spacing:.5em;
+}
+#nave-entry .lintel::before,#nave-entry .lintel::after {
+  content:"";width:clamp(30px,8vw,104px);height:1px;background:linear-gradient(90deg,transparent,#be9c74);
+}
+#nave-entry .lintel::after {transform:rotate(180deg)}
+#nave-entry .nave-inscription {bottom:max(8%,env(safe-area-inset-bottom))}
+#nave-entry h1 {font:700 clamp(18px,min(4.3dvh,6.4vw),48px)/1.2 var(--display);letter-spacing:.075em;color:#e6ddd2}
+#nave-entry .nave-inscription div {width:min(28dvh,54vw);margin:2.3dvh auto 0;height:1px;background:#dbc9ad40}
+#nave-entry .nave-inscription div::after {
+  content:"";display:block;height:100%;background:#dabb91;box-shadow:0 0 9px #e5ba8b;
+  transform:scaleX(var(--progress,0));transition:transform .25s ease-out;
+}
+@media(prefers-reduced-motion:reduce){#nave-entry .nave-inscription div::after{transition:none}}
+body.ashglass {
+  --bone:#e0dbd0; --muted:#b4b4b1; --gold:#ccad88; --ember:#d58662;
+  --panel:#111317; --vein:#484846;
+  background:linear-gradient(#080a0dd9,#08090cf2),url(../assets/ashglass/choir.webp) center / cover fixed,#08090b;
+}
+@media(min-width:816px) and (min-height:561px) and (orientation:landscape) {
+  body.ashglass:has(#app[data-phase=wave]:not([hidden])) {
+    background:linear-gradient(90deg,#090a0d54,#06070ba6 16% 84%,#090a0d54),
+      url(../assets/ashglass/choir.webp) center / 100% 100% fixed,#08090b;
+  }
+}
+.ashglass :is(.wordmark,.wordmark span){
+  background:linear-gradient(175deg,#faf4e6 10%,#d3d2c9 49%,#8b8075 76%,#574540);
+  background-clip:text;-webkit-background-clip:text;color:transparent;
+}
+.ashglass #sparks{display:none}
+.ashglass .title-art{animation:none}
+.ashglass .primary:enabled{
+  background:linear-gradient(112deg,#321115,#652124 53%,#371012);color:#f2e8d6;
+  outline-color:#4c3432;border-color:#b89376;box-shadow:inset 0 0 20px #0c0808bb;
+}
+.ashglass .primary:enabled::before,.ashglass .primary:enabled::after{
+  background:#ae7f61;border-color:#d2b392;box-shadow:none;
+}
+.ashglass #app[data-phase=wave]{box-shadow:0 0 48px #030406df;background:#0b0c0f}
+.ashglass #app #stage,.ashglass #app[data-phase=wave] .frame{
+  --goldline:linear-gradient(#b39b82,#b39b82);
+  border-color:#65574c;
+}
+.ashglass #app[data-phase=wave] :is(#action-bar,#topbar){background:linear-gradient(#111419,#090a0e)}
+.ashglass #app[data-phase=wave] #battle-title:not(.raid){color:#e8dfd2;text-shadow:0 1px 4px #000}
+.ashglass #app[data-phase=wave] #context:not(.alarm){color:#c7c9cb;font-weight:500}
+.ashglass #app[data-phase=wave] #context.lit:not(.alarm){color:#dfc7a1}
+.ashglass #siege i{background:#c3a480;box-shadow:none}
+.ashglass #app :is(#pulse,#beat) i:not(.on){background:#28262a;border-color:#766758}
+.ashglass #app :is(#pulse,#beat) i.on {background:#e7c597;border-color:#f4e6c8;box-shadow:0 0 4px #d8c3ad50}
+.ashglass #hp-fill{background:linear-gradient(#c45743,#9c322c 42%,#682027)}
+.ashglass #side{background:linear-gradient(150deg,#15171b,#090a0d);border-color:#494640}
+.ashglass #side>div+div{border-color:#3d3d3e}
+.ashglass #portrait:is([data-face=knight],[data-face=choir],[data-face=vesper]){
+  inset:0;translate:none;aspect-ratio:auto;
+}
+.ashglass #portrait[data-face=knight]{background:#0b0c10 url(../assets/ashglass/apse.webp) 64% 34% / cover}
+.ashglass #portrait[data-face=choir]{background:#0b0c10 url(../assets/ashglass/choir.webp) 4% 35% / 140% auto}
+.ashglass #portrait[data-face=vesper] {
+  background:var(--mask) center 14% / 47% auto no-repeat, #050709 url(../assets/ashglass/west.webp) center / cover;
+}
+.ashglass #portrait[data-face=vesper]{--mask:url(../assets/ashglass/vesper-icon.webp)}
+.ashglass #app .action:not(:hover):not([aria-pressed=true]) {
+  border-color:#60594f;color:#dfdbd1;background-color:#15161a;
+}
+.ashglass #app .action svg{color:#c8baa6}
+.ashglass #app #btn-dash,.ashglass #app #touch-dash{
+  background:linear-gradient(90deg,#292d33 var(--charge),#101216 var(--charge));
+}
+.ashglass #app #btn-barrier:not(:hover):not([aria-pressed=true]){background:#16191e}
+.ashglass #app .knell.ready:not(:disabled){
+  border-color:#bc9b7b;color:#f2e6d6;background:linear-gradient(130deg,#2b1013,#661c21 65%,#310f11);
+  box-shadow:inset 0 0 0 3px #210b0c,inset 0 0 0 4px #c7987375;
+}
+.ashglass #app .knell.ready svg{color:#e8d2b0;filter:none}
+.ashglass #app .knell:disabled{
+  background:linear-gradient(90deg,#513032 var(--charge),#111317 var(--charge));color:#cfc3b3;
+}
+.ashglass #app #stick{
+  background:radial-gradient(circle,#090c12 35%,#16191d 68%,#07080b);
+  border-color:#685f53;box-shadow:inset 0 0 0 5px #08090c,inset 0 0 0 6px #534a42;
+}
+.ashglass #stick:before,.ashglass #stick:after{background:#675f56}
+.ashglass #stick #knob{
+  background:linear-gradient(150deg,#4c535a,#1d2126 47%,#0c0d12);border:1px solid #c2b4a0;
+  box-shadow:0 5px 11px #000;display:grid;place-items:center;
+}
+.ashglass #knob:after{
+  content:"";width:42%;height:68%;background:#d0c2ae;
+  clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
+}
+.ashglass #app :is(#touch-dash,#touch-knell){
+  border-radius:4px;box-shadow:inset 0 0 0 3px #0c0d10,inset 0 0 0 4px #6c645c;
+}
+.ashglass #app :is(#touch-dash,#touch-knell):active:enabled{filter:brightness(1.4)}
+.ashglass #app .action:focus-visible {outline:2px solid #e1d2bf;outline-offset:2px}
+
+.ashglass #btn-knell span{white-space:nowrap}
+.ashglass #app[data-phase=wave] #btn-knell:not(.ready){gap:5px;padding-inline:4px}
+.ashglass.softened:has(#app[data-phase=wave]:not([hidden])){background:#0b0c0f}
+.ashglass.softened #portrait[data-face=knight]{background:url(../assets/ashglass/knight-icon.webp) center 17% / 50% auto no-repeat,#111318}
+
+.ashglass #app[data-practice] #echo-ready{
+  color:#f2e5d4;background:#101318eb;border-color:#b49776;
+  font-family:Source,system-ui,sans-serif;font-size:clamp(14px,2cqw,18px)
+}
+
+/* A small edition mark shares the existing title slot. It never takes
+   space away from the health readout or the touch controls. */
+body.nave #topbar .brand {
+  letter-spacing:-.045em;text-align:center;line-height:.98;
+}
+body.nave #topbar .brand::after {
+  content:"Ashglass";display:block;font:700 10px/1.02 Cinzel,serif;
+  text-transform:uppercase;letter-spacing:.34em;color:#c5af93;margin:2px 0 0 .34em;
+}
+body.nave #portrait[data-face=abbot] {
+  inset:0;translate:none;aspect-ratio:auto;
+  background:url(../assets/ashglass/abbot-icon.webp) center 30%/48% auto no-repeat,
+             #07080a url(../assets/ashglass/west.webp) center/cover;
+}
+body.nave #pack-modal:not([data-foil])::backdrop{
+  background:linear-gradient(#08090dc4,#080a0ee0),url(../assets/ashglass/choir.webp) center/cover;
+}
+body.nave .gcard .art img[src*="/ashglass/"]{background:#090a0d}
+body.nave:not(.softened) #portrait[data-face=knight]{
+  background:url(../assets/ashglass/knight-icon.webp) center 42%/44% auto no-repeat,#101217 url(../assets/ashglass/west.webp) center/cover;
+}
+body.nave #apparition #portrait:has(#living-portrait:not([hidden])) {
+  background:linear-gradient(90deg,#06080be6,transparent 40% 60%,#06080be6),
+    #101217 url(../assets/ashglass/west.webp) center 52%/cover;
+}
+body.nave #apparition #portrait[data-face=choir]:has(#living-portrait:not([hidden])) {
+  background:#0b0c10 url(../assets/ashglass/choir.webp) center/cover;
+}
+body.nave.softened #apparition #portrait:has(#living-portrait:not([hidden])) {background:#111318}
+body.nave #living-portrait {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.nave #btn-layers {color:#c8baa8;gap:5px}
+body.nave #app:not([data-phase=wave]) #btn-layers,body.nave #app #btn-layers[hidden] {display:none}
+body.nave #btn-layers svg {fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;width:20px}
+body.nave #btn-layers span {display:none}
+@media(max-width:400px){body.nave #app #topbar .night-total{display:none}}
+/* Keep all four actions in reach with a three-digit health reading. */
+@media (max-width:430px) and (orientation:portrait){
+  body.nave #app #topbar #hud {
+    display:grid;grid-template-columns:auto auto;grid-template-rows:16px 16px;
+    align-items:center;justify-content:space-evenly;gap:0 5px;
+  }
+  body.nave #topbar #hud .vital {grid-row:1/3;gap:3px}
+  body.nave #topbar #hp-text {word-spacing:-2px}
+  body.nave #topbar #hud .count {gap:3px}
+  body.nave #topbar #hud .count b {font-size:13px;line-height:1}
+  body.nave #topbar #hud .count svg {height:13px;width:13px}
+}
+body.nave #layer-lens[hidden] {display:none}
+body.nave #stage:has(#layer-lens:not([hidden])) #game {cursor:grab;touch-action:none}
+body.nave #stage:has(#layer-lens:not([hidden])) #game:active {cursor:grabbing}
+body.nave #app #topbar #btn-layers[aria-pressed=true] {border-color:#b9876d;background:#501f21;color:#ffe0c6}
+@container theatre (min-width:1000px) {
+  body.nave #app[data-phase=wave] #topbar #btn-layers {width:83px;font:600 14px/1 var(--body)}
+  body.nave #btn-layers span {display:block}
+}
+body.nave #layer-lens {
+  position:absolute;bottom:4%;left:4%;width:64%;height:clamp(38px,6.5cqw,58px);
+  display:flex;gap:2cqw;align-items:center;padding:0 1.8cqw;z-index:6;
+  border:1px solid #977e63;background:#0b0d10f2;box-shadow:0 0 18px #050509aa;
+}
+body.nave #layer-lens label {display:flex;align-items:center;gap:1cqw;min-width:0;flex:1;
+  font:600 clamp(12px,2cqw,17px)/1 var(--body);color:#e6d7be}
+body.nave #layer-lens input {margin:0;min-width:0;flex:1;accent-color:#cca683;cursor:ew-resize;touch-action:none;height:32px}
+body.nave #app #layer-lens:not([hidden]) + #echo-ready {
+  display:flex;align-items:center;justify-content:center;
+  left:70%;top:auto;transform:none;bottom:4%;width:26%;padding:0;height:clamp(38px,6.5cqw,58px);
+  font-size:clamp(12px,2cqw,18px);background:#441719;border-color:#c69878;
+}
+
+/* The cover is the fallback until the first complete projection. */
+.nave .title-art.backplate{opacity:0}
+.nave .wayfarer.pilgrim[data-cast]{
+  background:none;transform:none;margin-left:0;
+  filter:drop-shadow(0 2px 1px #090301) drop-shadow(0 0 6px #050304);
+}
+.nave .wayfarer.pilgrim canvas{position:absolute;inset:0;width:100%;height:100%}
+.nave .wayfarer.pilgrim[data-cast]:before{
+  inset:-12% 0 18%;background:radial-gradient(ellipse,#d6d3c2aa,#d99a5259 35%,transparent 72%);
+}
+body.nave .wayfarer.pilgrim[data-cast]:after{
+  content:"";position:absolute;inset:43% auto auto 50%;translate:-50% -50%;
+  width:6%;height:9%;background:var(--spark-light);filter:none;clip-path:none;
+  box-shadow:0 0 5px 2px var(--spark),0 0 9px 3px var(--spark-glow);border-radius:50%;
+}
+.nave .wayfarer.abbot{background:url(../assets/ashglass/abbot-icon.webp) center / contain no-repeat}
+.nave .wayfarer.vesper{background:url(../assets/ashglass/vesper-icon.webp) center / contain no-repeat}

@@ -1,0 +1,84 @@
+/* Two routes on one map. Keep the silver road below every pin. */
+#rival-line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke-linejoin:round}
+#rival-line>path{stroke:#0a0914;stroke-width:6}
+#rival-line>path+path{stroke:#c2e5ee;stroke-dasharray:10 6;stroke-width:3;filter:drop-shadow(0 0 5px #769dc3)}
+#rival-line g{stroke:#090c15;stroke-width:3;fill:#cae2ef}
+#rival-line .race-flag{stroke:#fff5ce;stroke-width:2.6;fill:#427d9d;filter:drop-shadow(0 0 5px #080922)}
+#rival-line .race-fell{stroke:#c9edff;stroke-width:5;filter:drop-shadow(0 0 4px #060921)}
+#race-open{display:flex;align-items:center;gap:5px;padding:5px 8px;margin-top:5px;pointer-events:all;
+ border:1px solid #86c0d16b;background:linear-gradient(100deg,#182329ee,#101419d9);color:#b5e8ff;text-shadow:0 1px 5px #08090c;
+ letter-spacing:.015em;line-height:1.16;min-height:32px;white-space:nowrap;font-weight:700;font-size:clamp(14px,1.12vw,18px)}
+#race-score{font-variant-numeric:tabular-nums}
+#race-open svg{fill:#679db73d;stroke:currentColor;width:17px;height:17px}
+#race-open:hover{border-color:#c8eefc;color:#fff}
+#challenge-list #offer-race{border-color:#91bac266;color:#b5e3f3;background:linear-gradient(to right,#192126,#121114)}
+#end-screen #end-race{color:#a1d4e5;font-weight:700}
+#race.sheet{padding:0;position:fixed;overflow:auto;width:min(594px,94vw);text-align:center;
+ background:linear-gradient(#151112fa,#0d0a0afd),url(../assets/road/cover.webp) center/cover;
+ border-color:#8e683d;isolation:isolate;scrollbar-width:thin;scrollbar-color:#6a4a34 #100c0b}
+#race:before{z-index:2;pointer-events:none}
+#race-close{position:absolute;right:11px;top:11px;z-index:3;background:#0a0808bf}
+.race-banner{position:relative;isolation:isolate;overflow:hidden;padding:27px 18px 22px;
+ background:linear-gradient(90deg,#4a22124d,#150e0ed6 31%,#0a0a0de3 67%,#32587568),linear-gradient(transparent,#100e0fa8),url(../assets/road/cover.webp) 48% 47%/cover;
+ border-bottom:1px solid #93633788}
+.race-banner:before,.race-banner:after{content:"";position:absolute;inset:auto auto -4% -1.5%;width:29%;aspect-ratio:1;z-index:-1;
+ mask-image:linear-gradient(#000 75%,transparent);background:var(--wayfarers,url(../assets/road/wayfarers.webp)) 0 0/200% 200% no-repeat;filter:drop-shadow(0 1px 10px #080300)}
+.race-banner:after{right:-1.5%;left:auto;transform:scaleX(-1);filter:grayscale(1) sepia(1) hue-rotate(153deg) saturate(1.65) brightness(1.45) drop-shadow(0 1px 9px #55617b)}
+#race-title{margin:7px auto 12px;font:700 clamp(22px,4.6vw,32px)/1.15 var(--display);text-shadow:0 2px 6px #0a0609,0 0 9px #000}
+.tally{display:flex;gap:13px;justify-content:center;align-items:center;font-size:19px;line-height:1.08;font-weight:700;text-shadow:0 1px 3px #030202,0 0 6px #0a0406}
+.tally b{font:700 38px/.95 var(--display)}
+.tally span:first-child,.tally span:last-child{flex:1}
+.tally span:first-child{text-align:right}
+.tally span:last-child{text-align:left}
+.tally span[aria-hidden]{font:400 30px/1 var(--display);color:#ad8862}
+.tally>*:nth-child(-n+2),#race-gold small{color:#ffd08b}
+.tally>*:nth-last-child(-n+2),#race-pale small{color:#b9e5fb}
+.race-wrap{padding:16px clamp(16px,4vw,32px) 22px}
+#race-state{color:#fff0cd;font-size:18px;font-weight:700;text-wrap:balance}
+#race-before{max-width:44ch;margin:16px auto}
+#race-before p:first-child{font:italic 18px/1.4 Georgia,serif;color:#d4ac89;margin:12px 0 8px}
+#race-before p{color:#ddcfbe;text-wrap:pretty}
+#race-nights{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:16px auto 13px}
+#race-nights button{position:relative;min-height:43px;display:grid;place-items:center;font-weight:700;
+ color:#c9b598;background:#100d0e;border:1px solid #6d59467a;box-shadow:inset 0 -3px currentColor}
+#race-nights button[data-won="double"]{color:#b3d9ed;background:#142535a1}
+#race-nights button[data-won="you"]{color:#ffcc78;background:#341e12c4}
+#race-nights button:is([aria-pressed="true"],:hover){border-color:currentColor;box-shadow:inset 0 0 10px #ffdea422,inset 0 -4px currentColor}
+#race-nights button[aria-pressed="true"]:after{content:"";position:absolute;bottom:-4px;width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
+#race-reason{font-size:17px;line-height:1.2;font-weight:700;color:#efddbe}
+.race-paths{display:grid;grid-template-columns:1fr 1fr;margin:12px auto 3px;gap:7px}
+.race-paths>div{display:flex;flex-direction:column;align-items:center;min-width:0;gap:3px;text-align:center;
+ padding:12px 7px 11px;background:#150e0e;border:1px solid #79583261;line-height:1.19}
+.race-paths #race-gold.took-night{border-color:#df9d53ae;background:linear-gradient(#342217,#16100e)}
+.race-paths #race-pale.took-night{border-color:#a3c2d8af;background:linear-gradient(#192636,#0f1014)}
+.race-paths small{text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700}
+.race-paths b{font:700 17px/1.18 var(--display);color:#f8e7ce;margin:4px auto}
+.race-paths span{font-size:15px;color:#d5beab;font-variant-numeric:tabular-nums}
+.race-paths strong{margin-top:auto;padding-top:8px}
+#race-watch{display:inline-block;color:#b0dff1;font-size:16px;font-weight:700;text-decoration:none;padding:8px}
+#race-watch:hover{color:white;text-decoration:underline}
+#race-rules{border-top:1px solid #704d3a7d;padding-top:13px;margin:11px auto 0;color:#cbbcac;font-size:15px;text-wrap:pretty}
+#race-back{margin:16px auto 0}
+@media (max-width:650px),(max-height:560px){
+  #race-mode{font-size:11px;letter-spacing:.125em}
+  .race-banner{padding:16px 9px}
+  .race-banner:before,.race-banner:after{width:31%;bottom:0;opacity:.85}
+  #race-title{font-size:clamp(19px,5.6vw,26px)}
+  #race-state{font-size:16px}
+  .race-wrap{padding:14px 15px 17px}
+  #race-nights{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:13px}
+  #race-nights button{min-height:38px}
+  .race-paths b{font-size:15px}
+  #race-reason{font-size:16px}
+  #race-close{right:7px;top:8px;width:32px;height:32px}
+  .tally{gap:9px;font-size:16px}
+  .tally b{font-size:29px}
+  #race-open{font-size:13px;min-height:28px;margin-top:3px;padding:4px 6px;gap:3px}
+  #race-open svg{width:14px;height:14px}
+}
+@media(max-width:375px){
+ #race-open{font-size:12px;min-height:29px}
+ #race-open svg{display:none}
+ #race-rules,.race-paths span{font-size:14px}
+ .race-wrap{padding-inline:12px}
+}

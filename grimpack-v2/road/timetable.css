@@ -1,0 +1,18 @@
+/* Gate and time remain legible without the portrait. */
+.timetable{min-width:0;text-align:left;line-height:1.23;--line:#c58c4a3b}
+.timetable>div{display:flex;align-items:center;gap:12px;padding:0 0 8px;min-height:60px}
+.timetable>div b{display:block;font:700 18px/1.1 var(--display);color:#ffe0a7;margin-bottom:4px}
+.timetable>div span{color:#d7c1ab}
+.timetable ol{padding:0;margin:0;list-style:none}
+.timetable li{display:grid;grid-template-columns:3.15em 3.1em minmax(0,1fr);gap:.35em;position:relative;
+  border-top:1px solid var(--line);padding:5px 0;color:#ffddaf;align-items:baseline}
+.timetable li span:first-child{font-weight:700;font-variant-numeric:tabular-nums;color:#ffd172}
+.timetable li span+span{color:#d0c6bc}
+.timetable li.company{color:#ffae9a}
+.timetable li small{display:block;font-size:.89em;color:#c2af9c;line-height:1.18}
+.effigy{display:inline-block;width:70px;flex:none;aspect-ratio:1;filter:drop-shadow(0 4px 5px #050404);
+ background:var(--wayfarers,url(../assets/road/wayfarers.webp)) 0 0/200% 200% no-repeat}
+.effigy.thief{background-position:100% 0}
+.effigy.abbot{background-position:0 100%}
+.effigy.vesper{background-position:100% 100%}
+@media(max-width:460px){.effigy{width:54px}.timetable>div{gap:8px}.timetable>div b{font-size:16px}}

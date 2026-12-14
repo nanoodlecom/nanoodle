@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<title>GRIMPACK — The Bell Road</title>
+<meta name="description" content="Carry four fires through a haunted valley. Choose your road, draft towers and survive ten nights. Play free in your browser.">
+<meta property="og:title" content="GRIMPACK — The Bell Road">
+<meta property="og:description" content="One grave-knight, ten nights and a fresh pack at dawn. Can you silence the Mother of Bells?">
+<meta property="og:image" content="https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/cover.jpg">
+<link rel="stylesheet" href="style.css?v=25.1.1">
+<link rel="stylesheet" href="road/timetable.css?v=25.1.1">
+<link rel="stylesheet" href="road/atlas-v2.css">
+<link rel="stylesheet" href="road/previews.css?v=25.1.1">
+<link rel="stylesheet" href="road/table.css?v=25.1.1">
+<link rel="stylesheet" href="road/forge.css?v=25.1.1">
+<link rel="stylesheet" href="road/echo.css?v=25.1.1">
+<link rel="stylesheet" href="road/shade.css?v=25.1.1">
+<link rel="stylesheet" href="road/race.css?v=25.1.1">
+<link rel="stylesheet" href="road/returns.css?v=25.1.1">
+<link rel="stylesheet" href="settings.css?v=25.1.1">
+<style>
+/* The maker's mark belongs to the title page, away from live play. */
+#nano-credit {
+  display:flex; align-items:center; gap:11px; padding:5px 8px; min-height:44px;
+  margin-top:clamp(12px,3vh,36px); text-align:left; text-decoration:none;
+  font:500 clamp(14px,1.05vw,17px)/1.28 var(--body); color:#c1b6a7;
+  text-shadow:0 1px 4px #020304;
+}
+#nano-credit svg {flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round}
+#nano-credit .seal {width:2.6em; height:2.6em; color:#daad70}
+#nano-credit strong {color:#f4d19a}
+#nano-credit small {display:block; color:#c6b799; font-size:.95em}
+#nano-credit small svg {width:.8em; height:.8em; margin-left:.15em}
+#nano-credit:is(:hover,:focus-visible) :is(strong,small,.seal) {color:#ffe7b3}
+#nano-credit:is(:hover,:focus-visible) small {text-decoration:underline; text-underline-offset:3px}
+#nano-credit:focus-visible {outline:2px solid var(--gold); outline-offset:2px}
+@media (orientation:landscape) and (max-height:840px) {
+  .title-menu {margin-block:0; padding-block:12px}
+  #nano-credit {margin-top:clamp(2px,1.6vh,12px)}
+}
+@media (orientation:portrait), (max-width:650px) and (min-height:491px) {
+  .title-menu {padding-bottom:max(11px,env(safe-area-inset-bottom))}
+  .mode-select {margin-top:clamp(14px,2.65vh,32px)}
+  .title-links {margin-top:10px}
+  #nano-credit {margin-top:clamp(5px,1.1vh,14px)}
+}
+@media (orientation:portrait) and (max-height:640px) {
+  .mode {min-height:54px}
+  .diff-row {margin-top:11px}
+  #diff-detail {margin:8px 0 12px}
+  #btn-start {min-height:48px}
+}
+@media (orientation:landscape) and (max-height:420px), (max-width:760px) and (orientation:landscape) and (max-height:490px) {
+  #nano-credit {
+    position:absolute; bottom:0; right:0; width:44%; justify-content:center;
+    padding-block:10px; gap:7px; background:radial-gradient(ellipse at 50% 78%,#040509f0 35%,transparent 76%);
+    font-size:13px;
+  }
+}
+@media (orientation:landscape) and (max-width:620px) {
+  #btn-hunt > span {display:none}
+  #btn-hunt {width:38px; padding:0}
+}
+@media (orientation:landscape) and (max-width:510px) {
+  #nano-credit {width:38%; padding-inline:4px; font-size:12px}
+  #nano-credit .seal {display:none}
+  #btn-trailer {font-size:0; padding:0; width:35px; gap:0}
+}
+</style>
+<link rel="icon" href="assets/pack.jpg">
+<!-- Share the original spectator's finite-angle arithmetic with the
+     playable road so a seed can cross browsers and the practice room. -->
+<script defer src="road/math.js?v=25.1.1"></script>
+<script defer src="balance.js?v=25.1.1"></script>
+<script defer src="cards.js?v=25.1.1"></script>
+<script defer src="assets/matter.min.js?v=1"></script>
+<script defer src="cathedral.js?v=25.1.1"></script>
+<script defer src="physics.js?v=25.1.1"></script>
+<script defer src="ritual.js?v=25.1.1"></script>
+<script defer src="procession.js?v=25.1.1"></script>
+<script defer src="tracking.js?v=25.1.1"></script>
+<script defer src="hunt-tracker.js?v=25.1.1"></script>
+<script defer src="hunt-policy.js?v=25.1.1"></script>
+<script defer src="hunt.js?v=25.1.1"></script>
+<script defer src="road/nets.js?v=25.1.1"></script>
+<script defer src="road/trained.js?v=25.1.1"></script>
+<script defer src="road/sight.js?v=25.1.1"></script>
+<script defer src="road/volley.js?v=25.1.1"></script>
+<script defer src="road/pilgrimage.js?v=25.1.1"></script>
+<script defer src="road/masonry.js?v=25.1.1"></script>
+<script defer src="road/survey.js?v=25.1.1"></script>
+<script defer src="road/seer.js?v=25.1.1"></script>
+<script defer src="road/council.js?v=25.1.1"></script>
+<script defer src="road/garrison.js?v=25.1.1"></script>
+<script defer src="road/chains.js?v=25.1.1"></script>
+<script defer src="road/prospect.js?v=25.1.1"></script>
+<script defer src="road/embers.js?v=25.1.1"></script>
+<script defer src="road/raid.js?v=25.1.1"></script>
+<script defer src="road/stratagem.js?v=25.1.1"></script>
+<script defer src="road/fates.js?v=25.1.1"></script>
+<script defer src="road/grounds.js?v=25.1.1"></script>
+<script defer src="road/chapter.js?v=25.1.1"></script>
+<script defer src="road/calls.js?v=25.1.1"></script>
+<script defer src="road/stalker.js?v=25.1.1"></script>
+<script defer src="road/ledger.js?v=25.1.1"></script>
+<script defer src="road/cords.js?v=25.1.1"></script>
+<script defer src="road/campaign.js?v=25.1.1"></script>
+<script defer src="engine.js?v=25.1.1"></script>
+<script defer src="road/premonition.js?v=25.1.1"></script>
+<script defer src="score.js?v=25.1.1"></script>
+<script defer src="audio.js?v=25.1.1"></script>
+<script defer src="grasp.js?v=25.1.1"></script>
+<script defer src="impact.js?v=25.1.1"></script>
+<script defer src="paint.js?v=25.1.1"></script>
+<script defer src="crossing.js?v=25.1.1"></script>
+<script defer src="road/scenery.js?v=25.1.1"></script>
+<script defer src="arena.js?v=25.1.1"></script>
+<script defer src="road/sketches.js?v=25.1.1"></script>
+<script defer src="pack.js?v=25.1.1"></script>
+<script defer src="road/timetable.js?v=25.1.1"></script>
+<script defer src="road/bells.js?v=25.1.1"></script>
+<script defer src="road/folio-v2.js"></script>
+<script defer src="road/book-v2.js"></script>
+<script defer src="road/odds.js?v=25.1.1"></script>
+<script defer src="road/forge.js?v=25.1.1"></script>
+<script defer src="road/measure.js?v=25.1.1"></script>
+<script defer src="road/chain-table.js?v=25.1.1"></script>
+<script defer src="road/table.js?v=25.1.1"></script>
+<script defer src="road/shade.js?v=25.1.1"></script>
+<script defer src="road/memorial-v2.js"></script>
+<script defer src="road/atlas-v2.js"></script>
+<script defer src="tools/bot.js?v=25.1.1"></script>
+<script defer src="tools/tactician.js?v=25.1.1"></script>
+<script defer src="hunt/knight.js?v=25.1.1"></script>
+<script defer src="road/footwork.js?v=25.1.1"></script>
+<script defer src="tools/road/player.js?v=25.1.1"></script>
+<script defer src="road/steps.js?v=25.1.1"></script>
+<script defer src="road/witness.js?v=25.1.1"></script>
+<script defer src="road/passage.js?v=25.1.1"></script>
+<script defer src="road/comparison.js?v=25.1.1"></script>
+<script defer src="road/returns.js?v=25.1.1"></script>
+<script defer src="road/echo.js?v=25.1.1"></script>
+<script defer src="road/rescue.js?v=25.1.1"></script>
+<script defer src="road/escape.js?v=25.1.1"></script>
+<script defer src="road/practice.js?v=25.1.1"></script>
+<script defer src="road/encounter.js?v=25.1.1"></script>
+<script defer src="road/lessons.js?v=25.1.1"></script>
+<script defer src="road/trial.js?v=25.1.1"></script>
+<script defer src="road/bridge.js?v=25.1.1"></script>
+<script defer src="road/duels.js?v=25.1.1"></script>
+<script defer src="road/last.js?v=25.1.1"></script>
+<script defer src="road/primer.js?v=25.1.1"></script>
+<script defer src="road/race.js?v=25.1.1"></script>
+<script defer src="road/race-board.js?v=25.1.1"></script>
+<script defer src="settings-v2.js"></script>
+<script defer src="game-v2.js"></script>
+</head>
+<body>
+<script src="entrance.js"></script>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="flame-tint" color-interpolation-filters="sRGB">
+      <feColorMatrix id="flame-hue" type="hueRotate" values="0"/>
+    </filter>
+  </defs>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V4Q9 1 13 4T21 4L18 9L21 14Q17 17 13 14T5 14Z"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M12 22v-6C12 10 5 12 5 6V2m0 0L1 6m4-4 4 4m3 10c0-6 7-4 7-10V2m0 0-4 4m4-4 4 4"/></symbol>
+  <symbol id="i-skull" viewBox="0 0 24 24"><path d="M8 17H5l-2-3V9a9 8 0 0 1 18 0v5l-2 3h-3v4H8zM11 19v2m2-2v2"/><path fill="currentColor" stroke="none" d="M6 9l5 1.5q-1 4-4 2.2Q5.5 12 6 9m12 0-5 1.5q1 4 4 2.2Q18.5 12 18 9M12 13l-1.6 3h3.2z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21.5 14A10 10 0 0 1 10 2.5 9.7 9.7 0 1 0 21.5 14Z"/><path d="m17 2 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8 21c-7-4-3-10 .7-14.5 0 3 2 4 2 4 1.8-2 2-5 1.5-9 6.4 5 10 16 3.8 19.5M10 22c-1.5-2.8 1-4.4 2.6-7.6 2.4 4 2.4 6.3 1.4 7.6z"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="m14 1-10 13h7l-1 9 10-13h-7z"/><path d="M2 8h3m14 8h3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 8l4 1m6 0 4-1M5 12l4 1m6 0 4-1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="m9.8 2-.6 2.5-1.8.8L5 4 2 8l2 2v4l-2 2 3 4 2.4-1.3 1.8.8L10 22h4l.8-2.5 1.8-.8L19 20l3-4-2-2v-4l2-2-3-4-2.4 1.3-1.8-.8L14.2 2Z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="i-muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h3v16H6zM15 4h3v16h-3Z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 8 0 12 7c4-7 14-3 9 5Z" fill="currentColor"/></symbol>
+  <symbol id="i-wall" viewBox="0 0 24 24"><path d="M2 5h20v15H2zM2 10h20M2 15h20M12 5v5m0 5v5M7 10v5m10-5v5"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><path d="M8 6h12v16H8zM5 18 2 4l12-2 .4 2m-.4 6 2.5 4-2.5 4-2.5-4z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zm6 2a2 2 0 0 0 4 0M12 3V1m-9 4L1 8m20-3 2 3"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7M4 9l3 3-3 3"/></symbol>
+  <symbol id="i-tower" viewBox="0 0 24 24"><path d="M3 21h18M6 21l2-12-3-2V3h3v2h3V3h2v2h3V3h3v4l-3 2 2 12M8 9h8M12 13v3"/></symbol>
+</svg>
+
+<noscript>Grimpack needs JavaScript to run.</noscript>
+<section id="title-screen" aria-label="Main menu" inert>
+  <img class="title-art" alt="" fetchpriority="high">
+  <script src="cover.js"></script>
+  <div class="title-shade"></div>
+  <div id="sparks" aria-hidden="true"></div>
+  <div class="corner-controls">
+    <a id="btn-hunt" class="icon-btn" href="https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/hunt/index.html?v=25.1.1" data-road="https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/road/index.html?v=25.1.1" aria-label="Watch the hunt against the ParticleGAN knight">
+      <svg viewBox="0 0 26 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 11Q13 -2 25 11Q13 24 1 11ZM5 7 3 3M13 4V0M21 7 23 3M13 18V22"/><path fill="currentColor" d="m13 7 2 4-2 4-2-4Z"/></svg><span><span>Watch the </span>hunt</span>
+    </a>
+    <a id="btn-trailer" class="icon-btn" href="v2/" aria-label="Watch the Grimpack v2 launch trailer">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 2 18 10 4 18Z"/></svg>Trailer
+    </a>
+    <button class="icon-btn sound-toggle" title="Mute (M)" aria-label="Mute"><svg><use href="#i-audio"/></svg></button>
+    <button id="title-settings" class="icon-btn" title="Settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+  </div>
+  <div class="title-menu">
+    <div class="crest" aria-hidden="true">
+      <svg viewBox="0 0 164 84">
+        <g fill="none" stroke="currentColor">
+          <path d="M3 45h39l10 9h13m-53-3h24l12 10h15M161 45h-39l-10 9H99m53-3h-24l-12 10h-15M82 3l6 22h-12z"/>
+          <path d="M55 22l12 6 15-9 15 9 12-6-4 27-9 17-14 12-14-12-9-17z" fill="#0c0c0e"/>
+          <path d="m60 29 8 4 14-8 14 8 8-4-4 20-7 14-11 10-11-10-7-14z" opacity=".6"/>
+          <path d="M42 16l10 18 3 3-5-2-12-8 8 12-13-5 7 8M122 16l-10 18-3 3 5-2 12-8-8 12 13-5-7 8"/>
+          <use href="#i-skull" x="66" y="32" width="32" height="32" stroke-width="1.15"/>
+        </g>
+        <path fill="currentColor" d="m82 0 3 10-3 6-3-6ZM24 40l6 5-6 5-6-5zm116 0 6 5-6 5-6-5z"/>
+      </svg>
+    </div>
+    <h1 class="wordmark" aria-label="Grimpack">Grim<span>pack</span></h1>
+    <p class="tagline">Take the road. Carry the fire. Silence the bells.</p>
+    <div class="mode-select">
+      <div class="rule"><span id="pack-name">The Bell Road</span></div>
+      <div class="diff-row" role="group" aria-label="Difficulty">
+        <button id="diff-vigil" class="mode" aria-pressed="true"><svg><use href="#i-moon"/></svg><span>Vigil<small>Standard</small></span></button>
+        <button id="diff-torment" class="mode" aria-pressed="false"><svg><use href="#i-skull"/></svg><span>Torment<small>Hard</small></span></button>
+      </div>
+      <p id="diff-detail">Ten nights. Four fires. One grave-knight.</p>
+      <button id="btn-start" class="primary"><span>Loading…</span><svg><use href="#i-arrow"/></svg></button>
+      <button class="text-btn" id="resume-road" hidden></button>
+      <div class="title-links">
+        <button id="btn-guide" class="text-btn"><svg><use href="#i-book"/></svg>How to play</button>
+        <b aria-hidden="true">◆</b>
+        <button id="btn-records" class="text-btn"><svg><use href="#i-bell"/></svg>Records</button>
+      </div>
+    </div>
+    <a id="nano-credit" href="https://nanoodle.com/#field=grimpack-v2" target="_blank" rel="noopener noreferrer">
+      <svg class="seal" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 1l19 19-19 19L1 20Z" opacity=".5"/>
+        <path d="M11 7h18l4 4v18l-4 4H11l-4-4V11Z" opacity=".65"/>
+        <path d="M16 25C23 25 17 15 24 15M16 25a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM30 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" stroke-width="1.8"/>
+      </svg>
+      <span>Assets made with <strong>Nanoodle.com</strong>
+        <small>Create your own AI workflows <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10l8-8M3 2h7v7" stroke-width="1.5"/></svg></small>
+      </span>
+    </a>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header id="topbar">
+    <div class="wordmark brand">Grim<span>pack</span></div>
+    <div id="fires" title="Keep at least one brazier burning">
+      <span id="coals" aria-hidden="true"></span><span id="fire-count"></span>
+    </div>
+    <div id="battle-title">
+      <span id="night-caption"></span>
+      <div id="siege"><i></i></div>
+    </div>
+    <div id="hud">
+      <div class="vital" title="Health"><svg><use href="#i-heart"/></svg><div class="track"><div id="hp-fill"></div></div><b id="hp-text">100 / 100</b></div>
+      <div class="count night" title="Night"><svg><use href="#i-moon"/></svg><span>Night</span><b><span id="hud-wave"></span><span class="night-total"> / 10</span></b></div>
+      <div class="count ash" title="Ash"><svg><use href="#i-flame"/></svg><span>Ash</span><b id="hud-ashes">0</b></div>
+      <div class="count slain"><svg><use href="#i-skull"/></svg><span>Slain</span><b id="hud-kills">0</b></div>
+      <div class="count remaining" title="Enemies remaining"><svg><use href="#i-skull"/></svg><b id="left"></b><span>left</span></div>
+      <div class="count time"><b id="hud-time">0:00</b></div>
+    </div>
+    <div class="tools">
+      <button id="btn-book" class="icon-btn" title="Grimoire (G)" aria-label="Grimoire"><svg><use href="#i-book"/></svg></button>
+      <button id="btn-mute" class="icon-btn sound-toggle" title="Mute (M)" aria-label="Mute"><svg><use href="#i-audio"/></svg></button>
+      <button id="btn-pause" class="icon-btn" title="Pause & settings (P)" aria-label="Pause and settings"><svg><use href="#i-pause"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <div class="board">
+      <div id="stage">
+        <canvas id="game" width="960" height="640" tabindex="0" aria-label="Cathedral arena. Select a tower and click open ground, or use the arrows and Enter."></canvas>
+        <div id="boss-bar" hidden><label id="boss-name"></label><div class="track"><div id="boss-fill"></div></div></div>
+        <div id="wave-banner" role="status"></div>
+        <div id="toast" role="status"></div>
+        <div id="night-clear" role="status" hidden>
+          <div id="clear-title"></div>
+          <div id="clear-ash"></div>
+        </div>
+        <button id="echo-ready" hidden>Move or tap to resume</button>
+        <div class="frame" aria-hidden="true"></div>
+      </div>
+      <div id="action-bar">
+        <button id="btn-dash" class="action"><svg><use href="#i-dash"/></svg><span id="hud-dash">Dash</span><kbd>Space</kbd></button>
+        <button id="btn-knell" class="action knell" hidden title="Repel the horde and call three strikes (E or right click)"><svg><use href="#i-bell"/></svg><span>Knell</span><kbd>E</kbd></button>
+        <div id="context"></div>
+        <button id="find-post" class="action" hidden aria-keyshortcuts="H" aria-haspopup="dialog" aria-label="Scout tower positions"><svg><use href="#i-tower"/></svg><span>Scout</span><kbd>H</kbd></button>
+        <span id="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <button id="btn-barrier" class="action"><svg><use href="#i-wall"/></svg><span id="barrier-label">Barricade</span><kbd>B</kbd></button>
+      </div>
+      <div id="touch-controls" hidden>
+        <div id="stick" aria-label="Movement pad"><span id="knob"></span></div>
+        <button id="touch-knell" class="action knell"><svg><use href="#i-bell"/></svg><span>Knell</span></button>
+        <button id="touch-dash" class="action"><svg><use href="#i-dash"/></svg><span>Dash</span></button>
+      </div>
+    </div>
+    <aside id="side">
+      <div id="night-head">
+        <div class="eyebrow"><span id="phase-title"></span><span id="mode-name"></span></div>
+        <h2 id="night-name"></h2>
+        <div class="mileposts"><div id="night-road" aria-label="Run progress"></div><button id="road-return" class="text-btn" title="Review the road (R)" hidden>Map <kbd>R</kbd></button></div>
+        <div id="omen"><svg><use href="#i-moon"/></svg><span><b id="omen-name"></b><span id="omen-text"></span></span></div>
+      </div>
+      <div id="build-panel">
+        <div id="brief">
+          <div id="routes"></div>
+          <div id="watchword"></div>
+        </div>
+        <div id="pack-wrap">
+          <button id="btn-pack"><img src="assets/spr/spr-pack.webp?v=2" alt=""><span><strong id="pack-btn-label"></strong><small id="pack-info"></small></span><kbd>F</kbd></button>
+          <img id="pack-hand" src="assets/spr/spr-packhand.webp" alt="" loading="lazy">
+        </div>
+        <div id="defenses">
+          <div class="eyebrow"><span>Towers</span><span id="tower-count"></span></div>
+          <div id="hand"></div>
+          <div id="inspect"></div>
+        </div>
+        <div id="begin-wrap"><button id="btn-begin" class="primary"></button></div>
+      </div>
+      <div id="fight-panel" hidden>
+        <div id="apparition" aria-hidden="true"><div id="portrait"></div></div>
+        <div id="pressure" class="eyebrow"></div><div class="track"><div id="progress"></div></div>
+        <p id="phase-text"></p>
+        <div id="flame-status"></div>
+        <div id="boons"><span id="boon-items"></span><span id="boon-pairs"></span></div>
+        <div id="meter"><span id="meter-text"></span><span id="beat" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+      </div>
+      <div id="stats-wrap">
+        <div class="eyebrow">The knight<span id="consecration"></span></div>
+        <div id="stats-bar"></div>
+      </div>
+    </aside>
+  </main>
+  <footer><span id="location"></span><span id="control-note"></span><button class="text-btn" id="run-guide"><svg><use href="#i-book"/></svg>Field guide</button></footer>
+</div>
+<div id="curtain" aria-hidden="true"></div>
+
+<dialog id="pilgrimage" aria-labelledby="site-name">
+  <div id="roadworld">
+    <div id="hills" tabindex="0" role="region" aria-label="The Bell Road. Scroll to scout ahead.">
+      <div id="parchment">
+        <img id="ascent" alt=""><img id="valley" alt="">
+        <div id="road-mist" aria-hidden="true"></div>
+        <svg id="roads" viewBox="0 0 1024 2400" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <svg id="rival-line" viewBox="0 0 1024 2400" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
+        <div id="stones"></div>
+      </div>
+    </div>
+    <div class="road-vignette"></div>
+    <div class="territory">
+      <div><span id="road-label" class="eyebrow">The Bell Road</span>
+        <button id="find-shade" aria-haspopup="dialog" aria-controls="shade" aria-keyshortcuts="S" title="Visit your shade (S)" hidden><svg><use href="#i-flame"/></svg>Your shade</button>
+        <h2><button id="province" title="Look across the bridge"></button></h2></div>
+      <div class="road-tools">
+        <button id="road-book" class="icon-btn" title="Grimoire (G)" aria-label="Grimoire"><svg><use href="#i-book"/></svg></button>
+        <button id="road-audio" class="icon-btn sound-toggle" aria-label="Mute"><svg><use href="#i-audio"/></svg></button>
+        <button id="road-options" class="icon-btn" title="Pause and settings (P)" aria-label="Pause and settings"><svg><use href="#i-gear"/></svg></button>
+      </div>
+    </div>
+    <div id="road-footer">
+      <div><button id="show-mark" aria-live="polite" hidden></button><div id="road-last"></div>
+        <button id="race-open" aria-haspopup="dialog" aria-controls="race" hidden><svg aria-hidden="true"><use href="#i-flag"/></svg><span id="race-score"></span> ›</button></div>
+      <div id="road-actions">
+        <button class="text-btn" id="weigh" hidden aria-keyshortcuts="C" title="Compare both roads (C)"><svg><use href="#i-fork"/></svg>Compare</button>
+        <button class="text-btn" id="find-me" aria-label="Center the map on your position"><svg><use href="#i-flame"/></svg>Find me</button></div>
+    </div>
+    <div id="scouting" hidden>
+      <button class="icon-btn" id="close-scout" aria-label="Close landmark"><svg><use href="#i-close"/></svg></button>
+      <div id="landmark" aria-live="polite"></div>
+      <button class="text-btn" id="pin-road" aria-describedby="route-hint" hidden></button>
+      <small id="route-hint">Blue flags guide you at each fork.</small>
+      <button class="text-btn" id="muster-bell" aria-keyshortcuts="B" aria-pressed="false" hidden></button>
+    </div>
+  </div>
+  <div id="road-side">
+    <div class="itinerary">
+      <div id="road-state" class="eyebrow">
+        <span id="road-night"></span><div id="road-vitals"></div>
+        <span id="road-recovery" hidden></span>
+      </div>
+      <div class="road-scroll">
+        <div class="verse" aria-live="polite" aria-atomic="true">
+          <h2 id="site-name"></h2>
+          <p id="site-line"></p>
+        </div>
+        <div id="fork" role="group" aria-label="Choose a destination"></div>
+        <div id="survey-row">
+          <button id="floor-preview" aria-label="Inspect the battlefield"><canvas width="720" height="480"></canvas>
+            <span id="posts-set" hidden>Planned</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>
+          </button>
+          <div id="ground-notes"></div>
+        </div>
+        <div id="road-price" aria-live="polite" aria-atomic="true"></div>
+        <button id="summon" aria-pressed="false"><span class="seal-ring"><svg><use href="#i-bell"/></svg></span><span id="summon-words"></span><kbd>B</kbd></button>
+        <button id="pursuers" title="Inspect the next boss’s reinforcements" aria-controls="scouting" aria-expanded="false"></button>
+      </div>
+      <div class="walk">
+        <button id="road-travel" class="primary"><span></span><svg><use href="#i-arrow"/></svg></button>
+        <small id="carry"></small>
+      </div>
+    </div>
+  </div>
+</dialog>
+<dialog id="shade" class="sheet" aria-labelledby="shade-site">
+  <button id="shade-close" class="icon-btn" aria-label="Back to the road" autofocus><svg><use href="#i-close"/></svg></button>
+  <div class="shade-story">
+    <div class="eyebrow" id="shade-when"></div>
+    <h2 id="shade-site"></h2>
+    <p id="shade-voice">The knight carries a cold flame. It walks your last steps, over and over.</p>
+    <p id="shade-here"></p>
+    <button id="shade-route" class="text-btn"></button>
+  </div>
+  <section>
+    <h3 id="shade-last"></h3>
+    <figure>
+      <div class="shade-trace">
+        <canvas id="shade-field" width="960" height="640" aria-label="Your last steps in blue on the old battlefield"></canvas>
+        <i id="shade-light" aria-hidden="true" hidden></i>
+      </div>
+      <figcaption id="shade-legend"></figcaption>
+    </figure>
+    <div class="shade-practice">
+      <button id="shade-fight" class="action">Practice</button>
+      <button id="shade-watch" class="action">Watch the Double</button>
+    </div>
+    <p id="shade-result" role="status"></p>
+    <small>Replay the old night with your old build. Practice leaves your journey untouched.</small>
+  </section>
+</dialog>
+<dialog id="road-inspect" class="sheet" aria-labelledby="inspection">
+  <button class="icon-btn" id="fold-map" aria-label="Close preview"><svg><use href="#i-close"/></svg></button>
+  <header class="inspection-head">
+    <h2 id="inspection"></h2>
+    <button id="also-weigh" class="text-btn" hidden aria-keyshortcuts="C"><svg><use href="#i-fork"/></svg>Compare</button>
+    <button id="try-posts" class="text-btn" hidden><svg><use href="#i-tower"/></svg><span>Plan towers</span></button>
+  </header>
+  <canvas width="960" height="640" aria-label="Routes, towers and four fires"></canvas>
+  <div id="road-recon"></div>
+  <div id="crossroads" hidden>
+    <div id="compare-floors"></div>
+    <div id="compare-actions">
+      <button id="both-early" aria-pressed="false" aria-keyshortcuts="B"><svg><use href="#i-bell"/></svg><span></span><kbd>B</kbd></button>
+      <button id="road-ask" aria-expanded="false" aria-controls="road-counsel" aria-keyshortcuts="H" hidden><svg><use href="#i-moon"/></svg><span id="road-ask-label">Ask the Double</span><kbd>H</kbd></button>
+    </div>
+    <div id="road-counsel" hidden aria-live="polite"></div>
+  </div>
+  <button id="finish-inspect" class="text-btn">Back to the road</button>
+  <div id="post-table" hidden>
+    <div class="eyebrow">Your travelling towers</div>
+    <div id="post-units" role="group" aria-label="Select a tower"></div>
+    <div class="post-reading" aria-live="polite" aria-atomic="true">
+      <h3 id="post-name"></h3>
+      <div id="post-site"></div>
+      <div id="post-sight"></div>
+    </div>
+    <section id="field-readings" hidden aria-label="Compare tower positions">
+      <div class="eyebrow" id="field-name"></div>
+      <div id="field-metrics" aria-live="polite" aria-atomic="true">
+        <div>
+          <span id="first-goal"></span>
+          <b id="first-number"></b>
+          <small id="first-shift"></small>
+          <div class="post-gauge"><i></i></div>
+        </div>
+        <div>
+          <span id="second-goal"></span>
+          <b id="second-number"></b>
+          <small id="second-shift"></small>
+          <div class="post-gauge"><i></i></div>
+        </div>
+      </div>
+      <div id="field-choices" role="group" aria-label="Show the strongest sample for a goal">
+        <button aria-pressed="true" aria-keyshortcuts="1"></button>
+        <button aria-pressed="false" aria-keyshortcuts="2"></button>
+        <button aria-pressed="false" aria-keyshortcuts="3">Both</button>
+        <button aria-pressed="false" aria-keyshortcuts="4" hidden>Team</button>
+      </div>
+      <p id="field-help"></p>
+    </section>
+    <p id="post-help">Pick a tower. Tap clear ground.</p>
+    <div id="post-ideas">
+      <button id="post-crowd" class="secondary"></button>
+      <button id="post-fire" class="secondary"></button>
+    </div>
+    <p id="post-response" role="status"></p>
+    <div id="post-actions">
+      <button id="post-clear" class="text-btn">Reset</button>
+      <button id="post-use" class="primary">Use this plan</button>
+    </div>
+    <small>You can still move for free after you travel.</small>
+  </div>
+</dialog>
+<dialog id="dawn" class="sheet" aria-labelledby="dawn-title">
+  <p class="eyebrow" id="dawn-title"></p>
+  <h2>Dawn reward</h2>
+  <div id="dawn-result"></div>
+  <div id="dawn-stats"></div>
+  <p id="dawn-forecast"></p>
+  <div id="tithe-opts"></div>
+  <p class="muted">Choose one blessing. A free pack awaits.</p>
+  <button id="dawn-book" class="text-btn"><svg><use href="#i-book"/></svg>Review defenses <kbd>G</kbd></button>
+</dialog>
+<dialog id="menu" class="sheet" aria-label="Game menu">
+  <button id="close-menu" class="icon-btn" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  <div id="menu-content"></div>
+</dialog>
+<dialog id="end-screen" class="sheet" aria-labelledby="end-title">
+  <div id="ending"><img id="end-art" alt=""></div>
+  <p id="end-kicker" class="eyebrow"></p>
+  <h2 id="end-title"></h2>
+  <div id="end-stats"></div>
+  <div class="run-review">
+    <button id="end-book" class="text-btn"><svg><use href="#i-book"/></svg>Review build <kbd>G</kbd></button>
+    <button id="end-echo" class="text-btn" hidden></button>
+    <button id="end-roads" class="text-btn" hidden>Roads untaken</button>
+    <button id="end-race" class="text-btn" aria-haspopup="dialog" aria-controls="race" hidden>Race the Double</button>
+    <a id="end-watch" class="text-btn" aria-label="Watch the ParticleGAN knight play this seed">Watch this seed</a>
+  </div>
+  <button id="btn-again" class="primary">Another Vigil</button>
+  <div class="end-links"><button id="btn-same" class="text-btn">Retry this seed</button><button id="btn-share" class="text-btn">Copy seed link</button><button id="btn-title" class="text-btn">Main menu</button></div>
+  <input id="share-fallback" aria-label="Seed link" readonly hidden>
+</dialog>
+<dialog id="race" class="sheet" aria-labelledby="race-title">
+  <button id="race-close" class="icon-btn" aria-label="Close the race" autofocus><svg><use href="#i-close"/></svg></button>
+  <div class="race-banner">
+    <span class="eyebrow" id="race-mode"></span>
+    <h2 id="race-title">Race the Double</h2>
+    <div class="tally">
+      <span>You</span><b id="race-you">0</b><span aria-hidden="true">/</span><b id="race-them">0</b><span>Double</span>
+    </div>
+  </div>
+  <div class="race-wrap">
+    <p id="race-state" role="status"></p>
+    <div id="race-past" hidden>
+      <div id="race-nights" role="group" aria-label="Compare finished nights"></div>
+      <div id="race-moment">
+        <div id="race-reason"></div>
+        <div class="race-paths"><div id="race-gold"></div><div id="race-pale"></div></div>
+        <a id="race-watch" target="_blank" rel="noopener">Watch the Double ↗</a>
+      </div>
+    </div>
+    <div id="race-before" hidden>
+      <p>It has your face. It knows a different way through.</p>
+      <p>You start at the same gate. The Double chooses its own roads, towers and cards. Look for its silver trail after each night.</p>
+    </div>
+    <p id="race-rules">Stop the thief to win a night. Break ties with less damage before healing, then a faster finish. Beat Vesper with more points or after the Double falls.</p>
+    <button id="race-retry" class="text-btn" hidden>Retry the comparison</button>
+    <button id="race-back" class="primary">Return to the road</button>
+  </div>
+</dialog>
+<dialog id="other-roads" class="sheet" aria-labelledby="other-title" aria-describedby="other-about">
+  <button class="icon-btn" id="other-close" aria-label="Back to results"><svg><use href="#i-close"/></svg></button>
+  <p class="eyebrow">The Ashen Double</p>
+  <h2 id="other-title">Roads untaken</h2>
+  <div class="other-head">
+    <select id="other-night" aria-label="Return to a fork"></select>
+    <span id="other-start"></span>
+  </div>
+  <p id="other-about"></p>
+  <div id="other-cards"></div>
+  <p id="other-status" role="status"></p>
+  <p id="other-play">Pick a fight to watch one night. Move to take control. Or play from the fork through the boss.</p>
+  <button class="action" id="other-cross" hidden><svg aria-hidden="true"><use href="#i-fork"/></svg>Play this fork</button>
+  <button class="text-btn" id="other-finish">Back to results</button>
+</dialog>
+<dialog id="bell-trial" class="sheet" aria-labelledby="trial-title"></dialog>
+<dialog id="crossing" class="sheet" aria-labelledby="crossing-title">
+  <p id="crossing-seed" class="eyebrow"></p>
+  <h2 id="crossing-title">Practice</h2>
+  <p id="crossing-name" role="status">Retracing the Double’s footsteps…</p>
+  <progress id="crossing-line" aria-label="Following the road"></progress>
+  <p>One fight in the Double’s armour. Your journey stays as you left it.</p>
+  <button id="crossing-close" class="text-btn" autofocus>Main menu</button>
+</dialog>
+
+<dialog id="rehearsal" class="sheet" aria-labelledby="echo-title" aria-describedby="echo-copy">
+  <button class="icon-btn" id="echo-close" aria-label="Back to results"><svg><use href="#i-close"/></svg></button>
+  <p id="echo-kicker" class="eyebrow"></p>
+  <h2 id="echo-title">The Ashen Double</h2>
+  <div class="echo-layout">
+    <section aria-label="Footsteps">
+      <canvas id="echo-floor" width="960" height="640" aria-label="Your path in gold. Crosses mark wounds. The last practice path appears in blue."></canvas>
+      <div id="echo-mark"><time id="echo-time"></time><span id="echo-event"></span><b id="echo-health"></b></div>
+      <div id="echo-strip">
+        <div id="echo-notches" aria-hidden="true"></div>
+        <input id="echo-seek" aria-label="Review the night" type="range" min="0" step="1">
+      </div>
+      <div class="echo-skip">
+        <button class="text-btn" id="echo-prev">‹ Earlier wound</button>
+        <button id="echo-vision" class="text-btn" aria-pressed="false" hidden>Pack sight</button>
+        <button class="text-btn" id="echo-next">Next wound ›</button>
+      </div>
+    </section>
+    <section aria-label="Practice the last night">
+      <div id="echo-summary"></div>
+      <p id="echo-copy">Choose a moment to try again, or watch the trained knight use your towers. Move to take control.</p>
+      <button id="echo-branch" class="primary"></button>
+      <div class="echo-choices">
+        <button id="echo-restart" class="text-btn">From the start</button>
+        <button id="echo-watch" class="text-btn">Watch the double</button>
+      </div>
+      <button id="echo-escape" class="text-btn" hidden>Find an escape</button>
+      <div id="echo-test" hidden>
+        <select id="echo-unit" aria-label="Tower to test"></select>
+        <button id="echo-move">Test a new post</button>
+        <button id="echo-rescue" class="text-btn" title="Ask the Double to replay your moves with up to three different posts" hidden>Find a rescue</button>
+        <button id="echo-undo" class="text-btn" hidden>Restore original defense</button>
+      </div>
+      <p id="echo-state" role="status"></p>
+    </section>
+  </div>
+</dialog>
+<dialog id="pack-modal" aria-label="Open a pack">
+  <div class="pack-stage">
+    <div class="pack-title">
+      <p id="foil-note" class="eyebrow"></p>
+      <h2 id="pack-heading">Break the seal</h2>
+    </div>
+    <button id="pack-closed" type="button" aria-label="Tear open the pack" aria-keyshortcuts="Space Enter" autofocus>
+      <span class="seal-art">
+        <svg id="seal-wheel" viewBox="-300 -300 600 600" aria-hidden="true">
+          <defs>
+            <g id="seal-point">
+              <path d="M-24 -251L0 -280L24 -251L0 -228Z M-12 -252L0 -267L12 -252L0 -239Z"/>
+              <path d="M-5 -252L0 -259L5 -252L0 -245Z" fill="currentColor"/>
+              <path d="M0 -292V-270 M0 -235V-218 M-36 -258L-20 -255 M36 -258L20 -255"/>
+            </g>
+            <g id="seal-quarter">
+              <use href="#seal-point"/>
+              <path d="M27 -252A253 253 0 0 1 252 -27 M22 -245A246 246 0 0 1 245 -22 M32 -262A264 264 0 0 1 262 -32"/>
+              <path d="M114 -217L186 -186L217 -114 M103 -212L178 -178L212 -103"/>
+              <path d="M163 -163L172 -190L196 -196L190 -172Z"/>
+            </g>
+          </defs>
+          <g id="seal-dial">
+            <circle r="222"/><circle r="227"/><circle r="240" stroke-width="5" stroke-dasharray="1.1 7.275"/>
+            <circle r="269" stroke-dasharray="2 13.09"/>
+            <use href="#seal-quarter"/><use href="#seal-quarter" transform="rotate(90)"/>
+            <use href="#seal-quarter" transform="rotate(180)"/><use href="#seal-quarter" transform="rotate(270)"/>
+          </g>
+        </svg>
+        <svg id="pack-svg" viewBox="0 0 443 598" aria-hidden="true">
+          <defs>
+            <clipPath id="clip-top"><path id="clip-top-path"/></clipPath>
+            <clipPath id="clip-body"><path id="clip-body-path"/></clipPath>
+            <clipPath id="clip-gap"><path id="clip-gap-path"/></clipPath>
+            <path id="packshape" d="M10 516L107 47L300 72L322 131L386 212L299 578Z"/>
+            <clipPath id="clip-packshape"><use href="#packshape"/></clipPath>
+            <linearGradient id="torn-foil" x1="0" y1="0" x2=".2" y2="1">
+              <stop stop-color="#1e110f"/><stop offset=".22" stop-color="#bb7857"/><stop offset=".36" stop-color="#42251b"/>
+              <stop offset=".62" stop-color="#fe9d3b"/><stop offset=".86" stop-color="#ffcb56"/><stop offset="1" stop-color="#501202"/>
+            </linearGradient>
+            <linearGradient id="foil-shine">
+              <stop stop-color="#ffedaf" stop-opacity="0"/><stop offset=".68" stop-color="#ffedaf"/>
+              <stop offset="1" stop-color="#ffedaf" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="ember-glow">
+              <stop stop-color="#fffad0"/><stop offset=".14" stop-color="#ffc05a" stop-opacity=".94"/>
+              <stop offset=".48" stop-color="#ff5c0b" stop-opacity=".56"/><stop offset="1" stop-color="#ff4100" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g id="pack-body">
+            <g clip-path="url(#clip-body)">
+              <use href="#packshape" fill="#0d0807"/>
+              <image href="assets/spr/spr-pack.webp?v=2" width="443" height="598"/>
+            </g>
+            <polyline id="body-edge" fill="none" stroke="#ffaf45" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+          <g id="pack-flap">
+            <g clip-path="url(#clip-top)">
+              <use href="#packshape" fill="#0d0807"/>
+              <image href="assets/spr/spr-pack.webp?v=2" width="443" height="598"/>
+            </g>
+            <polyline id="flap-edge" fill="none" stroke="#fff4c6" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+          <g id="pack-light">
+            <g clip-path="url(#clip-gap)">
+              <path id="gap-fill" fill="url(#torn-foil)"/>
+              <image id="foil-strip" data-href="assets/spr/spr-foil.webp" x="41" y="90" width="406" height="159" transform="rotate(-11 78 150)" opacity=".47"/>
+              <path id="foil-crease" stroke="#fff9c5" stroke-width="2.5" fill="none"/>
+            </g>
+            <ellipse id="front-glow" rx="66" ry="45" fill="url(#ember-glow)"/>
+            <ellipse id="front-core" rx="11" ry="2.7" fill="#fff7bc"/>
+          </g>
+          <g id="pack-polish" clip-path="url(#clip-packshape)"><rect id="sheen" x="-290" y="-225" width="118" height="960" fill="url(#foil-shine)"/></g>
+          <g id="grab-hint" fill="none" stroke="#ffd388" stroke-width="2">
+            <circle cx="364" cy="136" r="18"/><path d="M364 122L366 134L375 136L366 138L364 150L362 138L353 136L362 134Z" fill="#fff4d4"/>
+          </g>
+        </svg>
+      </span>
+      <span class="pack-breathe-label"><span class="tear-auto">Opening…</span><span class="tear-desktop">Click or drag to open <kbd>Space</kbd></span><span class="tear-touch">Tap or drag to open</span></span>
+    </button>
+    <svg id="pack-aura" viewBox="-300 -300 600 600" aria-hidden="true"><use href="#seal-dial"/></svg>
+    <canvas id="pack-fx" aria-hidden="true" hidden></canvas>
+    <button id="quick-reveal" type="button" class="text-btn" aria-keyshortcuts="Escape">Skip <kbd>Esc</kbd></button>
+    <div id="pack-cards" hidden tabindex="-1" role="group" aria-labelledby="pack-heading"></div>
+    <div class="pack-caption">
+      <p id="pack-prompt" aria-live="polite" aria-atomic="true"></p>
+      <div id="pack-goals" role="group" aria-label="What should the Double plan for?" hidden>
+        <button id="pack-now" type="button" aria-pressed="true" aria-controls="pack-prompt pack-cards">Tonight</button>
+        <button id="pack-end" type="button" aria-pressed="false" aria-controls="pack-prompt pack-cards">Last bell</button>
+      </div>
+      <button id="pack-ask" type="button" class="text-btn" aria-pressed="false" aria-controls="pack-prompt pack-cards" aria-keyshortcuts="H" hidden><span id="pack-ask-label">Ask the Double</span> <kbd>H</kbd></button>
+      <button id="pack-book" class="text-btn"><svg><use href="#i-book"/></svg>Grimoire <kbd>G</kbd></button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>
