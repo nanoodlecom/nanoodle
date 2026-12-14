@@ -35,7 +35,10 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;   // index.html canonicalizes 127.0.0.1 to localhost
 const profile = mkdtempSync(join(tmpdir(), "nanoodle-ws-full-"));
-const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-default-browser-check",
+// This temporary profile holds synthetic graphs only. Avoid an interactive
+// desktop keychain prompt before the first navigation in headless Chrome.
+const proc = spawn(chrome, ["--password-store=basic", "--use-mock-keychain",
+  "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-default-browser-check",
   `--user-data-dir=${profile}`, "--remote-debugging-port=0", origin + "/blank-404"], { stdio: ["ignore", "pipe", "pipe"] });
 const failures = [];
 const ok = (c, m) => { if (!c) failures.push(m); };

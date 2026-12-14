@@ -57,9 +57,29 @@ async function test({ graph, width, hash, id, stalled = false, altered = false }
   await context.route(url => url.origin !== origin, route => route.abort());
   const ready = () => page.waitForFunction(n => appWorkspaceReady && !wsRestorePending &&
     document.querySelectorAll('#wires .wire').length === n, graph.links.length);
+  // Each response has an independent cache write, including imports of
+  // deoverlap.mjs. A cached parent module alone cannot restore the editor.
+  const required = [
+    '/articles.json', '/updates.json', '/vendor/njs-engine.js',
+    '/vendor/next-action/deoverlap.mjs', '/vendor/next-action/auto-tidy.mjs',
+    '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/fixtures/smoke-weights.json',
+    '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
+  ];
+  if (pathForHash && !altered) required.push(pathForHash);
+  const diagnose = async error => {
+    const state = await page.evaluate(async files => {
+      const missing = [];
+      for (const path of files) if (!await caches.match(path)) missing.push(path);
+      return { missing, layout:typeof planDeoverlap, engine:!!window.NanoodleEngine,
+        articles:articlesCache?.length, updates:updatesCache?.length,
+        controlled:!!navigator.serviceWorker.controller };
+    }, required);
+    throw new Error('Offline readiness ' + JSON.stringify({ ...state, errors }), { cause:error });
+  };
   const helpers = () => page.waitForFunction(([notes, changes]) =>
     typeof planDeoverlap === 'function' && window.NanoodleEngine &&
-    articlesCache?.length === notes && updatesCache?.length === changes, [notes, changes], {timeout:15000});
+    articlesCache?.length === notes && updatesCache?.length === changes,
+    [notes, changes], {timeout:15000, polling:100}).catch(diagnose);
   const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y, n.fields.model]));
   try {
     await page.goto(origin + '/' + hash, { waitUntil:'load' });
@@ -94,14 +114,17 @@ async function test({ graph, width, hash, id, stalled = false, altered = false }
       console.log(engine, width, 'Editor works with a stalled install');
       return;
     }
-    // Service worker fetches can outlive the page's networkidle event in
-    // WebKit. Wait for the last suggestion table as well as the app shell
-    // before cutting the connection. Keep the stalled-install case above.
-    await page.waitForFunction(async () => navigator.serviceWorker.controller &&
-      await caches.match('/articles.json') && await caches.match('/updates.json') &&
-      await caches.match('/vendor/njs-engine.js') && await caches.match('/vendor/next-action/deoverlap.mjs') &&
-      await caches.match('/vendor/next-action/fixtures/smoke-weights.json') &&
-      await caches.match('/brand/nanoodle-v1.2.0/identity.css') && await caches.match('/icon-maskable.png'));
+    // Cache writes can outlive networkidle. Poll the resolved result here.
+    // waitForFunction treats the promise from an async predicate as truthy.
+    await page.evaluate(async files => {
+      const deadline = performance.now() + 15000;
+      do {
+        if (navigator.serviceWorker.controller &&
+            (await Promise.all(files.map(path => caches.match(path)))).every(Boolean)) return;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      } while (performance.now() < deadline);
+      throw new Error('Incomplete first-install cache');
+    }, required).catch(diagnose);
     await page.waitForLoadState('networkidle');
     assert.ok(await page.evaluate(() => !!flushSave()));
     const before = await layout();
