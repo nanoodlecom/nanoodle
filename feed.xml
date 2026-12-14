@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-d47f843ea05b</id>
+    <title type="text">Split a picture into layers</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-d47f843ea05b"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="html">🐢 One picture in, four layers out — Nano Maxi gave one Nano Banana 3 node on Nanoodle a finished cartoon reef in layer-decomposition mode, and it came back as four PNGs: water and reef, sand and treasure chest, turtle and fish, kelp and coral. Three have real transparent backgrounds, and the spots hidden behind other layers are painted in, so each layer can move on its own — the film ends by sliding them apart into a parallax shot. One call, for $0.16. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#reef-layers&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-00968bf9d1b2</id>
     <title type="text">New chat model: MiniMax M4 Highspeed — the fast tier of the M4 from Dec 5, for agentic coding, tool use and long-horizon reasoning. Same 1M-token context and image input, always-on reasoning up to max effort, at exactly double the base model&#39;s price: $1.60 per million input tokens, $6.20 output.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-00968bf9d1b2"/>

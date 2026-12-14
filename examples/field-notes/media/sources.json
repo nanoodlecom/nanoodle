@@ -169,5 +169,11 @@
     "article": "clay-kitten",
     "url": "https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3",
     "seconds": 5.041633
+  },
+  "63-reef.png": {
+    "sha256": "6fbc8b9be060a934115afc6ed7739a704155a082455c987014b6afaade296755",
+    "bytes": 1110591,
+    "article": "reef-layers",
+    "url": "https://media.nanoodle.com/subnano/2026-12-13-split-a-picture-into-layers/input-scene-flux-3.1-image.png"
   }
 }

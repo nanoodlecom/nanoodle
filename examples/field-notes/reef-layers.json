@@ -1,0 +1,96 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -300,
+      "w": 900,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Split a picture into layers\n\nGive one Nano Banana 3 node a finished picture and get back separate PNG layers you can move on their own.\n\nStack the layers back in order — water, sand, turtle and fish, kelp and coral — and compare with the original. Small details shift, because the layers are redrawn rather than cut out; layers two to four should sit on real transparent backgrounds."
+      }
+    },
+    {
+      "id": "scene",
+      "type": "text",
+      "x": 40,
+      "y": 40,
+      "w": 380,
+      "name": "How we made the example picture",
+      "fields": {
+        "text": "Vivid flat illustration, wide shot: a cartoon sea turtle swims past a sunken treasure chest on the sandy sea floor, with a few orange fish around it. Behind: blue water with light rays and a faint coral reef silhouette. Foreground: tall green kelp and pink coral very close to the camera. Clear depth layers. No text, no letters, no logos."
+      }
+    },
+    {
+      "id": "makepic",
+      "type": "image",
+      "x": 460,
+      "y": 40,
+      "w": 340,
+      "name": "FLUX 3.1 Image · example picture",
+      "fields": {
+        "model": "blackforestlabs/flux-3.1/image",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "3:2"
+        }
+      }
+    },
+    {
+      "id": "pic",
+      "type": "upload",
+      "x": 40,
+      "y": 420,
+      "w": 340,
+      "name": "Your picture",
+      "fields": {
+        "image": "examples/field-notes/media/63-reef.png"
+      }
+    },
+    {
+      "id": "layers",
+      "type": "edit",
+      "x": 460,
+      "y": 420,
+      "w": 400,
+      "name": "Nano Banana 3 · split into 4 layers",
+      "fields": {
+        "model": "nano-banana-3",
+        "prompt": "Separate this picture into its depth layers: the blue water and reef behind; the sand with the treasure chest; the turtle and fish; the kelp and coral in front.",
+        "size": "1024x1024",
+        "modelOpts": {
+          "nano_banana_3_mode": "layer-decomposition",
+          "num_layers": 4,
+          "resolution": "1k"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "scene",
+        "port": "text"
+      },
+      "to": {
+        "node": "makepic",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "pic",
+        "port": "image"
+      },
+      "to": {
+        "node": "layers",
+        "port": "image"
+      }
+    }
+  ]
+}
