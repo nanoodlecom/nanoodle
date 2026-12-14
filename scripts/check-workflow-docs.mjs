@@ -24,6 +24,23 @@ for (const file of [
   assert(text.includes('Outline'), file + ' missing outline instructions');
   assert.doesNotMatch(text, /(?:<(?:b|strong)>|\*\*)(?:Next|Previous|Overview|Connections|Start with [^*<]+)(?:<\/\w+>|\*\*)|step (?:menu|picker|list)\b/i, file);
 }
+// The README shows a completed local edit. Its labels and sample must stay
+// available without a model call, including both wires shown in Outline.
+const intro = read('../README.md').split('## Try one change')[0];
+const rain = edits.find(e => e.slug === 'loop-a-soundtrack');
+assert(intro.includes('https://nanoodle.com/#library=' + rain.slug + ')'));
+assert(intro.includes('recipes/' + rain.slug + '.md)'));
+assert(intro.includes('**Use sample**') && intro.includes('**Run**') && intro.includes('**Receives from**'));
+const alt = intro.match(/!\[([^\]]+)\]\(docs\/readme-hero\.png\)/)?.[1];
+assert(alt && readFileSync(new URL('../docs/readme-hero.png', import.meta.url)).readUInt32BE(0) === 0x89504e47);
+const mix = rain.graph.nodes.find(n => n.id === rain.sink);
+assert(mix.type === 'soundtrack' && mix.fields.loop && intro.includes('**' + mix.name + '**'));
+for (const port of ['video', 'audio']) {
+  const edge = rain.graph.links.find(l => l.to.node === mix.id && l.to.port === port);
+  const input = rain.graph.nodes.find(n => n.id === edge.from.node);
+  assert(rain.paths[input.id] && alt.includes(input.name), 'README soundtrack input ' + port);
+}
+
 const train = edits.find(e => e.slug === 'join-two-shots').graph;
 for (const id of ['combine', 'cam-c']) {
   const { name } = train.nodes.find(n => n.id === id);

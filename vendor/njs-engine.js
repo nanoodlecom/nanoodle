@@ -1,5 +1,5 @@
-/* data-hash=f673cdbeafd71dfd */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-92cb334d9876 (38 modules) */
+/* data-hash=2d6b373e70bd1784 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-e9367196e79f (38 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -8587,6 +8587,8 @@ __def("zlib.mjs", function (__x, __req) {
 
 let _zlib; // undefined = untried, null = unavailable (browser)
 async function nodeZlib() {
+  // Browsers report a policy violation even when a blocked import is caught.
+  if (typeof process === "undefined" || !process?.versions?.node || process.browser) return null;
   if (_zlib === undefined) {
     try { _zlib = await import("node:zlib"); } catch { _zlib = null; }
   }
@@ -10610,5 +10612,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-92cb334d9876";
+  window.NanoodleEngine.version = "src-e9367196e79f";
 })();
