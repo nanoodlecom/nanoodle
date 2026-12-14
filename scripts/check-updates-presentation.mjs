@@ -91,6 +91,12 @@ check("published article updates keep their permalinks and lead to the workflow"
     assert.ok(item.includes("/changelog#u-"+id));
     assert.ok(item.includes("https://nanoodle.com/guide/field-notes/#"+post.key));
     assert.ok(item.includes(post.url));
+    if (update.trailer) {
+      const visible = row.split("<details>")[0];
+      assert.ok(visible.includes('href="' + update.trailer + '">Watch trailer</a>'));
+      assert.ok(visible.includes('href="' + post.url + '">Read on Subnano</a>'));
+      assert.ok(item.includes(update.trailer) && item.includes("Watch trailer"));
+    }
     assert.ok(!item.includes("subnano.me/") && !row.includes("subnano.me/"));
   }
 });

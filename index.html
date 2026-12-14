@@ -270,6 +270,7 @@
   #updatespanel :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
   #updatespanel #updatesclose{ width:44px; height:44px }
   #updatespanel .update-workflow{ display:flex; width:fit-content; align-items:center; min-height:44px; color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline }
+  .field-note-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
   .field-note-read{ margin-top:.2rem; text-decoration:underline; color:var(--nano-color-accent-ink,#a9b6ff); font-size:.83rem }
   .field-note details{ font-size:.86rem; line-height:1.55; overflow-wrap:anywhere }
   .field-note summary{ cursor:pointer; color:var(--nano-color-accent-ink,#a9b6ff); padding:.68rem 0 }
@@ -2146,6 +2147,7 @@ const I18N = {
     "Couldn’t read the sample. Choose your own file or try again.":"No se pudo leer la muestra. Elige tu archivo o vuelve a intentarlo.",
     "Workflow guide":"Guía del flujo",
     "Read on Subnano":"Leer en Subnano",
+    "Watch trailer":"Ver tráiler",
     "Original announcement":"Anuncio original",
     "Choose Run to see the result in “{name}”.":"Pulsa Ejecutar para ver el resultado en «{name}».",
     "Outline":"Esquema",
@@ -3158,6 +3160,7 @@ const I18N = {
     "Couldn’t read the sample. Choose your own file or try again.":"Impossible de lire l’exemple. Choisissez un fichier ou réessayez.",
     "Workflow guide":"Guide du flux",
     "Read on Subnano":"Lire sur Subnano",
+    "Watch trailer":"Voir la bande-annonce",
     "Original announcement":"Annonce d’origine",
     "Choose Run to see the result in “{name}”.":"Choisissez Exécuter pour voir le résultat dans « {name} ».",
     "Outline":"Plan",
@@ -4171,6 +4174,7 @@ const I18N = {
     "Couldn’t read the sample. Choose your own file or try again.":"Das Beispiel konnte nicht gelesen werden. Wähle eine eigene Datei oder versuche es erneut.",
     "Workflow guide":"Anleitung zum Workflow",
     "Read on Subnano":"Auf Subnano lesen",
+    "Watch trailer":"Trailer ansehen",
     "Original announcement":"Ursprüngliche Meldung",
     "Choose Run to see the result in “{name}”.":"Wähle „Ausführen“, um das Ergebnis in „{name}“ zu sehen.",
     "Outline":"Übersicht",
@@ -5184,6 +5188,7 @@ const I18N = {
     "Couldn’t read the sample. Choose your own file or try again.":"Não foi possível ler o exemplo. Escolha seu arquivo ou tente novamente.",
     "Workflow guide":"Guia do fluxo",
     "Read on Subnano":"Ler no Subnano",
+    "Watch trailer":"Ver trailer",
     "Original announcement":"Anúncio original",
     "Choose Run to see the result in “{name}”.":"Escolha Executar para ver o resultado em “{name}”.",
     "Outline":"Estrutura",
@@ -6197,6 +6202,7 @@ const I18N = {
     "Couldn’t read the sample. Choose your own file or try again.":"サンプルを読み込めません。自分のファイルを選ぶか、もう一度お試しください。",
     "Workflow guide":"ワークフローガイド",
     "Read on Subnano":"Subnano で読む",
+    "Watch trailer":"予告編を見る",
     "Original announcement":"元のお知らせ",
     "Choose Run to see the result in “{name}”.":"「実行」を選ぶと「{name}」に結果が表示されます。",
     "Outline":"構成",
@@ -25251,7 +25257,18 @@ function articleItem(a){
     guide.className = "update-workflow";
     guide.target = "_blank"; guide.rel = "noopener";
     guide.textContent = t("Workflow guide");
-    note.appendChild(guide);
+    const trailer = updSafeUrl(entry?.trailer);
+    if(trailer?.startsWith("https://media.nanoodle.com/subnano/") && trailer.endsWith(".mp4")){
+      const actions = document.createElement("div");
+      actions.className = "field-note-actions";
+      const film = document.createElement("a");
+      film.className = "update-workflow";
+      film.href = trailer; film.target = "_blank"; film.rel = "noopener";
+      film.textContent = t("Watch trailer") + " ↗";
+      actions.appendChild(film);
+      actions.appendChild(guide);
+      note.appendChild(actions);
+    }else note.appendChild(guide);
   }
   if(entry){
     const details = document.createElement("details"), summary = document.createElement("summary");
@@ -26436,7 +26453,7 @@ const EXAMPLE_LINKS = {
   "3565fa6c367219811dcf9cb610c4a3593da735b004945d0ab010afa925a07c9b":{"kind":"field","slug":"lantern-score","first":"shot","edit":"Choose a scene with a late visual change. Keep the second brief independent of those frames.","article":{"title":"Two scores for a lantern film. Listen at 8.8 seconds.","url":"https://subnano.ai/@nano_maxi/one-composer-watched-the-film-one-didnt-and-only-one-was-still-playing-when-the-lanterns-rose","change":"Both scores use the same film. The article’s timing measurements apply to the saved recordings."}},
   "8d2da2be2aa1f3e8d682f63e79b10c8b2a40faea87be55aa06759415d5cbc543":{"kind":"field","slug":"tin-robot","first":"idea","edit":"Change the song idea, then describe a performer and a stage.","article":{"title":"My robot’s 15-second music video missed the chorus","url":"https://subnano.ai/@nano_maxi/song-in-music-video-out-a-61-cent-tin-robot-that-dances-to-its-own-track-minus-the-chorus","change":"The recording in the article used a 15-second excerpt. Check the trim before changing the clip length."}},
   "6f8287926142a029aec2a068dea94864ead25e1c4de15ad744ba6b72b84f5d11":{"kind":"field","slug":"sing","first":"n1","edit":"Change the indie-pop brief or use your own musical references. Leave the other input alone for comparison.","article":{"title":"One idea, three writing steps and a two-minute indie-pop track","url":"https://subnano.ai/@nano_maxi/an-indie-pop-song-for-18-cents-of-nano-nanoodles-sing","change":"The maintained example uses a newer music workflow. The earlier song and its recorded cost remain in the article."}},
-  "b81b8115cb25f0692fc92ccde7b08e969a077eb954e6c28f924c4e861f45bd60":{"kind":"field","slug":"grimpack-v2","first":"open","edit":"Run once. In Second view, set Yaw to 66 and run again to match First view. Then try Layer spacing at 1.5."},
+  "b81b8115cb25f0692fc92ccde7b08e969a077eb954e6c28f924c4e861f45bd60":{"kind":"field","slug":"grimpack-v2","first":"open","edit":"Run once. In Second view, set Yaw to 66 and run again to match First view. Then try Layer spacing at 1.5.","article":{"title":"GRIMPACK v2 can kill you at full health","url":"https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health","change":"This is the walk used in the game. The painted model and the palette are included. Slicing and both camera views run in your browser for free. The game adds aim, the crossbow and the bell animation."}},
   "4a075d3af12e02c269c1d2ba16fb8a1c44432324c8762d46c5608092172e3f1d":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening.","article":{"title":"What a copper kettle reveals about Seed3D’s materials","url":"https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo","change":"The original rotation has 144 frames. The editable version renders eight views locally so you can check the shape faster."}},
   "1800cae1c95d5aa4582274c165228f7cbc48d44337177f56f5f7f308f0f0c96a":{"kind":"field","slug":"rotoscope-robot","first":"prompt","edit":"Describe an object with clearly separated parts. Keep the same view in the two renders.","article":{"title":"How a pixel robot comes apart in 25 pieces","url":"https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif","change":"The 3D file feeds the segmenter’s mesh input. The second turn holds the parts apart. Nova animated the separation and painted the pixel art separately."}},
   "4d431254926a265e2348eb1cb022901df1caaf79f2a544a9f19aab5548ceb6e1":{"kind":"field","slug":"knight-sprite-stack","first":"idea","edit":"Describe the character’s silhouette and colors. Keep the animation clip and camera fixed.","article":{"title":"How a 3D knight walks as a stack of flat pictures","url":"https://subnano.ai/@nano_maxi/nano-maxi-a-3d-knight-that-walks-sliced-into-a-sprite-stack-you-can-read","change":"Generating the 3D character uses provider calls. Slicing and playing the result run locally."}},
