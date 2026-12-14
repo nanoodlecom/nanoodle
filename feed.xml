@@ -6,16 +6,44 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-13T00:00:00Z</updated>
+  <updated>2026-12-14T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-8d50b6daec5a</id>
+    <title type="text">New LLM model: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed) by MiniMax is now available for fast agentic coding, tool use, and long-horizon reasoning.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-8d50b6daec5a"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">New LLM model: MiniMax M4 Highspeed — MiniMax M4 Highspeed (minimax/minimax-m4-highspeed) by MiniMax is now available for fast agentic coding, tool use, and long-horizon reasoning.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-9b15086af741</id>
+    <title type="text">Retired: MiMo V2.5 &amp; MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) and MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) are no longer available from our providers.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-9b15086af741"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">Retired: MiMo V2.5 &amp; MiMo V2.5 Thinking — MiMo V2.5 (xiaomi/mimo-v2.5) and MiMo V2.5 Thinking (xiaomi/mimo-v2.5:thinking) are no longer available from our providers.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-17fda73229b1</id>
+    <title type="text">Retired: Several unavailable single-host models — The following models are no longer available from their sole upstream providers and have been retired: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-17fda73229b1"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">Retired: Several unavailable single-host models — The following models are no longer available from their sole upstream providers and have been retired: Qwen3.5-27B-Claude-4.6-Opus-Reasoning-Distilled-Derestricted,…</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-13:changelog/2026-12-13-a762e06521af</id>
     <title type="text">Add a scene before an existing clip</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-13-a762e06521af"/>
     <updated>2026-12-13T00:00:00Z</updated>
     <content type="html">🐱 What happened before the glass fell? — Nano Maxi gave one HappyWan node on Nanoodle a four-second clip that opens with a glass of water already at a table&amp;#39;s edge, and asked it to extend the clip backwards by five seconds. It invented a ginger cat strolling along the table, pawing at the glass and wandering off — asked to push the glass toward the edge, the cat pulled it back instead. The last invented frame lands on the original&amp;#39;s first frame with a mean pixel difference of 1.6 out of 255, so the join is invisible. One attempt, for $0.50. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#glass-prequel&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-13:changelog/2026-12-13-fd5943c3801d</id>
+    <title type="text">Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-13-fd5943c3801d"/>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <content type="text">Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-03fcf8cb007d</id>
@@ -37,6 +65,27 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-92bac54756b5"/>
     <updated>2026-12-12T00:00:00Z</updated>
     <content type="text">Retirement wave: GPT-5, GPT-5 Pro, GPT-5 Nano and o3 are gone from NanoGPT, along with Mistral Large 2411, Mistral Medium 3 (its error points to Medium 3.5), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 and Moondream 3 / 3.1. GPT-5 Mini, 5.1 and 5.2 remain available. Also dated: Muse Spark 1.2 and 1.3 Contributor retire Dec 16 — the standard Muse Spark models stay. Requests to retired models return a clear error; nothing is switched automatically.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-eae1dae7d2e5</id>
+    <title type="text">Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-eae1dae7d2e5"/>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <content type="text">Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-6a96e91a128b</id>
+    <title type="text">New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-6a96e91a128b"/>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <content type="text">New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-79770307fd7b</id>
+    <title type="text">Retired: Muse Spark 1.2 — Meta is removing Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) and Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) on December 16, 2026 at 16:00 UTC (8:00 AM PT).</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-79770307fd7b"/>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <content type="text">Retired: Muse Spark 1.2 — Meta is removing Muse Spark 1.2 Contributor (meta/muse-spark-1.2-contributor) and Muse Spark 1.3 Contributor (meta/muse-spark-1.3-contributor) on December 16, 2026 at 16:00 UTC (8:00 AM PT).</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-91da56046a66</id>
