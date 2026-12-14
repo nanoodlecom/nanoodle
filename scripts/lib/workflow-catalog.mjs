@@ -38,8 +38,11 @@ function entries(catalog, kind, dir) {
   );
 }
 export const libraryWorkflows = entries(library, "library", "library");
-export const articles = entries(fieldNotes, "field", "field-notes");
-export const fieldWorkflows = articles.filter(a => a.file);
+// A game credit can link to a reviewed graph before its story has a permalink.
+// Keep the editor and replay checks available without listing an unpublished article.
+const fields = entries(fieldNotes, "field", "field-notes");
+export const articles = fields.filter(a => a.copy.workflowOnly !== true);
+export const fieldWorkflows = fields.filter(a => a.file);
 export const alternates = samples.flatMap(s => (s.alternates || []).map(a => {
   const file = "gallery/" + a.workflow;
   return { slug: s.slug + "--" + a.id, kind: "alternate", sample: s, alt: a, file, graph: json(file),

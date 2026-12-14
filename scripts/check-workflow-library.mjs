@@ -119,7 +119,7 @@ for (const { slug, kind, graph, copy } of [...examples, ...otherWorkflows]) {
     assert.equal(titleFor(graph), title, id + ' title');
   }
   const blocked = graph.nodes.some(n => n.type === 'model3d');
-  const local = !!copy?.practice || slug === 'slice-3d';
+  const local = !!copy?.practice || slug === 'slice-3d' || (kind === 'field' && slug === 'grimpack-v2');
   const endpoint = slug === 'custom-endpoint';
   for (const n of player.nodes) assert.equal(!!n.unknown, n.type === 'model3d', id + ' ' + n.type);
   assert.deepEqual({ ...engine.runRequirements(player) },
@@ -170,6 +170,20 @@ assert.deepEqual(readdirSync(join(root, 'practice')).sort(), [...seenPractice, '
 const slugs = new Set(), urls = new Set();
 const fieldPage = read('../guide/field-notes/index.html');
 const libraryPage = read('library/index.html');
+for (const x of fieldWorkflows) {
+  if (x.copy.workflowOnly === true) {
+    assert(!articles.some(a => a.slug === x.slug), 'Standalone workflow listed as an article');
+    assert(!fieldPage.includes('id="' + x.slug + '"'), 'Unpublished story in the field notes');
+  }
+  if (x.slug === 'grimpack-v2') {
+    const stack = x.graph.nodes.find(n => n.type === 'slice-3d');
+    assert.deepEqual([stack.fields.frames, stack.fields.slices, stack.fields.palette], [12, 120, 36]);
+    const views = x.graph.nodes.filter(n => n.type === 'sprite-stack-render');
+    assert.deepEqual(views.map(n => n.fields.yaw), [66, 144]);
+    assert(views.every(v => x.graph.links.some(l => l.from.node === stack.id &&
+      l.from.port === 'sheet' && l.to.node === v.id && l.to.port === 'sheet')));
+  }
+}
 for (const x of [...libraryWorkflows, ...articles]) {
   const { slug, copy, kind, href } = x;
   const key = kind + '/' + slug;
@@ -220,6 +234,13 @@ for (const page of [fieldPage, libraryPage]) {
 // Compare decompressed bytes so different zlib versions cannot mask stale links.
 const gallery = read('gallery/index.html');
 const links = JSON.parse(html.match(/const EXAMPLE_LINKS = (\{[\s\S]*?\n\});/)[1].replace(/,\n\}$/, '\n}'));
+for (const { slug, graph, copy } of fieldWorkflows) {
+  if (copy.workflowOnly !== true) continue;
+  const record = links[sha(JSON.stringify(graph))];
+  assert.equal(record?.kind, 'field', slug + ' missing from the editor');
+  assert.equal(record.slug, slug);
+  assert.equal(record.article, undefined, slug + ' should have no article link');
+}
 function unescapeCopy(text) {
   return text.replaceAll('&quot;', '"').replaceAll('&#39;', "'")
     .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');

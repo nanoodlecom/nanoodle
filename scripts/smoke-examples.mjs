@@ -446,7 +446,7 @@ async function exercise(browser, width) {
       traverse: ['file', 'community', 'artwork', 'mcp'].includes(x.kind),
       article: x.copy.articleTitle ? x.copy : undefined,
       hasSample: !!related.practice || !!Object.keys(related.photos || {}).length,
-      runInfo: related.practice || ['slice-3d', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
+      runInfo: related.practice || ['slice-3d', 'grimpack-v2', 'fox-view', 'greeting'].includes(x.slug) ? 'Runs on this device. No model charge.'
         : x.slug === 'custom-endpoint' ? 'Check the custom endpoint URL before sending data.'
         : 'Sign in to run models. Calls use your NanoGPT balance.' });
     const problems = [...issues, ...errors.splice(0)];

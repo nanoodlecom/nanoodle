@@ -1,0 +1,133 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "notes",
+      "type": "comment",
+      "name": "Start here",
+      "x": 40,
+      "y": 80,
+      "w": 338,
+      "fields": {
+        "color": "yellow",
+        "text": "Slice the GRIMPACK v2 knight into 120 layers\n\nTen nights. Four fires. Keep one burning. Play on subnano.ai for free. Then turn the knight here in Nanoodle.\n\nBoth views share 12 poses and 36 colors. Change Yaw in Second view. Watch the visor turn while the planted foot keeps its beat. Raise Layer spacing to see the slices."
+      }
+    },
+    {
+      "id": "actor",
+      "type": "mupload",
+      "name": "Painted knight",
+      "x": 460,
+      "y": 70,
+      "w": 300,
+      "fields": {
+        "model": "examples/field-notes/media/64-knight.glb"
+      }
+    },
+    {
+      "id": "glass",
+      "type": "upload",
+      "name": "36 enamels",
+      "x": 460,
+      "y": 735,
+      "w": 300,
+      "fields": {
+        "image": "examples/field-notes/media/64-enamel.png"
+      }
+    },
+    {
+      "id": "walk",
+      "type": "slice-3d",
+      "name": "12 poses × 120 slices",
+      "x": 895,
+      "y": 235,
+      "w": 300,
+      "fields": {
+        "preset": "character",
+        "clip": "walk",
+        "frames": 12,
+        "upAxis": "auto",
+        "slices": 120,
+        "resolution": 128,
+        "palette": 36,
+        "outline": false
+      }
+    },
+    {
+      "id": "step",
+      "type": "sprite-stack-render",
+      "name": "First view",
+      "x": 1340,
+      "y": 70,
+      "w": 300,
+      "fields": {
+        "yaw": 66,
+        "pitch": 9,
+        "spacing": 1,
+        "scale": 3,
+        "turntable": false
+      }
+    },
+    {
+      "id": "open",
+      "type": "sprite-stack-render",
+      "name": "Second view",
+      "x": 1340,
+      "y": 686,
+      "w": 300,
+      "fields": {
+        "yaw": 144,
+        "pitch": 9,
+        "spacing": 1,
+        "scale": 3,
+        "turntable": false
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "actor",
+        "port": "model"
+      },
+      "to": {
+        "node": "walk",
+        "port": "model"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "glass",
+        "port": "image"
+      },
+      "to": {
+        "node": "walk",
+        "port": "paletteImage"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "walk",
+        "port": "sheet"
+      },
+      "to": {
+        "node": "step",
+        "port": "sheet"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "walk",
+        "port": "sheet"
+      },
+      "to": {
+        "node": "open",
+        "port": "sheet"
+      }
+    }
+  ]
+}

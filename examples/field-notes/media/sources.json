@@ -175,5 +175,17 @@
     "bytes": 1110591,
     "article": "reef-layers",
     "url": "https://media.nanoodle.com/subnano/2026-12-13-split-a-picture-into-layers/input-scene-flux-3.1-image.png"
+  },
+  "64-knight.glb": {
+    "sha256": "f13d187609e06131ea206ba720d3ff653c5078af27cf9bfc15b99291694786ae",
+    "bytes": 4496000,
+    "article": "grimpack-v2",
+    "url": "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/knight.glb"
+  },
+  "64-enamel.png": {
+    "sha256": "f2d94c259878272b12bbb9c41cb85953a43e007a470d24736c6308886aa6be8b",
+    "bytes": 520,
+    "article": "grimpack-v2",
+    "url": "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/enamel.png"
   }
 }
