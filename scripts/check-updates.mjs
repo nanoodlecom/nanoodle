@@ -4,6 +4,7 @@
 //     media?:{ src:"updates-media/x.mp4", poster:"updates-media/x.webp", w, h,
 //              audio?:true, captions?:{ en:"updates-media/x.en.vtt", … }, burned?:"en" },
 //     examples?:[{ id:"gallery-slug" | "gallery-slug--alternate-id", title:"Gallery title" }],
+//     trailer?: "https://media.nanoodle.com/subnano/…/launch.mp4" (full-size field note film),
 //     workflow?:"https://…" (shown as Open workflow) }.
 // The pre-commit hook runs this when updates.json is staged, so a malformed hand
 // edit can't ship and break the in-app Updates changelog.
@@ -49,6 +50,13 @@ if (!Array.isArray(list)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || "")) errs.push(`#${i}: date must be YYYY-MM-DD`);
     if (typeof e.text !== "string" || !e.text.trim()) errs.push(`#${i}: text must be a non-empty string`);
     else if (/[\r\n]/.test(e.text)) errs.push(`#${i}: text must be a single line`);
+
+    if (e.trailer !== undefined) {
+      if (typeof e.trailer !== "string" || !/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9-]+\.mp4$/.test(e.trailer))
+        errs.push("#" + i + ": trailer must be an MP4 under media.nanoodle.com/subnano/");
+      if (!/https:\/\/subnano\.ai\/@nano_maxi\/[a-z0-9-]+$/.test(e.text))
+        errs.push("#" + i + ": trailer needs a Subnano article link");
+    }
 
     if (e.workflow !== undefined) {
       let valid = false;

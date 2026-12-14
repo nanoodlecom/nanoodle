@@ -217,11 +217,17 @@ for (const entry of sorted) {
 function noteGuide(note, base = "") {
   return `<a href="${base}/guide/field-notes/#${note.key}">Workflow guide</a>`;
 }
+function trailerHtml(e) {
+  const trailer = safeUrl(e.trailer);
+  return trailer?.startsWith("https://media.nanoodle.com/subnano/") && trailer.endsWith(".mp4")
+    ? '<a href="' + escHtml(trailer) + '">Watch trailer</a>' : "";
+}
 function announcementHtml(e) {
   const note = e.note;
   if (!note) return linkifyHtml(e.text);
+  const trailer = trailerHtml(e);
   return `<strong>${escHtml(note.title)}</strong> — ${escHtml(note.blurb)}` +
-    `<div class="note-links"><a href="${escHtml(note.url)}">Read on Subnano</a> ${noteGuide(note)}</div>` +
+    `<div class="note-links"><a href="${escHtml(note.url)}">Read on Subnano</a> ${trailer ? trailer + " " : ""}${noteGuide(note)}</div>` +
     `<details><summary>Original announcement</summary>${linkifyHtml(e.text, note)}</details>`;
 }
 const newestArticleYear = articles[0].date.slice(0, 4);
@@ -475,7 +481,7 @@ const rfc3339 = (isoDate) => `${isoDate}T00:00:00Z`;
 const tagId = (e) => `tag:nanoodle.com,${e.date}:changelog/${e.slug}`;
 
 function feedContent(e) {
-  if (e.note) return [linkifyHtml(e.text, e.note), noteGuide(e.note, SITE), workflowHtml(e)].filter(Boolean).join(" ");
+  if (e.note) return [linkifyHtml(e.text, e.note), trailerHtml(e), noteGuide(e.note, SITE), workflowHtml(e)].filter(Boolean).join(" ");
   if (safeUrl(e.workflow)) return escHtml(e.text) + " " + workflowHtml(e);
   return e.text;
 }

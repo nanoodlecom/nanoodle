@@ -5,6 +5,7 @@
 // See CONTRIBUTING.md for browser setup and the scope of the checks.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { articles, samples, libraryWorkflows } from './lib/workflow-catalog.mjs';
 
@@ -23,11 +24,32 @@ const browser = await chromium.launch({ executablePath: process.env.NANOODLE_CHR
 const files = new Map(libraryWorkflows.map(w => [w.href, w.file]));
 for (const s of samples) files.set('/#example=' + s.slug, 'gallery/' + s.workflow);
 
-function destinations({ copy, href, file }) {
+// The editor loads its own two sample files. The standalone download
+// carries them inline, so opening the JSON also works before a site deploy.
+const release = 'https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/';
+const portable = 'https://nanoodle.com/grimpack-v2/grimpack-v2.noodle-graph.json';
+function destinations({ copy, href, file, slug }) {
+  if (slug === 'grimpack-v2') return [origin + href, portable, copy.game,
+    copy.game + '?mode=vigil&seed=255', release + 'launch.mp4'];
   if (copy.variants) return copy.variants.map(id => origin + '/examples/gallery/#' + id);
   const path = file || files.get(href);
   assert(path && href, 'No download for ' + copy.title);
   return [origin + href, origin + '/examples/' + path];
+}
+
+async function checkKnightDownload(page, graph) {
+  const response = await page.request.get(portable, { maxRedirects: 0 });
+  assert.equal(response.status(), 200, portable);
+  assert.match(response.headers()['content-type'], /^application\/json\b/i);
+  const saved = await response.json();
+  for (const [id, field, type] of [['actor', 'model', 'model/gltf-binary'], ['glass', 'image', 'image/png']]) {
+    const file = graph.nodes.find(n => n.id === id).fields[field];
+    const data = saved.nodes.find(n => n.id === id).fields;
+    const encoded = readFileSync(new URL('../' + file, import.meta.url)).toString('base64');
+    assert(data[field] === 'data:' + type + ';base64,' + encoded, 'Wrong embedded asset for ' + id);
+    data[field] = file;
+  }
+  assert.deepEqual(saved, graph, 'Download differs from the editor workflow');
 }
 
 async function playClips(page, urls) {
@@ -58,6 +80,11 @@ async function inspect(page, note) {
   await page.locator('article a[href^="https://nanoodle.com/"]').first().waitFor({ state: 'attached' });
   await page.evaluate(() => document.fonts.ready);
   const article = page.locator('article').first();
+  // Subnano renders the links first. Its client adds the inline player
+  // after page load, which can also change the article's mobile layout.
+  const buttons = article.locator('button:visible').filter({ hasText: /Play video/i });
+  const clips = await article.getByRole('link', { name: 'Open video', exact: true }).count();
+  if (clips) await buttons.nth(clips - 1).waitFor({ state: 'visible' });
   const data = await article.evaluate(a => {
     const links = [...a.querySelectorAll('a[href]')].filter(el => el.getClientRects().length && el.innerText.trim());
     return {
@@ -75,7 +102,6 @@ async function inspect(page, note) {
   assert(!data.wide, 'Page or table needs horizontal scrolling');
   for (const link of destinations(note)) assert(data.links.includes(link), 'Missing visible link to ' + link);
   assert(!data.clips.some(src => !media.has(new URL(src).origin)), 'Unexpected video host');
-  const buttons = article.locator('button:visible').filter({ hasText: /Play video/i });
   assert.equal(await buttons.count(), data.clips.length, 'Play buttons and video links disagree');
   // The author header and purchase card have their own avatars.
   const pictures = article.locator('.post-content img');
@@ -92,6 +118,7 @@ async function inspect(page, note) {
       ]));
     }
   }
+  if (playback && note.slug === 'grimpack-v2') await checkKnightDownload(page, note.graph);
   if (playback) await playClips(page, data.clips);
   return `${data.clips.length} videos, ${count} images`;
 }

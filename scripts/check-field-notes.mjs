@@ -236,6 +236,25 @@ assert.equal(kinds(api0.interleaveArticles(U(4), A(3))), "a:a0,a:a1,a:a2,u:u0,u:
   assert.equal(ctx.api.splitUpdateRows([other],articles).recent.changes.length,1);
 }
 
+// The short feed player and full release are separate destinations.
+{
+  const note = {...A(1)[0], key:"game"};
+  const url = "https://media.nanoodle.com/subnano/game/launch.mp4";
+  for (const trailer of [url, "javascript:alert(1)", "https://media.nanoodle.com.example/subnano/game/launch.mp4"]) {
+    const entry = { date:note.date, text:"Play for free. " + note.url, trailer };
+    const ctx = boot({updates:[entry],articles:[note]});
+    await ctx.api.openUpdates();
+    const card = findClass(ctx.updateslist, "field-note");
+    assert.equal(findClass(card, "field-note-link").href, note.url);
+    const actions = card.children.find(el=>el.className==="field-note-actions");
+    if (trailer !== url) assert.equal(actions, undefined);
+    else {
+      assert.deepEqual(actions.children.map(el=>el.href), [url,"guide/field-notes/#game"]);
+      assert.equal(actions.children[0].textContent, "Watch trailer ↗");
+      assert.equal(actions.children[0].rel, "noopener");
+    }
+  }
+}
 // The same video can have more caption tracks in one source. Display all
 // languages once, keep any distinct clip and preserve gallery links.
 {

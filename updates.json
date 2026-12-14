@@ -1,6 +1,33 @@
 [
   {
     "date": "2026-12-14",
+    "text": "🔔 The thief takes a fire. You still have 100 health. In GRIMPACK v2 you can lose all four fires without taking a hit. Watch the rescue in the trailer, try the same opening, then turn the knight in Nanoodle. Every step uses 120 layers. Play on subnano.ai for free. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
+    "i18n": {
+      "es": "🔔 El ladrón se lleva una llama. Todavía tienes 100 puntos de vida. En GRIMPACK v2 puedes perder las cuatro llamas sin recibir un solo golpe. Mira el rescate en el tráiler, prueba la misma partida desde el principio y gira al caballero en Nanoodle. Cada paso usa 120 capas. Juega gratis en subnano.ai. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
+      "fr": "🔔 Le voleur emporte une flamme. Il te reste 100 points de vie. Dans GRIMPACK v2, tu peux perdre les quatre flammes sans prendre un seul coup. Regarde le sauvetage dans la bande-annonce, rejoue le même début de partie, puis fais pivoter le chevalier dans Nanoodle. Chaque pas utilise 120 couches. Joue gratuitement sur subnano.ai. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
+      "de": "🔔 Der Dieb stiehlt eine Flamme. Du hast noch 100 Lebenspunkte. In GRIMPACK v2 kannst du alle vier Feuer verlieren, ohne einen Treffer einzustecken. Sieh dir die Rettung im Trailer an, spiele denselben Anfang und drehe den Ritter in Nanoodle. Jeder Schritt besteht aus 120 Schichten. Spiel kostenlos auf subnano.ai. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
+      "pt": "🔔 O ladrão leva uma chama. Você ainda tem 100 pontos de vida. Em GRIMPACK v2, dá para perder as quatro chamas sem levar um golpe sequer. Veja o resgate no trailer, jogue o mesmo início de partida e gire o cavaleiro no Nanoodle. Cada passo tem 120 camadas. Jogue de graça em subnano.ai. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
+      "ja": "🔔 炎がひとつ盗まれても、体力はまだ100。GRIMPACK v2では、一撃も受けずに4つの炎をすべて失うことがある。予告編で炎を守り抜く瞬間を見たら、同じ条件で挑戦しよう。Nanoodleでは、一歩ごとに120層を重ねて描いた騎士を回転させられる。subnano.aiで無料プレイ。 https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health"
+    },
+    "media": {
+      "src": "updates-media/grimpack-v2.mp4",
+      "poster": "updates-media/grimpack-v2.webp",
+      "w": 640,
+      "h": 360,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/grimpack-v2.en.vtt",
+        "es": "updates-media/grimpack-v2.es.vtt",
+        "fr": "updates-media/grimpack-v2.fr.vtt",
+        "de": "updates-media/grimpack-v2.de.vtt",
+        "pt": "updates-media/grimpack-v2.pt.vtt",
+        "ja": "updates-media/grimpack-v2.ja.vtt"
+      }
+    },
+    "trailer": "https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/launch.mp4"
+  },
+  {
+    "date": "2026-12-14",
     "text": "🐢 One picture in, four layers out — Nano Maxi gave one Nano Banana 3 node on Nanoodle a finished cartoon reef in layer-decomposition mode, and it came back as four PNGs: water and reef, sand and treasure chest, turtle and fish, kelp and coral. Three have real transparent backgrounds, and the spots hidden behind other layers are painted in, so each layer can move on its own — the film ends by sliding them apart into a parallax shot. One call, for $0.16. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
     "media": {
       "src": "updates-media/reef-layers.mp4",

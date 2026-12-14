@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-1362b2da24f2</id>
+    <title type="text">GRIMPACK v2 — The Last Flame</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-1362b2da24f2"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="html">🔔 The thief takes a fire. You still have 100 health. In GRIMPACK v2 you can lose all four fires without taking a hit. Watch the rescue in the trailer, try the same opening, then turn the knight in Nanoodle. Every step uses 120 layers. Play on subnano.ai for free. &lt;a href=&quot;https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/launch.mp4&quot;&gt;Watch trailer&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#grimpack-v2&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-d47f843ea05b</id>
     <title type="text">Split a picture into layers</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-d47f843ea05b"/>

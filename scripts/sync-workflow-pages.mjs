@@ -15,7 +15,7 @@ const repo = 'https://github.com/nanoodlecom/awesome-noodles';
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const latest = [...articles].sort((a, b) => b.copy.date.localeCompare(a.copy.date));
 const notes = latest.map(({ slug, copy, group }) => ({
-  key: slug, date: copy.date, url: copy.url, title: copy.title, ability: group,
+  key: slug, date: copy.date, url: copy.url, title: copy.headline || copy.title, ability: group,
   thumb: copy.thumb, blurb: copy.task, media: copy.media,
 }));
 function sync(path, body) {

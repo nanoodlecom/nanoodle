@@ -208,6 +208,10 @@ for (const x of [...libraryWorkflows, ...articles]) {
   assert(copy.edit?.trim() && copy.change?.trim(), key + ' needs first edit and version information');
   assert(page.includes('href="' + copy.url + '"'), 'missing article ' + slug);
   if (copy.thumb) assert(existsSync(join(base, copy.thumb)), slug + ' missing image');
+  if (slug === 'grimpack-v2') {
+    assert.equal(copy.game, 'https://nanoodle.com/grimpack-v2/');
+    assert(page.includes('href="' + copy.game + '"'));
+  }
   if (slug === 'grimpack') {
     assert.equal(copy.game, 'https://media.nanoodle.com/games/grimpack/play/index.html');
     assert(page.includes('href="' + copy.game + '"'));
