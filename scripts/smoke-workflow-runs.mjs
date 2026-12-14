@@ -68,7 +68,7 @@ function decide(question) {
   return { type, noul: 1, confidence: 1 };
 }
 
-function provider(slug, { models, heard }, checkBrief, files = media, reference) {
+function provider(slug, { models, heard, wav }, checkBrief, files = media, reference) {
   const jobs = new Map();
   const knight = slug === 'field/knight-sprite-stack';
   return async (url, options = {}) => {
@@ -109,8 +109,14 @@ function provider(slug, { models, heard }, checkBrief, files = media, reference)
         for (const { content } of body.messages) {
           if (!Array.isArray(content)) continue;
           for (const part of content.filter(p => p.type === 'input_audio')) {
-            assert.equal(part.input_audio.format, 'mp3');
-            assert(part.input_audio.data === inline.audio.split(',')[1], 'model received a different recording');
+            const { format, data } = part.input_audio;
+            // Recipe runs can send the result of an extraction. Compare it
+            // with the CLI's saved WAV once that command finishes.
+            if (wav && format === 'wav') wav.push({ model: body.model, data });
+            else {
+              assert.equal(format, 'mp3');
+              assert(data === inline.audio.split(',')[1], 'model received a different recording');
+            }
             heard.push(body.model);
           }
         }

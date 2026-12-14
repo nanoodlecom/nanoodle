@@ -1,14 +1,22 @@
 # nanoodle
 
-Connect text, images, video and audio on a canvas. Each wire sends a result
-to the next step. Try a local edit for free, or sign in with NanoGPT to run
-models. You can turn a workflow into a form, share its link or export it
-as a single `.html` file.
+Connect text, images, video, audio and 3D models on a canvas. Each box does one
+job. The curved wires, or *noodles*, carry results between boxes.
 
-![The nanoodle editor: a Text node wired into an LLM node wired into an Image node, with a generated picture of a rainy-night ramen shop sitting in the Image node's result slot](docs/readme-hero.png)
+**[Add the sound of rain to a video](https://nanoodle.com/#library=loop-a-soundtrack)**.
+Choose **Use sample**, then **Run**. The edit happens in your browser without a
+key or a model charge. Play the result. Can you hear where the rain starts
+again, about five seconds in?
 
-**[Open the editor](https://nanoodle.com/)** or choose a starting point below.
-Opening a workflow and viewing saved results are free. To run models, sign in with
+![In the editor, a cyan wire carries Video and a green wire carries New sound into Video with sound. Outline shows both sources beside the canvas.](docs/readme-hero.png)
+
+In **Outline**, expand **Video with sound** to see both inputs under **Receives from**.
+[See the five wire types](https://nanoodle.com/guide/graph-format#ports-and-wires)
+or [follow the soundtrack recipe](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/loop-a-soundtrack.md).
+
+**[Open the editor](https://nanoodle.com/)** to build your own workflow. Turn it
+into a form, share a link or export a single `.html` file. Opening a workflow
+and viewing saved results are free. To run models, sign in with
 [NanoGPT](https://nano-gpt.com) or paste an API key. Generations use your balance.
 
 ## Try one change
@@ -219,7 +227,12 @@ the browser. Choose **Share workflow** for a link that includes your edits.
 
 ## Ecosystem
 
-Everything lives under the [nanoodlecom](https://github.com/nanoodlecom) GitHub org:
+The [Nanoodle brand guide](https://branding.nanoodle.com/) explains the colors,
+[step symbols](https://branding.nanoodle.com/icons/) and typefaces used across
+these projects. Use the [design studio](https://branding.nanoodle.com/studio/?view=ports)
+to compare a new palette with the current one.
+
+Find the source on [GitHub](https://github.com/nanoodlecom).
 
 | Repo | What it is |
 | --- | --- |

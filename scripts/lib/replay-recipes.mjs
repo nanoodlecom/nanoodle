@@ -2,6 +2,7 @@
 // entry points for npx nanoodle and nanoodle-py, without installing packages
 // or running a shell. The only accepted files and flags are listed below.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -118,6 +119,28 @@ function checkFiles(dir, target, out, recipe, workflow) {
   return files;
 }
 
+// The recipe must save the exact recording it asks a model to review.
+export function checkRecordings(graph, calls, folder) {
+  const listeners = [], expected = [];
+  const nodes = new Map(graph.nodes.map(n => [n.id, n]));
+  const fingerprint = (model, data) => model + ' ' + createHash('sha256').update(data).digest('hex');
+  for (const { from, to } of graph.links) {
+    const target = nodes.get(to.node);
+    if (to.port !== 'audio' || target.type !== 'llm') continue;
+    const model = target.fields.model;
+    listeners.push(model);
+    if (!['extractaudio', 'trim'].includes(nodes.get(from.node).type)) continue;
+    assert.match(from.node, /^[\w-]+$/);
+    const saved = readFileSync(resolve(folder, 'step-' + from.node + '.wav'));
+    assert(saved.length > 44 && saved.toString('ascii', 0, 4) === 'RIFF' &&
+      saved.toString('ascii', 8, 12) === 'WAVE', 'Invalid recording for ' + from.node);
+    expected.push(fingerprint(model, saved));
+  }
+  assert.deepEqual(calls.heard.sort(), listeners.sort(), 'A chat step lost its audio input');
+  const actual = calls.wav.map(({ model, data }) => fingerprint(model, Buffer.from(data, 'base64')));
+  assert.deepEqual(actual.sort(), expected.sort(), 'A listener received a different WAV than the saved recording');
+}
+
 async function check(runner, recipe, workflow, options) {
   const { js, provider, catalog } = options;
   const { slug, file, graph, inspect, args, inputs, practice } = recipe;
@@ -130,7 +153,7 @@ async function check(runner, recipe, workflow, options) {
       copyFileSync(resolve(root, sample), resolve(dir, name));
     }
 
-    const calls = { models: [], heard: [] };
+    const calls = { models: [], heard: [], wav: [] };
     const reply = provider('library/' + slug, calls, null, origin);
     const markers = new Map();
     for (const flag of recipe.replacements) {
@@ -171,7 +194,7 @@ async function check(runner, recipe, workflow, options) {
     for (const { key } of workflow.outputs) assert(description.includes(key), runner + ' missing output ' + key);
     if (!practice) env.NANOGPT_API_KEY = 'test-only';
     const generate = async (flags, target) => {
-      calls.models.length = 0;
+      calls.models.length = calls.heard.length = calls.wav.length = 0;
       const out = await execute(py ? [...flags, '--base-url', origin] : flags);
       assert.deepEqual(calls.models.sort(), recipe.models, runner + ' model requests changed');
       if (py) {
@@ -185,6 +208,7 @@ async function check(runner, recipe, workflow, options) {
         }
         for (const { key } of workflow.outputs) assert(report.outputs[key] != null, 'Missing result ' + key);
       }
+      checkRecordings(graph, calls, resolve(dir, target));
       return checkFiles(dir, target, out, recipe, workflow);
     };
     const files = await generate(args, 'out');
