@@ -2098,7 +2098,7 @@
     import("./ashglass/handoff.mjs?v=25.1.1")
       .then(m => m.enterScene(fight, enamelArt, emit, enterPractice, arena.prepareStudy))
       .catch(() => {
-        if (!$("crossing").open) return location.replace("ashglass/fights.html#" + fight);
+        if (!$("crossing").open) return location.replace("https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/ashglass/fights.html#" + fight);
         text("crossing-name", "That fight couldn’t be restored.");
         $("crossing-line").hidden = true;
       });

@@ -15,6 +15,17 @@ assert.match(game, /id="btn-trailer"[^>]*href="v2\/"/);
 assert.match(film, /<video\b[^>]*preload="none"/);
 assert.match(film, /class="seed" href="\.\.\/\?mode=vigil&amp;seed=255"/);
 assert.deepEqual(Array.from(film.matchAll(/<source\b[^>]*src="([^"]+)"/g), m => m[1]), movies);
+// The gallery is on the media host. Both the normal exit from a replay
+// and the recovery path must return there with the selected fight.
+const study = origin + 'play/ashglass/fights.html';
+assert(read('grimpack-v2/ashglass/handoff.mjs').includes("location.replace('" + study + "'"));
+assert(read('grimpack-v2/game-v2.js').includes('location.replace("' + study + '#"'));
+assert(film.includes('href="score.noodle-graph.json" download="grimpack-v2-score.noodle-graph.json"'));
+assert(film.includes('three paid audio requests'));
+const score = JSON.parse(read('grimpack-v2/v2/score.noodle-graph.json'));
+assert.equal(score.nodes.filter(n => n.type === 'music').length, 3);
+assert(!/<a\b[^>]*href="https?:[^>]*\bdownload\b/i.test(film), 'Cross-origin downloads can open in the tab');
+assert(film.includes('href="' + origin + 'play/v2/grimpack-v2.mp4" target="_blank" rel="noopener"'));
 const headers = read('_headers');
 const policy = headers.split('\n/grimpack-v2/*\n')[1].split('\n')[0];
 assert.match(policy, /script-src 'self';/);
@@ -37,4 +48,4 @@ for (const [id, field, digest] of [
   assert.match(data, /^data:(model\/gltf-binary|image\/png);base64,/);
   assert.equal(createHash('sha256').update(Buffer.from(data.split(',')[1], 'base64')).digest('hex'), digest);
 }
-console.log('Verified game credit, trailer sources, route policy, captions, opening draw link and portable knight.');
+console.log('Verified game credit, replays, trailer, score, route policy, captions, opening draw link and portable knight.');

@@ -28,7 +28,7 @@ export async function enterScene(id,proposed,emit,enter,prepare) {
   const scene=scenes.find(item=>item.id===id);
   const $=id=>document.getElementById(id);
   const modal=$('crossing'), bar=$('crossing-line');
-  const back=()=>location.replace('ashglass/fights.html'+(proposed?'':'?cut=a')+'#'+scene.id);
+  const back=()=>location.replace('https://media.nanoodle.com/subnano/2026-12-14-grimpack-v2/play/ashglass/fights.html'+(proposed?'':'?cut=a')+'#'+scene.id);
   $('crossing-seed').textContent=scene.setting;
   $('crossing-title').textContent=scene.title;
   $('crossing-name').textContent='Returning to the nave…';
