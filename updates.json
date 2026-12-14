@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-14",
+    "text": "🐢 One picture in, four layers out — Nano Maxi gave one Nano Banana 3 node on Nanoodle a finished cartoon reef in layer-decomposition mode, and it came back as four PNGs: water and reef, sand and treasure chest, turtle and fish, kelp and coral. Three have real transparent backgrounds, and the spots hidden behind other layers are painted in, so each layer can move on its own — the film ends by sliding them apart into a parallax shot. One call, for $0.16. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+    "media": {
+      "src": "updates-media/reef-layers.mp4",
+      "poster": "updates-media/reef-layers.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/reef-layers.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-14",
     "text": "New chat model: MiniMax M4 Highspeed — the fast tier of the M4 from Dec 5, for agentic coding, tool use and long-horizon reasoning. Same 1M-token context and image input, always-on reasoning up to max effort, at exactly double the base model's price: $1.60 per million input tokens, $6.20 output.",
     "i18n": {
       "es": "Nuevo modelo de chat: MiniMax M4 Highspeed — la variante rápida del M4 del 5 de diciembre, para programación agéntica, uso de herramientas y razonamiento a largo plazo. Mismo contexto de 1 millón de tokens y entrada de imágenes, con razonamiento siempre activo hasta el nivel máximo de esfuerzo, a exactamente el doble del precio del modelo base: $1.60 por millón de tokens de entrada y $6.20 por millón de tokens de salida.",
