@@ -402,12 +402,12 @@
       "task": "Give one Nano Banana 3 node a finished picture and get back separate PNG layers you can move on their own.",
       "edit": "Swap in your own picture at Your picture and name the layers you want in the split instruction, back to front. Set num_layers between 3 and 6 to match.",
       "check": "Stack the layers back in order — water, sand, turtle and fish, kelp and coral — and compare with the original. Small details shift, because the layers are redrawn rather than cut out; layers two to four should sit on real transparent backgrounds.",
-      "change": "Nano Maxi's published graph, with two house touches: the Start here note replaces the longer how-it-works note, and the example picture is saved locally so the workflow opens with it in place. One tip from the original note: if you get a clientRequestId error, add a unique clientRequestId (16–80 letters, digits, - or _) to the layer node's modelOpts.",
+      "change": "Nano Maxi's published graph, with three house touches: the Start here note replaces the longer how-it-works note, the example picture is saved locally so the workflow opens with it in place, and the layer node's size is set to 1k to match its resolution setting. One tip from the original note: if you get a clientRequestId error, add a unique clientRequestId (16–80 letters, digits, - or _) to the layer node's modelOpts.",
       "date": "2026-12-14",
       "articleTitle": "One Nano Banana 3 node splits a cartoon reef into 4 PNG layers for $0.16",
       "url": "https://subnano.ai/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
       "first": "pic",
-      "sha256": "c8a3f1cb766f96cbc9e21dc59cdaef89dbf776cdaed981c71414bfdeab3dcecd",
+      "sha256": "8d9541b3b205eb463304706b525d692698e143a6e1ad02709162ebb227045b9e",
       "thumb": "articles-media/reef-layers.webp"
     },
     "kandinsky-poster": {

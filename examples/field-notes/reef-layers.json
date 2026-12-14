@@ -60,7 +60,7 @@
       "fields": {
         "model": "nano-banana-3",
         "prompt": "Separate this picture into its depth layers: the blue water and reef behind; the sand with the treasure chest; the turtle and fish; the kelp and coral in front.",
-        "size": "1024x1024",
+        "size": "1k",
         "modelOpts": {
           "nano_banana_3_mode": "layer-decomposition",
           "num_layers": 4,
