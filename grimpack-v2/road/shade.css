@@ -1,0 +1,77 @@
+/* A single pale counterpart to the traveller. The inert figure never
+   intercepts the tap which selects that site or inspects a boss. */
+#find-shade {color:#b5ecff;text-shadow:0 2px 3px #040306,0 0 12px #318dbd;
+  display:flex;align-items:center;gap:6px;pointer-events:all;cursor:pointer;
+  font:700 clamp(13px,1.14vw,20px)/1.22 var(--body);
+  margin:-7px -3px 2px;padding:6px 3px;letter-spacing:.02em;
+  background:none;border:0}
+#find-shade svg {height:1.15em;width:1.15em;fill:#6fcaff55;stroke:#c5efff;stroke-width:1.6}
+#find-shade:is(:hover,:focus-visible),#shade-route:is(:hover,:focus-visible){color:white;text-decoration:underline}
+#stones .milestone.haunted {opacity:1}
+#stones .old-knight,.shade-story:before {
+  background:var(--wayfarers,url(../assets/road/wayfarers.webp)) 0 0/200% 200% no-repeat;
+  pointer-events:none;aspect-ratio:1;
+  filter:grayscale(1) sepia(1) hue-rotate(153deg) saturate(1.85) brightness(1.6)
+    drop-shadow(0 2px 1px #11121e) drop-shadow(0 0 7px #77d6ffcc)}
+#stones .old-knight {position:absolute;right:calc(50% + var(--size)*.23);bottom:43%;
+  width:calc(var(--size)*1.38);transform:rotate(12deg);
+  opacity:.95;mask-image:linear-gradient(#000 64%,transparent)}
+#stones .near-west .old-knight {right:auto;left:calc(50% + var(--size)*.23);transform:scaleX(-1) rotate(12deg)}
+#stones .milestone.with-figure:not(.near-east) .old-knight {
+  right:auto;left:calc(50% + var(--size)*.57);bottom:44%;transform:scaleX(-1) rotate(12deg)}
+#stones .milestone.with-figure.near-east .old-knight {right:calc(50% + var(--size)*.76)}
+#stones .milestone.haunted.near-west.goal .old-knight {bottom:16%;left:calc(50% + var(--size)*.6)}
+#shade[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.32fr);gap:clamp(18px,3vw,38px);
+  width:min(880px,95vw);align-items:center;border-color:#9497a1;
+  background:radial-gradient(ellipse at 16% 8%,#27424f77,transparent 420px),
+    linear-gradient(170deg,#101317ef,#0a0808f5),url(../assets/road/ice.webp) center/cover;
+  text-align:left;overscroll-behavior:contain}
+#shade .shade-story:before{content:"";display:block;width:clamp(85px,10vw,140px);margin:0 auto 9px;
+  opacity:.91;mask-image:linear-gradient(#000 67%,transparent)}
+#shade-close{position:absolute;top:13px;right:13px}
+#shade h2 {font-size:clamp(21px,2.4vw,34px);margin-block:7px 12px}
+#shade #shade-when{color:#98d4ee;justify-content:start;font-size:12px;letter-spacing:.12em}
+#shade #shade-voice {font:italic 18px/1.33 Georgia,serif;color:#ddd5c8;margin-bottom:14px}
+#shade-route{padding:8px 0;color:#b4e4ff;margin-top:7px;gap:5px}
+#shade h3 {font-size:18px;margin:0 29px 12px 0}
+#shade figure{margin:0}
+.shade-trace{position:relative}
+#shade-light{position:absolute;transform:translate(-50%,-50%);width:2.6%;aspect-ratio:1;
+  pointer-events:none;border-radius:50%;background:#f2ffff;box-shadow:0 0 3px 2px #9ce5ff,0 0 15px 6px #51b5f8}
+#shade-field{display:block;width:100%;height:auto;border:1px solid #887759;aspect-ratio:3/2}
+#shade figcaption {color:#b7d8e8;font-size:14px;margin:4px 0;text-align:center}
+.shade-practice{display:flex;gap:8px;justify-content:stretch;margin:12px 0 10px}
+#shade .action {flex:auto;min-height:43px;padding:6px;font-size:15px}
+#shade #shade-fight {border-color:#ca954a;background:linear-gradient(#741f0a,#491407);color:#ffebbf}
+#shade #shade-fight:hover{background:#9f3913}
+#shade #shade-result:not(:empty){font-weight:650;font-size:15px;margin-bottom:6px;color:#ffe6bd}
+#shade small {display:block;font:400 15px/1.3 var(--body);color:#d3bda3}
+@media(max-width:675px) and (orientation:portrait), (max-width:530px){
+  #shade[open] {grid-template-columns:1fr;gap:11px;padding:20px}
+  #shade .shade-story:before{float:left;width:68px;margin:9px 11px 1px -4px}
+  #shade #shade-when {font-size:11px;line-height:1.2;letter-spacing:.06em;padding-right:26px}
+  #shade #shade-voice {font-size:15px;margin-bottom:9px}
+  #shade #shade-here {clear:both;font-size:15px;line-height:1.24}
+  #shade h2 {margin:7px 20px 8px 0;line-height:1.13}
+  #shade-route {margin-top:0;padding-bottom:4px}
+  #shade h3 {font-size:16px;margin:0 0 6px}
+  .shade-trace{width:min(100%,43dvh);margin:auto}
+  #shade small {font-size:14px}
+  #shade .action {min-height:41px;font-size:14px;}
+}
+@media (max-height:580px) and (orientation:landscape){
+  #shade[open] {padding:17px 22px;gap:22px;grid-template-columns:1fr 1.15fr}
+  #shade .shade-story:before{width:51px;margin:0 auto 1px}
+  #shade #shade-voice,#shade #shade-here {font-size:14px;margin-bottom:4px;line-height:1.16}
+  .shade-trace {width:min(100%,60dvh);margin:auto}
+  #shade h3,#shade h2 {margin-block:2px 6px}
+  #shade h3 {font-size:15px}
+  #shade #shade-when,#shade small,#shade figcaption{font-size:12px;line-height:1.15}
+  #shade #shade-when{letter-spacing:.04em}
+  #shade .action{min-height:36px;padding:4px;font-size:13px}
+  .shade-practice {margin-block:6px}
+}
+@media(max-width:500px),(max-height:540px){
+  #find-shade {font-size:13px;padding:6px 3px;margin-block:-8px -4px}
+  #shade-close {height:32px;width:32px;top:8px;right:8px}
+}
