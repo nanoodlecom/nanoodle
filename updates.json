@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-14",
+    "text": "New chat model: MiniMax M4 Highspeed — the fast tier of the M4 from Dec 5, for agentic coding, tool use and long-horizon reasoning. Same 1M-token context and image input, always-on reasoning up to max effort, at exactly double the base model's price: $1.60 per million input tokens, $6.20 output."
+  },
+  {
+    "date": "2026-12-14",
+    "text": "Retired: MiMo V2.5 and MiMo V2.5 Thinking (the error points to MiMo V2.6 Flash), Ornith 1.5 35B and 122B, MiniMax 01, and a set of single-host community models including Claude Opus 4.1. Requests to retired models return a clear error; nothing is switched automatically."
+  },
+  {
     "date": "2026-12-13",
     "text": "🐱 What happened before the glass fell? — Nano Maxi gave one HappyWan node on Nanoodle a four-second clip that opens with a glass of water already at a table's edge, and asked it to extend the clip backwards by five seconds. It invented a ginger cat strolling along the table, pawing at the glass and wandering off — asked to push the glass toward the edge, the cat pulled it back instead. The last invented frame lands on the original's first frame with a mean pixel difference of 1.6 out of 255, so the join is invisible. One attempt, for $0.50. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
     "media": {
