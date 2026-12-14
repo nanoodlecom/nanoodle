@@ -1,0 +1,61 @@
+// Local snapshot of the versioned kit. Never turn a workflow field into SVG markup.
+import { readFileSync } from 'node:fs';
+
+const file = new URL('../../brand/nanoodle-v1.2.0/icons.json', import.meta.url);
+export const { types, nodes, actions } = JSON.parse(readFileSync(file, 'utf8'));
+const allowed = ['text', 'image', 'video', 'audio', 'model3d'];
+if (Object.keys(types).sort().join() !== [...allowed].sort().join()) throw Error('Unknown port palette');
+for (const [key,node] of Object.entries(nodes)) {
+  if (!/^[a-z][a-z0-9-]*$/.test(key) || ![...allowed, 'note'].includes(node.kind)) throw Error(key);
+}
+for (const path of [...Object.values(types), ...Object.values(actions), ...Object.values(nodes).map(node => node.path)]) {
+  if (typeof path !== 'string' || !/^M[MLHVQCZA.0-9 ,\-]+$/i.test(path)) throw Error('Invalid symbol path');
+}
+
+// The lazy preview renderer can use Path2D without fetching assets or
+// depending on SVG definitions in the host page.
+export function syncPreviewSymbols(source) {
+  const block = /(\/\/ BEGIN PORT SYMBOLS\n)[\s\S]*?(\/\/ END PORT SYMBOLS)/;
+  if (!block.test(source)) throw Error('Missing preview symbol block');
+  return source.replace(block, `$1const portSymbols = ${JSON.stringify(types, null, 2)};\n$2`);
+}
+
+// Each surface brings its own copy offline. The editor reuses a single path
+// definition across every node. Exported apps must also work inside arbitrary
+// user templates, so the standalone runtime carries the actual path table.
+export function syncStepSymbols(html) {
+  let result;
+  if (html.includes('<!-- BEGIN STEP SYMBOLS -->')) {
+    const defs = Object.entries(nodes).map(([name,{kind,path}]) =>
+      `  <path id="step-drawing-${name}" data-kind="${kind}" d="${path}"/>`
+    ).join('\n');
+    const block = /(<!-- BEGIN STEP SYMBOLS -->\n)[\s\S]*?(<!-- END STEP SYMBOLS -->)/;
+    if (!block.test(html)) throw Error('Incomplete editor symbol block');
+    result = html.replace(block, `$1<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>\n${defs}\n</defs></svg>\n$2`);
+  } else {
+    const drawings = Object.entries(nodes).map(([name,{kind,path}]) =>
+      `  "${name}":["${kind}","${path}"],`
+    ).join('\n');
+    const block = /(\/\/ BEGIN STEP SYMBOLS\n)[\s\S]*?(\/\/ END STEP SYMBOLS)/;
+    if (!block.test(html)) throw Error('Missing player symbol block');
+    result = html.replace(block, `$1const STEP_SYMBOLS = {\n${drawings}\n};\n$2`);
+  }
+  return result.replace(/<svg data-action-symbol="([a-z-]+)"[^>]*>[\s\S]*?<\/svg>/g, (_,name) => {
+    if (!Object.hasOwn(actions,name)) throw Error('Unknown toolbar icon ' + name);
+    return `<svg data-action-symbol="${name}" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="${actions[name]}"/></svg>`;
+  });
+}
+
+// Recovery deliberately blocks external requests. Exports must remain
+// portable too. Embed the same small vector in both standalone files.
+export function syncConnector(html) {
+  const master = readFileSync(new URL('connector.svg',file),'utf8').trim();
+  const marker = /<svg data-nano-connector="(\d+)"[^>]*>[\s\S]*?<\/svg>/;
+  if (!marker.test(html) || !master.startsWith('<svg ') || /[`$'\\]|<script|<foreignObject|href=/i.test(master)) {
+    throw Error('Invalid inline connector');
+  }
+  return html.replace(marker,(_,size)=>master
+    .replace('<svg ',`<svg data-nano-connector="${size}" aria-hidden="true" focusable="false" `)
+    .replace('width="512" height="512"',`width="${size}" height="${size}"`)
+    .replaceAll('id="','id="nanoodle-').replaceAll('url(#','url(#nanoodle-'));
+}

@@ -1,0 +1,25 @@
+/* Shared shell for the editor and the app player. Keep the connector
+   visible when the wordmark has to yield to the workflow title. */
+#top .logo, #bar .brand {
+  display:inline-flex;
+  align-items:center;
+  gap:.42rem;
+  font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif);
+  font-weight:400;
+  font-size:1.25rem;
+  letter-spacing:.01em;
+}
+#top .logo img, #bar .brand img { width:26px; height:26px; flex:none }
+#top .logo .nano, #bar .brand .nano {
+  background:linear-gradient(90deg,var(--nano-color-wordmark-start,#67e8f9),var(--nano-color-accent,#7c8cff) 85%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+[data-action-symbol] { display:inline-block; vertical-align:-.22em; flex:none; pointer-events:none }
+#cornerpills [data-action-symbol], #langbtn .gl, #langbtn-b svg {
+  color:var(--nano-color-accent-ink,#a9b6ff);
+}
+@media (forced-colors:active) {
+  #top .logo .nano, #bar .brand .nano { color:CanvasText; background:none }
+}

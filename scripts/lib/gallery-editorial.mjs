@@ -312,3 +312,9 @@ export const alternateEdits = {
   'camp-badge': 'Change CAMP to TRAIL. Keep the lettering on the same curve and leave the three colors alone.',
   'workshop-lunchbox': 'Give the lunchbox a blue lid. Update Hold the product to match. In Product brief and Delivery, focus on the lid and handle. Omit unverified claims.',
 };
+
+// Use the same media label in the gallery, directory and individual guide.
+// Some workflows also return a text review, which is rarely the primary result.
+export const mediaLabels = { image:'Image', video:'Video', audio:'Audio', model3d:'3D model', text:'Text' };
+export const leadKind = sample => sample.outputs.find(output => output.kind !== 'text')?.kind || 'text';
+export const sampleType = sample => editorial[sample.slug]?.type || leadKind(sample);

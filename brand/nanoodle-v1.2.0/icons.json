@@ -1,0 +1,193 @@
+{
+  "types": {
+    "text": "M4 8V5H20V8M12 5V20M8 20H16",
+    "image": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1",
+    "video": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z",
+    "audio": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14",
+    "model3d": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"
+  },
+  "actions": {
+    "language": "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM2 12H22M12 2C6 6 6 18 12 22C18 18 18 6 12 2Z",
+    "updates": "M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12",
+    "examples": "M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z",
+    "star": "M12 2L15 8.5L22 9.5L17 14.5L18 21L12 18L6 21L7 14.5L2 9.5L9 8.5Z",
+    "save": "M12 3V15M7 10L12 15L17 10M4 15V18Q4 21 7 21H17Q20 21 20 18V15",
+    "load": "M12 15V3M7 8L12 3L17 8M4 15V18Q4 21 7 21H17Q20 21 20 18V15",
+    "message": "M5 4H19Q22 4 22 7V15Q22 18 19 18H10L5 21V18Q2 18 2 15V7Q2 4 5 4ZM8 11H8.1M12 11H12.1M16 11H16.1",
+    "share": "M10 13Q13 16 16 13L20 9A4 4 0 0 0 14.5 3.5L12 6M14 11Q11 8 8 11L4 15A4 4 0 0 0 9.5 20.5L12 18",
+    "workflow": "M8 17C15 17 9 7 16 7M8 17A3 3 0 1 1 2 17A3 3 0 1 1 8 17ZM22 7A3 3 0 1 1 16 7A3 3 0 1 1 22 7Z",
+    "terminal": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM7 9L10 12L7 15M13 15H17"
+  },
+  "nodes": {
+    "text": {
+      "label": "Text",
+      "kind": "text",
+      "path": "M4 8V5H20V8M12 5V20M8 20H16"
+    },
+    "upload": {
+      "label": "Image input",
+      "kind": "image",
+      "path": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM3 16L9 10L16 17M14 15L17 12L21 16M16 8H16.1"
+    },
+    "vupload": {
+      "label": "Video input",
+      "kind": "video",
+      "path": "M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 8.5L15.5 12L10 15.5Z"
+    },
+    "aupload": {
+      "label": "Audio input",
+      "kind": "audio",
+      "path": "M3 10V14M7.5 6V18M12 3V21M16.5 8V16M21 10V14"
+    },
+    "mupload": {
+      "label": "3D input",
+      "kind": "model3d",
+      "path": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22"
+    },
+    "choice": {
+      "label": "Choice",
+      "kind": "text",
+      "path": "M6 5H18Q21 5 21 8V16Q21 19 18 19H6Q3 19 3 16V8Q3 5 6 5ZM8 10L12 14L16 10"
+    },
+    "join": {
+      "label": "Join",
+      "kind": "text",
+      "path": "M3 5H6C12 5 9 12 15 12H21M3 19H6C12 19 9 12 15 12M17 8L21 12L17 16"
+    },
+    "llm": {
+      "label": "LLM",
+      "kind": "text",
+      "path": "M5 4H19Q22 4 22 7V15Q22 18 19 18H10L5 21V18Q2 18 2 15V7Q2 4 5 4ZM7 9H17M7 13H13"
+    },
+    "vision": {
+      "label": "Vision",
+      "kind": "text",
+      "path": "M2 12Q6 5 12 5Q18 5 22 12Q18 19 12 19Q6 19 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z"
+    },
+    "decide": {
+      "label": "Decide",
+      "kind": "text",
+      "path": "M12 2L22 12L12 22L2 12ZM8.5 12L11 14.5L15.5 10"
+    },
+    "transcribe": {
+      "label": "Transcribe",
+      "kind": "text",
+      "path": "M3 6V10M7 3V13M11 6V10M15 8H21M3 16H21M3 20H15"
+    },
+    "image": {
+      "label": "Image",
+      "kind": "image",
+      "path": "M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"
+    },
+    "edit": {
+      "label": "Edit",
+      "kind": "image",
+      "path": "M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"
+    },
+    "inpaint": {
+      "label": "Inpaint",
+      "kind": "image",
+      "path": "M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"
+    },
+    "resize": {
+      "label": "Resize / crop",
+      "kind": "image",
+      "path": "M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"
+    },
+    "vframes": {
+      "label": "Video → frames",
+      "kind": "image",
+      "path": "M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"
+    },
+    "render3d": {
+      "label": "Render 3D",
+      "kind": "image",
+      "path": "M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"
+    },
+    "slice-3d": {
+      "label": "Slice 3D",
+      "kind": "image",
+      "path": "M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"
+    },
+    "sprite-stack-render": {
+      "label": "Sprite stack render",
+      "kind": "image",
+      "path": "M4 4H11V11H4ZM14 4H20V10H14ZM4 14H10V20H4ZM15 13L21 17L15 21Z"
+    },
+    "tvideo": {
+      "label": "Text → video",
+      "kind": "video",
+      "path": "M3 7V4H13V7M8 4V20M5 20H11M15 11L22 15.5L15 20Z"
+    },
+    "ivideo": {
+      "label": "Image → video",
+      "kind": "video",
+      "path": "M3 5H17V10M3 5V19H10M3 16L8 11L11 14M14 12L21 16L14 20Z"
+    },
+    "vedit": {
+      "label": "Video edit",
+      "kind": "video",
+      "path": "M3 5H21V19H3ZM3 9H21M7 5L9 9M13 5L15 9M12 9V19"
+    },
+    "combine": {
+      "label": "Combine videos",
+      "kind": "video",
+      "path": "M3 5H9V19H3ZM15 5H21V19H15ZM9 12H15"
+    },
+    "soundtrack": {
+      "label": "Soundtrack",
+      "kind": "video",
+      "path": "M3 5H21V19H3ZM7 10V14M12 8V16M17 11V13"
+    },
+    "lipsync": {
+      "label": "Avatar / lipsync",
+      "kind": "video",
+      "path": "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12ZM8 9H8.1M16 9H16.1M8 14Q12 19 16 14"
+    },
+    "music": {
+      "label": "Music",
+      "kind": "audio",
+      "path": "M9 17V5L21 3V15M9 9L21 7M9 17A3.5 2.8 0 1 1 2 17A3.5 2.8 0 1 1 9 17ZM21 15A3.5 2.8 0 1 1 14 15A3.5 2.8 0 1 1 21 15Z"
+    },
+    "remix": {
+      "label": "Remix audio",
+      "kind": "audio",
+      "path": "M3 6H7M11 6H21M3 12H13M17 12H21M3 18H7M11 18H21M8 4V8M16 10V14M8 16V20"
+    },
+    "tts": {
+      "label": "Speech",
+      "kind": "audio",
+      "path": "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q25 12 19 18"
+    },
+    "trim": {
+      "label": "Trim audio",
+      "kind": "audio",
+      "path": "M9 6A3 3 0 1 1 3 6A3 3 0 1 1 9 6ZM9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18ZM8 8L21 20M8 16L21 4"
+    },
+    "extractaudio": {
+      "label": "Extract audio",
+      "kind": "audio",
+      "path": "M3 4H21V14H17M7 14H3V4M12 9V21M8 17L12 21L16 17"
+    },
+    "cleanvoice": {
+      "label": "Clean voice",
+      "kind": "audio",
+      "path": "M4 13V10A8 8 0 0 1 20 10V13M4 12H7V20H5Q3 20 3 18V14Q3 12 4 12ZM20 12H17V20H19Q21 20 21 18V14Q21 12 20 12Z"
+    },
+    "model3d": {
+      "label": "3D model",
+      "kind": "model3d",
+      "path": "M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22M7.5 4.5L16.5 9.5V14"
+    },
+    "endpoint": {
+      "label": "Custom endpoint",
+      "kind": "text",
+      "path": "M7 3V8M15 3V8M4 8H18V10A7 7 0 0 1 4 10ZM11 17V18Q11 21 14 21H21"
+    },
+    "comment": {
+      "label": "Comment",
+      "kind": "note",
+      "path": "M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"
+    }
+  }
+}

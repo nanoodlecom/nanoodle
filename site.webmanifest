@@ -1,7 +1,7 @@
 {
   "name": "nanoodle",
   "short_name": "nanoodle",
-  "description": "Build AI workflows with nano-gpt — ComfyUI-style, but way simpler. Wire text, image, video, audio and LLM nodes in your browser, then turn one into a shareable app. No analytics.",
+  "description": "Connect text, images, video, audio and 3D models in your browser. Share a workflow as an app or give it to an agent.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -11,6 +11,6 @@
   "icons": [
     { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
     { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
-    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+    { "src": "/icon-maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ]
 }

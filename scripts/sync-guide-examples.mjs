@@ -11,7 +11,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { editorial, alternateEditorial, alternateEdits } from "./lib/gallery-editorial.mjs";
+import { editorial, alternateEditorial, alternateEdits, mediaLabels, sampleType } from "./lib/gallery-editorial.mjs";
 import { imageDimensions } from "./lib/image-dimensions.mjs";
 import { recordingNotes, localPreviews } from "./lib/recording-notes.mjs";
 import { recordingHash as recording, syncGuidePolicy } from "./lib/guide-assets.mjs";
@@ -253,9 +253,14 @@ const ORDER = GROUPS.flatMap(([, , slugs]) => slugs);
 
 // Per-page share cards composed from the saved gallery outputs (1200×630 PNG).
 // Other guide pages keep the site-wide og-card.
+function mediaLabel(kind) {
+  if (!Object.hasOwn(mediaLabels, kind)) throw Error('Unknown workflow type ' + kind);
+  return `<span class="medium-label" data-type="${kind}">${mediaLabels[kind]}</span>`;
+}
+
 const DEFAULT_SHARE = {
-  image: "https://nanoodle.com/og-card.png",
-  alt: "Neon noodles rising from a ramen bowl into glowing workflow cables, with the nanoodle logo",
+  image: "https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg",
+  alt: "Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols.",
 };
 const SHARE_CARDS = {
   "flux3-seedream-ideogram-arena": {
@@ -319,6 +324,7 @@ function chrome({ title, description, path, crumbs, wide, body, next, share }) {
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(description)}" />
 <meta name="twitter:image" content="${esc(card.image)}" />
+<meta name="twitter:image:alt" content="${esc(card.alt)}" />
 
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -392,6 +398,7 @@ function cardForSample(s) {
   return `<a class="howto-card" href="${href}">
         ${thumb}
         <span class="body">
+          ${mediaLabel(sampleType(s))}
           <b>${esc(card.title)}</b>
           <span class="job">${esc(card.task)}</span>
           <span class="cost">${s.models.length ? `Saved run · ${esc(cost)}` : "Runs locally · No key"}</span>
@@ -403,6 +410,7 @@ function ironCard() {
   return `<a class="howto-card" href="/guide/examples/iron-verdict">
         <img class="thumb" src="${esc(IRON.preview)}" alt="" ${imageDimensions(join(ROOT, IRON.preview))} loading="lazy" />
         <span class="body">
+          ${mediaLabel("image")}
           <b>${esc(IRON.title)}</b>
           <span class="job">${esc(IRON.job)}</span>
           <span class="cost">${esc(IRON.costLabel)}</span>
@@ -526,7 +534,8 @@ function samplePage(s, prev, next) {
   const run = s.models.length
     ? `Review the estimate and the inputs you’ll send to the provider. <strong>Run</strong> uses your NanoGPT key and balance. ${s.slug === "one-prompt-looping-gif" ? "GIF costs can be unknown until the call finishes." : "Prices and results can change."}`
     : "Choose <strong>Run</strong> to render in this browser. You don’t need a NanoGPT key.";
-  const body = `    <h1><span class="grad">${esc(title)}</span></h1>
+  const body = `    ${mediaLabel(sampleType(s))}
+    <h1>${esc(title)}</h1>
     <p class="lede compact">${esc(card.task)}</p>
     <div class="cta">
       <a class="primary" href="${esc(open)}">Open workflow →</a>
@@ -589,7 +598,8 @@ function ironPage(prev, next) {
     next ? `<a href="/guide/examples/${esc(next.slug)}">${esc(next.title)} →</a>` : "",
     `<a href="${esc(IRON.play)}">Play Iron Verdict</a>`,
   ].filter(Boolean).map((a) => "        " + a).join("\n");
-  const body = `    <h1><span class="grad">${esc(IRON.title)}</span></h1>
+  const body = `    ${mediaLabel("image")}
+    <h1>${esc(IRON.title)}</h1>
     <p class="lede">${esc(IRON.job)}</p>
 
     <section>
@@ -649,8 +659,11 @@ function hubPage() {
     return `<li>${card}</li>`;
   }).join("\n      ");
 
-  const body = `    <h1>Workflow <span class="grad">guides</span></h1>
-    <p class="lede compact">Pick a project. See a saved result, change one input and check the difference.</p>
+  const body = `    <div class="guide-intro">
+      <h1>Workflow <span class="grad">guides</span></h1>
+      <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/five-ports.svg" />
+      <p class="lede compact">Pick a project. See a saved result, change one input and check the difference.</p>
+    </div>
     <nav class="next topics" aria-label="Browse by project">
       ${GROUPS.map(([id, name]) => `<a href="#${esc(id)}">${esc(name)}</a>`).join("\n      ")}
     </nav>

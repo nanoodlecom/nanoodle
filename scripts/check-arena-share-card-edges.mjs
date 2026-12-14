@@ -4,7 +4,7 @@
 // (flux3 poster + grok/heygen/H3 video) and a sync --check that the
 // generated HTML matches. This file pins the leftover router/validator
 // those pages never hit: unknown slugs (and the hub / Iron Verdict)
-// stay on the site-wide og-card, twitter:image locksteps with og:image,
+// stay on the guide card, twitter:image locksteps with og:image,
 // SHARE_CARDS is only those two slugs, a missing / non-PNG / wrong-size
 // card throws at sync time, and a short or non-IHDR buffer is not a
 // card. Offline, zero API spend. New file so it does not collide with
@@ -65,7 +65,7 @@ const ARENA = {
   "flux3-seedream-ideogram-arena": "/examples/gallery/flux3-seedream-ideogram-arena/og.png",
   "grok-heygen-minimax-video-arena": "/examples/gallery/grok-heygen-minimax-video-arena/og.png",
 };
-const DEFAULT_IMG = "https://nanoodle.com/og-card.png";
+const DEFAULT_IMG = "https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg";
 const GUIDE = [
   "index",
   "iron-verdict",
@@ -96,10 +96,10 @@ const GUIDE = [
   const miss = ctx.shareFor("no-such-slug");
   const iron = ctx.shareFor("iron-verdict");
   if (def.image !== DEFAULT_IMG || miss.image !== DEFAULT_IMG || iron.image !== DEFAULT_IMG)
-    fail("unknown / non-arena slug must stay on og-card.png, got " + def.image + " / " + miss.image);
+    fail("unknown / non-arena slug must use the guide card, got " + def.image + " / " + miss.image);
   else if (def !== ctx.DEFAULT_SHARE || miss !== ctx.DEFAULT_SHARE)
     fail("unknown slug must return DEFAULT_SHARE by identity, not a copy");
-  else ok("unknown / non-arena slug stays on the site-wide og-card");
+  else ok("unknown / non-arena slug stays on the guide card");
 }
 
 {
@@ -111,7 +111,7 @@ const GUIDE = [
       fail(slug + " shareFor image drifted: " + card.image);
       bad++;
     } else if (!card.alt || card.alt === ctx.DEFAULT_SHARE.alt) {
-      fail(slug + " must keep its own share-card alt, not the site-wide ramen alt");
+      fail(slug + " must keep its own share-card alt, distinct from the guide alt");
       bad++;
     }
   }
@@ -138,7 +138,7 @@ const GUIDE = [
       bad++;
     }
   }
-  if (!bad) ok("committed guide pages: arenas use their card, everyone else stays on og-card");
+  if (!bad) ok("committed guide pages: arenas use their card, everyone else stays on the guide card");
 }
 
 {
