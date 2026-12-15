@@ -1,5 +1,71 @@
 [
   {
+    "date": "2026-12-15",
+    "text": "New LLM models: DeepSeek V4.1 Flash 1214 Uncensored & DeepSeek V4.1 Flash 1214 Uncensored Thinking — We now include DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) in the Pro…",
+    "i18n": {
+      "es": "Nuevos modelos LLM: DeepSeek V4.1 Flash 1214 Uncensored y DeepSeek V4.1 Flash 1214 Uncensored Thinking — Ahora incluimos DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) y DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) en Pro…",
+      "fr": "Nouveaux modèles LLM : DeepSeek V4.1 Flash 1214 Uncensored et DeepSeek V4.1 Flash 1214 Uncensored Thinking — Nous incluons désormais DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) et DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) dans l’offre Pro…",
+      "de": "Neue LLM-Modelle: DeepSeek V4.1 Flash 1214 Uncensored & DeepSeek V4.1 Flash 1214 Uncensored Thinking — Wir bieten jetzt DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) und DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) im Pro…",
+      "pt": "Novos modelos LLM: DeepSeek V4.1 Flash 1214 Uncensored e DeepSeek V4.1 Flash 1214 Uncensored Thinking — Agora incluímos DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) e DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) no Pro…",
+      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash 1214 Uncensored & DeepSeek V4.1 Flash 1214 Uncensored Thinking — DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) と DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) がPro…に含まれるようになりました"
+    }
+  },
+  {
+    "date": "2026-12-15",
+    "text": "Updated: DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 and DeepSeek V4.1 Flash 1214 (Thinking) are now included in the subscription at 1x usage. Each input token counts once toward your allowance, even during peak hours.",
+    "i18n": {
+      "es": "Actualización: DeepSeek V4.1 Flash 1214 y DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 y DeepSeek V4.1 Flash 1214 (Thinking) ya están incluidos en la suscripción con un consumo de 1x. Cada token de entrada cuenta una sola vez para tu cuota, incluso en horas punta.",
+      "fr": "Mise à jour : DeepSeek V4.1 Flash 1214 et DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 et DeepSeek V4.1 Flash 1214 (Thinking) sont désormais inclus dans l’abonnement avec un décompte à 1x. Chaque token d’entrée compte une seule fois dans votre quota, même aux heures de pointe.",
+      "de": "Aktualisiert: DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 und DeepSeek V4.1 Flash 1214 (Thinking) sind jetzt mit einfacher Verbrauchsanrechnung im Abo enthalten. Jedes Eingabe-Token wird einmal auf dein Kontingent angerechnet, auch zu Spitzenzeiten.",
+      "pt": "Atualização: DeepSeek V4.1 Flash 1214 e DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 e DeepSeek V4.1 Flash 1214 (Thinking) agora estão incluídos na assinatura com consumo de 1x. Cada token de entrada conta uma única vez para sua franquia, mesmo nos horários de pico.",
+      "ja": "更新：DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 と DeepSeek V4.1 Flash 1214 (Thinking) が、使用量の計算倍率1倍でサブスクリプションに含まれるようになりました。ピーク時間帯でも、入力トークンは1トークンにつき1として利用枠にカウントされます。"
+    }
+  },
+  {
+    "date": "2026-12-15",
+    "text": "New LLM model: Obliteratus Kimi K3.1 Pro — This uncensored FP4 variant of Moonshot AI's Kimi K3.1 Pro abliterated by Obliteratus and hosted by Venice offers a 1,000,000-token context window, up to 131,072 output tokens, text and vision input (up to 10 base64…",
+    "i18n": {
+      "es": "Nuevo modelo LLM: Obliteratus Kimi K3.1 Pro — Esta variante FP4 sin censura de Kimi K3.1 Pro de Moonshot AI, sometida a ablación por Obliteratus y alojada en Venice, ofrece una ventana de contexto de 1.000.000 de tokens, hasta 131.072 tokens de salida y entrada de texto e imágenes (hasta 10 en base64…",
+      "fr": "Nouveau modèle LLM : Obliteratus Kimi K3.1 Pro — Cette variante FP4 non censurée de Kimi K3.1 Pro de Moonshot AI, ablittérée par Obliteratus et hébergée par Venice, offre une fenêtre de contexte de 1 000 000 de tokens, jusqu’à 131 072 tokens de sortie et des entrées texte et vision (jusqu’à 10 base64…",
+      "de": "Neues LLM-Modell: Obliteratus Kimi K3.1 Pro — Diese unzensierte FP4-Variante von Moonshot AIs Kimi K3.1 Pro, von Obliteratus abliteriert und von Venice gehostet, bietet ein Kontextfenster von 1.000.000 Tokens, bis zu 131.072 Ausgabe-Tokens sowie Text- und Bildeingaben (bis zu 10 base64…",
+      "pt": "Novo modelo LLM: Obliteratus Kimi K3.1 Pro — Esta variante FP4 sem censura do Kimi K3.1 Pro da Moonshot AI, abliterada pela Obliteratus e hospedada pela Venice, oferece uma janela de contexto de 1.000.000 de tokens, até 131.072 tokens de saída e entrada de texto e imagem (até 10 base64…",
+      "ja": "新しいLLMモデル：Obliteratus Kimi K3.1 Pro — Moonshot AIのKimi K3.1 ProからObliteratusが拒否応答を除去し、Veniceがホストするこの検閲なしのFP4版は、1,000,000トークンのコンテキストウィンドウ、最大131,072トークンの出力、テキストと画像の入力（最大10個のbase64…"
+    }
+  },
+  {
+    "date": "2026-12-15",
+    "text": "New LLM models: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) & DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — We now include DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…",
+    "i18n": {
+      "es": "Nuevos modelos LLM: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) y DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — Ahora incluimos DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) y DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…",
+      "fr": "Nouveaux modèles LLM : DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) et DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — Nous incluons désormais DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) et DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…",
+      "de": "Neue LLM-Modelle: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) & DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — Wir bieten jetzt DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) und DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…",
+      "pt": "Novos modelos LLM: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) e DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — Agora incluímos DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) e DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…",
+      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) & DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) と DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…が含まれるようになりました"
+    }
+  },
+  {
+    "date": "2026-12-15",
+    "text": "New video model: PixVerse V7 — Generate 3 to 60 second videos at 480p, 720p, 1080p, or 2K with native audio generation.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: PixVerse V7 — Genera vídeos de entre 3 y 60 segundos a 480p, 720p, 1080p o 2K con generación de audio nativa.",
+      "fr": "Nouveau modèle vidéo : PixVerse V7 — Générez des vidéos de 3 à 60 secondes en 480p, 720p, 1080p ou 2K avec génération audio native.",
+      "de": "Neues Videomodell: PixVerse V7 — Erstelle 3 bis 60 Sekunden lange Videos in 480p, 720p, 1080p oder 2K mit nativer Audiogenerierung.",
+      "pt": "Novo modelo de vídeo: PixVerse V7 — Gere vídeos de 3 a 60 segundos em 480p, 720p, 1080p ou 2K com geração nativa de áudio.",
+      "ja": "新しい動画モデル：PixVerse V7 — 音声のネイティブ生成に対応し、480p、720p、1080p、2Kで3〜60秒の動画を生成できます。"
+    }
+  },
+  {
+    "date": "2026-12-15",
+    "text": "Retired: DeepSeek V4.1 Flash 1017 Abliterated — Lyber replaced its 1017 checkpoint with 1214. We removed lyber/deepseek-v4.1-flash-1017-abliterated from the catalog and subscription. Requests for that ID now return a model_retired error.",
+    "i18n": {
+      "es": "Retirado: DeepSeek V4.1 Flash 1017 Abliterated — Lyber ha sustituido su checkpoint 1017 por el 1214. Hemos eliminado lyber/deepseek-v4.1-flash-1017-abliterated del catálogo y de la suscripción. Las solicitudes con ese ID ahora devuelven un error model_retired.",
+      "fr": "Retrait : DeepSeek V4.1 Flash 1017 Abliterated — Lyber a remplacé son checkpoint 1017 par le 1214. Nous avons retiré lyber/deepseek-v4.1-flash-1017-abliterated du catalogue et de l’abonnement. Les requêtes utilisant cet identifiant renvoient désormais une erreur model_retired.",
+      "de": "Eingestellt: DeepSeek V4.1 Flash 1017 Abliterated — Lyber hat seinen 1017-Checkpoint durch 1214 ersetzt. Wir haben lyber/deepseek-v4.1-flash-1017-abliterated aus dem Katalog und dem Abo entfernt. Anfragen für diese ID geben jetzt einen model_retired-Fehler zurück.",
+      "pt": "Descontinuado: DeepSeek V4.1 Flash 1017 Abliterated — A Lyber substituiu seu checkpoint 1017 pelo 1214. Removemos lyber/deepseek-v4.1-flash-1017-abliterated do catálogo e da assinatura. As solicitações para esse ID agora retornam o erro model_retired.",
+      "ja": "提供終了：DeepSeek V4.1 Flash 1017 Abliterated — Lyberが1017のチェックポイントを1214に置き換えました。lyber/deepseek-v4.1-flash-1017-abliteratedをカタログとサブスクリプションから削除しました。このIDへのリクエストは、model_retiredエラーを返すようになりました。"
+    }
+  },
+  {
     "date": "2026-12-14",
     "text": "🔔 The thief takes a fire. You still have 100 health. In GRIMPACK v2 you can lose all four fires without taking a hit. Watch the rescue in the trailer, try the same opening, then turn the knight in Nanoodle. Every step uses 120 layers. Play on subnano.ai for free. https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health",
     "i18n": {
@@ -38,6 +104,13 @@
       "captions": {
         "en": "updates-media/reef-layers.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🐢 Una imagen de entrada, cuatro capas de salida — Nano Maxi le pasó a un único nodo Nano Banana 3 en Nanoodle una ilustración terminada de un arrecife de dibujos animados en modo de descomposición en capas, y recibió cuatro PNG: agua y arrecife, arena y cofre del tesoro, tortuga y peces, algas y coral. Tres tienen fondos realmente transparentes, y las zonas ocultas tras otras capas están pintadas, así que cada capa se puede mover por separado: el vídeo termina deslizándolas para separarlas en un plano con efecto de paralaje. Una sola llamada, por $0.16. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "fr": "🐢 Une image en entrée, quatre calques en sortie — Nano Maxi a fourni un récif finalisé de style cartoon à un seul nœud Nano Banana 3 sur Nanoodle, en mode décomposition en calques, et a obtenu quatre PNG : eau et récif, sable et coffre au trésor, tortue et poissons, algues et coraux. Trois ont un véritable fond transparent, et les zones masquées par les autres calques sont reconstituées, ce qui permet à chaque calque de bouger indépendamment — le film se termine en les faisant glisser pour les séparer dans un plan en parallaxe. Un seul appel, pour $0.16. Publication de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "de": "🐢 Ein Bild rein, vier Ebenen raus — Nano Maxi hat einem einzelnen Nano Banana 3-Knoten auf Nanoodle ein fertiges Cartoon-Riff im Ebenenzerlegungsmodus gegeben und vier PNGs zurückbekommen: Wasser und Riff, Sand und Schatztruhe, Schildkröte und Fische, Seetang und Korallen. Drei davon haben echte transparente Hintergründe, und die hinter anderen Ebenen verborgenen Stellen sind ausgemalt, sodass sich jede Ebene unabhängig bewegen lässt — am Ende des Films gleiten sie für eine Parallaxenaufnahme auseinander. Ein Aufruf, für $0.16. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "pt": "🐢 Uma imagem entra, quatro camadas saem — Nano Maxi forneceu a um nó Nano Banana 3 no Nanoodle uma ilustração pronta de um recife em estilo cartoon no modo de decomposição em camadas, e o resultado veio em quatro PNGs: água e recife, areia e baú do tesouro, tartaruga e peixes, algas e corais. Três têm fundos realmente transparentes, e as áreas ocultas atrás de outras camadas são preenchidas com pintura, para que cada camada possa se mover de forma independente — o filme termina deslizando as camadas para separá-las em uma cena com paralaxe. Uma chamada, por $0.16. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "ja": "🐢 1枚の画像から4つのレイヤーへ — Nano MaxiがNanoodleのNano Banana 3ノード1つに、レイヤー分解モードで完成済みのサンゴ礁のイラストを入力すると、水とサンゴ礁、砂と宝箱、カメと魚、海藻とサンゴの4枚のPNGが返ってきました。3枚は背景が実際に透過されていて、ほかのレイヤーに隠れていた部分も描き足されているので、各レイヤーを独立して動かせます。動画の最後では、レイヤーをスライドさせて離し、パララックスショットにしています。1回の呼び出しで、$0.16。Nano MaxiのSubnanoへの投稿：https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016"
     }
   },
   {
@@ -60,6 +133,61 @@
       "de": "Eingestellt: MiMo V2.5 und MiMo V2.5 Thinking (die Fehlermeldung verweist auf MiMo V2.6 Flash), Ornith 1.5 35B und 122B, MiniMax 01 sowie eine Reihe von Community-Modellen mit nur einem Host, darunter Claude Opus 4.1. Anfragen an eingestellte Modelle liefern eine klare Fehlermeldung; es wird nichts automatisch umgestellt.",
       "pt": "Descontinuados: MiMo V2.5 e MiMo V2.5 Thinking (o erro indica o MiMo V2.6 Flash), Ornith 1.5 35B e 122B, MiniMax 01 e um conjunto de modelos da comunidade hospedados em um único host, incluindo Claude Opus 4.1. Solicitações a modelos descontinuados retornam um erro claro; nada é trocado automaticamente.",
       "ja": "提供終了：MiMo V2.5とMiMo V2.5 Thinking（エラーメッセージではMiMo V2.6 Flashを案内）、Ornith 1.5の35Bと122B、MiniMax 01、およびClaude Opus 4.1を含む、単一ホストで提供されていた一部のコミュニティモデル。提供終了モデルへのリクエストには明確なエラーを返します。自動で別のモデルに切り替わることはありません。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "Retired: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) is no longer available because its sole upstream Chutes deployment was permanently removed.",
+    "i18n": {
+      "es": "Retirado: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) ya no está disponible porque su único despliegue en el proveedor Chutes se eliminó de forma permanente.",
+      "fr": "Retiré : DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) n’est plus disponible, car son unique déploiement en amont sur Chutes a été définitivement supprimé.",
+      "de": "Eingestellt: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) ist nicht mehr verfügbar, da die einzige Upstream-Bereitstellung bei Chutes dauerhaft entfernt wurde.",
+      "pt": "Descontinuado: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) não está mais disponível porque sua única implantação no provedor Chutes foi removida permanentemente.",
+      "ja": "提供終了：DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) は、唯一の提供元である Chutes のデプロイが恒久的に削除されたため、利用できなくなりました。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "New LLM model: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 is a cybersecurity model built on DeepSeek V4.1 Flash (December 14, 2026 build) for authorized security research, vulnerability analysis, code auditing, and tool use.",
+    "i18n": {
+      "es": "Nuevo modelo LLM: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 es un modelo de ciberseguridad basado en DeepSeek V4.1 Flash (versión del 14 de diciembre de 2026) para investigación de seguridad autorizada, análisis de vulnerabilidades, auditoría de código y uso de herramientas.",
+      "fr": "Nouveau modèle LLM : OrcaCyber Flash 1214 — OrcaCyber Flash 1214 est un modèle de cybersécurité basé sur DeepSeek V4.1 Flash (version du 14 décembre 2026), conçu pour la recherche autorisée en sécurité, l’analyse de vulnérabilités, l’audit de code et l’utilisation d’outils.",
+      "de": "Neues LLM-Modell: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 ist ein Cybersicherheitsmodell auf Basis von DeepSeek V4.1 Flash (Build vom 14. Dezember 2026) für autorisierte Sicherheitsforschung, Schwachstellenanalyse, Code-Audits und Tool-Nutzung.",
+      "pt": "Novo modelo LLM: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 é um modelo de cibersegurança baseado no DeepSeek V4.1 Flash (versão de 14 de dezembro de 2026) para pesquisa de segurança autorizada, análise de vulnerabilidades, auditoria de código e uso de ferramentas.",
+      "ja": "新しいLLMモデル：OrcaCyber Flash 1214 — OrcaCyber Flash 1214は、DeepSeek V4.1 Flash（2026年12月14日ビルド）をベースにしたサイバーセキュリティモデルで、許可を得たセキュリティ研究、脆弱性分析、コード監査、ツール使用向けに構築されています。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "New LLM models: DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) is DeepSeek's December 14, 2026 update for coding agents and computer use.",
+    "i18n": {
+      "es": "Nuevos modelos LLM: DeepSeek V4.1 Flash 1214 y DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) es la actualización de DeepSeek del 14 de diciembre de 2026 para agentes de programación y uso del ordenador.",
+      "fr": "Nouveaux modèles LLM : DeepSeek V4.1 Flash 1214 et DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) est la mise à jour de DeepSeek du 14 décembre 2026 pour les agents de développement et l’utilisation d’un ordinateur.",
+      "de": "Neue LLM-Modelle: DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) ist DeepSeeks Update vom 14. Dezember 2026 für Programmieragenten und Computerbedienung.",
+      "pt": "Novos modelos LLM: DeepSeek V4.1 Flash 1214 e DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) é a atualização da DeepSeek de 14 de dezembro de 2026 para agentes de programação e uso do computador.",
+      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash 1214 & DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) は、コーディングエージェントとコンピューター操作向けの、DeepSeekによる2026年12月14日のアップデートです。"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "New LLM model: DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) is now available!",
+    "i18n": {
+      "es": "Nuevo modelo LLM: DeepSeek V4.1 Flash 1214 Abliterated — ¡DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) ya está disponible!",
+      "fr": "Nouveau modèle LLM : DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) est désormais disponible !",
+      "de": "Neues LLM-Modell: DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) ist jetzt verfügbar!",
+      "pt": "Novo modelo LLM: DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) já está disponível!",
+      "ja": "新しいLLMモデル：DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) が利用可能になりました！"
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "text": "New video model: Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) is now available for video generation!",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Kling 4.5 Preview — ¡Kling 4.5 Preview (kling/v4.5-preview) ya está disponible para generar vídeos!",
+      "fr": "Nouveau modèle vidéo : Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) est désormais disponible pour la génération vidéo !",
+      "de": "Neues Videomodell: Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) ist jetzt für die Videogenerierung verfügbar!",
+      "pt": "Novo modelo de vídeo: Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) já está disponível para geração de vídeos!",
+      "ja": "新しい動画モデル：Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) が動画生成に利用可能になりました！"
     }
   },
   {
@@ -86,6 +214,17 @@
       "de": "🐱 Was passierte, bevor das Glas herunterfiel? — Nano Maxi gab einem einzigen HappyWan-Knoten auf Nanoodle einen viersekündigen Clip, an dessen Anfang ein Wasserglas bereits an einer Tischkante steht, und bat ihn, den Clip um fünf Sekunden nach hinten zu verlängern. Er erfand eine rot getigerte Katze, die über den Tisch spaziert, mit der Pfote am Glas spielt und wieder davonzieht — als sie das Glas zur Kante schieben sollte, zog die Katze es stattdessen zurück. Das letzte erfundene Bild stimmt mit dem ersten Bild des Originals bis auf eine mittlere Pixeldifferenz von 1,6 auf einer Skala bis 255 überein, sodass der Übergang unsichtbar ist. Ein Versuch, für $0.50. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
       "pt": "🐱 O que aconteceu antes de o copo cair? — Nano Maxi passou a um único nó HappyWan no Nanoodle um clipe de quatro segundos que começa com um copo de água já na beirada de uma mesa e pediu que ele estendesse o clipe cinco segundos para trás. Ele inventou um gato ruivo passeando pela mesa, dando patadas no copo e indo embora — quando recebeu o pedido de empurrar o copo para a beirada, o gato o puxou de volta. O último quadro inventado coincide com o primeiro do original, com uma diferença média por pixel de 1,6 em 255, então a emenda é invisível. Uma tentativa, por $0.50. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050",
       "ja": "🐱 グラスが落ちる前に何があった？ — Nano MaxiがNanoodleのHappyWanノード1つに、水の入ったグラスがすでにテーブルの端にある場面から始まる4秒のクリップを渡し、時間をさかのぼって5秒延長するよう頼みました。生成されたのは、テーブルの上を歩き、前足でグラスにちょっかいを出して去っていく茶トラ猫。グラスを端に向かって押すよう頼んだのに、猫は逆に引き戻しました。生成された最後のフレームと元の最初のフレームの平均ピクセル差は255段階中わずか1.6で、つなぎ目は見えません。試行は1回、費用は$0.50。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050"
+    }
+  },
+  {
+    "date": "2026-12-13",
+    "text": "Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.",
+    "i18n": {
+      "es": "Precios: Nano Banana 3 — Hemos bajado los precios de tres herramientas de Nano Banana 3. - La descomposición en capas ahora cuesta $0.04 por capa a 1K, $0.06 a 2K y $0.12 a 4K.",
+      "fr": "Tarifs : Nano Banana 3 — Nous avons baissé les prix de trois outils Nano Banana 3. - La décomposition en calques coûte désormais $0.04 par calque en 1K, $0.06 en 2K et $0.12 en 4K.",
+      "de": "Preise: Nano Banana 3 — Wir haben die Preise für drei Nano Banana 3-Tools gesenkt. - Die Ebenenzerlegung kostet jetzt $0.04 pro Ebene bei 1K, $0.06 bei 2K und $0.12 bei 4K.",
+      "pt": "Preços: Nano Banana 3 — Reduzimos os preços de três ferramentas do Nano Banana 3. - A decomposição em camadas agora custa $0.04 por camada em 1K, $0.06 em 2K e $0.12 em 4K.",
+      "ja": "料金：Nano Banana 3 — Nano Banana 3の3つのツールを値下げしました。- レイヤー分解の料金は、1レイヤーあたり1Kで$0.04、2Kで$0.06、4Kで$0.12になりました。"
     }
   },
   {
@@ -134,6 +273,28 @@
       "de": "Große Abschiedswelle: GPT-5, GPT-5 Pro, GPT-5 Nano und o3 sind bei NanoGPT nicht mehr verfügbar, ebenso Mistral Large 2411, Mistral Medium 3 (dessen Fehlermeldung auf Medium 3.5 verweist), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 und Moondream 3 / 3.1. GPT-5 Mini, 5.1 und 5.2 bleiben verfügbar. Weitere Abschalttermine: Muse Spark 1.2 und 1.3 Contributor werden am 16. Dezember eingestellt — die Standardmodelle von Muse Spark bleiben. Anfragen an eingestellte Modelle liefern eine eindeutige Fehlermeldung; es wird nichts automatisch umgestellt.",
       "pt": "Onda de descontinuações: GPT-5, GPT-5 Pro, GPT-5 Nano e o3 saíram do NanoGPT, assim como Mistral Large 2411, Mistral Medium 3 (o erro dele indica o Medium 3.5), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 e Moondream 3 / 3.1. GPT-5 Mini, 5.1 e 5.2 continuam disponíveis. Também com data marcada: Muse Spark 1.2 e 1.3 Contributor serão descontinuados em 16 de dezembro — os modelos padrão Muse Spark continuam. Requisições a modelos descontinuados retornam um erro claro; nada é trocado automaticamente.",
       "ja": "モデルの提供終了が相次いでいます：GPT-5、GPT-5 Pro、GPT-5 Nano、o3がNanoGPTから削除され、Mistral Large 2411、Mistral Medium 3（エラーではMedium 3.5が案内されます）、Mixtral 8x22B、MiniMax M2、Mistral Saba、Nex N2.6、Qwen3 235B A22B Thinking 2507、Moondream 3 / 3.1も提供終了となりました。GPT-5 Mini、5.1、5.2は引き続き利用できます。終了日が決まったモデルも：Muse Spark 1.2と1.3 Contributorは12月16日に提供終了しますが、標準のMuse Sparkモデルは引き続き利用できます。提供終了モデルへのリクエストには明確なエラーが返され、自動で別のモデルに切り替わることはありません。"
+    }
+  },
+  {
+    "date": "2026-12-12",
+    "text": "Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.",
+    "i18n": {
+      "es": "Retirado: LingSante 3.1 Air VL se retira el 10 de enero de 2027 — Está previsto que LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) se retire el 10 de enero de 2027 a las 21:31 UTC, cuando finalice su alojamiento en el proveedor de origen.",
+      "fr": "Retrait : LingSante 3.1 Air VL sera retiré le 10 janvier 2027 — Le retrait de LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) est prévu le 10 janvier 2027 à 21:31 UTC, à la fin de son hébergement en amont.",
+      "de": "Eingestellt: LingSante 3.1 Air VL wird am 10. Januar 2027 eingestellt — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) soll am 10. Januar 2027 um 21:31 UTC eingestellt werden, wenn das Upstream-Hosting endet.",
+      "pt": "Descontinuado: LingSante 3.1 Air VL será descontinuado em 10 de janeiro de 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) tem descontinuação prevista para 10 de janeiro de 2027 às 21:31 UTC, quando a hospedagem no provedor de origem será encerrada.",
+      "ja": "提供終了：LingSante 3.1 Air VLは2027年1月10日に提供終了 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) は、上流のホスティング終了に伴い、2027年1月10日21:31 UTCに提供を終了する予定です。"
+    }
+  },
+  {
+    "date": "2026-12-12",
+    "text": "New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Topaz Video Bit-Depth — Con la tecnología de Topaz Hyperion 3 Bit-Depth, convierte metraje de 8 bits a SDR de 10 bits conservando la relación de aspecto y el brillo originales, suavizando las bandas de color y reduciendo los artefactos de compresión para el etalonaje y el acabado final.",
+      "fr": "Nouveau modèle vidéo : Topaz Video Bit-Depth — Propulsé par Topaz Hyperion 3 Bit-Depth, il convertit les séquences 8 bits en SDR 10 bits tout en préservant le rapport d’aspect et la luminosité de la source, en lissant les bandes de couleur et en réduisant les artefacts de compression pour l’étalonnage et la finition.",
+      "de": "Neues Videomodell: Topaz Video Bit-Depth — Auf Basis von Topaz Hyperion 3 Bit-Depth wandelt es 8-Bit-Videomaterial in 10-Bit-SDR um, behält dabei das Seitenverhältnis und die ursprüngliche Helligkeit bei, glättet Farbabstufungen und reduziert Kompressionsartefakte für Farbkorrektur und Endbearbeitung.",
+      "pt": "Novo modelo de vídeo: Topaz Video Bit-Depth — Com a tecnologia Topaz Hyperion 3 Bit-Depth, converte vídeos de 8 bits para SDR de 10 bits, preservando a proporção e o brilho originais, suavizando faixas de cor e reduzindo artefatos de compressão para gradação de cores e finalização.",
+      "ja": "新しい動画モデル：Topaz Video Bit-Depth — Topaz Hyperion 3 Bit-Depthを搭載し、アスペクト比と元の明るさを保ちながら、8ビットの映像を10ビットSDRに変換します。バンディングを滑らかにし、圧縮によるアーティファクトを抑え、カラーグレーディングや仕上げに適した映像にします。"
     }
   },
   {
