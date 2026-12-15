@@ -1,11 +1,25 @@
 [
   {
     "date": "2026-12-15",
-    "text": "New video model: PixVerse V7 generates 3–60 second videos at up to 2K with native audio, in one model — text-to-video, image-to-video, or reference-to-video with up to 30 reference images, 5 reference videos and 5 audio clips. $0.04 per second at 480p, $0.08 at 720p, $0.16 at 1080p, $0.30 at 2K."
+    "text": "New video model: PixVerse V7 generates 3–60 second videos at up to 2K with native audio, in one model — text-to-video, image-to-video, or reference-to-video with up to 30 reference images, 5 reference videos and 5 audio clips. $0.04 per second at 480p, $0.08 at 720p, $0.16 at 1080p, $0.30 at 2K.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: PixVerse V7 genera vídeos de 3–60 segundos con resolución de hasta 2K y audio nativo, todo en un solo modelo: de texto a vídeo, de imagen a vídeo o de referencias a vídeo con hasta 30 imágenes de referencia, 5 vídeos de referencia y 5 clips de audio. $0.04 por segundo a 480p, $0.08 a 720p, $0.16 a 1080p y $0.30 a 2K.",
+      "fr": "Nouveau modèle vidéo : PixVerse V7 génère des vidéos de 3 à 60 secondes jusqu’en 2K avec audio natif, dans un seul modèle — à partir de texte, d’une image ou de références, avec jusqu’à 30 images de référence, 5 vidéos de référence et 5 clips audio. $0.04 par seconde en 480p, $0.08 en 720p, $0.16 en 1080p, $0.30 en 2K.",
+      "de": "Neues Videomodell: PixVerse V7 erstellt 3–60 Sekunden lange Videos mit bis zu 2K und nativem Audio – alles in einem Modell: Text-zu-Video, Bild-zu-Video oder Referenz-zu-Video mit bis zu 30 Referenzbildern, 5 Referenzvideos und 5 Audioclips. $0.04 pro Sekunde bei 480p, $0.08 bei 720p, $0.16 bei 1080p, $0.30 bei 2K.",
+      "pt": "Novo modelo de vídeo: PixVerse V7 gera vídeos de 3–60 segundos em até 2K com áudio nativo, em um único modelo — de texto para vídeo, de imagem para vídeo ou de referências para vídeo com até 30 imagens de referência, 5 vídeos de referência e 5 clipes de áudio. $0.04 por segundo em 480p, $0.08 em 720p, $0.16 em 1080p, $0.30 em 2K.",
+      "ja": "新しい動画モデル：PixVerse V7は、ネイティブ音声付きの3〜60秒の動画を最大2Kで生成。テキストから動画、画像から動画、または最大30枚の参照画像・5本の参照動画・5つの音声クリップを使った参照素材からの動画生成に、1つのモデルで対応します。1秒あたり480pで$0.04、720pで$0.08、1080pで$0.16、2Kで$0.30。"
+    }
   },
   {
     "date": "2026-12-15",
-    "text": "New video model: Kling 4.5 Preview makes 3–45 second videos from text or start/end frames. Work in 480p Draft Mode at $0.049 per second, then convert the drafts you like to final 1080p within 14 days at $0.197 per second — pay full price only for keepers."
+    "text": "New video model: Kling 4.5 Preview makes 3–45 second videos from text or start/end frames. Work in 480p Draft Mode at $0.049 per second, then convert the drafts you like to final 1080p within 14 days at $0.197 per second — pay full price only for keepers.",
+    "i18n": {
+      "es": "Nuevo modelo de vídeo: Kling 4.5 Preview crea vídeos de 3–45 segundos a partir de texto o de fotogramas iniciales y finales. Trabaja en modo borrador a 480p por $0.049 por segundo y, en un plazo de 14 días, convierte los borradores que te gusten en versiones finales a 1080p por $0.197 por segundo: paga el precio completo solo por los que te quedes.",
+      "fr": "Nouveau modèle vidéo : Kling 4.5 Preview crée des vidéos de 3 à 45 secondes à partir de texte ou d’images de début et de fin. Travaillez en mode brouillon 480p à $0.049 par seconde, puis convertissez les brouillons qui vous plaisent en versions finales 1080p sous 14 jours à $0.197 par seconde — ne payez le plein tarif que pour les résultats que vous gardez.",
+      "de": "Neues Videomodell: Kling 4.5 Preview erstellt 3–45 Sekunden lange Videos aus Text oder Start-/Endbildern. Arbeite im 480p-Entwurfsmodus für $0.049 pro Sekunde und wandle die Entwürfe, die dir gefallen, innerhalb von 14 Tagen in fertige 1080p-Videos um – für $0.197 pro Sekunde. Den vollen Preis zahlst du nur für die Videos, die du behalten willst.",
+      "pt": "Novo modelo de vídeo: Kling 4.5 Preview cria vídeos de 3–45 segundos a partir de texto ou de quadros inicial/final. Trabalhe no modo rascunho em 480p por $0.049 por segundo e, em até 14 dias, converta os rascunhos de que você gostar para a versão final em 1080p por $0.197 por segundo — pague o preço cheio só pelos que quiser manter.",
+      "ja": "新しい動画モデル：Kling 4.5 Previewは、テキストや開始・終了フレームから3〜45秒の動画を生成。480pのドラフトモードで1秒あたり$0.049で制作し、気に入ったドラフトだけを14日以内に1秒あたり$0.197で最終版の1080pに変換できます。本料金を払うのは、採用する動画だけ。"
+    }
   },
   {
     "date": "2026-12-14",
@@ -46,6 +60,13 @@
       "captions": {
         "en": "updates-media/reef-layers.en.vtt"
       }
+    },
+    "i18n": {
+      "es": "🐢 Una imagen entra, cuatro capas salen: Nano Maxi le pasó un arrecife de dibujos animados terminado a un único nodo Nano Banana 3 en Nanoodle, en modo de descomposición en capas, y recibió cuatro PNG: agua y arrecife, arena y cofre del tesoro, tortuga y peces, algas y coral. Tres tienen fondos realmente transparentes, y las zonas ocultas detrás de otras capas se han completado pintándolas, de modo que cada capa puede moverse por separado: el vídeo termina separándolas mediante un deslizamiento para crear un plano con efecto de paralaje. Una sola llamada, por $0.16. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "fr": "🐢 Une image en entrée, quatre calques en sortie — Nano Maxi a fourni à un seul nœud Nano Banana 3 sur Nanoodle une illustration finalisée d’un récif façon dessin animé, en mode décomposition en calques, et a obtenu quatre PNG : eau et récif, sable et coffre au trésor, tortue et poissons, algues et corail. Trois ont un fond réellement transparent, et les zones masquées par les autres calques sont complétées, ce qui permet à chaque calque de bouger indépendamment — le film se termine en les faisant glisser séparément pour créer un plan avec effet de parallaxe. Un seul appel, pour $0.16. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "de": "🐢 Ein Bild rein, vier Ebenen raus – Nano Maxi hat einem einzelnen Nano Banana 3-Knoten auf Nanoodle im Modus zur Ebenenzerlegung ein fertiges Cartoon-Riff übergeben und vier PNGs zurückbekommen: Wasser und Riff, Sand und Schatztruhe, Schildkröte und Fisch, Seetang und Korallen. Drei haben echte transparente Hintergründe, und die hinter anderen Ebenen verborgenen Stellen sind ausgemalt, sodass sich jede Ebene unabhängig bewegen lässt – am Ende des Films gleiten sie für eine Parallaxenaufnahme auseinander. Ein Aufruf, für $0.16. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "pt": "🐢 Uma imagem entra, quatro camadas saem — Nano Maxi passou uma imagem finalizada de um recife em estilo cartoon para um único nó Nano Banana 3 no Nanoodle, no modo de decomposição em camadas, e recebeu quatro PNGs: água e recife, areia e baú do tesouro, tartaruga e peixes, algas e corais. Três têm fundos realmente transparentes, e as áreas escondidas atrás de outras camadas são preenchidas com pintura, permitindo que cada camada se mova por conta própria — o filme termina deslizando as camadas para separá-las em uma tomada com paralaxe. Uma chamada, por $0.16. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016",
+      "ja": "🐢 1枚の画像から4つのレイヤーへ — Nano MaxiがNanoodle上の1つのNano Banana 3ノードに、レイヤー分解モードで完成済みのカートゥーン調のサンゴ礁の画像を渡すと、4枚のPNGが返ってきました。水とサンゴ礁、砂と宝箱、カメと魚、海藻とサンゴです。うち3枚の背景は実際に透過されていて、ほかのレイヤーの後ろに隠れていた部分も描き足されているので、各レイヤーを個別に動かせます。動画の最後では、レイヤーをずらしてパララックスショットにしています。1回の呼び出しで、$0.16。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016"
     }
   },
   {
