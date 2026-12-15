@@ -58,7 +58,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/reef-layers.en.vtt"
+        "en": "updates-media/reef-layers.en.vtt",
+        "es": "updates-media/reef-layers.es.vtt",
+        "fr": "updates-media/reef-layers.fr.vtt",
+        "de": "updates-media/reef-layers.de.vtt",
+        "pt": "updates-media/reef-layers.pt.vtt",
+        "ja": "updates-media/reef-layers.ja.vtt"
       }
     },
     "i18n": {
