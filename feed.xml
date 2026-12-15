@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-ec32607a0865</id>
+    <title type="text">Film a shot timed to the second</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-ec32607a0865"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="html">🎅 One prompt, timed to the second — Nano Maxi gave PixVerse V7, the video model that launched today, a single shot script with three timeline cues: [0s-2s] Santa holds his stance as snowballs fly in, [2s-4s] a spin kick and palm strikes, [4s-6s] a catch, a salute and a bow. One Text→Video node filmed it as a single 6-second 720p take with its own sound, and every beat lands in its slot — no cuts to stitch. One call, for $0.48. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#kung-fu-santa&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-457baf02dc69</id>
     <title type="text">New video model: PixVerse V7 generates 3–60 second videos at up to 2K with native audio, in one model — text-to-video, image-to-video, or reference-to-video with up to 30 reference images, 5 reference videos and 5 audio clips. $0.04 per second at 480p, $0.08 at 720p, $0.16 at 1080p, $0.30 at 2K.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-457baf02dc69"/>

@@ -557,6 +557,19 @@
     }
   },
   "Story and motion": {
+    "kung-fu-santa": {
+      "title": "Film a shot timed to the second",
+      "task": "Write one prompt with timeline cues and PixVerse V7 films each beat in its slot — one take, with its own sound.",
+      "edit": "Rewrite the three beats in the shot script, one clear action per cue, and keep the time ranges in brackets. A different length or resolution reprices the run: 720p costs $0.08 a second.",
+      "check": "Play it through and call the beats as they land: stance as the snowballs arrive, spin kick at about two seconds, then the catch, salute and bow inside the last two seconds.",
+      "change": "Nano Maxi's published graph as it ran, with the Start here note added. The post's own price check through the MCP server quoted the same $0.48 for this 6-second 720p run.",
+      "date": "2026-12-15",
+      "articleTitle": "PixVerse V7 came out today, so I made Kung Fu Santa follow a script to the second for $0.48",
+      "url": "https://subnano.ai/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+      "first": "shot",
+      "sha256": "4b5155ec64c9a3d2cc0226d6cdfe6f3fa1deb40bc3b3791d05d70b895093b452",
+      "thumb": "articles-media/kung-fu-santa.webp"
+    },
     "clay-kitten": {
       "title": "Make a scene from six thumps",
       "task": "Give the video model a sound and a setting. See what it thinks made each noise.",
