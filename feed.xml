@@ -6,10 +6,52 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-14T00:00:00Z</updated>
+  <updated>2026-12-15T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-aea54d7b7742</id>
+    <title type="text">New LLM models: DeepSeek V4.1 Flash 1214 Uncensored &amp; DeepSeek V4.1 Flash 1214 Uncensored Thinking — We now include DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) in the Pro…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-aea54d7b7742"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">New LLM models: DeepSeek V4.1 Flash 1214 Uncensored &amp; DeepSeek V4.1 Flash 1214 Uncensored Thinking — We now include DeepSeek V4.1 Flash 1214 Uncensored (deepseek/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored Thinking (deepseek/deepseek-v4.1-flash-1214-uncensored:thinking) in the Pro…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-ff83d7953d1f</id>
+    <title type="text">Updated: DeepSeek V4.1 Flash 1214 &amp; DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 and DeepSeek V4.1 Flash 1214 (Thinking) are now included in the subscription at 1x usage. Each input token counts once toward your allowance, even during peak hours.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-ff83d7953d1f"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">Updated: DeepSeek V4.1 Flash 1214 &amp; DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 and DeepSeek V4.1 Flash 1214 (Thinking) are now included in the subscription at 1x usage. Each input token counts once toward your allowance, even during peak hours.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-101b10c6822a</id>
+    <title type="text">New LLM model: Obliteratus Kimi K3.1 Pro — This uncensored FP4 variant of Moonshot AI&#39;s Kimi K3.1 Pro abliterated by Obliteratus and hosted by Venice offers a 1,000,000-token context window, up to 131,072 output tokens, text and vision input (up to 10 base64…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-101b10c6822a"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">New LLM model: Obliteratus Kimi K3.1 Pro — This uncensored FP4 variant of Moonshot AI&#39;s Kimi K3.1 Pro abliterated by Obliteratus and hosted by Venice offers a 1,000,000-token context window, up to 131,072 output tokens, text and vision input (up to 10 base64…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-8b9da46d8bf4</id>
+    <title type="text">New LLM models: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) &amp; DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — We now include DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-8b9da46d8bf4"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">New LLM models: DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) &amp; DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking) — We now include DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (openuncensored/deepseek-v4.1-flash-1214-uncensored) and DeepSeek V4.1 Flash 1214 Uncensored (OpenUncensored) (Thinking)…</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-ef5f2794f584</id>
+    <title type="text">New video model: PixVerse V7 — Generate 3 to 60 second videos at 480p, 720p, 1080p, or 2K with native audio generation.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-ef5f2794f584"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">New video model: PixVerse V7 — Generate 3 to 60 second videos at 480p, 720p, 1080p, or 2K with native audio generation.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-0d870136b2a4</id>
+    <title type="text">Retired: DeepSeek V4.1 Flash 1017 Abliterated — Lyber replaced its 1017 checkpoint with 1214. We removed lyber/deepseek-v4.1-flash-1017-abliterated from the catalog and subscription. Requests for that ID now return a model_retired error.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-15-0d870136b2a4"/>
+    <updated>2026-12-15T00:00:00Z</updated>
+    <content type="text">Retired: DeepSeek V4.1 Flash 1017 Abliterated — Lyber replaced its 1017 checkpoint with 1214. We removed lyber/deepseek-v4.1-flash-1017-abliterated from the catalog and subscription. Requests for that ID now return a model_retired error.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-1362b2da24f2</id>
     <title type="text">GRIMPACK v2 — The Last Flame</title>
@@ -39,11 +81,53 @@
     <content type="text">Retired: MiMo V2.5 and MiMo V2.5 Thinking (the error points to MiMo V2.6 Flash), Ornith 1.5 35B and 122B, MiniMax 01, and a set of single-host community models including Claude Opus 4.1. Requests to retired models return a clear error; nothing is switched automatically.</content>
   </entry>
   <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-790950a7f2c1</id>
+    <title type="text">Retired: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) is no longer available because its sole upstream Chutes deployment was permanently removed.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-790950a7f2c1"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">Retired: DeepSeek V4.1 Flash 1017 TEE (Chutes) — DeepSeek V4.1 Flash 1017 TEE (Chutes) (TEE/deepseek-v4.1-flash-1017) is no longer available because its sole upstream Chutes deployment was permanently removed.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-c06c13f0099b</id>
+    <title type="text">New LLM model: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 is a cybersecurity model built on DeepSeek V4.1 Flash (December 14, 2026 build) for authorized security research, vulnerability analysis, code auditing, and tool use.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-c06c13f0099b"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">New LLM model: OrcaCyber Flash 1214 — OrcaCyber Flash 1214 is a cybersecurity model built on DeepSeek V4.1 Flash (December 14, 2026 build) for authorized security research, vulnerability analysis, code auditing, and tool use.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-8776b670915a</id>
+    <title type="text">New LLM models: DeepSeek V4.1 Flash 1214 &amp; DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) is DeepSeek&#39;s December 14, 2026 update for coding agents and computer use.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-8776b670915a"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">New LLM models: DeepSeek V4.1 Flash 1214 &amp; DeepSeek V4.1 Flash 1214 (Thinking) — DeepSeek V4.1 Flash 1214 (deepseek/deepseek-v4.1-flash-1214) is DeepSeek&#39;s December 14, 2026 update for coding agents and computer use.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-cb9c070d3a5f</id>
+    <title type="text">New LLM model: DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) is now available!</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-cb9c070d3a5f"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">New LLM model: DeepSeek V4.1 Flash 1214 Abliterated — DeepSeek V4.1 Flash 1214 Abliterated (deepseek/deepseek-v4.1-flash-1214-abliterated) is now available!</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-14:changelog/2026-12-14-1273d3bedaf4</id>
+    <title type="text">New video model: Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) is now available for video generation!</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-14-1273d3bedaf4"/>
+    <updated>2026-12-14T00:00:00Z</updated>
+    <content type="text">New video model: Kling 4.5 Preview — Kling 4.5 Preview (kling/v4.5-preview) is now available for video generation!</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-13:changelog/2026-12-13-a762e06521af</id>
     <title type="text">Add a scene before an existing clip</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-13-a762e06521af"/>
     <updated>2026-12-13T00:00:00Z</updated>
     <content type="html">🐱 What happened before the glass fell? — Nano Maxi gave one HappyWan node on Nanoodle a four-second clip that opens with a glass of water already at a table&amp;#39;s edge, and asked it to extend the clip backwards by five seconds. It invented a ginger cat strolling along the table, pawing at the glass and wandering off — asked to push the glass toward the edge, the cat pulled it back instead. The last invented frame lands on the original&amp;#39;s first frame with a mean pixel difference of 1.6 out of 255, so the join is invisible. One attempt, for $0.50. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-node-one-clip-one-prequel-happywan-writes-the-5-seconds-before-a-glass-of-water-falls-for-050&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#glass-prequel&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-13:changelog/2026-12-13-fd5943c3801d</id>
+    <title type="text">Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-13-fd5943c3801d"/>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <content type="text">Pricing: Nano Banana 3 — We’ve lowered prices for three Nano Banana 3 tools. - Layer decomposition now costs $0.04 per layer at 1K, $0.06 at 2K and $0.12 at 4K.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-03fcf8cb007d</id>
@@ -65,6 +149,20 @@
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-92bac54756b5"/>
     <updated>2026-12-12T00:00:00Z</updated>
     <content type="text">Retirement wave: GPT-5, GPT-5 Pro, GPT-5 Nano and o3 are gone from NanoGPT, along with Mistral Large 2411, Mistral Medium 3 (its error points to Medium 3.5), Mixtral 8x22B, MiniMax M2, Mistral Saba, Nex N2.6, Qwen3 235B A22B Thinking 2507 and Moondream 3 / 3.1. GPT-5 Mini, 5.1 and 5.2 remain available. Also dated: Muse Spark 1.2 and 1.3 Contributor retire Dec 16 — the standard Muse Spark models stay. Requests to retired models return a clear error; nothing is switched automatically.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-eae1dae7d2e5</id>
+    <title type="text">Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-eae1dae7d2e5"/>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <content type="text">Retired: LingSante 3.1 Air VL retires January 10, 2027 — LingSante 3.1 Air VL (inclusionAI/LingSante-3.1-air-VL / inclusionai/lingsante-3.1-air-vl) is scheduled to retire on January 10, 2027 at 21:31 UTC when upstream hosting ends.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-12:changelog/2026-12-12-6a96e91a128b</id>
+    <title type="text">New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-12-6a96e91a128b"/>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <content type="text">New video model: Topaz Video Bit-Depth — Powered by Topaz Hyperion 3 Bit-Depth, it converts 8-bit footage to 10-bit SDR while preserving aspect ratio and source brightness, smoothing banding and reducing compression artifacts for color grading and finishing.</content>
   </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-11:changelog/2026-12-11-91da56046a66</id>
