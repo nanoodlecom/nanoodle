@@ -1,0 +1,828 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Extend a clip past its ending\n\nDescribe a scene, a first action and one next action. A first clip is generated, a specialist extend model continues it from its real final frame, then the seam is checked subject by subject.\n\nStart with Scene brief. Compare the end card with the tail card subject by subject. A lost or replaced subject, or a changed setting, breaks the seam; a half-done next action is named separately."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "A sunny cottage garden in the morning: a wooden bench against a low stone wall, three terracotta pots in a row on the ground, a bed of tall sunflowers at the far left, a tabby cat asleep curled on the bench at the far right, soft golden light, photorealistic, wide 16:9 view."
+   },
+   "w": 300,
+   "name": "Scene brief"
+  },
+  {
+   "id": "act1",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "A woman in a green apron stands at the centre and pours water from a metal watering can into the middle terracotta pot in a clear stream; the tabby cat stays asleep on the bench; the camera is still."
+   },
+   "w": 300,
+   "name": "First action"
+  },
+  {
+   "id": "act2",
+   "type": "text",
+   "x": 40,
+   "y": 1370,
+   "fields": {
+    "text": "Continue seamlessly from the final frame: the woman finishes pouring, lowers the watering can and sets it down on the ground beside the middle pot, then steps back; the tabby cat wakes, stretches and sits up on the bench. Same garden, same light, same camera, photorealistic."
+   },
+   "w": 300,
+   "name": "Next action"
+  },
+  {
+   "id": "jgen",
+   "type": "join",
+   "x": 460,
+   "y": 930,
+   "fields": {
+    "sep": "\n\n"
+   },
+   "w": 200,
+   "name": "Join Scene + first action"
+  },
+  {
+   "id": "still",
+   "type": "image",
+   "x": 760,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": "",
+    "size": "1536x1024",
+    "variations": 1
+   },
+   "w": 280,
+   "name": "Paint the first frame - Muse"
+  },
+  {
+   "id": "clip",
+   "type": "ivideo",
+   "x": 760,
+   "y": 1080,
+   "fields": {
+    "model": "minimax-h3-singularity/image-to-video",
+    "prompt": "",
+    "resolution": "480p",
+    "aspect": "16:9",
+    "duration": "5",
+    "modelOpts": {},
+    "loras": []
+   },
+   "w": 300,
+   "name": "First clip - MiniMax H3 animates the still"
+  },
+  {
+   "id": "frames1",
+   "type": "vframes",
+   "x": 1160,
+   "y": 1080,
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "end",
+    "stride": "24"
+   },
+   "w": 240,
+   "name": "Sample the source's last frames"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 1160,
+   "y": 1400,
+   "fields": {
+    "text": "Write the card for these frames."
+   },
+   "w": 300,
+   "name": "Ask for the card"
+  },
+  {
+   "id": "reader1",
+   "type": "llm",
+   "x": 1500,
+   "y": 1080,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a cutting room. You receive five frames sampled from the END of a short clip, NEWEST FIRST - the first frame you receive is the clip's final frame, and each following frame is about a second earlier - and nothing else: no brief, no other version of the clip. Your job is to write the END CARD: exactly how the clip leaves things, so a continuation can be judged against it. Judge every position and state by the FIRST frame you receive (the final frame); use the later frames only to say what movement is still in progress.\n\n- SUBJECTS: list each distinct subject (person, animal, object the action centres on), numbered. One line each: '<number>. <subject> - <POSITION>, <STATE>', where POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged by where the subject sits in the FINAL frame, and STATE is what the subject is doing or how it rests in the final frame (pouring, asleep, mid-stride, closed, lit). One line per subject.\n- SETTING: one line naming the place and the light (indoors or outdoors, time of day, weather) as the final frame shows them.\n- MOTION: one line - what movement is still in progress as the clip ends, or NONE when everything has come to rest.\n- SCENE: COMPLETE when the frames plainly come from one legible clip; INCOMPLETE when they are illegible or clearly not from one clip.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - <POSITION>, <state>\n<further subjects, numbered>\nSETTING: <one line>\nMOTION: <one line>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "End card - Gemini cards the ending, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "ext",
+   "type": "vedit",
+   "x": 1500,
+   "y": 560,
+   "fields": {
+    "model": "bytedance-seedance-2-0-mini-video-extend",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Extend the clip - Seedance 2.0 Mini continues it"
+  },
+  {
+   "id": "frames2",
+   "type": "vframes",
+   "x": 1900,
+   "y": 560,
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "end",
+    "stride": "24"
+   },
+   "w": 240,
+   "name": "Sample the extension's last frames"
+  },
+  {
+   "id": "reader2",
+   "type": "llm",
+   "x": 2240,
+   "y": 560,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a cutting room. You receive five frames sampled from the END of a short clip, NEWEST FIRST - the first frame you receive is the clip's final frame, and each following frame is about a second earlier - and nothing else: no brief, no other version of the clip. Your job is to write the TAIL CARD: exactly how the clip leaves things. Judge every position and state by the FIRST frame you receive (the final frame), and report the ACTION steps in true chronological order - the reverse of the order the frames arrived in.\n\n- SUBJECTS: list each distinct subject (person, animal, object the action centres on), numbered. One line each: '<number>. <subject> - <POSITION>, <STATE>', where POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged by where the subject sits in the FINAL frame, and STATE is what the subject is doing or how it rests in the final frame (pouring, asleep, mid-stride, closed, lit). One line per subject.\n- SETTING: one line naming the place and the light (indoors or outdoors, time of day, weather) as the final frame shows them.\n- ACTION: the action as numbered steps in the order they happen across these frames, one line each - what the subjects DO in this part of the clip, ending with the state the final frame leaves them in.\n- SCENE: COMPLETE when the frames plainly come from one legible clip; INCOMPLETE when they are illegible or clearly not from one clip.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - <POSITION>, <state>\n<further subjects, numbered>\nSETTING: <one line>\nACTION:\n1. <step>\n<further steps, numbered, in order>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Tail card - Gemini cards the new ending, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 2620,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nNEXT BRIEF (the one action the continuation was asked to perform):\n\n"
+   },
+   "w": 200,
+   "name": "Join End card + next action"
+  },
+  {
+   "id": "j2",
+   "type": "join",
+   "x": 2620,
+   "y": 400,
+   "fields": {
+    "sep": "\n\nTAIL CARD (a blind reader's card for the extended clip's final frames):\n\n"
+   },
+   "w": 200,
+   "name": "Join Brief + tail card"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3000,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a continuity auditor. You receive an END CARD (a blind reader's card for the final frames of a source clip: subjects numbered, each with a position in the frame and the state the clip left it in, a SETTING line and a MOTION line), a NEXT BRIEF (one sentence naming the single action the continuation was asked to perform) and a TAIL CARD (a second blind reader's card, in a similar shape, for the final frames of the extended clip; the second reader never saw the source, its card or the brief). Judge the extension under this law, which is fixed: an extension is true only if it begins from the world the source left - same subjects, same setting, no subject swapped for a lookalike or quietly dropped - and it completes the one briefed action in its new seconds.\n\n- For each numbered subject on the end card, in order: KEPT when the tail card lists the same subject in the same setting (near naming counts - 'tabby cat' for 'cat' is the same subject; a changed position is KEPT when the briefed action explains the move); MOVED when the same subject is present but somewhere the briefed action does not explain; LOST when it is absent; REPLACED when a similar but different subject stands in its place (different markings, different object, a second copy).\n- SUBJECTS: the count of KEPT subjects, out of the end card's subject count.\n- SETTING: KEPT when the tail card's setting line names the same place and light; CHANGED otherwise.\n- ACTION: COMPLETED when the tail card's steps show the briefed action carried through to its end state; PARTIAL when it begins but the end state is not reached; ABSENT when no step performs it.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the end card lists no subjects; SEAM BROKEN - any subject is LOST or REPLACED, or SETTING is CHANGED; ACTION MISSING - the action is ABSENT or PARTIAL, or any subject is MOVED; TRUE CONTINUATION - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSUBJECT 1: <KEPT, MOVED, LOST or REPLACED>\nSUBJECT 2: <KEPT, MOVED, LOST or REPLACED>\n<one SUBJECT line per end-card subject, numbered to match the end card>\nSUBJECTS: <a numeral> of <the end card's subject count> kept\nSETTING: <KEPT or CHANGED>\nACTION: <COMPLETED, PARTIAL or ABSENT>\nVERDICT: <TRUE CONTINUATION, SEAM BROKEN, ACTION MISSING or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Continuity audit - GLM scores the seam",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 3380,
+   "y": 600,
+   "fields": {
+    "sep": "\n\nCONTINUITY AUDIT (round 1 - each subject scored against the blind tail card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + continuity audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 3760,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is an END CARD for a source clip (its subjects numbered, each with a position and the state the clip left it in, its setting and motion), then a NEXT BRIEF naming the one action the continuation was asked to perform, then a TAIL CARD written by a blind reader for the extended clip's final frames, then a CONTINUITY AUDIT scoring each source subject KEPT, MOVED, LOST or REPLACED against the tail card, with SETTING and ACTION lines and a VERDICT. TRUE CONTINUATION when every subject and the setting survived and the briefed action completed; SEAM BROKEN when a subject was lost or replaced or the setting changed; ACTION MISSING when the briefed action was absent or only partial, or a subject moved unexplained, but the seam held; UNREADABLE when a card was incomplete. Choose the one label that best fits the round-1 extension.",
+    "options": "true continuation\nseam broken\naction missing\nunreadable"
+   },
+   "w": 280,
+   "name": "True continuation - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 3760,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a continuity repair editor. You receive an END CARD (the source clip's subjects with their positions and end states, its setting and motion), a NEXT BRIEF (the one action the continuation was asked to perform), a TAIL CARD (a blind reader's card for the extended clip's final frames) and a CONTINUITY AUDIT of the extension. Write ONE instruction for a video editor model that re-renders the extended clip:\n\n- If the audit's VERDICT is TRUE CONTINUATION, write a polish instruction that changes nothing: restate the extended clip exactly as it is - the same subjects in the same setting, the same action carried through in the same order, the same camera, the same length, no cuts, no new subjects, no text.\n- For any other VERDICT, name every LOST or REPLACED subject and demand it restored exactly as the end card describes it (same subject, same position, same end state carried forward), name a CHANGED setting and demand the end card's setting back, name a MOVED subject and demand it back where the end card left it unless the briefed action moves it, and if the ACTION is PARTIAL or ABSENT demand the briefed action performed in full to its end state; keep every KEPT subject and every completed step, keep the same length and camera character, no cuts, no new subjects, no text, titles or logos.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names what broke",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "film2",
+   "type": "vedit",
+   "x": 4140,
+   "y": 400,
+   "fields": {
+    "model": "blackforestlabs/flux-3/edit-video",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair the extension - FLUX re-renders it"
+  },
+  {
+   "id": "frames3",
+   "type": "vframes",
+   "x": 4520,
+   "y": 400,
+   "fields": {
+    "frames": "5",
+    "gap": "1",
+    "dir": "end",
+    "stride": "24"
+   },
+   "w": 240,
+   "name": "Sample the repaired clip's last frames"
+  },
+  {
+   "id": "reader3",
+   "type": "llm",
+   "x": 4860,
+   "y": 400,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the eyes of a cutting room. You receive five frames sampled from the END of a short clip, NEWEST FIRST - the first frame you receive is the clip's final frame, and each following frame is about a second earlier - and nothing else: no brief, no other version of the clip. Your job is to write the TAIL CARD: exactly how the clip leaves things. Judge every position and state by the FIRST frame you receive (the final frame), and report the ACTION steps in true chronological order - the reverse of the order the frames arrived in.\n\n- SUBJECTS: list each distinct subject (person, animal, object the action centres on), numbered. One line each: '<number>. <subject> - <POSITION>, <STATE>', where POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged by where the subject sits in the FINAL frame, and STATE is what the subject is doing or how it rests in the final frame (pouring, asleep, mid-stride, closed, lit). One line per subject.\n- SETTING: one line naming the place and the light (indoors or outdoors, time of day, weather) as the final frame shows them.\n- ACTION: the action as numbered steps in the order they happen across these frames, one line each - what the subjects DO in this part of the clip, ending with the state the final frame leaves them in.\n- SCENE: COMPLETE when the frames plainly come from one legible clip; INCOMPLETE when they are illegible or clearly not from one clip.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - <POSITION>, <state>\n<further subjects, numbered>\nSETTING: <one line>\nACTION:\n1. <step>\n<further steps, numbered, in order>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 1100,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected tail card - Gemini cards the repair, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 5240,
+   "y": 790,
+   "fields": {
+    "sep": "\n\nNEXT BRIEF (the one action the continuation was asked to perform):\n\n"
+   },
+   "w": 200,
+   "name": "Join End card + next action (re-audit)"
+  },
+  {
+   "id": "j5",
+   "type": "join",
+   "x": 5240,
+   "y": 400,
+   "fields": {
+    "sep": "\n\nTAIL CARD (a blind reader's card for the corrected extended clip's final frames):\n\n"
+   },
+   "w": 200,
+   "name": "Join Brief + corrected tail card"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 5620,
+   "y": 400,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a continuity auditor. You receive an END CARD (a blind reader's card for the final frames of a source clip: subjects numbered, each with a position in the frame and the state the clip left it in, a SETTING line and a MOTION line), a NEXT BRIEF (one sentence naming the single action the continuation was asked to perform) and a TAIL CARD (a second blind reader's card, in a similar shape, for the final frames of the extended clip; the second reader never saw the source, its card or the brief). Judge the extension under this law, which is fixed: an extension is true only if it begins from the world the source left - same subjects, same setting, no subject swapped for a lookalike or quietly dropped - and it completes the one briefed action in its new seconds.\n\n- For each numbered subject on the end card, in order: KEPT when the tail card lists the same subject in the same setting (near naming counts - 'tabby cat' for 'cat' is the same subject; a changed position is KEPT when the briefed action explains the move); MOVED when the same subject is present but somewhere the briefed action does not explain; LOST when it is absent; REPLACED when a similar but different subject stands in its place (different markings, different object, a second copy).\n- SUBJECTS: the count of KEPT subjects, out of the end card's subject count.\n- SETTING: KEPT when the tail card's setting line names the same place and light; CHANGED otherwise.\n- ACTION: COMPLETED when the tail card's steps show the briefed action carried through to its end state; PARTIAL when it begins but the end state is not reached; ABSENT when no step performs it.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the end card lists no subjects; SEAM BROKEN - any subject is LOST or REPLACED, or SETTING is CHANGED; ACTION MISSING - the action is ABSENT or PARTIAL, or any subject is MOVED; TRUE CONTINUATION - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSUBJECT 1: <KEPT, MOVED, LOST or REPLACED>\nSUBJECT 2: <KEPT, MOVED, LOST or REPLACED>\n<one SUBJECT line per end-card subject, numbered to match the end card>\nSUBJECTS: <a numeral> of <the end card's subject count> kept\nSETTING: <KEPT or CHANGED>\nACTION: <COMPLETED, PARTIAL or ABSENT>\nVERDICT: <TRUE CONTINUATION, SEAM BROKEN, ACTION MISSING or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Continuity re-audit - GLM re-scores the seam",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "still",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "jgen",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "act1",
+    "port": "text"
+   },
+   "to": {
+    "node": "jgen",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "jgen",
+    "port": "text"
+   },
+   "to": {
+    "node": "clip",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "still",
+    "port": "image"
+   },
+   "to": {
+    "node": "clip",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "clip",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames1",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "frames1",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "frames1",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "frames1",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "frames1",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "frames1",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader1",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "clip",
+    "port": "video"
+   },
+   "to": {
+    "node": "ext",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "act2",
+    "port": "text"
+   },
+   "to": {
+    "node": "ext",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "ext",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "frames2",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "frames2",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "frames2",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "frames2",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "frames2",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader2",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "reader1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "act2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "reader2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j2",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "j2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "film2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "ext",
+    "port": "video"
+   },
+   "to": {
+    "node": "film2",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "film2",
+    "port": "video"
+   },
+   "to": {
+    "node": "frames3",
+    "port": "video"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "frames3",
+    "port": "frame1"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l36",
+   "from": {
+    "node": "frames3",
+    "port": "frame2"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l37",
+   "from": {
+    "node": "frames3",
+    "port": "frame3"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img3"
+   }
+  },
+  {
+   "id": "l38",
+   "from": {
+    "node": "frames3",
+    "port": "frame4"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img4"
+   }
+  },
+  {
+   "id": "l39",
+   "from": {
+    "node": "frames3",
+    "port": "frame5"
+   },
+   "to": {
+    "node": "reader3",
+    "port": "img5"
+   }
+  },
+  {
+   "id": "l40",
+   "from": {
+    "node": "reader1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l41",
+   "from": {
+    "node": "act2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l42",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l43",
+   "from": {
+    "node": "reader3",
+    "port": "text"
+   },
+   "to": {
+    "node": "j5",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l44",
+   "from": {
+    "node": "j5",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}

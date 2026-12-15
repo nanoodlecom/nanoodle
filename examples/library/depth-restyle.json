@@ -1,0 +1,699 @@
+{
+ "v": 1,
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "comment",
+   "x": 40,
+   "y": 400,
+   "fields": {
+    "text": "Restyle a photo by its depth\n\nDescribe a scene and a new look for it. A specialist depth model measures the scene's depth map, the repaint follows that map, and a second measurement checks every subject stayed in its depth band.\n\nStart with Scene brief. Compare the two depth cards band by band. A subject in a different band, or a changed near-to-far order, means the repaint moved the scene's geometry."
+   },
+   "w": 320,
+   "name": "Start here"
+  },
+  {
+   "id": "scene",
+   "type": "text",
+   "x": 40,
+   "y": 790,
+   "fields": {
+    "text": "Photorealistic alpine lake shore at dawn. In the immediate foreground at the lower left, a wooden rowing boat tied to a short wooden jetty, close to the camera. At mid distance in the centre, a small stone boathouse with a red roof on the shore. Behind it, a band of tall pine trees across the middle of the picture. Across the far background, a snow-capped mountain ridge under a pale dawn sky. Calm lake water on the right stretching to the mountains."
+   },
+   "w": 300,
+   "name": "Scene brief"
+  },
+  {
+   "id": "look",
+   "type": "text",
+   "x": 40,
+   "y": 1080,
+   "fields": {
+    "text": "Deep winter at blue-hour dusk: snow on the boat, the jetty, the boathouse roof and the pine trees, the lake frozen pale grey, one warm lamp glowing in the boathouse window, the mountains dim blue under a dark indigo sky. The same place from the same viewpoint."
+   },
+   "w": 300,
+   "name": "Restyle brief"
+  },
+  {
+   "id": "ask",
+   "type": "text",
+   "x": 840,
+   "y": 1400,
+   "fields": {
+    "text": "Write the depth card for these two pictures."
+   },
+   "w": 300,
+   "name": "Ask for the card"
+  },
+  {
+   "id": "dask",
+   "type": "text",
+   "x": 840,
+   "y": 400,
+   "fields": {
+    "text": "depth map"
+   },
+   "w": 300,
+   "name": "Depth instruction"
+  },
+  {
+   "id": "paint",
+   "type": "image",
+   "x": 460,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/text-to-image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Paint the scene - Muse"
+  },
+  {
+   "id": "depth1",
+   "type": "edit",
+   "x": 840,
+   "y": 790,
+   "fields": {
+    "model": "depth-pro-2/image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Measure the depth - Depth-Pro 2"
+  },
+  {
+   "id": "card1",
+   "type": "llm",
+   "x": 1220,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the depth surveyor of a restyle pipeline. You receive TWO pictures and nothing else - no brief, no other version of the scene: the FIRST is a photograph, the SECOND is that photograph's measured depth map, a grayscale picture in which the nearest surfaces are white, mid distances are grey and the farthest are near black (the sky reads black). Your job is to write the DEPTH CARD: which subjects the scene holds, and at which depth each one sits, read from the depth map and named from the photograph.\n\n- SUBJECTS: list the scene's main subjects (at most six: distinct objects or landforms a restyle must not move - not the sky, not water or ground surfaces unless one is the scene's main subject), numbered in NEAR-TO-FAR order by their depth-map brightness. One line each: '<number>. <subject> - BAND <band>, <position>', where BAND is 1 for the brightest near-white subjects, 2 for light-to-mid grey, 3 for dark grey and 4 for near-black far subjects, judged by the depth map where the subject's silhouette sits, and POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged from the photograph.\n- ORDER: the subject names in near-to-far order, comma separated, copied from your SUBJECTS lines.\n- SCENE: COMPLETE when the photograph and its depth map plainly show the same legible scene; INCOMPLETE when either is illegible or they plainly do not match.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - BAND <1, 2, 3 or 4>, <position>\n<further subjects, numbered, near to far>\nORDER: <subject names near to far, comma separated>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Depth card - Gemini surveys photo + depth map, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j0",
+   "type": "join",
+   "x": 1600,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRESTYLE BRIEF (the new look the picture must wear):\n\n"
+   },
+   "w": 200,
+   "name": "Join Depth card + restyle brief"
+  },
+  {
+   "id": "director",
+   "type": "llm",
+   "x": 1980,
+   "y": 1080,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are the restyle director. You receive a DEPTH CARD for a photograph (its subjects numbered near to far, each with a depth band and position) and a RESTYLE BRIEF naming the new season, weather, light or colours the picture must wear. Write ONE instruction for an image editor model that receives the photograph as its first image and the photograph's measured depth map as its second image (in the depth map the nearest surfaces are white and the farthest near black):\n\n- Demand the restyle brief applied in full: the new season, weather, light and colours everywhere, on every surface.\n- Demand every subject on the depth card kept exactly where it is: same band, same position, same size and silhouette, its geometry following the depth map - the nearer a subject's band, the larger and lower it sits; nothing moves nearer or farther, nothing is added, nothing is removed.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture and its depth map.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Restyle instruction - GLM directs by the depth card",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "restyle",
+   "type": "edit",
+   "x": 2360,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Restyle by depth - Muse Edit repaints with the depth map"
+  },
+  {
+   "id": "depth2",
+   "type": "edit",
+   "x": 2740,
+   "y": 790,
+   "fields": {
+    "model": "depth-pro-2/image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Measure the restyle's depth - Depth-Pro 2"
+  },
+  {
+   "id": "card2",
+   "type": "llm",
+   "x": 3120,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the depth surveyor of a restyle pipeline. You receive TWO pictures and nothing else - no brief, no other version of the scene: the FIRST is a photograph, the SECOND is that photograph's measured depth map, a grayscale picture in which the nearest surfaces are white, mid distances are grey and the farthest are near black (the sky reads black). Your job is to write the DEPTH CARD: which subjects the scene holds, and at which depth each one sits, read from the depth map and named from the photograph.\n\n- SUBJECTS: list the scene's main subjects (at most six: distinct objects or landforms a restyle must not move - not the sky, not water or ground surfaces unless one is the scene's main subject), numbered in NEAR-TO-FAR order by their depth-map brightness. One line each: '<number>. <subject> - BAND <band>, <position>', where BAND is 1 for the brightest near-white subjects, 2 for light-to-mid grey, 3 for dark grey and 4 for near-black far subjects, judged by the depth map where the subject's silhouette sits, and POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged from the photograph.\n- ORDER: the subject names in near-to-far order, comma separated, copied from your SUBJECTS lines.\n- SCENE: COMPLETE when the photograph and its depth map plainly show the same legible scene; INCOMPLETE when either is illegible or they plainly do not match.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - BAND <1, 2, 3 or 4>, <position>\n<further subjects, numbered, near to far>\nORDER: <subject names near to far, comma separated>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Result depth card - Gemini surveys the restyle, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j1",
+   "type": "join",
+   "x": 3500,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRESULT DEPTH CARD (a blind surveyor's card for the restyled picture and its depth map):\n\n"
+   },
+   "w": 200,
+   "name": "Join Source card + result card"
+  },
+  {
+   "id": "checker",
+   "type": "llm",
+   "x": 3880,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a depth auditor. You receive a SOURCE DEPTH CARD (a blind surveyor's card for the original photograph: its subjects numbered near to far, each with a depth BAND from a measured depth map - band 1 nearest, band 4 farthest - and a position, an ORDER line and a SCENE line) and a RESULT DEPTH CARD (a second blind surveyor's card, in the same shape, for the restyled picture and ITS measured depth map; the second surveyor never saw the original or its card). Judge the restyle under this law, which is fixed: a restyle may change season, weather, light and colour freely, but it must not change the scene's depth geometry - every subject stays in its band, in its near-to-far order, and none is dropped.\n\n- For each numbered subject on the source card, in order: DEPTH KEPT when the result card lists the same subject in the same band (near naming counts - 'rowing boat' for 'wooden rowing boat' is the same subject); NEARER when it is present in a smaller-numbered band; FARTHER when in a larger-numbered band; LOST when it is absent.\n- SUBJECTS: the count of DEPTH KEPT subjects, out of the source card's subject count.\n- ORDER: SAME when the result card's near-to-far sequence of the shared subjects matches the source card's order; CHANGED otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the source card lists no subjects; SUBJECT LOST - any subject is LOST; DEPTH DRIFTED - any subject is NEARER or FARTHER, or ORDER is CHANGED; DEPTH LOCKED - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSUBJECT 1: <DEPTH KEPT, NEARER, FARTHER or LOST>\nSUBJECT 2: <DEPTH KEPT, NEARER, FARTHER or LOST>\n<one SUBJECT line per source subject, numbered to match the source card>\nSUBJECTS: <a numeral> of <the source card's subject count> kept\nORDER: <SAME or CHANGED>\nVERDICT: <DEPTH LOCKED, DEPTH DRIFTED, SUBJECT LOST or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Depth audit - GLM scores band by band",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j3",
+   "type": "join",
+   "x": 4260,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nDEPTH AUDIT (round 1 - each subject scored against the blind result card):\n\n"
+   },
+   "w": 200,
+   "name": "Join Cards + depth audit"
+  },
+  {
+   "id": "audit",
+   "type": "decide",
+   "x": 4640,
+   "y": 40,
+   "fields": {
+    "model": "perplexity/pplx-decider-v1.2",
+    "mode": "choose",
+    "question": "The text is a SOURCE DEPTH CARD for a photograph (its subjects numbered near to far, each with a depth band from a measured depth map, band 1 nearest and band 4 farthest, and a position), then a RESULT DEPTH CARD written by a blind surveyor for the restyled picture and its own measured depth map, then a DEPTH AUDIT scoring each source subject DEPTH KEPT, NEARER, FARTHER or LOST against the result card, with ORDER and VERDICT lines. DEPTH LOCKED when every subject kept its band and the near-to-far order held; DEPTH DRIFTED when a subject changed band or the order changed but none was lost; SUBJECT LOST when a subject is absent from the result card; UNREADABLE when a card was incomplete. Choose the one label that best fits the round-1 restyle.",
+    "options": "depth locked\ndepth drifted\nsubject lost\nunreadable"
+   },
+   "w": 280,
+   "name": "Depth locked - audited",
+   "sizes": {
+    "question": 130
+   }
+  },
+  {
+   "id": "editor",
+   "type": "llm",
+   "x": 4640,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a depth repair editor. You receive a SOURCE DEPTH CARD (the original photograph's subjects, each with its depth band and position), a RESULT DEPTH CARD (a blind surveyor's card for the restyled picture) and a DEPTH AUDIT of the restyle. Write ONE instruction for an image editor model that repaints the restyled picture, receiving it as its first image and the original photograph's measured depth map as its second image (in the depth map the nearest surfaces are white and the farthest near black):\n\n- If the audit's VERDICT is DEPTH LOCKED, write a polish instruction that changes nothing: restate the restyled picture exactly as it is - the same subjects in the same places at the same depths, the same restyled season, light and colours, no new items, no text.\n- For any other VERDICT, name every NEARER, FARTHER or LOST subject from the audit and demand each restored to the band and position its source card line gives it (a LOST subject is repainted exactly as the source card describes it, wearing the restyle's season and light), keep every DEPTH KEPT subject untouched, and keep the restyle's season, weather, light and colours everywhere.\n- Output ONLY the instruction, one paragraph, no preamble, no notes. Never mention cards, audits, verdicts or scores - speak only about the picture and its depth map.",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Repair instruction - GLM names the drifted depths",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "fix",
+   "type": "edit",
+   "x": 5020,
+   "y": 790,
+   "fields": {
+    "model": "meta/muse-image/edit",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Repair the depths - Muse Edit restores the geometry"
+  },
+  {
+   "id": "depth3",
+   "type": "edit",
+   "x": 5400,
+   "y": 790,
+   "fields": {
+    "model": "depth-pro-2/image",
+    "prompt": ""
+   },
+   "w": 280,
+   "name": "Measure the repair's depth - Depth-Pro 2"
+  },
+  {
+   "id": "card3",
+   "type": "llm",
+   "x": 5780,
+   "y": 790,
+   "fields": {
+    "model": "google/gemini-3.8-flash",
+    "system": "You are the depth surveyor of a restyle pipeline. You receive TWO pictures and nothing else - no brief, no other version of the scene: the FIRST is a photograph, the SECOND is that photograph's measured depth map, a grayscale picture in which the nearest surfaces are white, mid distances are grey and the farthest are near black (the sky reads black). Your job is to write the DEPTH CARD: which subjects the scene holds, and at which depth each one sits, read from the depth map and named from the photograph.\n\n- SUBJECTS: list the scene's main subjects (at most six: distinct objects or landforms a restyle must not move - not the sky, not water or ground surfaces unless one is the scene's main subject), numbered in NEAR-TO-FAR order by their depth-map brightness. One line each: '<number>. <subject> - BAND <band>, <position>', where BAND is 1 for the brightest near-white subjects, 2 for light-to-mid grey, 3 for dark grey and 4 for near-black far subjects, judged by the depth map where the subject's silhouette sits, and POSITION is exactly one of LEFT THIRD, CENTRE, RIGHT THIRD or FULL WIDTH, judged from the photograph.\n- ORDER: the subject names in near-to-far order, comma separated, copied from your SUBJECTS lines.\n- SCENE: COMPLETE when the photograph and its depth map plainly show the same legible scene; INCOMPLETE when either is illegible or they plainly do not match.\n\nOutput exactly in this shape, nothing else:\nSUBJECTS:\n1. <subject> - BAND <1, 2, 3 or 4>, <position>\n<further subjects, numbered, near to far>\nORDER: <subject names near to far, comma separated>\nSCENE: <COMPLETE or INCOMPLETE>",
+    "maxTokens": 900,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Corrected depth card - Gemini surveys the repair, blind",
+   "sizes": {
+    "system": 150
+   }
+  },
+  {
+   "id": "j4",
+   "type": "join",
+   "x": 6160,
+   "y": 1080,
+   "fields": {
+    "sep": "\n\nRESULT DEPTH CARD (a blind surveyor's card for the corrected picture and its depth map):\n\n"
+   },
+   "w": 200,
+   "name": "Join Source card + corrected card"
+  },
+  {
+   "id": "checker2",
+   "type": "llm",
+   "x": 6540,
+   "y": 790,
+   "fields": {
+    "model": "z-ai/glm-5.3-flash",
+    "system": "You are a depth auditor. You receive a SOURCE DEPTH CARD (a blind surveyor's card for the original photograph: its subjects numbered near to far, each with a depth BAND from a measured depth map - band 1 nearest, band 4 farthest - and a position, an ORDER line and a SCENE line) and a RESULT DEPTH CARD (a second blind surveyor's card, in the same shape, for the restyled picture and ITS measured depth map; the second surveyor never saw the original or its card). Judge the restyle under this law, which is fixed: a restyle may change season, weather, light and colour freely, but it must not change the scene's depth geometry - every subject stays in its band, in its near-to-far order, and none is dropped.\n\n- For each numbered subject on the source card, in order: DEPTH KEPT when the result card lists the same subject in the same band (near naming counts - 'rowing boat' for 'wooden rowing boat' is the same subject); NEARER when it is present in a smaller-numbered band; FARTHER when in a larger-numbered band; LOST when it is absent.\n- SUBJECTS: the count of DEPTH KEPT subjects, out of the source card's subject count.\n- ORDER: SAME when the result card's near-to-far sequence of the shared subjects matches the source card's order; CHANGED otherwise.\n- VERDICT, applying this precedence in order: UNREADABLE - either card's SCENE is INCOMPLETE, or the source card lists no subjects; SUBJECT LOST - any subject is LOST; DEPTH DRIFTED - any subject is NEARER or FARTHER, or ORDER is CHANGED; DEPTH LOCKED - none of those fire.\n\nOutput exactly in this shape, nothing else:\nSUBJECT 1: <DEPTH KEPT, NEARER, FARTHER or LOST>\nSUBJECT 2: <DEPTH KEPT, NEARER, FARTHER or LOST>\n<one SUBJECT line per source subject, numbered to match the source card>\nSUBJECTS: <a numeral> of <the source card's subject count> kept\nORDER: <SAME or CHANGED>\nVERDICT: <DEPTH LOCKED, DEPTH DRIFTED, SUBJECT LOST or UNREADABLE>\nDETAIL: <one short sentence naming what the scores rest on>",
+    "maxTokens": 1300,
+    "reasoningEffort": "low"
+   },
+   "w": 280,
+   "name": "Depth re-audit - GLM re-scores the corrected depths",
+   "sizes": {
+    "system": 150
+   }
+  }
+ ],
+ "links": [
+  {
+   "id": "l1",
+   "from": {
+    "node": "scene",
+    "port": "text"
+   },
+   "to": {
+    "node": "paint",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l2",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "depth1",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l3",
+   "from": {
+    "node": "dask",
+    "port": "text"
+   },
+   "to": {
+    "node": "depth1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l4",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "card1",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l5",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "card1",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l6",
+   "from": {
+    "node": "depth1",
+    "port": "image"
+   },
+   "to": {
+    "node": "card1",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l7",
+   "from": {
+    "node": "card1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l8",
+   "from": {
+    "node": "look",
+    "port": "text"
+   },
+   "to": {
+    "node": "j0",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l9",
+   "from": {
+    "node": "j0",
+    "port": "text"
+   },
+   "to": {
+    "node": "director",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l10",
+   "from": {
+    "node": "director",
+    "port": "text"
+   },
+   "to": {
+    "node": "restyle",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l11",
+   "from": {
+    "node": "paint",
+    "port": "image"
+   },
+   "to": {
+    "node": "restyle",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l12",
+   "from": {
+    "node": "depth1",
+    "port": "image"
+   },
+   "to": {
+    "node": "restyle",
+    "port": "image2"
+   }
+  },
+  {
+   "id": "l13",
+   "from": {
+    "node": "restyle",
+    "port": "image"
+   },
+   "to": {
+    "node": "depth2",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l14",
+   "from": {
+    "node": "dask",
+    "port": "text"
+   },
+   "to": {
+    "node": "depth2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l15",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "card2",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l16",
+   "from": {
+    "node": "restyle",
+    "port": "image"
+   },
+   "to": {
+    "node": "card2",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l17",
+   "from": {
+    "node": "depth2",
+    "port": "image"
+   },
+   "to": {
+    "node": "card2",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l18",
+   "from": {
+    "node": "card1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l19",
+   "from": {
+    "node": "card2",
+    "port": "text"
+   },
+   "to": {
+    "node": "j1",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l20",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l21",
+   "from": {
+    "node": "j1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l22",
+   "from": {
+    "node": "checker",
+    "port": "text"
+   },
+   "to": {
+    "node": "j3",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l23",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "audit",
+    "port": "text"
+   }
+  },
+  {
+   "id": "l24",
+   "from": {
+    "node": "j3",
+    "port": "text"
+   },
+   "to": {
+    "node": "editor",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l25",
+   "from": {
+    "node": "editor",
+    "port": "text"
+   },
+   "to": {
+    "node": "fix",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l26",
+   "from": {
+    "node": "restyle",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l27",
+   "from": {
+    "node": "depth1",
+    "port": "image"
+   },
+   "to": {
+    "node": "fix",
+    "port": "image2"
+   }
+  },
+  {
+   "id": "l28",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "depth3",
+    "port": "image"
+   }
+  },
+  {
+   "id": "l29",
+   "from": {
+    "node": "dask",
+    "port": "text"
+   },
+   "to": {
+    "node": "depth3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l30",
+   "from": {
+    "node": "ask",
+    "port": "text"
+   },
+   "to": {
+    "node": "card3",
+    "port": "prompt"
+   }
+  },
+  {
+   "id": "l31",
+   "from": {
+    "node": "fix",
+    "port": "image"
+   },
+   "to": {
+    "node": "card3",
+    "port": "img1"
+   }
+  },
+  {
+   "id": "l32",
+   "from": {
+    "node": "depth3",
+    "port": "image"
+   },
+   "to": {
+    "node": "card3",
+    "port": "img2"
+   }
+  },
+  {
+   "id": "l33",
+   "from": {
+    "node": "card1",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "a"
+   }
+  },
+  {
+   "id": "l34",
+   "from": {
+    "node": "card3",
+    "port": "text"
+   },
+   "to": {
+    "node": "j4",
+    "port": "b"
+   }
+  },
+  {
+   "id": "l35",
+   "from": {
+    "node": "j4",
+    "port": "text"
+   },
+   "to": {
+    "node": "checker2",
+    "port": "prompt"
+   }
+  }
+ ]
+}
