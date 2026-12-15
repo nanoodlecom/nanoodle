@@ -12,6 +12,7 @@ const expected = {
   'creator-ad': ['mix', 'creator', 'product'],
   'adetailer-finisher': ['pass2', 'pass1', 'src'],
   'room-point': ['place', 'room', 'objects'],
+  'try-it-on': ['vton', 'person', 'garment'],
 };
 const sameOrder = {
   'robot-two-scenes': 'mix-the-references',
