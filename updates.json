@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-15",
+    "text": "🎅 One prompt, timed to the second — Nano Maxi gave PixVerse V7, the video model that launched today, a single shot script with three timeline cues: [0s-2s] Santa holds his stance as snowballs fly in, [2s-4s] a spin kick and palm strikes, [4s-6s] a catch, a salute and a bow. One Text→Video node filmed it as a single 6-second 720p take with its own sound, and every beat lands in its slot — no cuts to stitch. One call, for $0.48. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+    "media": {
+      "src": "updates-media/kung-fu-santa.mp4",
+      "poster": "updates-media/kung-fu-santa.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/kung-fu-santa.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-15",
     "text": "New video model: PixVerse V7 generates 3–60 second videos at up to 2K with native audio, in one model — text-to-video, image-to-video, or reference-to-video with up to 30 reference images, 5 reference videos and 5 audio clips. $0.04 per second at 480p, $0.08 at 720p, $0.16 at 1080p, $0.30 at 2K.",
     "i18n": {
       "es": "Nuevo modelo de vídeo: PixVerse V7 genera vídeos de 3–60 segundos con resolución de hasta 2K y audio nativo, todo en un solo modelo: de texto a vídeo, de imagen a vídeo o de referencias a vídeo con hasta 30 imágenes de referencia, 5 vídeos de referencia y 5 clips de audio. $0.04 por segundo a 480p, $0.08 a 720p, $0.16 a 1080p y $0.30 a 2K.",
