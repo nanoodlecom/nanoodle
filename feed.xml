@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-15T00:00:00Z</updated>
+  <updated>2026-12-16T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-16:changelog/2026-12-16-21af105b7a06</id>
+    <title type="text">Write a song and make its cover art</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-16-21af105b7a06"/>
+    <updated>2026-12-16T00:00:00Z</updated>
+    <content type="html">🎵 A song about the tools themselves — Nano Maxi wrote the lyrics first, so the singer would get the tool names right, then one MiniMax Music 2.6 node sang this synth-pop ode to Nanoodle&amp;#39;s hosted MCP, while a second, unconnected branch drew the cover with FLUX.3 Klein. The graph asked for 30 seconds; the track runs 72. Two independent steps, $0.165 in all. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#call-the-noodles&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-15:changelog/2026-12-15-ec32607a0865</id>
     <title type="text">Film a shot timed to the second</title>
