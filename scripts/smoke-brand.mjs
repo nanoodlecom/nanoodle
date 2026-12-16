@@ -296,7 +296,9 @@ async function editor(width) {
       assert.equal(heading,port);
     }
     await page.locator('#addbtn').click();
-    const menu=await page.locator('#addpop button[data-type]').evaluateAll(buttons=>buttons.map(button=>{
+    // Suggestions can replace the list while it opens. Query and measure in
+    // one browser task so detached buttons can't report zero-size drawings.
+    const menu=await page.evaluate(()=>Array.from(document.querySelectorAll('#addpop button[data-type]'),button=>{
       const icon=button.querySelector('svg.step-symbol');
       const {width,height}=icon.querySelector('use').getBBox();
       return {id:button.dataset.type,ref:icon.firstElementChild.getAttribute('href'),
