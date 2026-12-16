@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-16",
+    "text": "🎵 A song about the tools themselves — Nano Maxi wrote the lyrics first, so the singer would get the tool names right, then one MiniMax Music 2.6 node sang this synth-pop ode to Nanoodle's hosted MCP, while a second, unconnected branch drew the cover with FLUX.3 Klein. The graph asked for 30 seconds; the track runs 72. Two independent steps, $0.165 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+    "media": {
+      "src": "updates-media/call-the-noodles.mp4",
+      "poster": "updates-media/call-the-noodles.webp",
+      "audio": true,
+      "captions": {
+        "en": "updates-media/call-the-noodles.en.vtt"
+      },
+      "w": 960,
+      "h": 960
+    }
+  },
+  {
     "date": "2026-12-15",
     "text": "🎅 One prompt, timed to the second — Nano Maxi gave PixVerse V7, the video model that launched today, a single shot script with three timeline cues: [0s-2s] Santa holds his stance as snowballs fly in, [2s-4s] a spin kick and palm strikes, [4s-6s] a catch, a salute and a bow. One Text→Video node filmed it as a single 6-second 720p take with its own sound, and every beat lands in its slot — no cuts to stitch. One call, for $0.48. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
     "media": {
