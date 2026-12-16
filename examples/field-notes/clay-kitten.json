@@ -32,14 +32,13 @@
       "w": 385,
       "name": "Turn the six thumps into a scene",
       "fields": {
-        "model": "blackforestlabs/flux-3.1-video",
+        "model": "pixverse-v7",
         "prompt": "",
         "duration": "5",
         "resolution": "720p",
         "aspect": "16:9",
         "modelOpts": {
           "mode": "reference-to-video",
-          "quality": "fast",
           "reference_audios": [
             "https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3"
           ]

@@ -15,12 +15,17 @@ assert.deepEqual(graph.links.map(l => [l.from.node,l.from.port,l.to.node,l.to.po
 assert.match(prompt.fields.text, /audio 1/i);
 assert.doesNotMatch(prompt.fields.text, /kitten|paw|knocking/i);
 const f = film.fields;
-assert.equal(f.model,'blackforestlabs/flux-3.1-video');
+assert.equal(f.model,'pixverse-v7');
 assert.deepEqual(f.modelOpts, {
-  mode:'reference-to-video', quality:'fast',
+  mode:'reference-to-video',
   reference_audios:['https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3'],
 });
-const model = json('../scripts/fixtures/example-catalogs.json').video.find(m => m.id === f.model);
+// FLUX 3.1 Video left the NanoGPT catalog on 2026-12-15; the graph now runs on PixVerse V7.
+// The FLUX fixture still exercises the tiered quality/reference/edit price logic below.
+const videos = json('../scripts/fixtures/example-catalogs.json').video;
+const pix = videos.find(m => m.id === f.model);
+assert.equal(pix.supported_parameters.parameters.reference_audios.type,'array');
+const model = videos.find(m => m.id === 'blackforestlabs/flux-3.1-video');
 const p = model.pricing, params = model.supported_parameters.parameters;
 assert.equal(params.reference_audios.type,'array');
 assert.equal(params.quality.default,'quality');
@@ -45,8 +50,15 @@ for (const [file, end] of [['index.html','function nodeUnitUsd('], ['play.html',
     p, videoPriceFields(params, fields), refs, video, video ? 'v2v' : 't2v', { params });
   const usd = (got, expected) => assert(got != null && Math.abs(got-expected) < 1e-8,
     file + ' quoted ' + got + ', expected ' + expected);
-  usd(quote(f), 0.55);
-  usd(quote({...f, duration:'10'}), 1.10);
+  const pixQuote = fields => videoUnitUsd(pix.pricing,
+    videoPriceFields(pix.supported_parameters.parameters, fields), 0, false, 't2v',
+    { params: pix.supported_parameters.parameters });
+  usd(pixQuote(f), 0.40);
+  usd(pixQuote({...f, duration:'10'}), 0.80);
+  usd(pixQuote({...f, resolution:'1080p'}), 0.80);
+  const flux = {...f, modelOpts:{...f.modelOpts, quality:'fast'}};
+  usd(quote(flux), 0.55);
+  usd(quote({...flux, duration:'10'}), 1.10);
   usd(quote({}), 0.60);
   usd(quote({modelOpts:{mode:'auto', reference_audios:f.modelOpts.reference_audios}}), 0.65);
   usd(quote({modelOpts:{reference_audios:[]}}), 0.60);

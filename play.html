@@ -12590,7 +12590,7 @@ window.NoodleApp = (function () {
       if(p[k]!=null){ v = (typeof p[k]==="object") ? rp(p[k]) : _num(p[k]); if(v!=null) return v*dur; }
     }
     if(p.base_price_per_second!=null){ const m = p.resolution_multipliers ? (rp(p.resolution_multipliers) ?? 1) : 1; v=_num(p.base_price_per_second); if(v!=null) return v*dur*m; }
-    if(p.per_second!=null){ v=_num(p.per_second); if(v!=null) return v*dur; }
+    if(p.per_second!=null){ v = (typeof p.per_second==="object") ? rp(p.per_second) : _num(p.per_second); if(v!=null) return v*dur; }   // PixVerse V7: per_second keyed by resolution (not the providers.fal leaf)
     if(p.per_duration){ const dk=String(Math.round(dur)); v=_num(p.per_duration[dk]) ?? _num(p.per_duration[String(dur)]) ?? pickByRes(p.per_duration); if(v!=null) return v; }
     if(p.without_audio!=null || p.with_audio!=null){ v = audioOn ? (_num(p.with_audio) ?? _num(p.without_audio)) : (_num(p.without_audio) ?? _num(p.with_audio)); if(v!=null) return v; }
     if(p.base_prices_by_resolution){
