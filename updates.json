@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/kung-fu-santa.en.vtt"
+        "en": "updates-media/kung-fu-santa.en.vtt",
+        "es": "updates-media/kung-fu-santa.es.vtt",
+        "fr": "updates-media/kung-fu-santa.fr.vtt",
+        "de": "updates-media/kung-fu-santa.de.vtt",
+        "pt": "updates-media/kung-fu-santa.pt.vtt",
+        "ja": "updates-media/kung-fu-santa.ja.vtt"
       }
     },
     "i18n": {
