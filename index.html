@@ -1417,11 +1417,12 @@
   #holidaytoggle:hover{ background:var(--panel2); border-color:var(--line) }
   #top > #holidaytoggle span{ display:none }
   #morepop #holidaytoggle{ justify-content:flex-start; padding:.6rem .65rem; color:var(--ink) }
-  @container (max-width: 600px){
-    /* Below the starter graph on phones. Keep the top clear for the intro. */
-    #holidays .fest-night svg{ top:auto; bottom:clamp(62px,50% - 194px,168px); width:50% }
+  @container (max-width:480px){
+    /* The welcome card fills the width up to 480px. Put the lights below
+       the graph here, allowing more space as the graph and tree get wider. */
+    #holidays .fest-night svg{ top:auto; bottom:clamp(56px,50% - 50cqw,168px); width:50% }
   }
-  @container (max-width:600px) and ((max-height:480px) or (min-aspect-ratio:4/5)){
+  @container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){
     #holidays .fest-dust, #holidays .fest-ornaments, #holidays .fest-ny .fest-left{ display:none }
     #holidays .fest-xmas svg{ bottom:52px; transform:translateY(71%) }
     #holidays .fest-ny .fest-right{ bottom:50px; width:90px; right:50%; transform:translateX(50%) }

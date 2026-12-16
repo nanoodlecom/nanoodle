@@ -78,6 +78,27 @@ async function fixture(width,stall=false,options={}) {
   return {page,errors,fetches,shorten,close:()=>context.close()};
 }
 
+// The phone intro spans the screen. Wider screens have room on either side.
+async function holidayLayout(width,height) {
+  const {page,errors,close}=await fixture(width,false,{viewport:{width,height}});
+  try {
+    await page.goto(origin+'/?holiday=christmas&lang=fr');
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await page.evaluate(()=>document.fonts.ready);
+    const tree=page.locator('.fest-xmas .fest-right .fest-ornaments');
+    await tree.waitFor({state:'visible'});
+    const overlaps=await tree.evaluate(el=>{
+      const a=el.getBoundingClientRect();
+      return [...document.querySelectorAll('#canvashint,#world .node,#cornerpills,#sitelinks')].some(other=>{
+        const b=other.getBoundingClientRect();
+        return a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+      });
+    });
+    assert.equal(overlaps,false,'tree overlaps intro, nodes or links at '+width);
+    assert.deepEqual(errors,[]);
+  } finally { await close(); }
+}
+
 // Visit in the evening west of UTC, when the UTC calendar is already a day ahead.
 // The real midnight timer, a sleeping tab and the user's local preference must
 // all work without changing the graph, its camera or its share link.
@@ -358,6 +379,8 @@ async function previews(app,reference) {
 }
 
 try {
+  await holidayLayout(480,766);
+  await holidayLayout(570,945);
   await holidays();
   await editor(1366);
   await editor(390);
