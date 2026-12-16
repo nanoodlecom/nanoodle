@@ -32,8 +32,8 @@ function urlFor(graph,app=false,plain=false) {
   return origin+prefix+(plain ? Buffer.from(json) : gzipSync(json)).toString('base64url');
 }
 
-async function fixture(width,stall=false) {
-  const context = await browser.newContext({viewport:{width,height:860},hasTouch:width<600,reducedMotion:'reduce'});
+async function fixture(width,stall=false,options={}) {
+  const context = await browser.newContext({viewport:{width,height:860},hasTouch:width<600,reducedMotion:'reduce',...options});
   // A sandboxed app frame cannot use service workers. Omit the feature here,
   // and exercise the actual registration in smoke-offline.mjs.
   await context.addInitScript(()=>{delete Navigator.prototype.serviceWorker;});
@@ -76,6 +76,86 @@ async function fixture(width,stall=false) {
     return body.card;
   }
   return {page,errors,fetches,shorten,close:()=>context.close()};
+}
+
+// Visit in the evening west of UTC, when the UTC calendar is already a day ahead.
+// The real midnight timer, a sleeping tab and the user's local preference must
+// all work without changing the graph, its camera or its share link.
+async function holidays() {
+  const {page,errors,close}=await fixture(1366,false,{timezoneId:'America/Los_Angeles'});
+  const art=page.locator('#holidays'), toggle=page.locator('#holidaytoggle');
+  const graph=JSON.parse(await readFile(new URL('guide/greeting.json',root)));
+  const ready=()=>page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+  const snapshot=()=>page.evaluate(()=>JSON.stringify(serializeGraph()));
+  const resume=async time=>{
+    await page.clock.setSystemTime(new Date(time));
+    await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  };
+  try {
+    await page.clock.install({time:new Date('2026-12-25T23:59:00-08:00')});
+    await page.goto(urlFor(graph));
+    await ready();
+    await page.evaluate(()=>document.fonts.ready);
+    const before=await snapshot();
+    assert.equal(await art.getAttribute('data-season'),'christmas');
+    assert.ok(await art.locator('.fest-xmas .fest-left').isVisible());
+    assert.equal(await art.getAttribute('aria-hidden'),'true');
+    assert.equal(await art.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+    assert.equal(await art.evaluate(el=>el.getAnimations({subtree:true}).length),0,'reduced motion');
+
+    await page.clock.fastForward(61000);
+    assert.equal(await art.getAttribute('data-season'),'new-year');
+    assert.ok(await art.locator('.fest-xmas .fest-left').isHidden());
+    assert.ok(await page.locator('#holidayyear').isVisible());
+    assert.equal(await page.locator('#holidayyear').textContent(),'2027');
+    await toggle.click();
+    assert.ok(await art.isHidden());
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+    assert.equal(await snapshot(),before);
+    await page.reload();
+    await ready();
+    assert.ok(await art.isHidden(),'still off on reload');
+
+    await page.setViewportSize({width:320,height:620});
+    await page.locator('#morebtn').click();
+    await page.locator('#morepop #holidaytoggle').click();
+    assert.ok(await art.isVisible());
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+    assert.ok(await page.evaluate(()=>$('top').scrollWidth<=innerWidth+1));
+    // Rewire the greeting by hand. The spark follows only a successful snap,
+    // and the reduced-motion setting keeps it out of the gesture entirely.
+    const wireToA=async id=>{
+      const port=(node,port)=>page.locator(`.port[data-node="${node}"][data-port="${port}"]`);
+      await port(id,'text').dragTo(port('n3','a'));
+      assert.equal(await page.evaluate(()=>graph.links.find(l=>l.to.port==='a').from.node),id);
+    };
+    await wireToA('n2');
+    const spark=()=>page.locator('#holidaypop').evaluate(el=>el.style.left);
+    assert.equal(await spark(),'');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await wireToA('n1');
+    assert.match(await spark(),/px$/);
+    await resume('2027-01-05T23:59:00-08:00');
+    assert.equal(await page.locator('#holidayyear').textContent(),'2027');
+    await page.clock.fastForward(61000);
+    assert.ok(await art.isHidden());
+    assert.ok(await toggle.evaluate(el=>el.hidden));
+    await resume('2027-11-30T23:59:00-08:00');
+    assert.ok(await art.isHidden());
+    await page.clock.fastForward(61000);
+    assert.equal(await art.getAttribute('data-season'),'christmas');
+    assert.ok(await art.isVisible());
+
+    await page.goto(origin+'/?holiday=new-year&lang=de');
+    await ready();
+    assert.equal(await page.locator('#holidayyear').textContent(),'2028');
+    assert.equal(await toggle.getAttribute('aria-label'),'Festtagsdeko');
+    const url=new URL(await page.evaluate(()=>buildShareUrl('graph')));
+    assert.equal(url.search,'?lang=de');
+    assert.match(url.hash,/^#(g|j)=/);
+    assert.deepEqual(errors,[]);
+    console.log(engine,'Local holiday boundaries, reduced motion, mobile toggle and clean shares');
+  } finally { await close(); }
 }
 
 async function savedApps(width) {
@@ -278,6 +358,7 @@ async function previews(app,reference) {
 }
 
 try {
+  await holidays();
   await editor(1366);
   await editor(390);
   await savedApps(1366);

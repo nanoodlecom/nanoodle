@@ -1384,6 +1384,60 @@
   #appblock #appblockx{ border:none; background:none; color:var(--dim); cursor:pointer; font-size:1rem; line-height:1; padding:.1rem .35rem; border-radius:.4rem }
   #appblock #appblockx:hover{ background:var(--panel2); color:var(--ink) }
 
+  /* Seasonal artwork lives below the real wires, outside the zoomable world. */
+  #holidays{ position:absolute; inset:0; z-index:-2; pointer-events:none; overflow:hidden; container-type:size;
+             --ice:var(--nano-color-wordmark-start,#67e8f9); --gold:var(--warn); --rose:var(--image-port);
+             --mint:var(--audio-port); --lilac:var(--model3d-port) }
+  #holidays svg{ position:absolute; overflow:visible }
+  #holidays .fest-left, #holidays .fest-right{ top:0; width:25%; width:min(25%,416px,56cqh) }
+  #holidays .fest-left{ left:0 }
+  #holidays .fest-right{ right:0 }
+  #holidays .fest-ny svg{ width:min(25%,416px,44cqh) }
+  #holidays .fest-dust{ inset:0; width:100%; height:100%; opacity:.38 }
+  #holidays .fest-year{ font:400 55px var(--nano-font-display,"Righteous",system-ui,sans-serif); letter-spacing:1px }
+  #holidays .fest-glow{ filter:drop-shadow(0 0 5px currentColor) }
+  #holidays .fest-night{ position:absolute; inset:0; opacity:.48 }
+  #holidays .fest-night.fest-xmas{ background:radial-gradient(ellipse at 88% 12%, #3ddc970a, transparent 19%) }
+  #holidays .fest-night.fest-ny{ background:radial-gradient(ellipse at 10% 8%, #7c8cff17, transparent 21%) }
+  #holidaypop{ opacity:0; margin:-40px }
+  /* Full brightness for the welcome and blank canvas. Let working graphs stand out. */
+  #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .fest-night,
+  #emptycanvas:not([hidden]) ~ #holidays .fest-night{ opacity:.92 }
+  #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .fest-dust,
+  #emptycanvas:not([hidden]) ~ #holidays .fest-dust{ opacity:.65 }
+  #holidays[data-season="christmas"] .fest-ny, #holidays[data-season="new-year"] .fest-xmas,
+  #holidaytoggle[data-season="christmas"] .fest-ny, #holidaytoggle[data-season="new-year"] .fest-xmas{ display:none }
+  #holidaytoggle:not([hidden]){ display:flex; align-items:center; justify-content:center; gap:.55rem;
+    min-width:44px; min-height:44px; padding:.4rem; background:none; border-color:transparent; color:var(--dim) }
+  #holidaytoggle[aria-pressed="true"] svg{ color:var(--nano-color-wordmark-start,#67e8f9); filter:drop-shadow(0 0 5px #5ad1e669) }
+  #holidaytoggle[data-season="new-year"][aria-pressed="true"] svg{ color:var(--warn) }
+  #holidaytoggle svg{ flex:none }
+  #holidaytoggle[aria-pressed="false"] svg{ opacity:.7 }
+  #morepop #holidaytoggle[aria-pressed="true"]::after{ content:"✓"; margin-left:auto; color:var(--good) }
+  #holidaytoggle:hover{ background:var(--panel2); border-color:var(--line) }
+  #top > #holidaytoggle span{ display:none }
+  #morepop #holidaytoggle{ justify-content:flex-start; padding:.6rem .65rem; color:var(--ink) }
+  @container (max-width: 600px){
+    /* Below the starter graph on phones. Keep the top clear for the intro. */
+    #holidays .fest-night svg{ top:auto; bottom:clamp(62px,50% - 194px,168px); width:50% }
+  }
+  @container (max-width:600px) and ((max-height:480px) or (min-aspect-ratio:4/5)){
+    #holidays .fest-dust, #holidays .fest-ornaments, #holidays .fest-ny .fest-left{ display:none }
+    #holidays .fest-xmas svg{ bottom:52px; transform:translateY(71%) }
+    #holidays .fest-ny .fest-right{ bottom:50px; width:90px; right:50%; transform:translateX(50%) }
+  }
+  @media (prefers-reduced-motion:no-preference){
+    #holidays[data-season="christmas"] .fest-flash{ animation:fest-flash 1.8s ease-in-out 2 }
+    #holidays .fest-flash:nth-of-type(4n + 1){ animation-delay:.55s }
+    #holidays .fest-trail{ animation:fest-fall 4.5s ease-out }
+    #holidays .fest-burst{ transform-box:fill-box; transform-origin:center; animation:fest-pop 1.2s cubic-bezier(.18,.8,.27,1) backwards }
+    #holidays .fest-ny g:nth-child(even) .fest-burst{ animation-delay:.32s }
+    @keyframes fest-flash{ 45%{ opacity:.42 } }
+    @keyframes fest-fall{ from{ transform:translate(-8px,-52px); opacity:0 } 28%{ opacity:1 } 65%{ transform:translate(5px,-14px) } }
+    @keyframes fest-pop{ 0%{ transform:scale(.15); opacity:0 } 58%{ transform:scale(1.04); opacity:1 } }
+  }
+  @media (forced-colors:active), print{ #holidays, #holidaytoggle:not([hidden]){ display:none } }
+
   /* ---------- Narrow-toolbar overflow ---------- */
   #moremenu{ position:relative; display:none }
   #moremenu:has(#moreapps:not([hidden])){ display:block }
@@ -1759,6 +1813,14 @@
   <span id="cost"></span>
   <div class="spacer"></div>
   <span id="status">checking…</span>
+  <button id="holidaytoggle" type="button" hidden aria-pressed="true" aria-label="Holiday decorations" aria-controls="holidays">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path class="fest-xmas" d="M12 2V22M8.8 4.4 12 7l3.2-2.6M8.8 19.6 12 17l3.2 2.6M3.34 7l17.32 10M3.8 11l3.87-1.5L7 5.4M20.2 13l-3.87 1.5.67 4.1M3.34 17 20.66 7M7 18.6l.67-4.1L3.8 13M17 5.4l-.67 4.1L20.2 11"/>
+      <path class="fest-ny" d="M10 21q5-10 9-6M9 17Q8 11 3 13m11-3 3-2m-6 1V5M7 10 4 7m14-4v3m-1.5-1.5h3M4 17v4m-2-2h4m13-2v4m-2-2h4"/>
+    </svg>
+    <span>Holiday decorations</span>
+  </button>
+
   <div id="langmenu">
     <button id="langbtn" title="Language" aria-label="Language"><span class="gl"><svg data-action-symbol="language" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12ZM2 12H22M12 2C6 6 6 18 12 22C18 18 18 6 12 2Z"/></svg></span><span id="langcur" data-no-i18n></span> ▾</button>
     <div id="langpop" role="menu"></div>
@@ -2064,6 +2126,164 @@
       <div class="ec-sub">or describe what you want in the box below ↓</div>
     </div>
   </div>
+  <div id="holidays" hidden aria-hidden="true" data-no-i18n>
+    <svg width="0" height="0"><defs>
+      <linearGradient id="fest-fern" x2="0" y2="100%">
+        <stop stop-color="var(--ice)"/><stop offset=".5" stop-color="var(--mint)"/><stop offset="1" stop-color="#43beb6"/>
+      </linearGradient>
+      <linearGradient id="fest-ink">
+        <stop stop-color="var(--ice)"/><stop offset=".5" stop-color="#a5b4ff"/><stop offset="1" stop-color="var(--rose)"/>
+      </linearGradient>
+      <path id="fest-star" d="M0-8Q.8-.8 6 0Q.8.8 0 8Q-.8.8-6 0Q-.8-.8 0-8" fill="currentColor"/>
+      <g id="fest-flake" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path id="fest-arm" d="M0-16V16M-4-13 0-9l4-4M-4 13 0 9l4 4"/>
+        <use href="#fest-arm" transform="rotate(60)"/><use href="#fest-arm" transform="rotate(-60)"/>
+        <circle r="3" fill="var(--bg)"/>
+      </g>
+      <g id="fest-light">
+        <circle cy="8" r="12" fill="currentColor" opacity=".045"/>
+        <circle cy="8" r="7" fill="currentColor" opacity=".09"/>
+        <path d="M-2.5 0H2.5V5H-2.5Z" fill="#586783"/>
+        <path class="fest-glow" d="M-3.6 5Q-3.6 3.8-2.2 3.8H2.2Q3.6 3.8 3.6 5C5.8 15-5.8 15-3.6 5Z" fill="currentColor"/>
+        <path d="M-1.5 6v2" stroke="#fff" opacity=".8" stroke-linecap="round"/>
+      </g>
+      <g id="fest-lights">
+        <path d="M-5 6Q83 81 177-3Q242 42 320-9" stroke="#50627e" stroke-width="2" fill="none"/>
+        <circle cx="177" cy="-3" r="3.4" fill="#9aabcc"/>
+        <circle cx="320" cy="-9" r="4" fill="var(--ice)" stroke="var(--bg)" stroke-width="2"/>
+        <use class="fest-flash" href="#fest-light" transform="translate(15 21) rotate(29)" color="var(--rose)"/>
+        <use href="#fest-light" transform="translate(40 33) rotate(17)" color="var(--gold)"/>
+        <use class="fest-flash" href="#fest-light" transform="translate(68 40) rotate(6)" color="var(--mint)"/>
+        <use href="#fest-light" transform="translate(100 40) rotate(-7)" color="var(--ice)"/>
+        <use class="fest-flash" href="#fest-light" transform="translate(132 29) rotate(-18)" color="var(--rose)"/>
+        <use href="#fest-light" transform="translate(159 12) rotate(-28)" color="var(--lilac)"/>
+        <use class="fest-flash" href="#fest-light" transform="translate(199 9) rotate(19)" color="var(--mint)"/>
+        <use href="#fest-light" transform="translate(228 17) rotate(6)" color="var(--rose)"/>
+        <use class="fest-flash" href="#fest-light" transform="translate(259 16) rotate(-8)" color="var(--gold)"/>
+        <use href="#fest-light" transform="translate(291 8) rotate(-21)" color="var(--ice)"/>
+      </g>
+      <g id="fest-ball" stroke="currentColor" stroke-width="1.8">
+        <path d="M-4-13v-5h8v5" fill="none"/>
+        <circle r="14" fill="currentColor" fill-opacity=".14"/>
+        <path d="M-13-4Q0 4 13-4M-13 2Q0 10 13 2M-9-6l2-2" fill="none" stroke-linecap="round"/>
+      </g>
+      <g id="fest-present" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="-12" y="-14" width="24" height="14" rx="1" fill="var(--panel)"/>
+        <rect x="-14" y="-20" width="28" height="6" rx="1" fill="currentColor" fill-opacity=".34"/>
+        <path d="M0 0V-20C-18-22-5-34 0-20C5-34 18-22 0-20"/>
+      </g>
+      <g id="fest-bead">
+        <circle r="5" fill="currentColor" stroke="var(--bg)" stroke-width="2"/>
+        <circle r="1.4" cx="-1" cy="-1" fill="white" opacity=".8"/>
+      </g>
+      <g id="fest-spray" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M0-12Q-1-39 3-45M6-16Q11-34 19-39M11-11Q26-28 42-29M16-6Q33-13 38-9"/>
+        <path d="M5-52v-1M23-46l1-1M47-30h1M44-8l1 1" stroke-width="3.4"/>
+      </g>
+      <g id="fest-firework">
+        <use href="#fest-spray"/><use href="#fest-spray" transform="rotate(90)"/>
+        <use href="#fest-spray" transform="rotate(180)"/><use href="#fest-spray" transform="rotate(270)"/>
+        <use href="#fest-star" transform="scale(1.15)" class="fest-glow"/>
+      </g>
+    </defs></svg>
+    <div class="fest-xmas fest-night">
+      <svg class="fest-left" viewBox="0 0 320 214">
+        <use href="#fest-lights"/>
+        <g class="fest-ornaments">
+          <path d="M53 37V80M114 37V66M211 13V62M275 13V47" stroke="#52637b" stroke-width="1.2"/>
+          <use href="#fest-flake" transform="translate(53 100) scale(1.25)" color="var(--ice)"/>
+          <use href="#fest-ball" transform="translate(114 84)" color="var(--rose)"/>
+          <use href="#fest-ball" transform="translate(211 84) scale(1.24)" color="var(--gold)"/>
+          <use href="#fest-flake" transform="translate(275 60) scale(.8)" color="var(--lilac)"/>
+          <use href="#fest-star" x="160" y="73" color="var(--ice)"/>
+          <use href="#fest-star" x="248" y="118" color="var(--rose)"/>
+          <use href="#fest-star" x="87" y="116" color="var(--gold)"/>
+        </g>
+      </svg>
+      <svg class="fest-right" viewBox="0 0 320 214">
+        <use href="#fest-lights" transform="translate(320) scale(-1 1)"/>
+        <g class="fest-ornaments" transform="translate(149 61)" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M-97 128C-74 128-79 118-50 118H62C92 118 87 104 112 104" stroke="#485f75" stroke-width="2.5" fill="none"/>
+          <use href="#fest-bead" x="-97" y="128" color="var(--ice)"/>
+          <use href="#fest-bead" x="112" y="104" color="var(--lilac)"/>
+          <path d="M0 101V118" stroke="var(--gold)" stroke-width="4"/>
+          <!-- The boughs are a single looping noodle with lights on its bends. -->
+          <path d="M0 1C-4 16-29 26-19 34C-9 42 27 37 19 25C11 13-48 54-35 65
+                   C-22 76 46 69 35 54C24 39-65 86-51 99C-37 112 66 105 50 88Q44 80 23 82"
+                fill="none" stroke="url(#fest-fern)" stroke-width="4"/>
+          <path d="M-26 75Q-1 91 23 82" stroke="var(--gold)" stroke-width="1.8" fill="none"/>
+          <use href="#fest-bead" x="-11" y="17" color="var(--rose)"/>
+          <use href="#fest-bead" x="12" y="36" color="var(--gold)"/>
+          <use href="#fest-bead" x="-35" y="55" color="var(--ice)"/>
+          <use href="#fest-bead" x="4" y="70" color="var(--rose)"/>
+          <use href="#fest-bead" x="36" y="58" color="var(--lilac)"/>
+          <use href="#fest-bead" x="-26" y="75" color="var(--lilac)"/>
+          <use href="#fest-bead" x="-4" y="84" color="var(--gold)"/>
+          <use href="#fest-bead" x="23" y="82" color="var(--ice)"/>
+          <path class="fest-glow" d="M0-12 3.6-4 12-3 6 3 7 11 0 7-7 11-6 3-12-3-3.6-4Z" color="var(--gold)" fill="currentColor" stroke="currentColor"/>
+          <use href="#fest-present" transform="translate(-51 125) scale(.95)" color="var(--rose)"/>
+          <use href="#fest-present" transform="translate(54 125) scale(1.14)" color="var(--lilac)"/>
+          <use href="#fest-present" transform="translate(30 130) scale(.79)" color="var(--ice)"/>
+          <use href="#fest-flake" transform="translate(99 29) scale(.84)" color="var(--ice)"/>
+          <use href="#fest-star" x="-79" y="9" color="var(--lilac)"/>
+          <use href="#fest-star" x="-51" y="58" color="var(--gold)"/>
+          <use href="#fest-star" x="51" y="32" color="var(--rose)"/>
+          <use href="#fest-star" x="83" y="75" color="var(--gold)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="fest-ny fest-night">
+      <svg class="fest-left" viewBox="0 0 320 183">
+        <g transform="translate(96 77) rotate(-8) scale(1.03)" color="var(--ice)"><use class="fest-burst" href="#fest-firework"/></g>
+        <g transform="translate(227 55) rotate(12) scale(.74)" color="var(--gold)"><use class="fest-burst" href="#fest-firework"/></g>
+        <g transform="translate(171 108) rotate(-10) scale(.51)" color="var(--rose)"><use class="fest-burst" href="#fest-firework"/></g>
+        <path d="M64 13l8 2m100 44 5-6m-69 97 8-4m165-91 7 4" stroke="var(--gold)" stroke-width="4"/>
+        <path d="M36 98l-4 7m117-72 3 8m55 87 5-6" stroke="var(--mint)" stroke-width="4"/>
+        <use href="#fest-star" x="175" y="26" color="var(--rose)"/>
+        <use href="#fest-star" x="32" y="124" color="var(--gold)"/>
+        <use href="#fest-star" x="275" y="96" color="var(--mint)"/>
+        <path d="M18 56c7-18-12-19-8-9s17-1 17-17M266 146q-26 0-16-16t6 2q-5 6-19-1" fill="none" stroke="var(--lilac)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <svg class="fest-right" viewBox="0 0 320 183">
+        <g transform="translate(251.4 69.4) rotate(-10) scale(.61)" color="var(--rose)"><use class="fest-burst" href="#fest-firework"/></g>
+        <g transform="translate(66 50) rotate(16) scale(.52)" color="var(--mint)"><use class="fest-burst" href="#fest-firework"/></g>
+        <g transform="translate(150 97) rotate(-7)">
+          <text id="holidayyear" class="fest-year" fill="url(#fest-ink)" text-anchor="middle" y="17"></text>
+          <path d="M-104-15C-104 31-43 31 0 31S104 29 104-15" stroke="url(#fest-ink)" fill="none" stroke-width="2.8" stroke-linecap="round"/>
+          <use href="#fest-bead" x="-104" y="-15" color="var(--ice)"/>
+          <use href="#fest-bead" x="104" y="-15" color="var(--rose)"/>
+          <use href="#fest-star" x="-40" y="29" color="var(--gold)"/>
+        </g>
+        <path d="M188 27l6-7m-57 131 8 4m123-36 7 4" stroke="var(--gold)" stroke-width="4"/>
+        <path d="M88 147l-3 7m29-119-4 7m188-17-5 6" stroke="var(--lilac)" stroke-width="4"/>
+        <use href="#fest-star" x="155" y="37" color="var(--gold)"/>
+        <use href="#fest-star" x="221" y="142" color="var(--lilac)"/>
+        <use href="#fest-star" x="40" y="145" color="var(--rose)"/>
+        <use href="#fest-star" x="282" y="104" color="var(--ice)"/>
+      </svg>
+    </div>
+    <svg id="holidaypop" width="80" height="80" viewBox="-55 -55 110 110">
+      <use class="fest-xmas" href="#fest-flake" transform="scale(2.6)" color="var(--ice)"/>
+      <use class="fest-ny" href="#fest-firework" color="var(--gold)"/>
+      <use href="#fest-star" x="33" y="-26" color="var(--rose)"/>
+      <use href="#fest-star" x="-35" y="25" color="var(--gold)"/>
+    </svg>
+    <svg class="fest-dust" color="#bcd4f4">
+      <g class="fest-trail" fill="currentColor">
+        <circle cx="14%" cy="72%" r="1.6"/><circle cx="8%" cy="44%" r="1.3"/><circle cx="77%" cy="71%" r="1.4"/>
+        <circle cx="56%" cy="16%" r="1.2"/><circle cx="29%" cy="66%" r="1.6"/><circle cx="58%" cy="50%" r="1"/>
+        <circle cx="2%" cy="29%" r="1.3"/><circle cx="7%" cy="56%" r="1.6"/><circle cx="16%" cy="37%" r="1"/>
+        <circle cx="25%" cy="32%" r="1.5"/><circle cx="33%" cy="22%" r="1.4"/><circle cx="37%" cy="64%" r="1"/>
+        <circle cx="48%" cy="34%" r="1.7"/><circle cx="54%" cy="81%" r="1.3"/><circle cx="61%" cy="26%" r="1.2"/>
+        <circle cx="68%" cy="44%" r="1"/><circle cx="78%" cy="19%" r="1.6"/><circle cx="94%" cy="36%" r="1.5"/>
+        <circle cx="83%" cy="82%" r="1.4"/><circle cx="97%" cy="67%" r="1.6"/><circle cx="20%" cy="84%" r="1.5"/>
+        <use href="#fest-star" x="12%" y="24%"/><use href="#fest-star" x="37%" y="30%"/>
+        <use href="#fest-star" x="5%" y="77%"/><use href="#fest-star" x="71%" y="35%"/>
+        <use href="#fest-star" x="42%" y="86%"/><use href="#fest-star" x="90%" y="73%"/>
+      </g>
+    </svg>
+  </div>
+
   <div id="connecthint" hidden><span>Drag a <b>●</b> port onto a matching one to connect — or drop a wire on empty canvas to quick-add.</span><button id="connecthintx" title="Got it" aria-label="Dismiss">×</button></div>
 </main>
 <div id="quickadd"></div>
@@ -2726,6 +2946,9 @@ const I18N = {
     "Load":"Cargar",
     "open a graph JSON file":"abrir un archivo JSON de grafo",
     "More actions":"Más acciones",
+    "Holiday decorations":"Decoración festiva",
+    "Hide holiday decorations":"Ocultar la decoración festiva",
+    "Show holiday decorations":"Mostrar la decoración festiva",
     "Close (Esc)":"Cerrar (Esc)",
     "sign in":"iniciar sesión",
     "paste key":"pegar clave",
@@ -3740,6 +3963,9 @@ const I18N = {
     "Load":"Charger",
     "open a graph JSON file":"ouvrir un fichier de graphe JSON",
     "More actions":"Plus d’actions",
+    "Holiday decorations":"Décorations de fête",
+    "Hide holiday decorations":"Masquer les décorations de fête",
+    "Show holiday decorations":"Afficher les décorations de fête",
     "Close (Esc)":"Fermer (Esc)",
     "sign in":"se connecter",
     "paste key":"coller la clé",
@@ -4754,6 +4980,9 @@ const I18N = {
     "Load":"Laden",
     "open a graph JSON file":"eine Graph-JSON-Datei öffnen",
     "More actions":"Weitere Aktionen",
+    "Holiday decorations":"Festtagsdeko",
+    "Hide holiday decorations":"Festtagsdeko ausblenden",
+    "Show holiday decorations":"Festtagsdeko einblenden",
     "Close (Esc)":"Schließen (Esc)",
     "sign in":"anmelden",
     "paste key":"Schlüssel einfügen",
@@ -5768,6 +5997,9 @@ const I18N = {
     "Load":"Carregar",
     "open a graph JSON file":"abrir um arquivo de grafo JSON",
     "More actions":"Mais ações",
+    "Holiday decorations":"Decorações de fim de ano",
+    "Hide holiday decorations":"Ocultar decorações de fim de ano",
+    "Show holiday decorations":"Mostrar decorações de fim de ano",
     "Close (Esc)":"Fechar (Esc)",
     "sign in":"entrar",
     "paste key":"colar chave",
@@ -6782,6 +7014,9 @@ const I18N = {
     "Load":"読み込み",
     "open a graph JSON file":"グラフのJSONファイルを開く",
     "More actions":"その他の操作",
+    "Holiday decorations":"季節の飾り",
+    "Hide holiday decorations":"季節の飾りを隠す",
+    "Show holiday decorations":"季節の飾りを表示",
     "Close (Esc)":"閉じる (Esc)",
     "sign in":"サインイン",
     "paste key":"キーを貼り付け",
@@ -15449,6 +15684,7 @@ function startWire(port, e){
           connected = true;                           // dropped back on its own input → no-op restore (link still in graph)
         }else if(connect(out.dataset.node, out.dataset.port, inn.dataset.node, inn.dataset.port)){
           if(pickup) removeLink(pickup.id);            // wire landed → NOW drop the old endpoint (checked first so a refused loop keeps the original wire)
+          if(snap) holidaySpark(snap.c);
           dismissConnectHint();                        // they've made a wire by hand — retire the coach line
           connected = true;
         }else if(pickup){
@@ -20407,7 +20643,7 @@ $("authpop").addEventListener("click", e=>{ if(e.target.closest("button,a")) $("
 
 /* ---------- responsive toolbar: move secondary workflow and account controls into More ----------
    Moved controls retain their handlers. */
-const WORKFLOW_RELOC = ["save","load","updates"];
+const WORKFLOW_RELOC = ["save","load","updates","holidaytoggle"];
 const ACCOUNT_RELOC = ["signin","pastebtn","authnew","signout","status"];
 let topOrder = null;
 // Collapse into ⋯ by MEASURING true one-line overflow, not a fixed media query: the bar's natural width
@@ -20445,6 +20681,58 @@ $("morebtn").onclick = ()=> setMorePop(!$("morepop").classList.contains("open"))
 $("morepop").addEventListener("click", e=>{ if(e.target.closest("button,a")) setMorePop(false); });
 document.addEventListener("click", e=>{ if($("morepop").classList.contains("open") && !$("moremenu").contains(e.target)) setMorePop(false); }, true);
 addEventListener("keydown", e=>{ if(e.key==="Escape" && $("morepop").classList.contains("open")) setMorePop(false); });
+
+// Local dates, including tabs that stay open through midnight or resume after sleep.
+function holidaySeason(date){
+  const month = date.getMonth(), day = date.getDate();
+  if(month === 11) return day <= 25 ? "christmas" : "new-year";
+  return month === 0 && day <= 5 ? "new-year" : "";
+}
+(function setupHolidays(){
+  const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
+  const preview = new URLSearchParams(location.search).get("holiday");
+  let muted = false, timer;
+  try{ muted = localStorage.getItem(key) === "1"; }catch{}
+  function render(){
+    const now = new Date();
+    const season = preview === "christmas" || preview === "new-year" ? preview : holidaySeason(now);
+    const wasHidden = toggle.hidden;
+    toggle.hidden = !season;
+    art.hidden = !season || muted;
+    if(season){
+      toggle.dataset.season = art.dataset.season = season;
+      toggle.setAttribute("aria-pressed", String(!muted));
+      toggle.title = muted ? t("Show holiday decorations") : t("Hide holiday decorations");
+      // December counts forward. In January the same year has just arrived.
+      $("holidayyear").textContent = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+    }
+    if(wasHidden !== toggle.hidden) layoutBar();
+    clearTimeout(timer);
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+    timer = setTimeout(render, midnight - now);
+  }
+  toggle.onclick = ()=>{
+    muted = !muted;
+    try{ if(muted) localStorage.setItem(key, "1"); else localStorage.removeItem(key); }catch{}
+    render();
+  };
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) render(); });
+  window.addEventListener("pageshow", render);
+  render();
+})();
+
+// Celebrate a hand-wired connection behind the port. No effects on restored graphs.
+function holidaySpark({x,y}){
+  if($("holidays").hidden || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  const spark = $("holidaypop");
+  spark.style.left = x+"px";
+  spark.style.top = y+"px";
+  spark.animate?.([
+    { transform:"scale(.25)", opacity:0 },
+    { transform:"scale(.8)", opacity:1, offset:.24 },
+    { transform:"scale(1.3)", opacity:0 }
+  ], {duration:640, easing:"ease-out"});
+}
 
 // picker interactions
 $("mpicksearch").addEventListener("input", renderPicker);
@@ -21113,6 +21401,12 @@ async function buildShareUrl(target){
   const packed = await gzip(json).catch(()=>null);
   const hash = packed ? "#g="+bytesToB64url(packed) : "#j="+bytesToB64url(new TextEncoder().encode(json));
   if(target==="app") return location.origin + "/play.html" + hash;     // real file → resolves on the live site and locally
+  // A seasonal preview is local to the editor. Shared links follow the recipient’s calendar.
+  const query = location.search && new URLSearchParams(location.search);
+  if(query && query.has("holiday")){
+    query.delete("holiday");
+    return location.origin + location.pathname + (query.size ? "?" + query : "") + hash;
+  }
   return location.origin + location.pathname + location.search + hash;
 }
 // URL shortening — FIRST-PARTY via nanolink (github.com/nanoodlecom/nanolink), our own
