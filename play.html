@@ -23293,7 +23293,9 @@ if(IN_EDITOR){
     try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){}
   });
   // Esc inside the popup → ask the editor to close it (the keydown can't reach the parent)
-  document.addEventListener("keydown", (e)=>{ if(e.key==="Escape"){ try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){} } });
+  // Escape closes the innermost thing first. The title rename handles its own Escape
+  // (preventDefault), and the Agent popover closes on window, after this listener.
+  document.addEventListener("keydown", (e)=>{ if(e.key==="Escape" && !e.defaultPrevented && $("agentpop").hidden){ try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){} } });
   // The editor now hides this modal instead of tearing it down, so we stay loaded and you can
   // come back to your app. When hidden, pause any media in the builder chrome so nothing keeps
   // playing out of sight. (The app preview runs in a no-same-origin sandbox we can't reach into.)
