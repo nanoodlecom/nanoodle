@@ -16382,6 +16382,20 @@ function revealPanDelta(top, bottom, ceil, floor, margin){
   return Math.max(0, Math.min(over, top - (ceil + margin)));
 }
 let revealTween = 0;
+// Field edits push no undo step of their own, so an Undo meant for an earlier delete or move
+// silently threw away text typed since. Record one step per focused field, before its first
+// change (capture phase: ahead of the node's own handler that writes n.fields).
+let fieldUndoArmed = null;
+editor.addEventListener("focusin", e=>{
+  const f = e.target;
+  fieldUndoArmed = f && /^(TEXTAREA|INPUT|SELECT)$/.test(f.tagName) && f.closest(".node") ? f : null;
+});
+editor.addEventListener("input", e=>{
+  if(e.target!==fieldUndoArmed) return;
+  fieldUndoArmed = null;
+  pushUndo();
+}, true);
+
 function keepNodeInView(n){
   const el = n && n.el; if(!el || !el.isConnected) return;
   const r = el.getBoundingClientRect(), ed = editor.getBoundingClientRect();
