@@ -20,6 +20,16 @@ assert.ok(!box.innerHTML.includes('class="two"'));
 assert.ok(box.innerHTML.includes("16:9 (Landscape)"));
 console.log("b ok");
 
+// Text→Video and other nodes: a long choice in the first pair also gets full rows; short ones keep the pair.
+const dimBox=(defs,type)=>{const b={querySelectorAll:()=>[]};
+  editorVM(["refreshDims"],{DIM_NODES:{[type]:true},dimDefs:()=>defs,applyDimFields(){},
+    esc:String,t:String,translateTree(){},updateNodePrice(){}}).refreshDims({type,el:{querySelector:()=>b},fields:{}});return b.innerHTML;};
+const pair=(a,b)=>[{f:"resolution",label:"r",def:"720p",options:[["720p",a]]},{f:"aspect",label:"a",def:"x",options:[["x",b]]}];
+assert.ok(!dimBox(pair("720p","Landscape (16:9)"),"tvideo").includes('class="two"'));
+assert.ok(dimBox(pair("720p","16:9"),"tvideo").includes('class="two"'));
+assert.ok(dimBox(pair("1:1","1"),"image").includes('class="two"'));
+console.log("b2 ok");
+
 const notices=[];
 editorVM(["runAll"],{graph:{nodes:[{type:"comment"}]},malformedNodeRecordError:()=>null,t:String,
   flash:msg=>notices.push(msg)}).runAll();

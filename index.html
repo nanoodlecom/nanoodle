@@ -120,7 +120,7 @@
      the menu above the bottom composer and shortcuts (120), below dialogs. */
   /* A global reduced-motion duration would still animate z-index for one frame. */
   #top{ transition-property:none }
-  #top:has(#agentpop:not([hidden]), #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
+  #top:has(#agentpop:not([hidden]), #addpop.open, #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
   #top button{ white-space:nowrap }   /* a toolbar label must never wrap into a multi-line pill — overflow is measured & collapsed into ⋯ (layoutBar) */
   #top .logo{ margin-right:.3rem; }
   #top .logo .ui{ color:var(--dim); font-weight:700; font-size:.72rem; letter-spacing:.12em; margin-left:.3rem; vertical-align:.08em; text-transform:uppercase; }
@@ -582,7 +582,8 @@
   @media(max-height:440px){
     body:has(#wscloseundo:not([hidden])){ --ws-undo-bottom:max(.5rem, env(safe-area-inset-bottom)) }
   }
-  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo{
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo,
+  body:has(#addpop.open:not(.card-anchor), #langpop.open, #authpop.open, #morepop.open, #agentpop:not([hidden])) #wscloseundo{
     top:auto; bottom:max(var(--ws-undo-bottom),var(--ws-persistence-space,0px));
   }
   body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #toast:not(.err,.warn){opacity:0}
@@ -10350,7 +10351,10 @@ function refreshDims(n){
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
-  box.innerHTML = (n.type==="ivideo" && shown.some(d=>d.f==="aspect") ? shown.map(ctl).join("") : shown.length>1
+  // A half-width select shows about eight characters. Give the first pair full rows when either
+  // has a longer choice ("Landscape (16:9)", "720p ($0.08/s)"); otherwise its selected text is cut off.
+  const long = d=> d.type!=="number" && (d.options||[]).some(o=> String(t(String(o[1]))).length>8);
+  box.innerHTML = ((n.type==="ivideo" && shown.some(d=>d.f==="aspect")) || shown.slice(0,2).some(long) ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
   translateTree(box);   // localize size/resolution/aspect/duration labels + option text (mirror refreshAudioParams)
@@ -13334,6 +13338,10 @@ function buildNodeEl(n){
   const header = el.querySelector("header");
   header.addEventListener("pointerdown", e=>{
     if(e.target.closest(".hbtn")) return;
+    // The drag below cancels the browser's own blur. Drop focus held elsewhere (another node's
+    // field, a toolbar button) so Delete/Backspace act on this selection, not that element.
+    const held = document.activeElement;
+    if(held && held!==document.body && !el.contains(held)) held.blur?.();
     if(typeof geoOn==="function" && geoOn() && e.shiftKey && e.button===0){
       e.preventDefault(); e.stopPropagation(); geoToggleMulti(n); return;
     }
@@ -16400,10 +16408,18 @@ function keepNodeInView(n){
   revealTween = requestAnimationFrame(step);
 }
 
+// A modal or popover over the canvas owns the keyboard. Its non-field focus (a heading,
+// a link, a summary) must not delete, add, fit, run or undo on the hidden canvas.
+function canvasCoveredByOverlay(){
+  if(document.querySelector("dialog[open]")) return true;
+  if(["examplesmodal","appmodal","refuelmodal","agentpop"].some(id=>{ const el=$(id); return el && !el.hidden; })) return true;
+  return !!$("mpick")?.classList.contains("open");
+}
 // delete selected node with keyboard (when not typing)
 window.addEventListener("keydown", e=>{
   const typing = [document.activeElement,e.target].some(el=>el && (/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) || el.isContentEditable));
   if(e.defaultPrevented || e.isComposing || e.keyCode===229) return;
+  if(typeof canvasCoveredByOverlay==="function" && canvasCoveredByOverlay()) return;   // typeof: key harnesses extract this handler alone
   if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing && !e.repeat){ e.preventDefault(); runAll(); return; }   // canvas shortcut only; composers own their Enter
   if(e.key==="/" && !typing && !(e.ctrlKey||e.metaKey||e.altKey) && !$("appmodal").contains(e.target)){
     const ed = editor.getBoundingClientRect();
