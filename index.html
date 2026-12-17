@@ -16604,6 +16604,7 @@ function components(){
 const runningNodes = new Set();   // nodes in an in-flight subgraph (delete/undo refuse these)
 const seedRuns = new Set();       // seeds of in-flight per-node Plays — their ▶ becomes ■ Stop
 const seedCtl = new Map();        // seed id → that Play's AbortController (Stop on B does not abort C)
+const stoppedSeeds = new Set();   // seeds stopped one by one inside a ▶ Run group that shares one controller
 const nodeWork = new Map();       // node id → in-flight exec promise (sibling Plays await, never re-charge)
 const paidOutputCredentials = new WeakMap();  // paid results keep their owner across in-memory undo/workspace snapshots
 const runLockCount = new Map();   // node id → # of in-flight groups holding it (shared ancestor A)
@@ -16641,8 +16642,23 @@ function dropWorkHolder(seedId, abortIfLast){
 }
 function stopSeedRun(id){
   const c = seedCtl.get(id);
-  if(c && !c.signal.aborted){ c.abort(); flash("stopping…"); }
+  const stopped = typeof stoppedSeeds!=="undefined" ? stoppedSeeds : new Set();   // typeof guard: check harnesses extract this fn alone
+  // ▶ Run starts one group per flow with every output as a seed on ONE controller. ■ on one
+  // output must stop that output only: aborting the controller would stop its siblings too,
+  // and leaving it alone let an in-flight output finish anyway.
+  const siblings = c ? [...seedCtl].filter(([s,x])=> s!==id && x===c && !stopped.has(s)).map(([s])=> s) : [];
+  if(c && !c.signal.aborted && siblings.length){
+    stopped.add(id);
+    const w = typeof nodeWork!=="undefined" ? nodeWork.get(id) : null;
+    if(w?.ctl && !w.ctl.signal.aborted && [...(w.holders||[])].every(h=> h===id || seedCtl.get(h)===c)) w.ctl.abort();
+    flash("stopping…");
+  }
+  else if(c && !c.signal.aborted){ c.abort(); flash("stopping…"); }
   dropWorkHolder(id, true);   // last waiter of A may cancel A; a joined sibling keeps A alive
+  // A seed still waiting on a shared ancestor will never start now (runGroup checks the abort
+  // first), so say so at once instead of when the ancestor finishes, minutes later for a video.
+  const n = byId(id);
+  if((c?.signal.aborted || stopped.has(id)) && n?.el && n.el.dataset.status!=="run") setStopped(n);
   updateRunButtons();
 }
 function stopNodeRun(id){
@@ -16672,13 +16688,18 @@ function updateRunButtons(){
   for(const n of graph.nodes){
     const b = n.el?.querySelector("[data-act=run]"); if(!b) continue;
     const live = playBusy(n.id);
-    b.disabled = false;
+    // Stopped but still unwinding (e.g. waiting on an ancestor another Play keeps alive): a second
+    // press would do nothing, so show it as stopping instead of a live ■ Stop.
+    const stopping = live && (!!seedCtl.get(n.id)?.signal.aborted || (typeof stoppedSeeds!=="undefined" && stoppedSeeds.has(n.id)));
+    b.disabled = stopping;
     b.textContent = live ? "■" : "▶";
-    b.title = live ? t("Stop this branch") : t("run this branch");
+    b.title = stopping ? t("stopping…") : live ? t("Stop this branch") : t("run this branch");
     b.setAttribute?.("aria-label", b.title);
   }
   const running = runningNodes.size > 0;
-  const draining = [...liveAborts].some(c=> c.signal.aborted) && running;   // stopped, but in-flight nodes are still unwinding
+  // Stopped, but in-flight nodes are still unwinding. Only when EVERY live Play is stopping: after
+  // ■ on one branch, a sibling that keeps running must stay stoppable from the toolbar.
+  const draining = running && liveAborts.size > 0 && [...liveAborts].every(c=> c.signal.aborted);
   const run = $("run");
   run.classList.toggle("running", running);        // the Run button itself becomes the Stop button while live
   run.textContent = running ? t("■ Stop") : t("▶ Run");
@@ -17397,7 +17418,7 @@ async function runGroup(seedIds, ctx){
         const n = byId(id); if(!n) return;
         // Stop on this Play's seed: don't start (or re-roll) the seed itself.
         // Shared ancestors keep going when another Play still holds them.
-        if(ctl.signal.aborted && seedSet.has(id)){ setStopped(n); return; }
+        if((ctl.signal.aborted || (typeof stoppedSeeds!=="undefined" && stoppedSeeds.has(id))) && seedSet.has(id)){ setStopped(n); return; }
         let activeLinks = branches ? branches.activeLinks(id, src=> failed.has(src) ? null : byId(src)?.out) : graph.links;
         if(activeLinks===null){ setSkipped(n, false, true); return; }
         const activeDeps = branches ? activeLinks.map(l=> l.from.node) : deps;
@@ -17540,7 +17561,10 @@ async function runGroup(seedIds, ctx){
           if(priorWork.ok && n.out && Object.keys(n.out).length){ showResult(n); setStatus(n, "done"); return; }
           if(!seedSet.has(id)){
             failed.add(id);
-            if(n.el?.dataset.status !== "error") setSkipped(n);
+            // The joined request was stopped, not blocked by an upstream failure: say so
+            // instead of overwriting its "■ stopped" with "skipped — upstream".
+            if(priorWork.ctl?.signal.aborted) setStopped(n);
+            else if(n.el?.dataset.status !== "error") setSkipped(n);
             return;
           }
         }
@@ -17611,7 +17635,7 @@ async function runGroup(seedIds, ctx){
     if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
     if(ctx.demo && typeof demoRunCover !== "undefined" && [...liveAborts].every(c=> c===ctl)) demoRunCover = null;   // the last live group drops the snapshot
-    seedSet.forEach(id=>{ seedRuns.delete(id); if(seedCtl.get(id)===ctl) seedCtl.delete(id); if(typeof dropWorkHolder==="function") dropWorkHolder(id, false); });
+    seedSet.forEach(id=>{ seedRuns.delete(id); if(seedCtl.get(id)===ctl) seedCtl.delete(id); if(typeof stoppedSeeds!=="undefined") stoppedSeeds.delete(id); if(typeof dropWorkHolder==="function") dropWorkHolder(id, false); });
     unlockRunIds(lock);
     liveAborts.delete(ctl);
     if(runAbort===ctl) runAbort = liveAborts.size ? liveAborts.values().next().value : null;
