@@ -13325,6 +13325,8 @@ function buildNodeEl(n){
     // A second press on the seed that started this run stops THAT run only — a
     // sibling branch started with its own ▶ keeps going (its own AbortController).
     if(seedRuns.has(n.id)){ stopSeedRun(n.id); return; }
+    // Same empty-prompt check as ▶ Run, over the nodes this ▶ computes (the node + its upstream).
+    if(typeof blockEmptyPrompt==="function" && blockEmptyPrompt([...ancestors([n.id])].map(byId).filter(Boolean))) return;
     warnGifUnknownCost();
     runGroup([n.id]);
   });   // input/source kinds and notes have no ▶ (they never run)
@@ -17652,6 +17654,21 @@ function missingRequiredPrompt(n){
   if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
   return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
 }
+// Pre-run check shared by ▶ Run and a node's own ▶: the first node with an empty required prompt
+// is brought into view, outlined and named, and nothing starts (no sign-in wall, no paid call).
+function blockEmptyPrompt(nodes){
+  for(const n of nodes){
+    const field = missingRequiredPrompt(n);
+    if(!field) continue;
+    const input = n.el?.querySelector('[data-f="'+field+'"]');
+    if(typeof revealNodes==="function") try{ revealNodes([n.id]); }catch(_){}   // the guard may name a node that is off screen
+    input?.setAttribute("aria-invalid","true");
+    input?.focus({preventScroll:true});
+    flash(t("add a prompt to {name}").replace("{name}",()=>liveNodeLabel(n).name));
+    return true;
+  }
+  return false;
+}
 function runAll(){
   const malformed = malformedNodeRecordError(graph.nodes);
   if(malformed){ toast(malformed.message, "err"); return; }
@@ -17661,15 +17678,7 @@ function runAll(){
   if(graph.nodes.every(n=>n.type==="comment")){ flash(t("nothing to run — notes don't run; add a node")); return; }
   const invalidWire = invalidWireMessage(graph.links, byId) || unconditionalInputConflict(graph.links, byId);
   if(invalidWire){ flash(invalidWire); return; }
-  for(const n of graph.nodes){
-    const field = missingRequiredPrompt(n);
-    if(!field) continue;
-    const input = n.el?.querySelector('[data-f="'+field+'"]');
-    input?.setAttribute("aria-invalid","true");
-    input?.focus({preventScroll:true});
-    flash(t("add a prompt to {name}").replace("{name}",()=>liveNodeLabel(n).name));
-    return;
-  }
+  if(blockEmptyPrompt(graph.nodes)) return;
   dismissHint();   // first Run clears the orientation banner — covers ⌘/Ctrl+Enter and the demo-teaser run paths, not just the toolbar button
   warnLowBalance();
   warnGifUnknownCost();
