@@ -13333,6 +13333,10 @@ function buildNodeEl(n){
   const header = el.querySelector("header");
   header.addEventListener("pointerdown", e=>{
     if(e.target.closest(".hbtn")) return;
+    // The drag below cancels the browser's own blur. Drop focus held elsewhere (another node's
+    // field, a toolbar button) so Delete/Backspace act on this selection, not that element.
+    const held = document.activeElement;
+    if(held && held!==document.body && !el.contains(held)) held.blur?.();
     if(typeof geoOn==="function" && geoOn() && e.shiftKey && e.button===0){
       e.preventDefault(); e.stopPropagation(); geoToggleMulti(n); return;
     }
