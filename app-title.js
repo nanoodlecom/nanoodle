@@ -16,7 +16,9 @@ function deriveTitle(graph){
   if(brief) return brief.title;
   const nodes = graph.nodes.filter(n=> n && n.type!=="comment");
   // 1) Prompt gist — a text node first, else the first prompt-ish field on any node.
-  const PF = ["text","prompt","instruction","system","description","caption"];
+  // A system prompt tells a model how to behave ("You receive a description…"),
+  // so it never describes what the app makes. Leave it out.
+  const PF = ["text","prompt","instruction","description","caption"];
   let promptStr = "";
   const txt = nodes.find(n=>n.type==="text" && typeof n.fields?.text==="string" && n.fields.text.trim());
   if(txt){ promptStr = txt.fields.text; }
@@ -26,7 +28,8 @@ function deriveTitle(graph){
   if(promptStr){
     const phrase = promptStr.trim().split(/[\n.!?。！？]/,1)[0].trim().replace(/\s+/g," ");
     let w = phrase.length<=48 ? phrase : phrase.slice(0,49).replace(/\s*\S*$/, "");
-    w = w.replace(/[\s,;:.!…–—、。，-]+$/, "").replace(/(?:\s+(?:on|in|with|at|to|from|by|for|of|the|and|a|an))+$/i,"");
+    const tail = /[\s,;:.!…–—、。，-]+$/;
+    w = w.replace(tail, "").replace(/(?:\s+(?:on|in|with|at|to|from|by|for|of|the|and|a|an))+$/i,"").replace(tail, "");
     if(w) return w.charAt(0).toUpperCase()+w.slice(1);   // capitalize the derived name
   }
   if(nodes.some(n=>n.type==="sprite-stack-render")) return "Sprite stack";
