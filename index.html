@@ -17320,6 +17320,9 @@ async function runGroup(seedIds, ctx){
     // flushes any remainder when the group settles. typeof guard: check
     // harnesses extract runGroup alone, without the pop-timing helpers.
     if(typeof deferDemoPop === "function") deferDemoPop(mode); else openDemoPop(mode);
+    // Coverage is decided here, at Run. A node the visitor adds while the sample plays
+    // changes the topology, but it is not part of this run and must not void its clip and voice.
+    if(typeof demoRunCover !== "undefined") demoRunCover = { video:(demoVideoNode() || demoStarterVideoNode())?.id || null, audio:true };
     }
   }
   const runCtx = ctx===CTX ? Object.assign(Object.create(ctx), {
@@ -17607,6 +17610,7 @@ async function runGroup(seedIds, ctx){
     await Promise.all(order.map(id=> done[id]));
     if(typeof flushDemoPop === "function") flushDemoPop();   // a sample run with no painting (single-node run, stopped, errored) still gets its pop — at the end instead of never
   } finally {
+    if(ctx.demo && typeof demoRunCover !== "undefined" && [...liveAborts].every(c=> c===ctl)) demoRunCover = null;   // the last live group drops the snapshot
     seedSet.forEach(id=>{ seedRuns.delete(id); if(seedCtl.get(id)===ctl) seedCtl.delete(id); if(typeof dropWorkHolder==="function") dropWorkHolder(id, false); });
     unlockRunIds(lock);
     liveAborts.delete(ctl);
@@ -18341,6 +18345,8 @@ function demoStarterVideoNode(g){
   const vids = (g.nodes || []).filter(n=> n.type === "ivideo");
   return vids.length === 1 ? vids[0] : null;
 }
+// What the sample run that is playing covers, decided at Run (see runGroup). null when no sample runs.
+let demoRunCover = null;
 const DEMO_CTX = { ...CTX, demo:true,
   async genChat(messages){
     await demoPause(1200 + Math.random()*800);
@@ -18361,7 +18367,7 @@ const DEMO_CTX = { ...CTX, demo:true,
   // 🎞️ Video-edit node — or a second video node the shape check already rejected — still
   // lands on the wall instead of a result that is not about it.
   async genVideo(model, prompt, opts, imageDataUrl, onProgress){
-    const v = demoVideoNode() || demoStarterVideoNode();
+    const v = demoVideoNode() || demoStarterVideoNode() || (demoRunCover?.video ? byId(demoRunCover.video) : null);
     if(!v || !opts || opts.runKey !== v.id) return demoDeny();
     const [url] = await Promise.all([demoClip(), demoPause(4200 + Math.random()*1800)]);   // longer than the image beat: rendering a clip really does take longer
     if(!url) throw new Error(t("The sample video did not load. Check your connection and run the sample again."));
@@ -18373,7 +18379,7 @@ const DEMO_CTX = { ...CTX, demo:true,
   // present without changing the topology and voiding the demo. The longer pause is the
   // closing beat on purpose: the voice lands after the painting, as the film finishes.
   async genAudio(model, input, extra, onProgress, runKey){
-    if(!demoMode()) return demoDeny();
+    if(!demoMode() && !demoRunCover?.audio) return demoDeny();
     const [url] = await Promise.all([demoNarration(), demoPause(5200 + Math.random()*1200)]);
     if(!url) throw new Error(t("The sample narration did not load. Check your connection and run the sample again."));
     return url;
