@@ -25382,6 +25382,10 @@ $("connecthintx").onclick = dismissConnectHint;
    ====================================================================== */
 /* ARTICLE-SLOTS-BEGIN */
 const UPD_SEEN_KEY = "noodle_seen_updates";
+// The recent entries as they were when the panel was last read. The newest one
+// can be reworded or removed later (a duplicate cleanup); without this list a
+// returning reader would see every recent entry counted as new again.
+const UPD_SEEN_RECENT_KEY = "noodle_seen_updates_recent";
 const ART_SEEN_KEY = "noodle_seen_articles";
 const ARTICLE_SLOTS = 3;
 const UPD_RECENT_LIMIT = 12;
@@ -25478,7 +25482,18 @@ async function refreshUpdatesBadge(){
   const [list, arts] = await Promise.all([fetchUpdates(), fetchArticles()]);
   let seen = null;
   try{ seen = localStorage.getItem(UPD_SEEN_KEY); }catch{}
-  const changes = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen);
+  const recentList = list.slice(0, UPD_RECENT_LIMIT);
+  let changes = unseenCount(recentList, seen);
+  if(seen && changes===recentList.length){
+    // The marker entry is gone. Count only what sits above the newest entry
+    // that was already on screen last time.
+    let known = null;
+    try{ const parsed = JSON.parse(localStorage.getItem(UPD_SEEN_RECENT_KEY) || "null"); if(Array.isArray(parsed)) known = new Set(parsed); }catch{}
+    if(known){
+      const i = recentList.findIndex(e=> known.has(updKey(e)));
+      if(i>=0) changes = i;
+    }
+  }
   const n = changes + unseenArticleCount(arts, list.slice(0,changes));
   const b = $("updbadge");
   if(n>0){ b.textContent = n>9 ? "9+" : String(n); b.hidden = false; }
@@ -25486,6 +25501,7 @@ async function refreshUpdatesBadge(){
 }
 function markUpdatesSeen(list){
   try{ localStorage.setItem(UPD_SEEN_KEY, list.length ? updKey(list[0]) : ""); }catch{}
+  try{ localStorage.setItem(UPD_SEEN_RECENT_KEY, JSON.stringify(list.slice(0, UPD_RECENT_LIMIT).map(updKey))); }catch{}
   refreshUpdatesBadge();
 }
 function markArticlesSeen(list){
