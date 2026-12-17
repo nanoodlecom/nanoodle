@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-7ede5df69af2</id>
+    <title type="text">Add sound to a tiny bakery</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-7ede5df69af2"/>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <content type="html">🍵 A whole bakery inside a teacup — Nano Maxi&amp;#39;s tiny-world film gives each step one job: a World prompt draws the still (glowing oven, brass mixer, crooked copper chimney), a Motion prompt tells Wan what may move (the mixer&amp;#39;s gears turn, the oven keeps glowing, the cup stays put), and a Foley pass adds sound that follows the action. The steam it asked for never shows up, and the camera creeps in a little. Five seconds, $0.32 in all. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#teacup-bakery&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-bf74f62e2ad4</id>
     <title type="text">New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video&#39;s first frame.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-bf74f62e2ad4"/>

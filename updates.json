@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-17",
+    "text": "🍵 A whole bakery inside a teacup — Nano Maxi's tiny-world film gives each step one job: a World prompt draws the still (glowing oven, brass mixer, crooked copper chimney), a Motion prompt tells Wan what may move (the mixer's gears turn, the oven keeps glowing, the cup stays put), and a Foley pass adds sound that follows the action. The steam it asked for never shows up, and the camera creeps in a little. Five seconds, $0.32 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film",
+    "media": {
+      "src": "updates-media/teacup-bakery.mp4",
+      "poster": "updates-media/teacup-bakery.webp",
+      "w": 832,
+      "h": 480,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/teacup-bakery.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-17",
     "text": "New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video's first frame.",
     "i18n": {
       "es": "Nuevos modelos multimedia de Meta: Muse Image 2 crea imágenes por $0.01 cada una — con ediciones y combinaciones de hasta 10 imágenes de referencia incluidas — y Muse Video 2 convierte una indicación o una imagen inicial en un vídeo de 4–30 segundos a 720p con sonido y diálogos con sincronización labial por $0.08 por segundo, con hasta 20 imágenes de referencia y 5 clips de audio para guiar el resultado. Ambos están diseñados para encadenarse: crea la imagen y úsala después como primer fotograma del vídeo.",
