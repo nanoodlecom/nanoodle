@@ -16403,10 +16403,18 @@ function keepNodeInView(n){
   revealTween = requestAnimationFrame(step);
 }
 
+// A modal or popover over the canvas owns the keyboard. Its non-field focus (a heading,
+// a link, a summary) must not delete, add, fit, run or undo on the hidden canvas.
+function canvasCoveredByOverlay(){
+  if(document.querySelector("dialog[open]")) return true;
+  if(["examplesmodal","appmodal","refuelmodal","agentpop"].some(id=>{ const el=$(id); return el && !el.hidden; })) return true;
+  return !!$("mpick")?.classList.contains("open");
+}
 // delete selected node with keyboard (when not typing)
 window.addEventListener("keydown", e=>{
   const typing = [document.activeElement,e.target].some(el=>el && (/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName) || el.isContentEditable));
   if(e.defaultPrevented || e.isComposing || e.keyCode===229) return;
+  if(typeof canvasCoveredByOverlay==="function" && canvasCoveredByOverlay()) return;   // typeof: key harnesses extract this handler alone
   if((e.ctrlKey||e.metaKey) && e.key==="Enter" && !typing && !e.repeat){ e.preventDefault(); runAll(); return; }   // canvas shortcut only; composers own their Enter
   if(e.key==="/" && !typing && !(e.ctrlKey||e.metaKey||e.altKey) && !$("appmodal").contains(e.target)){
     const ed = editor.getBoundingClientRect();
