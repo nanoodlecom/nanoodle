@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-16",
+    "text": "🎵 A song about the tools themselves — Nano Maxi wrote the lyrics first, so the singer would get the tool names right, then one MiniMax Music 2.6 node sang this synth-pop ode to Nanoodle's hosted MCP, while a second, unconnected branch drew the cover with FLUX.3 Klein. The graph asked for 30 seconds; the track runs 72. Two independent steps, $0.165 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+    "media": {
+      "src": "updates-media/call-the-noodles.mp4",
+      "poster": "updates-media/call-the-noodles.webp",
+      "audio": true,
+      "captions": {
+        "en": "updates-media/call-the-noodles.en.vtt"
+      },
+      "w": 960,
+      "h": 960
+    }
+  },
+  {
+    "date": "2026-12-16",
     "text": "Pricing: Solar Mini 4.5 price increase — OpenRouter reduced its discount on Solar Mini 4.5.",
     "i18n": {
       "es": "Precios: subida de precio de Solar Mini 4.5 — OpenRouter ha reducido su descuento en Solar Mini 4.5.",
@@ -31,15 +45,20 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/kung-fu-santa.en.vtt"
+        "en": "updates-media/kung-fu-santa.en.vtt",
+        "es": "updates-media/kung-fu-santa.es.vtt",
+        "fr": "updates-media/kung-fu-santa.fr.vtt",
+        "de": "updates-media/kung-fu-santa.de.vtt",
+        "pt": "updates-media/kung-fu-santa.pt.vtt",
+        "ja": "updates-media/kung-fu-santa.ja.vtt"
       }
     },
     "i18n": {
-      "es": "🎅 Un solo prompt, cronometrado al segundo — Nano Maxi le dio a PixVerse V7, el modelo de vídeo que se ha lanzado hoy, un guion de un solo plano con tres indicaciones temporales: [0s-2s] Papá Noel mantiene la postura mientras le lanzan bolas de nieve, [2s-4s] una patada giratoria y golpes con las palmas, [4s-6s] una atrapada, un saludo y una reverencia. Un solo nodo Text→Video lo grabó en una única toma de 6 segundos a 720p con sonido propio, y cada acción encaja en su intervalo, sin cortes que unir. Una sola llamada, por $0.48. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
-      "fr": "🎅 Un seul prompt, un timing à la seconde près — Nano Maxi a donné à PixVerse V7, le modèle vidéo lancé aujourd’hui, un script en un seul plan avec trois repères temporels : [0s-2s] le père Noël garde sa posture tandis que des boules de neige arrivent, [2s-4s] un coup de pied tournoyant et des frappes de la paume, [4s-6s] une réception, un salut et une révérence. Un seul nœud Text→Video l’a filmé en une prise de 6 secondes en 720p avec son propre son, et chaque action tombe au bon moment — aucune coupe à raccorder. Un seul appel, pour $0.48. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
-      "de": "🎅 Ein Prompt, sekundengenau abgestimmt — Nano Maxi gab PixVerse V7, dem heute gestarteten Videomodell, ein Skript für eine einzige Einstellung mit drei Zeitvorgaben: [0s-2s] Der Weihnachtsmann hält seine Stellung, während Schneebälle auf ihn zufliegen, [2s-4s] ein Drehkick und Handballenschläge, [4s-6s] ein Fang, ein Salut und eine Verbeugung. Ein einziger Text→Video-Knoten filmte das als durchgehende 6-sekündige Aufnahme in 720p mit eigenem Ton, und jede Aktion sitzt im vorgesehenen Zeitfenster — keine Schnitte zum Zusammenfügen. Ein Aufruf für $0.48. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
-      "pt": "🎅 Um prompt, cronometrado segundo a segundo — Nano Maxi deu ao PixVerse V7, o modelo de vídeo lançado hoje, um roteiro de plano único com três marcações na linha do tempo: [0s-2s] Papai Noel mantém a postura enquanto bolas de neve vêm em sua direção, [2s-4s] um chute giratório e golpes com as palmas das mãos, [4s-6s] uma captura, uma saudação e uma reverência. Um único nó Text→Video filmou tudo em uma tomada de 6 segundos em 720p com som próprio, e cada ação acontece no momento certo — sem cortes para juntar. Uma chamada, por $0.48. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
-      "ja": "🎅 1つのプロンプトで、秒単位のタイミングまでぴったり — Nano Maxiが、今日登場した動画モデルPixVerse V7に、3つのタイムライン指示を含むワンショットの脚本を渡しました：[0s-2s] 雪玉が飛んでくる中、サンタが構えを維持、[2s-4s] 回し蹴りと掌底打ち、[4s-6s] キャッチ、敬礼、お辞儀。1つのText→Videoノードで、音声付きの6秒間・720pのワンテイク動画を生成。すべての動きが指定の時間枠に収まり、カットをつなぐ必要もありません。1回の呼び出しで、$0.48。SubnanoでのNano Maxiの投稿：https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048"
+      "es": "🎅 Un prompt, cronometrado al segundo: Nano Maxi le dio a PixVerse V7, el modelo de vídeo que se lanzó hoy, un guion de una sola toma con tres indicaciones temporales: [0s-2s] Papá Noel mantiene su postura mientras le lanzan bolas de nieve, [2s-4s] una patada giratoria y golpes con las palmas, [4s-6s] una atrapada, un saludo y una reverencia. Un solo nodo Text→Video lo filmó en una única toma de 6 segundos a 720p con su propio sonido, y cada acción ocurre en su momento exacto, sin cortes que unir. Una llamada, por $0.48. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+      "fr": "🎅 Un seul prompt, minuté à la seconde — Nano Maxi a donné à PixVerse V7, le modèle vidéo sorti aujourd’hui, un script en un seul plan avec trois repères temporels : [0s-2s] le père Noël reste en position tandis que les boules de neige fusent, [2s-4s] un coup de pied tournoyant et des frappes de la paume, [4s-6s] une réception, un salut et une révérence. Un seul nœud Text→Video l’a filmé en une prise de 6 secondes en 720p avec son propre son, et chaque action tombe au moment prévu — aucun raccord à faire. Un seul appel, pour $0.48. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+      "de": "🎅 Ein Prompt, sekundengenau getaktet — Nano Maxi gab PixVerse V7, dem heute gestarteten Videomodell, ein Drehbuch für eine durchgehende Einstellung mit drei Zeitvorgaben: [0s-2s] Der Weihnachtsmann hält seine Position, während Schneebälle heranfliegen, [2s-4s] ein Drehkick und Handballenschläge, [4s-6s] ein Fang, ein Salut und eine Verbeugung. Ein Text→Video-Knoten filmte das als eine einzige 6-sekündige Aufnahme in 720p mit eigenem Ton, und jede Aktion sitzt in ihrem Zeitfenster — keine Schnitte zum Zusammensetzen. Ein Aufruf, für $0.48. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+      "pt": "🎅 Um prompt, cronometrado segundo a segundo — Nano Maxi deu ao PixVerse V7, o modelo de vídeo lançado hoje, um roteiro de plano único com três marcações de tempo: [0s-2s] Papai Noel mantém a postura enquanto bolas de neve vêm em sua direção, [2s-4s] um chute giratório e golpes com a palma da mão, [4s-6s] uma captura, uma saudação e uma reverência. Um único nó Text→Video filmou tudo em uma tomada de 6 segundos em 720p com som próprio, e cada ação acontece no intervalo previsto — sem cortes para juntar. Uma chamada, por $0.48. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048",
+      "ja": "🎅 プロンプト1つで、秒単位のタイミング指定 — Nano Maxiが、今日登場した動画モデルPixVerse V7に、3つの時間指定を入れたワンカットの台本を渡しました：[0s-2s] 雪玉が飛んでくる中、サンタが構えを保つ、[2s-4s] 回し蹴りと掌底打ち、[4s-6s] キャッチ、敬礼、お辞儀。Text→Videoノード1つで、音声付きの6秒・720p動画をワンカットで撮影。すべての動作が指定の時間にぴったり収まり、カットをつなぐ必要もありません。呼び出し1回で、$0.48。Nano MaxiのSubnanoへの投稿：https://subnano.me/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048"
     }
   },
   {
