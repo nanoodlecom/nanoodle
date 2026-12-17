@@ -178,6 +178,8 @@ function loadPlay(){
   `;
   const block = prelude
     + sliceConst(src, "COST") + "\n"
+    + sliceConst(src, "DECIMAL_RE") + "\n"
+    + extractFunction(src, "reportedUsd") + "\n"   // costFromJson reads the reported cost through this helper
     + extractFunction(src, "costFromJson") + "\n"
     + extractFunction(src, "costFromHeaders") + "\n"
     + extractFunction(src, "costWithHeaders") + "\n"

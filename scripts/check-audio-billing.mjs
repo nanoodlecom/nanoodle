@@ -256,7 +256,7 @@ function playCollector() {
     return (Array.isArray(raw) && raw.find((m) => m && m.id === id)) || null;
   };
   vm.createContext(ctx);
-  vm.runInContext("const nonEmpty = this.nonEmpty;\n" + vendorFn, ctx);
+  vm.runInContext("const nonEmpty = this.nonEmpty;\n" + extractFn(VENDOR, "isUnset") + "\n" + vendorFn, ctx);   // audioParams calls the engine's isUnset helper
 
   const cat = {
     audio: [
