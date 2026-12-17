@@ -1477,6 +1477,12 @@
   body.narrowbar #agentpop, body.narrowbar #morepop{ top:calc(100% + .35rem); left:auto; right:max(.55rem,env(safe-area-inset-right)) }
   body.narrowbar #top .spacer{ display:none }
   body.narrowbar #langmenu{ margin-left:auto }
+  /* Updates moves into the closed ⋯ menu here, and its unseen badge with it.
+     Mark ⋯ with a dot while that badge is showing, so new updates are still noticed. */
+  body.narrowbar #morebtn{ position:relative }
+  body.narrowbar #moremenu:has(#updbadge:not([hidden])) #morebtn::after{ content:""; position:absolute; top:.28rem; right:.28rem;
+    width:.5rem; height:.5rem; border-radius:50%; background:linear-gradient(90deg,var(--accent),var(--accent2)); pointer-events:none }
+  @media (forced-colors:active){ body.narrowbar #moremenu:has(#updbadge:not([hidden])) #morebtn::after{ background:CanvasText } }
   @media (max-width:420px){
     body.narrowbar #top{ gap:.3rem }
     body.narrowbar :is(#addbtn,#run,#agentbtn,#morebtn){ padding-inline:.4rem }
