@@ -545,6 +545,24 @@ copy/paste) are recovered best-effort: the graph's nodes and wires are salvaged
 and a warning is printed. Only damage inside the graph itself makes a link
 unrecoverable.
 
+A server that decodes links sent by strangers should decode strictly and
+never resolve a short link, because resolving one makes the server request
+whatever URL the link names:
+
+```js
+import { decodeShareUrl, shareFragmentOf } from "nanoodle";
+
+shareFragmentOf(link);   // the #g=/#j=/#a= fragment read offline, or null for a short link
+await decodeShareUrl(link, { followShortLinks: false, salvage: false });
+```
+
+`followShortLinks: false` refuses a link without a share fragment (error code
+`short-link`) before any request. A link counts as a share link only when its
+first `#` starts the fragment, so `…/x##g=` and `…/x#y#g=` are short links.
+`salvage: false` refuses a damaged payload instead of salvaging it. Both
+options keep their permissive default only when left out or set to `true`; any
+other value (`"false"`, `0`, `null`) counts as `false`.
+
 ### Supported nodes
 
 | runs | node types |

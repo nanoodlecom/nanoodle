@@ -1009,6 +1009,16 @@ async function spyVedit(fields) {
       catItem: (catalog, kind, id) => (catalog && catalog[kind] || []).find((m) => m && m.id === id) || null,
     };
     vm.createContext(ctx);
+    // videoDims now asks unset.mjs's isUnset whether a setting is empty; run that one shared rule first.
+    const uStart = njsSrc.indexOf("function isUnset(v) {");
+    if (uStart !== -1) {
+      let d = 0, uEnd = -1;
+      for (let j = njsSrc.indexOf("{", uStart); j < njsSrc.length; j++) {
+        if (njsSrc[j] === "{") d++;
+        else if (njsSrc[j] === "}" && --d === 0) { uEnd = j + 1; break; }
+      }
+      vm.runInContext(njsSrc.slice(uStart, uEnd), ctx);
+    }
     vm.runInContext(njsSrc.slice(start, end), ctx);
     const cat = {
       video: [
