@@ -10351,7 +10351,10 @@ function refreshDims(n){
   // controls sit in a half-width `.two` grid, where it would wrap to three cramped lines.
   const hints = defs.filter(d=> d.locked).map(d=>
     `<div class="fhint">${esc(t("this model always returns {n} images — you pay for all {n}").replace(/\{n\}/g, String(d.locked)))}</div>`).join("");
-  box.innerHTML = (n.type==="ivideo" && shown.some(d=>d.f==="aspect") ? shown.map(ctl).join("") : shown.length>1
+  // A half-width select shows about eight characters. Give the first pair full rows when either
+  // has a longer choice ("Landscape (16:9)", "720p ($0.08/s)"); otherwise its selected text is cut off.
+  const long = d=> d.type!=="number" && (d.options||[]).some(o=> String(t(String(o[1]))).length>8);
+  box.innerHTML = ((n.type==="ivideo" && shown.some(d=>d.f==="aspect")) || shown.slice(0,2).some(long) ? shown.map(ctl).join("") : shown.length>1
     ? `<div class="two">${shown.slice(0,2).map(ctl).join("")}</div>${shown.slice(2).map(ctl).join("")}`
     : ctl(shown[0])) + hints;
   translateTree(box);   // localize size/resolution/aspect/duration labels + option text (mirror refreshAudioParams)
