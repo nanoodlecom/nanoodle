@@ -23948,6 +23948,12 @@ function bindWorkspaceChrome(){
         if(d) fillDropMenu(d);
         menu.hidden = false;
         drop.setAttribute("aria-expanded", "true");
+        // With many tabs the list scrolls; open it at the tab you are on.
+        const on = menu.querySelector(".wsrow.on");
+        if(on){
+          const mr = menu.getBoundingClientRect(), r = on.getBoundingClientRect();
+          if(r.top < mr.top || r.bottom > mr.bottom) menu.scrollTop += r.top - mr.top - (menu.clientHeight - r.height) / 2;
+        }
         if(e.detail===0) menu.focus();
       }
     };
