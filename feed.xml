@@ -6,10 +6,31 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-16T00:00:00Z</updated>
+  <updated>2026-12-17T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-dfa5486147e0</id>
+    <title type="text">Retired: Lyber Ling 3.1 and 3.2 Flash Uncensored — We removed lyber/ling-3.1-flash-abliterated and lyber/ling-3.2-flash-abliterated from the catalog. Requests for either model return model_retired without a charge.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-dfa5486147e0"/>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <content type="text">Retired: Lyber Ling 3.1 and 3.2 Flash Uncensored — We removed lyber/ling-3.1-flash-abliterated and lyber/ling-3.2-flash-abliterated from the catalog. Requests for either model return model_retired without a charge.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-400042c61779</id>
+    <title type="text">New image models: Muse Image 2 &amp; Muse Video 2 — Create an image with Muse Image 2, then use it as the first frame of a Muse Video 2 clip with sound and lip-synced dialogue. - Muse Image 2 (meta/muse-image-2) generates images from text.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-400042c61779"/>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <content type="text">New image models: Muse Image 2 &amp; Muse Video 2 — Create an image with Muse Image 2, then use it as the first frame of a Muse Video 2 clip with sound and lip-synced dialogue. - Muse Image 2 (meta/muse-image-2) generates images from text.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-82ceb05dc00c</id>
+    <title type="text">Retired: Qwen3.6 Max Preview — Our providers no longer offer qwen/qwen3.6-max-preview. Requests for this model or its aliases return model_retired without a charge. We won’t switch your request to another model.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-82ceb05dc00c"/>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <content type="text">Retired: Qwen3.6 Max Preview — Our providers no longer offer qwen/qwen3.6-max-preview. Requests for this model or its aliases return model_retired without a charge. We won’t switch your request to another model.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-16:changelog/2026-12-16-21af105b7a06</id>
     <title type="text">Write a song and make its cover art</title>

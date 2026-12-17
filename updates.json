@@ -1,5 +1,38 @@
 [
   {
+    "date": "2026-12-17",
+    "text": "Retired: Lyber Ling 3.1 and 3.2 Flash Uncensored — We removed lyber/ling-3.1-flash-abliterated and lyber/ling-3.2-flash-abliterated from the catalog. Requests for either model return model_retired without a charge.",
+    "i18n": {
+      "es": "Retirados: Lyber Ling 3.1 y 3.2 Flash Uncensored — Hemos eliminado lyber/ling-3.1-flash-abliterated y lyber/ling-3.2-flash-abliterated del catálogo. Las solicitudes a cualquiera de los dos modelos devuelven model_retired sin ningún cargo.",
+      "fr": "Retrait : Lyber Ling 3.1 et 3.2 Flash Uncensored — Nous avons retiré lyber/ling-3.1-flash-abliterated et lyber/ling-3.2-flash-abliterated du catalogue. Les requêtes pour l’un ou l’autre de ces modèles renvoient model_retired sans frais.",
+      "de": "Nicht mehr verfügbar: Lyber Ling 3.1 und 3.2 Flash Uncensored — Wir haben lyber/ling-3.1-flash-abliterated und lyber/ling-3.2-flash-abliterated aus dem Katalog entfernt. Anfragen für eines dieser Modelle geben model_retired zurück, ohne dass Kosten anfallen.",
+      "pt": "Descontinuados: Lyber Ling 3.1 e 3.2 Flash Uncensored — Removemos lyber/ling-3.1-flash-abliterated e lyber/ling-3.2-flash-abliterated do catálogo. Solicitações para qualquer um desses modelos retornam model_retired sem cobrança.",
+      "ja": "提供終了：Lyber Ling 3.1 と 3.2 Flash Uncensored — lyber/ling-3.1-flash-abliterated と lyber/ling-3.2-flash-abliterated をカタログから削除しました。どちらのモデルへのリクエストも、課金なしで model_retired を返します。"
+    }
+  },
+  {
+    "date": "2026-12-17",
+    "text": "New image models: Muse Image 2 & Muse Video 2 — Create an image with Muse Image 2, then use it as the first frame of a Muse Video 2 clip with sound and lip-synced dialogue. - Muse Image 2 (meta/muse-image-2) generates images from text.",
+    "i18n": {
+      "es": "Nuevos modelos de imagen: Muse Image 2 y Muse Video 2 — Crea una imagen con Muse Image 2 y úsala como primer fotograma de un clip de Muse Video 2 con sonido y diálogos sincronizados con los labios. - Muse Image 2 (meta/muse-image-2) genera imágenes a partir de texto.",
+      "fr": "Nouveaux modèles d’image : Muse Image 2 et Muse Video 2 — Créez une image avec Muse Image 2, puis utilisez-la comme première image d’un clip Muse Video 2 avec du son et des dialogues synchronisés avec les mouvements des lèvres. - Muse Image 2 (meta/muse-image-2) génère des images à partir de texte.",
+      "de": "Neue Bildmodelle: Muse Image 2 & Muse Video 2 — Erstelle ein Bild mit Muse Image 2 und verwende es dann als erstes Bild eines Muse Video 2-Clips mit Ton und lippensynchronen Dialogen. - Muse Image 2 (meta/muse-image-2) generiert Bilder aus Text.",
+      "pt": "Novos modelos de imagem: Muse Image 2 e Muse Video 2 — Crie uma imagem com Muse Image 2 e use-a como o primeiro quadro de um clipe do Muse Video 2 com som e diálogos com sincronização labial. - Muse Image 2 (meta/muse-image-2) gera imagens a partir de texto.",
+      "ja": "新しい画像モデル：Muse Image 2 と Muse Video 2 — Muse Image 2 で画像を作成し、それを音声とリップシンクしたセリフ付きの Muse Video 2 クリップの最初のフレームとして使えます。- Muse Image 2（meta/muse-image-2）はテキストから画像を生成します。"
+    }
+  },
+  {
+    "date": "2026-12-17",
+    "text": "Retired: Qwen3.6 Max Preview — Our providers no longer offer qwen/qwen3.6-max-preview. Requests for this model or its aliases return model_retired without a charge. We won’t switch your request to another model.",
+    "i18n": {
+      "es": "Retirado: Qwen3.6 Max Preview — Nuestros proveedores ya no ofrecen qwen/qwen3.6-max-preview. Las solicitudes a este modelo o a sus alias devuelven model_retired sin ningún cargo. No redirigiremos tu solicitud a otro modelo.",
+      "fr": "Retrait : Qwen3.6 Max Preview — Nos fournisseurs ne proposent plus qwen/qwen3.6-max-preview. Les requêtes pour ce modèle ou ses alias renvoient model_retired sans frais. Nous ne redirigerons pas votre requête vers un autre modèle.",
+      "de": "Nicht mehr verfügbar: Qwen3.6 Max Preview — Unsere Anbieter bieten qwen/qwen3.6-max-preview nicht mehr an. Anfragen für dieses Modell oder seine Aliasse geben model_retired zurück, ohne dass Kosten anfallen. Wir leiten deine Anfrage nicht auf ein anderes Modell um.",
+      "pt": "Descontinuado: Qwen3.6 Max Preview — Nossos provedores não oferecem mais qwen/qwen3.6-max-preview. Solicitações para esse modelo ou seus aliases retornam model_retired sem cobrança. Não vamos redirecionar sua solicitação para outro modelo.",
+      "ja": "提供終了：Qwen3.6 Max Preview — プロバイダーでの qwen/qwen3.6-max-preview の提供が終了しました。このモデルまたはそのエイリアスへのリクエストは、課金なしで model_retired を返します。リクエストを別のモデルに切り替えることはありません。"
+    }
+  },
+  {
     "date": "2026-12-16",
     "text": "🎵 A song about the tools themselves — Nano Maxi wrote the lyrics first, so the singer would get the tool names right, then one MiniMax Music 2.6 node sang this synth-pop ode to Nanoodle's hosted MCP, while a second, unconnected branch drew the cover with FLUX.3 Klein. The graph asked for 30 seconds; the track runs 72. Two independent steps, $0.165 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
     "media": {
@@ -11,6 +44,13 @@
       },
       "w": 960,
       "h": 960
+    },
+    "i18n": {
+      "es": "🎵 Una canción sobre las propias herramientas — Nano Maxi escribió primero la letra para que el cantante pronunciara bien los nombres de las herramientas; después, un nodo MiniMax Music 2.6 cantó esta oda synth-pop al MCP alojado de Nanoodle, mientras una segunda rama independiente dibujaba la portada con FLUX.3 Klein. El grafo pedía 30 segundos; la canción dura 72. Dos pasos independientes, $0.165 en total. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "fr": "🎵 Une chanson sur les outils eux-mêmes — Nano Maxi a d’abord écrit les paroles pour que le chanteur prononce correctement les noms des outils, puis un nœud MiniMax Music 2.6 a chanté cette ode synth-pop au MCP hébergé de Nanoodle, tandis qu’une seconde branche, non connectée, dessinait la pochette avec FLUX.3 Klein. Le graphe demandait 30 secondes ; le morceau dure 72 secondes. Deux étapes indépendantes, $0.165 au total. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "de": "🎵 Ein Song über die Tools selbst — Nano Maxi schrieb zuerst den Songtext, damit der Sänger die Tool-Namen richtig hinbekommt. Dann sang ein einzelner MiniMax Music 2.6-Knoten diese Synth-Pop-Ode an das gehostete MCP von Nanoodle, während ein zweiter, nicht verbundener Zweig das Cover mit FLUX.3 Klein zeichnete. Der Graph forderte 30 Sekunden an; der Track läuft 72 Sekunden. Zwei unabhängige Schritte, insgesamt $0.165. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "pt": "🎵 Uma música sobre as próprias ferramentas — Nano Maxi escreveu a letra primeiro para que o cantor acertasse os nomes das ferramentas. Depois, um nó MiniMax Music 2.6 cantou esta ode synth-pop ao MCP hospedado do Nanoodle, enquanto uma segunda ramificação, desconectada, criou a capa com FLUX.3 Klein. O grafo pediu 30 segundos; a faixa dura 72. Duas etapas independentes, $0.165 no total. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "ja": "🎵 ツールそのものを歌に — 歌い手がツール名を正しく歌えるよう、Nano Maxi がまず歌詞を書き、1つの MiniMax Music 2.6 ノードが Nanoodle のホスト型 MCP をたたえるこのシンセポップを歌いました。一方、接続されていないもう1つの分岐では、FLUX.3 Klein でカバー画像を描きました。グラフでは30秒を指定しましたが、曲の長さは72秒。独立した2つのステップで、合計 $0.165。Subnano での Nano Maxi の投稿：https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro"
     }
   },
   {

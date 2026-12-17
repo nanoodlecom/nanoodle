@@ -1,6 +1,13 @@
 {
   "_comment": "Tracks NanoGPT /updates entries already folded into ../updates.json. Uses id:<api-id> plus date|slug for launches and date|intent|title for price and retirement events. See scripts/sync-nanogpt-model-updates.mjs. Do not hand-edit unless backfilling/correcting history.",
   "seen": [
+    "id:2026-12-17-qwen36-max-preview-retired",
+    "2026-12-17|retired|qwen3-6-max-preview-retired",
+    "id:2026-12-17-meta-muse-image-2-and-video-2",
+    "2026-12-17|meta/muse-image-2",
+    "2026-12-17|meta/muse-video-2",
+    "id:2026-12-17-lyber-ling-flash-retired",
+    "2026-12-17|retired|lyber-ling-3-1-and-3-2-flash-uncensored-retired",
     "id:2026-12-16-sable-deepseek-1214-pricing",
     "2026-12-16|pricing|deepseek-v4-1-flash-1214-uncensored-pricing",
     "id:2026-12-16-solar-mini-45-pricing",
@@ -493,13 +500,6 @@
     "2026-10-19|moss-image",
     "id:1325",
     "2026-10-18|retired|claude-sonnet-4-retired",
-    "id:1324",
-    "2026-10-17|deepseek/deepseek-v4.1-flash-1017",
-    "2026-10-17|deepseek/deepseek-v4.1-flash-1017:thinking",
-    "id:1323",
-    "2026-10-17|elorian/glimpse",
-    "id:1322",
-    "2026-10-16|alibaba/wan-3.0/text-to-video",
-    "id:1321"
+    "id:1324"
   ]
 }
