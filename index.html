@@ -28994,6 +28994,10 @@ RULES for the diff:
     const text = input.value.trim();
     if(!text){ input.focus(); return; }
     if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+    // applyGraphData rebuilds every node object. A live run keeps writing to the old ones, so its
+    // paid results would vanish and the rest of the run would fire on the rebuilt nodes.
+    const liveRun = ()=> typeof runningNodes!=="undefined" && runningNodes.size > 0;
+    if(liveRun()){ setStatus(esc(t("can’t change the workflow while running — Stop first")), "err"); return; }
     if(!ensureAuth()){
       setStatus(esc(t("Connect NanoGPT above to apply your change. The planning cost appears here during the run.")));
       return;
@@ -29035,6 +29039,8 @@ RULES for the diff:
         setStatus("The workflow changed while editing. Your current changes were kept.");
         return;
       }
+      // A run started while the model was planning. Applying now would drop its results.
+      if(liveRun()){ setStatus(esc(t("can’t change the workflow while running — Stop first")), "err"); return; }
       committing = true; // no awaits below: errors now belong to our own apply
       applyGraphData(appliedInternal, {carryResults:true}); save();
       // record versions: seed v0 from the pre-change graph on the first change. Append-only —
