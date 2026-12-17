@@ -1588,7 +1588,8 @@
   #wsmakeapp span{ overflow:hidden; text-overflow:ellipsis; min-width:0 }
   #wsappname{ color:var(--dim); font-size:.72rem }
   #wsappname:not([hidden])::before{ content:"· "; }
-  #wsapplabel{ color:var(--ink); }
+  /* The verb says what a click does. Let the app name take the ellipsis, never "Open …". */
+  #wsapplabel{ color:var(--ink); flex:none; }
   #wsmakeapp:hover{ color:var(--ink); background:var(--panel2); border-color:transparent }
   #share:hover, #share[aria-expanded="true"]{ color:var(--ink); border-color:var(--nano-color-control-line,#67728a) }
   #share .compact{ display:none }

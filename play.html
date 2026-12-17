@@ -137,6 +137,9 @@
      — Share would mint a link to nothing, Export would bundle it. Hide them until an app exists.
      (My apps + auth stay, so you can still open a saved app or sign in.) */
   body.empty #share, body.empty #export, body.empty #openeditor, body.empty #sharehint, body.empty #agentbtn{ display:none; }
+  /* Customize edits the open app. With none open it would send a paid request about nothing
+     (or about an app that was just deleted), so the composer waits for an app too. */
+  body.empty #customize{ display:none; }
   /* ...and the title isn't editable while empty (wireTitle early-returns), so drop the edit cues. */
   body.empty #bar-title{ cursor:default; }
   body.empty #bar-title::after{ content:none; }
@@ -21475,6 +21478,7 @@ function kickBuilderSignIn(){
 // opts: { preamble, genLabel, applyLabel, okLabel, versionGoal }
 async function runDiffPass(goal, opts){
   opts = opts || {};
+  if($("empty")?.hidden===false) return false;   // no app open: nothing to edit, never bill for it
   if(!getKey()){   // signed out → say why, then launch sign-in; stashResume keeps the typed goal across a redirect
     $("cust-status").innerHTML = '<span class="dim" id="keyless-hint">Customizing uses your nano-gpt.com key — sign in' + (hasResumable() ? ' and your goal is kept.' : ' to continue.') + '</span>';
     kickBuilderSignIn(); return false;
@@ -22044,7 +22048,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   if(fresh && APP_STATE.versions.length <= 1) enterFirstRun(); else exitFirstRun();
   return saved;
 }
-function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
+function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
 
 /* ---------- one-time welcome strip for share-link recipients ----------
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
@@ -23040,7 +23044,10 @@ async function doExport(){
 // spawning a fresh default app. Inside the editor popup we ask the parent to load the
 // graph and close the modal; standalone we open the editor in a new tab via #ga=.
 async function doOpenEditor(){
-  const graph = APP_STATE.graph, appId = CUR_ID || null;
+  // A shared app that hasn't been run yet has a working id but no My apps entry.
+  // Binding the editor to that id would show "App unavailable" there, so hand it
+  // over unbound. The editor then offers Create app for the copy.
+  const graph = APP_STATE.graph, appId = CUR_ID && loadApps().some(app=>app.id===CUR_ID) ? CUR_ID : null;
   const title = ($("bar-title").textContent || "").trim() || null;
   if(IN_EDITOR){
     const message = failedEditorAction ? {type:"__closeapp__"} : {type:EMBEDDED_EDITOR ? "__editappworkflow__" : "__editflow__", appId, graph, title};
@@ -23453,8 +23460,16 @@ document.querySelectorAll('#sharemenu .sm-social a:not([data-soc="email"])').for
 $("export").onclick = doExport;
 $("openeditor").onclick = doOpenEditor;                        // works in both modes: edits the workflow, keeps this app
 if(IN_EDITOR){
+  // The empty state's "Open the editor" link would load a second editor inside the
+  // editor's own builder. The editor is right behind this modal, so close it instead.
+  document.querySelector("#empty .ghost-link")?.addEventListener("click", e=>{
+    e.preventDefault();
+    try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){}
+  });
   // Esc inside the popup → ask the editor to close it (the keydown can't reach the parent)
-  document.addEventListener("keydown", (e)=>{ if(e.key==="Escape"){ try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){} } });
+  // Escape closes the innermost thing first. The title rename handles its own Escape
+  // (preventDefault), and the Agent popover closes on window, after this listener.
+  document.addEventListener("keydown", (e)=>{ if(e.key==="Escape" && !e.defaultPrevented && $("agentpop").hidden){ try{ parent.postMessage({ type:"__closeapp__" }, "*"); }catch(_){} } });
   // The editor now hides this modal instead of tearing it down, so we stay loaded and you can
   // come back to your app. When hidden, pause any media in the builder chrome so nothing keeps
   // playing out of sight. (The app preview runs in a no-same-origin sandbox we can't reach into.)
@@ -23740,7 +23755,9 @@ async function boot(){
 // carry over. Leave an active workspace or a user's edits in place.
 if(!IN_EDITOR) window.addEventListener("hashchange", event=>{
   if(event.newURL!==location.href || !/^#(a|g|j)=/.test(location.hash)) return;
-  if(busy || appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()){
+  // The empty state shows no app and no draft, so there is no work to keep here.
+  const showingApp = !document.body.classList.contains("empty");
+  if(busy || (showingApp && (appDirty || appHasInput || curArmed || curRanOnce || (APP_STATE.graph && !curImported) || $("goal")?.value.trim()))){
     // Keep the rejected fragment out of this tab. After undoing a change,
     // the same link can trigger hashchange again. The new tab only needs
     // the player path and fragment, never the current query string.
