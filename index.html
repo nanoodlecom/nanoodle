@@ -1480,6 +1480,12 @@
   body.narrowbar #agentpop, body.narrowbar #morepop{ top:calc(100% + .35rem); left:auto; right:max(.55rem,env(safe-area-inset-right)) }
   body.narrowbar #top .spacer{ display:none }
   body.narrowbar #langmenu{ margin-left:auto }
+  /* Updates moves into the closed ⋯ menu here, and its unseen badge with it.
+     Mark ⋯ with a dot while that badge is showing, so new updates are still noticed. */
+  body.narrowbar #morebtn{ position:relative }
+  body.narrowbar #moremenu:has(#updbadge:not([hidden])) #morebtn::after{ content:""; position:absolute; top:.28rem; right:.28rem;
+    width:.5rem; height:.5rem; border-radius:50%; background:linear-gradient(90deg,var(--accent),var(--accent2)); pointer-events:none }
+  @media (forced-colors:active){ body.narrowbar #moremenu:has(#updbadge:not([hidden])) #morebtn::after{ background:CanvasText } }
   @media (max-width:420px){
     body.narrowbar #top{ gap:.3rem }
     body.narrowbar :is(#addbtn,#run,#agentbtn,#morebtn){ padding-inline:.4rem }
@@ -25525,6 +25531,10 @@ $("connecthintx").onclick = dismissConnectHint;
    ====================================================================== */
 /* ARTICLE-SLOTS-BEGIN */
 const UPD_SEEN_KEY = "noodle_seen_updates";
+// The recent entries as they were when the panel was last read. The newest one
+// can be reworded or removed later (a duplicate cleanup); without this list a
+// returning reader would see every recent entry counted as new again.
+const UPD_SEEN_RECENT_KEY = "noodle_seen_updates_recent";
 const ART_SEEN_KEY = "noodle_seen_articles";
 const ARTICLE_SLOTS = 3;
 const UPD_RECENT_LIMIT = 12;
@@ -25621,7 +25631,18 @@ async function refreshUpdatesBadge(){
   const [list, arts] = await Promise.all([fetchUpdates(), fetchArticles()]);
   let seen = null;
   try{ seen = localStorage.getItem(UPD_SEEN_KEY); }catch{}
-  const changes = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen);
+  const recentList = list.slice(0, UPD_RECENT_LIMIT);
+  let changes = unseenCount(recentList, seen);
+  if(seen && changes===recentList.length){
+    // The marker entry is gone. Count only what sits above the newest entry
+    // that was already on screen last time.
+    let known = null;
+    try{ const parsed = JSON.parse(localStorage.getItem(UPD_SEEN_RECENT_KEY) || "null"); if(Array.isArray(parsed)) known = new Set(parsed); }catch{}
+    if(known){
+      const i = recentList.findIndex(e=> known.has(updKey(e)));
+      if(i>=0) changes = i;
+    }
+  }
   const n = changes + unseenArticleCount(arts, list.slice(0,changes));
   const b = $("updbadge");
   const before = b.hidden ? "" : b.textContent;
@@ -25633,6 +25654,7 @@ async function refreshUpdatesBadge(){
 }
 function markUpdatesSeen(list){
   try{ localStorage.setItem(UPD_SEEN_KEY, list.length ? updKey(list[0]) : ""); }catch{}
+  try{ localStorage.setItem(UPD_SEEN_RECENT_KEY, JSON.stringify(list.slice(0, UPD_RECENT_LIMIT).map(updKey))); }catch{}
   refreshUpdatesBadge();
 }
 function markArticlesSeen(list){

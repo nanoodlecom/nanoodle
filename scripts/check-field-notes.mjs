@@ -368,4 +368,25 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"),"https://exampl
   assert.ok(index.includes('const ARTICLE_SLOTS = 3'));
 }
 
+// A read entry that is later reworded or removed must not bring back every
+// recent entry as unseen. Only entries above the newest one already read count.
+{
+  const updates = U(14);
+  const ctx = boot({ updates, articles: [] });
+  await ctx.api.openUpdates();
+  await ctx.api.refreshUpdatesBadge();
+  assert.equal(ctx.badge.hidden, true, "read");
+  updates.shift();   // the newest read entry is removed (a duplicate cleanup)
+  await ctx.api.refreshUpdatesBadge();
+  assert.equal(ctx.badge.hidden, true, "a removed entry is not news");
+  updates.unshift({ date: "2026-10-23", text: "new" });
+  await ctx.api.refreshUpdatesBadge();
+  assert.equal(ctx.badge.textContent, "1", "count only the entry added since");
+  // A browser that only has the older single marker keeps the earlier count.
+  ctx.store.delete("noodle_seen_updates_recent");
+  updates.splice(0, 1, { date: "2026-10-23", text: "new, reworded" });
+  await ctx.api.refreshUpdatesBadge();
+  assert.equal(ctx.badge.textContent, "9+");
+}
+
 console.log("✓ check-field-notes: recent chronological feed + lazy archive, safe URLs, seen only while the panel is open, changelog entries intact");
