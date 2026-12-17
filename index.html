@@ -20633,6 +20633,13 @@ function buildLangMenu(){
     const code=b.dataset.lang; $("langpop").classList.remove("open");
     if(code===LANG) return;
     try{ localStorage.setItem("noodle_lang", code); }catch(e){}
+    // A ?lang= / #lang= link outranks the saved pick for the page it opens (i18nDetect), and a
+    // reload keeps the URL — so drop it, or the pick is saved but the old language comes back.
+    const noLang=(s)=>{ const kept=s.slice(1).split("&").filter(p=>p && !/^lang=/i.test(p)).join("&"); return kept ? s[0]+kept : ""; };
+    const search=noLang(location.search), hash=noLang(location.hash);
+    if(search!==location.search || hash!==location.hash){
+      try{ history.replaceState(history.state, "", location.pathname+search+hash); }catch(e){}
+    }
     location.reload();   // graph auto-saves; reload yields a fully (re)translated DOM
   });
 }
