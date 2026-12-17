@@ -18,7 +18,12 @@
       "poster": "updates-media/call-the-noodles.webp",
       "audio": true,
       "captions": {
-        "en": "updates-media/call-the-noodles.en.vtt"
+        "en": "updates-media/call-the-noodles.en.vtt",
+        "es": "updates-media/call-the-noodles.es.vtt",
+        "fr": "updates-media/call-the-noodles.fr.vtt",
+        "de": "updates-media/call-the-noodles.de.vtt",
+        "pt": "updates-media/call-the-noodles.pt.vtt",
+        "ja": "updates-media/call-the-noodles.ja.vtt"
       },
       "w": 960,
       "h": 960
