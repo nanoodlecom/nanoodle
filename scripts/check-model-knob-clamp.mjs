@@ -1009,6 +1009,9 @@ async function spyVedit(fields) {
       catItem: (catalog, kind, id) => (catalog && catalog[kind] || []).find((m) => m && m.id === id) || null,
     };
     vm.createContext(ctx);
+    const isUnsetAt = njsSrc.indexOf("function isUnset(v) {");
+    if (isUnsetAt === -1) fail("njs: isUnset() not found");
+    else vm.runInContext(njsSrc.slice(isUnsetAt, njsSrc.indexOf("\n}", isUnsetAt) + 2), ctx);   // videoDims calls the engine's isUnset helper
     vm.runInContext(njsSrc.slice(start, end), ctx);
     const cat = {
       video: [

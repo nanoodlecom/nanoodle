@@ -50,6 +50,7 @@ function njsSrc(label) {
 function loadLlmOpts(src) {
   const ctx = {};
   vm.createContext(ctx);
+  vm.runInContext(extractFn(src, "isUnset"), ctx);   // llmOpts calls the engine's isUnset helper
   vm.runInContext(extractFn(src, "llmOpts"), ctx);
   return ctx.llmOpts;
 }
