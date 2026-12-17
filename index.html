@@ -16641,6 +16641,10 @@ function stopSeedRun(id){
   const c = seedCtl.get(id);
   if(c && !c.signal.aborted){ c.abort(); flash("stopping…"); }
   dropWorkHolder(id, true);   // last waiter of A may cancel A; a joined sibling keeps A alive
+  // A seed still waiting on a shared ancestor will never start now (runGroup checks the abort
+  // first), so say so at once instead of when the ancestor finishes, minutes later for a video.
+  const n = byId(id);
+  if(c?.signal.aborted && n?.el && n.el.dataset.status!=="run") setStopped(n);
   updateRunButtons();
 }
 function stopNodeRun(id){
@@ -16670,13 +16674,18 @@ function updateRunButtons(){
   for(const n of graph.nodes){
     const b = n.el?.querySelector("[data-act=run]"); if(!b) continue;
     const live = playBusy(n.id);
-    b.disabled = false;
+    // Stopped but still unwinding (e.g. waiting on an ancestor another Play keeps alive): a second
+    // press would do nothing, so show it as stopping instead of a live ■ Stop.
+    const stopping = live && !!seedCtl.get(n.id)?.signal.aborted;
+    b.disabled = stopping;
     b.textContent = live ? "■" : "▶";
-    b.title = live ? t("Stop this branch") : t("run this branch");
+    b.title = stopping ? t("stopping…") : live ? t("Stop this branch") : t("run this branch");
     b.setAttribute?.("aria-label", b.title);
   }
   const running = runningNodes.size > 0;
-  const draining = [...liveAborts].some(c=> c.signal.aborted) && running;   // stopped, but in-flight nodes are still unwinding
+  // Stopped, but in-flight nodes are still unwinding. Only when EVERY live Play is stopping: after
+  // ■ on one branch, a sibling that keeps running must stay stoppable from the toolbar.
+  const draining = running && liveAborts.size > 0 && [...liveAborts].every(c=> c.signal.aborted);
   const run = $("run");
   run.classList.toggle("running", running);        // the Run button itself becomes the Stop button while live
   run.textContent = running ? t("■ Stop") : t("▶ Run");
@@ -17535,7 +17544,10 @@ async function runGroup(seedIds, ctx){
           if(priorWork.ok && n.out && Object.keys(n.out).length){ showResult(n); setStatus(n, "done"); return; }
           if(!seedSet.has(id)){
             failed.add(id);
-            if(n.el?.dataset.status !== "error") setSkipped(n);
+            // The joined request was stopped, not blocked by an upstream failure: say so
+            // instead of overwriting its "■ stopped" with "skipped — upstream".
+            if(priorWork.ctl?.signal.aborted) setStopped(n);
+            else if(n.el?.dataset.status !== "error") setSkipped(n);
             return;
           }
         }
