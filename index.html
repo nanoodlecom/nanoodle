@@ -21149,9 +21149,16 @@ async function saveFile(){
 function loadFile(file){
   if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
   if(!file) return;
+  // A run in flight looks its nodes up by id as each step starts. Replacing the graph under it
+  // hands the rest of that run to the loaded file's nodes, so a node the user never ran could
+  // start a paid request. Same rule as Examples, version jumps and tab switches: Stop first.
+  // typeof guard: check harnesses extract loadFile alone.
+  const running = ()=> typeof workspaceBusy==="function" && workspaceBusy();
+  if(running()){ flash("can’t change the workflow while running — Stop first"); return; }
   const r = new FileReader();
   r.onload = ()=>{
     if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+    if(running()){ flash("can’t change the workflow while running — Stop first"); return; }   // a run may have started while the file was read
     let parsed = null;
     try{ parsed = JSON.parse(r.result); }
     catch(e){ alert(t("Couldn’t load that file:")+" "+e.message); return; }
@@ -24637,6 +24644,7 @@ addEventListener("message", e=>{
   // its id so the next "Create app" updates it, and drop back to the editor.
   else if(e.data.type==="__editflow__"){
     if(typeof wsMutationBlocked==="function" && wsMutationBlocked()) return;
+    if(typeof workspaceBusy==="function" && workspaceBusy()){ flash("can’t change the workflow while running — Stop first"); return; }   // same as Load: never swap the graph under a live run
     // Bind the id ONLY if the graph actually applies — otherwise "Update app" would point at
     // one app while the canvas shows another's, and the next save would overwrite the wrong app.
     let ok = !e.data.graph;   // no graph payload → nothing to apply, the binding is all there is
