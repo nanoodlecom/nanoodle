@@ -25482,8 +25482,12 @@ async function refreshUpdatesBadge(){
   const changes = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen);
   const n = changes + unseenArticleCount(arts, list.slice(0,changes));
   const b = $("updbadge");
+  const before = b.hidden ? "" : b.textContent;
   if(n>0){ b.textContent = n>9 ? "9+" : String(n); b.hidden = false; }
   else { b.hidden = true; }
+  // The badge lands after the first fit check and widens Updates — re-measure, or a bar that just
+  // fit spills its last control (the sign-in caret in French at 1440px) off the edge.
+  if((b.hidden ? "" : b.textContent) !== before && typeof layoutBar==="function") layoutBar();
 }
 function markUpdatesSeen(list){
   try{ localStorage.setItem(UPD_SEEN_KEY, list.length ? updKey(list[0]) : ""); }catch{}
