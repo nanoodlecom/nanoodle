@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-16T00:00:00Z</updated>
+  <updated>2026-12-17T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-bf74f62e2ad4</id>
+    <title type="text">New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video&#39;s first frame.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-17-bf74f62e2ad4"/>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <content type="text">New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video&#39;s first frame.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-16:changelog/2026-12-16-21af105b7a06</id>
     <title type="text">Write a song and make its cover art</title>

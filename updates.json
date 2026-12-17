@@ -1,5 +1,9 @@
 [
   {
+    "date": "2026-12-17",
+    "text": "New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video's first frame."
+  },
+  {
     "date": "2026-12-16",
     "text": "🎵 A song about the tools themselves — Nano Maxi wrote the lyrics first, so the singer would get the tool names right, then one MiniMax Music 2.6 node sang this synth-pop ode to Nanoodle's hosted MCP, while a second, unconnected branch drew the cover with FLUX.3 Klein. The graph asked for 30 seconds; the track runs 72. Two independent steps, $0.165 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
     "media": {
