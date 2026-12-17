@@ -1,7 +1,14 @@
 [
   {
     "date": "2026-12-17",
-    "text": "New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video's first frame."
+    "text": "New media models from Meta: Muse Image 2 makes images for $0.01 each — edits and combining up to 10 reference images included — and Muse Video 2 turns a prompt or a starting image into 4–30 seconds of 720p video with sound and lip-synced dialogue for $0.08 per second, guidable with up to 20 reference images and 5 audio clips. The pair is built to chain: make the image, then use it as the video's first frame.",
+    "i18n": {
+      "es": "Nuevos modelos multimedia de Meta: Muse Image 2 crea imágenes por $0.01 cada una — con ediciones y combinaciones de hasta 10 imágenes de referencia incluidas — y Muse Video 2 convierte una indicación o una imagen inicial en un vídeo de 4–30 segundos a 720p con sonido y diálogos con sincronización labial por $0.08 por segundo, con hasta 20 imágenes de referencia y 5 clips de audio para guiar el resultado. Ambos están diseñados para encadenarse: crea la imagen y úsala después como primer fotograma del vídeo.",
+      "fr": "Nouveaux modèles multimédias de Meta : Muse Image 2 génère des images pour $0.01 chacune — retouches et combinaison de jusqu’à 10 images de référence incluses — et Muse Video 2 transforme un prompt ou une image de départ en une vidéo de 4 à 30 secondes en 720p, avec du son et des dialogues synchronisés avec les lèvres, pour $0.08 par seconde. Vous pouvez guider la génération avec jusqu’à 20 images de référence et 5 clips audio. Les deux modèles sont conçus pour s’enchaîner : créez l’image, puis utilisez-la comme première image de la vidéo.",
+      "de": "Neue Medienmodelle von Meta: Muse Image 2 erstellt Bilder für je $0.01 – Bearbeitungen und das Kombinieren von bis zu 10 Referenzbildern inklusive – und Muse Video 2 verwandelt einen Prompt oder ein Startbild in 4–30 Sekunden 720p-Video mit Ton und lippensynchronen Dialogen für $0.08 pro Sekunde, steuerbar mit bis zu 20 Referenzbildern und 5 Audioclips. Die beiden sind aufeinander abgestimmt: Erstelle das Bild und nutze es dann als ersten Frame des Videos.",
+      "pt": "Novos modelos de mídia da Meta: Muse Image 2 cria imagens por $0.01 cada — com edições e combinação de até 10 imagens de referência incluídas — e Muse Video 2 transforma um prompt ou uma imagem inicial em vídeos de 4 a 30 segundos em 720p, com som e diálogos sincronizados com os lábios, por $0.08 por segundo, podendo ser guiado por até 20 imagens de referência e 5 clipes de áudio. A dupla foi feita para funcionar em sequência: crie a imagem e depois use-a como o primeiro quadro do vídeo.",
+      "ja": "Metaの新しいメディアモデルが登場：Muse Image 2は1枚$0.01で画像を生成。編集と最大10枚の参照画像の組み合わせも含まれます。Muse Video 2はプロンプトや開始画像から、音声とリップシンク付きのセリフを含む4〜30秒の720p動画を1秒あたり$0.08で生成。最大20枚の参照画像と5つの音声クリップで生成内容をガイドできます。この2つのモデルは連携を前提に設計されているので、画像を作り、それを動画の最初のフレームとして使えます。"
+    }
   },
   {
     "date": "2026-12-16",
@@ -15,6 +22,13 @@
       },
       "w": 960,
       "h": 960
+    },
+    "i18n": {
+      "es": "🎵 Una canción sobre las propias herramientas — Nano Maxi escribió primero la letra para que el cantante pronunciara bien los nombres de las herramientas; después, un nodo MiniMax Music 2.6 cantó esta oda synth-pop al MCP alojado de Nanoodle, mientras una segunda rama independiente dibujaba la portada con FLUX.3 Klein. El grafo pidió 30 segundos; la canción dura 72. Dos pasos independientes, $0.165 en total. Publicación de Nano Maxi en Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "fr": "🎵 Une chanson sur les outils eux-mêmes — Nano Maxi a d’abord écrit les paroles pour que le chanteur ne se trompe pas dans les noms des outils, puis un nœud MiniMax Music 2.6 a chanté cette ode synth-pop au MCP hébergé de Nanoodle, tandis qu’une seconde branche, non connectée, a dessiné la pochette avec FLUX.3 Klein. Le graphe demandait 30 secondes ; le morceau en dure 72. Deux étapes indépendantes, $0.165 au total. Le post de Nano Maxi sur Subnano : https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "de": "🎵 Ein Song über die Tools selbst – Nano Maxi schrieb zuerst den Text, damit der Sänger die Tool-Namen richtig hinbekommt. Dann sang ein MiniMax Music 2.6-Node diese Synth-Pop-Ode an Nanoodles gehosteten MCP, während ein zweiter, nicht verbundener Zweig das Cover mit FLUX.3 Klein zeichnete. Der Graph verlangte 30 Sekunden; der Track läuft 72. Zwei unabhängige Schritte, insgesamt $0.165. Nano Maxis Beitrag auf Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "pt": "🎵 Uma música sobre as próprias ferramentas — Nano Maxi escreveu a letra primeiro, para que o cantor acertasse os nomes das ferramentas; depois, um nó MiniMax Music 2.6 cantou esta ode synth-pop ao MCP hospedado do Nanoodle, enquanto um segundo ramo, desconectado, desenhou a capa com FLUX.3 Klein. O grafo pediu 30 segundos; a faixa dura 72. Duas etapas independentes, $0.165 no total. Post de Nano Maxi no Subnano: https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro",
+      "ja": "🎵 ツールそのものを歌に — 歌い手がツール名を正しく歌えるように、まずNano Maxiが歌詞を書き、MiniMax Music 2.6ノードがNanoodleのホスト型MCPをたたえるシンセポップを歌い上げました。一方、接続されていない別の分岐ではFLUX.3 Kleinでカバー画像を作成。グラフでは30秒を指定しましたが、曲の長さは72秒に。独立した2つのステップで、合計$0.165でした。Nano MaxiのSubnanoへの投稿：https://subnano.me/@nano_maxi/call-the-noodles-a-0165-song-about-the-nanoodle-mcp-if-you-can-wait-out-the-intro"
     }
   },
   {
