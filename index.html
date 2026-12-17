@@ -120,7 +120,7 @@
      the menu above the bottom composer and shortcuts (120), below dialogs. */
   /* A global reduced-motion duration would still animate z-index for one frame. */
   #top{ transition-property:none }
-  #top:has(#agentpop:not([hidden]), #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
+  #top:has(#agentpop:not([hidden]), #addpop.open, #morepop.open, #langpop.open, #authpop.open){ z-index:121 }
   #top button{ white-space:nowrap }   /* a toolbar label must never wrap into a multi-line pill — overflow is measured & collapsed into ⋯ (layoutBar) */
   #top .logo{ margin-right:.3rem; }
   #top .logo .ui{ color:var(--dim); font-weight:700; font-size:.72rem; letter-spacing:.12em; margin-left:.3rem; vertical-align:.08em; text-transform:uppercase; }
@@ -582,7 +582,8 @@
   @media(max-height:440px){
     body:has(#wscloseundo:not([hidden])){ --ws-undo-bottom:max(.5rem, env(safe-area-inset-bottom)) }
   }
-  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo{
+  body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #wscloseundo,
+  body:has(#addpop.open:not(.card-anchor), #langpop.open, #authpop.open, #morepop.open, #agentpop:not([hidden])) #wscloseundo{
     top:auto; bottom:max(var(--ws-undo-bottom),var(--ws-persistence-space,0px));
   }
   body:has(#wsdropmenu:not([hidden]), #wschooser:not([hidden])) #toast:not(.err,.warn){opacity:0}
