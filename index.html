@@ -488,9 +488,11 @@
     background:#11141f; border-top:1px solid var(--line); box-shadow:0 -8px 24px #0005;
     transition:border-top-color .18s ease; }
   #describebar:focus-within{ border-top-color:var(--accent); }
-  .db-row{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-  .db-label{ font-size:.84rem; color:var(--nano-color-accent-ink,#a9b6ff); font-weight:600; white-space:nowrap; }
-  #describegoal{ flex:1; min-width:240px; background:var(--panel2); border:1px solid var(--line); border-radius:.5rem;
+  /* One row at every width and language: the label and model chip give way (ellipsis) before the
+     goal field drops under them, so ✦ Apply never strands on a second row that doubles the bar. */
+  .db-row{ display:flex; gap:.5rem; align-items:center; flex-wrap:nowrap; }
+  .db-label{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:.84rem; color:var(--nano-color-accent-ink,#a9b6ff); font-weight:600; white-space:nowrap; }
+  #describegoal{ flex:1 1 15rem; min-width:7rem; background:var(--panel2); border:1px solid var(--line); border-radius:.5rem;
     color:var(--ink); padding:.5rem .6rem; font:inherit; font-size:.88rem; }
   #describegoal::placeholder{ color:var(--dim) }
   #describebar button{ flex:0 0 auto; border-radius:.5rem; padding:.5rem .75rem; cursor:pointer; font:inherit; font-size:.84rem;
@@ -499,7 +501,7 @@
   #describebar button.ghost:hover{ color:var(--ink); }
   #describebar button.primary{ background:var(--accent); color:#0b0d12; border-color:var(--accent); font-weight:700; }
   #describebar button:disabled{ opacity:.5; cursor:default; }
-  #describemodel{ max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #describebar #describemodel{ flex:0 1 auto; min-width:2.75rem; max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   #describestatus{ font-size:.8rem; min-height:1.1em; margin-top:.45rem; color:var(--dim); }
   #describestatus:empty{ display:none }
   #describestatus .ok{ color:var(--good) } #describestatus .err{ color:var(--bad) }
@@ -537,8 +539,8 @@
   body:has(#addpop.open) #describebar, body:has(#quickadd.open) #describebar{ z-index:25 }
   body:has(#addpop.open) #cornerpills, body:has(#quickadd.open) #cornerpills, body:has(#mpick.open) #cornerpills{ visibility:hidden }
   @media (prefers-reduced-motion:reduce){ .node.db-pulse{ animation:none } .db-spin{ animation:none } #describebar.db-done{ animation:none } }
-  @media (max-width:620px){ .db-label{ display:none } #describemodel{ max-width:120px } #describegoal{ min-width:140px } }
-  @media (max-width:380px){ #describemodel{ max-width:84px } }   /* ≤380px: shrink the model chip so ✦ Apply stays on one row instead of dropping to a stranded 2nd row (doubling bar height) */
+  @media (max-width:620px){ .db-label{ display:none } #describebar #describemodel{ max-width:120px } }
+  @media (max-width:380px){ #describebar #describemodel{ max-width:84px } }
   /* gradient copy button — used by the ⛽ Refuel dialog's address row */
   .sub-copy{ flex:0 0 auto; border:none; border-radius:.5rem; font-weight:800; font-size:.9rem; color:#0b0d12;
              padding:.6rem 1rem; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
@@ -2513,6 +2515,9 @@ const I18N = {
     "The proposed edit could not be applied safely. Try a smaller change.":"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",
     "Undo":"Deshacer",
     "Closed “{name}”":"Se cerró «{name}»",
+    "Deleted {name}":"Eliminado: {name}",
+    "{count} nodes":"{count} nodos",
+    "Undo deletion":"Deshacer la eliminación",
     "Undo closing “{name}”":"Deshacer el cierre de «{name}»",
     "Dismiss undo notification":"Cerrar aviso de deshacer",
     "Recovered visit":"Visita recuperada",
@@ -3530,6 +3535,9 @@ const I18N = {
     "The proposed edit could not be applied safely. Try a smaller change.":"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",
     "Undo":"Annuler",
     "Closed “{name}”":"« {name} » fermé",
+    "Deleted {name}":"Supprimé : {name}",
+    "{count} nodes":"{count} nœuds",
+    "Undo deletion":"Annuler la suppression",
     "Undo closing “{name}”":"Annuler la fermeture de « {name} »",
     "Dismiss undo notification":"Masquer la notification d’annulation",
     "Recovered visit":"Visite récupérée",
@@ -4547,6 +4555,9 @@ const I18N = {
     "The proposed edit could not be applied safely. Try a smaller change.":"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",
     "Undo":"Rückgängig",
     "Closed “{name}”":"„{name}“ geschlossen",
+    "Deleted {name}":"{name} gelöscht",
+    "{count} nodes":"{count} Nodes",
+    "Undo deletion":"Löschen rückgängig machen",
     "Undo closing “{name}”":"Schließen von „{name}“ rückgängig machen",
     "Dismiss undo notification":"Rückgängig-Hinweis schließen",
     "Recovered visit":"Wiederhergestellter Besuch",
@@ -5564,6 +5575,9 @@ const I18N = {
     "The proposed edit could not be applied safely. Try a smaller change.":"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",
     "Undo":"Desfazer",
     "Closed “{name}”":"«{name}» fechado",
+    "Deleted {name}":"Excluído: {name}",
+    "{count} nodes":"{count} nós",
+    "Undo deletion":"Desfazer a exclusão",
     "Undo closing “{name}”":"Desfazer o fecho de «{name}»",
     "Dismiss undo notification":"Fechar aviso de desfazer",
     "Recovered visit":"Visita recuperada",
@@ -6581,6 +6595,9 @@ const I18N = {
     "The proposed edit could not be applied safely. Try a smaller change.":"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。",
     "Undo":"元に戻す",
     "Closed “{name}”":"「{name}」を閉じました",
+    "Deleted {name}":"{name}を削除しました",
+    "{count} nodes":"{count}個のノード",
+    "Undo deletion":"削除を元に戻す",
     "Undo closing “{name}”":"「{name}」を閉じる操作を元に戻す",
     "Dismiss undo notification":"元に戻す通知を閉じる",
     "Recovered visit":"復元した訪問",
@@ -20703,6 +20720,13 @@ function buildLangMenu(){
     const code=b.dataset.lang; $("langpop").classList.remove("open");
     if(code===LANG) return;
     try{ localStorage.setItem("noodle_lang", code); }catch(e){}
+    // A ?lang= / #lang= link outranks the saved pick for the page it opens (i18nDetect), and a
+    // reload keeps the URL — so drop it, or the pick is saved but the old language comes back.
+    const noLang=(s)=>{ const kept=s.slice(1).split("&").filter(p=>p && !/^lang=/i.test(p)).join("&"); return kept ? s[0]+kept : ""; };
+    const search=noLang(location.search), hash=noLang(location.hash);
+    if(search!==location.search || hash!==location.hash){
+      try{ history.replaceState(history.state, "", location.pathname+search+hash); }catch(e){}
+    }
     location.reload();   // graph auto-saves; reload yields a fully (re)translated DOM
   });
 }
@@ -24042,6 +24066,12 @@ function bindWorkspaceChrome(){
         if(d) fillDropMenu(d);
         menu.hidden = false;
         drop.setAttribute("aria-expanded", "true");
+        // With many tabs the list scrolls; open it at the tab you are on.
+        const on = menu.querySelector(".wsrow.on");
+        if(on){
+          const mr = menu.getBoundingClientRect(), r = on.getBoundingClientRect();
+          if(r.top < mr.top || r.bottom > mr.bottom) menu.scrollTop += r.top - mr.top - (menu.clientHeight - r.height) / 2;
+        }
         if(e.detail===0) menu.focus();
       }
     };
@@ -25594,8 +25624,12 @@ async function refreshUpdatesBadge(){
   const changes = unseenCount(list.slice(0, UPD_RECENT_LIMIT), seen);
   const n = changes + unseenArticleCount(arts, list.slice(0,changes));
   const b = $("updbadge");
+  const before = b.hidden ? "" : b.textContent;
   if(n>0){ b.textContent = n>9 ? "9+" : String(n); b.hidden = false; }
   else { b.hidden = true; }
+  // The badge lands after the first fit check and widens Updates — re-measure, or a bar that just
+  // fit spills its last control (the sign-in caret in French at 1440px) off the edge.
+  if((b.hidden ? "" : b.textContent) !== before && typeof layoutBar==="function") layoutBar();
 }
 function markUpdatesSeen(list){
   try{ localStorage.setItem(UPD_SEEN_KEY, list.length ? updKey(list[0]) : ""); }catch{}
