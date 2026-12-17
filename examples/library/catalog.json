@@ -79,9 +79,47 @@
         "result": "The cut stops mid-sentence. In the last step, set start to 1.6 and length to 4.4 seconds to hear the full line about the train."
       },
       "sha256": "7b343bb264d887f0b3b48bce5e9c24eea5fc4dd78eee7985d82d8276011de857"
+    },
+    "reframe-the-clip": {
+      "title": "Reframe a clip for vertical",
+      "task": "Describe a wide scene. A landscape clip is generated from it, reframed to vertical 9:16 following the action, then checked for which subjects and steps survived the narrower frame.",
+      "first": "scene",
+      "edit": "Write a scene whose action spreads across the frame - subjects at the left and right edges are the ones a vertical crop loses - and a motion brief with one simple action.",
+      "check": "Compare the source card with the vertical card subject by subject. A subject carded in the left or right third is the one a centre crop would lose; the audit names anything cropped.",
+      "caution": "The reframer answers to nobody: it has no steering input, so a subject it crops can only be recovered by the repair round's generative re-stage, which restores subjects approximately - on the recorded run the sunflowers came back whole, but the cat returned in a corner, off its bench.",
+      "worked": {
+        "observation": "On the recorded run the reframer kept the centre and cropped both edge subjects (1 of 3, SUBJECTS CROPPED); the repair restored the sunflowers whole and the cat only as a partial corner figure the re-reader never carded, so the re-audit stayed SUBJECTS CROPPED, 2 of 3.",
+        "try": "Read the source card, then watch the vertical clip and write down its subjects in order. Does every carded subject appear, including the ones carded in the left and right thirds?"
+      },
+      "sha256": "13e84b89fdb46aad49e1257e205c627857dd349c61850f74a7eda875d88ceaf5"
+    },
+    "extend-the-clip": {
+      "title": "Extend a clip past its ending",
+      "task": "Describe a scene, a first action and one next action. A first clip is generated, a specialist extend model continues it from its real final frame, then the seam is checked subject by subject.",
+      "first": "scene",
+      "edit": "Write a first action that ends mid-story and a next action with one visible end state - a can set down, a cat waking, a door closing. The clearer the end state, the sharper the audit.",
+      "check": "Compare the end card with the tail card subject by subject. A lost or replaced subject, or a changed setting, breaks the seam; a half-done next action is named separately.",
+      "caution": "The extend model returns the full lengthened clip and its new seconds are its own: on the isolated probe the gardener clip grew from 5.2 to 10.1 seconds and the briefed action completed, but the framing drifted slightly wider and one sunflower of five left the frame.",
+      "worked": {
+        "observation": "On the full live run the born-in-graph 5.2-second clip came back extended to 10.1 seconds and audited TRUE CONTINUATION: all three subjects kept, the can set down on the ground and the cat sitting up awake, exactly as briefed.",
+        "try": "Watch the corrected clip's final seconds. Did the cat reach its briefed end state - sitting up awake on the bench - and can you spot anything the seam moved?"
+      },
+      "sha256": "442cf80b21f969367ff4fc439c7122b4297c1f3dd9e9980094b180ddb4444328"
     }
   },
   "Photos and design": {
+    "expand-the-frame": {
+      "title": "Widen a photo beyond its frame",
+      "task": "Expand a photo to a wide 16:9 frame, then check its subjects, lines and light survived the widening.",
+      "first": "photo",
+      "edit": "Choose a square or portrait photo with a clear subject and a line that crosses the frame, like a horizon, a wall or a path.",
+      "check": "Trace each line in the wide picture from edge to edge. A break, a stepped horizon or a second copy of the subject means the widening cheated.",
+      "worked": {
+        "observation": "On the recorded run the widening was faithful - subjects 4 of 4 kept, horizon and light matched, no intruder - but the audit returned LINES BROKEN: five carded lines end at the lighthouse by design, and the wide card could only call them BREAKS.",
+        "try": "Place the original beside the wide picture. Trace each line that crosses the original from edge to edge of the wide frame. Does it stay unbroken and at the same height, and is the subject still single and centred?"
+      },
+      "sha256": "41622a2d4535afe8141b1a4114fef7e11ea00ef19f93bd467d29fe22cbe8abbe"
+    },
     "restore-the-photo": {
       "title": "Restore a damaged photo",
       "task": "Repair a scan, then compare the repaired face with the original.",
@@ -129,6 +167,48 @@
         "try": "Cover the written review. Find one feature from each reference in the edited portrait, then look back at the pose and background. Which details did the reviewer miss?"
       },
       "sha256": "abf8f56f2c7d4540f2d047489ed0934cb477479624560135ba2361ecebc4622d"
+    },
+    "try-it-on": {
+      "title": "Try on a garment",
+      "task": "Describe a person and a garment. A specialist try-on model dresses the person, then the result is checked anchor by anchor and feature by feature.",
+      "first": "pbrief",
+      "revision": "edit",
+      "edit": "Describe a person standing whole and front-facing, and one top garment with a pattern worth checking - exact stripes, a print or a logo are what a repaint garbles.",
+      "check": "Compare the result card with the person and garment cards. A changed anchor means the person drifted; a changed or lost feature means the pattern did.",
+      "caution": "The try-on model decides the fit and drape on its own: the cards record the garment flat, so a feature that only shows when worn - how the fabric falls - is the compositor's call, not the audit's.",
+      "worked": {
+        "observation": "On the recorded run the try-on was convicted on a stripe count the pixels acquit: the blind reader counted two chest stripes in both rounds while three are visible under the hair; the repair restored the face's freckles and the re-audit's anchors went 6 of 6.",
+        "try": "Read the garment card, then look at the try-on picture and count the stripes or pattern repeats yourself. Does the count match the card, and is it the same person?"
+      },
+      "sha256": "7c27095239dd9599dbba2e1a84407ca0ca5e6a8cdd20cedd4826c0780866a2eb"
+    },
+    "depth-restyle": {
+      "title": "Restyle a photo by its depth",
+      "task": "Describe a scene and a new look for it. A specialist depth model measures the scene's depth map, the repaint follows that map, and a second measurement checks every subject stayed in its depth band.",
+      "first": "scene",
+      "revision": "edit",
+      "edit": "Describe a scene with subjects at clearly different depths - something near, something at mid distance, something far - and a restyle that changes the season, light or colours, never the layout.",
+      "check": "Compare the two depth cards band by band. A subject in a different band, or a changed near-to-far order, means the repaint moved the scene's geometry.",
+      "caution": "The depth map guides the editor as a reference picture; it is not forced conditioning. The second measurement is the proof, and a subject straddling a band boundary can be carded either side of it.",
+      "worked": {
+        "observation": "On the recorded run the winter restyle kept the scene's geometry on the pixels, yet its depth card read the cottage a band nearer (4 of 5, DEPTH DRIFTED); the repair shrank the cottage to a speck the re-reader never carded - SUBJECT LOST.",
+        "try": "Open the scene and its depth map side by side, then the restyle and its depth map. Name the subjects near to far in each map - does the order and brightness band of each subject match?"
+      },
+      "sha256": "4a40338d03a9fa92d56275ec94d1ccdc2cc7e5c36a818c21f7dd11bc9ac7c5ce"
+    },
+    "shrink-and-regrow": {
+      "title": "Shrink and regrow a photo",
+      "task": "Describe a scene full of fine detail. The picture is shrunk to a 192-pixel thumbnail and a specialist upscaler enlarges it back, then each fine detail is checked for what survived, what was lost and what the upscaler invented.",
+      "first": "scene",
+      "revision": "edit",
+      "edit": "Describe a scene rich in fine detail - legible lettering, small objects in exact counts, a countable pattern - and keep the detail bold enough to be read at full size.",
+      "check": "Compare the two detail cards detail by detail. Lettering that changed, counts that drifted and details that appear only in the regrown card are the upscaler's inventions.",
+      "caution": "The shrink is savage by design - full size to a 192-pixel thumbnail, then a roughly fifteen-fold regrowth - so the flow measures the extreme case. The repair round sees the original picture, which a real upscale never could; that advantage is the point, and the notes say so.",
+      "worked": {
+        "observation": "On the recorded run the regrowth held all 7 carded details (DETAIL HELD; sign and prices letter-perfect), yet its clock returned with invented pseudo-numerals no card caught, and the copy repair scored DETAIL LOST on a pattern its reader never listed.",
+        "try": "Open the original and the regrown picture side by side and read the smallest lettering in each, then count the smallest repeated objects. Which details match, and which did the regrowth invent?"
+      },
+      "sha256": "a104376c4db3a971406c0e9b289a1351b69bdb2703a8ddb925f0fe75d266e3b9"
     },
     "one-photo-whole-campaign": {
       "title": "Make a sale poster",
@@ -257,6 +337,20 @@
         "try": "Ask someone to name the middle object before seeing the other four. Write the initials both ways. Which letter changes, and what could you draw in its place?"
       },
       "sha256": "2a6bc4aacab2b6a36a5cf94e336c3d08b3feedef6a5a2b19914c210e5b02a97a"
+    },
+    "face-recast": {
+      "title": "Recast a face in a new scene",
+      "task": "Paint a portrait, then regenerate the same person from scratch in a scene you describe - no pixel of the original survives - and check the face anchor by anchor.",
+      "first": "pbrief",
+      "revision": "edit",
+      "edit": "Describe a close, front-facing portrait with anchors worth testing - freckles, a mole, a distinctive eye colour - and a new scene far from the studio.",
+      "check": "Compare the result card with the identity card anchor by anchor. A changed eye colour or a faded skin mark means the identity drifted in the crossing.",
+      "caution": "The regeneration keeps nothing but the reference face: pose, clothing and background are the new scene's, and only the carded anchors are scored - a face the reader cards loosely is a face the audit cannot convict.",
+      "worked": {
+        "observation": "On the recorded run both regenerations scored 6 of 8 anchors (IDENTITY DRIFTED): the eyes lightened from sage green to seafoam and the mole beside the mouth never crossed, though the repair restored the dense freckles.",
+        "try": "Open the original portrait and the recast side by side. Is it the same woman - and which anchor, eye colour or skin marks, moved first?"
+      },
+      "sha256": "03632b3fa7a6edf6c53b2fd3f7b8360bf6701f429ebe107afc4149648bef9d88"
     }
   },
   "Everyday tasks": {
@@ -589,6 +683,20 @@
         "try": "Read the fact card, then the back-translation. Which facts are missing? Is the last fact there? Then listen to the dubbed clip's final seconds - does the voice finish before the picture ends?"
       },
       "sha256": "8a0eb09608aa136011ddfb5771c68d1d4e10ca85480cb0df6453569bc8d32eb7"
+    },
+    "foley-the-clip": {
+      "title": "Foley a silent clip",
+      "task": "Upload a silent clip. Card the sounds its picture calls for, generate the foley track, and check a blind listener hears every one.",
+      "first": "clip",
+      "edit": "Choose a short clip with clear, separate sound-making actions, and set the sound-effects steps' duration to your clip's length.",
+      "check": "Compare the heard card with the seen card event by event. Watch the LAST line: a missing final sound means the track ended early.",
+      "revision": "music",
+      "caution": "Sound-effects prompts are capped at 450 characters by the provider; the designer and editor steps stay under 400. On the recorded run the first track's dominoes were heard as keys (SOUNDS MISSING); the repair prompt excluded them and the re-audit returned SOUND MATCHES.",
+      "worked": {
+        "observation": "On the recorded run the blind listener heard the first track's domino cascade as keys, so the audit returned SOUNDS MISSING; the repair prompt named dry wooden clicks and excluded keys, and the re-audit returned SOUND MATCHES, 2 of 2 heard.",
+        "try": "Read the seen card, then listen to the foley clip with the picture covered. Write down the sounds in order. Do they match the card, and is the last carded sound there?"
+      },
+      "sha256": "33a8a7cca6d4967bf4ad4b6e8cf91ea6b3d8a39b7720ec4c9da7dfde4beedc37"
     },
     "cover-version": {
       "title": "Change a song’s style",

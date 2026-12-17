@@ -1,0 +1,455 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "c1",
+      "type": "comment",
+      "x": 40,
+      "y": 80,
+      "w": 320,
+      "name": "Start here",
+      "fields": {
+        "text": "Widen a photo beyond its frame\n\nExpand a photo to a wide 16:9 frame, then check its subjects, lines and light survived the widening.\n\nStart with Your photo. Trace each line in the wide picture from edge to edge. A break, a stepped horizon or a second copy of the subject means the widening cheated."
+      }
+    },
+    {
+      "id": "photo",
+      "type": "upload",
+      "x": 40,
+      "y": 470,
+      "w": 240,
+      "name": "Your photo",
+      "fields": {
+        "image": ""
+      }
+    },
+    {
+      "id": "brief",
+      "type": "text",
+      "x": 40,
+      "y": 760,
+      "w": 300,
+      "name": "Expansion brief",
+      "fields": {
+        "text": "Widen this photograph to a 16:9 frame. The new areas on both sides should simply be more of the same place: the same terrain, water and sky, in the same light."
+      }
+    },
+    {
+      "id": "reader1",
+      "type": "vision",
+      "x": 460,
+      "y": 420,
+      "w": 280,
+      "name": "Card the original",
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the surveyor in an expand-the-frame pipeline. Look at this photograph and write a SOURCE CARD in exactly this shape, nothing else:\nSUBJECTS:\n<numbered lines, one per main subject: '<n>. <name> - <position: LEFT THIRD, CENTRE or RIGHT THIRD; height band TOP, MIDDLE or BOTTOM> - <short identifying description: colour, material, shape>'>\nLINES:\n<numbered lines, one per long continuous line or edge that crosses the frame (a horizon, a wall, a path, a shoreline, a fence, a roofline): '<n>. <what the line is> - ENTERS <which edge, at what height band> - EXITS <which edge, at what height band, or ENDS AT <what>'>\nHORIZON: <the height band where sky meets sea or land, or NONE>\nLIGHT: sun from <LEFT, RIGHT, ABOVE or BEHIND>, shadows fall <direction>, light is <warm or cool>, <hard or soft>\nSURFACES: <one line: what covers the left, centre and right of the frame at ground level>\nList only what is actually visible. A line counts only if it touches at least one edge of the frame."
+      }
+    },
+    {
+      "id": "j1",
+      "type": "join",
+      "x": 860,
+      "y": 600,
+      "w": 200,
+      "name": "Card and brief",
+      "fields": {
+        "sep": "\n\nEXPANSION BRIEF\n\n"
+      }
+    },
+    {
+      "id": "stylist",
+      "type": "llm",
+      "x": 1200,
+      "y": 420,
+      "w": 280,
+      "name": "Write the expansion guidance",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You write ONE guidance paragraph for a canvas-expansion model that will widen a photograph to a 16:9 frame, keeping the original photograph untouched in the centre and inventing the new areas on the left and right. The input is a SOURCE CARD (the original photograph's subjects, the lines that cross its frame, its horizon, light and surfaces) and an EXPANSION BRIEF (what the widening is for). Your paragraph must: name every carded LINE and say it continues unbroken across the full new width at the same height; name the horizon and say it stays at the same height across the whole frame; restate the carded LIGHT (sun side and shadow direction) as holding in the new areas too; say the new areas hold only more of the carded SURFACES (same terrain, water and sky), with no new main subject and no second copy of any carded subject; and fold in the brief's aim in one clause. Output the paragraph only, no heading, no list.",
+        "maxTokens": "400",
+        "reasoningEffort": "low"
+      }
+    },
+    {
+      "id": "grow",
+      "type": "edit",
+      "x": 1600,
+      "y": 420,
+      "w": 280,
+      "name": "Expand the frame",
+      "fields": {
+        "model": "bria/fibo-edit-1.5/expand",
+        "size": "1792x1024",
+        "modelOpts": {
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    {
+      "id": "reader2",
+      "type": "vision",
+      "x": 2000,
+      "y": 420,
+      "w": 280,
+      "name": "Card the expansion, blind",
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the surveyor in an expand-the-frame pipeline. Look at this wide photograph and write an EXPANDED CARD in exactly this shape, nothing else:\nSUBJECTS:\n<numbered lines, one per main subject in the whole wide picture: '<n>. <name> - <position: LEFT THIRD, CENTRE or RIGHT THIRD; height band TOP, MIDDLE or BOTTOM> - <short identifying description>'>\nLINES:\n<numbered lines, one per long continuous line or edge: '<n>. <what the line is> - CONTINUOUS across the whole width, or BREAKS AT <where: left extension, centre, right extension> - <one phrase on what happens there>'>\nNEW: <subjects that appear only in the left or right extension and are not continuations of the terrain, water or sky - one line each, or NONE>\nHORIZON: <the height band where sky meets sea or land, or NONE>\nLIGHT: sun from <LEFT, RIGHT, ABOVE or BEHIND>, shadows fall <direction>, light is <warm or cool>, <hard or soft>\nList only what is actually visible. Do not guess what any other picture showed; describe only this one."
+      }
+    },
+    {
+      "id": "j2",
+      "type": "join",
+      "x": 2400,
+      "y": 600,
+      "w": 200,
+      "name": "Source card and expanded card",
+      "fields": {
+        "sep": "\n\nEXPANDED CARD (read blind from the widened picture)\n\n"
+      }
+    },
+    {
+      "id": "checker",
+      "type": "llm",
+      "x": 2740,
+      "y": 420,
+      "w": 280,
+      "name": "Audit the expansion",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an expansion auditor. The input gives a SOURCE CARD (a photograph's subjects, the lines crossing its frame, its horizon, light and surfaces) and then an EXPANDED CARD (a blind survey of the widened 16:9 picture). Score the expansion against the source card, matching subjects and lines by what they are, allowing near naming (a dry stone wall read as a stone wall is the same line). Output exactly these lines:\nOne line per source subject, in source order: 'SUBJECT <n>: KEPT, MOVED or LOST' - KEPT when the subject is present, recognisably the same, and sits in the CENTRE third of the wide picture; MOVED when present and the same but outside the centre third; LOST when absent or no longer recognisable.\n'SUBJECTS: <kept> of <total> kept'\nOne line per source line, in source order: 'LINE <n>: CONTINUES, BREAKS or VANISHES' - CONTINUES when the expanded card traces it unbroken across the whole width; BREAKS when the card reports a break or a height change; VANISHES when the wide picture no longer shows it crossing.\n'LINES: <continued> of <total> continue'\n'HORIZON: SAME or SHIFTED' - SHIFTED when the expanded card's horizon band differs from the source's.\n'INTRUDERS: none' or 'INTRUDERS: <list>' - an intruder is a NEW entry that duplicates a source subject (a second lighthouse) or a new main subject standing in the extensions; plain continuation of terrain, water, sky or a carded line is never an intruder.\n'LIGHT: MATCH or DRIFTED' - DRIFTED when the expanded card's sun side, shadow direction or warmth differs.\n'VERDICT: <one of CLEAN EXPANSION, SUBJECTS LOST, INTRUDER ADDED, LINES BROKEN, LIGHT DRIFTED, UNREADABLE>' by this precedence: UNREADABLE when either card is missing or unusable; SUBJECTS LOST when any subject is LOST or MOVED; INTRUDER ADDED when intruders exist; LINES BROKEN when any line BREAKS or VANISHES or the HORIZON SHIFTED; LIGHT DRIFTED when the light drifted; otherwise CLEAN EXPANSION.\n'DETAIL: <one sentence naming the single most important failure, or what the expansion preserved>'\nOutput those lines only.",
+        "maxTokens": "1200",
+        "reasoningEffort": "low"
+      }
+    },
+    {
+      "id": "j3",
+      "type": "join",
+      "x": 2740,
+      "y": 790,
+      "w": 200,
+      "name": "Cards and first audit",
+      "fields": {
+        "sep": "\n\nEXPANSION AUDIT (round 1)\n\n"
+      }
+    },
+    {
+      "id": "audit",
+      "type": "decide",
+      "x": 3140,
+      "y": 790,
+      "w": 280,
+      "name": "Rate the expansion",
+      "fields": {
+        "model": "perplexity/pplx-decider-v1.2",
+        "mode": "choose",
+        "question": "The text gives a SOURCE CARD for a photograph (its subjects, the lines crossing its frame, its horizon and light), then an EXPANDED CARD written blind for the widened 16:9 picture, then an EXPANSION AUDIT scoring each subject KEPT, MOVED or LOST, each line CONTINUES, BREAKS or VANISHES, with HORIZON, INTRUDERS and LIGHT lines and a VERDICT. CLEAN EXPANSION when every subject is kept in the centre, every line continues, the horizon holds and the light matches; SUBJECTS LOST when a subject is lost or moved out of the centre; INTRUDER ADDED when the extensions gained a duplicate or a new main subject; LINES BROKEN when a line breaks, vanishes or the horizon shifted; LIGHT DRIFTED when the light changed; UNREADABLE when a card is missing. Choose the one label that best fits the round-1 expansion.",
+        "options": "clean expansion\nsubjects lost\nintruder added\nlines broken\nlight drifted\nunreadable"
+      }
+    },
+    {
+      "id": "editor",
+      "type": "llm",
+      "x": 3140,
+      "y": 420,
+      "w": 280,
+      "name": "Write the repair instruction",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are the repair editor in an expand-the-frame pipeline. The input gives a SOURCE CARD, an EXPANDED CARD and an EXPANSION AUDIT of a widened photograph. Write ONE paragraph of instruction for an image-edit model that will repair the widened photograph. Rules: if the audit's VERDICT is CLEAN EXPANSION, output exactly this and nothing else: 'Reproduce this image exactly, unchanged in every detail: same subjects, same lines, same horizon, same light, same wide framing. Change nothing.' Otherwise name each failed item concretely - each LOST or MOVED subject restored to the centre third exactly as the source card describes it, each BROKEN or VANISHED line redrawn unbroken across the full width at its carded height, a SHIFTED horizon returned to its carded band, each INTRUDER removed and its area filled with the carded surface, DRIFTED light returned to the carded sun side and warmth - and end by demanding that everything the audit passed stays exactly as it is, the wide 16:9 framing is kept, and no text appears anywhere. Output the paragraph only.",
+        "maxTokens": "500",
+        "reasoningEffort": "low"
+      }
+    },
+    {
+      "id": "fix",
+      "type": "edit",
+      "x": 3540,
+      "y": 420,
+      "w": 280,
+      "name": "Repair the expansion",
+      "fields": {
+        "model": "nano-banana-edit",
+        "size": "auto"
+      }
+    },
+    {
+      "id": "reader3",
+      "type": "vision",
+      "x": 3940,
+      "y": 420,
+      "w": 280,
+      "name": "Card the repaired picture, blind",
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "q": "You are the surveyor in an expand-the-frame pipeline. Look at this wide photograph and write an EXPANDED CARD in exactly this shape, nothing else:\nSUBJECTS:\n<numbered lines, one per main subject in the whole wide picture: '<n>. <name> - <position: LEFT THIRD, CENTRE or RIGHT THIRD; height band TOP, MIDDLE or BOTTOM> - <short identifying description>'>\nLINES:\n<numbered lines, one per long continuous line or edge: '<n>. <what the line is> - CONTINUOUS across the whole width, or BREAKS AT <where: left extension, centre, right extension> - <one phrase on what happens there>'>\nNEW: <subjects that appear only in the left or right extension and are not continuations of the terrain, water or sky - one line each, or NONE>\nHORIZON: <the height band where sky meets sea or land, or NONE>\nLIGHT: sun from <LEFT, RIGHT, ABOVE or BEHIND>, shadows fall <direction>, light is <warm or cool>, <hard or soft>\nList only what is actually visible. Do not guess what any other picture showed; describe only this one."
+      }
+    },
+    {
+      "id": "j5",
+      "type": "join",
+      "x": 4340,
+      "y": 600,
+      "w": 200,
+      "name": "Source card and repaired card",
+      "fields": {
+        "sep": "\n\nEXPANDED CARD (read blind from the repaired picture)\n\n"
+      }
+    },
+    {
+      "id": "checker2",
+      "type": "llm",
+      "x": 4680,
+      "y": 420,
+      "w": 280,
+      "name": "Re-audit the repair",
+      "fields": {
+        "model": "z-ai/glm-5.3-flash",
+        "system": "You are an expansion auditor. The input gives a SOURCE CARD (a photograph's subjects, the lines crossing its frame, its horizon, light and surfaces) and then an EXPANDED CARD (a blind survey of the widened 16:9 picture). Score the expansion against the source card, matching subjects and lines by what they are, allowing near naming (a dry stone wall read as a stone wall is the same line). Output exactly these lines:\nOne line per source subject, in source order: 'SUBJECT <n>: KEPT, MOVED or LOST' - KEPT when the subject is present, recognisably the same, and sits in the CENTRE third of the wide picture; MOVED when present and the same but outside the centre third; LOST when absent or no longer recognisable.\n'SUBJECTS: <kept> of <total> kept'\nOne line per source line, in source order: 'LINE <n>: CONTINUES, BREAKS or VANISHES' - CONTINUES when the expanded card traces it unbroken across the whole width; BREAKS when the card reports a break or a height change; VANISHES when the wide picture no longer shows it crossing.\n'LINES: <continued> of <total> continue'\n'HORIZON: SAME or SHIFTED' - SHIFTED when the expanded card's horizon band differs from the source's.\n'INTRUDERS: none' or 'INTRUDERS: <list>' - an intruder is a NEW entry that duplicates a source subject (a second lighthouse) or a new main subject standing in the extensions; plain continuation of terrain, water, sky or a carded line is never an intruder.\n'LIGHT: MATCH or DRIFTED' - DRIFTED when the expanded card's sun side, shadow direction or warmth differs.\n'VERDICT: <one of CLEAN EXPANSION, SUBJECTS LOST, INTRUDER ADDED, LINES BROKEN, LIGHT DRIFTED, UNREADABLE>' by this precedence: UNREADABLE when either card is missing or unusable; SUBJECTS LOST when any subject is LOST or MOVED; INTRUDER ADDED when intruders exist; LINES BROKEN when any line BREAKS or VANISHES or the HORIZON SHIFTED; LIGHT DRIFTED when the light drifted; otherwise CLEAN EXPANSION.\n'DETAIL: <one sentence naming the single most important failure, or what the expansion preserved>'\nOutput those lines only.",
+        "maxTokens": "1200",
+        "reasoningEffort": "low"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader1",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "reader1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "j1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "j1",
+        "port": "text"
+      },
+      "to": {
+        "node": "stylist",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "stylist",
+        "port": "text"
+      },
+      "to": {
+        "node": "grow",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "photo",
+        "port": "image"
+      },
+      "to": {
+        "node": "grow",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "grow",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader2",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "reader1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "reader2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j2",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "j2",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l12",
+      "from": {
+        "node": "checker",
+        "port": "text"
+      },
+      "to": {
+        "node": "j3",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l13",
+      "from": {
+        "node": "j3",
+        "port": "text"
+      },
+      "to": {
+        "node": "audit",
+        "port": "text"
+      }
+    },
+    {
+      "id": "l14",
+      "from": {
+        "node": "grow",
+        "port": "image"
+      },
+      "to": {
+        "node": "audit",
+        "port": "img1"
+      }
+    },
+    {
+      "id": "l15",
+      "from": {
+        "node": "j3",
+        "port": "text"
+      },
+      "to": {
+        "node": "editor",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l16",
+      "from": {
+        "node": "editor",
+        "port": "text"
+      },
+      "to": {
+        "node": "fix",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l17",
+      "from": {
+        "node": "grow",
+        "port": "image"
+      },
+      "to": {
+        "node": "fix",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l18",
+      "from": {
+        "node": "fix",
+        "port": "image"
+      },
+      "to": {
+        "node": "reader3",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l19",
+      "from": {
+        "node": "reader1",
+        "port": "text"
+      },
+      "to": {
+        "node": "j5",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l20",
+      "from": {
+        "node": "reader3",
+        "port": "text"
+      },
+      "to": {
+        "node": "j5",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l21",
+      "from": {
+        "node": "j5",
+        "port": "text"
+      },
+      "to": {
+        "node": "checker2",
+        "port": "prompt"
+      }
+    }
+  ],
+  "nid": 18,
+  "lid": 22,
+  "view": {
+    "panX": 20,
+    "panY": 20,
+    "scale": 0.2
+  }
+}
