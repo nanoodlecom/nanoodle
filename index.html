@@ -22338,8 +22338,6 @@ function wsQueuePersist(){
       }catch(e){ reject(e); }
     })).then(()=>{
       wsPendingGenerations.delete(generation);
-      // Windows still on localStorage must stop writing where a reload no longer looks.
-      try{ wsPeerChannel?.postMessage({type:"committed"}); }catch(_){}
       if(authority!==wsAuthorityEpoch) return;
       wsSavedRevision = revision;
       wsPersistFailure = null;
@@ -22424,45 +22422,6 @@ function initWorkspaceStorage(automatic=false){
   });
   return wsInitFlight;
 }
-// Once any window commits a snapshot, IndexedDB is what every reload reads.
-// A window opened earlier on localStorage would otherwise keep saving edits
-// and new tabs there, out of sight after the next reload. Move it over the
-// same way a late database read does: both branches stay, changed tabs come
-// back as recovered tabs. The tell is a peer's commit message, or a record
-// found when this window becomes visible again (a frozen tab misses messages).
-let wsPeerChannel = null, wsFollowT = null;
-try{ if(typeof BroadcastChannel==="function") wsPeerChannel = new BroadcastChannel("nanoodle-workspaces"); }catch(_){}
-function wsFollowPeerDatabase(){
-  if(wsValues || !wsStorageEnabled) return;
-  clearTimeout(wsFollowT); wsFollowT = null;
-  // A run or a restore in flight owns the canvas. Check again shortly.
-  if(wsRestorePending || wsInitFlight || workspaceBusy() || initialCanvasUnclaimed()){
-    wsFollowT = setTimeout(wsFollowPeerDatabase, 1500);
-    return;
-  }
-  if(saveT) flushSave();
-  if(wsValues) return; // that flush overflowed; its own commit reconciles
-  wsBeginOverflow("nanoodle-workspaces", wsStorageException("WorkspaceMovedByPeer"), "peer");
-  wsRestoreFailed = true; wsRecoveryActive = true;
-  initWorkspaceStorage(true);
-}
-function wsPeekPeerDatabase(){
-  if(wsValues || !wsStorageEnabled || typeof indexedDB==="undefined") return;
-  try{
-    const request = indexedDB.open("nanoodle-workspaces");
-    request.onupgradeneeded = ()=>request.result.createObjectStore("workspaces");
-    request.onsuccess = ()=>{
-      const db = request.result;
-      try{
-        const read = db.transaction("workspaces","readonly").objectStore("workspaces").get("state");
-        read.onsuccess = ()=>{ db.close(); if(read.result?.values?.[WS_INDEX_KEY]) wsFollowPeerDatabase(); };
-        read.onerror = ()=>db.close();
-      }catch(_){ db.close(); }
-    };
-  }catch(_){}
-}
-try{ if(wsPeerChannel) wsPeerChannel.onmessage = e=>{ if(e.data?.type==="committed") wsFollowPeerDatabase(); }; }catch(_){}
-try{ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") wsPeekPeerDatabase(); }); }catch(_){}
 function wsRememberRecoveryCanvas(raw){
   if(!wsRestoreFailed) return;
   // Loading a graph rebuilds counters and may migrate fields. Remember the

@@ -187,11 +187,6 @@ jobs:
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-decider-branches.mjs
-      - name: Check two editor windows that share one browser profile
-        if: matrix.journey == 'first-run'
-        env:
-          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
-        run: node scripts/smoke-workspace-peer-database.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
