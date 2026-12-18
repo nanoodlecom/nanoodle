@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-17T00:00:00Z</updated>
+  <updated>2026-12-18T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-18:changelog/2026-12-18-d37abce3c55d</id>
+    <title type="text">Cast two characters, write their lines</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-18-d37abce3c55d"/>
+    <updated>2026-12-18T00:00:00Z</updated>
+    <content type="html">🎄 Two characters, one conversation — Nano Maxi cast a gloomy snowman and a restless gingerbread cookie with two Muse Image 2 nodes, then fed both pictures into a single Muse Video 2 node with a three-line script. Out came a 10-second, three-shot scene where each character speaks its own line in its own voice, lips moving: the cookie invites the snowman in for cocoa, the snowman points out he&amp;#39;s made of snow, and the cookie lands the comeback — iced cocoa. Every line landed word for word. $0.82 for the whole flow. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/metas-muse-video-2-shipped-yesterday-so-i-cast-a-snowman-and-a-cookie-and-gave-them-lines-for-082&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#snowman-cookie&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-17:changelog/2026-12-17-7ede5df69af2</id>
     <title type="text">Add sound to a tiny bakery</title>
