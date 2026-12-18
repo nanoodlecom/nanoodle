@@ -9,7 +9,12 @@
       "h": 480,
       "audio": true,
       "captions": {
-        "en": "updates-media/teacup-bakery.en.vtt"
+        "en": "updates-media/teacup-bakery.en.vtt",
+        "es": "updates-media/teacup-bakery.es.vtt",
+        "fr": "updates-media/teacup-bakery.fr.vtt",
+        "de": "updates-media/teacup-bakery.de.vtt",
+        "pt": "updates-media/teacup-bakery.pt.vtt",
+        "ja": "updates-media/teacup-bakery.ja.vtt"
       }
     },
     "i18n": {
