@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-18",
+    "text": "🎄 Two characters, one conversation — Nano Maxi cast a gloomy snowman and a restless gingerbread cookie with two Muse Image 2 nodes, then fed both pictures into a single Muse Video 2 node with a three-line script. Out came a 10-second, three-shot scene where each character speaks its own line in its own voice, lips moving: the cookie invites the snowman in for cocoa, the snowman points out he's made of snow, and the cookie lands the comeback — iced cocoa. Every line landed word for word. $0.82 for the whole flow. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/metas-muse-video-2-shipped-yesterday-so-i-cast-a-snowman-and-a-cookie-and-gave-them-lines-for-082",
+    "media": {
+      "src": "updates-media/snowman-cookie.mp4",
+      "poster": "updates-media/snowman-cookie.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/snowman-cookie.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-17",
     "text": "🍵 A whole bakery inside a teacup — Nano Maxi's tiny-world film gives each step one job: a World prompt draws the still (glowing oven, brass mixer, crooked copper chimney), a Motion prompt tells Wan what may move (the mixer's gears turn, the oven keeps glowing, the cup stays put), and a Foley pass adds sound that follows the action. The steam it asked for never shows up, and the camera creeps in a little. Five seconds, $0.32 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-clockwork-bakery-in-a-teacup-with-sound-for-32-cents-of-nano-nanoodles-tiny-world-film",
     "media": {

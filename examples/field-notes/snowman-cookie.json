@@ -1,0 +1,149 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -220,
+      "w": 940,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "Cast two characters, write their lines\n\nDesign two characters with Muse Image 2, give each a line, and one Muse Video 2 node films them talking — the cuts, both voices and the lip sync come out of a single generation.\n\nPlay it through: the cookie invites the snowman in for cocoa, the snowman answers that he's made of snow, and the cookie lands the iced-cocoa comeback — every line word for word, from the right character, lips moving."
+      }
+    },
+    {
+      "id": "atext",
+      "type": "text",
+      "x": 40,
+      "y": 40,
+      "w": 400,
+      "name": "Character 1 · snowman",
+      "fields": {
+        "text": "Character design render of an original cartoon character, full body, standing, facing three-quarters toward the camera, on a plain dark navy studio background. A tall, gloomy snowman made of slightly lumpy packed snow, three snowballs stacked, with a long knitted blue scarf, two dark coal eyes under heavy droopy snow brows, a carrot nose, a small flat mouth, and thin twig arms crossed in front of him. Grumpy, tired, deadpan expression. Polished 3D animated feature film style, soft key light, gentle rim light. No text, no logos."
+      }
+    },
+    {
+      "id": "snowman",
+      "type": "image",
+      "x": 500,
+      "y": 40,
+      "w": 360,
+      "name": "Muse Image 2 · snowman",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "1:1"
+      }
+    },
+    {
+      "id": "btext",
+      "type": "text",
+      "x": 40,
+      "y": 460,
+      "w": 400,
+      "name": "Character 2 · gingerbread",
+      "fields": {
+        "text": "Character design render of an original cartoon character, full body, standing, facing three-quarters toward the camera, on a plain dark navy studio background. A tiny gingerbread cookie person, golden-brown baked dough, with white icing outlines on the arms and legs, a huge white icing smile, big round shiny eyes, three red gumdrop buttons down the front, and a little green icing bow tie. Arms thrown up in pure excitement, bouncing on its toes. Polished 3D animated feature film style, soft key light, gentle rim light. No text, no logos."
+      }
+    },
+    {
+      "id": "cookie",
+      "type": "image",
+      "x": 500,
+      "y": 460,
+      "w": 360,
+      "name": "Muse Image 2 · gingerbread",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "1:1"
+      }
+    },
+    {
+      "id": "scenetext",
+      "type": "text",
+      "x": 500,
+      "y": 880,
+      "w": 400,
+      "name": "Scene + dialogue",
+      "fields": {
+        "text": "A short animated comedy scene with two characters. @Image1 is the snowman and @Image2 is the gingerbread cookie: keep both exactly as designed (same shapes, colours, scarf, gumdrop buttons and bow tie). Polished 3D animated feature film look. Setting: a snowy back garden at dusk, warm string lights on a fence, a glowing kitchen window behind them, light snowfall. Two cuts, three shots, synchronized dialogue with clear lip sync, gentle festive music and soft snowy ambience.\nShot 1 (wide two-shot): the gingerbread cookie (@Image2) bounces up beside the much taller snowman (@Image1), pointing at the glowing window, and says in a tiny, high, excited voice: \"Come inside! There's a fire, and hot cocoa!\"\nShot 2 (close-up on the snowman @Image1): he slowly turns his head and looks down at the cookie, deadpan, and says in a deep, slow, tired voice: \"Kid. Look at me. I'm made of snow.\"\nShot 3 (close-up on the gingerbread cookie @Image2): it pauses, thinks, then brightens with a hopeful grin and says in the same tiny, high voice: \"...Iced cocoa?\"\nOnly these three lines are spoken: the cookie speaks first and last, the snowman speaks only the middle line. No other speech, no narrator, no subtitles, no text on screen."
+      }
+    },
+    {
+      "id": "scene",
+      "type": "tvideo",
+      "x": 960,
+      "y": 120,
+      "w": 420,
+      "name": "Muse Video 2 · film the scene",
+      "fields": {
+        "model": "meta/muse-video-2",
+        "duration": 10,
+        "resolution": "720p",
+        "aspect": "16:9",
+        "prompt": "",
+        "modelOpts": {
+          "mode": "reference-to-video"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "atext",
+        "port": "text"
+      },
+      "to": {
+        "node": "snowman",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "btext",
+        "port": "text"
+      },
+      "to": {
+        "node": "cookie",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "snowman",
+        "port": "image"
+      },
+      "to": {
+        "node": "scene",
+        "port": "ref1"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "cookie",
+        "port": "image"
+      },
+      "to": {
+        "node": "scene",
+        "port": "ref2"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "scenetext",
+        "port": "text"
+      },
+      "to": {
+        "node": "scene",
+        "port": "prompt"
+      }
+    }
+  ]
+}

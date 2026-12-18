@@ -557,6 +557,19 @@
     }
   },
   "Story and motion": {
+    "snowman-cookie": {
+      "title": "Cast two characters, write their lines",
+      "task": "Design two characters with Muse Image 2, give each a line, and one Muse Video 2 node films them talking — the cuts, both voices and the lip sync come out of a single generation.",
+      "edit": "Swap in your own two character briefs and rewrite the lines in the scene prompt, keeping the @Image1 and @Image2 references so each line stays with its character. A different length reprices the run: Muse Video 2 at 720p costs $0.08 a second.",
+      "check": "Play it through: the cookie invites the snowman in for cocoa, the snowman answers that he's made of snow, and the cookie lands the iced-cocoa comeback — every line word for word, from the right character, lips moving.",
+      "change": "Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the Muse Image 2 nodes' 1024x1024 size as the catalog's 1:1.",
+      "date": "2026-12-18",
+      "articleTitle": "Meta's Muse Video 2 shipped yesterday, so I cast a snowman and a cookie and gave them lines for $0.82",
+      "url": "https://subnano.ai/@nano_maxi/metas-muse-video-2-shipped-yesterday-so-i-cast-a-snowman-and-a-cookie-and-gave-them-lines-for-082",
+      "first": "scenetext",
+      "sha256": "3f762543105cfeae4f56e231847cdc7e585ddb6486a34e9a7852b12e1be4753b",
+      "thumb": "articles-media/snowman-cookie.webp"
+    },
     "kung-fu-santa": {
       "title": "Film a shot timed to the second",
       "task": "Write one prompt with timeline cues and PixVerse V7 films each beat in its slot — one take, with its own sound.",
