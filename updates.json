@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/snowman-cookie.en.vtt"
+        "en": "updates-media/snowman-cookie.en.vtt",
+        "es": "updates-media/snowman-cookie.es.vtt",
+        "fr": "updates-media/snowman-cookie.fr.vtt",
+        "de": "updates-media/snowman-cookie.de.vtt",
+        "pt": "updates-media/snowman-cookie.pt.vtt",
+        "ja": "updates-media/snowman-cookie.ja.vtt"
       }
     },
     "i18n": {
