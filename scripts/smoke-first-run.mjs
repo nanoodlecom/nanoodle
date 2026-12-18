@@ -851,6 +851,24 @@ try {
           localStorage.setItem("noodle_keep", "unrelated-data-must-survive");
           localStorage.setItem("workspace-test-seeded", "1");
         }
+        // One reload can ask for a database open slower than the 2.5 s first-paint
+        // deadline, as a busy CI runner or a slow disk does. Real IndexedDB answers.
+        if (sessionStorage.getItem("workspace-test-slow-open")) {
+          sessionStorage.removeItem("workspace-test-slow-open");
+          const open = IDBFactory.prototype.open;
+          IDBFactory.prototype.open = function(name, version) {
+            if (name !== "nanoodle-workspaces") return open.call(this, name, version);
+            IDBFactory.prototype.open = open;
+            const request = {};
+            setTimeout(() => {
+              const native = open.call(this, name, version);
+              native.onupgradeneeded = e => { request.result=native.result; request.onupgradeneeded?.(e); };
+              native.onsuccess = e => { request.result=native.result; request.onsuccess?.(e); };
+              native.onerror = e => { request.error=native.error; request.onerror?.(e); };
+            }, 3000);
+            return request;
+          };
+        }
         window.__workspaceCap = Number(sessionStorage.getItem("workspace-test-cap") || Infinity);
         window.__workspaceRejected = [];
         const setItem = Storage.prototype.setItem;
@@ -988,8 +1006,16 @@ try {
           await tabPage.evaluate(() => { window.__denyWorkspaceDatabase = false; });
           await tabPage.locator("#wspersistence-retry").click();
           assert.equal((await settle()).mode, "browser", "Retry saving commits the current state after recovery");
+          // Reload with a database open that misses the first-paint deadline. Boot
+          // paints the old local backup, then the automatic retry reads the record.
+          const tabsBefore = await tabPage.evaluate(() => readWorkspaces().tabs.map(t => t.name));
+          await tabPage.evaluate(() => { sessionStorage.setItem("workspace-test-slow-open", "1"); });
           await reloadWorkspace(tabPage);
+          assert.equal(await tabPage.evaluate(() => workspacePersistence().restoreError), "BrowserStorageTimeout", "the slow open really missed the first-paint deadline");
+          await tabPage.waitForFunction(() => !wsInitFlight && wsRecoveryRetryT === null && !wsRestoreFailed);
+          assert.equal((await settle()).mode, "browser");
           assert.equal(await tabPage.evaluate(() => graph.nodes.find(n => n.id === "n1").fields.text), "EVEN NEWER SONG IDEA", "recovery never overwrites newer edits with an old backup");
+          assert.deepEqual(await tabPage.evaluate(() => readWorkspaces().tabs.map(t => t.name)), tabsBefore, "an unchanged local backup does not come back as a Recovered visit tab");
           await openBlank();
           const legacyFile = resolve(root, "scripts/fixtures/legacy-noodle-graph.json");
           await tabPage.locator("#loadfile").setInputFiles(legacyFile);
