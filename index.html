@@ -22022,6 +22022,21 @@ function wsClearRecovery(){
   wsRecoveryBackup = null;
   wsJournalRevision = -1;
 }
+// True when a visit painted from the local backup still holds exactly that
+// backup: every workspace key matches localStorage byte for byte, and no tab
+// has results, history, jobs or an app binding that only lives in memory.
+function wsVisitIsUnchangedLocalCopy(visit){
+  try{
+    const keys=new Set(Object.keys(visit));
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(wsOwnedKey(k)) keys.add(k); }
+    for(const k of keys){
+      const mine=Object.prototype.hasOwnProperty.call(visit,k) ? visit[k] : null;
+      if(!wsOwnedKey(k) || mine!==localStorage.getItem(k)) return false;
+    }
+    const d=wsRecoveryIndex(visit);
+    return !!d && !d.tabs.some(tab=>wsRecoveryHasRuntime(visit,d,tab));
+  }catch(_){ return false; }
+}
 // A recovery visit is a separate branch of work. Never replace unread IDB tabs
 // with the older local backup or that visit's edits when storage becomes readable.
 function wsVisitHasWork(visit){
@@ -22555,7 +22570,21 @@ async function restoreWorkspaceStorage(automatic){
     // comparing or publishing its branch, even if its debounce has not fired.
     if(liveCanvas && (workspaceBusy() || !wsCheckpointRecoveryCanvas())) throw new Error("WorkspaceRetryNotReady");
     const visit = wsRestoreFailed && wsValues ? wsValues : recovery && recovery.id!==record?.recoveryId ? recovery.values : null;
-    if(visit){
+    if(visit && liveCanvas && !wsInterruptedSave && Object.keys(restored).length && wsVisitIsUnchangedLocalCopy(visit)){
+      // The first read missed its deadline, so boot painted the local backup.
+      // Nothing changed since: that copy is still in localStorage, untouched.
+      // Finish as a fast read would have, on the saved workspaces, instead of
+      // adding the old copy as a "Recovered visit" tab and focusing it.
+      wsClearRecovery();   // the journal only held that unchanged copy
+      wsValues=wsReconcileRecovery(restored,{legacy:true}) || restored;
+      wsRecoveryId=record.recoveryId || null;
+      wsRestoreFailed=false; wsSavedRevision=-1;
+      try{ const b=JSON.parse(wsValues[EDITOR_APP_KEY] || "null"); setPendingApp(b && b.id ? b.id : null, b && b.title || null); }catch(_){}
+      const wasMuted=undoMuted; undoMuted=true;
+      try{ load(); }finally{ undoMuted=wasMuted; }
+      try{ renderWorkspaces(); }catch(_){}
+      wsQueuePersist();
+    }else if(visit){
       const wasLive = !!wsValues;
       // An interrupted normal save can resume in place only if nobody else
       // changed its baseline. Otherwise retain both branches as recovered tabs.
