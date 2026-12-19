@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-19",
+    "text": "✏️ Four pencil panels in, a four-shot film out — Nano Maxi let one Nano Banana 3 node draw a 2×2 pencil storyboard (a penguin, a red sled, and a snowman waiting at the bottom of the hill), then one HappyWan node read the sheet left to right, top to bottom, and filmed all four panels in order as a 10-second cartoon with music and sound effects. Across three takes from the same sheet, every cut landed in order with matching framing — and the paper borders never showed up. $0.54 for the flow. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054",
+    "media": {
+      "src": "updates-media/pencil-storyboard.mp4",
+      "poster": "updates-media/pencil-storyboard.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/pencil-storyboard.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-19",
     "text": "New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second."
   },
   {

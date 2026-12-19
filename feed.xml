@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-19:changelog/2026-12-19-1c645bc23da1</id>
+    <title type="text">Draw the storyboard, get the film</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-19-1c645bc23da1"/>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <content type="html">✏️ Four pencil panels in, a four-shot film out — Nano Maxi let one Nano Banana 3 node draw a 2×2 pencil storyboard (a penguin, a red sled, and a snowman waiting at the bottom of the hill), then one HappyWan node read the sheet left to right, top to bottom, and filmed all four panels in order as a 10-second cartoon with music and sound effects. Across three takes from the same sheet, every cut landed in order with matching framing — and the paper borders never showed up. $0.54 for the flow. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#pencil-storyboard&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-19:changelog/2026-12-19-482c9f634a3a</id>
     <title type="text">New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-19-482c9f634a3a"/>

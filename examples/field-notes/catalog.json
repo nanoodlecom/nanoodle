@@ -557,6 +557,19 @@
     }
   },
   "Story and motion": {
+    "pencil-storyboard": {
+      "title": "Draw the storyboard, get the film",
+      "task": "Sketch a four-panel pencil storyboard — or let one Nano Banana 3 node draw it — and one HappyWan node films all four panels in order as a finished cartoon with native sound.",
+      "edit": "Rewrite the storyboard brief — keep the 2x2 grid and one clear beat per panel — and the film brief's reading order. Swap the Image node for an Upload to steer it with your own sketch. 720p doubles the video node to $1.00.",
+      "check": "Play it through and match shots to panels: hilltop with penguin and red sled, goggles-and-rope close-up, downhill past the pines, then the snow crash with the top hat and flying carrot — cuts in panel order, no paper borders.",
+      "change": "Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the Nano Banana 3 node's size as the catalog's 1k.",
+      "date": "2026-12-19",
+      "articleTitle": "Four pencil panels, four penguin shots, one HappyWan node for $0.54",
+      "url": "https://subnano.ai/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054",
+      "first": "sbtext",
+      "sha256": "60ca02faeba1f6f8593c9f0cd7df2f444a03b7b9976327e2d1913fd560e455fd",
+      "thumb": "articles-media/pencil-storyboard.webp"
+    },
     "snowman-cookie": {
       "title": "Cast two characters, write their lines",
       "task": "Design two characters with Muse Image 2, give each a line, and one Muse Video 2 node films them talking — the cuts, both voices and the lip sync come out of a single generation.",
