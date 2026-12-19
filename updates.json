@@ -1,11 +1,25 @@
 [
   {
     "date": "2026-12-19",
-    "text": "New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second."
+    "text": "New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second.",
+    "i18n": {
+      "es": "Nuevos modelos de vídeo: ByteDance Seedance 2.6 y Seedance 2.6 Flash crean vídeos de entre 4 y 30 segundos con sonido opcional: de texto o imagen a vídeo, de referencias a vídeo combinando imágenes, vídeos y audios de referencia, edición y extensión de clips, control de movimiento a partir de un vídeo de origen y avatares que hablan a partir de un retrato y hasta dos minutos de audio. Seedance 2.6 alcanza los 4K, con precios desde $0.38 por segundo (720p) hasta $1.52 (4K); Flash llega hasta 1080p por $0.16–$0.32 por segundo.",
+      "fr": "Nouveaux modèles vidéo : ByteDance Seedance 2.6 et Seedance 2.6 Flash créent des vidéos de 4 à 30 secondes avec son en option — génération à partir de texte ou d’images, génération à partir de références mêlant images, vidéos et audio, montage et prolongement de clips, contrôle des mouvements à partir d’une vidéo source et avatars parlants à partir d’un portrait et de deux minutes d’audio maximum. Seedance 2.6 atteint la 4K, pour un tarif allant de $0.38 par seconde (720p) à $1.52 (4K) ; Flash va jusqu’au 1080p pour $0.16–$0.32 par seconde.",
+      "de": "Neue Videomodelle: ByteDance Seedance 2.6 und Seedance 2.6 Flash erstellen 4–30 Sekunden lange Videos mit optionalem Ton — aus Text oder Bildern, aus einer Mischung von Bild-, Video- und Audioreferenzen, mit Clip-Bearbeitung und -Verlängerung, Bewegungssteuerung anhand eines Quellvideos sowie sprechenden Avataren aus einem Porträt und bis zu zwei Minuten Audio. Seedance 2.6 erreicht 4K und kostet pro Sekunde $0.38 (720p) bis $1.52 (4K); Flash bietet maximal 1080p für $0.16–$0.32 pro Sekunde.",
+      "pt": "Novos modelos de vídeo: ByteDance Seedance 2.6 e Seedance 2.6 Flash criam vídeos de 4–30 segundos com som opcional — geração de vídeo a partir de texto ou imagem, geração de vídeo combinando referências de imagem, vídeo e áudio, edição e extensão de clipes, controle de movimento a partir de um vídeo de origem e avatares falantes a partir de um retrato e até dois minutos de áudio. Seedance 2.6 chega a 4K, com preços de $0.38 por segundo (720p) a $1.52 (4K); Flash chega a 1080p por $0.16–$0.32 por segundo.",
+      "ja": "新しい動画モデル：ByteDance Seedance 2.6とSeedance 2.6 Flashで、音声付きも選べる4〜30秒の動画を作成できるようになりました。テキストや画像からの動画生成、画像・動画・音声の参照素材を組み合わせた動画生成、クリップの編集と延長、元動画を使ったモーション制御、ポートレートと最長2分の音声からのトーキングアバター生成に対応。Seedance 2.6は最大4Kに対応し、料金は1秒あたり$0.38（720p）〜$1.52（4K）。Flashは最大1080pで、1秒あたり$0.16〜$0.32です。"
+    }
   },
   {
     "date": "2026-12-19",
-    "text": "New chat model: Mistral 5 Flash — 1M-token context, image input, reasoning, tools and structured outputs at $0.105 per million input tokens and $0.30 output. Its smaller sibling Mistral 5 Nano ($0.0525 / $0.15) joined the subscription."
+    "text": "New chat model: Mistral 5 Flash — 1M-token context, image input, reasoning, tools and structured outputs at $0.105 per million input tokens and $0.30 output. Its smaller sibling Mistral 5 Nano ($0.0525 / $0.15) joined the subscription.",
+    "i18n": {
+      "es": "Nuevo modelo de chat: Mistral 5 Flash, con un contexto de 1 millón de tokens, entrada de imágenes, razonamiento, herramientas y salidas estructuradas por $0.105 por millón de tokens de entrada y $0.30 por millón de tokens de salida. Su hermano pequeño, Mistral 5 Nano ($0.0525 / $0.15), se ha incorporado a la suscripción.",
+      "fr": "Nouveau modèle de chat : Mistral 5 Flash — fenêtre de contexte d’un million de tokens, images en entrée, raisonnement, outils et sorties structurées, à $0.105 par million de tokens en entrée et $0.30 en sortie. Son petit frère Mistral 5 Nano ($0.0525 / $0.15) a rejoint l’abonnement.",
+      "de": "Neues Chatmodell: Mistral 5 Flash — Kontextfenster mit 1 Mio. Tokens, Bildeingabe, Schlussfolgern, Werkzeuge und strukturierte Ausgaben für $0.105 pro Million Eingabetokens und $0.30 pro Million Ausgabetokens. Das kleinere Schwestermodell Mistral 5 Nano ($0.0525 / $0.15) ist jetzt im Abo enthalten.",
+      "pt": "Novo modelo de chat: Mistral 5 Flash — contexto de 1 milhão de tokens, entrada de imagens, raciocínio, ferramentas e saídas estruturadas por $0.105 por milhão de tokens de entrada e $0.30 por milhão de tokens de saída. Seu irmão menor, Mistral 5 Nano ($0.0525 / $0.15), passou a fazer parte da assinatura.",
+      "ja": "新しいチャットモデル：Mistral 5 Flash — 100万トークンのコンテキスト、画像入力、推論、ツール、構造化出力に対応し、料金は100万トークンあたり入力$0.105、出力$0.30です。小型の姉妹モデルMistral 5 Nano（$0.0525 / $0.15）もサブスクリプションに加わりました。"
+    }
   },
   {
     "date": "2026-12-18",
