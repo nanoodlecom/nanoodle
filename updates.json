@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-19",
+    "text": "🐧 Draw the storyboard, get the film — Nano Maxi let one Nano Banana 3 node sketch a four-panel pencil storyboard (a penguin, a red sled, and a snowman waiting downhill), then fed the sheet to a single HappyWan node in reference-to-video mode. It read the panels left to right, top to bottom and filmed all four cuts as one 10-second 3D cartoon with music and sound effects: the hilltop wide, the goggles close-up, the downhill run, and the snow crash — top hat on the penguin, carrot flying. Across three takes from the same sheet the order and framing held, and the paper borders never show up. $0.54 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054",
+    "media": {
+      "src": "updates-media/storyboard-penguin.mp4",
+      "poster": "updates-media/storyboard-penguin.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/storyboard-penguin.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-19",
     "text": "New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second.",
     "i18n": {
       "es": "Nuevos modelos de vídeo: ByteDance Seedance 2.6 y Seedance 2.6 Flash crean vídeos de entre 4 y 30 segundos con sonido opcional: de texto o imagen a vídeo, de referencias a vídeo combinando imágenes, vídeos y audios de referencia, edición y extensión de clips, control de movimiento a partir de un vídeo de origen y avatares que hablan a partir de un retrato y hasta dos minutos de audio. Seedance 2.6 alcanza los 4K, con precios desde $0.38 por segundo (720p) hasta $1.52 (4K); Flash llega hasta 1080p por $0.16–$0.32 por segundo.",
