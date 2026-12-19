@@ -6,10 +6,24 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-18T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-19:changelog/2026-12-19-482c9f634a3a</id>
+    <title type="text">New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-19-482c9f634a3a"/>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <content type="text">New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second.</content>
+  </entry>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-19:changelog/2026-12-19-b8d9fb739797</id>
+    <title type="text">New chat model: Mistral 5 Flash — 1M-token context, image input, reasoning, tools and structured outputs at $0.105 per million input tokens and $0.30 output. Its smaller sibling Mistral 5 Nano ($0.0525 / $0.15) joined the subscription.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-19-b8d9fb739797"/>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <content type="text">New chat model: Mistral 5 Flash — 1M-token context, image input, reasoning, tools and structured outputs at $0.105 per million input tokens and $0.30 output. Its smaller sibling Mistral 5 Nano ($0.0525 / $0.15) joined the subscription.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-18:changelog/2026-12-18-d37abce3c55d</id>
     <title type="text">Cast two characters, write their lines</title>

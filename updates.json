@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-19",
+    "text": "New video models: ByteDance Seedance 2.6 and Seedance 2.6 Flash make 4–30 second videos with optional sound — text- or image-to-video, reference-to-video mixing image, video and audio refs, clip editing and extension, motion control from a source video, and talking avatars from a portrait plus up to two minutes of audio. Seedance 2.6 reaches 4K at $0.38 per second (720p) to $1.52 (4K); Flash tops out at 1080p for $0.16–$0.32 per second."
+  },
+  {
+    "date": "2026-12-19",
+    "text": "New chat model: Mistral 5 Flash — 1M-token context, image input, reasoning, tools and structured outputs at $0.105 per million input tokens and $0.30 output. Its smaller sibling Mistral 5 Nano ($0.0525 / $0.15) joined the subscription."
+  },
+  {
     "date": "2026-12-18",
     "text": "🎄 Two characters, one conversation — Nano Maxi cast a gloomy snowman and a restless gingerbread cookie with two Muse Image 2 nodes, then fed both pictures into a single Muse Video 2 node with a three-line script. Out came a 10-second, three-shot scene where each character speaks its own line in its own voice, lips moving: the cookie invites the snowman in for cocoa, the snowman points out he's made of snow, and the cookie lands the comeback — iced cocoa. Every line landed word for word. $0.82 for the whole flow. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/metas-muse-video-2-shipped-yesterday-so-i-cast-a-snowman-and-a-cookie-and-gave-them-lines-for-082",
     "media": {
