@@ -129,9 +129,9 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
         })) });
       case '/api/generate-video': {
         if (slug === 'field/clay-kitten') {
-          assert.equal(body.model, 'blackforestlabs/flux-3.1-video');
+          assert.equal(body.model, 'alibaba/happy-wan');
           assert.equal(body.mode, 'reference-to-video');
-          assert.equal(body.quality, 'fast');
+          assert.equal(body.quality, undefined);
           assert.equal(body.resolution, '720p');
           assert.equal(Number(body.duration), 5);
           assert.equal(body.aspect_ratio, '16:9');
