@@ -10,7 +10,7 @@
       "name": "Start here",
       "fields": {
         "color": "yellow",
-        "text": "One concept, quad-ready 3D\n\nWrite one concept prompt and get a game-ready 3D model back: Muse Image 2 paints the concept, and Meshy T3 Preview builds it as a clean quad mesh with 4K PBR textures — no hand retopology.\n\nSpin the model and check the loops: six matching legs, curved brass mandibles, the amber thorax lantern, and a carapace that splits cleanly — about 7,900 tidy quads against a 7,500 target, not a 600,000-triangle blob."
+        "text": "A clockwork beetle in 4K\n\nWrite a concept prompt. Muse Image 2 paints the beetle, then Meshy T3 Preview turns the image into a textured 3D model. The two models cost $0.81 on this run.\n\nRotate the model to check the legs and mandibles. The quad target is 7,500 faces. Use OBJ or FBX to inspect quads. The downloadable GLB contains 15,774 triangles."
       }
     },
     {
@@ -52,7 +52,12 @@
           "should_texture": true,
           "texture_model": "meshy-7",
           "texture_resolution": "4k",
-          "enable_pbr": true
+          "enable_pbr": true,
+          "target_formats": [
+            "glb",
+            "obj",
+            "fbx"
+          ]
         }
       }
     }

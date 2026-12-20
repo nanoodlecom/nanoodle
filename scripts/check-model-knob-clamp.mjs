@@ -166,6 +166,8 @@ const play = loadPlay();
     ["empty takes the default", "", opts("5", "10"), "5", "5"],
     ["keep a still-valid size", "2k", opts("1k", "2k", "4k"), "1k", "2k"],
     ["2k off a WxH list → catalog default", "2k", opts("auto", "1024x1024", "512x512"), "auto", "auto"],
+    ["a saved square image keeps its framing on a ratio list", "1024x1024", opts("auto", "3:4", "1:1"), "auto", "1:1"],
+    ["no matching ratio still uses auto", "1024x1024", opts("auto", "3:4"), "auto", "auto"],
     ["mode ultra → catalog default", "ultra", opts("draft", "full"), "full", "full"],
     ["unparseable → first option when default missing", "cinematic", opts("landscape", "portrait"), "", "landscape"],
   ];
@@ -188,6 +190,8 @@ const play = loadPlay();
     ["8", opts("5", "6", "7", "8"), "5"],
     ["2k", opts("auto", "1024x1024"), "auto"],
     ["1024x1024", opts("1k", "2k", "4k"), "1k"],
+    ["1024x1024", opts("auto", "1:1", "4:3"), "auto"],
+    ["1024x768", opts("auto", "1:1", "4:3"), "auto"],
     ["", opts("5", "10"), "5"],
   ];
   let bad = 0;

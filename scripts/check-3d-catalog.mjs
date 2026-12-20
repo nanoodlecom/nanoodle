@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Offline pins for the 3D catalog normalizer, per-run price labels, and modality gates.
 // No network, no API spend. Select defaults must be strings (trellis texture_size default
-// is the number 2048 against string options). The card price is pricing.per_run; the picker
-// shows $min–$max only when per_run_by_variant actually spans a range.
+// is the number 2048 against string options). Cards can select a known tier.
+// The picker shows $min–$max only when per_run_by_variant actually spans a range.
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -131,6 +131,34 @@ ok(defs3d.some((d) => d.key === "seed"), "number knobs such as seed still surfac
 ctx.catalogs.video = [{ id: "vid", params: { resolution: { type: "select", options: [{ value: "512", label: "512" }, { value: "1024", label: "1024" }], default: "1024" } }, defaults: { resolution: "1024" } }];
 const defsVid = api.videoOptDefs("vid", "tvideo");
 ok(!defsVid.some((d) => d.key === "resolution"), "video nodes still hide resolution");
+
+const catalogs = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/example-catalogs.json"), "utf8"));
+const t3 = api.norm3d(catalogs.model3d.find(m => m.id === "meshy/t3-preview"));
+ctx.catalogs.model3d.push(t3);
+const beetle = JSON.parse(readFileSync(join(ROOT, "examples/field-notes/quad-beetle.json"), "utf8"));
+const mesh = beetle.nodes.find(n => n.type === "model3d");
+const labels = (modelOpts, pricing = t3.pricing) => api.model3dPriceLabels(pricing,
+  { model: t3.id, modelOpts }, t3.defaults, t3.params);
+const formats = api.videoOptDefs(t3.id, "model3d").find(d => d.key === "target_formats");
+ok(formats?.type === "multiselect" && formats.required === "glb" && formats.labels.fbx === "FBX" &&
+  mesh.fields.modelOpts.target_formats?.join() === "glb,obj,fbx" &&
+  mesh.fields.modelOpts.target_formats.every(v => formats.options.includes(v)), "T3 preserves the beetle's selected export formats");
+ok(labels(mesh.fields.modelOpts).card === "$0.80" && labels(mesh.fields.modelOpts).picker === "$0.40–$1.32",
+  "the beetle card quotes static 4K PBR while the picker keeps the complete range");
+ok(labels().selected === 0.8, "the T3 defaults select the static textured row");
+for (const [key, price] of Object.entries(t3.pricing.per_run_by_variant)) {
+  const [surface, motion] = key.split(":");
+  const opts = { should_texture: surface !== "geometry", texture_resolution: surface === "textured-8k" ? "8k" : "4k",
+    enable_rigging: motion !== "static", enable_animation: motion === "animated" };
+  ok(labels(opts).selected === price, "T3 uses its " + key + " price");
+}
+const updated = structuredClone(t3.pricing);
+updated.per_run_by_variant["textured-2k-4k:static"] = 0.72;
+ok(labels(mesh.fields.modelOpts, updated).card === "$0.72", "catalog changes reach the card");
+delete updated.per_run_by_variant["textured-2k-4k:static"];
+ok(labels(mesh.fields.modelOpts, updated).selected === null &&
+  [{ future: true }, { texture_resolution: "16k" }, { enable_animation: true }, { should_texture: "false" }]
+    .every(opts => labels(opts).selected === null), "unknown and missing tiers keep the range");
 
 if (fail) { console.error("\n✗ check-3d-catalog: " + fail + " failed"); process.exit(1); }
 console.log("\n✓ check-3d-catalog");
