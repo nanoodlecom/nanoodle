@@ -17340,7 +17340,7 @@ const PROMPT_CAPS = {
     var s = String(v==null?"":v).trim().toLowerCase(), tier = DIM_TIER_PX[s];
     if(tier) return { ar:tier[0]/tier[1], px:tier[0]*tier[1] };
     var m = /^(\d+)\s*[x×*]\s*(\d+)$/.exec(s);
-    if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2] };
+    if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2], explicitPixels:true };
     m = /^(\d+)\s*:\s*(\d+)$/.exec(s);
     if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:null };
     return null;
@@ -17351,9 +17351,12 @@ const PROMPT_CAPS = {
     if(cur==null || cur==="") return def;
     cur = String(cur);
     if(vals.indexOf(cur)>=0) return cur;          // the new model offers it -> keep the user's choice
-    if(def==="auto" && /^\d+[x×]\d+$/i.test(cur)){
-      var shape=dimShape(cur);
-      var match=shape && vals.find(function(v){ var r=/^\d+:\d+$/.test(v) && dimShape(v); return r && r.ar===shape.ar; });
+    var c = dimShape(cur), hit;
+    if(def==="auto" && c && c.explicitPixels){
+      var match = vals.find(function(v){
+        var ratio = dimShape(v);
+        return ratio && ratio.px===null && ratio.ar===c.ar;
+      });
       if(match) return match;
     }
     if(def!=null && def!=="" && vals.indexOf(String(def))>=0) return String(def);  // catalog default
@@ -17362,7 +17365,6 @@ const PROMPT_CAPS = {
       for(var i=0;i<vals.length;i++){ var s = score(vals[i]); if(s!=null && s < bs){ bs = s; win = vals[i]; } }
       return win;
     }
-    var c = dimShape(cur), hit;
     if(c){
       hit = best(function(v){ var d = dimShape(v); if(!d) return null;
         return Math.abs(Math.log(c.ar/d.ar))*4 + ((c.px && d.px) ? Math.abs(Math.log(c.px/d.px)) : 0); });

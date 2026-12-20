@@ -2329,12 +2329,21 @@ const esc = (s)=> String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":
 const editorPreload = new Promise(resolve => {
   const sw = navigator.serviceWorker;
   if(!sw || sw.controller){ resolve(); return; }
-  const ready = () => {
+  // Registration starts at window load. Give the worker time to claim a
+  // slow first visit, even if parsing and opening the example took seconds.
+  // Bound both waits in case the page or installation stalls.
+  let timer = setTimeout(ready, 5000);
+  function installing(){
     clearTimeout(timer);
+    timer = setTimeout(ready, 5000);
+  }
+  function ready(){
+    clearTimeout(timer);
+    removeEventListener("load", installing);
     sw.removeEventListener("controllerchange", ready);
     resolve();
-  };
-  const timer = setTimeout(ready, 2000);
+  }
+  addEventListener("load", installing, {once:true});
   sw.addEventListener("controllerchange", ready);
 }).catch(()=>{});
 
@@ -10203,7 +10212,7 @@ function dimShape(v){
   const tier = DIM_TIER_PX[s];
   if(tier) return { ar: tier[0]/tier[1], px: tier[0]*tier[1] };
   let m = /^(\d+)\s*[x×*]\s*(\d+)$/.exec(s);
-  if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2] };
+  if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2], explicitPixels:true };
   m = /^(\d+)\s*:\s*(\d+)$/.exec(s);
   if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:null };
   return null;
@@ -10216,9 +10225,12 @@ function nearestDimOption(cur, options, def){
   if(vals.includes(cur)) return cur;                        // the new model offers it → keep the user's choice
   // Older shared images store pixels. When the catalog now lists ratios,
   // keep the exact framing instead of falling through to "auto".
-  if(def==="auto" && /^\d+[x×]\d+$/i.test(cur)){
-    const shape=dimShape(cur);
-    const match=shape && vals.find(v=>/^\d+:\d+$/.test(v) && dimShape(v)?.ar===shape.ar);
+  const c = dimShape(cur);
+  if(def==="auto" && c?.explicitPixels){
+    const match = vals.find(v=>{
+      const ratio = dimShape(v);
+      return ratio?.px===null && ratio.ar===c.ar;
+    });
     if(match) return match;
   }
   if(def!=null && def!=="" && vals.includes(String(def))) return String(def);  // catalog default, if it's in the list
@@ -10227,7 +10239,6 @@ function nearestDimOption(cur, options, def){
     for(const v of vals){ const s = score(v); if(s!=null && s < bs){ bs = s; win = v; } }
     return win;
   };
-  const c = dimShape(cur);
   if(c){
     // aspect dominates (a portrait must never become a landscape), pixel count breaks the tie
     const hit = best(v=>{ const d = dimShape(v); if(!d) return null;
