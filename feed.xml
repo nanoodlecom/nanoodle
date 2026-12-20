@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-19T00:00:00Z</updated>
+  <updated>2026-12-20T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-20:changelog/2026-12-20-707a56e56dca</id>
+    <title type="text">One concept, quad-ready 3D</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-20-707a56e56dca"/>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <content type="html">🪲 One prompt, 7,900 clean quads — Nano Maxi fed a single concept prompt to Muse Image 2 ($0.01), which painted a clockwork stag beetle in teal ceramic, brass and amber glass, then Meshy T3 Preview ($0.80) built it as a textured GLB with Smart Topology quads: 7,887 quads against a 7,500 target, 4K PBR maps embedded, tidy loops around the shell and joints. Most AI 3D tools hand you 600,000 messy triangles and a retopology chore; this one drops straight into a game project. $0.81 for the flow. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#quad-beetle&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-19:changelog/2026-12-19-51e11b71b0a7</id>
     <title type="text">Draw the storyboard, get the film</title>

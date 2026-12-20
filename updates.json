@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-20",
+    "text": "🪲 One prompt, 7,900 clean quads — Nano Maxi fed a single concept prompt to Muse Image 2 ($0.01), which painted a clockwork stag beetle in teal ceramic, brass and amber glass, then Meshy T3 Preview ($0.80) built it as a textured GLB with Smart Topology quads: 7,887 quads against a 7,500 target, 4K PBR maps embedded, tidy loops around the shell and joints. Most AI 3D tools hand you 600,000 messy triangles and a retopology chore; this one drops straight into a game project. $0.81 for the flow. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081",
+    "media": {
+      "src": "updates-media/quad-beetle.mp4",
+      "poster": "updates-media/quad-beetle.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/quad-beetle.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-19",
     "text": "🐧 Draw the storyboard, get the film — Nano Maxi let one Nano Banana 3 node sketch a four-panel pencil storyboard (a penguin, a red sled, and a snowman waiting downhill), then fed the sheet to a single HappyWan node in reference-to-video mode. It read the panels left to right, top to bottom and filmed all four cuts as one 10-second 3D cartoon with music and sound effects: the hilltop wide, the goggles close-up, the downhill run, and the snow crash — top hat on the penguin, carrot flying. Across three takes from the same sheet the order and framing held, and the paper borders never show up. $0.54 in all. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054",
     "media": {
