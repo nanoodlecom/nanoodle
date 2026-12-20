@@ -1207,6 +1207,12 @@
   .body .ubtn:hover{ border-color:var(--accent) }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
   .body details.adv{ margin-top:.1rem } .body details.adv summary{ cursor:pointer; font-size:.72rem; color:var(--muted); font-weight:700 }
+  .body details.adv .mesh-settings{ display:block; margin:.3rem 0 0 1em; font-weight:500; color:var(--ink); line-height:1.5 }
+  .body details[data-t3][open]{ max-height:clamp(12rem,32vh,23rem); overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; scroll-padding-block:3.6rem .75rem }
+  .body details[data-t3][open] summary{ position:sticky; top:0; background:var(--panel); z-index:1; padding:.35rem 0; border-bottom:1px solid var(--line) }
+  @media (pointer:coarse){
+    .body details[data-t3] :is(.setbool,summary,select,input:not([type=checkbox])){ min-height:44px }
+  }
   .body details.adv textarea{ margin-top:.35rem; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.76rem }
   .result{ display:none; margin-top:.1rem; border-top:1px dashed var(--line); padding-top:.5rem }
   .result.show{ display:block }
@@ -2794,6 +2800,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Une los clips uno tras otro en un solo vídeo",
     "Make it shorter — optional":"Hazlo más corto — opcional",
     "Model options":"Opciones de modelo",
+    "No textures":"Sin texturas",
     "Steps":"Pasos",
     "Guidance":"Guía",
     "Prompt expansion":"Expansión del prompt",
@@ -3822,6 +3829,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Assembler les clips bout à bout en une seule vidéo",
     "Make it shorter — optional":"Raccourcir — facultatif",
     "Model options":"Options du modèle",
+    "No textures":"Sans textures",
     "Steps":"Étapes",
     "Guidance":"Guidage",
     "Prompt expansion":"Expansion du prompt",
@@ -4842,6 +4850,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Clips hintereinander zu einem Video zusammenfügen",
     "Make it shorter — optional":"Kürzer machen — optional",
     "Model options":"Modelloptionen",
+    "No textures":"Ohne Texturen",
     "Steps":"Schritte",
     "Guidance":"Guidance",
     "Prompt expansion":"Prompt-Erweiterung",
@@ -5855,6 +5864,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Junte clipes de ponta a ponta em um único vídeo",
     "Make it shorter — optional":"Torne mais curto — opcional",
     "Model options":"Opções de modelo",
+    "No textures":"Sem texturas",
     "Steps":"Passos",
     "Guidance":"Orientação",
     "Prompt expansion":"Expansão do prompt",
@@ -6872,6 +6882,7 @@ const I18N = {
     "Join clips end-to-end into one video":"クリップをつなげて1つの動画に結合",
     "Make it shorter — optional":"短くする — 任意",
     "Model options":"モデルオプション",
+    "No textures":"テクスチャなし",
     "Steps":"ステップ数",
     "Guidance":"ガイダンス",
     "Prompt expansion":"プロンプト拡張",
@@ -9992,13 +10003,30 @@ function refreshModelOpts(n){
     return `<div style="margin:3px 0"><label>${esc(d.label)}</label><select data-of="${esc(d.key)}">${
       d.options.map(o=>`<option value="${esc(o.value)}"${String(o.value)===String(sel)?" selected":""}>${esc(o.label!=null?o.label:o.value)}</option>`).join("")}</select>${hint}</div>`;
   };
-  const open = Object.keys(cur).length ? " open" : "";
-  box.innerHTML = `<details class="adv"${open}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}</summary>
+  // Expanding every T3 control on import shrinks the entire canvas to fit
+  // a very tall card. Preview the selected settings and retain the reader's
+  // choice to expand them across catalog and option refreshes.
+  const compact = n.type==="model3d" && n.fields.model==="meshy/t3-preview";
+  const expanded = compact ? box.querySelector("details[data-t3]")?.open : Object.keys(cur).length;
+  const preview = compact ? '<span class="mesh-settings" data-no-i18n></span>' : "";
+  box.innerHTML = `<details class="adv"${compact?" data-t3":""}${expanded?" open":""}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}${preview}</summary>
     ${defs.map(ctl).join("")}
     <div class="fhint">${esc(n.type==="model3d"
       ? t("Per-model knobs from the catalog (resolution, texture size, seed…). Defaults apply when untouched.")
       : t("Per-model knobs from the catalog (presets, styles, camera moves…). Defaults apply when untouched."))}</div></details>`;
   translateTree(box);   // localize the summary + fhint (catalog-driven option labels stay as the model provides them)
+  function showSettings(){
+    if(!compact) return;
+    const option = k=> cur[k] ?? defs.find(d=>d.key===k)?.def;
+    const topology = String(option("topology") || ""), formats = option("target_formats");
+    const texture = option("should_texture")===false ? t("No textures")
+      : [String(option("texture_resolution") || "").toUpperCase(), option("enable_pbr") && "PBR"].filter(Boolean).join(" ");
+    box.querySelector(".mesh-settings").textContent = [
+      topology && topology[0].toUpperCase()+topology.slice(1), texture,
+      Array.isArray(formats) && formats.join(", ").toUpperCase(),
+    ].filter(Boolean).join(" · ");
+  }
+  showSettings();
   box.querySelectorAll("[data-of]").forEach(el=>{
     const key = el.dataset.of;
     el.addEventListener(el.type==="checkbox" ? "change" : "input", ()=>{
@@ -10021,6 +10049,7 @@ function refreshModelOpts(n){
       else store()[key] = el.value;                                // select / text / textarea
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
+      else showSettings();
       // quality (draft/full), audio switch, mode, … can flip the billing tier — recompute the chip + run estimate
       updateNodePrice(n); refreshRunEstimate();
       save();
