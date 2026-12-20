@@ -52,12 +52,7 @@
           "should_texture": true,
           "texture_model": "meshy-7",
           "texture_resolution": "4k",
-          "enable_pbr": true,
-          "target_formats": [
-            "glb",
-            "obj",
-            "fbx"
-          ]
+          "enable_pbr": true
         }
       }
     }

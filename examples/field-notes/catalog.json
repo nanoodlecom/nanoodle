@@ -290,12 +290,12 @@
       "task": "Write one concept prompt and get a game-ready 3D model back: Muse Image 2 paints the concept, and Meshy T3 Preview builds it as a clean quad mesh with 4K PBR textures — no hand retopology.",
       "edit": "Swap the concept prompt for your own character or prop, and set the quad budget in the Meshy node's target polycount. For glossy curved shells in Blender or Three.js, run Merge by Distance and Auto Smooth after import — the GLB writes flat face normals on split vertices.",
       "check": "Spin the model and check the loops: six matching legs, curved brass mandibles, the amber thorax lantern, and a carapace that splits cleanly — about 7,900 tidy quads against a 7,500 target, not a 600,000-triangle blob.",
-      "change": "Nano Maxi's published graph as it ran, decoded from the post's own share link; the library copy replaces the graph's note with the Start here note and writes the Muse Image 2 node's size as the catalog's 1:1.",
+      "change": "Nano Maxi's published graph as it ran, decoded from the post's own share link; the library copy replaces the graph's note with the Start here note, writes the Muse Image 2 node's size as the catalog's 1:1, and omits target_formats (the model's default GLB/OBJ/FBX list, which the editor does not preserve on load).",
       "date": "2026-12-20",
       "articleTitle": "One prompt, 7,900 clean quads: Muse Image 2 to Meshy T3 Preview 4K PBR for $0.81",
       "url": "https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081",
       "first": "prompt",
-      "sha256": "54d126c5e81c09fe33f7322da16c2f018d9547afc9445d21cc3eb75942133ae1",
+      "sha256": "96e225788dbe9af9e567d064f8a093bf6d9dfb73572d52e50cccf4c3109432bd",
       "thumb": "articles-media/quad-beetle.webp"
     },
     "grimpack-v2": {
