@@ -495,6 +495,32 @@ await evaluate(async () => {
     throw Error("Disabling rigging should clear the animation request");
 });
 console.log("✓ check-3d-csp: Idol clip choices reopen, reach the generation request, and return a GLB to Slice 3D (mock provider)");
+await evaluate(async () => {
+  const catalogsFile = await (await fetch("/scripts/fixtures/example-catalogs.json")).json();
+  const example = await (await fetch("/examples/field-notes/quad-beetle.json")).json();
+  catalogs.model3d = [norm3d(catalogsFile.model3d.find(m=>m.id==="meshy/t3-preview"))];
+  catalogFetchedAt.model3d = Date.now();
+  applyGraphData(example);
+  const mesh = byId("mesh");
+  const panel = ()=>mesh.el.querySelector("details[data-t3]");
+  const summary = ()=>panel().querySelector(".mesh-settings").textContent;
+  const option = key=>panel().querySelector('[data-of="'+key+'"]');
+  if(panel().open || summary()!=="Quad · 4K PBR · GLB, OBJ, FBX" || mesh.el.querySelector("[data-mp]").textContent!=="$0.80")
+    throw Error("The imported Meshy card must fit the canvas and show its 4K price and exports");
+  panel().querySelector("summary").click();
+  if(!panel().open || panel().clientHeight>=panel().scrollHeight) throw Error("Settings must open in a scrollable panel");
+  if(!panel().querySelector('[data-of-value="glb"]:checked:disabled')) throw Error("GLB is required");
+  panel().querySelector('[data-of-value="obj"]').click();
+  option("texture_resolution").value="8k";
+  option("texture_resolution").dispatchEvent(new Event("input"));
+  refreshModelOpts(mesh);
+  if(!panel().open || summary()!=="Quad · 8K PBR · GLB, FBX" || mesh.el.querySelector("[data-mp]").textContent!=="$1.00")
+    throw Error("Refreshing Meshy options lost the chosen formats, price or disclosure state");
+  option("should_texture").click();
+  if(summary()!=="Quad · No textures · GLB, FBX" || mesh.el.querySelector("[data-mp]").textContent!=="$0.40")
+    throw Error("The Meshy summary and price must follow the geometry-only selection");
+});
+console.log("✓ check-3d-csp: the compact Meshy card follows price, texture and export choices");
 ws.close();
 proc.kill("SIGKILL");
 server.close();

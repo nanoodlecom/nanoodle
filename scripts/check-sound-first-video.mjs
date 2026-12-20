@@ -14,13 +14,18 @@ assert.deepEqual(graph.links.map(l => [l.from.node,l.from.port,l.to.node,l.to.po
   [[prompt.id,'text',film.id,'prompt']]);
 assert.match(prompt.fields.text, /audio 1/i);
 assert.doesNotMatch(prompt.fields.text, /kitten|paw|knocking/i);
-const f = film.fields;
-assert.equal(f.model,'blackforestlabs/flux-3.1-video');
-assert.deepEqual(f.modelOpts, {
-  mode:'reference-to-video', quality:'fast',
+const live = film.fields;
+assert.equal(live.model,'alibaba/happy-wan');
+assert.deepEqual(live.modelOpts, {
+  mode:'reference-to-video',
   reference_audios:['https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3'],
 });
-const model = json('../scripts/fixtures/example-catalogs.json').video.find(m => m.id === f.model);
+const catalog = json('../scripts/fixtures/example-catalogs.json').video;
+const happy = catalog.find(m => m.id === live.model);
+assert.equal(happy.supported_parameters.parameters.reference_audios.type, 'array');
+// Keep checking the original prices for previously saved FLUX graphs.
+const f = { ...live, model:'blackforestlabs/flux-3.1-video', modelOpts:{ ...live.modelOpts, quality:'fast' } };
+const model = catalog.find(m => m.id === f.model);
 const p = model.pricing, params = model.supported_parameters.parameters;
 assert.equal(params.reference_audios.type,'array');
 assert.equal(params.quality.default,'quality');
@@ -45,6 +50,10 @@ for (const [file, end] of [['index.html','function nodeUnitUsd('], ['play.html',
     p, videoPriceFields(params, fields), refs, video, video ? 'v2v' : 't2v', { params });
   const usd = (got, expected) => assert(got != null && Math.abs(got-expected) < 1e-8,
     file + ' quoted ' + got + ', expected ' + expected);
+  const hp = happy.supported_parameters.parameters;
+  const remix = fields => videoUnitUsd(happy.pricing, videoPriceFields(hp, fields), 0, false, 't2v', { params:hp });
+  usd(remix(live), 0.50);
+  usd(remix({...live, resolution:'480p'}), 0.25);
   usd(quote(f), 0.55);
   usd(quote({...f, duration:'10'}), 1.10);
   usd(quote({}), 0.60);

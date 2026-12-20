@@ -44,6 +44,13 @@ Keep input IDs stable. An older script may refer to an input by ID. When the
 same workflow also has a saved guide, keep its instructions in sync with
 the card. Avoid changing a captured run to match a newer provider catalog.
 
+When a field note suggests running a workflow through hosted MCP, check
+the exact share link and named inputs with the free `price_noodle` tool.
+Include the intended payment method. Show the provider cost and the
+expected charge with fees separately. Label any deposit and explain
+what comes back. If the check fails, report the blocker to the maintainers
+and give readers a working way to run the same graph.
+
 From the site repository, use Node 24.22.3 or a newer supported release.
 The first command imports the library from a sibling checkout. For a site-only
 change, omit its `--graphs` option to use the committed snapshot.

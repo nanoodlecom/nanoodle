@@ -18,21 +18,22 @@ const notes = (await json('articles.json')).length;
 const changes = (await json('updates.json')).length;
 const song = await json('scripts/fixtures/mcp/sing.json');
 const field = await json('examples/field-notes/clay-kitten.json');
+const beetle = await json('examples/field-notes/quad-beetle.json');
 const library = await json('examples/library/humanize-comment.json');
 const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.mjs':'text/javascript',
   '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
   '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
 
-async function test({ graph, width, hash, id, stalled = false, altered = false }) {
+async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0 }) {
   const requests = new Map();
-  const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/clay-kitten.json'
+  const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/' + hash.slice(7) + '.json'
     : hash.startsWith('#library=') ? '/examples/library/humanize-comment.json' : null;
   // Hold the very first installation until the named download is checked.
   // This keeps the race reproducible even on a very fast server.
   const install = Promise.withResolvers();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+|examples\/(?:field-notes\/clay-kitten|library\/humanize-comment)\.json)?$/.test(path)
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
     if ((stalled || pathForHash) && path === '/sw.js') await install.promise;
@@ -97,6 +98,9 @@ async function test({ graph, width, hash, id, stalled = false, altered = false }
     await ready();
     if (pathForHash) {
       assert.equal(requests.get(pathForHash), 1);
+      // The canvas should work immediately, even if the worker needs more
+      // than two seconds to take control on the very first visit.
+      if (installDelay) await new Promise(resolve => setTimeout(resolve, installDelay));
       install.resolve();
     }
     assert.equal(await page.locator('#egtoggle').getAttribute('aria-expanded'), 'false');
@@ -176,6 +180,7 @@ try {
   await test(mcp);
   const article = { graph:field, width:1366, hash:'#field=clay-kitten', id:'shotprompt' };
   await test(article);
+  await test({ graph:beetle, width:390, hash:'#field=quad-beetle', id:'prompt', installDelay:2200 });
   await test({ graph:library, width:390, hash:'#library=humanize-comment', id:'draft' });
   await test({ ...article, altered:true });
   await test({ ...mcp, stalled:true });

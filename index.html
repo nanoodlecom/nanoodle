@@ -1207,6 +1207,12 @@
   .body .ubtn:hover{ border-color:var(--accent) }
   .body .cambox video{ width:100%; border-radius:.45rem; background:#000; display:block; margin-bottom:.4rem }
   .body details.adv{ margin-top:.1rem } .body details.adv summary{ cursor:pointer; font-size:.72rem; color:var(--muted); font-weight:700 }
+  .body details.adv .mesh-settings{ display:block; margin:.3rem 0 0 1em; font-weight:500; color:var(--ink); line-height:1.5 }
+  .body details[data-t3][open]{ max-height:clamp(12rem,32vh,23rem); overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; scroll-padding-block:3.6rem .75rem }
+  .body details[data-t3][open] summary{ position:sticky; top:0; background:var(--panel); z-index:1; padding:.35rem 0; border-bottom:1px solid var(--line) }
+  @media (pointer:coarse){
+    .body details[data-t3] :is(.setbool,summary,select,input:not([type=checkbox])){ min-height:44px }
+  }
   .body details.adv textarea{ margin-top:.35rem; font-family:var(--nano-font-mono,ui-monospace,monospace); font-size:.76rem }
   .result{ display:none; margin-top:.1rem; border-top:1px dashed var(--line); padding-top:.5rem }
   .result.show{ display:block }
@@ -2329,12 +2335,21 @@ const esc = (s)=> String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":
 const editorPreload = new Promise(resolve => {
   const sw = navigator.serviceWorker;
   if(!sw || sw.controller){ resolve(); return; }
-  const ready = () => {
+  // Registration starts at window load. Give the worker time to claim a
+  // slow first visit, even if parsing and opening the example took seconds.
+  // Bound both waits in case the page or installation stalls.
+  let timer = setTimeout(ready, 5000);
+  function installing(){
     clearTimeout(timer);
+    timer = setTimeout(ready, 5000);
+  }
+  function ready(){
+    clearTimeout(timer);
+    removeEventListener("load", installing);
     sw.removeEventListener("controllerchange", ready);
     resolve();
-  };
-  const timer = setTimeout(ready, 2000);
+  }
+  addEventListener("load", installing, {once:true});
   sw.addEventListener("controllerchange", ready);
 }).catch(()=>{});
 
@@ -2785,6 +2800,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Une los clips uno tras otro en un solo vídeo",
     "Make it shorter — optional":"Hazlo más corto — opcional",
     "Model options":"Opciones de modelo",
+    "No textures":"Sin texturas",
     "Steps":"Pasos",
     "Guidance":"Guía",
     "Prompt expansion":"Expansión del prompt",
@@ -3813,6 +3829,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Assembler les clips bout à bout en une seule vidéo",
     "Make it shorter — optional":"Raccourcir — facultatif",
     "Model options":"Options du modèle",
+    "No textures":"Sans textures",
     "Steps":"Étapes",
     "Guidance":"Guidage",
     "Prompt expansion":"Expansion du prompt",
@@ -4833,6 +4850,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Clips hintereinander zu einem Video zusammenfügen",
     "Make it shorter — optional":"Kürzer machen — optional",
     "Model options":"Modelloptionen",
+    "No textures":"Ohne Texturen",
     "Steps":"Schritte",
     "Guidance":"Guidance",
     "Prompt expansion":"Prompt-Erweiterung",
@@ -5846,6 +5864,7 @@ const I18N = {
     "Join clips end-to-end into one video":"Junte clipes de ponta a ponta em um único vídeo",
     "Make it shorter — optional":"Torne mais curto — opcional",
     "Model options":"Opções de modelo",
+    "No textures":"Sem texturas",
     "Steps":"Passos",
     "Guidance":"Orientação",
     "Prompt expansion":"Expansão do prompt",
@@ -6863,6 +6882,7 @@ const I18N = {
     "Join clips end-to-end into one video":"クリップをつなげて1つの動画に結合",
     "Make it shorter — optional":"短くする — 任意",
     "Model options":"モデルオプション",
+    "No textures":"テクスチャなし",
     "Steps":"ステップ数",
     "Guidance":"ガイダンス",
     "Prompt expansion":"プロンプト拡張",
@@ -7897,8 +7917,8 @@ function fmtUsdPlain(n){
   else if(s.split(".")[1].length < 2) s += "0".repeat(2 - s.split(".")[1].length);
   return s;
 }
-// Picker spans the advertised variant prices. TRELLIS.2 cards resolve its documented
-// resolution and 4K-texture tiers; unknown model contracts retain the honest range.
+// The picker spans all prices. Resolve the active settings only for models
+// with a known tier contract, as in the nanoodle-js estimator.
 function model3dPriceLabels(pricing, fields, defaults, params){
   const p = pricing || {};
   const per = _num(p.per_run);
@@ -7925,6 +7945,24 @@ function model3dPriceLabels(pricing, fields, defaults, params){
     }
   }
   let selected = null;
+  if(fields?.model==="meshy/t3-preview" && by && typeof by==="object"){
+    const opts = fields.modelOpts ?? {};
+    const pick = key=> Object.hasOwn(opts,key) ? opts[key] : defaults?.[key] ?? params?.[key]?.default;
+    const textured = pick("should_texture"), size = pick("texture_resolution");
+    const rig = pick("enable_rigging"), animation = pick("enable_animation");
+    const known = ["topology","target_polycount","auto_polycount","should_texture","texture_model",
+      "texture_resolution","enable_pbr","texture_prompt","pose_mode","target_formats","enable_rigging",
+      "rigging_height_meters","skeleton_template","include_fingers","enable_animation","animation_action_id","enable_prompt_expansion"];
+    if(typeof opts==="object" && !Array.isArray(opts) && Object.keys(opts).every(k=>known.includes(k)) &&
+       [textured,rig,animation].every(v=>typeof v==="boolean") && (!animation || rig) &&
+       (!textured || ["2k","4k","8k"].includes(size))){
+      const surface = !textured ? "geometry" : size==="8k" ? "textured-8k" : "textured-2k-4k";
+      const key = surface+":"+(animation ? "animated" : rig ? "rigged" : "static");
+      const usd = by[key];
+      if(Object.hasOwn(by,key) && ["number","string"].includes(typeof usd) && _num(usd)>0) selected = _num(usd);
+    }
+    card = selected==null ? picker : "$"+fmtUsdPlain(selected);
+  }
   if(fields?.model==="wavespeed-ai/trellis-2/image-to-3d" && by && typeof by==="object"){
     const opts = fields.modelOpts || {}, defs = defaults || {}, pp = params || {};
     const pick = key=> opts[key] ?? defs[key] ?? pp[key]?.default;
@@ -9821,6 +9859,13 @@ function videoOptDefs(model, nodeType){
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
+    } else if(kind==="model3d" && model==="meshy/t3-preview" && key==="target_formats" && d.type==="multiselect" && Array.isArray(d.options)){
+      // The catalog uses labeled options here, unlike Idol's array enum.
+      // T3 always returns a GLB and requires it alongside any other exports.
+      const options = [...new Set(d.options.map(o=>o?.value).filter(v=>typeof v==="string" && v))];
+      if(options.includes("glb")) defs.push({ key, type:"multiselect", options, def, required:"glb",
+        label:d.label||key, labels:Object.fromEntries(d.options.filter(o=>options.includes(o?.value)).map(o=>[o.value,o.label||o.value])),
+        desc:d.description, sw:d.showWhen });
     } else if(kind==="model3d" && d.type==="array" && d.uniqueItems===true &&
               d.items?.type==="string" && Array.isArray(d.items.enum) && d.items.enum.length &&
               d.items.enum.every(v=>typeof v==="string" && v) &&
@@ -9905,7 +9950,8 @@ function refreshModelOpts(n){
     const v = cur[d.key];
     if(d.type==="multiselect" && v!=null){
       const choices = Array.isArray(v) ? [...new Set(v.filter(x=>d.options.includes(x)))] : [];
-      if(!Array.isArray(v) || choices.length!==v.length) cur[d.key] = choices;
+      if(d.required && !choices.includes(d.required)) choices.unshift(d.required);
+      if(!Array.isArray(v) || choices.length!==v.length || choices.some((x,i)=>x!==v[i])) cur[d.key] = choices;
     }
     if(d.type!=="select") continue;
     if(v==null || v==="") continue;
@@ -9933,7 +9979,7 @@ function refreshModelOpts(n){
     if(d.type==="multiselect"){
       const selected = v ?? (Array.isArray(d.def) ? d.def : []);
       const choices = d.options.map(value=>`<label class="setbool"><input type="checkbox" data-of="${esc(d.key)}"
-        data-of-value="${esc(value)}"${selected.includes(value)?" checked":""}/> ${esc(t(value[0].toUpperCase()+value.slice(1)))}</label>`).join("");
+        data-of-value="${esc(value)}"${value===d.required?" checked disabled":selected.includes(value)?" checked":""}/> ${esc(d.labels?.[value] || t(value[0].toUpperCase()+value.slice(1)))}</label>`).join("");
       return `<fieldset class="modelchoices"><legend>${esc(d.label)}</legend><div>${choices}</div>${hint}</fieldset>`;
     }
     if(d.type==="bool"){
@@ -9957,13 +10003,30 @@ function refreshModelOpts(n){
     return `<div style="margin:3px 0"><label>${esc(d.label)}</label><select data-of="${esc(d.key)}">${
       d.options.map(o=>`<option value="${esc(o.value)}"${String(o.value)===String(sel)?" selected":""}>${esc(o.label!=null?o.label:o.value)}</option>`).join("")}</select>${hint}</div>`;
   };
-  const open = Object.keys(cur).length ? " open" : "";
-  box.innerHTML = `<details class="adv"${open}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}</summary>
+  // Expanding every T3 control on import shrinks the entire canvas to fit
+  // a very tall card. Preview the selected settings and retain the reader's
+  // choice to expand them across catalog and option refreshes.
+  const compact = n.type==="model3d" && n.fields.model==="meshy/t3-preview";
+  const expanded = compact ? box.querySelector("details[data-t3]")?.open : Object.keys(cur).length;
+  const preview = compact ? '<span class="mesh-settings" data-no-i18n></span>' : "";
+  box.innerHTML = `<details class="adv"${compact?" data-t3":""}${expanded?" open":""}><summary>⚙️ ${esc(t("Model options"))}${defs.length>1?` · ${defs.length}`:""}${preview}</summary>
     ${defs.map(ctl).join("")}
     <div class="fhint">${esc(n.type==="model3d"
       ? t("Per-model knobs from the catalog (resolution, texture size, seed…). Defaults apply when untouched.")
       : t("Per-model knobs from the catalog (presets, styles, camera moves…). Defaults apply when untouched."))}</div></details>`;
   translateTree(box);   // localize the summary + fhint (catalog-driven option labels stay as the model provides them)
+  function showSettings(){
+    if(!compact) return;
+    const option = k=> cur[k] ?? defs.find(d=>d.key===k)?.def;
+    const topology = String(option("topology") || ""), formats = option("target_formats");
+    const texture = option("should_texture")===false ? t("No textures")
+      : [String(option("texture_resolution") || "").toUpperCase(), option("enable_pbr") && "PBR"].filter(Boolean).join(" ");
+    box.querySelector(".mesh-settings").textContent = [
+      topology && topology[0].toUpperCase()+topology.slice(1), texture,
+      Array.isArray(formats) && formats.join(", ").toUpperCase(),
+    ].filter(Boolean).join(" · ");
+  }
+  showSettings();
   box.querySelectorAll("[data-of]").forEach(el=>{
     const key = el.dataset.of;
     el.addEventListener(el.type==="checkbox" ? "change" : "input", ()=>{
@@ -9972,8 +10035,9 @@ function refreshModelOpts(n){
       const store = ()=> n.fields.modelOpts || (n.fields.modelOpts = cur);
       if(el.dataset.ofValue!=null){
         const value = el.dataset.ofValue;
-        const fallback = defs.find(d=>d.key===key).def;
+        const {def:fallback,required} = defs.find(d=>d.key===key);
         const selected = (cur[key] ?? (Array.isArray(fallback) ? fallback : [])).filter(v=>v!==value);
+        if(required && !selected.includes(required)) selected.unshift(required);
         store()[key] = el.checked ? [...selected,value] : selected;
       }
       else if(el.type==="checkbox") store()[key] = el.checked;
@@ -9985,6 +10049,7 @@ function refreshModelOpts(n){
       else store()[key] = el.value;                                // select / text / textarea
       // a showWhen controller (e.g. Edit type) changed which knobs apply → re-render now (prunes the hidden ones)
       if(allDefs.some(d=> d.sw && key in d.sw) && visible().map(d=>d.key).join("\n")!==visSig) refreshModelOpts(n);
+      else showSettings();
       // quality (draft/full), audio switch, mode, … can flip the billing tier — recompute the chip + run estimate
       updateNodePrice(n); refreshRunEstimate();
       save();
@@ -10176,7 +10241,7 @@ function dimShape(v){
   const tier = DIM_TIER_PX[s];
   if(tier) return { ar: tier[0]/tier[1], px: tier[0]*tier[1] };
   let m = /^(\d+)\s*[x×*]\s*(\d+)$/.exec(s);
-  if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2] };
+  if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:+m[1]*+m[2], explicitPixels:true };
   m = /^(\d+)\s*:\s*(\d+)$/.exec(s);
   if(m && +m[1]>0 && +m[2]>0) return { ar:+m[1]/+m[2], px:null };
   return null;
@@ -10187,13 +10252,22 @@ function nearestDimOption(cur, options, def){
   if(cur==null || cur==="") return def;
   cur = String(cur);
   if(vals.includes(cur)) return cur;                        // the new model offers it → keep the user's choice
+  // Older shared images store pixels. When the catalog now lists ratios,
+  // keep the exact framing instead of falling through to "auto".
+  const c = dimShape(cur);
+  if(def==="auto" && c?.explicitPixels){
+    const match = vals.find(v=>{
+      const ratio = dimShape(v);
+      return ratio?.px===null && ratio.ar===c.ar;
+    });
+    if(match) return match;
+  }
   if(def!=null && def!=="" && vals.includes(String(def))) return String(def);  // catalog default, if it's in the list
   const best = (score)=>{
     let win = null, bs = Infinity;
     for(const v of vals){ const s = score(v); if(s!=null && s < bs){ bs = s; win = v; } }
     return win;
   };
-  const c = dimShape(cur);
   if(c){
     // aspect dominates (a portrait must never become a landscape), pixel count breaks the tie
     const hit = best(v=>{ const d = dimShape(v); if(!d) return null;
@@ -26952,7 +27026,7 @@ const EXAMPLE_LINKS = {
   "3565fa6c367219811dcf9cb610c4a3593da735b004945d0ab010afa925a07c9b":{"kind":"field","slug":"lantern-score","first":"shot","edit":"Choose a scene with a late visual change. Keep the second brief independent of those frames.","article":{"title":"Two scores for a lantern film. Listen at 8.8 seconds.","url":"https://subnano.ai/@nano_maxi/one-composer-watched-the-film-one-didnt-and-only-one-was-still-playing-when-the-lanterns-rose","change":"Both scores use the same film. The article’s timing measurements apply to the saved recordings."}},
   "8d2da2be2aa1f3e8d682f63e79b10c8b2a40faea87be55aa06759415d5cbc543":{"kind":"field","slug":"tin-robot","first":"idea","edit":"Change the song idea, then describe a performer and a stage.","article":{"title":"My robot’s 15-second music video missed the chorus","url":"https://subnano.ai/@nano_maxi/song-in-music-video-out-a-61-cent-tin-robot-that-dances-to-its-own-track-minus-the-chorus","change":"The recording in the article used a 15-second excerpt. Check the trim before changing the clip length."}},
   "6f8287926142a029aec2a068dea94864ead25e1c4de15ad744ba6b72b84f5d11":{"kind":"field","slug":"sing","first":"n1","edit":"Change the indie-pop brief or use your own musical references. Leave the other input alone for comparison.","article":{"title":"One idea, three writing steps and a two-minute indie-pop track","url":"https://subnano.ai/@nano_maxi/an-indie-pop-song-for-18-cents-of-nano-nanoodles-sing","change":"The maintained example uses a newer music workflow. The earlier song and its recorded cost remain in the article."}},
-  "f835bd497c54963e4d537a1b59f8600d5b74c429e04da4ce1a29d0a077b13664":{"kind":"field","slug":"quad-beetle","first":"prompt","edit":"Swap the concept prompt for your own character or prop, and set the quad budget in the Meshy node's target polycount. For glossy curved shells in Blender or Three.js, run Merge by Distance and Auto Smooth after import — the GLB writes flat face normals on split vertices.","article":{"title":"One prompt, 7,900 clean quads: Muse Image 2 to Meshy T3 Preview 4K PBR for $0.81","url":"https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081","change":"Nano Maxi's published graph as it ran, decoded from the post's own share link; the library copy replaces the graph's note with the Start here note, writes the Muse Image 2 node's size as the catalog's 1:1, and omits target_formats (the model's default GLB/OBJ/FBX list, which the editor does not preserve on load)."}},
+  "739acf9e4d100a753ed92ee5a759236f4a836e57ab4db34c9a7a7e0fae892108":{"kind":"field","slug":"quad-beetle","first":"prompt","edit":"Change Concept prompt to try another prop. Keep the whole object in view against a plain background. Adjust Target polycount on the Meshy node to change the face budget.","article":{"title":"From one prompt to a 4K clockwork beetle with Muse Image 2 and Meshy T3 Preview","url":"https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081","change":"The library copy uses the article’s model settings and export formats. It adds a Start here note and writes the square Muse image size as 1:1."}},
   "b81b8115cb25f0692fc92ccde7b08e969a077eb954e6c28f924c4e861f45bd60":{"kind":"field","slug":"grimpack-v2","first":"open","edit":"Run once. In Second view, set Yaw to 66 and run again to match First view. Then try Layer spacing at 1.5.","article":{"title":"GRIMPACK v2 can kill you at full health","url":"https://subnano.ai/@nano_maxi/grimpack-v2-can-kill-you-at-full-health","change":"This is the walk used in the game. The painted model and the palette are included. Slicing and both camera views run in your browser for free. The game adds aim, the crossbow and the bell animation."}},
   "4a075d3af12e02c269c1d2ba16fb8a1c44432324c8762d46c5608092172e3f1d":{"kind":"field","slug":"seed3d-kettle","first":"photo","edit":"Change the object description in Product photo. Choose a subject with an identifiable handle or opening.","article":{"title":"What a copper kettle reveals about Seed3D’s materials","url":"https://subnano.ai/@nano_maxi/one-photo-one-node-seed3d-30-turns-a-copper-kettle-picture-into-a-3d-model-that-knows-metal-from-woo","change":"The original rotation has 144 frames. The editable version renders eight views locally so you can check the shape faster."}},
   "1800cae1c95d5aa4582274c165228f7cbc48d44337177f56f5f7f308f0f0c96a":{"kind":"field","slug":"rotoscope-robot","first":"prompt","edit":"Describe an object with clearly separated parts. Keep the same view in the two renders.","article":{"title":"How a pixel robot comes apart in 25 pieces","url":"https://subnano.ai/@nano_maxi/frame-locked-pixel-art-rotoscope-a-chibi-steampunk-robot-turns-and-splits-into-25-parts-without-drif","change":"The 3D file feeds the segmenter’s mesh input. The second turn holds the parts apart. Nova animated the separation and painted the pixel art separately."}},
@@ -26975,7 +27049,7 @@ const EXAMPLE_LINKS = {
   "55a8f3c6e6a8a26c243111e6f7f25d7bf2e478ee3b9a594e0b641129bdcc0412":{"kind":"field","slug":"storyboard-penguin","first":"sbtext","edit":"Rewrite both briefs to make your own: the storyboard brief fixes each panel's framing, and the film brief tells HappyWan to read the panels left to right, top to bottom and render them as a finished film, never the sketch itself. Swap the image node for an upload to steer it with your own sketch. 720p doubles the video node to $1.00.","article":{"title":"Four pencil panels, four penguin shots, one HappyWan node for $0.54","url":"https://subnano.ai/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054","change":"Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the storyboard node's 1024x1024 size as 1k to match its resolution setting."}},
   "360233102921105e355c982c4acfd7484ecfc61d2080ab8c2429a7e4f789beb9":{"kind":"field","slug":"snowman-cookie","first":"scenetext","edit":"Swap in your own two character briefs and rewrite the lines in the scene prompt, keeping the @Image1 and @Image2 references so each line stays with its character. A different length reprices the run: Muse Video 2 at 720p costs $0.08 a second.","article":{"title":"Meta's Muse Video 2 shipped yesterday, so I cast a snowman and a cookie and gave them lines for $0.82","url":"https://subnano.ai/@nano_maxi/metas-muse-video-2-shipped-yesterday-so-i-cast-a-snowman-and-a-cookie-and-gave-them-lines-for-082","change":"Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the Muse Image 2 nodes' 1024x1024 size as the catalog's 1:1."}},
   "0ebfd19ffe6d192e67d34d20f2119f4e5ae32f6e4b3d1b59f73825ac6b6c2ac3":{"kind":"field","slug":"kung-fu-santa","first":"shot","edit":"Rewrite the three beats in the shot script, one clear action per cue, and keep the time ranges in brackets. A different length or resolution reprices the run: 720p costs $0.08 a second.","article":{"title":"PixVerse V7 came out today, so I made Kung Fu Santa follow a script to the second for $0.48","url":"https://subnano.ai/@nano_maxi/pixverse-v7-came-out-today-so-i-made-kung-fu-santa-follow-a-script-to-the-second-for-048","change":"Nano Maxi's published graph as it ran, with the Start here note added. The post's own price check through the MCP server quoted the same $0.48 for this 6-second 720p run."}},
-  "1648bec3edca505c54ad6938f73d6031fe4818660882470ba0d2e3a068181e13":{"kind":"field","slug":"clay-kitten","first":"shotprompt","edit":"Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.","article":{"title":"How many of these six thumps can a clay kitten explain?","url":"https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055","change":"The original graph can also make a new sound, but its video step always uses a saved MP3. This version keeps the saved six thumps and makes only the video request."}},
+  "3abd25d2c794feef05ad10a21f1937f8c935114f0c61d8d0b90d90902139a41d":{"kind":"field","slug":"clay-kitten","first":"shotprompt","edit":"Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.","article":{"title":"How many of these six thumps can a clay kitten explain?","url":"https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055","change":"The article used FLUX 3.1 Video. It has left the catalog, so this remix uses HappyWan with the same saved MP3. Only the video step runs. The timing and action may differ from the original clip."}},
   "2231ca79c56268ad9aa40b077f46825145534644414537fd136bebdc48482b25":{"kind":"field","slug":"pencil-penguin","first":"t-sketch","edit":"Describe the pencil drawing. Keep the action simple enough to recognize at both stages.","article":{"title":"Can MAGI-2 keep a pencil penguin’s timing?","url":"https://subnano.ai/@nano_maxi/magi-2-turns-a-pencil-test-into-a-finished-skating-penguin-shot-with-sound-for-047","change":"The editable workflow keeps the drawing, motion and finishing instructions separate."}},
   "fea148f720512b7a393c9c86229aadc279799cd1b45c4cc1b723807042c84ff2":{"kind":"field","slug":"harvest-depth","first":"sheet","edit":"Check the character sheet, robot, drone and basket inputs. Change one action in the film prompt.","article":{"title":"Why a ladybug flashes white in my robot’s depth map","url":"https://subnano.ai/@nano_maxi/harvest-day-in-depth-four-robot-images-feed-a-6-second-magi-2-clip-with-audio-then-a-depth-map-for-0","change":"All four reference images are included. The side-by-side presentation in the article was made separately."}},
   "ad040973bf2493b88337ffd10753781244aa867d0f991de49aa0c3f5b4080b3f":{"kind":"field","slug":"domino-material-sounds","first":"row","edit":"Keep the motion instruction free of material names. Replace one surface description.","article":{"title":"Do glass dominoes ring if the video prompt never says “glass”?","url":"https://subnano.ai/@nano_maxi/four-materials-four-sounds-one-material-free-prompt-and-minimax-h3-hypers-sound-follows-the-dominoes","change":"This comparison runs four video branches. The article’s listening impressions are subjective."}},

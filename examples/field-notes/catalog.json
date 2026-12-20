@@ -286,16 +286,16 @@
   },
   "3D and games": {
     "quad-beetle": {
-      "title": "One concept, quad-ready 3D",
-      "task": "Write one concept prompt and get a game-ready 3D model back: Muse Image 2 paints the concept, and Meshy T3 Preview builds it as a clean quad mesh with 4K PBR textures — no hand retopology.",
-      "edit": "Swap the concept prompt for your own character or prop, and set the quad budget in the Meshy node's target polycount. For glossy curved shells in Blender or Three.js, run Merge by Distance and Auto Smooth after import — the GLB writes flat face normals on split vertices.",
-      "check": "Spin the model and check the loops: six matching legs, curved brass mandibles, the amber thorax lantern, and a carapace that splits cleanly — about 7,900 tidy quads against a 7,500 target, not a 600,000-triangle blob.",
-      "change": "Nano Maxi's published graph as it ran, decoded from the post's own share link; the library copy replaces the graph's note with the Start here note, writes the Muse Image 2 node's size as the catalog's 1:1, and omits target_formats (the model's default GLB/OBJ/FBX list, which the editor does not preserve on load).",
+      "title": "A clockwork beetle in 4K",
+      "task": "Write a concept prompt. Muse Image 2 paints the beetle, then Meshy T3 Preview turns the image into a textured 3D model. The two models cost $0.81 on this run.",
+      "edit": "Change Concept prompt to try another prop. Keep the whole object in view against a plain background. Adjust Target polycount on the Meshy node to change the face budget.",
+      "check": "Rotate the model to check the legs and mandibles. The quad target is 7,500 faces. Use OBJ or FBX to inspect quads. The downloadable GLB contains 15,774 triangles.",
+      "change": "The library copy uses the article’s model settings and export formats. It adds a Start here note and writes the square Muse image size as 1:1.",
       "date": "2026-12-20",
-      "articleTitle": "One prompt, 7,900 clean quads: Muse Image 2 to Meshy T3 Preview 4K PBR for $0.81",
+      "articleTitle": "From one prompt to a 4K clockwork beetle with Muse Image 2 and Meshy T3 Preview",
       "url": "https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081",
       "first": "prompt",
-      "sha256": "96e225788dbe9af9e567d064f8a093bf6d9dfb73572d52e50cccf4c3109432bd",
+      "sha256": "3bdc722c3eac59f84c0dcdd90b810759a1b5aa93ffcc498c70e6c2e87ef54983",
       "thumb": "articles-media/quad-beetle.webp"
     },
     "grimpack-v2": {
@@ -614,12 +614,12 @@
       "task": "Give the video model a sound and a setting. See what it thinks made each noise.",
       "edit": "Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.",
       "check": "Play the clip twice. Count the thumps, then look for a visible cause for each one. The saved kitten reaches the door on hits four and five.",
-      "change": "The original graph can also make a new sound, but its video step always uses a saved MP3. This version keeps the saved six thumps and makes only the video request.",
+      "change": "The article used FLUX 3.1 Video. It has left the catalog, so this remix uses HappyWan with the same saved MP3. Only the video step runs. The timing and action may differ from the original clip.",
       "date": "2026-12-12",
       "articleTitle": "How many of these six thumps can a clay kitten explain?",
       "url": "https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
       "first": "shotprompt",
-      "sha256": "e2b894a6db116ac9717addd3284e5bbe7ac75b5272759f820a774f5873c598ef",
+      "sha256": "1558b6539b61dc508b01c17282312f6adf185b19eba35559ce33f7d845443730",
       "thumb": "articles-media/clay-kitten.webp",
       "referenceAudio": "62-six-thumps.mp3"
     },

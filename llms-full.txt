@@ -446,18 +446,24 @@ npx nanoodle run noodle-graph.json --input "Text=A ramen shop on a rainy night, 
 ```
 
 Media outputs are saved under `--out` (default `./noodle-out`, created when
-there is media to save or you use `--save-step`). The JSON run summary goes to stdout, and
+there is media to save or you use `--save-step`). A run never replaces a file that is already
+there: if `Image.png` exists from an earlier run, the new picture is saved as
+`Image_2.png`, and the summary's `outputs` gives the path it used. The JSON run summary goes to stdout, and
 progress lines go to stderr. A failed download or write reports an
 `output-save-failed` error and a null value for that output. The summary
 retains the run cost and other outputs. The CLI exits `0` on success or `1`
-on failure.
+on failure. Video and 3D jobs print their job id on stderr as soon as NanoGPT accepts
+them. Ctrl-C stops the run without killing it: outputs that already finished
+are saved, the summary lists each accepted job's `runId` (those jobs keep
+running on NanoGPT and are billed), and the CLI exits `130`. A second Ctrl-C
+quits at once.
 
 - `--input k=@path` — read a file (media as media; `.txt` / `.md` / `.json` as text)
-- `--set k=v` — override a setting (`n3.model=flux-pro`)
+- `--set k=v` — override a setting (`n3.model=flux-pro`). Numbers, true/false flags and fixed option lists are checked before the run starts, so a typo like `n3.variations=4x` stops with an `invalid-setting` error instead of running with the saved value. `inspect` marks lists that depend on the model (image sizes, video lengths) as `suggested`.
 - `--out dir` — where media outputs land (default `./noodle-out`). When a Video to frames node is a final output, the CLI saves every extracted frame in order. `outputs` keeps the first image. For multiple frames, `frameFiles` lists their paths by output name.
 - `--timeout ms` — deadline for the run and its media downloads, in decimal milliseconds from `0` to `2147483647`. Omit it or pass `0` to run without this deadline.
 - `--json` — quiet mode: skip the stderr progress lines (the JSON summary is printed either way)
-- `--env-file path` — load `NANOGPT_API_KEY` from a `.env`-style file (`--key` wins if both are set)
+- `--env-file path` — load `NANOGPT_API_KEY` from a `.env`-style file (`--key` wins if both are set). It reads the file like dotenv: `export`, single or double quotes and a trailing ` # comment` are allowed, and the last `NANOGPT_API_KEY` line wins
 
 #### Keep a step that another step uses
 
@@ -478,7 +484,7 @@ The runner reuses final media files and skips steps that didn’t run.
 
 Without `--out`, this option uses `./noodle-out`. If a step file already
 exists, the new one gets a number like `step-n2_2.txt`. Check `stepFiles`
-for the paths. Use a new folder to keep previous final outputs as well.
+for the paths.
 
 #### Check the spacing between pictures
 
@@ -544,6 +550,24 @@ Links mangled in transit (a character flipped or dropped by a chat app or a
 copy/paste) are recovered best-effort: the graph's nodes and wires are salvaged
 and a warning is printed. Only damage inside the graph itself makes a link
 unrecoverable.
+
+A server that decodes links sent by strangers should decode strictly and
+never resolve a short link, because resolving one makes the server request
+whatever URL the link names:
+
+```js
+import { decodeShareUrl, shareFragmentOf } from "nanoodle";
+
+shareFragmentOf(link);   // the #g=/#j=/#a= fragment read offline, or null for a short link
+await decodeShareUrl(link, { followShortLinks: false, salvage: false });
+```
+
+`followShortLinks: false` refuses a link without a share fragment (error code
+`short-link`) before any request. A link counts as a share link only when its
+first `#` starts the fragment, so `…/x##g=` and `…/x#y#g=` are short links.
+`salvage: false` refuses a damaged payload instead of salvaging it. Both
+options keep their permissive default only when left out or set to `true`; any
+other value (`"false"`, `0`, `null`) counts as `false`.
 
 ### Supported nodes
 
@@ -711,6 +735,26 @@ copy/paste) are recovered best-effort: the graph's nodes and wires are salvaged
 and a warning is surfaced on `wf.warnings`. Only damage inside the graph itself
 makes a link unrecoverable.
 
+A server that decodes links sent by strangers should decode strictly and
+never resolve a short link, because resolving one makes the server request
+whatever URL the link names:
+
+```python
+from nanoodle import Workflow, decode_share_url, share_fragment_of
+
+share_fragment_of(link)   # the #g=/#j=/#a= fragment read offline, or None for a short link
+decoded = decode_share_url(link, follow_short_links=False, salvage=False)
+wf = Workflow(decoded["graph"])
+```
+
+`follow_short_links=False` refuses a link without a share fragment (error
+`code` `"short-link"`) before any request. A link counts as a share link only
+when its first `#` starts the fragment, so `…/x##g=` and `…/x#y#g=` are short
+links. `salvage=False` refuses a damaged payload instead of salvaging it. Both
+options keep their permissive default only when left out or set to `True`; any
+other value (`"false"`, `0`, `None`) counts as `False`. `Workflow.load` takes
+both options as well and applies them before reading the link.
+
 #### Discover a workflow’s interface
 
 ```python
@@ -794,6 +838,13 @@ still has partial results, per-node statuses, and cost so far. Failures in
 lanes no output depends on only appear in `result.errors`. Unknown/unsupported
 node types, missing required inputs, bad keys, and a missing API key all fail
 **before** anything is spent.
+
+Settings are checked before the first request too. A switch takes `true` or
+`false` (`True`, `yes`, `1`, `on`, `no`, `0` and `off` also work). A number must be a
+finite number within the setting's range. A fixed choice such as an LLM's
+`format` or a Decide `mode` must be one of the listed options, in any case.
+Model-dependent choices (image size, video aspect, length and resolution,
+reasoning effort) and text pass through as typed.
 
 #### Gates (Decide said no)
 
@@ -899,7 +950,7 @@ python -m nanoodle inspect poster.noodle-graph.json
 python -m nanoodle run poster.noodle-graph.json --input "Idea=A ramen shop on a rainy night, warm inside and blue outside" --out ./renders
 ```
 
-- `--out DIR` — save media outputs to files. When a Video to frames node is a final output, the CLI saves every extracted frame in order. With `--json`, `outputs` keeps the first image. For multiple frames, `frameFiles` lists their paths by output name.
+- `--out DIR` — save media outputs to files. The folder is checked before the run starts. Without `--out`, a plain run saves media under `./noodle-out`, and `--json` returns each media URL in the payload instead of saving it. A file never replaces an earlier one: if `Image.png` exists, the run saves `Image_2.png`, then `Image_3.png`, and prints the name it used. When a Video to frames node is a final output, the CLI saves every extracted frame in order. With `--json`, `outputs` keeps the first image. For multiple frames, `frameFiles` lists their paths by output name.
 - `--json` — machine-readable result
 - `--env-file PATH` — load `.env`-style `KEY=VALUE` lines (existing env vars win)
 
@@ -920,6 +971,10 @@ is `0.0`, and the reason is in `errors[0].message`:
                           "message": "missing required input: Answer"}],
  "promptTrims": [], "payments": []}
 ```
+
+Ctrl-C stops the run and exits 130. With `--json`, stdout still gets the same
+payload: the steps that finished with their cost, the step that was running, and
+`costExact: false`, because a step already sent may still be billed.
 
 When an output cannot be saved, the CLI continues saving the other media.
 `--json` reports the save error and the unsaved output’s URL alongside the run result.
@@ -1061,7 +1116,19 @@ Python reads PNG, JPEG, GIF, WebP, BMP, ICO, CUR and AVIF images. It projects th
 
 ‡ `endpoint` POSTs a NanoGPT-shaped body to a URL in the graph. It never sends the NanoGPT API key. `http` is only for localhost, loopback, RFC1918, link-local, and `.local`.
 
-`wf.estimate(catalogs)` forecasts one run from a catalog you supply. Nothing is fetched. An untouched video audio switch is priced at the catalog default (what NanoGPT bills when the key is omitted). An explicit audio-off stays on the silent tier.
+`wf.estimate(catalogs)` forecasts one run from a catalog you supply. Nothing is fetched. An untouched video audio switch is priced at the catalog default (what NanoGPT bills when the key is omitted). An explicit audio-off stays on the silent tier. Give each kind (`"video"`, `"audio"`, …) as the list `/api/v1/*-models` returns. The run reads a model's limits (other than a 3D model's inputs) from a list only, so the estimate does too: a kind given in another shape, such as a dict keyed by id, leaves its steps unpriced.
+
+The estimate prices what the run sends. A video is priced at the resolution and duration it sends. With none set, that is the catalog's default tier, and a duration below the catalog's minimum billable duration (or the minimum its duration parameter or pricing block gives) is priced at that minimum. When the run sends no duration and the catalog states no default length, the provider's own default is unknown: the longest length the catalog lists is priced, as a guess. A length the model's duration list (its duration select, else the lengths its pricing block lists) does not offer is not known to bill as asked: the next listed length up is priced (the requested length above the longest), as a guess. A fraction of a second on a duration parameter that takes whole seconds is priced at the next whole second, as a guess. A `modelOpts` duration, which goes out when the node sets none, is held to the same rules. A wired reference image is priced whenever the runner sends it, including the reference seconds the catalog bills for that mode (Wan 2.7). A video edit whose catalog gives its billing as text (by the source video's length, say) is a guess. An Image→Video step with an end frame is priced at the catalog's start-to-end (transition) rates when it lists them. An image with no size is priced at the `1024x1024` the runner sends. An Image step is priced at the number of images its `variations` asks for, which the runner sends as asked. When that is more than the catalog says the model returns (`max_output_images`, else 1), every image asked for is priced, as a guess when the count changes the price. An Edit is priced as the one image it requests, with the reference images it sends and the catalog's surcharges for them. A model the catalog bills per sample or per song is priced at the count the run sends, else the catalog's default. A Music or Remix step sends no song count, so where the catalog names no default the count is a guess at the most it allows. The catalog's minimum charge applies to every video pricing shape.
+
+A setting left empty is not set, for the run and the estimate alike. Empty means no value, a blank string, `False`, `0`, a string that reads as zero (`"0"`, `" 0 "`, `"00"`), or anything that is not text or a number (a list such as `[0]` or `["5"]`, a dict, `True`, an infinite number). An empty video duration or aspect goes out as the catalog default, else not at all. An empty resolution, `maxTokens`, or Music or Remix length is left out, and an empty image size goes out as `1024x1024`. So a duration of `0` is priced as the provider's default length, not the shortest one. Other text in a video setting, such as `"5s"` or `"auto"`, goes out as written; a Music or Remix length that is not a number is left out, and one too large for a number (`"1e400"`) goes out as `null` wherever a length goes out, priced as no length. A video length that is not a plain number of seconds (`"5s"`, `"-5"`, digits too long for a number) is priced as a guess, unless the model's duration parameter lists it in that spelling (Luma lists `"5s"`). The one exception is a model metered by requested whole seconds: its length is read as a number, so `"4e0"` or `"0x4"` is priced as 4 seconds while the text is sent as written. A server that sells runs should refuse such spellings. A listed `"auto"` names no length, so it is a guess too, and so is a negative Music or Remix length sent to a model that lists a duration range. A `maxTokens` below 1 (`"0.5"`, `-5`) goes out as its whole-number part (`"0.5"` sends `0`), but no provider bills it as a cap, so that node is unpriced. A video's `modelOpts` length or resolution goes out as written when the node sends none, so one that is not text or a number is priced as a guess. An empty length is no hint either: an Avatar, Clean Voice or video edit step fed by a step with an empty length is priced as if the length were left out.
+
+Text→Video and Image→Video send their length even to a model whose catalog lists no duration parameter. That provider may bill its own length instead, so where the length changes the price the item is a guess. A Video Edit or Avatar step sends no length to a model whose catalog entry lists parameters but no duration. Its length is priced only as a hint of the input's length, as a guess. With no length on the step, it is priced at the catalog's default length, as the catalog's price, although a provider that bills the input's length bills a longer input for more. Music sends its own length when the model's catalog entry gives a length range (`min_duration` and `max_duration` in `supported_parameters`), and Remix when the entry also bills by the second (`pricing.per_second`; a per-second rate beside another price, such as one per generation, is still a price the estimate does not use, so the item is a guess, as on Music). Both send it unchecked with no catalog, for a model the catalog does not list, or for an entry whose `supported_parameters` is missing or empty-valued (`null`, `false`, `0`, `""`); an empty `supported_parameters` (`{}`) keeps it out. Speech never sends its own length. A length sent to a model whose entry gives no range may be billed as sent or replaced by the provider's own default, so where the length changes the price the item is a guess at the dearer of the two. The length changes the price where any two lengths in play bill differently: a short and a long clip, the catalog's default, 30 seconds, and every length the request sends. A sent length that is not a number (`"1000s"`, `True`, `[30]`) may be read as any length, so it counts as its leading number and as a clip at least a day long; where that changes the price the item is a guess, priced at the dearer of its leading number and the default. A minimum charge or a long billing interval that covers a short clip still counts when the default or a longer reading costs more. A Music, Speech or Remix step that sends no length is priced at the catalog's default length. Where the catalog states none, 30 seconds is priced, as a guess when the price depends on the length. A Music, Speech or Remix price per minute bills every started minute of the length the request sends (at least one). A video's audio is off only when its `modelOpts` sets the catalog's own audio switch to `False`, `"false"`, `0`, `"0"`, `"off"` or `"no"`; an audio field on the node itself is not sent. A switch left empty, or another audio key (one with audio in its name, or `sound`) that is not set on, keeps the catalog default; any of them set on (`True`, `"true"`, `1`, `"1"`, `"on"` or `"yes"`) is priced with audio. `generate_sound`, `with_sound` and `enable_sound` set on ask for audio too, but a provider whose entry does not list the key may ignore it: where audio on and off bill differently, or the catalog cannot price one of them for sure, the dearer is priced, as a guess. Where the entry lists the key, its own reading stands, unless reading the key as no switch at all bills more; the dearer is then a guess too. Any other value on the catalog's own switch goes out as written and may read as on, so it is priced with audio, as a guess.
+
+`modelOpts` (Image, Edit, Inpaint, video and 3D steps) and `extraJson` (Music, Speech and Remix) go out with the request after the step's own settings, and a key there can replace one of them. An image request keeps its own model, prompt, size, `n`, image and mask, and a video request keeps the length, resolution and aspect the step sets. The estimate prices the keys it reads: a video length under the model's own name, a resolution (and the `target_resolution` of a model billed by a frame limit), an audio switch, a frame rate, a variant or tier, a per-sample count, and a Music, Speech or Remix `duration`. A `duration` in `extraJson` that differs from the step's own is priced at the dearer of the two, as a guess where the length changes the price. A value on the catalog's own tier setting that names no tier it prices (`"turbo"` where it lists standard and pro) is a guess. Other keys are matched by name, and one of these makes the item a guess where it can change the price: another model or a version of it (`model_version`); a count of outputs or a cap on it (`n`, `num_images`, `quantity`, `candidate_count`, `num_images_per_prompt`, `max_images`); media (a link, an inline file or a list of them); a LoRA; a length under another name (`seconds`, `num_frames`, `end_time`, `max_new_tokens`) or a bound on it (`max_duration`); a size under another name (`width`, `image_size`, `output_resolution`); on an image step, an aspect ratio or a scale, where sizes bill differently; on a video step, a quality, a `video_resolution` or an upscale that names no tier the catalog prices, where reading it as the resolution changes the price (the dearer reading is priced); and text in place of a prompt priced by the character (`input`, `text`, `script`), unless the runner drops it (a model that takes its text as `prompt` gets no `input`). A length under another name also counts where it is past the lengths a table of clip prices lists. Without `strict`, a key under any other name is not read, and the catalog's price stands even if the provider bills by it. Names cannot list every key a provider bills by, so with `strict=True` a step whose `modelOpts` or `extraJson` is not empty is a guess, and is left unpriced, on every node type and whatever the keys. A field is empty when it is absent, `None`, `False`, `""`, a dict with no key or a list with no item; `extraJson` text is also empty when it is blank or an empty object (`{}`). Any other `modelOpts` text is not empty either: this runner sends `modelOpts` only as a dict, and the JavaScript library, which sends text one character per key, draws the same line. An image step's own LoRA rows go out too, to a model that takes them, so a LoRA price in its catalog entry applies and the item is a guess.
+
+The run reads the first catalog entry with a model's id, and so does the estimate. Where the catalog lists the id again with another entry, each entry is priced and the dearest is a guess. The runner's catalog checks (a Music or Remix length, a video's dims, references and keyframes) look the model up by its id as written and compare it as it is, while the estimate finds the entry by the id as text: where a check finds no entry (an entry listed with the number `7` for the model `"7"`, say), the item is a guess, and so is a 3D step whose input check reads another entry (it reads the last one with the id). A 3D model priced by its input is priced for the input the runner sends: an image only to a model that takes one, and never a list of views. Where that differs from what is wired, the dearer of the two is a guess. Where the catalog lists no price for what is wired, the dearer of the model's run price and the sent input's price is priced: a guess where they differ, and the catalog's price where the run price is the sent input's own. A mesh the runner sends replaces a saved `model_url`. Image links saved in `modelOpts` go out as saved, so where the inputs bill differently the item is a guess. A wire into a priced setting (the model, a length, a size or resolution, a count, a token cap, `modelOpts`, `extraJson` or a LoRA) replaces it at run time, so the item is a guess priced at the value saved on the node. A wired prompt is not one of these: like any prompt, its length is a forecast, even where a Music, Speech or Remix model bills by the character.
+
+`wf.estimate()` returns an `Estimate` with `usd`, `exact`, `priced`, `unpriced`, `guessed` and `items`: one dict per billable node, `{"node_id", "type", "kind", "model", "usd", "exact", "basis", "guesses"}`. `basis` is `"catalog"` when every price field that applies to the request was read from the catalog. It is `"guess"` when the catalog does not price exactly what the run sends: a size or tier it does not list, a clip length that neither the request nor the catalog states, billing by the length of an input the estimator cannot measure, a pricing shape or field it does not model, a `modelOpts` or `extraJson` key of the kinds listed above (with `strict=True`, any `modelOpts` or `extraJson` that is not empty), a model the catalog lists twice with different entries, and a setting a wire replaces at run time. `guesses` gives the reasons. Where the catalog bounds the unknown, a guess is priced at the dearest figure it allows (the dearest tier, the longest listed clip); otherwise the run can cost more, and a catalog whose only figure is a minimum charge is priced at that minimum with a guess that says so. A guess is never `exact`, and models billed on actual usage are never `exact`. `wf.estimate(catalogs, strict=True)` (or `estimate_graph_cost(graph, catalogs, strict=True)`) leaves guessed nodes out of `usd` and counts them as `unpriced`, for servers that hold a stranger's money against the forecast.
 
 † **Local media** needs `ffmpeg` and `ffprobe` on your `PATH`. Install both with your system package manager. Combine fits each shot inside the first shot’s frame and keeps the sound in sync, including silent sections. It follows the numbered inputs, even if you use the same file twice. By default it skips the opening frame of each later clip to avoid a repeated picture. For independent takes, set `"dedup": false` in the Combine node’s `fields`. Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key.
 
