@@ -1,0 +1,89 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -190,
+      "w": 640,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "One concept, quad-ready 3D\n\nWrite one concept prompt and get a game-ready 3D model back: Muse Image 2 paints the concept, and Meshy T3 Preview builds it as a clean quad mesh with 4K PBR textures — no hand retopology.\n\nSpin the model and check the loops: six matching legs, curved brass mandibles, the amber thorax lantern, and a carapace that splits cleanly — about 7,900 tidy quads against a 7,500 target, not a 600,000-triangle blob."
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "text",
+      "x": 40,
+      "y": 40,
+      "w": 320,
+      "name": "Concept prompt",
+      "fields": {
+        "text": "Game asset concept render of a stylized retro-futuristic clockwork stag beetle automaton, three-quarter front view, centered full body with generous margin on a plain solid light-gray studio background. Chunky rounded teal glazed ceramic carapace shell, brushed antique brass mechanical joints and thick sturdy articulated legs, curved brass mandibles, and a glowing warm amber glass lantern core under its thorax. Clean solid sculptural forms, no thin fragile antennas or wires, no text, no letters, soft studio lighting showing metallic brass and glossy ceramic highlights."
+      }
+    },
+    {
+      "id": "concept",
+      "type": "image",
+      "x": 400,
+      "y": 40,
+      "w": 300,
+      "name": "Muse Image 2 · concept",
+      "fields": {
+        "model": "meta/muse-image-2",
+        "size": "1:1"
+      }
+    },
+    {
+      "id": "mesh",
+      "type": "model3d",
+      "x": 740,
+      "y": 40,
+      "w": 400,
+      "name": "Meshy T3 Preview · quad 4K PBR",
+      "fields": {
+        "model": "meshy/t3-preview",
+        "prompt": "",
+        "modelOpts": {
+          "topology": "quad",
+          "target_polycount": 7500,
+          "should_texture": true,
+          "texture_model": "meshy-7",
+          "texture_resolution": "4k",
+          "enable_pbr": true,
+          "target_formats": [
+            "glb",
+            "obj",
+            "fbx"
+          ]
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "prompt",
+        "port": "text"
+      },
+      "to": {
+        "node": "concept",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "concept",
+        "port": "image"
+      },
+      "to": {
+        "node": "mesh",
+        "port": "image"
+      }
+    }
+  ]
+}
