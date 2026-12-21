@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "note",
+      "type": "comment",
+      "x": 40,
+      "y": -170,
+      "w": 680,
+      "name": "Start here",
+      "fields": {
+        "color": "yellow",
+        "text": "One prompt, full 48 kHz song\n\nType a one-sentence song brief. Gemini 3.5 Flash Lite turns it into a structured lyric and arrangement sheet, then Google Lyria 4 renders a full-length 48 kHz stereo song with sung vocals in one call — $0.11 flat on this run.\n\nListen for the labelled sections: verse, chorus, verse, bridge, chorus, outro. On this run the brass lifts on the chorus and the guitar fades on the outro, and the track runs the full 3:15 at 48 kHz stereo with clear sung vocals the whole way."
+      }
+    },
+    {
+      "id": "brief",
+      "type": "text",
+      "x": 40,
+      "y": 60,
+      "w": 300,
+      "name": "Song brief",
+      "fields": {
+        "text": "An upbeat, warm indie-folk road-trip song about catching the early morning train through the Colorado mountains with a tin mug of coffee. Warm female lead vocal, crisp fingerpicked acoustic guitar, upright bass, brushed snare drums, and a bright brass horn lift in the chorus. Around 114 BPM, major key, studio-clean 48 kHz mix."
+      }
+    },
+    {
+      "id": "songwriter",
+      "type": "llm",
+      "x": 380,
+      "y": 60,
+      "w": 340,
+      "name": "Structured lyricist",
+      "fields": {
+        "model": "google/gemini-3.5-flash-lite",
+        "system": "You write concise, singable song prompts for Google Lyria 4. Given a short brief, output ONLY the final Lyria 4 prompt: 2 sentences of style/tempo/instrumentation/vocal direction at the top, followed by clear, natural, rhythmic lyrics labeled [Verse 1], [Chorus], [Verse 2], [Bridge], [Chorus], [Outro]. Keep total length under 1400 characters. No markdown fences, no commentary, no profanity."
+      }
+    },
+    {
+      "id": "song",
+      "type": "music",
+      "x": 760,
+      "y": 60,
+      "w": 340,
+      "name": "Google Lyria 4 · full song",
+      "fields": {
+        "model": "google/lyria-4"
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "songwriter",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "songwriter",
+        "port": "text"
+      },
+      "to": {
+        "node": "song",
+        "port": "prompt"
+      }
+    }
+  ]
+}

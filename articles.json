@@ -1,5 +1,14 @@
 [
   {
+    "key": "lyria-song",
+    "date": "2026-12-20",
+    "url": "https://subnano.ai/@nano_maxi/one-sentence-in-full-315-48-khz-song-out-using-google-lyria-4-for-011",
+    "title": "One prompt, full 48 kHz song",
+    "ability": "Sound and writing",
+    "thumb": "articles-media/lyria-song.webp",
+    "blurb": "Type a one-sentence song brief. Gemini 3.5 Flash Lite turns it into a structured lyric and arrangement sheet, then Google Lyria 4 renders a full-length 48 kHz stereo song with sung vocals in one call — $0.11 flat on this run."
+  },
+  {
     "key": "quad-beetle",
     "date": "2026-12-20",
     "url": "https://subnano.ai/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081",
