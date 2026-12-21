@@ -10,7 +10,7 @@
       "name": "Start here",
       "fields": {
         "color": "yellow",
-        "text": "One prompt, full 48 kHz song\n\nType a one-sentence song brief. Gemini 3.5 Flash Lite turns it into a structured lyric and arrangement sheet, then Google Lyria 4 renders a full-length 48 kHz stereo song with sung vocals in one call — $0.11 flat on this run.\n\nListen for the labelled sections: verse, chorus, verse, bridge, chorus, outro. On this run the brass lifts on the chorus and the guitar fades on the outro, and the track runs the full 3:15 at 48 kHz stereo with clear sung vocals the whole way."
+        "text": "One prompt, full 48 kHz song\n\nType a one-sentence song brief. A Gemini 3.5 Flash Lite lyricist writes the lyric sheet, then Google Lyria 4 renders the full 48 kHz stereo song with sung vocals — $0.11 flat.\n\nListen for the labelled sections: verse, chorus, verse, bridge, chorus, outro. On this run the brass lifts on the chorus and the guitar fades on the outro, and the track runs the full 3:15 at 48 kHz stereo with clear sung vocals the whole way."
       }
     },
     {

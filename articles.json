@@ -6,7 +6,7 @@
     "title": "One prompt, full 48 kHz song",
     "ability": "Sound and writing",
     "thumb": "articles-media/lyria-song.webp",
-    "blurb": "Type a one-sentence song brief. Gemini 3.5 Flash Lite turns it into a structured lyric and arrangement sheet, then Google Lyria 4 renders a full-length 48 kHz stereo song with sung vocals in one call — $0.11 flat on this run."
+    "blurb": "Type a one-sentence song brief. A Gemini 3.5 Flash Lite lyricist writes the lyric sheet, then Google Lyria 4 renders the full 48 kHz stereo song with sung vocals — $0.11 flat."
   },
   {
     "key": "quad-beetle",
