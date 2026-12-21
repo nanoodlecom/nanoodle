@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/quad-beetle.en.vtt"
+        "en": "updates-media/quad-beetle.en.vtt",
+        "es": "updates-media/quad-beetle.es.vtt",
+        "fr": "updates-media/quad-beetle.fr.vtt",
+        "de": "updates-media/quad-beetle.de.vtt",
+        "pt": "updates-media/quad-beetle.pt.vtt",
+        "ja": "updates-media/quad-beetle.ja.vtt"
       }
     },
     "i18n": {
