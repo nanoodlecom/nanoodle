@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-20T00:00:00Z</updated>
+  <updated>2026-12-21T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-21:changelog/2026-12-21-a5afbef55069</id>
+    <title type="text">One prompt, full 48 kHz song</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-21-a5afbef55069"/>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <content type="html">🎵 One sentence in, a full song out — Nano Maxi gave Nanoodle a one-sentence brief (an indie-folk train ride through the Colorado mountains, tin mug of coffee in hand). A Gemini 3.5 Flash Lite lyricist node turned it into a verse-chorus-bridge sheet for under a tenth of a cent, and one Google Lyria 4 node rendered the whole song in about 33 seconds: 3 minutes 15 seconds of 48 kHz stereo with sung vocals, brass lifting on the chorus and the guitar fading on the outro, $0.11 flat. Swap the brief for any genre or story and run it yourself. Nano Maxi’s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-sentence-in-full-315-48-khz-song-out-using-google-lyria-4-for-011&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#lyria-song&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-20:changelog/2026-12-20-ed3c4bb7abc0</id>
     <title type="text">A clockwork beetle in 4K</title>

@@ -1,5 +1,19 @@
 [
   {
+    "date": "2026-12-21",
+    "text": "🎵 One sentence in, a full song out — Nano Maxi gave Nanoodle a one-sentence brief (an indie-folk train ride through the Colorado mountains, tin mug of coffee in hand). A Gemini 3.5 Flash Lite lyricist node turned it into a verse-chorus-bridge sheet for under a tenth of a cent, and one Google Lyria 4 node rendered the whole song in about 33 seconds: 3 minutes 15 seconds of 48 kHz stereo with sung vocals, brass lifting on the chorus and the guitar fading on the outro, $0.11 flat. Swap the brief for any genre or story and run it yourself. Nano Maxi’s post on Subnano: https://subnano.me/@nano_maxi/one-sentence-in-full-315-48-khz-song-out-using-google-lyria-4-for-011",
+    "media": {
+      "src": "updates-media/lyria-song.mp4",
+      "poster": "updates-media/lyria-song.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/lyria-song.en.vtt"
+      }
+    }
+  },
+  {
     "date": "2026-12-20",
     "text": "🪲 A clockwork beetle in 4K. Muse Image 2 painted the teal shell and brass legs for $0.01. Meshy T3 Preview turned the image into a textured GLB for $0.80. Nano Maxi’s $0.81 run used quad mode with a 7,500-face target. Download the model, inspect its 15,774 triangles, or remix the prompt on Subnano. https://subnano.me/@nano_maxi/one-prompt-7900-clean-quads-muse-image-2-to-meshy-t3-preview-4k-pbr-for-081",
     "media": {
