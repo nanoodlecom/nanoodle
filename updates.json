@@ -9,7 +9,12 @@
       "h": 540,
       "audio": true,
       "captions": {
-        "en": "updates-media/lyria-song.en.vtt"
+        "en": "updates-media/lyria-song.en.vtt",
+        "es": "updates-media/lyria-song.es.vtt",
+        "fr": "updates-media/lyria-song.fr.vtt",
+        "de": "updates-media/lyria-song.de.vtt",
+        "pt": "updates-media/lyria-song.pt.vtt",
+        "ja": "updates-media/lyria-song.ja.vtt"
       }
     },
     "i18n": {
