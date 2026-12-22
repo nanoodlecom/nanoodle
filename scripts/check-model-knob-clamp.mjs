@@ -731,8 +731,10 @@ vm.runInContext([
   if (!/snapField\("duration"/.test(vdp) || !/snapField\("aspect"/.test(vdp) || !/snapField\("fps"/.test(vdp)) {
     fail("play: videoDimParams no longer snaps duration/aspect/fps on send");
   } else ok("play: videoDimParams snaps duration/aspect/fps on the paid send path");
+  // The embedded engine has its own tables with these names. This is about play's own steps.
+  const steps = PLAY.slice(PLAY.indexOf("NJS-ENGINE:END"));
   for (const kind of ["tvideo", "ivideo", "vedit"]) {
-    const run = block(PLAY, kind + ": {");
+    const run = block(steps, kind + ": {");
     if (!/videoDimParams\(n\)/.test(run)) fail("play: " + kind + ".run no longer calls videoDimParams");
     else ok("play: " + kind + ".run packs dims through videoDimParams");
   }

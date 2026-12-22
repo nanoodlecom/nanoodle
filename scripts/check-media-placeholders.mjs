@@ -46,7 +46,7 @@ function engines() {
   return out;
 }
 
-if (!/function scrubMediaPlaceholders\(n, warnings\)/.test(PLAY)) {
+if (!/function scrubMediaPlaceholders\(n, \w+\)/.test(PLAY)) {
   fail("play.html library copy must define scrubMediaPlaceholders");
 } else ok("play.html library copy defines scrubMediaPlaceholders");
 

@@ -232,9 +232,27 @@ check(/chatUnitUsd\(it, inTok, 0\); return u==null \? null : u \* \(decideMode\(
   "editor run-cost: pick ×2, choose/score/yesno ×1");
 check(/u \* \(decideMode\(f\)==="pick" \? 2 : 1\)/.test(PLAY),
   "app run-cost: pick ×2, choose/score/yesno ×1");
-check(/decideImageLimits\(it && it\.decision_input, !!\(it && it\.decision_input\)\)/.test(NJS)
-  && /decideImageLimits\(it && it\.decision_input, !!\(it && it\.decision_input\)\)/.test(PLAY),
-  "njs + play: a catalog row without decision_input stays unknown (permissive), not text-only");
+check(/decideImageLimits\(dm && dm\.decision_input, !!dm\?\.decision_input\)/.test(PLAY),
+  "play: a catalog row without decision_input stays unknown (permissive), not text-only");
+{
+  // The engine's Decide step with a wired image: sent when the row says nothing about pictures,
+  // refused before any request when it says the model takes none.
+  const w = {};
+  new Function("window", NJS)(w);
+  const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const ask = async (row) => {
+    const sent = [];
+    const out = await w.NanoodleEngine.RUNNERS.decide({ id: "d", type: "decide", fields: { model: "m", mode: "yesno", question: "Cat?" } }, { img1: image },
+      { catalog: { chat: [{ id: "m", ...row }] }, decide: async (body) => { sent.push(body); return { answers: [{ type: "noul", noul: 0.9 }] }; } })
+      .catch((e) => e);
+    return { sent, out };
+  };
+  const unknown = await ask({}), textOnly = await ask({ decision_input: { text: true } });
+  check(unknown.sent.length === 1 && JSON.stringify(unknown.sent[0]).includes("base64,"),
+    "njs: a catalog row without decision_input stays unknown (permissive), not text-only");
+  check(textOnly.sent.length === 0 && textOnly.out.code === "unsupported-model-input",
+    "njs: a row that lists only text refuses the wired image before any request");
+}
 
 if (failed) { console.error("\n" + failed + " check(s) failed"); process.exit(1); }
 console.log("\nall decide leftover-edge checks passed");

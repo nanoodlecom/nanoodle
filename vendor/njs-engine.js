@@ -1,5 +1,5 @@
-/* data-hash=cb60cf255586e788 */
-/* nanoodle-js browser engine — generated from nanoodle-js@src-66db76c7c5ec (39 modules) */
+/* data-hash=1e5fc5ecc8970ae4 */
+/* nanoodle-js browser engine — generated from nanoodle-js@src-306966eedba3 (60 modules) */
 (function () {
   "use strict";
   var __mods = {};
@@ -44,18 +44,23 @@ __def("browser.mjs", function (__x, __req) {
 
 });
 __def("workflow.mjs", function (__x, __req) {
-const { NanoodleError, RunError, UnsupportedNodeError } = __req("errors.mjs");
-const { abortReason, enforceDeadline, normalizeTimeoutMs, startDeadline, throwIfAborted } = __req("deadline.mjs");
-const { NODE_TYPES, assertNodeRecord, displayName, isInputPort, lockedNode, materialize, topoSort, wireIssue, wiredFramesFloor, MAX_FRAMES } = __req("graph.mjs");
-const { COMPETING_INPUT_WIRES, competingInputIssues, staticCompetingInputIssues } = __req("input-wires.mjs");
+const { NanoodleError, RunError, UnsupportedNodeError, fileErrorCode } = __req("errors.mjs");
+const { enforceDeadline, normalizeTimeoutMs, reportedAbort, startDeadline } = __req("deadline.mjs");
+const { NODE_TYPES, assertNodeRecord, displayName, isFieldWire, lockedNode, materialize, topoSort, wireIssue } = __req("graph.mjs");
+const { COMPETING_INPUT_WIRES, conditionalNodes, linksBy, staticCompetingInputIssues } = __req("input-wires.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
-const { MEDIA_INPUT_KINDS, deriveInputs, deriveOutputs, deriveSettings, resolveInputKey, resolveSettingKey } = __req("io.mjs");
+const { deriveInputs, deriveOutputs, deriveSettings, inputLookup, resolveInputKey, resolveSettingKey, settingLookup } = __req("io.mjs");
 const { NanoClient } = __req("client.mjs");
-const { MediaRef, coerceMediaInput } = __req("media.mjs");
-const { RUNNERS } = __req("nodes.mjs");
-const { learnPromptCap, withFittedPrompt } = __req("prompt-caps.mjs");
+const { DEFAULT_MAX_CONCURRENCY, executeGraph } = __req("engine.mjs");
+const { missingTool, neededTools } = __req("tools.mjs");
+const { MediaRef } = __req("media.mjs");
+const { checkRequirements, REQUIRED_MEDIA_FIELD } = __req("requirements.mjs");
+const { RunResult } = __req("run-result.mjs");
 const { decodeShareUrl, isShareRef } = __req("share.mjs");
-const { isBranchDecider, planBranches } = __req("branches.mjs");
+const { planBranches } = __req("branches.mjs");
+const { coerceInput, coerceSetting, normalizeFields, settingValueProblem } = __req("values.mjs");
+
+__x.RunResult = RunResult;
 
 /** Env / process access — safe when `process` is missing (browsers, some workers). */
 function envApiKey() {
@@ -79,7 +84,7 @@ function warnGraph(msg) {
 /** Parse a saved graph, naming where it came from when the JSON is broken. */
 function parseGraphJson(text, where) {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text.replace(/^\ufeff/, "")); // editors on Windows add a byte-order mark
   } catch (e) {
     // V8 quotes the start of the text in some messages; the file name says where instead.
     const why = String(text).trim() === "" ? "it is empty"
@@ -88,7 +93,16 @@ function parseGraphJson(text, where) {
   }
 }
 
-/** A file-system failure reading a graph, in the caller's terms. Keeps the fs code. */
+/** Graph file bytes as text. Replacing broken characters would quietly change a prompt someone pays for. */
+function decodeGraphFile(bytes, path) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (e) {
+    throw new NanoodleError(`${path} is not valid UTF-8 text — save it as UTF-8`, { code: "invalid-json", cause: e });
+  }
+}
+
+/** A file-system failure reading a graph, in the caller's terms. */
 function graphFileError(path, e) {
   const code = e && e.code;
   let message;
@@ -103,168 +117,7 @@ function graphFileError(path, e) {
   } else {
     message = `cannot read graph ${path} — ${e && e.message ? e.message : String(e)}`;
   }
-  return new NanoodleError(message, { ...(code ? { code } : {}), cause: e });
-}
-
-/** Ports whose value is media a later node will fetch or inline. */
-const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model)$|^(?:img|image|vid|clip|ref|frame)\d+$/;
-const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
-
-function mediaOutputKeys(node, out) {
-  const keys = [];
-  const add = (k) => { if (k && !keys.includes(k)) keys.push(k); };
-  if (!out || typeof out !== "object") return keys;
-  if (node.type === "endpoint") {
-    const p = endpointOutPort(node, out);
-    if (MEDIA_OUT_TYPES.has(p.type)) add(p.name);
-  } else if (node.type === "vframes") {
-    for (const k of Object.keys(out)) if (/^frame\d+$/.test(k)) add(k);
-  } else {
-    const spec = NODE_TYPES[node.type];
-    for (const p of (spec && spec.outputs) || []) {
-      if (MEDIA_OUT_TYPES.has(p.type)) add(p.name);
-    }
-  }
-  if (node.type === "model3d") {
-    for (const k of Object.keys(out)) if (/^model\d+$/.test(k)) add(k);
-  }
-  if (Array.isArray(out.images)) add("images");
-  return keys;
-}
-
-/**
- * Resolve provider-relative content URLs on a node's media outputs before they
- * are stored or wired onward. One fetch per distinct URL (image + images[]).
- */
-async function publishNodeMedia(client, node, out, signal) {
-  if (!out || typeof out !== "object" || Array.isArray(out)) return out;
-  const keys = mediaOutputKeys(node, out);
-  if (!keys.length) return out;
-  const cache = new Map();
-  const resolve = async (value) => {
-    if (typeof value === "string") {
-      if (!value) return value;
-      if (cache.has(value)) return cache.get(value);
-      throwIfAborted(signal);
-      const resolved = await client.resolveContentUrl(value, { signal });
-      cache.set(value, resolved);
-      return resolved;
-    }
-    if (Array.isArray(value)) {
-      let changed = false;
-      const next = [];
-      for (const item of value) {
-        const r = await resolve(item);
-        if (r !== item) changed = true;
-        next.push(r);
-      }
-      return changed ? next : value;
-    }
-    return value;
-  };
-  let copy = null;
-  for (const k of keys) {
-    const resolved = await resolve(out[k]);
-    if (resolved !== out[k]) {
-      if (!copy) copy = { ...out };
-      copy[k] = resolved;
-    }
-  }
-  return copy || out;
-}
-
-/** Bound an async stage even when injected I/O ignores AbortSignal. Always observe late rejection. */
-function withSignal(work, signal) {
-  return new Promise((resolve, reject) => {
-    const onAbort = () => reject(abortReason(signal));
-    signal.addEventListener("abort", onAbort, { once: true });
-    Promise.resolve().then(async () => {
-      throwIfAborted(signal);
-      const value = await work();
-      throwIfAborted(signal);
-      return value;
-    }).then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
-  });
-}
-
-/** The outcome of Workflow.run(). Media values are MediaRef; text values plain strings. */
-/** Internal: thrown by a node skipped behind a closed gate, so ITS dependents skip too. Never surfaced. */
-class GateSkip extends Error {
-  constructor(gatedBy) { super("skipped — a gate upstream said no"); this.gatedBy = gatedBy; }
-}
-
-class RunResult {
-  constructor({ outputs, nodes, errors, gated = [], payments = [], costUsd, costExact, remainingBalance }) {
-    /** { [friendlyKey | nodeId]: value } — sink node primary outputs (a sink skipped by a closed gate has none) */
-    this.outputs = outputs;
-    /**
-     * per-node { status: "done"|"error"|"gated"|"skipped", out, error, costUsd, ms, runId }.
-     * runId: the provider's async video/3D/audio job ID, or null when none was returned.
-     * Retained on failure/timeout too, so an accepted job can be traced without resubmitting.
-     * "gated": a ⚖️ Decide yes/no gate that answered no — it ran and billed, `out` holds its answer
-     * ({ text: "no", decision }), and it carries `gate: { yes, message }`. Not an error.
-     * "skipped" + `gatedBy: <decide node id>`: downstream of a closed gate — never ran, never billed.
-     * (Annotation notes are "skipped" with no gatedBy.)
-     */
-    this.nodes = nodes;
-    /** [{ nodeId, name, message }] for every node that failed (incl. non-sink warnings) — never gates */
-    this.errors = errors;
-    /**
-     * [{ nodeId, name, message, yes, skipped: [nodeId…] }] — every Decide gate that closed this run.
-     * A closed gate is a deliberate, successful outcome: run() resolves, it never throws for one.
-     */
-    this.gated = gated;
-    /** summed USD cost of all calls that reported one */
-    this.costUsd = costUsd;
-    /** false when any network call omitted its price (total is a floor) */
-    this.costExact = costExact;
-    /** last remaining-balance the API reported, or null */
-    this.remainingBalance = remainingBalance;
-    /** x402 wallet attempts and provider acknowledgement/recovery details for this run */
-    this.payments = payments;
-  }
-
-  /** Output lookup by friendly key or node id (case-insensitive). */
-  get(key) {
-    // own-key check: `in` would leak Object.prototype members (get("toString") → a function)
-    if (Object.hasOwn(this.outputs, key)) return this.outputs[key];
-    const norm = String(key).trim().toLowerCase();
-    for (const k of Object.keys(this.outputs)) {
-      if (k.toLowerCase() === norm) return this.outputs[k];
-    }
-    const g = (this._gatedOutputs || []).find((o) => o.key.toLowerCase() === norm || o.nodeId.toLowerCase() === norm);
-    if (g) throw new NanoodleError(`output "${g.key}" was skipped — the gate "${g.gateName}" answered no, so it never ran (see result.gated)`, { code: "gated" });
-    throw new NanoodleError(`no output "${key}" — available outputs: ${Object.keys(this.outputs).map((k) => `"${k}"`).join(", ") || "(none)"}`);
-  }
-}
-
-const BOOLEAN_WORDS = new Map([
-  ["true", "true"], ["1", "true"], ["yes", "true"], ["on", "true"],
-  ["false", "false"], ["0", "false"], ["no", "false"], ["off", "false"],
-]);
-
-/**
- * Why a setting override can't run as given, or null. Only what is knowable offline:
- * a number that doesn't parse, a flag that isn't yes/no, and a value outside a closed
- * option list. Model ids and model-dependent lists (sizes, durations) are left to the
- * provider. The value the graph already stores is always accepted.
- */
-function settingValueProblem(entry, value, node) {
-  if (value == null || (typeof value === "object" && !(value instanceof String))) return null;
-  const s = String(value).trim();
-  if (s === "" || s === String(node?.fields?.[entry.field] ?? "").trim()) return null;
-  const shown = JSON.stringify(String(value));
-  if (entry.kind === "number" && !Number.isFinite(Number(s))) {
-    return `setting "${entry.key}" expects a number — got ${shown}`;
-  }
-  if (entry.kind === "boolean" && !BOOLEAN_WORDS.has(s.toLowerCase())) {
-    return `setting "${entry.key}" expects true or false — got ${shown}`;
-  }
-  if (entry.kind === "select" && entry.options && !entry.open
-      && !entry.options.some((o) => o.toLowerCase() === s.toLowerCase())) {
-    return `setting "${entry.key}" expects one of ${entry.options.join(", ")} — got ${shown}`;
-  }
-  return null;
+  return new NanoodleError(message, { code: fileErrorCode(e), cause: e });
 }
 
 function isPlainObject(v) {
@@ -273,23 +126,83 @@ function isPlainObject(v) {
   return proto === Object.prototype || proto === null;
 }
 
-function isTrimmedAudioInput(entry, graph, byId) {
+/** Does this clip only feed Trim steps? Then just the trimmed output can reach a request. */
+function isTrimmedAudioInput(entry, outbound, byId) {
   if (entry.kind !== "audio" || byId.get(entry.nodeId)?.type !== "aupload") return false;
-  const destinations = graph.links.filter(link => link.from.node === entry.nodeId);
+  const destinations = outbound.get(entry.nodeId);
   return destinations.length > 0 && destinations.every(({ from, to }) =>
     from.port === "audio" && to.port === "audio" && byId.get(to.node)?.type === "trim");
+}
+
+/** An optional media input left empty: its wire will deliver a blank, not a file. */
+function isEmptyUpload(node, fields, pending) {
+  const [field] = REQUIRED_MEDIA_FIELD[node.type] ?? [];
+  return !!field && !pending.get(node.id).has(field) && String(fields.get(node.id)[field] ?? "").trim() === "";
+}
+
+/** What a wire will deliver, when that is known now: the clip an upload step holds. */
+function heldMedia({ from }, byId, fields, pending) {
+  const [field] = REQUIRED_MEDIA_FIELD[byId.get(from.node).type] ?? [];
+  return field && !pending.get(from.node).has(field) ? fields.get(from.node)[field] : undefined;
+}
+
+/** The same failure, saying which step it belongs to. */
+function atNode(e, node) {
+  const named = [`(node ${node.id})`, `node ${node.id} `, `"${node.id}.`].some((words) => e.message.includes(words));
+  return new NanoodleError(named ? e.message : `${e.message} (node ${node.id})`, { code: e.code, nodeId: node.id });
+}
+
+/** Do the work for one node, and have a failure name it. */
+function forNode(id, work) {
+  try { return work(); } catch (e) { throw e instanceof NanoodleError ? atNode(e, { id }) : e; }
+}
+
+/**
+ * The code a failed run goes by: that of the first step, in graph order, that broke by itself. A
+ * failure that onError "skip" tolerated counts only when there is no other.
+ */
+function rootCode(errors, nodes) {
+  const own = errors.filter((e) => e.code !== "upstream-failed");
+  // A step whose inputs were all skipped only passes on an earlier failure.
+  const caused = own.filter((e) => e.code !== "inputs-skipped");
+  const causes = caused.length ? caused : own;
+  const code = (causes.find((e) => nodes[e.nodeId]?.status === "error") ?? causes[0])?.code;
+  return code ? { code } : {};
+}
+
+/** Refuse the run when a step that is sure to run lacks a program. A run that is stopped meanwhile is left to the engine. */
+async function checkTools(tools, signal) {
+  const answers = new Map();
+  for (const { node, tool } of tools) {
+    if (signal.aborted) return;
+    if (!answers.has(tool)) {
+      try { answers.set(tool, await missingTool(tool, { signal })); }
+      catch (e) {
+        if (signal.aborted) return;
+        throw e;
+      }
+    }
+    const error = answers.get(tool);
+    if (error) throw atNode(error, node);
+  }
+}
+
+function assertConcurrency(value) {
+  if (Number.isSafeInteger(value) && value > 0) return value;
+  throw new NanoodleError("maxConcurrency expects a whole number of steps, 1 or more", { code: "invalid-setting" });
 }
 
 class Workflow {
   /**
    * @param {object} graphData parsed noodle-graph.json
-   * @param {{ apiKey?, payment?, baseUrl?, fetch?, pollIntervals?, timeouts?, quiet?, catalog? }} [opts]
-   *   catalog: opt-in raw model-catalog arrays ({ chat, image, video, audio }) enabling
+   * @param {{ apiKey?, payment?, baseUrl?, fetch?, pollIntervals?, timeouts?, maxPollFailures?, quiet?, catalog? }} [opts]
+   *   quiet: do not print warnings; read them from loadWarnings and the run's result
+   *   catalog: opt-in raw model-catalog arrays ({ chat, image, video, audio, model3d }) enabling
    *   the same payload gates play RUNTIME_JS applies (see src/catalog.mjs) — data only,
    *   never fetched by the library
    */
   constructor(graphData, opts = {}) {
-    const { nodes, links, warnings } = materialize(graphData);
+    const { nodes, links, warnings, issues } = materialize(graphData);
     this.graph = { nodes, links };
     this.catalog = opts.catalog || null;
     /**
@@ -298,25 +211,35 @@ class Workflow {
      * the next run of the same Workflow, which is where a retry actually happens.
      */
     this._promptCaps = new Map();
-    /** Load-time graph warnings, including unknown node types and invalid wires. */
+    /** Load-time graph warnings as text: unknown node types, invalid wires, placeholders in media fields. */
     this.warnings = warnings;
+    /**
+     * The same as [{ code, message, nodeId? }], and also "cycle", which run() refuses by itself, and
+     * "share-link-recovered" when the link was damaged. Those are not in `warnings`, which hosts
+     * read as their own reasons not to run a graph.
+     */
+    this.loadWarnings = issues;
+    this._quiet = !!opts.quiet;
     this.client = new NanoClient({
       apiKey: opts.apiKey !== undefined ? opts.apiKey : envApiKey(),
       baseUrl: opts.baseUrl,
       fetch: opts.fetch,
       pollIntervals: opts.pollIntervals,
       timeouts: opts.timeouts,
+      maxPollFailures: opts.maxPollFailures,
       payment: opts.payment, // accountless x402: a callback that sends the Nano invoice (never a seed)
     });
     /** [{ key, nodeId, field, kind, label, optional, def, options? }] */
     this.inputs = deriveInputs(this.graph, this.catalog);
     /** [{ key, nodeId, type, ports }] */
     this.outputs = deriveOutputs(this.graph);
-    /** [{ key, nodeId, field, kind, def, options? }] */
+    /** [{ key, nodeId, field, kind, def, options?, locked? }] */
     this.settings = deriveSettings(this.graph);
-    if (warnings.length && !opts.quiet) {
-      for (const w of warnings) warnGraph(w);
-    }
+    for (const { message } of issues) this._say(message);
+  }
+
+  _say(message) {
+    if (!this._quiet) warnGraph(message);
   }
 
   /**
@@ -332,22 +255,25 @@ class Workflow {
   static async load(src, opts = {}) {
     if (isShareRef(src)) {
       const { graph, recovered } = await decodeShareUrl(src, { fetch: opts.fetch });
-      if (recovered && !opts.quiet) {
-        warnGraph("share link was damaged (usually a copy/paste artifact) — recovered the graph's nodes and wires best-effort; re-copy the link from the editor for a pristine version");
+      const wf = new Workflow(graph, opts);
+      if (recovered) {
+        const message = "share link was damaged (usually a copy/paste artifact) — recovered the graph's nodes and wires best-effort; re-copy the link from the editor for a pristine version";
+        wf.loadWarnings.push({ code: "share-link-recovered", message });
+        wf._say(message);
       }
-      return new Workflow(graph, opts);
+      return wf;
     }
     if (typeof src === "string" && /^\s*[\[{]/.test(src)) {
       return Workflow.fromJSON(src, opts);
     }
     const { readFile } = await import("node:fs/promises");
-    let text;
+    let bytes;
     try {
-      text = await readFile(src, "utf8");
+      bytes = await readFile(src);
     } catch (e) {
       throw graphFileError(src, e);
     }
-    return new Workflow(parseGraphJson(text, String(src)), opts);
+    return new Workflow(parseGraphJson(decodeGraphFile(bytes, String(src)), String(src)), opts);
   }
 
   /** Build from a parsed object or a JSON string. */
@@ -360,421 +286,186 @@ class Workflow {
    * Execute the whole graph.
    * @param {object|string|Uint8Array|MediaRef} inputs friendly-keyed values, or a bare scalar
    *   when the workflow has exactly one required input
-   * @param {{ settings?, defaults?, timeoutMs?, signal?, onProgress? }} [runOpts]
+   * @param {{ settings?, defaults?, timeoutMs?, signal?, maxConcurrency?, onProgress? }} [runOpts]
    *   defaults: false treats graph fields as authoritative — no def backfill for
    *   unsupplied inputs (the play UI materializes defs into fields itself, so a
    *   deliberately blank field must stay blank when it delegates to this engine)
-   * @returns {Promise<RunResult>} rejects with RunError (carrying .result) when a sink failed
+   *   maxConcurrency: steps in flight at once (default 32)
+   * @returns {Promise<RunResult>} rejects with NanoodleError when the run cannot start, before
+   *   anything is sent, and with RunError (carrying .result) when it started and an output failed
    */
   async run(inputs = {}, runOpts = {}) {
-    const { settings = {}, defaults = true, timeoutMs, signal, onProgress } = runOpts;
-    const graph = this.graph;
+    const { settings = {}, defaults = true, timeoutMs, signal, maxConcurrency = DEFAULT_MAX_CONCURRENCY, onProgress } = runOpts;
+    const plan = this._plan(inputs, settings, defaults);
+    const runTimeoutMs = normalizeTimeoutMs(timeoutMs, "run timeoutMs");
+    assertConcurrency(maxConcurrency);
 
+    const controller = new AbortController();
+    const onOuterAbort = () => controller.abort(signal.reason);
+    if (signal?.aborted) onOuterAbort();
+    else signal?.addEventListener("abort", onOuterAbort, { once: true });
+    const timer = runTimeoutMs == null ? null : startDeadline(controller, runTimeoutMs, `run timed out after ${runTimeoutMs}ms`);
+    let ran;
+    try {
+      // Looking for programs is the one check that has to wait, so only wait when needed.
+      if (plan.tools.length) await checkTools(plan.tools, controller.signal);
+      // API key (or an x402 payment callback) required only when the graph actually calls NanoGPT
+      if (!this.client.apiKey && !this.client.payment && plan.hasNetwork) {
+        throw new NanoodleError("no API key — pass { apiKey } to Workflow.load/fromJSON, set NANOGPT_API_KEY, or pass { payment } for accountless x402 runs (this workflow calls the NanoGPT API)", { code: "no-key" });
+      }
+      if (plan.hasNetwork) {
+        this.client._assertKey();
+        this.client._assertBaseUrl();
+      }
+      ran = await executeGraph({
+        client: this.client, catalog: this.catalog, promptCaps: this._promptCaps, warn: (message) => this._say(message),
+        plan, controller, maxConcurrency, onProgress,
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+      signal?.removeEventListener("abort", onOuterAbort);
+    }
+    return this._finish(ran, plan, controller.signal);
+  }
+
+  /**
+   * Everything that can be settled before the first request: the graph's shape, every name and
+   * value the caller gave, and whether any step is already certain to fail. Throws, or returns
+   * what the engine needs.
+   */
+  _plan(inputs, settings, defaults) {
+    const graph = this.graph;
     for (const [index, n] of graph.nodes.entries()) {
       // Workflow.graph can be edited after materialize; validate before scheduling it.
       assertNodeRecord(n, index);
       if (n.unknown || !Object.hasOwn(NODE_TYPES, n.type)) {
         throw new UnsupportedNodeError(
           `node ${n.id}: unknown node type '${n.type}' — this graph needs a newer nanoodle library`,
-          { nodeId: n.id, nodeType: n.type });
+          { code: "unknown-node-type", nodeId: n.id, nodeType: n.type });
       }
     }
-
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     for (const link of graph.links) {
       const issue = wireIssue(link, byId);
       if (issue) throw new NanoodleError(issue.message, { code: issue.code });
     }
 
+    // Resolve every key before running or spending anything.
+    const suppliedInputs = this._resolveInputs(inputs);
+    const suppliedSettings = this._resolveSettings(settings, byId);
+
+    const order = topoSort(graph); // throws naming cyclic nodes
+    const branches = planBranches(graph, order.map(n => n.id));
+    const inbound = linksBy("to", graph), outbound = linksBy("from", graph);
+    const hasNetwork = graph.nodes.some((n) => NODE_TYPES[n.type].network);
+
+    // effective fields: graph fields + settings overrides + user inputs
+    const fields = new Map(graph.nodes.map((n) => [n.id, { ...n.fields }]));
+    const fieldsFor = (node) => fields.get(node.id);
+    for (const { entry, value } of suppliedSettings) fields.get(entry.nodeId)[entry.field] = coerceSetting(entry, value);
+    const conditional = conditionalNodes(graph, order, branches, fieldsFor);
+    const inputConflict = staticCompetingInputIssues(graph, order, branches, fieldsFor, conditional)[0];
+    if (inputConflict) throw new NanoodleError(inputConflict, { code: COMPETING_INPUT_WIRES });
+    for (const { entry, value } of suppliedInputs) {
+      // Mixed/network graphs keep the ~4 MB inline cap so we fail before spending on an
+      // oversize body. Local-only graphs never POST media.
+      const enforceInlineMax = hasNetwork && !isTrimmedAudioInput(entry, outbound, byId);
+      fields.get(entry.nodeId)[entry.field] = forNode(entry.nodeId, () => coerceInput(entry, value, { enforceInlineMax }));
+    }
+    const pending = new Map(graph.nodes.map((n) =>
+      [n.id, new Set(inbound.get(n.id).filter((l) => isFieldWire(n, l)).map((l) => l.to.port))]));
+    for (const n of graph.nodes) normalizeFields(n, fields.get(n.id), pending.get(n.id));
+    this._fillInputs(fields, new Set(suppliedInputs.map(({ entry }) => entry)), defaults);
+
+    // A wired timeout is read when it arrives.
+    for (const n of graph.nodes) if (!pending.get(n.id).has("timeoutMs")) forNode(n.id, () => normalizeTimeoutMs(fields.get(n.id).timeoutMs, `node ${n.id} timeoutMs`));
+
+    // Steps the run is sure to reach, and whose failure is sure to fail it.
+    const certain = graph.nodes.filter((n) => !conditional.has(n.id) && fields.get(n.id).onError !== "skip");
+    const tools = [];
+    for (const n of certain) {
+      const wires = inbound.get(n.id).filter((l) => !isFieldWire(n, l));
+      const ports = new Map(wires.map((l) => [l.to.port, !isEmptyUpload(byId.get(l.from.node), fields, pending)]));
+      const media = new Map(wires.map((l) => [l.to.port, heldMedia(l, byId, fields, pending)]));
+      const given = { ports, media, pending: pending.get(n.id), catalog: this.catalog };
+      try {
+        checkRequirements(n.type, { ...n, fields: fields.get(n.id) }, given);
+      } catch (e) {
+        throw atNode(e, n);
+      }
+      for (const tool of neededTools(n.type, fields.get(n.id), given)) tools.push({ node: n, tool });
+    }
+    return { graph, byId, order, branches, inbound, outbound, fields, tools, hasNetwork, defaults };
+  }
+
+  _resolveInputs(inputs) {
     // bare scalar → the single required input
     if (!isPlainObject(inputs)) {
       const required = this.inputs.filter((i) => !i.optional);
       if (required.length !== 1) {
         throw new NanoodleError(
           `a bare input value needs exactly one required input; this workflow has ${required.length} ` +
-          `(${required.map((i) => `"${i.key}"`).join(", ")}) — pass an object instead`);
+          `(${required.map((i) => `"${i.key}"`).join(", ")}) — pass an object instead`, { code: "invalid-input" });
       }
-      inputs = { [required[0].key]: inputs };
+      return [{ entry: required[0], value: inputs }];
     }
+    const given = Object.entries(inputs);
+    if (!given.length) return [];
+    const lookup = inputLookup(this.graph, this.inputs, this.catalog);
+    return given.map(([key, value]) => ({ entry: resolveInputKey(this.graph, this.inputs, key, lookup), value }));
+  }
 
-    // ---- upfront validation: resolve every key BEFORE running/spending anything ----
-    const inputAssignments = [];
-    for (const [key, value] of Object.entries(inputs)) {
-      const entry = resolveInputKey(graph, this.inputs, key);
-      inputAssignments.push({ entry, value });
-    }
-    const settingAssignments = [];
-    const settingProblems = [];
-    for (const [key, value] of Object.entries(settings)) {
-      const entry = resolveSettingKey(graph, this.settings, key);
-      const target = graph.nodes.find((x) => x.id === entry.nodeId);
+  _resolveSettings(settings, byId) {
+    const given = Object.entries(settings);
+    if (!given.length) return [];
+    const lookup = settingLookup(this.graph, this.settings);
+    const problems = [], problemNodes = new Set();
+    const resolved = given.map(([key, value]) => {
+      const entry = resolveSettingKey(this.graph, this.settings, key, lookup);
+      const target = byId.get(entry.nodeId);
       if (lockedNode(target)) {
         throw new NanoodleError(
           `setting "${key}" targets locked node ${entry.nodeId} (${displayName(target)}) — ` +
           `a locked node always runs with its stored fields, so settings can't override ${entry.nodeId}.${entry.field}`,
-          { code: "locked" });
+          { code: "locked", nodeId: entry.nodeId });
       }
       // Check the value now: a runner drops a number it can't parse, so a typo would
       // otherwise run (and bill) with the graph's own value instead.
       const problem = settingValueProblem(entry, value, target);
-      if (problem) settingProblems.push(problem);
-      settingAssignments.push({ entry, value });
+      if (problem) { problems.push(problem); problemNodes.add(entry.nodeId); }
+      return { entry, value };
+    });
+    if (problems.length) {
+      throw new NanoodleError(problems.length === 1 ? problems[0]
+        : `${problems.length} settings are invalid — ${problems.join("; ")}`,
+        { code: "invalid-setting", ...(problemNodes.size === 1 ? { nodeId: [...problemNodes][0] } : {}) });
     }
-    if (settingProblems.length) {
-      throw new NanoodleError(settingProblems.length === 1 ? settingProblems[0]
-        : `${settingProblems.length} settings are invalid — ${settingProblems.join("; ")}`, { code: "invalid-setting" });
-    }
+    return resolved;
+  }
 
-    const order = topoSort(graph); // throws naming cyclic nodes
-    const branches = planBranches(graph, order.map(n => n.id));
-
-    // Local-only graphs never POST media — skip the ~4 MB inline cap on inputs.
-    // Mixed/network graphs keep the cap so we fail before spending on an oversize body.
-    const hasNetwork = graph.nodes.some((n) => NODE_TYPES[n.type] && NODE_TYPES[n.type].network);
-    const mediaCoerceOpts = { enforceInlineMax: hasNetwork };
-
-    // effective fields: graph fields + settings overrides + user inputs
-    const effFields = new Map(graph.nodes.map((n) => [n.id, { ...n.fields }]));
-    for (const { entry, value } of settingAssignments) {
-      effFields.get(entry.nodeId)[entry.field] = this._coerceSetting(entry, value);
-    }
-    const inputConflict = staticCompetingInputIssues(graph, order, branches, node => effFields.get(node.id))[0];
-    if (inputConflict) throw new NanoodleError(inputConflict, { code: COMPETING_INPUT_WIRES });
-    const explicit = new Set();
-    for (const { entry, value } of inputAssignments) {
-      // When all uses go through Trim, only the trimmed output can reach a request.
-      const opts = hasNetwork && isTrimmedAudioInput(entry, graph, byId)
-        ? { enforceInlineMax: false } : mediaCoerceOpts;
-      effFields.get(entry.nodeId)[entry.field] = this._coerceInput(entry, value, opts);
-      explicit.add(entry);
-    }
-    // defaults + required check
+  /** Backfill input defaults and refuse a required input that is still empty. */
+  _fillInputs(fields, explicit, defaults) {
     for (const entry of this.inputs) {
-      const fields = effFields.get(entry.nodeId);
-      const v = fields[entry.field];
-      if (v == null || String(v).trim() === "") {
-        // an EXPLICIT empty value clears an optional input (e.g. run with no system prompt) —
-        // the def only backfills when the key wasn't supplied at all (the app's prefilled textarea)
-        if (entry.optional && (explicit.has(entry) || !defaults)) continue;
-        if (defaults && entry.def != null && String(entry.def) !== "") fields[entry.field] = entry.def;
-        else if (!entry.optional) {
-          throw new NanoodleError(`missing required input "${entry.key}" (${entry.nodeId}.${entry.field})`);
-        }
+      const own = fields.get(entry.nodeId);
+      const v = own[entry.field];
+      if (v != null && String(v).trim() !== "") continue;
+      // an EXPLICIT empty value clears an optional input (e.g. run with no system prompt) —
+      // the def only backfills when the key wasn't supplied at all (the app's prefilled textarea)
+      if (entry.optional && (explicit.has(entry) || !defaults)) continue;
+      if (defaults && entry.def != null && String(entry.def) !== "") own[entry.field] = entry.def;
+      else if (!entry.optional) {
+        throw new NanoodleError(`missing required input "${entry.key}" (${entry.nodeId}.${entry.field})`,
+          { code: "missing-input", nodeId: entry.nodeId });
       }
     }
+  }
 
-    const runTimeoutMs = normalizeTimeoutMs(timeoutMs, "run timeoutMs");
-    for (const n of graph.nodes) {
-      normalizeTimeoutMs(effFields.get(n.id).timeoutMs, `node ${n.id} timeoutMs`);
-    }
-
-    // API key (or an x402 payment callback) required only when the graph actually calls NanoGPT
-    if (!this.client.apiKey && !this.client.payment && hasNetwork) {
-      throw new NanoodleError("no API key — pass { apiKey } to Workflow.load/fromJSON, set NANOGPT_API_KEY, or pass { payment } for accountless x402 runs (this workflow calls the NanoGPT API)", { code: "no-key" });
-    }
-
-    // ---- execution ----
-    const ac = new AbortController();
-    let timer = null;
-    const onOuterAbort = () => ac.abort(signal.reason);
-    if (signal) {
-      if (signal.aborted) ac.abort(signal.reason);
-      else signal.addEventListener("abort", onOuterAbort, { once: true });
-    }
-    if (runTimeoutMs != null) {
-      timer = startDeadline(ac, runTimeoutMs, `run timed out after ${runTimeoutMs}ms`);
-    }
-
-    const emit = (evt) => { if (onProgress) { try { onProgress(evt); } catch { /* listener errors never kill the run */ } } };
-    const nodesRec = Object.fromEntries(graph.nodes.map(n => [n.id, null]));
-    const errors = [];
-    const payments = [];
-    const canPay = !this.client.apiKey && this.client.payment;
-    const cost = { total: 0, exact: true, balance: null };
-    const promises = new Map();
-    const mediaFetch = this.client.fetch;
-
-    // Once a node is finalized (done / skipped / error) or the run has settled, late
-    // callbacks from a runner that ignored its abort signal must not mutate anything.
-    let runSettled = false;
-    const frozen = (rec) => runSettled || rec.final === true;
-    const ctxFor = (node, rec, nodeSignal, trackPayment) => {
-      const report = (evt) => {
-        if (frozen(rec)) return;
-        emit(evt);
-        throwIfAborted(nodeSignal);
-      };
-      const onCost = (c) => {
-        if (!c || frozen(rec)) return;
-        // A host can report costs through its own ctx hooks, so the total checks
-        // them too: only a finite, non-negative figure is money spent.
-        if (typeof c.usd === "number" && Number.isFinite(c.usd) && c.usd >= 0) { rec.costUsd = (rec.costUsd || 0) + c.usd; cost.total += c.usd; }
-        else cost.exact = false;
-        if (c.balance != null) cost.balance = c.balance;
-      };
-      const onPoll = (info) => report({ type: "poll", nodeId: node.id, name: displayName(node), ...info });
-      const onRunId = (job) => {
-        if (frozen(rec)) return;
-        const runId = job && typeof job === "object" ? (job.runId || job.id) : job;
-        if (runId == null) return;
-        rec.runId = runId;
-        report({ type: "node-run-id", nodeId: node.id, name: displayName(node), runId });
-      };
-      const io = { onCost, onPoll, onRunId, signal: nodeSignal, trackPayment };
-      return {
-        chat: (messages, model, opts) => this.client.chat(messages, model, opts, io),
-        decide: (body) => this.client.decide(body, io),
-        image: (args) => this.client.image(args, io),
-        video: (model, prompt, opts, imageDataUrl) => this.client.video(model, prompt, opts, imageDataUrl, io),
-        audio: (model, input, extra) => this.client.audio(model, input, extra, io),
-        transcribe: (model, audioUrl, language) => this.client.transcribe(model, audioUrl, language, io),
-        fetchMedia: (url) => this.client.fetchMediaDataUrl(url, io),
-        // local media (resize/combine/…) — same fetch + signal as network I/O
-        fetch: mediaFetch,
-        signal: nodeSignal,
-        catalog: this.catalog,
-        progress: (msg) => report({ type: "node-progress", nodeId: node.id, name: displayName(node), message: msg }),
-      };
-    };
-
-    const gated = [];
-    // a node whose upstream settled as a closed gate (or was itself skipped by one) → that gate's id
-    const gateOf = (id) => {
-      const r = nodesRec[id];
-      if (!r) return null;
-      if (r.status === "gated") return id;
-      if (r.status === "skipped" && r.gatedBy) return r.gatedBy;
-      return null;
-    };
-    const execNode = async (n) => {
-      const rec = nodesRec[n.id];
-      let nodeTimer = null, unlinkNode = null;
-      let nodeController = null;
-      let nodeSignal = ac.signal;
-      const nodePayments = [];
-      const activePayments = canPay ? new Set() : null;
-      const trackPayment = canPay ? (record, drained) => {
-        record.nodeId = n.id;
-        nodePayments.push(record);
-        payments.push(record);
-        activePayments.add(drained);
-        drained.then(() => activePayments.delete(drained));
-      } : undefined;
-      try {
-        throwIfAborted(ac.signal);
-        let inbound = graph.links.filter((l) => l.to.node === n.id);
-        if (branches) {
-          await Promise.allSettled(inbound.map(l => promises.get(l.from.node)));
-          inbound = branches.activeLinks(n.id, id => nodesRec[id]?.status === "done" ? nodesRec[id].out : null);
-          if (inbound === null) {
-            rec.status = "skipped";
-            rec.skipReason = "branch";
-            emit({ type: "node-skipped", nodeId: n.id, name: displayName(n), reason: "branch" });
-            return {};
-          }
-        }
-        const supplied = [];
-        let upstreamFail = null, gatedBy = null, skippedIn = 0;
-        for (const l of inbound) {
-          let srcOut;
-          try {
-            srcOut = await promises.get(l.from.node);
-            if (nodesRec[l.from.node] && nodesRec[l.from.node].skippedOnError) { skippedIn++; continue; }
-          }
-          catch {
-            const g = gateOf(l.from.node);
-            if (g) { if (!gatedBy) gatedBy = g; } else if (!upstreamFail) upstreamFail = displayName(byId.get(l.from.node));
-            continue;
-          }
-          const v = srcOut[l.from.port];
-          if (v != null) supplied.push({ link: l, value: v });
-        }
-        // a real failure upstream wins over a gate (the browser runners agree): that is an error
-        if (upstreamFail) throw new NanoodleError("upstream failed: " + upstreamFail);
-        // onError:"skip" upstreams leave their ports undefined (ignored above). A node whose
-        // EVERY wire comes from a skipped node has nothing left to work with — fail clearly.
-        if (inbound.length && skippedIn === inbound.length) {
-          throw new NanoodleError("all inputs were skipped after failing: " +
-            [...new Set(inbound.map((l) => displayName(byId.get(l.from.node))))].join(", "));
-        }
-        if (gatedBy) {
-          rec.status = "skipped";
-          rec.gatedBy = gatedBy;
-          const gr = gated.find((x) => x.nodeId === gatedBy);
-          if (gr) gr.skipped.push(n.id);
-          emit({ type: "node-skipped", nodeId: n.id, name: displayName(n), reason: "gated", gatedBy });
-          throw new GateSkip(gatedBy);
-        }
-        throwIfAborted(ac.signal);
-        const conflict = competingInputIssues(supplied.map(({ link }) => link))[0];
-        if (conflict) throw new NanoodleError(conflict, { code: COMPETING_INPUT_WIRES });
-        const inp = {};
-        let fields = effFields.get(n.id);
-        for (const { link, value } of supplied) {
-          const port = link.to.port;
-          // The editor uses the same name for a mesh input and the model picker.
-          // A text/Choice wire selects a generator, a 3D output supplies geometry.
-          const modelChoice = n.type === "model3d" && port === "model" && link.from.port === "text";
-          if (isInputPort(n, port) && !modelChoice) {
-            // Resolve an upstream provider's content URL before the consumer builds its payload.
-            inp[port] = (typeof value === "string" && value && HANDED_MEDIA_PORT.test(port))
-              ? await withSignal(() => this.client.resolveContentUrl(value, { signal: ac.signal }), ac.signal)
-              : value;
-          }
-          // Custom endpoint url/mode: a Choice path like "/post" must ride inp so
-          // endpointResolveTarget can join it onto the typed host.
-          else if (n.type === "endpoint" && (port === "url" || port === "mode")) {
-            inp[port] = value;
-          }
-          else fields = { ...fields, [port]: value };
-        }
-        // The floor applies to the resolved frame count, which a wire can override.
-        // The extractor still uses the requested stride and range.
-        if (n.type === "vframes") {
-          const floor = wiredFramesFloor(graph, n.id);
-          const count = Math.max(1, Math.min(MAX_FRAMES, parseInt(fields.frames, 10) || 1));
-          if (floor > count) fields = { ...fields, frames: String(floor) };
-        }
-        throwIfAborted(ac.signal);
-        // Prompt length caps (see prompt-caps.mjs). Many image/video models reject an over-long
-        // prompt at the route, and in a graph the prompt is WRITTEN by an upstream LLM — so a
-        // caller has nothing to shorten. Trim it to fit rather than send a request certain to 400,
-        // and report it below. The graph's own prompts are never rewritten to avoid this.
-        if (n.type === "decide" && fields.branch !== n.fields.branch) fields = { ...fields, branch: n.fields.branch };
-        const fit = withFittedPrompt(n, fields, { catalog: this.catalog, learned: this._promptCaps });
-        fields = fit.fields;
-        throwIfAborted(ac.signal);
-        const t0 = Date.now();
-        // The node deadline covers progress callbacks, the runner and media publication.
-        // Incoming wires can override the stored timeout after preflight.
-        const timeoutMs = normalizeTimeoutMs(fields.timeoutMs, `node ${n.id} timeoutMs`);
-        if (timeoutMs != null || canPay) {
-          nodeController = new AbortController();
-          const onRunAbort = () => nodeController.abort(ac.signal.reason);
-          ac.signal.addEventListener("abort", onRunAbort, { once: true });
-          unlinkNode = () => ac.signal.removeEventListener("abort", onRunAbort);
-          nodeSignal = nodeController.signal;
-          nodeTimer = startDeadline(nodeController, timeoutMs, `node timed out after ${timeoutMs}ms`, ac.signal);
-        }
-        rec.started = true;
-        emit({ type: "node-start", nodeId: n.id, name: displayName(n) });
-        throwIfAborted(nodeSignal);
-        // A fitted prompt changed what this run pays for — never silent, even headless.
-        if (fit.trimmed) {
-          emit({ type: "prompt-trimmed", nodeId: n.id, name: displayName(n), ...fit.trimmed });
-          warnGraph(`node ${n.id}: prompt trimmed ${fit.trimmed.from} → ${fit.trimmed.to} characters — ` +
-            `${fields.model} rejects prompts over ${fit.trimmed.cap}`);
-        }
-        throwIfAborted(nodeSignal);
-        const nodeForRun = { ...n, fields };
-        const out = await withSignal(async () => {
-          const rawOut = await RUNNERS[n.type](nodeForRun, inp, ctxFor(n, rec, nodeSignal, trackPayment));
-          throwIfAborted(nodeSignal);
-          return publishNodeMedia(this.client, nodeForRun, rawOut, nodeSignal);
-        }, nodeSignal);
-        throwIfAborted(nodeSignal);
-        rec.final = true;
-        rec.status = "done";
-        rec.out = out;
-        rec.ms = Date.now() - t0;
-        emit({ type: "node-done", nodeId: n.id, name: displayName(n), ms: rec.ms, costUsd: rec.costUsd });
-        return out;
-      } catch (e) {
-        rec.final = true;
-        if (e instanceof GateSkip) throw e;
-        // A node can make concurrent paid calls. Close the losing branch's
-        // transport, then wait only for any wallet callbacks already entered.
-        const failure = e;
-        enforceDeadline(nodeSignal);
-        if (ac.signal.aborted) e = abortReason(ac.signal);
-        else if (nodeSignal.aborted) e = abortReason(nodeSignal);
-        if (canPay && nodeController && !nodeSignal.aborted) nodeController.abort(e);
-        if (activePayments?.size) {
-          await Promise.all(activePayments);
-          enforceDeadline(ac.signal);
-          if (ac.signal.aborted) e = abortReason(ac.signal);
-        }
-        // ⚖️ Decide gate answered no: a settled, billed decision — not an error. Downstream skips.
-        if (e && e.gate === true && !ac.signal.aborted) {
-          rec.status = "gated";
-          rec.out = e.out || null;
-          rec.gate = { yes: e.decision && typeof e.decision.yes === "number" ? e.decision.yes : null, message: e.message };
-          gated.push({ nodeId: n.id, name: displayName(n), message: e.message, yes: rec.gate.yes, skipped: [] });
-          emit({ type: "node-gated", nodeId: n.id, name: displayName(n), message: e.message, yes: rec.gate.yes, costUsd: rec.costUsd });
-          throw e;
-        }
-        // A prompt-length rejection is free (nothing generated) and, once banked, preventable: the
-        // next run budgets the LLM above this node and fits whatever is left. Say that, rather than
-        // relaying "please shorten it" about a prompt the caller never wrote.
-        let message = e?.message ?? String(e);
-        if (learnPromptCap(this._promptCaps, n, message)) {
-          message += " — noted: nanoodle keeps this model's prompt inside that limit from now on, so running again should succeed";
-        }
-        const error = { nodeId: n.id, name: displayName(n), ...(e?.code ? { code: e.code } : {}) };
-        const reference = canPay && typeof failure?.paymentId === "string" ? failure : null;
-        const payment = reference
-          ? nodePayments.find(p => p.paymentId === reference.paymentId)
-          : nodePayments.length === 1 ? nodePayments[0] : null;
-        if (payment || reference) {
-          const { paymentId, statusUrl, completeUrl, stage, status, requestId } = reference || {};
-          error.paymentId = paymentId ?? payment?.paymentId;
-          error.statusUrl = statusUrl ?? payment?.statusUrl;
-          error.completeUrl = completeUrl ?? payment?.completeUrl;
-          error.stage = stage ?? payment?.stage;
-          error.status = status ?? payment?.httpStatus ?? null;
-          error.requestId = requestId ?? payment?.requestId ?? null;
-        }
-        for (const p of nodePayments) {
-          if (e?.paymentId === p.paymentId) continue; // the typed transport error already gives that reference
-          if (p.status === "callback-failed") message += " The wallet callback failed and may already have sent a transfer.";
-          message += ` Payment ${p.paymentId}. Check ${p.statusUrl || "the payment status"} before paying again.`;
-        }
-        rec.error = message;
-        errors.push({ ...error, message });
-        // fields.onError:"skip" — a failed (or timed-out) node is recorded and skipped; its
-        // dependents see undefined ports. A run-level abort/timeout is never skipped.
-        const onError = (effFields.get(n.id) || {}).onError;
-        if (onError === "skip" && !isBranchDecider(n) && !ac.signal.aborted) {
-          rec.status = "skipped";
-          rec.skippedOnError = true;
-          rec.out = {};
-          emit({ type: "node-skipped", nodeId: n.id, name: displayName(n), reason: "error", error: message });
-          return {};
-        }
-        rec.status = "error";
-        emit({ type: "node-error", nodeId: n.id, name: displayName(n), error: message });
-        throw e;
-      } finally {
-        if (nodeTimer) clearTimeout(nodeTimer);
-        if (unlinkNode) unlinkNode();
-      }
-    };
-
-    try {
-      for (const n of order) {
-        if (NODE_TYPES[n.type].note) { nodesRec[n.id] = { status: "skipped", out: null, error: null, costUsd: null, ms: null, runId: null }; continue; }
-        nodesRec[n.id] = { status: "pending", out: null, error: null, costUsd: null, ms: null, runId: null };
-        promises.set(n.id, execNode(n)); // siblings run concurrently; a node starts when ITS deps finish
-      }
-      await Promise.allSettled([...promises.values()]);
-    } finally {
-      runSettled = true;
-      if (timer) clearTimeout(timer);
-      if (signal) signal.removeEventListener("abort", onOuterAbort);
-    }
-
-    // A network node that started but was skipped, timed out or aborted without ever reporting
-    // a price may still have been billed: the total can't be exact.
-    for (const n of order) {
-      const rec = nodesRec[n.id];
-      const t = NODE_TYPES[n.type];
-      if (!rec || !rec.started || rec.status === "done" || rec.costUsd != null || (t && t.local)) continue;
-      cost.exact = false;
-    }
-    // ---- result ----
+  /** Turn what the engine did into a RunResult, or a RunError when an output failed. */
+  _finish(ran, { byId }, signal) {
+    const { nodes, errors, gated, cost } = ran;
     const outputEntries = [];
     for (const o of this.outputs) {
-      const rec = nodesRec[o.nodeId];
+      const rec = nodes[o.nodeId];
       if (!rec || !(rec.status === "done" || (rec.status === "gated" && rec.out))) continue;
       let primary = o.ports[0];
       if (o.type === "endpoint") primary = endpointOutPort(byId.get(o.nodeId), rec.out);
@@ -782,16 +473,15 @@ class Workflow {
         // Render 3D emits only one port. Settings and wires can change its mode after inspection.
         primary = o.ports.find(p => Object.hasOwn(rec.out, p.name)) ?? primary;
       }
-      const value = this._wrapValue(rec.out[primary.name], primary.type);
+      const value = this._wrapValue(rec.out?.[primary.name], primary.type);
       outputEntries.push([o.key, value], [o.nodeId, value]);
     }
-    const outputsMap = Object.fromEntries(outputEntries);
     const result = new RunResult({
-      outputs: outputsMap,
-      nodes: nodesRec,
-      errors,
-      gated,
-      payments: payments.map(p => ({ ...p })), // an injected fetch may still settle after abort
+      outputs: Object.fromEntries(outputEntries),
+      nodes, errors, gated,
+      payments: ran.payments.map(p => ({ ...p })), // an injected fetch may still settle after abort
+      promptTrims: ran.promptTrims,
+      warnings: ran.warnings,
       costUsd: cost.total,
       costExact: cost.exact,
       remainingBalance: cost.balance,
@@ -799,90 +489,35 @@ class Workflow {
     // sinks a closed gate skipped: get() names the gate instead of "no output"
     Object.defineProperty(result, "_gatedOutputs", {
       enumerable: false,
-      value: this.outputs.filter((o) => nodesRec[o.nodeId] && nodesRec[o.nodeId].gatedBy)
-        .map((o) => ({ key: o.key, nodeId: o.nodeId, gateName: displayName(byId.get(nodesRec[o.nodeId].gatedBy)) })),
+      value: this.outputs.filter((o) => nodes[o.nodeId]?.gatedBy)
+        .map((o) => ({ key: o.key, nodeId: o.nodeId, gateName: displayName(byId.get(nodes[o.nodeId].gatedBy)) })),
     });
-    const failedSinks = this.outputs.filter((o) => nodesRec[o.nodeId] && nodesRec[o.nodeId].status === "error");
-    const skippedSinks = this.outputs.filter((o) => nodesRec[o.nodeId] && nodesRec[o.nodeId].skippedOnError);
 
     // timeout/abort must fail the run even when local media finished after the deadline
     // (or nodes never observed the signal). Prefer the abort reason when present.
-    enforceDeadline(ac.signal);
-    if (ac.signal.aborted) {
-      const reason = abortReason(ac.signal);
-      const msg = reason.message || "run aborted";
-      // mark any still-pending nodes so result.errors is complete
-      for (const n of order) {
-        const rec = nodesRec[n.id];
-        if (rec && rec.status === "pending") {
-          rec.status = "error";
-          rec.error = msg;
-          if (!errors.some((e) => e.nodeId === n.id)) {
-            errors.push({ nodeId: n.id, name: displayName(n), message: msg });
-          }
-        }
-      }
-      const pending = result.payments.filter(p => !p.redeemed);
-      const recovery = pending.length ? ` Check the original payment status before paying again (${pending.map(p => p.paymentId).join(", ")}).` : "";
-      throw new RunError(msg + recovery, result, reason.code ? { code: reason.code } : {});
+    enforceDeadline(signal);
+    if (signal.aborted) {
+      const reason = reportedAbort(signal);
+      const unsettled = result.payments.filter(p => !p.redeemed);
+      const recovery = unsettled.length ? ` Check the original payment status before paying again (${unsettled.map(p => p.paymentId).join(", ")}).` : "";
+      throw new RunError(reason.message + recovery, result, { code: reason.code, ...(reason.cause ? { cause: reason.cause } : {}) });
     }
 
+    const named = (outputs) => outputs.map((o) => `"${o.key}": ${nodes[o.nodeId].error}`).join("; ");
+    const failedSinks = this.outputs.filter((o) => nodes[o.nodeId]?.status === "error");
     if (failedSinks.length) {
-      let detail = failedSinks.map((o) => `"${o.key}": ${nodesRec[o.nodeId].error}`).join("; ");
       // "upstream failed: X" only names the sink's neighbor — name the node(s) that actually broke
       const sinkIds = new Set(failedSinks.map((o) => o.nodeId));
-      const roots = errors.filter((e) => !sinkIds.has(e.nodeId) && !/^upstream failed: /.test(e.message));
-      if (roots.length) {
-        detail += ` (root cause — ${roots.map((e) => `"${e.name}": ${e.message}`).join("; ")})`;
-      }
-      throw new RunError("run failed — " + detail, result);
+      const roots = errors.filter((e) => !sinkIds.has(e.nodeId) && e.code !== "upstream-failed");
+      const cause = roots.length ? ` (root cause — ${roots.map((e) => `"${e.name}": ${e.message}`).join("; ")})` : "";
+      throw new RunError("run failed — " + named(failedSinks) + cause, result, rootCode(errors, nodes));
     }
     // onError:"skip" never makes a run succeed with nothing: if every output skipped, fail.
+    const skippedSinks = this.outputs.filter((o) => nodes[o.nodeId]?.skipReason === "error");
     if (this.outputs.length && skippedSinks.length === this.outputs.length) {
-      throw new RunError("run failed — every output was skipped after failing: " +
-        skippedSinks.map((o) => `"${o.key}": ${nodesRec[o.nodeId].error}`).join("; "), result);
+      throw new RunError("run failed — every output was skipped after failing: " + named(skippedSinks), result, rootCode(errors, nodes));
     }
     return result;
-  }
-
-  _coerceInput(entry, value, mediaOpts) {
-    if (MEDIA_INPUT_KINDS.has(entry.kind)) {
-      // Images may shrink before sending. A model can stay local in Slice 3D
-      // even when another branch uses NanoGPT. The client caps actual POST bodies.
-      if (entry.kind === "model3d" && (value == null || value === "")) return value;
-      const localOrResizable = entry.kind === "model3d" || entry.kind === "image";
-      const opts = localOrResizable ? { ...mediaOpts, enforceInlineMax: false } : mediaOpts;
-      return coerceMediaInput(value, `input "${entry.key}"`, opts);
-    }
-    if (entry.kind === "choice") {
-      const v = String(value);
-      if (!(entry.options || []).includes(v)) {
-        throw new NanoodleError(`input "${entry.key}": "${v}" is not one of the choices (${(entry.options || []).join(", ")})`);
-      }
-      return v;
-    }
-    if (value != null && typeof value === "object" && !(value instanceof String)) {
-      throw new NanoodleError(`input "${entry.key}" expects text — got ${Array.isArray(value) ? "an array" : "an object"}`);
-    }
-    return value == null ? value : String(value);
-  }
-
-  _coerceSetting(entry, value) {
-    // settings come from DOM inputs in the app, so runners assume strings — coerce scalars
-    // (numbers/booleans) the same way instead of crashing a runner mid-run
-    if (value == null) return value;
-    if (typeof value === "object" && !(value instanceof String)) {
-      throw new NanoodleError(`setting "${entry.key}" expects a scalar — got ${Array.isArray(value) ? "an array" : "an object"}`);
-    }
-    const s = String(value);
-    if (s.trim() === "") return s;
-    // Runners read a flag as true only when it is true or "true".
-    if (entry.kind === "boolean") return BOOLEAN_WORDS.get(s.trim().toLowerCase()) ?? s;
-    // A closed select matches its options without regard to case ("json" → "JSON").
-    if (entry.kind === "select" && entry.options && !entry.open) {
-      return entry.options.find((o) => o.toLowerCase() === s.trim().toLowerCase()) ?? s;
-    }
-    return s;
   }
 
   _wrapValue(value, portType) {
@@ -893,7 +528,7 @@ class Workflow {
   }
 }
 
-__x.RunResult = RunResult; __x.Workflow = Workflow;
+__x.Workflow = Workflow;
 });
 __def("errors.mjs", function (__x, __req) {
 /** Base error for everything nanoodle throws deliberately. */
@@ -929,21 +564,32 @@ class RunError extends NanoodleError {
   }
 }
 
-__x.NanoodleError = NanoodleError; __x.UnsupportedNodeError = UnsupportedNodeError; __x.RunError = RunError;
+/**
+ * The shared code for a file that could not be read. Which system error it was stays on the cause.
+ * The file is missing, or it is there and unusable: a folder, or no permission.
+ */
+function fileErrorCode(e) {
+  return e?.code === "ENOENT" ? "file-not-found" : "file-unreadable";
+}
+
+__x.NanoodleError = NanoodleError; __x.UnsupportedNodeError = UnsupportedNodeError; __x.RunError = RunError; __x.fileErrorCode = fileErrorCode;
 });
 __def("media.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
-const { enforceDeadline } = __req("deadline.mjs");
+const { throwIfAborted } = __req("deadline.mjs");
+const { discard, download, retryGet } = __req("http.mjs");
 
 /** NanoGPT's edge rejects request bodies over ~4.5 MB; media rides inline as base64 (no upload endpoint). */
 const MEDIA_INLINE_MAX = 4.4 * 1024 * 1024;
+/** A clip to transcribe goes out as a file, which has its own limit. */
+const TRANSCRIBE_MAX_BYTES = 3.5 * 1024 * 1024;
 
 /* ---------- base64 (browser + Node; no hard Buffer dependency) ------------ */
 
 /** @param {Uint8Array|ArrayBuffer|number[]} bytes */
 function bytesToBase64(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (typeof Buffer !== "undefined") return Buffer.from(u8).toString("base64");
+  if (typeof Buffer !== "undefined") return Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength).toString("base64");
   // chunked to avoid call-stack / arg limits on large media
   const CH = 0x8000;
   let bin = "";
@@ -955,7 +601,11 @@ function bytesToBase64(bytes) {
 
 /** @param {string} b64 @returns {Uint8Array} */
 function base64ToBytes(b64) {
-  if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(b64, "base64"));
+  if (typeof Buffer !== "undefined") {
+    const buf = Buffer.from(b64, "base64");
+    // Large buffers own their memory, so they need no second copy. Small ones share a pool.
+    return buf.buffer.byteLength === buf.length ? new Uint8Array(buf.buffer) : new Uint8Array(buf);
+  }
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -963,6 +613,26 @@ function base64ToBytes(b64) {
 }
 
 /** Sniff an image's format from its base64 magic bytes (mirrors the nanoodle app runtime). */
+/** What follows a BOM, the XML declaration and comments. One pass: one pattern for it all can take forever. */
+function afterProlog(text) {
+  let at = text.startsWith("\xef\xbb\xbf") ? 3 : 0;
+  const skipBlank = () => { while (/\s/.test(text[at] ?? "")) at++; };
+  skipBlank();
+  if (/^<\?xml/i.test(text.slice(at, at + 5))) {
+    const end = text.indexOf(">", at);
+    if (end < 0) return "";
+    at = end + 1;
+    skipBlank();
+  }
+  while (text.startsWith("<!--", at)) {
+    const end = text.indexOf("-->", at + 4);
+    if (end < 0) return "";
+    at = end + 3;
+    skipBlank();
+  }
+  return text.slice(at);
+}
+
 function b64ImageMime(b64) {
   if (b64.startsWith("/9j/")) return "image/jpeg";
   if (b64.startsWith("iVBOR")) return "image/png";
@@ -972,7 +642,7 @@ function b64ImageMime(b64) {
   // prefix as text only; no XML parsing or execution.
   try {
     const head = atob(b64.slice(0, 8192));
-    if (/^(?:\xef\xbb\xbf)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg(?:\s|\/?>)/i.test(head)) return "image/svg+xml";
+    if (/^<svg(?:\s|\/?>)/i.test(afterProlog(head))) return "image/svg+xml";
   } catch { /* malformed/unknown base64 keeps the raster fallback */ }
   return "image/png";
 }
@@ -1050,59 +720,91 @@ function bytesToDataUrl(bytes, mime) {
   return "data:" + (mime || sniffMime(u8)) + ";base64," + bytesToBase64(u8);
 }
 
+/** A data: URL, in any letter case. */
+function isDataUrl(value) {
+  return typeof value === "string" && /^data:/i.test(value);
+}
+
+/** The media type an answer declares, "" when it names none or only says "binary". */
+function mediaTypeOf(response) {
+  const type = (response?.headers?.get?.("content-type") || "").split(";")[0].trim().toLowerCase();
+  return type === "application/octet-stream" || type === "binary/octet-stream" ? "" : type;
+}
+
+/** application/json and its relatives, but not model/gltf+json, which is a file. */
+function isJsonType(type) {
+  return /^(?:application|text)\/(?:[\w.+-]+\+)?json$/.test(type);
+}
+
+/** What a server sends when it has no file to give: a web page or a message. */
+function isPageType(type) {
+  return type === "text/html" || type === "application/xhtml+xml" || isJsonType(type);
+}
+
 /** Decode a data: URL into { bytes, mime }. */
 function dataUrlBytes(url) {
   const comma = url.indexOf(",");
-  if (!url.startsWith("data:") || comma < 0) throw new NanoodleError("not a data: URL");
+  if (!isDataUrl(url) || comma < 0) throw new NanoodleError("not a data: URL", { code: "invalid-input" });
   const head = url.slice(5, comma);
   const mime = (head.split(";")[0] || "application/octet-stream") || "application/octet-stream";
   const body = url.slice(comma + 1);
-  const bytes = /;base64$/i.test(head) || /;base64;/i.test(head + ";")
-    ? base64ToBytes(body)
-    : new TextEncoder().encode(decodeURIComponent(body));
-  return { bytes, mime };
+  if (/;base64$/i.test(head) || /;base64;/i.test(head + ";")) return { bytes: base64ToBytes(body), mime };
+  try {
+    return { bytes: new TextEncoder().encode(decodeURIComponent(body)), mime };
+  } catch (e) {
+    throw new NanoodleError("a data: URL has a broken percent escape", { code: "invalid-input", cause: e });
+  }
 }
 
 /**
- * Internal hosted-media GET. Retry connection/body interruptions from scratch,
- * never generation POSTs. Keep errors redacted even when fetch includes a signed
- * URL in its exception. HTTP rejections and deliberate cancellation are final.
+ * Internal hosted-media GET, without credentials. A busy host, a lost connection or a cut-off body
+ * is tried again from scratch. Errors have code "download" and stay redacted even when fetch puts a
+ * signed URL in its exception. More than `maxBytes` is refused as soon as it is known.
  */
-async function downloadMedia(url, { fetch: fetchFn = globalThis.fetch, signal, what = "media" } = {}) {
-  const checkAbort = () => {
-    enforceDeadline(signal);
-    if (signal && signal.aborted) throw signal.reason || new NanoodleError("download aborted", { code: "aborted" });
-  };
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    checkAbort();
-    try {
-      if (typeof fetchFn !== "function") throw new NanoodleError("can't download media: no fetch available");
-      const r = await fetchFn(url, { signal }); // CDN: no credentials or API auth headers
-      if (!r.ok) throw new NanoodleError(`couldn't download ${what} (${r.status}): ${redactUrl(url)}`, { status: r.status });
-      const bytes = new Uint8Array(await r.arrayBuffer());
-      checkAbort();
-      return { bytes, response: r };
-    } catch (e) {
-      checkAbort();
-      if (e && (e.name === "AbortError" || e.code === "aborted")) throw e;
-      if (e instanceof NanoodleError) throw e;
-      if (attempt === 3) throw new NanoodleError(`couldn't download ${what}: ${redactUrl(url)}`, { code: "download", attempts: attempt });
-    }
-    // Short, bounded backoff; cancellation also interrupts the retry delay.
-    await new Promise((resolve, reject) => {
-      const done = () => { if (signal) signal.removeEventListener("abort", cancel); resolve(); };
-      const timer = setTimeout(done, 100 * attempt);
-      const cancel = () => {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", cancel);
-        reject(signal.reason || new NanoodleError("download aborted", { code: "aborted" }));
-      };
-      if (signal) {
-        signal.addEventListener("abort", cancel, { once: true });
-        if (signal.aborted) cancel();
+async function downloadMedia(url, { fetch: fetchFn = globalThis.fetch, signal, what = "media", maxBytes, idleMs, noPage = false } = {}) {
+  if (typeof fetchFn !== "function") throw new NanoodleError("can't download media: no fetch available", { code: "download" });
+  try {
+    return await retryGet(() => download(async (get) => {
+      const r = await fetchFn(url, { signal: get.signal, ...get.options });
+      if (!r.ok) {
+        throw new NanoodleError(`couldn't download ${what} (${r.status}): ${redactUrl(url)}`, { code: "download", status: r.status });
       }
-    });
+      if (maxBytes && Number(r.headers?.get?.("content-length")) > maxBytes) {
+        await discard(r);
+        throw tooLarge(what, maxBytes);
+      }
+      const bytes = await get.read(r, (total) => { if (total > maxBytes) throw tooLarge(what, maxBytes); });
+      // For a file that goes into a request: a page is what a server sends when it has no file to give.
+      if (noPage && (!bytes.length || isPageType(mediaTypeOf(r)))) {
+        throw new NanoodleError(`couldn't download ${what}: ${redactUrl(url)} answered with ${bytes.length ? "a page or message" : "nothing"} instead of a file`, { code: "download" });
+      }
+      return { bytes, response: r };
+    }, { fetch: fetchFn, signal, what: `${what} from ${redactUrl(url)}`, idleMs }), signal);
+  } catch (e) {
+    throwIfAborted(signal);
+    if (e?.code === "download") throw Object.assign(e, { url: String(url) });
+    if (e instanceof NanoodleError || e?.name === "AbortError" || e?.code === "aborted") throw e;
+    throw new NanoodleError(`couldn't download ${what}: ${redactUrl(url)}`, { code: "download", url: String(url) });
   }
+}
+
+const tooLarge = (what, maxBytes) =>
+  new NanoodleError(`${what} exceeds ${Math.round(maxBytes / 1024 / 1024)} MiB`, { code: "media-failed", tooLarge: true });
+
+/** The bytes behind a media value: a data: URL, a web link (fetched without credentials) or a MediaRef. */
+async function mediaBytes(value, { fetch, signal, what = "media", maxBytes } = {}) {
+  const url = value?.url ?? value;
+  if (url == null || url === "") throw new NanoodleError("no media input", { code: "missing-input" });
+  if (isDataUrl(url)) {
+    if (maxBytes && url.length > maxBytes * 3 + 256) throw tooLarge(what, maxBytes);
+    const { bytes } = dataUrlBytes(url);
+    if (maxBytes && bytes.length > maxBytes) throw tooLarge(what, maxBytes);
+    return bytes;
+  }
+  if (typeof url !== "string" || !/^https?:/i.test(url)) {
+    throw new NanoodleError(`${what} must be a data: or http(s) URL`, { code: "invalid-input" });
+  }
+  return (await downloadMedia(url, { ...(fetch ? { fetch } : {}), signal, what, maxBytes })).bytes;
 }
 
 /**
@@ -1120,7 +822,7 @@ class MediaRef {
     this.url = url;
     this._mime = opts.mime || null;
     this._fetch = opts.fetch || globalThis.fetch;
-    if (!this._mime && url.startsWith("data:")) {
+    if (!this._mime && isDataUrl(url)) {
       const head = url.slice(5, url.indexOf(","));
       this._mime = head.split(";")[0] || null;
     }
@@ -1135,7 +837,7 @@ class MediaRef {
   async bytes({ signal } = {}) {
     signal?.throwIfAborted();
     let bytes;
-    if (this.url.startsWith("data:")) bytes = dataUrlBytes(this.url).bytes;
+    if (isDataUrl(this.url)) bytes = dataUrlBytes(this.url).bytes;
     else {
       const downloaded = await downloadMedia(this.url, { fetch: this._fetch, signal });
       bytes = downloaded.bytes;
@@ -1171,7 +873,9 @@ async function mediaFromFile(path, mime) {
   const { extname } = await import("node:path");
   const data = await readFile(path);
   const u8 = new Uint8Array(data);
-  return { data: u8, mime: mime || mimeFromExt(extname(path)) || sniffMime(u8) };
+  // A name such as photo.txt says nothing about a picture. The caller wants media, so look inside.
+  const named = mimeFromExt(extname(path));
+  return { data: u8, mime: mime || (/^(?:image|audio|video|model)\//.test(named) ? named : sniffMime(u8)) };
 }
 
 /**
@@ -1180,10 +884,10 @@ async function mediaFromFile(path, mime) {
  * Local-only graphs (resize/combine/vframes/…) skip this — they never POST media.
  */
 function assertInlineMediaSize(url, what = "media") {
-  if (typeof url === "string" && url.startsWith("data:") && url.length > MEDIA_INLINE_MAX) {
+  if (isDataUrl(url) && url.length > MEDIA_INLINE_MAX) {
     throw new NanoodleError(
       what + ": media is too large to send inline (~4 MB max). nanoodle sends media as base64 in the request body " +
-      "(NanoGPT has no upload endpoint) — use a smaller file.");
+      "(NanoGPT has no upload endpoint) — use a smaller file.", { code: "body-too-large" });
   }
 }
 
@@ -1205,7 +909,7 @@ function coerceMediaInput(value, what, opts = {}) {
     else {
       throw new NanoodleError(
         what + ": expected a data: URL, an http(s) URL, bytes, or mediaFromFile(path) — got a plain string. " +
-        "For a local file use mediaFromFile(\"" + value.slice(0, 60) + "\").");
+        "For a local file use mediaFromFile(\"" + value.slice(0, 60) + "\").", { code: "invalid-input" });
     }
   } else if (value instanceof Uint8Array) url = bytesToDataUrl(value);
   else if (typeof Buffer !== "undefined" && Buffer.isBuffer && Buffer.isBuffer(value)) {
@@ -1216,82 +920,103 @@ function coerceMediaInput(value, what, opts = {}) {
       : new Uint8Array(value.data);
     url = bytesToDataUrl(data, value.mime);
   } else {
-    throw new NanoodleError(what + ": unsupported media value (" + typeof value + ")");
+    throw new NanoodleError(what + ": unsupported media value (" + typeof value + ")", { code: "invalid-input" });
   }
   if (enforceInlineMax) assertInlineMediaSize(url, what);
   return url;
 }
 
-__x.MEDIA_INLINE_MAX = MEDIA_INLINE_MAX; __x.bytesToBase64 = bytesToBase64; __x.base64ToBytes = base64ToBytes; __x.b64ImageMime = b64ImageMime; __x.redactUrl = redactUrl; __x.extForMime = extForMime; __x.mimeFromExt = mimeFromExt; __x.sniffMime = sniffMime; __x.bytesToDataUrl = bytesToDataUrl; __x.dataUrlBytes = dataUrlBytes; __x.downloadMedia = downloadMedia; __x.MediaRef = MediaRef; __x.mediaFromFile = mediaFromFile; __x.assertInlineMediaSize = assertInlineMediaSize; __x.coerceMediaInput = coerceMediaInput;
+__x.MEDIA_INLINE_MAX = MEDIA_INLINE_MAX; __x.TRANSCRIBE_MAX_BYTES = TRANSCRIBE_MAX_BYTES; __x.bytesToBase64 = bytesToBase64; __x.base64ToBytes = base64ToBytes; __x.b64ImageMime = b64ImageMime; __x.redactUrl = redactUrl; __x.extForMime = extForMime; __x.mimeFromExt = mimeFromExt; __x.sniffMime = sniffMime; __x.bytesToDataUrl = bytesToDataUrl; __x.isDataUrl = isDataUrl; __x.mediaTypeOf = mediaTypeOf; __x.isJsonType = isJsonType; __x.isPageType = isPageType; __x.dataUrlBytes = dataUrlBytes; __x.downloadMedia = downloadMedia; __x.mediaBytes = mediaBytes; __x.MediaRef = MediaRef; __x.mediaFromFile = mediaFromFile; __x.assertInlineMediaSize = assertInlineMediaSize; __x.coerceMediaInput = coerceMediaInput;
 });
 __def("client.mjs", function (__x, __req) {
-const { imageModelOpts } = __req("image-options.mjs");
-const { isUnset } = __req("unset.mjs");
+const { resolveProviderMediaUrl } = __req("content-url.mjs");
+const { costFromHeaders, costWithHeaders } = __req("cost.mjs");
+const { abortReason, normalizeTimeoutMs, orAborted, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { abortReason, throwIfAborted } = __req("deadline.mjs");
-const { b64ImageMime, bytesToDataUrl, dataUrlBytes, downloadMedia, sniffMime, MEDIA_INLINE_MAX } = __req("media.mjs");
+const { answerError, discard, fetchAtHome, isNode, isPassingStatus, networkError, patientOptions, sleep, SUBMIT_TIMEOUT_MS, Trip, withinLimit } = __req("http.mjs");
+const { imageModelOpts } = __req("image-options.mjs");
+const { failureReason, jobStage, model3dStatusUrl, parseStatusAssets, statusOf } = __req("job-status.mjs");
+const { b64ImageMime, bytesToDataUrl, dataUrlBytes, downloadMedia, isDataUrl, isJsonType, isPageType, mediaTypeOf, MEDIA_INLINE_MAX, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
+const { AUDIO_PROMPT_MODEL_RE, AUDIO_STYLE_MODEL_RE, FIXED_SAMPLING_MODELS, ruleFor } = __req("model-rules.mjs");
+const { stringifyInOrder } = __req("ordered-json.mjs");
+const { isUnset } = __req("unset.mjs");
+const { jsNumber, wiredText } = __req("values.mjs");
+const { VERSION } = __req("version.mjs");
 const { assertPaymentOption, parseNanoInvoice, looksLikeResult } = __req("x402.mjs");
 
+// Long-standing import path of these helpers.
+{ const __m = __req("cost.mjs"); __x.costFromHeaders = __m.costFromHeaders; __x.costFromJson = __m.costFromJson; __x.costWithHeaders = __m.costWithHeaders; }
+{ const __m = __req("http.mjs"); __x.httpError = __m.httpError; __x.networkError = __m.networkError; __x.neverSent = __m.neverSent; __x.sleep = __m.sleep; }
+{ const __m = __req("job-status.mjs"); __x.assetOutputs = __m.assetOutputs; __x.model3dStatusUrl = __m.model3dStatusUrl; __x.parseStatusAssets = __m.parseStatusAssets; }
+{ const __m = __req("model-rules.mjs"); __x.AUDIO_PROMPT_MODEL_RE = __m.AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = __m.AUDIO_STYLE_MODEL_RE; }
+{ const __m = __req("content-url.mjs"); __x.resolveProviderMediaUrl = __m.resolveProviderMediaUrl; }
+
 const AUDIO_MIME = { mp3: "audio/mpeg", opus: "audio/ogg", aac: "audio/aac", flac: "audio/flac", wav: "audio/wav", pcm: "audio/wav" };
-// Native music endpoints use prompt for musical direction; lyrics remain separate.
-const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
-// Yue2 catalogs take `style` + `lyrics` (+ `audio` for music-to-music), not OpenAI-style `input`.
-const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
 
-/** Map an HTTP failure to an actionable error (mirrors the app's httpRunError). Never leaks the key. */
-// Connection failures where the request never left this machine, and failures
-// on a connection that was already open, where a POST may have arrived.
-const NOT_DELIVERED = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
-const MAYBE_DELIVERED = new Set(["ECONNRESET", "EPIPE", "UND_ERR_SOCKET", "UND_ERR_CLOSED", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
-const TLS_CODE = /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)/;
+/** Error statuses with which the provider refuses a request before doing any work for it. */
+const REFUSED_BEFORE_WORK = new Set([401, 402, 403, 404]);
 
-function envValue(name) {
-  try { return typeof process !== "undefined" && process.env ? process.env[name] : undefined; } catch { return undefined; }
+/** Status checks in a row that may fail, or name a stage nobody knows, before a job is given up. */
+const MAX_POLL_FAILURES = 60;
+
+/** How long to wait, in ms, by job kind and for a submit. 0 and Infinity are no limit. */
+function waitLimits(given) {
+  // video: no default deadline — NanoGPT jobs keep running server-side and long renders
+  // routinely exceed 10 min. Pass timeouts.video (ms) to cap a headless/CI run. Audio keeps
+  // a 5-min default (shorter jobs; still overridable). 3D stops at 25 min (the editor's
+  // MODEL3D_DEADLINE_MS); the job may still be running after that.
+  const limits = { video: Infinity, audio: 300000, model3d: 25 * 60 * 1000, submit: SUBMIT_TIMEOUT_MS };
+  for (const [name, value] of Object.entries(given || {})) {
+    if (value === undefined) continue;
+    limits[name] = value === Infinity ? value : normalizeTimeoutMs(value, `timeouts.${name}`) ?? Infinity;
+  }
+  return limits;
+}
+
+/** The provider answered, and billed, but there is nothing usable in it. */
+const emptyResult = (message) => new NanoodleError(message, { code: "empty-result" });
+
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** The JSON object in the text of an error answer, or null. */
+function recordIn(text) {
+  try { const value = JSON.parse(text); return isRecord(value) ? value : null; } catch { return null; }
 }
 
 /**
- * Node's fetch reports every connection failure as TypeError("fetch failed") and
- * keeps the reason on `cause`. Say which host, what went wrong and, where the code
- * tells, whether the request could have arrived. Code "network"; `causeCode` keeps
- * the system code.
+ * The io of one request that can bill, with its Trip. At most one cost is reported for it. When the
+ * final answer names no price, or never ends, the last one seen on the way counts: from a redirect,
+ * or from the headers of an answer whose body did not arrive.
  */
-function networkError(e, url) {
-  const cause = e && e.cause;
-  const code = (cause && typeof cause.code === "string" && cause.code) || "";
-  let origin = String(url);
-  try { origin = new URL(url).origin; } catch { /* keep the raw string */ }
-  let message;
-  if (NOT_DELIVERED.has(code) || TLS_CODE.test(code)) {
-    const why = code === "ENOTFOUND" || code === "EAI_AGAIN" ? `the host name did not resolve (${code})`
-      : code === "ECONNREFUSED" ? "the connection was refused (ECONNREFUSED)"
-      : code === "UND_ERR_CONNECT_TIMEOUT" ? "the connection timed out (UND_ERR_CONNECT_TIMEOUT)"
-      : TLS_CODE.test(code) ? `the TLS certificate was not accepted (${code}) — behind a proxy that inspects TLS, set NODE_EXTRA_CA_CERTS to its certificate`
-      : `the network is unreachable (${code})`;
-    message = `could not reach ${origin} — ${why}`;
-  } else {
-    const why = (cause && cause.message) || (e && e.message) || "fetch failed";
-    message = `network error talking to ${origin} — ${why}${code ? ` (${code})` : ""}`;
-    if (MAYBE_DELIVERED.has(code)) message += "; the request may have reached it";
-  }
-  if (!MAYBE_DELIVERED.has(code) && (envValue("HTTPS_PROXY") || envValue("https_proxy")) && !envValue("NODE_USE_ENV_PROXY")) {
-    message += ". HTTPS_PROXY is set, but Node's fetch uses it only when NODE_USE_ENV_PROXY=1";
-  }
-  return new NanoodleError(message, { code: "network", ...(code ? { causeCode: code } : {}), cause: e });
+function submitCall(io) {
+  let price = null, forget = null, told = false;
+  const drop = () => { forget?.(); forget = null; };
+  const onPrice = (stated) => {
+    drop();
+    price = stated;
+    if (!told) forget = io.onPrice?.(stated) ?? null;
+    return drop;
+  };
+  const onCost = (cost) => {
+    drop();
+    if (told) return;
+    told = true;
+    io.onCost?.(cost.usd == null && price?.usd != null ? { usd: price.usd, balance: cost.balance ?? price.balance } : cost);
+  };
+  return { ...io, trip: new Trip(onPrice), onPrice, onCost, priced: () => price?.usd != null, settle: () => { if (price?.usd != null) onCost(price); } };
 }
 
-function httpError(status, bodyText, headers) {
-  if (status === 403 && (headers?.get?.("x-vercel-mitigated") === "challenge" ||
-      (/^\s*<(?:!doctype\s+html\b|html\b)/i.test(bodyText) &&
-       /<title>\s*Vercel Security Checkpoint\s*<\/title>/i.test(bodyText)))) {
-    return new NanoodleError("NanoGPT's automated traffic protection challenged this request (HTTP 403).", { code: "blocked", status });
-  }
-  if (status === 401 || status === 403) {
-    return new NanoodleError(`API key rejected (HTTP ${status}) — check your NanoGPT key / NANOGPT_API_KEY`, { code: "auth", status });
-  }
-  if (status === 402 || /insufficient|balance|funds|not enough|payment required/i.test(String(bodyText || ""))) {
-    return new NanoodleError("out of balance — this run needs more credit. Top up at nano-gpt.com, then run again.", { code: "funds", status });
-  }
-  return new NanoodleError(status + ": " + String(bodyText).slice(0, 160), { code: "http", status });
+/** Does this text take more bytes than a request body may have? Counting is only needed near the limit. */
+function overInlineMax(text) {
+  if (text.length > MEDIA_INLINE_MAX) return true;
+  return text.length * 3 > MEDIA_INLINE_MAX && new TextEncoder().encode(text).length > MEDIA_INLINE_MAX;
+}
+
+/** The text of a chat reply: a string, or the text parts of a list. Null when there is none. */
+function replyText(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return null;
+  return content.map((part) => (typeof part?.text === "string" ? part.text : "")).join("");
 }
 
 function notePaymentResponse(payment, response) {
@@ -1317,214 +1042,64 @@ function paidResponseError(response, payment) {
 }
 
 /**
- * A reported cost as money, or null when it is not one. A run can only spend,
- * so a negative, NaN or infinite figure is unknown rather than a refund: added
- * to the run total it would lower what a paid server charges while the total
- * still looked exact. Blank strings and non-numbers (true, [0.1]) are not
- * figures either, although Number() turns them into one, and neither is text
- * that is not a plain decimal number ("0x10", "12abc"), of which Number() or
- * parseFloat() would read a figure the provider never wrote. The pattern has
- * one way to match each digit (the point is not optional between two digit
- * runs), so a long string that fails is rejected in linear time.
+ * NanoGPT transport. Each call takes `io` hooks: onSend(neverLeft) just before a request that can
+ * bill leaves (it may return a function, called if the request turns out to have cost nothing;
+ * neverLeft() tells at any time whether it is certain that nothing has left yet), onCost
+ * with what the answer said it cost, onPrice with a price in the headers while the rest is still
+ * under way (it may return a function, called right before the onCost that counts), onRunId and
+ * onPoll for jobs, and an abort `signal`.
+ * `baseUrl` and `fetch` are injectable (that's how the offline test harness runs);
+ * pollIntervals / timeouts are knobs in ms: per media kind, and `timeouts.submit` for how long a
+ * request that can bill may take to answer (0: no limit, for all of them). `maxPollFailures` is
+ * how many status checks in a row may fail before a job is given up.
  */
-const DECIMAL_RE = /^\s*\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*$/i;
-function reportedUsd(v) {
-  if (typeof v !== "number" && !(typeof v === "string" && DECIMAL_RE.test(v))) return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
-
-/**
- * Cost extraction (mirrors the app's costFromJson). USD priority:
- * j.cost (>0) → x_nanogpt_pricing.(costUsd|cost|amount) → metadata.cost → j.cost even when 0.
- * Present-but-zero = known-free (kept); absent = unknown. A figure that is not
- * a cost (see reportedUsd) counts as absent, so the next source is read.
- */
-function costFromJson(j) {
-  if (!j) return { usd: null, balance: null };
-  const p = j.x_nanogpt_pricing;
-  const pUsd = p ? reportedUsd(p.costUsd) ?? reportedUsd(p.cost) ?? reportedUsd(p.amount) : null;
-  const mUsd = j.metadata ? reportedUsd(j.metadata.cost) : null;
-  const jUsd = typeof j.cost === "number" ? reportedUsd(j.cost) : null;
-  const usd = jUsd != null && jUsd > 0 ? jUsd
-    : pUsd != null ? pUsd
-    : mUsd != null ? mUsd
-    : jUsd;
-  const balance = typeof j.remainingBalance === "number" ? j.remainingBalance
-    : p && typeof p.remainingBalance === "number" ? p.remainingBalance
-    : null;
-  return { usd, balance };
-}
-
-/**
- * Header-borne cost/balance (binary audio path): x-cost / x-nano-cost, x-remaining-balance.
- * An x-cost that is not a cost counts as absent, so x-nano-cost is read, as in costFromJson.
- */
-function costFromHeaders(r) {
-  const g = (k) => (r && r.headers && r.headers.get ? r.headers.get(k) : null);
-  const b = parseFloat(g("x-remaining-balance") || "");
-  return { usd: reportedUsd(g("x-cost")) ?? reportedUsd(g("x-nano-cost")), balance: isNaN(b) ? null : b };
-}
-
-/** JSON cost wins for usd; the x-remaining-balance header wins for balance. */
-function costWithHeaders(j, r) {
-  const fromJson = costFromJson(j);
-  const fromHeaders = costFromHeaders(r);
-  return {
-    usd: fromJson.usd != null ? fromJson.usd : fromHeaders.usd,
-    balance: fromHeaders.balance != null ? fromHeaders.balance : fromJson.balance,
-  };
-}
-
-/** Account for a successful HTTP response even if its body cannot be decoded or used. */
-async function readBilledJson(response, onCost, useUsageCost = false) {
-  let body;
-  try {
-    body = await response.json();
-    return body;
-  } finally {
-    if (onCost) {
-      const usage = useUsageCost && typeof body?.usage?.cost === "number" ? body.usage.cost : null;
-      onCost(costWithHeaders(usage != null ? { ...body, cost: usage } : body, response));
-    }
-  }
-}
-
-function abortError(reason) {
-  return reason instanceof Error ? reason : new NanoodleError(reason ? String(reason) : "run aborted", { code: "aborted" });
-}
-
-/** Abortable sleep. */
-function sleep(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal && signal.aborted) return reject(abortError(signal.reason));
-    const t = setTimeout(() => {
-      if (signal) signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    function onAbort() { clearTimeout(t); reject(abortError(signal.reason)); }
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-/**
- * NanoGPT transport. `baseUrl` and `fetch` are injectable (that's how the offline test harness runs);
- * pollIntervals / timeouts are per-media-kind knobs (ms).
- */
-/**
- * Model URL from a 3D status poll. A completed payload is 3D only when
- * output.kind is "3d" or output.format is "glb" — a bare video url is not a model.
- * Idol's model_url is only a point-cloud preview: its real Gaussian splat is
- * model_mesh.url. Other models retain model_url, model.url, video.url, videoUrls[0].
- */
-function model3dStatusUrl(s, model) {
-  const out = (s && s.data && s.data.output) || (s && s.output) || {};
-  const kind = String(out.kind || "").toLowerCase();
-  const format = String(out.format || "").toLowerCase();
-  if (kind !== "3d" && format !== "glb") return "";
-  if (model === "speridlabs/idol") return (out.model_mesh && out.model_mesh.url) || "";
-  const list = Array.isArray(out.videoUrls) ? out.videoUrls : [];
-  const first = list.length ? list[0] : null;
-  const fromList = typeof first === "string" ? first : (first && first.url) || "";
-  return out.model_url || (out.model && out.model.url) || (out.video && out.video.url) || fromList || "";
-}
-
-/**
- * Labeled companion assets from a completed job's status payload (Edge Styles
- * S1). Providers return more than the primary output: MoGe-3 ships a depth map,
- * normals, a validity mask and a point cloud next to its GLB; LTX AlphaGen
- * ships an alpha matte and a ProRes cutout next to its video. They arrive as
- * `output.model3d_assets[]` / `output.processing_assets[]` — arrays of
- * {label, url, filename?, contentType?}. Until now every executor reduced the
- * payload to the primary URL and dropped the rest. Returns a normalized
- * [{label, url, kind}] list (kind: model3d | image | video | audio | file),
- * or [] when the payload carries no assets array.
- */
-function parseStatusAssets(s) {
-  const out = (s && s.data && s.data.output) || (s && s.output) || {};
-  const raw = [];
-  if (Array.isArray(out.model3d_assets)) raw.push(...out.model3d_assets);
-  if (Array.isArray(out.processing_assets)) raw.push(...out.processing_assets);
-  const assets = [];
-  for (const a of raw) {
-    if (!a || typeof a.url !== "string" || !a.url) continue;
-    assets.push({ label: String(a.label || a.filename || ""), url: a.url, kind: assetKindOf(a) });
-  }
-  return assets;
-}
-
-function assetKindOf(a) {
-  const ct = String(a.contentType || "").toLowerCase();
-  if (ct.startsWith("image/")) return "image";
-  if (ct.startsWith("video/")) return "video";
-  if (ct.startsWith("audio/")) return "audio";
-  if (ct.includes("gltf") || ct.includes("model/")) return "model3d";
-  const path = String(a.url || "").split(/[?#]/)[0].toLowerCase();
-  if (/\.(glb|gltf|fbx|obj|stl|ply|usdz|3mf)$/.test(path)) return "model3d";
-  if (/\.(png|jpe?g|webp|gif|avif)$/.test(path)) return "image";
-  if (/\.(mp4|mov|webm|mkv)$/.test(path)) return "video";
-  if (/\.(mp3|wav|ogg|flac|m4a)$/.test(path)) return "audio";
-  return "file";
-}
-
-/**
- * Role outputs for a node's companion assets (Edge Styles S1). The `assets`
- * port always carries the full normalized list as JSON, so nothing is ever
- * dropped; canonical roles additionally surface as typed ports a graph can
- * wire directly. First match wins per role; the primary URL never reappears
- * as an extra model port. Returns {} when there are no assets.
- * mediaKind "model3d": depth / normals / mask (image), points (model3d),
- *   model2..N for further 3D assets beyond the primary.
- * mediaKind "video": matte / cutout (video).
- */
-function assetOutputs(assets, primaryUrl, mediaKind) {
-  if (!assets || !assets.length) return {};
-  const out = { assets: JSON.stringify(assets) };
-  const taken = new Set();
-  const claim = (role, test) => {
-    const hit = assets.find((a) => !taken.has(a) && test(a));
-    if (hit) { taken.add(hit); out[role] = hit.url; }
-  };
-  const labelHas = (a, word) => a.label.toLowerCase().includes(word);
-  if (mediaKind === "model3d") {
-    claim("depth", (a) => a.kind === "image" && labelHas(a, "depth"));
-    claim("normals", (a) => a.kind === "image" && labelHas(a, "normal"));
-    claim("mask", (a) => a.kind === "image" && labelHas(a, "mask"));
-    claim("points", (a) => a.kind === "model3d" && (labelHas(a, "point") || /\.ply$/i.test(a.url.split(/[?#]/)[0])));
-    let n = 2;
-    for (const a of assets) {
-      if (a.kind !== "model3d" || taken.has(a) || a.url === primaryUrl) continue;
-      taken.add(a);
-      out["model" + n++] = a.url;
-    }
-  } else if (mediaKind === "video") {
-    claim("matte", (a) => a.kind === "video" && labelHas(a, "matte"));
-    claim("cutout", (a) => a.kind === "video" && a.url !== primaryUrl && (labelHas(a, "cutout") || labelHas(a, "alpha")));
-  }
-  return out;
-}
+/** How base64 begins. Text that begins otherwise holds no picture. */
+const BASE64_START = /^\s*[\w+/-]\s*[\w+/-]/;
 
 class NanoClient {
-  constructor({ apiKey, baseUrl = "https://nano-gpt.com", fetch = globalThis.fetch, pollIntervals = {}, timeouts = {}, payment } = {}) {
+  constructor({ apiKey, baseUrl = "https://nano-gpt.com", fetch = globalThis.fetch, pollIntervals = {}, timeouts = {}, maxPollFailures = MAX_POLL_FAILURES, payment } = {}) {
     // non-enumerable: console.log/util.inspect/JSON.stringify of a client (or a Workflow holding
     // one) must never print the key
-    Object.defineProperty(this, "apiKey", { value: apiKey, writable: true, enumerable: false, configurable: true });
+    Object.defineProperty(this, "apiKey", { value: typeof apiKey === "string" ? apiKey.trim() : apiKey, writable: true, enumerable: false, configurable: true });
     assertPaymentOption(payment); // a callback or nothing — never a seed/private key
     this.payment = payment || null;
-    this.baseUrl = String(baseUrl).replace(/\/+$/, "");
+    this.baseUrl = String(baseUrl).trim().replace(/\/+$/, "");
     this.fetch = fetch;
     this.pollIntervals = { video: 5000, audio: 3000, x402: 3000, ...pollIntervals };
-    // video: no default deadline — NanoGPT jobs keep running server-side and long renders
-    // routinely exceed 10 min. Pass timeouts.video (ms) to cap a headless/CI run. Audio keeps
-    // a 5-min default (shorter jobs; still overridable). 3D stops at 25 min (the editor's
-    // MODEL3D_DEADLINE_MS); the job may still be running after that.
-    this.timeouts = { video: Infinity, audio: 300000, model3d: 25 * 60 * 1000, ...timeouts };
+    this.timeouts = waitLimits(timeouts);
+    this.submitTimeoutMs = this.timeouts.submit === Infinity ? null : this.timeouts.submit;
+    this.maxPollFailures = maxPollFailures;
+  }
+
+  /** Refuse a key that no request can carry. fetch would fail on it and quote it. */
+  _assertKey() {
+    if (this.apiKey && !/^[\x20-\x7e]*$/.test(String(this.apiKey).trim())) {
+      throw new NanoodleError("the API key holds a line break or a character that no key has — check your NanoGPT key / NANOGPT_API_KEY", { code: "auth" });
+    }
+  }
+
+  /** Refuse an address that is not http(s). It is not quoted: it may hold a login. */
+  _assertBaseUrl() {
+    let url = null;
+    try { url = new URL(this.baseUrl); } catch { /* reported below */ }
+    if (!url || !/^https?:$/.test(url.protocol) || !/^https?:\/\//i.test(this.baseUrl)) {
+      throw new NanoodleError("the base URL is not an http(s) address — check baseUrl / NANOGPT_BASE_URL", { code: "invalid-setting" });
+    }
+    if (url.username || url.password) {
+      throw new NanoodleError("the base URL holds a user name or password, which cannot be sent — check baseUrl / NANOGPT_BASE_URL", { code: "invalid-setting" });
+    }
   }
 
   _auth() {
+    this._assertKey();
     if (this.apiKey) return { Authorization: "Bearer " + this.apiKey, "x-api-key": this.apiKey };
     if (this.payment) return { "x-x402": "true" }; // keyless: opt into accountless 402 invoices
     return {};
+  }
+
+  /** What every request to the provider carries. A browser sets its own user agent. */
+  _headers() {
+    return { ...this._auth(), ...(isNode() ? { "User-Agent": "nanoodle-js/" + VERSION } : {}) };
   }
 
   /**
@@ -1534,11 +1109,25 @@ class NanoClient {
    * until the deposit is seen → return the replayed result, or re-send the
    * original request stamped with the settled payment id. Each API call pays
    * at most once; a second 402 after settling is an error, never a second send.
+   * `call.unsent` takes back onSend's count: nothing was billed. An answer of 402 costs nothing
+   * until the wallet is asked. After that every ending without a price is an unknown cost.
    */
-  async _paidFetch(url, init, { signal, trackPayment } = {}) {
+  async _paidFetch(url, init, call) {
+    const { signal, limit, trackPayment, trip } = call;
     throwIfAborted(signal);
-    const r = await this._fetchOrExplain(url, init);
-    if (r.status !== 402 || !this.payment || this.apiKey) return r;
+    const takeBack = call.onSend?.(() => trip.neverLeft());
+    let counted = true;
+    call.unsent = () => { if (counted) takeBack?.(); counted = false; };
+    let r;
+    try {
+      r = await fetchAtHome(this.fetch, url, init, { trip });
+    } catch (e) {
+      if (trip.neverLeft(e?.cause)) call.unsent();
+      throw e;
+    }
+    if (r.status !== 402 || !this.payment || this.apiKey || trip.handled) return r;
+    const free = !trip.redirected;
+    if (free) call.unsent();
     let body = null;
     try { body = await r.json(); } catch { /* fall through to the generic funds error */ }
     const invoice = body && parseNanoInvoice(body, this.baseUrl);
@@ -1557,6 +1146,9 @@ class NanoClient {
       stage: "payment", status: "callback-pending", redeemed: false, httpStatus: null, requestId: null,
     };
     throwIfAborted(signal);
+    if (free) call.onSend?.();
+    // From here on every ending has to name the payment, and paying takes as long as it takes.
+    limit.release();
     try {
       // Register before calling user code, which can synchronously cancel the run.
       let finish;
@@ -1575,24 +1167,9 @@ class NanoClient {
       }
 
       throwIfAborted(signal);
-      payment.stage = "completion";
-      const result = await this._settle402(invoice, payment, signal);
-      if (result) {
-        payment.redeemed = true;
-        throwIfAborted(signal);
-        return result;
-      }
-
-      throwIfAborted(signal);
-      payment.stage = "replay";
-      payment.httpStatus = null;
-      payment.requestId = null;
-      const replay = await this.fetch(url, { ...init, headers: { ...init.headers, "x-x402-payment-id": invoice.paymentId } });
-      notePaymentResponse(payment, replay);
-      if (!replay.ok) throw paidResponseError(replay, payment);
-      payment.redeemed = true;
-      throwIfAborted(signal);
-      return replay;
+      const result = await orAborted(this._paidResult(url, init, invoice, payment, call), signal);
+      limit.resume();
+      return result;
     } catch (e) {
       if (e?.paymentId === payment.paymentId) throw e;
       if (signal?.aborted) {
@@ -1603,14 +1180,53 @@ class NanoClient {
     }
   }
 
-  async _settle402(invoice, payment, signal) {
-    // The complete endpoint doubles as the poll: 402 = not seen on-chain yet.
+  /** After the wallet has paid: the answer that the payment bought. */
+  async _paidResult(url, init, invoice, payment, call) {
+    const { signal, limit, trip } = call;
+    payment.stage = "completion";
+    const result = await this._settle402(invoice, payment, call, init.dispatcher);
+    if (result) {
+      payment.redeemed = true;
+      throwIfAborted(signal);
+      return result;
+    }
+
+    throwIfAborted(signal);
+    payment.stage = "replay";
+    payment.httpStatus = null;
+    payment.requestId = null;
+    limit.restart();
+    const replay = await fetchAtHome(this.fetch, url, { ...init, headers: { ...init.headers, "x-x402-payment-id": invoice.paymentId } }, { trip });
+    notePaymentResponse(payment, replay);
+    if (!replay.ok) {
+      call.onPrice(costFromHeaders(replay));
+      throw paidResponseError(replay, payment);
+    }
+    payment.redeemed = true;
+    throwIfAborted(signal);
+    return replay;
+  }
+
+  async _settle402(invoice, payment, { signal, limit, onPrice }, dispatcher) {
+    // The complete endpoint doubles as the poll: 402 = not seen on-chain yet. Asking again never pays
+    // again, so whatever may pass is asked again until the invoice ends.
+    const { fetch } = this; // unbound: a browser's fetch refuses to be called as a method
     const deadline = invoice.expiresAt || Date.now() + 15 * 60 * 1000;
     while (true) {
       throwIfAborted(signal);
-      const cr = await this.fetch(invoice.completeUrl, {
-        method: "POST", headers: { "Content-Type": "application/json", "x-x402": "true" }, body: "{}", signal,
-      });
+      limit.restart(); // this call can carry the whole result, so it may take as long as a submit
+      let cr;
+      try {
+        cr = await fetch(invoice.completeUrl, {
+          method: "POST", headers: { "Content-Type": "application/json", "x-x402": "true" }, body: "{}", signal,
+          ...(dispatcher ? { dispatcher } : {}),
+        });
+      } catch (e) {
+        throwIfAborted(signal);
+        if (Date.now() >= deadline) throw e;
+        await sleep(this.pollIntervals.x402, signal);
+        continue;
+      }
       notePaymentResponse(payment, cr);
       if (cr.ok) {
         const ct = ((cr.headers && cr.headers.get && cr.headers.get("content-type")) || "");
@@ -1643,7 +1259,15 @@ class NanoClient {
         }
         return null;
       }
-      if (cr.status !== 402) throw paidResponseError(cr, payment);
+      if (cr.status !== 402) {
+        if (!isPassingStatus(cr.status) || Date.now() >= deadline) {
+          onPrice(costFromHeaders(cr));
+          throw paidResponseError(cr, payment);
+        }
+        await discard(cr);
+        await sleep(this.pollIntervals.x402, signal);
+        continue;
+      }
       await cr.text().catch(() => {}); // drain the "not verified yet" body
       if (Date.now() >= deadline) {
         throw paymentError(payment, "Payment window expired before the Nano deposit was detected.", "x402-expired");
@@ -1652,87 +1276,157 @@ class NanoClient {
     }
   }
 
-  async _postJson(path, body, io) {
-    const payload = JSON.stringify(body);
-    if (payload.length > MEDIA_INLINE_MAX) {
-      throw new NanoodleError("request body is too large (~4 MB max) — nanoodle sends media inline as base64; use smaller/shorter media");
-    }
-    return this._paidFetch(this.baseUrl + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...this._auth() },
-      body: payload,
-      signal: io.signal,
-    }, io);
+  /**
+   * One POST that can bill, sent once and never repeated. read(response) takes a good answer,
+   * with the io to report its cost to, within the same time limit. `startsJob`: the answer names a job.
+   */
+  async _submit(path, { headers, body }, io, read, { startsJob = false } = {}) {
+    const call = submitCall(io);
+    const patience = await patientOptions(this.fetch, call.trip);
+    const seconds = this.submitTimeoutMs / 1000;
+    return withinLimit(async (limit) => {
+      Object.assign(call, { signal: limit.signal, limit });
+      const r = await this._paidFetch(this.baseUrl + path,
+        { method: "POST", headers: { ...headers, ...this._headers() }, body, signal: limit.signal, ...patience }, call);
+      if (r.ok) return await read(r, call);
+      throw await this._refusal(r, call, startsJob);
+    }, {
+      signal: io.signal, ms: this.submitTimeoutMs,
+      message: () => (call.trip.neverLeft() ? `could not connect to ${this.baseUrl} within ${seconds}s — nothing was sent`
+        : `no complete answer from ${this.baseUrl} within ${seconds}s — the request may have been billed`),
+    }).catch((e) => {
+      if (call.trip.neverLeft()) call.unsent?.();
+      call.settle();
+      throw e;
+    });
   }
 
-  async _pollJson(path, signal, remainingMs) {
-    const ac = new AbortController();
-    const onAbort = () => ac.abort(abortError(signal.reason));
-    if (signal) {
-      if (signal.aborted) onAbort();
-      else signal.addEventListener("abort", onAbort, { once: true });
+  /** An error answer to a submit, as an error. Its price is counted, wherever it stands. */
+  async _refusal(r, call, startsJob) {
+    const stated = costFromHeaders(r);
+    if (stated.usd != null) call.onPrice(stated);
+    const said = await r.text().catch(() => "");
+    const body = recordIn(said);
+    const cost = costWithHeaders(body, r);
+    // After a redirect the status speaks for the new address, not for the one that took the request.
+    const free = REFUSED_BEFORE_WORK.has(r.status) && !call.trip.redirected;
+    if (cost.usd != null || call.priced()) call.onCost(cost);
+    else if (free) call.unsent?.();
+    const error = await answerError(r, this.apiKey, said);
+    if (cost.usd > 0) error.costUsd = cost.usd;
+    if (call.trip.redirected) error.redirected = true;
+    const runId = startsJob ? body?.runId ?? body?.id : null;
+    if (typeof runId === "string" && runId) {
+      error.runId = runId;
+      call.onRunId?.(runId);
     }
-    const timer = Number.isFinite(remainingMs) ? setTimeout(() => ac.abort(
-      new NanoodleError("poll deadline reached", { code: "poll-timeout" })), Math.max(0, remainingMs)) : null;
-    let rejectAbort;
-    const aborted = new Promise((_, reject) => {
-      rejectAbort = () => reject(ac.signal.reason);
-      ac.signal.addEventListener("abort", rejectAbort, { once: true });
-      if (ac.signal.aborted) rejectAbort();
-    });
-    const work = Promise.resolve().then(async () => {
-      throwIfAborted(signal);
-      if (ac.signal.aborted) throw ac.signal.reason;
-      const r = await this._get(path, ac.signal);
-      if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-      return r.json();
-    });
-    try { return await Promise.race([work, aborted]); }
-    finally {
-      if (timer) clearTimeout(timer);
-      if (signal) signal.removeEventListener("abort", onAbort);
-      ac.signal.removeEventListener("abort", rejectAbort);
-    }
+    return error;
   }
 
-  /** this.fetch, with a connection failure (not an abort) explained by networkError. */
-  async _fetchOrExplain(url, init) {
+  async _postJson(path, body, io, read, { stringify = JSON.stringify, startsJob } = {}) {
+    const payload = stringify(body);
+    if (overInlineMax(payload)) {
+      throw new NanoodleError("request body is too large (~4 MB max) — nanoodle sends media inline as base64; use smaller/shorter media", { code: "body-too-large" });
+    }
+    return this._submit(path, { headers: { "Content-Type": "application/json" }, body: payload }, io, read, { startsJob });
+  }
+
+  /** The JSON object in a billed answer. Its price counts even when the body cannot be used. */
+  async _billedJson(r, { onCost, onPrice, signal }, { usageCost = false } = {}) {
+    let body;
+    // A price in the headers is known now, also when the caller stops waiting for the body.
+    const stated = costFromHeaders(r);
+    const counted = stated.usd != null ? onPrice?.(stated) : undefined;
     try {
-      return await this.fetch(url, init);
+      body = await r.json();
     } catch (e) {
-      if ((init && init.signal && init.signal.aborted) || !(e instanceof TypeError)) throw e;
-      throw networkError(e, url);
+      if (signal?.aborted) throw e;
+      if (e instanceof TypeError) throw networkError(e, this.baseUrl); // the body broke off
+      throw new NanoodleError(`the answer is not readable JSON (${e?.message ?? e})`, { code: "empty-result", cause: e });
+    } finally {
+      const usage = usageCost && typeof body?.usage?.cost === "number" ? body.usage.cost : null;
+      counted?.();
+      onCost?.(costWithHeaders(usage != null ? { ...body, cost: usage } : body, r));
     }
+    return isRecord(body) ? body : {};
   }
 
-  async _get(path, signal) {
-    return this._fetchOrExplain(this.baseUrl + path, { headers: this._auth(), signal });
+  /** One status check. Throws unless the answer is a JSON object. */
+  async _status(path, signal) {
+    const r = await fetchAtHome(this.fetch, this.baseUrl + path, { headers: this._headers(), signal });
+    if (!r.ok) throw await answerError(r, this.apiKey);
+    const s = await r.json();
+    if (!isRecord(s)) throw new NanoodleError("the status is not a JSON object");
+    return s;
+  }
+
+  /**
+   * Check a job until it has finished and return its last status. The job is paid for, so a check
+   * that fails for a passing reason, or is sent to another host, is only repeated later.
+   */
+  async _pollJob({ path, runId, label, every, cap, signal, report }) {
+    const t0 = Date.now();
+    const elapsed = () => Date.now() - t0;
+    const left = () => cap - elapsed();
+    const mayRun = `job ${runId} may still be running on NanoGPT's side`;
+    let failed = 0, unknown = 0;
+    while (true) {
+      await sleep(Math.min(every, Math.max(0, left())), signal);
+      if (left() <= 0) break;
+      let s;
+      try {
+        s = await withinLimit((limit) => this._status(path, limit.signal),
+          { signal, ms: Number.isFinite(cap) ? left() : null, message: "poll deadline reached" });
+      } catch (e) {
+        if (signal?.aborted) throw abortReason(signal);
+        if (left() <= 0) break;
+        if (typeof e?.status === "number" && !isPassingStatus(e.status)) throw e;
+        if (++failed < this.maxPollFailures) continue;
+        throw new NanoodleError(`${label}: ${failed} status checks in a row failed (${e?.message ?? e}) — ${mayRun}`, { code: "poll-timeout", cause: e });
+      }
+      failed = 0;
+      const status = statusOf(s), stage = jobStage(status);
+      report?.(status, elapsed(), s);
+      if (stage === "done") return s;
+      if (stage === "failed") throw new NanoodleError(`${label} failed: ${failureReason(s) || status}`, { code: "job-failed" });
+      unknown = stage === "unknown" ? unknown + 1 : 0;
+      if (unknown === this.maxPollFailures) {
+        throw new NanoodleError(`${label}: ${unknown} status checks in a row gave no known status (last: "${status}") — ${mayRun}`, { code: "poll-timeout" });
+      }
+    }
+    throw new NanoodleError(`${label} timed out (${Math.round(cap / 1000)}s) — ${mayRun}`, { code: "timeout" });
+  }
+
+  /** Run what follows an accepted submit, so that whatever goes wrong names the job. */
+  async _withJob(runId, signal, work) {
+    try {
+      return await work();
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      throw new NanoodleError(e?.message ? e.message : String(e), {
+        ...(e?.code ? { code: e.code } : {}), ...(e?.status ? { status: e.status } : {}), runId, cause: e,
+      });
+    }
   }
 
   /** POST /api/v1/chat/completions (non-streaming). Returns the assistant text. */
   async chat(messages, model, opts = {}, io = {}) {
-    const { onCost } = io;
     const body = { model, messages };
-    // Carbon has no sampling-temperature control; omit it rather than restoring a default.
-    if (model !== "google/gemini-4-carbon") body.temperature = opts.temperature != null && opts.temperature !== "" ? +opts.temperature : 0.8;
+    const adjustable = !FIXED_SAMPLING_MODELS.has(model);
+    if (adjustable) body.temperature = jsNumber(opts.temperature) ?? 0.8;
     if (opts.response_format) body.response_format = opts.response_format;
-    // Carbon's selected NanoGPT provider rejects explicit thinking controls (HTTP 400).
-    // Let the provider use its default rather than forwarding reasoning_effort.
-    if (model !== "google/gemini-4-carbon" && opts.reasoning_effort) body.reasoning_effort = opts.reasoning_effort;
+    if (adjustable && opts.reasoning_effort) body.reasoning_effort = opts.reasoning_effort;
     // max_tokens is the one token budget forwarded, and only when a runner
     // explicitly opts in via opts (the graph's maxTokens field, D1 ruling).
     // The legacy spellings (max_completion_tokens, max_output_tokens,
     // maxTokens) are never read here, so they can never leak into the body.
     if (opts.max_tokens != null) body.max_tokens = opts.max_tokens;
-    const r = await this._postJson("/api/v1/chat/completions", body, io);
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    const j = await readBilledJson(r, onCost);
-    const msg = (j.choices && j.choices[0] && j.choices[0].message) || {};
-    const txt = msg.content;
+    const j = await this._postJson("/api/v1/chat/completions", body, io, (r, call) => this._billedJson(r, call));
+    const msg = j.choices?.[0]?.message || {};
     // empty-string content is a billed-but-empty reply, not a protocol failure — return it
     // (showThinking can still surface msg.reasoning), matching the editor/play built-in parsers
-    if (txt == null) throw new NanoodleError("no text in response");
-    let out = typeof txt === "string" ? txt : txt.map((p) => p.text || "").join("");
+    let out = replyText(msg.content);
+    if (out == null) throw emptyResult("no text in response");
     if (opts.showThinking && msg.reasoning) {
       out = "```thinking\n" + msg.reasoning + "\n```\n\n" + out;
     }
@@ -1741,13 +1435,11 @@ class NanoClient {
 
   /**
    * POST /api/v1/decisions (⚖️ Decide). Returns the JSON ({ answers, usage:{ input_tokens, output_tokens, cost } }).
-   * Decision models bill input tokens only; the real price rides usage.cost.
+   * Decision models bill input tokens only; the real price rides usage.cost. The labels go out in
+   * their author's order, because decision models lean on it.
    */
   async decide(body, io = {}) {
-    const { onCost } = io;
-    const r = await this._postJson("/api/v1/decisions", body, io);
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    return readBilledJson(r, onCost, true);
+    return this._postJson("/api/v1/decisions", body, io, (r, call) => this._billedJson(r, call, { usageCost: true }), { stringify: stringifyInOrder });
   }
 
   /** POST /v1/images/generations (NOTE: not /api/v1). Returns data: / https URL(s).
@@ -1756,24 +1448,23 @@ class NanoClient {
    * { z_index, name, description, bounding_box } per item), or null when no item
    * carries any. Items with neither b64_json nor url drop out of both arrays. */
   async image({ prompt, model, size, imageDataUrl, maskDataUrl, extra, n = 1, multi = false, items = false }, io = {}) {
-    const { onCost } = io;
     // A blank or zero size (isUnset: " ", "0") is no size: the default goes out, as the estimate prices it.
     const body = { model, size: isUnset(size) ? "1024x1024" : size, n, response_format: "b64_json" };
     if (prompt) body.prompt = prompt; // omit when blank — upscalers run with no instruction
     if (imageDataUrl) body.imageDataUrl = imageDataUrl; // string OR array (edit multi-reference)
     if (maskDataUrl) body.maskDataUrl = maskDataUrl; // white = repaint
     Object.assign(body, imageModelOpts(extra));
-    const r = await this._postJson("/v1/images/generations", body, io);
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    const j = await readBilledJson(r, onCost);
-    const pairs = (j.data || [])
+    const j = await this._postJson("/v1/images/generations", body, io, (r, call) => this._billedJson(r, call));
+    // One unusable item does not lose the others, which are billed all the same.
+    const pairs = (Array.isArray(j.data) ? j.data : []).filter(isRecord)
       .map((d) => {
-        const url = d.b64_json ? "data:" + b64ImageMime(d.b64_json) + ";base64," + d.b64_json : d.url;
-        return url ? { url, layer: d.layer != null ? d.layer : null } : null;
+        const inline = typeof d.b64_json === "string" && BASE64_START.test(d.b64_json) && d.b64_json;
+        const url = inline ? "data:" + b64ImageMime(inline) + ";base64," + inline : d.url;
+        return typeof url === "string" && url ? { url, layer: d.layer != null ? d.layer : null } : null;
       })
       .filter(Boolean);
     const urls = pairs.map((p) => p.url);
-    if (!urls.length) throw new NanoodleError("no image in response");
+    if (!urls.length) throw emptyResult("no image in response");
     if (!multi) return urls[0];
     if (items) {
       const layers = pairs.map((p) => p.layer);
@@ -1788,7 +1479,7 @@ class NanoClient {
   // io.resume (a runId) skips the submit — and its charge — and goes straight to
   // polling: how a timed-out job is picked back up without paying twice.
   async video(model, prompt, opts = {}, imageDataUrl, io = {}) {
-    const { onCost, onPoll, onRunId, resume, signal } = io;
+    const { onPoll, onRunId, resume, signal } = io;
     const is3d = opts.mediaKind === "model3d";
     const body = { model };
     // 3D omits an empty prompt (image-only models). Video still sends a blank prompt.
@@ -1819,61 +1510,32 @@ class NanoClient {
     if (opts.keyframes && opts.keyframes.length) body.keyframes = opts.keyframes; // wired keyframes win last (over any stored modelOpts copy)
     let runId = resume || null;
     if (!runId) {
-      const r = await this._postJson("/api/generate-video", body, io);
-      if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-      const j = await readBilledJson(r, onCost);
-      runId = j.runId || j.id;
-      if (!runId) throw new NanoodleError("no runId returned");
-      if (onRunId) onRunId(runId);
+      runId = await this._postJson("/api/generate-video", body, io, async (r, call) => {
+        const j = await this._billedJson(r, call);
+        if (!j.runId && !j.id) throw emptyResult("no runId returned");
+        const id = String(j.runId || j.id);
+        // Told here, where it still happens when the caller stopped waiting: the job is paid for.
+        if (onRunId) onRunId(id);
+        return id;
+      }, { startsJob: true });
     }
 
-    try {
-      const t0 = Date.now();
-      const videoCap = is3d ? this.timeouts.model3d : this.timeouts.video;
-      const pollEvery = is3d ? (this.pollIntervals.model3d || this.pollIntervals.video) : this.pollIntervals.video;
-      // Infinity/non-finite = wait forever (default). Finite ms = headless/CI cap.
-      while (!Number.isFinite(videoCap) || Date.now() - t0 < videoCap) {
-        await sleep(Number.isFinite(videoCap) ? Math.min(pollEvery, Math.max(0, videoCap - (Date.now() - t0))) : pollEvery, signal);
-        if (Number.isFinite(videoCap) && Date.now() - t0 >= videoCap) break;
-        let s;
-        try {
-          s = await this._pollJson("/api/video/status?requestId=" + encodeURIComponent(runId), signal, videoCap - (Date.now() - t0));
-        } catch (e) {
-          if (signal && signal.aborted) throw abortError(signal.reason);
-          if (e.code === "poll-timeout") break;
-          if (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status)) throw e;
-          continue; // transient poll failure — keep polling until complete or optional cap
-        }
-        const st = String((s.data && s.data.status) || s.status || "").toUpperCase();
-        if (onPoll) onPoll({ status: st, elapsedMs: Date.now() - t0, runId });
-        if (st === "COMPLETED" || st === "SUCCEEDED") {
-          // S1: callers that ask (opts.wantAssets) get the payload's labeled
-          // companion assets alongside the primary URL; everyone else keeps
-          // the standing string contract.
-          if (is3d) {
-            const url = model3dStatusUrl(s, model);
-            if (!url) throw new NanoodleError("completed but no model url");
-            return opts.wantAssets ? { url, assets: parseStatusAssets(s) } : url;
-          }
-          const out = (s.data && s.data.output) || s.output || {};
-          const url = (out.video && out.video.url) || out.url || (Array.isArray(out.video) ? out.video[0] && out.video[0].url : null);
-          if (!url) throw new NanoodleError("completed but no video url");
-          return opts.wantAssets ? { url, assets: parseStatusAssets(s) } : url;
-        }
-        if (["FAILED", "ERROR", "CANCELED", "CANCELLED", "CONTENT_POLICY_VIOLATION"].includes(st)) {
-          const why = (s.data && s.data.error) || st;
-          throw new NanoodleError((is3d ? "3D failed: " : "video failed: ") + why, { code: "job-failed" });
-        }
-      }
-      const label = is3d ? "3D" : "video";
-      throw new NanoodleError(`${label} timed out (${Math.round(videoCap / 1000)}s) — the job may still be running on NanoGPT's side`, { code: "timeout" });
-    } catch (e) {
-      if (signal && signal.aborted) throw e;
-      throw new NanoodleError(e && e.message ? e.message : String(e), {
-        ...(e && e.code ? { code: e.code } : {}),
-        ...(e && e.status ? { status: e.status } : {}), runId, cause: e,
+    return this._withJob(runId, signal, async () => {
+      const s = await this._pollJob({
+        path: "/api/video/status?requestId=" + encodeURIComponent(runId), runId, signal,
+        label: is3d ? "3D" : "video",
+        every: is3d ? (this.pollIntervals.model3d || this.pollIntervals.video) : this.pollIntervals.video,
+        cap: is3d ? this.timeouts.model3d : this.timeouts.video, // Infinity = wait forever (the video default)
+        report: onPoll && ((status, elapsedMs) => onPoll({ status, elapsedMs, runId })),
       });
-    }
+      const out = s.data?.output || s.output || {};
+      const url = is3d ? model3dStatusUrl(s, model)
+        : out.video?.url || out.url || (Array.isArray(out.video) ? out.video[0]?.url : null);
+      if (!url) throw emptyResult(is3d ? "completed but no model url" : "completed but no video url");
+      // S1: callers that ask (opts.wantAssets) get the payload's labeled companion assets alongside
+      // the primary URL; everyone else keeps the standing string contract.
+      return opts.wantAssets ? { url, assets: parseStatusAssets(s) } : url;
+    });
   }
 
   /**
@@ -1883,12 +1545,8 @@ class NanoClient {
    * object) skips the submit + charge and resumes polling a prior run's job.
    */
   async audio(model, input, extra = {}, io = {}) {
-    const { onCost, onPoll, onRunId, resume, signal } = io;
-    if (resume) {
-      const url = await this._pollAudio(model, resume, { onPoll, signal });
-      if (!url) throw new NanoodleError("no audio url in response");
-      return url;
-    }
+    const { onPoll, onRunId, resume, signal } = io;
+    if (resume) return this._pollAudio(model, resume, { onPoll, signal });
     const body = Object.assign({ model, input }, extra);
     if (AUDIO_PROMPT_MODEL_RE.test(String(model || "").trim())) {
       if (body.prompt == null || String(body.prompt).trim() === "") body.prompt = input;
@@ -1898,76 +1556,66 @@ class NanoClient {
       delete body.input;
       delete body.prompt;
     }
-    const r = await this._postJson("/api/v1/audio/speech", body, io);
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    const ct = (r.headers && r.headers.get && r.headers.get("content-type")) || "";
-    if (ct.includes("application/json")) {
-      const j = await readBilledJson(r, onCost);
-      let url = j.url || j.audioUrl || (j.data && j.data.url) || (j.data && j.data.audioUrl);
-      if (!url && (j.runId || j.id)) {
-        if (onRunId) onRunId(j);
-        url = await this._pollAudio(model, j, { onPoll, signal });
-      }
-      if (!url) throw new NanoodleError("no audio url in response");
-      return url;
+    const { url, job } = await this._postJson("/api/v1/audio/speech", body, io, async (r, call) => {
+      const answer = await this._readAudio(r, extra, call);
+      if (answer.job && onRunId) onRunId(answer.job); // also when the caller stopped waiting, as for video
+      return answer;
+    }, { startsJob: true });
+    return url || this._pollAudio(model, job, { onPoll, signal });
+  }
+
+  /** A speech answer: { url } of the audio, which may be the answer itself, or the { job } that makes it. */
+  async _readAudio(r, extra, io) {
+    let mime = mediaTypeOf(r);
+    if (isJsonType(mime)) {
+      const j = await this._billedJson(r, io);
+      const url = j.url || j.audioUrl || j.data?.url || j.data?.audioUrl;
+      if (url) return { url };
+      if (!j.runId && !j.id) throw emptyResult("no audio url in response");
+      return { job: j };
     }
-    // binary body → the audio bytes; MIME from content-type, pinned from the requested format when generic
-    if (onCost) onCost(costFromHeaders(r));
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    let mime = ct.split(";")[0].trim().toLowerCase();
-    if (!mime || mime === "application/octet-stream" || mime === "binary/octet-stream") {
-      mime = AUDIO_MIME[(extra && (extra.output_format || extra.response_format)) || "mp3"] || "audio/mpeg";
-    }
-    return bytesToDataUrl(bytes, mime);
+    if (io.onCost) io.onCost(costFromHeaders(r));
+    const bytes = new Uint8Array(await r.arrayBuffer().catch((e) => {
+      if (io.signal?.aborted || !(e instanceof TypeError)) throw e;
+      throw networkError(e, this.baseUrl); // the body broke off
+    }));
+    if (!bytes.length || isPageType(mime)) throw emptyResult(`no audio in response (${bytes.length ? mime : "empty"})`);
+    // Unnamed bytes have the format that was asked for.
+    if (!mime) mime = ruleFor(AUDIO_MIME, extra?.output_format || extra?.response_format || "mp3") || "audio/mpeg";
+    return { url: bytesToDataUrl(bytes, mime) };
   }
 
   async _pollAudio(model, j, { onPoll, signal } = {}) {
-    const runId = j.runId || j.id;
-    const qs = new URLSearchParams({ runId: String(runId), model });
+    const runId = String(j.runId || j.id);
+    const qs = new URLSearchParams({ runId, model });
     if (j.cost != null) qs.set("cost", String(j.cost)); // lets the server auto-refund on failure
     if (j.paymentSource) qs.set("paymentSource", String(j.paymentSource));
     if (j.isApiRequest != null) qs.set("isApiRequest", String(j.isApiRequest));
-    const t0 = Date.now();
-    while (Date.now() - t0 < this.timeouts.audio) {
-      await sleep(Math.min(this.pollIntervals.audio, Math.max(0, this.timeouts.audio - (Date.now() - t0))), signal);
-      if (Date.now() - t0 >= this.timeouts.audio) break;
-      let s;
-      try {
-        s = await this._pollJson("/api/tts/status?" + qs, signal, this.timeouts.audio - (Date.now() - t0));
-      } catch (e) {
-        if (signal && signal.aborted) throw abortError(signal.reason);
-        if (e.code === "poll-timeout") break;
-        if (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status)) throw e;
-        continue;
-      }
-      const st = String(s.status || "").toLowerCase();
-      if (onPoll) onPoll({ status: st, elapsedMs: Date.now() - t0, runId, queuePosition: s.queuePosition });
-      if (st === "completed" || st === "succeeded") {
-        const url = s.audioUrl || s.url || (s.data && s.data.audioUrl) || (s.data && s.data.url);
-        if (!url) throw new NanoodleError("completed but no audio url");
-        return url;
-      }
-      if (["error", "failed", "canceled", "cancelled", "content_policy_violation"].includes(st)) {
-        throw new NanoodleError("audio failed: " + (s.error || s.message || st), { code: "job-failed" });
-      }
-    }
-    throw new NanoodleError(`audio timed out (${Math.round(this.timeouts.audio / 1000)}s) — the job may still be running on NanoGPT's side`, { code: "timeout" });
+    return this._withJob(runId, signal, async () => {
+      const s = await this._pollJob({
+        path: "/api/tts/status?" + qs, runId, signal, label: "audio",
+        every: this.pollIntervals.audio, cap: this.timeouts.audio,
+        report: onPoll && ((status, elapsedMs, { queuePosition }) => onPoll({ status: status.toLowerCase(), elapsedMs, runId, queuePosition })),
+      });
+      const url = s.audioUrl || s.url || s.data?.audioUrl || s.data?.url;
+      if (!url) throw emptyResult("completed but no audio url");
+      return url;
+    });
   }
 
   /** POST /api/v1/audio/transcriptions (multipart; the audio form field MUST be "file"). */
   async transcribe(model, audioUrl, language, io = {}) {
-    const { onCost, signal } = io;
     let bytes, mime;
-    if (/^data:/i.test(audioUrl)) {
+    if (isDataUrl(audioUrl)) {
       ({ bytes, mime } = dataUrlBytes(audioUrl));
     } else {
-      const downloaded = await downloadMedia(audioUrl, { fetch: this.fetch, signal, what: "the audio to transcribe" });
+      const downloaded = await downloadMedia(audioUrl, { fetch: this.fetch, signal: io.signal, what: "the audio to transcribe", noPage: true });
       const r = downloaded.response;
       bytes = downloaded.bytes;
       mime = ((r.headers && r.headers.get && r.headers.get("content-type")) || "audio/mpeg").split(";")[0];
     }
-    if (bytes.length > 3.5 * 1024 * 1024) {
-      throw new NanoodleError("this clip is too big to transcribe directly (~3.5 MB max) — nanoodle sends audio inline; use a shorter clip");
+    if (bytes.length > TRANSCRIBE_MAX_BYTES) {
+      throw new NanoodleError("this clip is too big to transcribe directly (~3.5 MB max) — nanoodle sends audio inline; use a shorter clip", { code: "body-too-large" });
     }
     const ext = ((mime || "audio/mp3").split("/")[1] || "mp3").split(";")[0];
     const fd = new FormData();
@@ -1975,14 +1623,10 @@ class NanoClient {
     fd.append("model", model);
     if (language) fd.append("language", language);
     // no explicit Content-Type — fetch sets the multipart boundary
-    const r = await this._paidFetch(this.baseUrl + "/api/v1/audio/transcriptions", { method: "POST", headers: this._auth(), body: fd, signal }, io);
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    const j = await readBilledJson(r, onCost);
-    const txt = j.transcription != null ? j.transcription
-      : j.text != null ? j.text
-      : j.data && (j.data.transcription != null ? j.data.transcription : j.data.text);
-    if (txt == null) throw new NanoodleError("no transcription in response");
-    return txt;
+    const j = await this._submit("/api/v1/audio/transcriptions", { body: fd }, io, (r, call) => this._billedJson(r, call));
+    const text = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+    if (text == null) throw emptyResult("no transcription in response");
+    return Array.isArray(text) ? text.join(",") : wiredText(text);
   }
 
   /**
@@ -1990,214 +1634,31 @@ class NanoClient {
    * Used when a chat audio part needs base64 bytes but the upstream node produced an https URL.
    */
   async fetchMediaDataUrl(url, { signal } = {}) {
-    const { bytes, response: r } = await downloadMedia(url, { fetch: this.fetch, signal, what: "media to inline" });
-    const ct = (((r.headers && r.headers.get && r.headers.get("content-type")) || "").split(";")[0] || "").trim().toLowerCase();
-    const mime = ct && ct !== "application/octet-stream" && ct !== "binary/octet-stream" ? ct : undefined;
-    return bytesToDataUrl(bytes, mime); // sniffs magic bytes when the CDN's content-type is generic
+    const { bytes, response: r } = await downloadMedia(url, { fetch: this.fetch, signal, what: "media to inline", noPage: true });
+    return bytesToDataUrl(bytes, mediaTypeOf(r) || undefined); // sniffs magic bytes when the CDN's content-type is generic
   }
 
   /**
-   * Resolve a provider media URL before it is handed to another node or returned
-   * as a node output. Relative content paths (Grok Imagine's
-   * `/api/generate-video/content?...`) and the exact same-origin content paths
-   * in CONTENT_API_PATHS are joined onto `baseUrl` and fetched with the API key,
-   * redirects manual so the key is never forwarded to the file host. Any other
-   * same-origin `/api` or `/v1` URL, including a user-supplied upload URL, is
-   * refused and not fetched — a 200 from those paths must not be inlined with
-   * the caller's credentials. A redirect Location becomes the
-   * absolute file URL (presigned queries stay on that URL — the next provider
-   * needs them — and are never put in errors). A direct 200 is inlined as a
-   * data URL only when it fits MEDIA_INLINE_MAX; an over-cap clip must come
-   * back as a redirect URL rather than failing the inline budget.
+   * Make a provider media URL usable outside this client (see content-url.mjs). `runId` names the
+   * paid job in an error.
    */
-  async resolveContentUrl(url, { signal } = {}) {
+  async resolveContentUrl(url, { signal, runId } = {}) {
+    const { Authorization, "User-Agent": agent } = this._headers();
     return resolveProviderMediaUrl(url, {
-      baseUrl: this.baseUrl,
-      fetch: this.fetch,
-      authHeaders: this._auth(),
-      apiKey: this.apiKey,
-      signal,
+      baseUrl: this.baseUrl, fetch: this.fetch, apiKey: this.apiKey, signal, runId,
+      // The one header a file host needs to know the caller by.
+      authHeaders: { ...(Authorization ? { Authorization } : {}), ...(agent ? { "User-Agent": agent } : {}) },
     });
   }
 
   /** Optional helper: POST /api/check-balance → { usd_balance }. */
   async checkBalance(signal) {
-    const r = await this._postJson("/api/check-balance", {}, { signal });
-    if (!r.ok) throw httpError(r.status, await r.text(), r.headers);
-    return r.json();
+    return this._postJson("/api/check-balance", {}, { signal }, (r) => r.json());
   }
 }
 
-/**
- * Exact content paths that return provider media. Credentials are sent only here.
- * A prefix (`/api/…`, `/v1/…`) is not enough: `/api/v1/models`, an upload URL, or
- * `/api/generate-video/content/extra` would otherwise be fetched with the key and
- * a 200 body inlined into the graph output.
- */
-const CONTENT_API_PATHS = new Set([
-  "/api/generate-video/content",
-  "/api/images/content",
-  "/v1/audio/content",
-]);
 
-function isContentApiPath(pathname) {
-  return CONTENT_API_PATHS.has(pathname);
-}
-
-/** Same-origin API surface. These are not fetched unless the path is allowlisted. */
-function isSameOriginApiPath(pathname) {
-  return pathname === "/api" || pathname.startsWith("/api/")
-    || pathname === "/v1" || pathname.startsWith("/v1/");
-}
-
-function refuseNonContentApi(pathname) {
-  if (!isSameOriginApiPath(pathname) || isContentApiPath(pathname)) return;
-  throw new NanoodleError("that URL is not a provider content file, so it was not fetched");
-}
-
-function apiBase(baseUrl) {
-  const base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
-  const origin = new URL(base + "/").origin;
-  return { base, origin };
-}
-
-/** Estimated data-URL length for `byteLength` raw bytes. Matches the inline cap's string check. */
-function dataUrlWouldExceed(byteLength, mime) {
-  const header = ("data:" + (mime || "application/octet-stream") + ";base64,").length;
-  return header + Math.ceil(Math.max(0, byteLength) / 3) * 4 > MEDIA_INLINE_MAX;
-}
-
-/** Drop the API key, bearer tokens, and query strings from text that may be shown. */
-function scrubSecrets(text, apiKey) {
-  let s = String(text || "");
-  if (apiKey && String(apiKey).length >= 4) s = s.split(String(apiKey)).join("[redacted]");
-  s = s.replace(/bearer\s+\S+/gi, "Bearer [redacted]");
-  s = s.replace(/[?#][^\s)"']*/g, "");
-  s = s.replace(/(?:X-Amz-[A-Za-z-]*|Signature|sig|token|api_key|apikey)\s*[:=]\s*\S+/gi, (m) => m.split(/[:=]/)[0] + "=[redacted]");
-  return s.replace(/\s+/g, " ").trim().slice(0, 160);
-}
-
-function authHeadersFor(url, origin, authHeaders) {
-  try {
-    if (new URL(url).origin !== origin) return {};
-  } catch {
-    return {};
-  }
-  return authHeaders ? { ...authHeaders } : {};
-}
-
-async function drainBody(r) {
-  try {
-    if (r && r.body && typeof r.body.cancel === "function") await r.body.cancel();
-    else if (r && typeof r.arrayBuffer === "function") await r.arrayBuffer();
-  } catch { /* already consumed, or the peer hung up */ }
-}
-
-function responseMime(r) {
-  const ct = ((r && r.headers && r.headers.get && r.headers.get("content-type")) || "").split(";")[0].trim().toLowerCase();
-  if (!ct || ct === "application/octet-stream" || ct === "binary/octet-stream") return "";
-  return ct;
-}
-
-/**
- * Resolve one provider media URL.
- * - data:, blob:, and ordinary http(s) URLs pass through (no fetch, no key).
- * - A path-absolute URL is joined onto the NanoGPT base. Non-API paths become
- *   that absolute URL and are not fetched (the next node can GET them).
- * - `/api` and `/v1` URLs (relative, or already on the API origin) are fetched
- *   with the key and `redirect: "manual"`. An off-origin or non-API Location is
- *   the fetchable file URL and is returned without downloading it — so a clip
- *   over the ~4.4 MB inline cap still chains. A 200 body is inlined only when
- *   the data URL fits MEDIA_INLINE_MAX.
- * Errors never include the API key or a presigned query string.
- */
-async function resolveProviderMediaUrl(url, { baseUrl, fetch: fetchImpl, authHeaders, apiKey, signal } = {}) {
-  if (typeof url !== "string") return url;
-  const s = url.trim();
-  if (!s || /^(data:|blob:)/i.test(s)) return s;
-  const { base, origin } = apiBase(baseUrl);
-  let start;
-  try {
-    if (/^https?:/i.test(s)) {
-      const abs = new URL(s);
-      if (abs.origin !== origin) return s;
-      refuseNonContentApi(abs.pathname);
-      if (!isContentApiPath(abs.pathname)) return s;
-      start = abs;
-    } else if (s.startsWith("/") && !s.startsWith("//")) {
-      start = new URL(s, base + "/");
-      refuseNonContentApi(start.pathname);
-      if (!isContentApiPath(start.pathname)) return start.href;
-    } else {
-      return s;
-    }
-  } catch (e) {
-    // A refused /api or /v1 URL must not be swallowed as "leave it unchanged".
-    if (e && e.name === "NanoodleError") throw e;
-    return s;
-  }
-
-  const doFetch = fetchImpl || globalThis.fetch;
-  if (!doFetch) throw new NanoodleError("couldn't fetch provider media: no fetch available");
-  let current = start.href;
-  for (let hop = 0; hop < 5; hop++) {
-    throwIfAborted(signal);
-    let r;
-    try {
-      r = await doFetch(current, {
-        method: "GET",
-        headers: authHeadersFor(current, origin, authHeaders),
-        redirect: "manual",
-        signal,
-      });
-    } catch (e) {
-      if (e && (e.name === "AbortError" || e.code === "aborted")) throw e;
-      if (signal && signal.aborted) throw e;
-      const detail = scrubSecrets(e && e.message, apiKey);
-      throw new NanoodleError("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
-    }
-    const status = r.status;
-    const loc = r.headers && r.headers.get && r.headers.get("location");
-    if (loc && (status === 0 || (status >= 300 && status < 400))) {
-      await drainBody(r);
-      let next;
-      try { next = new URL(loc, current); }
-      catch { throw new NanoodleError("provider media redirect had no usable location"); }
-      // File host or a non-API path: hand back the absolute URL. Do not fetch it
-      // (that would pull a multi-megabyte clip and might attach the key).
-      // A same-origin /api or /v1 hop that is not itself a content file is refused
-      // outright — its body must never be inlined with the caller's credentials.
-      if (next.origin === origin) refuseNonContentApi(next.pathname);
-      if (next.origin !== origin || !isContentApiPath(next.pathname)) return next.href;
-      current = next.href;
-      continue;
-    }
-    if (status >= 300 && status < 400) {
-      await drainBody(r);
-      throw new NanoodleError("provider media redirect had no location");
-    }
-    if (!r.ok) {
-      const raw = String(await r.text().catch(() => "")).slice(0, 500);
-      const snippet = scrubSecrets(raw, apiKey);
-      throw new NanoodleError("couldn't fetch provider media (HTTP " + status + ")" + (snippet ? ": " + snippet : ""));
-    }
-    const mimeHeader = responseMime(r);
-    const declared = Number(r.headers && r.headers.get && r.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared >= 0 && dataUrlWouldExceed(declared, mimeHeader)) {
-      await drainBody(r);
-      throw new NanoodleError("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-    }
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    const mime = mimeHeader || sniffMime(bytes);
-    if (dataUrlWouldExceed(bytes.length, mime)) {
-      throw new NanoodleError("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-    }
-    return bytesToDataUrl(bytes, mime);
-  }
-  throw new NanoodleError("provider media redirect did not resolve to a fetchable file");
-}
-
-__x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.networkError = networkError; __x.httpError = httpError; __x.costFromJson = costFromJson; __x.costFromHeaders = costFromHeaders; __x.costWithHeaders = costWithHeaders; __x.sleep = sleep; __x.model3dStatusUrl = model3dStatusUrl; __x.parseStatusAssets = parseStatusAssets; __x.assetOutputs = assetOutputs; __x.NanoClient = NanoClient; __x.resolveProviderMediaUrl = resolveProviderMediaUrl;
+__x.NanoClient = NanoClient;
 });
 __def("resumable-media.mjs", function (__x, __req) {
 // Track the newest attempt separately from accepted jobs. A new attempt cannot
@@ -2278,7 +1739,7 @@ __def("graph.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
 const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
 const { planBranches } = __req("branches.mjs");
-const { competingInputIssues, staticCompetingInputIssues } = __req("input-wires.mjs");
+const { COMPETING_INPUT_WIRES, competingInputIssues, staticCompetingInputIssues } = __req("input-wires.mjs");
 
 /* Dynamic input-port families also used by the runners to collect their values. */
 const IMG_PORT_RE = /^img\d*$/;      // llm vision references, decide candidates
@@ -2344,6 +1805,7 @@ function wiredFramesFloor(graph, nodeId) {
 /**
  * Node-type registry (execution-relevant subset of the app's NODE_TYPES).
  * flags: local (pure logic / on-device media) | network (calls NanoGPT) | note.
+ * defaultModel: runs without a chosen model; every other network step needs one.
  * extraSourcePorts lists runtime outputs that are absent from the standard port list.
  * Local media: pure-JS first (MP4CAT / PCM-WAV / PNG); ffmpeg on PATH is the heavy fallback.
  */
@@ -2366,7 +1828,7 @@ const NODE_TYPES = {
   decide:  { title: "Decide",          inputs: ["text"], outputs: [{ name: "text", type: "text" }, { name: "image", type: "image" }], extraSourcePorts: ["yes", "no", "decision"], network: true }, // img1… candidates (IMG_PORT_RE)
   tvideo:  { title: "Text→Video",      inputs: [], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
   ivideo:  { title: "Image→Video",     inputs: ["image", "endframe"], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
-  model3d: { title: "3D model",        inputs: ["image", "model"], outputs: [{ name: "model", type: "model3d" }, { name: "depth", type: "image" }, { name: "normals", type: "image" }, { name: "mask", type: "image" }, { name: "points", type: "model3d" }, { name: "assets", type: "text" }], network: true },
+  model3d: { title: "3D model",        inputs: ["image", "model"], outputs: [{ name: "model", type: "model3d" }, { name: "depth", type: "image" }, { name: "normals", type: "image" }, { name: "mask", type: "image" }, { name: "points", type: "model3d" }, { name: "assets", type: "text" }], network: true, defaultModel: true },
   vedit:   { title: "Video edit",      inputs: ["video", "image", "keyframe", "background"], outputs: [{ name: "video", type: "video" }, { name: "matte", type: "video" }, { name: "cutout", type: "video" }, { name: "assets", type: "text" }], network: true },
   vframes: { title: "Video → frames",  inputs: ["video"], outputs: [{ name: "frame1", type: "image" }], local: true, framesOut: true }, // dynamic frame1..N
   render3d: { title: "Render 3D",      inputs: ["model"], outputs: [{ name: "image", type: "image" }, { name: "video", type: "video" }], local: true },
@@ -2381,16 +1843,21 @@ const NODE_TYPES = {
   trim:    { title: "Trim audio",      inputs: ["audio"], outputs: [{ name: "audio", type: "audio" }], local: true },
   extractaudio: { title: "Extract audio", inputs: ["video"], outputs: [{ name: "audio", type: "audio" }], local: true },
   transcribe: { title: "Transcribe",   inputs: ["audio"], outputs: [{ name: "text", type: "text" }], network: true },
-  cleanvoice: { title: "Clean voice", inputs: ["audio", "video"], outputs: [{ name: "audio", type: "audio" }], network: true },
+  cleanvoice: { title: "Clean voice", inputs: ["audio", "video"], outputs: [{ name: "audio", type: "audio" }], network: true, defaultModel: true },
   // Custom URL — not a NanoGPT call, so `network` stays unset (no API key required).
   // Output port follows the selected route mode (see deriveOutputs / endpointOutPort).
   endpoint: { title: "Custom endpoint", inputs: ["text", "image", "audio", "video"], outputs: [{ name: "text", type: "text" }], extraSourcePorts: ["image", "audio", "video", "images"] },
   comment: { title: "Comment",         inputs: [], outputs: [], note: true, local: true },
 };
 
+/** The author's own name for a node, trimmed. "" when it has none. */
+function nodeName(node) {
+  return typeof node.name === "string" ? node.name.trim() : "";
+}
+
 /** Display name: node.name (trimmed) → type title → type → "?". */
 function displayName(node) {
-  const nm = (node.name || "").trim();
+  const nm = nodeName(node);
   if (nm) return nm;
   const t = NODE_TYPES[node.type];
   return (t && t.title) || node.type || "?";
@@ -2419,6 +1886,14 @@ function isInputPort(node, port) {
   return t?.inputs?.includes(port) || DYNAMIC_INPUTS.get(node.type)?.some((re) => re.test(port));
 }
 
+/** Does this wire set a field of its target, rather than supply one of its data inputs? */
+function isFieldWire(target, { from, to }) {
+  if (!isInputPort(target, to.port)) return true;
+  // The editor uses the same name for a mesh input and the model picker.
+  // A text/Choice wire selects a generator, a 3D output supplies geometry.
+  return target.type === "model3d" && to.port === "model" && from.port === "text";
+}
+
 /** Check the possible source ports without depending on what a particular run emits. */
 function isSourcePort(source, port) {
   const type = NODE_TYPES[source.type];
@@ -2445,6 +1920,10 @@ function wireIssue({ from, to }, byId) {
   if (!source.unknown && !isSourcePort(source, from.port)) {
     return { code: "invalid-source-port", message: `${wire} uses undeclared source port "${from.port}" on ${displayName(source)}` };
   }
+  // Both decide how the run is planned, before any wire has delivered.
+  if (!target.unknown && (to.port === "onError" || (to.port === "branch" && target.type === "decide"))) {
+    return { code: "unsupported-target-port", message: `${wire} uses unsupported target port "${to.port}" — it has to be fixed in the graph and cannot come from a wire` };
+  }
   if (!target.unknown && !isTargetPort(target, to.port)) {
     return { code: "invalid-target-port", message: `${wire} uses undeclared target port "${to.port}" on ${displayName(target)}` };
   }
@@ -2468,7 +1947,7 @@ function wireIssue({ from, to }, byId) {
 const MEDIA_FIELD_KEYS = ["image", "mask", "audio", "video"];
 const MEDIA_URL_RE = /^(data:|https?:)/i;
 
-function scrubMediaPlaceholders(n, warnings) {
+function scrubMediaPlaceholders(n, warn) {
   // mupload stores the .glb on fields.model. That key is an AI model id on every
   // other node, so it is only treated as media here.
   const keys = n.type === "mupload" ? MEDIA_FIELD_KEYS.concat(["model"]) : MEDIA_FIELD_KEYS;
@@ -2485,11 +1964,11 @@ function scrubMediaPlaceholders(n, warnings) {
       ? `"${v.length > 60 ? v.slice(0, 57) + "…" : v}"`
       : Array.isArray(v) ? "an array" : typeof v === "object" ? "an object" : `a ${typeof v}`;
     n.fields[k] = "";
-    warnings.push(
+    warn("media-placeholder",
       `node ${n.id} (${displayName(n)}): fields.${k} held ${shown} — not a data: or http(s) URL, so it was ` +
       `treated as empty. Leave media fields "" in the graph and supply the ${k} at run time ` +
       `(CLI: --input "<key>=@file", library: run({ "<key>": mediaFromFile(path) }), key from inspect/wf.inputs), ` +
-      `or inline a data: URL.`);
+      `or inline a data: URL.`, n.id);
   }
 }
 
@@ -2506,40 +1985,53 @@ function assertNodeRecord(node, index) {
     issue = "has a missing or invalid id (expected a non-empty string or finite number)";
   } else if (!Object.hasOwn(node, "type") || !nonblankString(node.type)) {
     issue = "has a missing or invalid type (expected a non-empty string)";
+  } else if (node.fields != null && (typeof node.fields !== "object" || Array.isArray(node.fields))) {
+    issue = "has invalid fields (expected an object)";
   }
   if (issue) throw new NanoodleError(`node at position ${index + 1} ${issue}`, { code: "invalid-node-record" });
 }
 
 /**
  * Load raw parsed graph JSON into an executable graph (mirrors the app's applyGraphData):
+ * - a links value that is not an array is rejected; missing or null means no wires
  * - malformed node records are rejected with their position in the nodes array
  * - `audio` type aliases to `tts` (legacy saves)
  * - unknown node types are KEPT but flagged (`unknown: true`) + a warning; run() fails fast on them
  * - media fields that aren't a data:/http(s) URL (prose placeholders, file paths) are blanked + a warning
  * - links into music/tts port "text" migrate to "prompt"
  * - links with missing nodes or undeclared ports are kept with a warning so they can be repaired
- * @returns {{ nodes, links, warnings: string[] }}
+ * - a cycle is a warning, so that the graph can still be inspected; run() refuses it
+ * @returns {{ nodes, links, warnings: string[], issues: { code: string, message: string, nodeId?: string }[] }}
+ *   issues are the warnings with a code to branch on. A cycle is only there: hosts read `warnings`
+ *   as reasons of their own, and run() already refuses the graph for it.
  */
 function materialize(data) {
   if (!data || typeof data !== "object" || !Array.isArray(data.nodes)) {
-    throw new NanoodleError("not a nanoodle graph: expected an object with a nodes array (the noodle-graph.json save)");
+    throw new NanoodleError("not a nanoodle graph: expected an object with a nodes array (the noodle-graph.json save)", { code: "invalid-graph" });
   }
-  const warnings = [];
+  // Treating a keyed or broken list as "no wires" would run, and bill, disconnected steps.
+  if (data.links != null && !Array.isArray(data.links)) {
+    throw new NanoodleError("not a nanoodle graph: links must be an array", { code: "invalid-graph" });
+  }
+  const issues = [];
+  const warn = (code, message, nodeId) => issues.push({ code, message, ...(nodeId == null ? {} : { nodeId }) });
   const nodes = [];
   const seenIds = new Set();
   for (const [index, raw] of data.nodes.entries()) {
     assertNodeRecord(raw, index);
     const id = String(raw.id);
-    if (seenIds.has(id)) throw new NanoodleError(`duplicate node id "${id}" — every node must have a unique id`);
+    if (seenIds.has(id)) throw new NanoodleError(`duplicate node id "${id}" — every node must have a unique id`, { code: "invalid-graph" });
     seenIds.add(id);
     const type = raw.type === "audio" ? "tts" : raw.type === "decide-branch" ? "decide" : raw.type;
-    const n = { id, type, name: raw.name, fields: { ...(raw.fields || {}) } };
+    // A numeric name is a name someone typed. Nothing else but text is one.
+    const name = Number.isFinite(raw.name) ? String(raw.name) : typeof raw.name === "string" ? raw.name : undefined;
+    const n = { id, type, name, fields: { ...(raw.fields || {}) } };
     if (raw.type === "decide-branch") n.fields.branch = true;
     if (!Object.hasOwn(NODE_TYPES, type)) {
       n.unknown = true;
-      warnings.push(`unknown node type "${raw.type}" (node ${n.id}) — kept, but running this workflow will fail; you may need a newer nanoodle library`);
+      warn("unknown-node-type", `unknown node type "${raw.type}" (node ${n.id}) — kept, but running this workflow will fail; you may need a newer nanoodle library`, n.id);
     } else {
-      scrubMediaPlaceholders(n, warnings);
+      scrubMediaPlaceholders(n, warn);
     }
     nodes.push(n);
   }
@@ -2553,22 +2045,23 @@ function materialize(data) {
     if ((toNode?.type === "music" || toNode?.type === "tts") && to.port === "text") to.port = "prompt"; // legacy port migration
     const link = { id: l?.id, from, to };
     const issue = wireIssue(link, byId);
-    if (issue) warnings.push(issue.message);
+    if (issue) warn(issue.code, issue.message);
     else validLinks.push(link);
     links.push(link);
   }
-  if (competingInputIssues(validLinks).length) {
-    const validGraph = { nodes, links: validLinks };
-    try {
-      const order = topoSort(validGraph);
+  const validGraph = { nodes, links: validLinks };
+  try {
+    const order = topoSort(validGraph);
+    if (competingInputIssues(validLinks).length) {
       const branches = planBranches(validGraph, order.map(node => node.id));
-      warnings.push(...staticCompetingInputIssues(validGraph, order, branches));
-    } catch (error) {
-      if (!(error instanceof NanoodleError)) throw error;
-      // Invalid routing or cycles will be reported by run's graph preflight.
+      for (const message of staticCompetingInputIssues(validGraph, order, branches)) warn(COMPETING_INPUT_WIRES, message);
     }
+  } catch (error) {
+    if (!(error instanceof NanoodleError)) throw error;
+    // Invalid routing is reported by run's graph preflight.
+    if (error.code === "cycle") warn("cycle", error.message);
   }
-  return { nodes, links, warnings };
+  return { nodes, links, warnings: issues.filter((issue) => issue.code !== "cycle").map((issue) => issue.message), issues };
 }
 
 function normalizeEndpoint(endpoint) {
@@ -2603,31 +2096,59 @@ function topoSort(graph) {
   if (order.length !== graph.nodes.length) {
     const sorted = new Set(order);
     const cyclic = graph.nodes.filter((n) => !sorted.has(n)).map((n) => `${displayName(n)} (${n.id})`);
-    throw new NanoodleError("workflow has a cycle involving: " + cyclic.join(", "));
+    throw new NanoodleError("workflow has a cycle involving: " + cyclic.join(", "), { code: "cycle" });
   }
   return order;
 }
 
-__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
+__x.IMG_PORT_RE = IMG_PORT_RE; __x.EDIT_IMG_RE = EDIT_IMG_RE; __x.VID_PORT_RE = VID_PORT_RE; __x.CLIP_PORT_RE = CLIP_PORT_RE; __x.REF_PORT_RE = REF_PORT_RE; __x.FRAME_PORT_RE = FRAME_PORT_RE; __x.MAX_FRAMES = MAX_FRAMES; __x.wiredFramesFloor = wiredFramesFloor; __x.NODE_TYPES = NODE_TYPES; __x.nodeName = nodeName; __x.displayName = displayName; __x.optionalNode = optionalNode; __x.lockedNode = lockedNode; __x.isInputPort = isInputPort; __x.isFieldWire = isFieldWire; __x.wireIssue = wireIssue; __x.assertNodeRecord = assertNodeRecord; __x.materialize = materialize; __x.topoSort = topoSort;
 });
 __def("nodes.mjs", function (__x, __req) {
 const { slice3d, renderSpriteStack } = __req("sprite-stack.mjs");
 const { imageModelOpts } = __req("image-options.mjs");
 const { isUnset } = __req("unset.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { catItem, chatModelCan, pricingAdvertisesRefs, model3dInputMods, MODEL3D_IMAGE_DEFAULT } = __req("catalog.mjs");
-const { IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE, optionalNode } = __req("graph.mjs");
-const { MEDIA_INLINE_MAX } = __req("media.mjs");
+const { airParams } = __req("air.mjs");
+const { audioParams, filledText } = __req("audio-params.mjs");
+const { catItem, chatModelCan, modelId: mdl, pricingAdvertisesRefs, model3dInputMods, MODEL3D_IMAGE_DEFAULT, vEditTakesImage } = __req("catalog.mjs");
+const { loraParams } = __req("lora.mjs");
+const { ASPECT_RATIO_MODELS, AUDIO_URL_MODELS, ruleFor } = __req("model-rules.mjs");
+const { NODE_TYPES, IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, CLIP_PORT_RE, VID_PORT_RE } = __req("graph.mjs");
+const { avatarNeedsPortrait, checkRequirements, decideLimits, deliveredPorts } = __req("requirements.mjs");
+const { choiceOptions, jsNumber, wholeNumber } = __req("values.mjs");
+const { isDataUrl, MEDIA_INLINE_MAX } = __req("media.mjs");
 const { resizeCropImage, trimAudioToWav, extractAudioToWav, extractVideoFrames, concatVideos, muxSoundtrack, maskToSource, fitImageInline, fitImageJpeg, compositeImages, depthShiftVideo } = __req("local-media.mjs");
-const { assetOutputs } = __req("client.mjs");
-const { decideRun, decideImageLimits } = __req("decide.mjs");
+const { dropsSeam } = __req("video-ops.mjs");
+const { assetOutputs } = __req("job-status.mjs");
+const { decideRun } = __req("decide.mjs");
 const { cleanVoiceRun, CLEANVOICE_DEFAULT_MODEL } = __req("cleanvoice.mjs");
 const { runEndpoint } = __req("endpoint.mjs");
 
-function mdl(n) {
-  const m = String((n.fields && n.fields.model) || "").trim();
-  if (!m) throw new NanoodleError(`pick a model first (node ${n.id})`);
-  return m; // model strings pass through VERBATIM — endpoint choice is by node TYPE
+{ const __m = __req("model-rules.mjs"); __x.IMG_INPUT_ROLES = __m.IMG_INPUT_ROLES; }
+{ const __m = __req("lora.mjs"); __x.loraParams = __m.loraParams; }
+{ const __m = __req("catalog.mjs"); __x.vEditTakesImage = __m.vEditTakesImage; }
+
+/**
+ * Did the provider turn the request down before taking it on? Only then may it be sent again.
+ * A gateway's 5xx, a lost connection, a timeout, a redirect, a job id or a payment leave that open,
+ * whatever they say, and a refusal with a price was billed.
+ */
+function submitRefused(e) {
+  if (!e || e.runId != null || e.paymentId != null || e.redirected || e.costUsd > 0) return false;
+  return e.code === "body-too-large" || [400, 413, 415, 422].includes(e.status);
+}
+
+/** Match a refusal's words whole: "enlarge" is not "large". The words of an ERROR_CODE count too. */
+const words = (source) => new RegExp(`(?<![a-z0-9])(?:${source})(?![a-z0-9])`, "i");
+const AUDIO_CAP_RE = words("up to\\s+(\\d+(?:\\.\\d+)?)\\s*seconds?");
+const AUDIO_DURATION_RE = words("audio.{0,15}duration");
+const TOO_LARGE_RE = words("large|inline|4 MB");
+const TWO_VOICES_RE = words("left.{0,6}audio|right.{0,6}audio|left and right");
+
+/** Say that a wired extra was left out. A run also reports it as a warning; other hosts may only show progress. */
+function noteDropped(ctx, message) {
+  if (ctx?.inputDropped) ctx.inputDropped(message);
+  else ctx?.progress?.(message);
 }
 
 /** Local-media opts from the workflow ctx (custom fetch + AbortSignal). */
@@ -2665,37 +2186,8 @@ function collectPorts(inp, re) {
   return Object.keys(inp)
     .filter((k) => re.test(k))
     .sort((a, b) => portIdx(a) - portIdx(b))
-    .map((k) => inp[k])
+    .flatMap((k) => inp[k])
     .filter(Boolean);
-}
-
-/**
- * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
- * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
- * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
- * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
- * garment-first send drifts the identity toward the garment photo's model).
- */
-const IMG_INPUT_ROLES = {
-  "flux-pro/v1/vto": ["person", "garment"],
-};
-
-const imgSlot = (i) => (i === 1 ? "image" : "image" + i); // slot index → EDIT_IMG_RE port name
-
-/**
- * Refuse a role-model edit BEFORE the paid call unless every slot is wired. Read the RAW inp
- * keys, never collectPorts: that compacts (.filter(Boolean)), so wiring only `image2` promotes
- * the garment into the person slot and buys a silently wrong result.
- */
-function guardInputRoles(model, inp) {
-  const roles = IMG_INPUT_ROLES[String(model || "").trim()];
-  if (!roles) return;
-  const missing = roles.filter((r, i) => !inp[imgSlot(i + 1)]);
-  if (!missing.length) return;
-  const slots = roles.map((r, i) => `${r} (${imgSlot(i + 1)})`).join(", ");
-  throw new NanoodleError(
-    `${model} needs ${roles.length} images: ${slots} — ${roles.length - missing.length} wired (missing: ${missing.join(", ")})`,
-  );
 }
 
 /**
@@ -2715,11 +2207,8 @@ function multiOut(res) {
   return out;
 }
 
-function promptOf(n, inp, errMsg) {
-  const raw = inp.prompt != null ? inp.prompt : n.fields.prompt != null ? n.fields.prompt : "";
-  const p = String(raw).trim();
-  if (!p && errMsg) throw new NanoodleError(errMsg);
-  return p;
+function promptOf(n, inp) {
+  return String(inp.prompt ?? n.fields.prompt ?? "").trim();
 }
 
 /**
@@ -2729,16 +2218,16 @@ function promptOf(n, inp, errMsg) {
  */
 function audioInputPart(url) {
   if (typeof url !== "string" || !url) return null;
-  if (!/^data:/i.test(url)) {
-    throw new NanoodleError("audio input must be a data: URL — download the clip and inline it before building the chat part");
+  if (!isDataUrl(url)) {
+    throw new NanoodleError("audio input must be a data: URL — download the clip and inline it before building the chat part", { code: "invalid-input" });
   }
   if (url.length > MEDIA_INLINE_MAX) {
-    throw new NanoodleError("audio clip is too large to inline (~4 MB send limit) — use a shorter clip");
+    throw new NanoodleError("audio clip is too large to inline (~4 MB send limit) — use a shorter clip", { code: "body-too-large" });
   }
   const comma = url.indexOf(",");
   const head = comma >= 0 ? url.slice(0, comma) : "";
   const data = comma >= 0 ? url.slice(comma + 1) : url;
-  const mt = head.match(/data:([^;]+)/);
+  const mt = head.match(/data:([^;]+)/i);
   let fmt = ((mt && mt[1] ? mt[1].split("/")[1] : "") || "wav").toLowerCase();
   if (fmt === "mpeg" || fmt === "mp3") fmt = "mp3";
   else if (fmt === "x-wav" || fmt === "wave") fmt = "wav";
@@ -2747,183 +2236,36 @@ function audioInputPart(url) {
 
 function llmOpts(n) {
   const f = n.fields, o = {};
-  if (f.temperature != null && f.temperature !== "") o.temperature = +f.temperature;
+  o.temperature = jsNumber(f.temperature);
   // maxTokens is opt-in (D1 ruling, 2026-11-18): absent by default, honored
   // exactly when the node sets it — twin of nanoodle-py _run_llm (truthy +
   // numeric → int(float(v)); non-numeric degrades gracefully, sends nothing).
   // A blank or zero cap (" ", "0") is no cap, as the estimate prices it (isUnset).
   if (!isUnset(f.maxTokens) && Number.isFinite(+f.maxTokens)) o.max_tokens = Math.trunc(+f.maxTokens);
   if (f.format === "JSON") o.response_format = { type: "json_object" };
-  if (f.reasoningEffort && f.reasoningEffort !== "default") o.reasoning_effort = f.reasoningEffort;
+  const effort = f.reasoningEffort == null || typeof f.reasoningEffort === "object" ? "" : String(f.reasoningEffort);
+  if (effort && effort !== "default") o.reasoning_effort = effort;
   if (f.showThinking === true || f.showThinking === "true") o.showThinking = true;
   return o;
 }
 
-/* ---------- LoRA (image/video style adapters) — verbatim behavior from the app runtime ----------
-   HuggingFace + any direct .safetensors URL; the URL is forwarded to NanoGPT and pulled
-   server-side. CivitAI links are signed/login-gated, so we reject them with guidance BEFORE
-   the paid call instead of eating a charged 422. */
-function normalizeLoraUrl(raw) {
-  let u = String(raw || "").trim();
-  if (!u) return "";
-  if (/\b(civitai\.com|civitai\.red|civit\.ai)\b/i.test(u)) {
-    throw new NanoodleError("CivitAI links can't be fetched directly — download the .safetensors and re-host it (e.g. on HuggingFace), then paste that URL.");
-  }
-  if (/(^|\/\/|\.)huggingface\.co\//i.test(u)) {
-    u = u.replace("/blob/", "/resolve/");
-    if (!/\/resolve\/.+\.safetensors(\?|$)/i.test(u)) {
-      throw new NanoodleError("Link the .safetensors file on HuggingFace: open it and use Copy download link (…/resolve/main/your-lora.safetensors).");
-    }
-    return u;
-  }
-  if (/^[\w.-]+\/[\w.-]+$/.test(u)) {
-    throw new NanoodleError("That looks like a HuggingFace repo id — open the .safetensors file and copy its download link (…/resolve/main/your-lora.safetensors).");
-  }
-  if (!/^https?:\/\//i.test(u)) {
-    throw new NanoodleError("LoRA must be a direct https URL to a .safetensors file (HuggingFace or any host).");
-  }
-  return u;
-}
-
-function loraFamily(model) {
-  const m = String(model || "");
-  if (/spicy/i.test(m)) return null;
-  if (/p-h3-image/i.test(m)) return "ph3"; // wavespeed p-h3-image: lora_url_1..3 (ids lack "lora")
-  if (/p-image/i.test(m)) return "pimage";
-  if (/klein/i.test(m)) return "flux2klein";
-  if (/flux-2/i.test(m)) return "flux2dev";
-  if (/z-image/i.test(m)) return "zimage";
-  if (/ltx/i.test(m)) return "ltx";
-  if (/minimax-h3/i.test(m)) return "h3";
-  if (/anima/i.test(m) && /lora/i.test(m)) return "anima";
-  if (/qwen-image-2\.1/i.test(m) && /lora/i.test(m)) return "qwen21";
-  if (/lora/i.test(m)) return /krea/i.test(m) ? "krea" : "flux";
-  return null;
-}
-
-function loraKind(type) { return (type === "image" || type === "edit" || type === "inpaint") ? "image" : "video"; }
-
-function imageTakesLora(id) {
-  id = String(id || "");
-  if (/inpaint/i.test(id)) return false;
-  // twin of the app's imageTakesLora (nanoodle #732, #764): flux-2-klein-* is lora-capable;
-  // FLUX.3 Klein text-to-image (base + distilled) gained lora_url_1..3 in the catalog on
-  // 2026-10-27, but FLUX.3 Klein edit-image still takes no lora_url
-  if (/flux-2-klein/i.test(id)) return true;
-  if (/flux-3\/klein\/(base\/)?text-to-image/i.test(id)) return true;
-  if (/minimax-h3\/(text-to-image|image-edit)/i.test(id)) return true;
-  if (/p-h3-image/i.test(id)) return true; // Pruna P-H3 Image (2026-11-05): lora_url_1..3
-  return /(^|[-\/])lora($|[-\/])/i.test(id);
-}
-
-// name-based check (video by family, image by allow-list) — the editor already gated LoRA
-// input to truly lora-capable models, so this stays in lockstep without a live catalog
-function modelTakesLora(kind, id) {
-  if (!id || loraFamily(id) == null) return false;
-  return kind === "video" ? true : imageTakesLora(id);
-}
-
-function loraCap(model) {
-  switch (loraFamily(model)) {
-    case "flux2dev": return 4;
-    case "flux2klein": case "zimage": case "ltx": case "krea": case "h3": case "anima": case "qwen21": case "ph3": return 3;
-    default: return 1; // flux-lora, pimage — single slot
-  }
-}
-
-function nodeLoras(n) {
-  if (Array.isArray(n.fields.loras)) return n.fields.loras;
-  if ((n.fields.loraUrl || "").trim() || (n.fields.loraStrength || "") !== "") {
-    return [{ url: n.fields.loraUrl || "", strength: n.fields.loraStrength || "" }]; // legacy single-slot fields
-  }
-  return [];
-}
-
-function loraBodyFor(model, items) {
-  const fam = loraFamily(model), sc = (v) => (isNaN(v) ? 1 : v);
-  if (fam === "pimage") return { lora_weights: items[0].url, lora_scale: sc(items[0].scale) };
-  if (fam === "flux2dev" || fam === "flux2klein" || fam === "zimage" || fam === "ltx" || fam === "krea" || fam === "h3" || fam === "anima" || fam === "qwen21" || fam === "ph3") {
-    const b = {};
-    items.forEach((it, i) => { b["lora_url_" + (i + 1)] = it.url; b["lora_scale_" + (i + 1)] = sc(it.scale); });
-    return b;
-  }
-  if (items.length === 1) return { lora_url: items[0].url, lora_strength: sc(items[0].scale) };
-  return { loras: items.map((it) => ({ path: it.url, scale: sc(it.scale) })) };
-}
-
-/** LoRA body params for a node (SPEC-engine "+ LoRA params"): {} when the model takes none. */
-function loraParams(n) {
-  if (!modelTakesLora(loraKind(n.type), n.fields.model)) return {};
-  const rows = nodeLoras(n).filter((r) => r && (r.url || "").trim());
-  if (!rows.length) return {};
-  const items = rows.slice(0, loraCap(n.fields.model)).map((r) => ({
-    url: normalizeLoraUrl(r.url),
-    scale: (r.strength == null || r.strength === "") ? 1 : Number(r.strength),
-  }));
-  return loraBodyFor(n.fields.model, items);
-}
-
-/* ---------- custom-civitai AIR normalization/validation (pre-charge, mirrors the app) ---------- */
-function normalizeCustomCivitaiAir(raw) {
-  const s = String(raw || "").trim();
-  if (!s) return "";
-  if (/^civitai:\d+@\d+/i.test(s)) return s.replace(/^civitai:/i, "civitai:");
-  if (/^persona:\d+@\d+/i.test(s)) return s.replace(/^persona:/i, "persona:");
-  if (/^runware:[^\s@]+@[^\s@]+$/i.test(s)) return s.replace(/^runware:/i, "runware:");
-  const bare = /^(\d+)@(\d+)$/.exec(s);
-  if (bare) return "civitai:" + bare[1] + "@" + bare[2];
-  const mid = /civitai\.com\/models\/(\d+)/i.exec(s);
-  const vid = /[?&]modelVersionId=(\d+)/i.exec(s);
-  if (mid && vid) return "civitai:" + mid[1] + "@" + vid[1];
-  return s;
-}
-
-function isValidCustomAir(air) {
-  return /^(civitai:\d+@\d+|persona:\d+@\d+|runware:[^\s@]+@[^\s@]+)$/i.test(air);
-}
-
-// FLUX-family platform AIRs are guidance-distilled (CFG=1) — a negative prompt has no effect, so
-// omit it. Ids: 100/101 FLUX.1, 103/104 depth/canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
-// 400 FLUX.2/klein. Mirrors the app.
-function airTakesNegative(air) { return !/^runware:(100|101|103|104|106|107|111|160|400)@/i.test(String(air || "")); }
-
-// The NanoGPT catalog also lists AIR-style ids as DIRECT models (e.g. persona:376130@2456367) —
-// same Runware path, same negative_prompt support, same FLUX gate.
-function airModelTakesNegative(model) {
-  const m = String(model || "");
-  return /^(persona:|civitai:|runware:)/i.test(m) && airTakesNegative(m);
+/** The model's own keys. Only an object has any: spreading text would send each character as a key. */
+function modelOpts(n) {
+  const opts = n.fields.modelOpts;
+  return opts && typeof opts === "object" && !Array.isArray(opts) ? opts : {};
 }
 
 /** The size an image request sends: the node's, else 1024x1024 when it is blank or zero (isUnset), as the estimate prices it. */
 function imageSize(n) { return isUnset(n.fields.size) ? "1024x1024" : n.fields.size; }
 
-/** Per-call image extras: LoRA params + fixed seed (when numeric) + custom-civitai AIR. */
+/** Per-call image extras: model knobs, LoRA, seed, AIR and shape. */
 function imgExtra(n) {
   const e = { ...imageModelOpts(n.fields.modelOpts), ...loraParams(n) };
-  const s = n.fields.seed;
-  if (s != null && String(s).trim() !== "" && !isNaN(Number(s))) e.seed = Number(s);
-  if (n.fields.model === "custom-civitai") {
-    const air = normalizeCustomCivitaiAir(n.fields.customCivitaiAir);
-    if (!air) throw new NanoodleError("select a CivitAI model — pick a preset or paste an AIR (civitai:/runware:/persona:…)");
-    if (!isValidCustomAir(air)) {
-      throw new NanoodleError("AIR must look like civitai:MODEL@VERSION, runware:id@rev, or persona:MODEL@VERSION");
-    }
-    e.customCivitaiAir = air;
-    // snake_case only — negativePrompt (camelCase) is silently dropped by the API; same-seed
-    // probe on persona:376130@2456367 confirmed negative_prompt reaches the sampler (2026-07-18)
-    const np = String(n.fields.negativePrompt || "").trim();
-    if (np && airTakesNegative(air)) e.negative_prompt = np;
-  } else if (airModelTakesNegative(n.fields.model)) {
-    const np = String(n.fields.negativePrompt || "").trim();
-    if (np) e.negative_prompt = np;
-  }
-  // FIBO 1.5: size is 1mp/4mp; shape rides as aspect_ratio. Only this advertised id —
-  // leftover fields.aspect after a model swap must not go out on Muse/Recraft/etc.
-  // Marketing /api/models additionalParams.aspect_ratio (v1 image-models still omits it).
-  if (n.fields.model === "bria/fibo-generate-1.5/text-to-image") {
-    const av = (n.fields.aspect != null && n.fields.aspect !== "") ? n.fields.aspect : "1:1";
-    if (av !== "") e.aspect_ratio = String(av);
-  }
+  const seed = jsNumber(n.fields.seed);
+  if (seed != null) e.seed = seed;
+  Object.assign(e, airParams(n));
+  const shape = ruleFor(ASPECT_RATIO_MODELS, mdl(n));
+  if (shape) e.aspect_ratio = filledText(n.fields.aspect) ? String(n.fields.aspect) : shape;
   return e;
 }
 
@@ -3021,14 +2363,11 @@ function model3dViewSpec(model, ctx) {
 function applyRefs(opts, refs, n, ctx) {
   if (!refs.length) return;
   const spec = modelRefSpec(mdl(n), ctx);
-  if (spec && spec.key) {
-    opts.refImages = refs.slice(0, spec.cap);
-    opts.refKey = spec.key;
-    if (refs.length > spec.cap && ctx && ctx.progress) {
-      ctx.progress("dropped " + (refs.length - spec.cap) + " reference image(s) over this model's limit of " + spec.cap);
-    }
-  } else if (ctx && ctx.progress) {
-    ctx.progress("reference image(s) ignored — this model doesn't support them");
+  if (!spec?.key) return noteDropped(ctx, "reference image(s) ignored — this model doesn't support them");
+  opts.refImages = refs.slice(0, spec.cap);
+  opts.refKey = spec.key;
+  if (refs.length > spec.cap) {
+    noteDropped(ctx, "dropped " + (refs.length - spec.cap) + " reference image(s) over this model's limit of " + spec.cap);
   }
 }
 
@@ -3038,79 +2377,6 @@ function videoSourceOpts(url) {
 
 function audioSourceOpts(url) {
   return /^https?:/i.test(url) ? { audioUrl: url } : { audioDataUrl: url };
-}
-
-const nonEmpty = (v) => v != null && String(v).trim() !== "";
-
-/**
- * Faithful to the app's collectAudioParams: only-when-nonempty, defaults omitted,
- * then fields.extraJson merged verbatim last. With an opt-in catalog, the cat:*
- * applies gates match play: a param is dropped only when the chosen model is IN
- * the catalog and doesn't advertise it (duration needs a min/max_duration range;
- * remix duration additionally needs per-second pricing; tts voice needs a voice
- * list). No catalog → send-everything fallback, exactly like an offline export.
- */
-function audioParams(n, ctx) {
-  const f = n.fields, body = {};
-  const num = (v) => { const x = Number(v); return isNaN(x) ? null : x; };
-  const m = catItem(ctx && ctx.catalog, "audio", f.model);
-  const sp = (m && m.supported_parameters) || null;
-  const durOk = !sp || (sp.min_duration != null && sp.max_duration != null);                                     // cat:duration
-  const secDurOk = !sp || (sp.min_duration != null && sp.max_duration != null && +((m.pricing || {}).per_second) > 0); // cat:secduration
-  const voiceOk = !sp || (Array.isArray(sp.voices) && sp.voices.length > 0);                                     // cat:voices
-  // Yue2 catalogs the file type as output_format (mp3/wav/flac). The OpenAI response_format
-  // key is ignored, so a wav/flac choice came back as mp3. No output_format in the catalog
-  // (or no catalog) keeps the old response_format send.
-  const putFormat = (fmt) => {
-    if (!nonEmpty(fmt)) return;
-    const of = sp && sp.output_format;
-    const values = of && Array.isArray(of.values) ? of.values : null;
-    if (values) {
-      if (values.indexOf(fmt) < 0) return;
-      const def = of.default != null ? of.default : "mp3";
-      if (fmt === def) return;
-      body.output_format = fmt;
-      return;
-    }
-    if (fmt !== "mp3") body.response_format = fmt;
-  };
-  if (n.type === "music") {
-    if (nonEmpty(f.lyrics)) body.lyrics = f.lyrics;
-    if (f.instrumental === true || f.instrumental === "true") body.instrumental = true;
-    // A zero or false length (isUnset) is no length: left out, as the estimate prices it.
-    if (!isUnset(f.duration) && num(f.duration) != null && durOk) body.duration = num(f.duration);
-    if (nonEmpty(f.negative_prompt)) body.negative_prompt = f.negative_prompt;
-    if (nonEmpty(f.seed) && num(f.seed) != null) body.seed = num(f.seed);
-    putFormat(f.response_format);
-  } else if (n.type === "tts") {
-    if (nonEmpty(f.voice) && voiceOk) body.voice = f.voice;
-    if (nonEmpty(f.speed) && num(f.speed) != null && num(f.speed) !== 1) body.speed = num(f.speed); // omit when 1
-    if (nonEmpty(f.instructions)) body.instructions = f.instructions;
-    putFormat(f.response_format);
-  } else if (n.type === "remix") {
-    if (nonEmpty(f.lyrics)) body.lyrics = f.lyrics;
-    if (!isUnset(f.duration) && num(f.duration) != null && secDurOk) body.duration = num(f.duration);
-    // Format is a remix knob only when the catalog lists output_format (Yue2 music-to-music).
-    // A cover model with no such key must not receive a stale response_format.
-    const of = sp && sp.output_format;
-    const fmtListed = !!(of && Array.isArray(of.values) && of.values.length);
-    if (!sp || fmtListed) putFormat(f.response_format);
-  }
-  if ((f.extraJson || "").trim()) {
-    try { Object.assign(body, JSON.parse(f.extraJson)); }
-    catch { throw new NanoodleError("advanced params: invalid JSON in extraJson"); }
-  }
-  // Re-enforce the surface-one-track contract AFTER extraJson (twin of the app runtime): advanced
-  // params can reintroduce number_of_songs / generation_count / n and bill N songs while the runner
-  // only keeps the single returned URL. Drop every song-count key (omit = one track at the model
-  // default). remix shares the extraJson escape hatch and surfaces one URL too — same clamp.
-  if (n.type === "music" || n.type === "remix") {
-    for (const k of Object.keys(body)) {
-      if (/^(number_of_songs|n|num_songs|song_count|generation_count|generation_count_parameter)$/i.test(k)
-        || /generation_count|num_?songs|song_?count/i.test(k)) delete body[k];
-    }
-  }
-  return body;
 }
 
 function chatMessages(n, prompt, imgs, audioPart) {
@@ -3131,7 +2397,7 @@ function chatMessages(n, prompt, imgs, audioPart) {
 
 function guardRefsSize(imgs) {
   if (imgs.reduce((s, u) => s + (u ? u.length : 0), 0) > MEDIA_INLINE_MAX) {
-    throw new NanoodleError("reference images too large (~4 MB combined limit) — use fewer or smaller images");
+    throw new NanoodleError("reference images too large (~4 MB combined limit) — use fewer or smaller images", { code: "body-too-large" });
   }
 }
 
@@ -3152,51 +2418,20 @@ function articleMedia(value) {
     ? "https://nanoodle.com/" + value : value;
 }
 
-/**
- * Per-node executors. Each: async run(node, inp, ctx) → out map keyed by output port name.
- * `node.fields` already carries wired field overrides + user inputs + settings.
- * ctx = { chat, image, video, audio, transcribe, progress } (cost/poll wired by the engine).
- */
-const RUNNERS = {
+const STEPS = {
   "slice-3d": slice3d,
   "sprite-stack-render": renderSpriteStack,
   async text(n) { return { text: n.fields.text || "" }; },
 
-  async upload(n) {
-    if (!n.fields.image) {
-      if (optionalNode(n)) return { image: "" }; // skipped optional input — consumers drop empty media (collectPorts)
-      throw new NanoodleError("no image — this Image input has no image");
-    }
-    return { image: articleMedia(n.fields.image) };
-  },
-  async aupload(n) {
-    if (!n.fields.audio) {
-      if (optionalNode(n)) return { audio: "" };
-      throw new NanoodleError("no audio — this Audio input has no clip");
-    }
-    return { audio: articleMedia(n.fields.audio) };
-  },
-  async vupload(n) {
-    if (!n.fields.video) {
-      if (optionalNode(n)) return { video: "" };
-      throw new NanoodleError("no video — this Video input has no clip");
-    }
-    return { video: articleMedia(n.fields.video) };
-  },
-  async mupload(n) {
-    if (!n.fields.model) {
-      if (optionalNode(n)) return { model: "" };
-      throw new NanoodleError("no 3D file — drop a .glb first");
-    }
-    return { model: n.fields.model };
-  },
+  // An empty optional upload yields "", which consumers drop (collectPorts).
+  async upload(n) { return { image: articleMedia(n.fields.image || "") }; },
+  async aupload(n) { return { audio: articleMedia(n.fields.audio || "") }; },
+  async vupload(n) { return { video: articleMedia(n.fields.video || "") }; },
+  async mupload(n) { return { model: n.fields.model || "" }; },
 
   async choice(n) {
-    const opts = String(n.fields.options || "").split("\n").map((s) => s.trim()).filter(Boolean);
-    const sel = n.fields.selected;
-    const val = sel != null && opts.indexOf(sel) >= 0 ? sel : opts[0] || "";
-    if (!val) throw new NanoodleError("no options — this Choice has no options to pick from");
-    return { text: val };
+    const options = choiceOptions(n.fields), selected = String(n.fields.selected ?? "");
+    return { text: options.includes(selected) ? selected : options[0] };
   },
 
   async join(n, inp) {
@@ -3207,7 +2442,6 @@ const RUNNERS = {
   // ---- local media (pure-JS first like the browser; ffmpeg soft fallback) ----
 
   async resize(n, inp, ctx) {
-    if (!inp.image) throw new NanoodleError("no image input");
     const media = mediaOpts(ctx);
     return {
       image: await resizeCropImage(inp.image, n.fields.mode || "fit", n.fields.width, n.fields.height, media),
@@ -3215,7 +2449,6 @@ const RUNNERS = {
   },
 
   async vframes(n, inp, ctx) {
-    if (!inp.video) throw new NanoodleError("no video input");
     const media = mediaOpts(ctx);
     return extractVideoFrames(inp.video, {
       count: n.fields.frames,
@@ -3231,21 +2464,19 @@ const RUNNERS = {
 
   async composite(n, inp, ctx) {
     const urls = collectPorts(inp, EDIT_IMG_RE);
-    if (urls.length < 2) throw new NanoodleError("composite: wire at least two images");
     const media = mediaOpts(ctx);
     return {
       image: await compositeImages(urls, {
         layout: n.fields.layout || "over",
-        gap: parseFloat(n.fields.gap) || 0,
+        gap: jsNumber(n.fields.gap) ?? 0,
         background: n.fields.background || "transparent",
       }, media),
     };
   },
 
   async render3d(n, inp, ctx) {
-    if (!inp.model) throw new NanoodleError("render3d: connect a model first");
     // Keep the headless driver and its module-relative assets out of the classic browser bundle.
-    if (!globalThis.process?.versions?.node) throw new NanoodleError("render3d requires a Node.js executor with Chromium");
+    if (!globalThis.process?.versions?.node) throw new NanoodleError("render3d requires a Node.js executor with Chromium", { code: "missing-tool" });
     const { render3dMedia } = await import("./render3d.mjs");
     const media = mediaOpts(ctx);
     return render3dMedia(inp.model, n.fields || {}, { ...media, onProgress: ctx && ctx.progress });
@@ -3259,73 +2490,38 @@ const RUNNERS = {
       .sort((a, b) => portIdx(a) - portIdx(b) || a.localeCompare(b));
     // Repeating a take on a later port is an edit. Keep every wired clip.
     const clips = keys.map(k => inp[k]).filter(Boolean);
-    if (clips.length < 2) throw new NanoodleError("wire at least two clips to combine");
-    const dedup = n.fields.dedup == null || /^(true|1)$/i.test(String(n.fields.dedup));
     const media = mediaOpts(ctx);
-    return { video: await concatVideos(clips, dedup, { ...media, onProgress: ctx && ctx.progress }) };
+    return { video: await concatVideos(clips, dropsSeam(n.fields.dedup), { ...media, onProgress: ctx && ctx.progress }) };
   },
 
   async soundtrack(n, inp, ctx) {
-    if (!inp.video) throw new NanoodleError("no video input");
-    if (!inp.audio) throw new NanoodleError("no audio input");
     const loop = /^(true|1)$/i.test(String(n.fields.loop));
     const media = mediaOpts(ctx);
     return { video: await muxSoundtrack(inp.video, inp.audio, loop, { ...media, onProgress: ctx && ctx.progress }) };
   },
 
   async depthshift(n, inp, ctx) {
-    if (!inp.image) throw new NanoodleError("no image input");
-    if (!inp.depth) throw new NanoodleError("no depth input — wire a depth map (e.g. model3d's depth port from MoGe)");
     const media = mediaOpts(ctx);
-    const video = await depthShiftVideo(inp.image, inp.depth, {
-      frames: +n.fields.frames || 24,
-      shiftX: n.fields.shiftX ?? 24,
-      shiftY: +n.fields.shiftY || 0,
-      fps: +n.fields.fps || 24,
-    }, { ...media, onProgress: ctx && ctx.progress });
+    const { frames, fps, shiftX, shiftY } = n.fields;
+    const video = await depthShiftVideo(inp.image, inp.depth, { frames, fps, shiftX, shiftY },
+      { ...media, onProgress: ctx && ctx.progress });
     return { video };
   },
 
   async trim(n, inp, ctx) {
-    if (!inp.audio) throw new NanoodleError("no audio input");
-    const start = parseFloat(n.fields.start) || 0;
-    const length = parseFloat(n.fields.length);
-    return { audio: await trimAudioToWav(inp.audio, start, Number.isFinite(length) ? length : 30, 16000, mediaOpts(ctx)) };
+    return { audio: await trimAudioToWav(inp.audio, n.fields.start, n.fields.length, 16000, mediaOpts(ctx)) };
   },
 
   async extractaudio(n, inp, ctx) {
-    if (!inp.video) throw new NanoodleError("no video input");
-    const start = parseFloat(n.fields.start) || 0;
-    const lenRaw = parseFloat(n.fields.length);
-    const length = (Number.isFinite(lenRaw) && lenRaw > 0) ? lenRaw : 0;
-    return { audio: await extractAudioToWav(inp.video, start, length, 16000, mediaOpts(ctx)) };
+    return { audio: await extractAudioToWav(inp.video, n.fields.start, n.fields.length, 16000, mediaOpts(ctx)) };
   },
 
   async llm(n, inp, ctx) {
-    const prompt = promptOf(n, inp, "no prompt");
-    // Wired image ports: a text-only chat model can't see the pictures and NanoGPT still
-    // bills the image tokens, so drop them for a KNOWN text-only model and note it —
-    // mirrors play's chatModelCan("vision") / editor modelSupportsImages gate (permissive
-    // for catalog-absent models; twin of the audio gate below).
-    const allImgs = collectPorts(inp, IMG_PORT_RE);
-    const seesImages = chatModelCan(ctx.catalog, mdl(n), "vision");
-    const imgs = seesImages
-      ? await Promise.all(allImgs.map((u) => fitImage(u, ctx, "wired image")))
-      : [];
-    if (allImgs.length && !seesImages) ctx.progress("image(s) ignored — this model is text-only");
-    // hosted audio (music/tts nodes return https CDN URLs verbatim) → download + inline as base64:
-    // the chat input_audio part carries bytes, never a URL
-    let audioPart = null;
-    if (inp.audio) {
-      // a KNOWN text-only model can't hear the (large, still-billed) input_audio part — drop it
-      // and note it; permissive for catalog-absent models (mirrors play's chatModelCan gate)
-      if (chatModelCan(ctx.catalog, mdl(n), "audio_input")) {
-        const audioSrc = /^https?:/i.test(inp.audio) ? await ctx.fetchMedia(inp.audio) : inp.audio;
-        audioPart = audioInputPart(audioSrc);
-      } else {
-        ctx.progress("audio ignored — this model is text-only");
-      }
-    }
+    const prompt = promptOf(n, inp);
+    const imgs = await Promise.all(collectPorts(inp, IMG_PORT_RE).map((u) => fitImage(u, ctx, "wired image")));
+    // The chat input_audio part carries bytes, never a URL, so a hosted track is downloaded first.
+    const audioPart = inp.audio
+      ? audioInputPart(/^https?:/i.test(inp.audio) ? await ctx.fetchMedia(inp.audio) : inp.audio) : null;
     const messages = chatMessages(n, prompt, imgs, audioPart);
     // JSON response_format on a non-structured_output model bills but returns empty — strip it
     const opts = llmOpts(n);
@@ -3334,8 +2530,7 @@ const RUNNERS = {
   },
 
   async vision(n, inp, ctx) {
-    if (!inp.image) throw new NanoodleError("no image input");
-    const q = (n.fields.q || "Describe this image.").trim();
+    const q = String(n.fields.q ?? "").trim() || "Describe this image.";
     const img = await fitImage(inp.image, ctx, "image");
     const messages = [{
       role: "user",
@@ -3348,43 +2543,38 @@ const RUNNERS = {
   // A closed yes/no gate throws a NanoodleError with code "decide-gate" — downstream skips, unbilled.
   async decide(n, inp, ctx) {
     const model = mdl(n);
-    const it = catItem(ctx.catalog, "chat", model);
-    // a catalog row WITHOUT decision_input (e.g. the non-detailed /api/v1/models list) is "unknown", not text-only
-    const lim = decideImageLimits(it && it.decision_input, !!(it && it.decision_input));
+    const lim = decideLimits(ctx.catalog, model);
     const fit = (u, maxDim, budget) => fitImageJpeg(u, maxDim, budget, mediaOpts(ctx));
-    return decideRun(n.fields || {}, model, inp.text, collectPorts(inp, IMG_PORT_RE), lim, (body) => ctx.decide(body), fit);
+    return decideRun(n.fields || {}, model, inp.text, collectPorts(inp, IMG_PORT_RE), lim, (body) => ctx.decide(body), fit,
+      { stopOnFailure: ctx.paysPerCall === true });
   },
 
   async image(n, inp, ctx) {
-    const prompt = promptOf(n, inp, "no prompt");
-    let want = Math.max(1, parseInt(n.fields.variations, 10) || 1);
+    const prompt = promptOf(n, inp);
+    let want = Math.max(1, wholeNumber(n.fields.variations, 1));
     // clamp to the model's real max output (catalog item present but silent → 1, the
     // conservative default; absent → unclamped) so we never bill for surplus images
     const catIt = catItem(ctx.catalog, "image", mdl(n));
     if (catIt) want = Math.min(want, (catIt.supported_parameters && catIt.supported_parameters.max_output_images) || 1);
     const urls = await ctx.image({ prompt, model: mdl(n), size: imageSize(n), extra: imgExtra(n), n: want, multi: true });
-    const sel = Math.min(Math.max(0, parseInt(n.fields.sel, 10) || 0), urls.length - 1);
+    const sel = Math.min(Math.max(0, wholeNumber(n.fields.sel, 0)), urls.length - 1);
     return { image: urls[sel], images: urls };
   },
 
   async edit(n, inp, ctx) {
-    guardInputRoles(n.fields.model, inp); // role models: refuse holes before spending
     let imgs = collectPorts(inp, EDIT_IMG_RE);
-    if (!imgs.length) throw new NanoodleError("no image input");
     // cap to the model's max_input_images (item present but silent → 1; absent → no cap):
     // a baked graph can carry more refs than a later-swapped model composites
-    const m = catItem(ctx.catalog, "image", n.fields.model);
+    const m = catItem(ctx.catalog, "image", mdl(n));
     if (m) {
       const mi = m.supported_parameters && m.supported_parameters.max_input_images;
       const cap = mi > 0 ? mi : 1;
       if (imgs.length > cap) {
-        ctx.progress(`dropped ${imgs.length - cap} image(s) over this model's limit`);
+        noteDropped(ctx, `dropped ${imgs.length - cap} image(s) over this model's limit of ${cap}`);
         imgs = imgs.slice(0, cap);
       }
     }
     const prompt = promptOf(n, inp);
-    if (!prompt && !/upscal/i.test(n.fields.model || "")
-        && !(n.fields.model === "ideogram/vector" && n.fields.modelOpts?.vector_operation === "convert")) throw new NanoodleError("no edit instruction");
     imgs = await Promise.all(imgs.map((u) => fitImage(u, ctx, "source image")));
     guardRefsSize(imgs);
     const src = imgs.length > 1 ? imgs : imgs[0]; // array → multi-image composite; string → single edit
@@ -3394,9 +2584,7 @@ const RUNNERS = {
   async inpaint(n, inp, ctx) {
     const source = inp.image != null ? inp.image : n.fields.image;
     const rawMask = inp.mask != null ? inp.mask : n.fields.mask;
-    if (!source) throw new NanoodleError("no image — supply the image to repaint");
-    if (!rawMask) throw new NanoodleError("no mask — supply a B/W mask (white = repaint)");
-    const prompt = promptOf(n, inp, "no prompt — say what to paint into the masked area");
+    const prompt = promptOf(n, inp);
     // Match play.html maskToSource: composite mask onto black at the source's pixel size.
     // ctx.maskToSource lets a browser host inject its canvas compositor (handles JPEG/WebP
     // sources the pure-PNG path can't, where ffmpeg isn't an option).
@@ -3405,30 +2593,30 @@ const RUNNERS = {
   },
 
   async tvideo(n, inp, ctx) {
-    const prompt = promptOf(n, inp, "no prompt");
-    const opts = { ...videoDims(n, ctx), lora: loraParams(n), extra: n.fields.modelOpts || {}, wantAssets: true };
+    const prompt = promptOf(n, inp);
+    const opts = { ...videoDims(n, ctx), lora: loraParams(n), extra: modelOpts(n), wantAssets: true };
     applyRefs(opts, collectPorts(inp, REF_PORT_RE), n, ctx);
     return videoOut(await ctx.video(mdl(n), prompt, opts, null));
   },
 
   async ivideo(n, inp, ctx) {
-    if (!inp.image) throw new NanoodleError("no image input");
     const prompt = promptOf(n, inp);
-    const opts = { ...videoDims(n, ctx), lora: loraParams(n), extra: n.fields.modelOpts || {}, wantAssets: true };
+    const opts = { ...videoDims(n, ctx), lora: loraParams(n), extra: modelOpts(n), wantAssets: true };
     if (inp.endframe) opts.last_image = await fitImage(inp.endframe, ctx, "end frame");
     return videoOut(await ctx.video(mdl(n), prompt, opts, await fitImage(inp.image, ctx, "source image")));
   },
 
   async vedit(n, inp, ctx) {
-    if (!inp.video) throw new NanoodleError("no video input");
     const prompt = promptOf(n, inp);
-    const extra = { ...(n.fields.modelOpts || {}) };
+    const extra = { ...modelOpts(n) };
     const item = catItem(ctx && ctx.catalog, "video", n.fields.model);
     const sp = item?.supported_parameters || {};
-    if (item && !(sp.parameters || sp).background_image) delete extra.background_image;
-    else if (inp.background) {
-      if ((extra.output_format || "mp4") !== "mp4") throw new NanoodleError("Choose MP4 to use a background image.");
-      if (!/^https:\/\/\S+$/i.test(inp.background)) throw new NanoodleError("Use the sample background or connect an image with a public HTTPS URL.");
+    if (item && !(sp.parameters || sp).background_image) {
+      delete extra.background_image;
+      if (inp.background) noteDropped(ctx, "background image ignored — this model doesn't take one");
+    } else if (inp.background) {
+      if ((extra.output_format || "mp4") !== "mp4") throw new NanoodleError("Choose MP4 to use a background image.", { code: "invalid-setting" });
+      if (!/^https:\/\/\S+$/i.test(inp.background)) throw new NanoodleError("Use the sample background or connect an image with a public HTTPS URL.", { code: "invalid-input" });
       extra.background_image = inp.background;
     }
     // A model the catalog KNOWS lacks the keyframes param never receives one —
@@ -3438,18 +2626,23 @@ const RUNNERS = {
     const opts = { ...videoSourceOpts(inp.video), ...videoDims(n, ctx), lora: loraParams(n), extra };
     applyRefs(opts, collectPorts(inp, REF_PORT_RE), n, ctx); // ref wires (seedance video-edit family) — same key/cap resolution as tvideo
     // Character image (image+video->video motion-control / replace models, e.g. Wan 2.2 Animate):
-    // the wired still rides as imageDataUrl next to the driver video. Gated on the catalog so a
-    // stale wire left after a swap to a plain v2v model is never sent; catalog miss → send (the
-    // wire was authored deliberately, same permissive-ON stance as ivideo's endframe).
-    const image = inp.image && vEditTakesImage(ctx && ctx.catalog, n.fields.model) ? await fitImage(inp.image, ctx, "character image") : null;
+    // the wired still rides as imageDataUrl next to the driver video. A model the catalog says
+    // takes no image was refused by checkRequirements; catalog miss → send.
+    let image = null;
+    if (inp.image) {
+      if (vEditTakesImage(ctx && ctx.catalog, n.fields.model)) image = await fitImage(inp.image, ctx, "character image");
+      else noteDropped(ctx, "character image ignored — this model would make a new video from it instead of editing the clip");
+    }
     // Keyframe still (models whose catalog declares a `keyframes` array param — LTX-2.5
     // Shot Edit REQUIRES one): the wired still and the node's keyframeTime field become
     // keyframes:[{time, image_url}] on the request; client.video applies them after
     // modelOpts, so the wire wins over any stored copy. Gated on the catalog so a stale
     // wire left after a swap to a model without the param is never sent; catalog miss →
     // send (the wire was authored deliberately, same stance as the character still).
-    if (inp.keyframe && vEditTakesKeyframes(ctx && ctx.catalog, n.fields.model)) {
-      opts.keyframes = [{ time: keyframeTimeOf(n), image_url: await fitImage(inp.keyframe, ctx, "keyframe image") }];
+    if (inp.keyframe) {
+      if (vEditTakesKeyframes(ctx && ctx.catalog, n.fields.model)) {
+        opts.keyframes = [{ time: keyframeTimeOf(n), image_url: await fitImage(inp.keyframe, ctx, "keyframe image") }];
+      } else noteDropped(ctx, "keyframe image ignored — this model doesn't take keyframes");
     }
     opts.wantAssets = true;
     return videoOut(await ctx.video(mdl(n), prompt, opts, image));
@@ -3457,12 +2650,10 @@ const RUNNERS = {
 
   async lipsync(n, inp, ctx) {
     // Portrait required only for image_to_video avatars. Preset-only talking avatars (audio→video,
-    // catalog image_to_video false — e.g. HeyGen Avatar V) run from the preset + audio alone, and a
-    // wired image is NOT forwarded. Catalog miss / no catalog keeps the portrait requirement.
+    // catalog image_to_video false — e.g. HeyGen Avatar V) run from the preset + audio alone, and
+    // checkRequirements refuses a wired image. Catalog miss / no catalog keeps the requirement.
     // Twin of play's built-in lipsync runner (nanoodle #733).
-    const needsPortrait = avatarNeedsPortrait(ctx && ctx.catalog, String((n.fields && n.fields.model) || "").trim());
-    if (needsPortrait && !inp.image) throw new NanoodleError("no image input");
-    if (!inp.audio) throw new NanoodleError("no audio input");
+    const needsPortrait = avatarNeedsPortrait(ctx && ctx.catalog, n.fields.model);
     const prompt = promptOf(n, inp);
     // Avatar models cap audio length (LongCat = 30s) and the cap isn't reliably in the catalog,
     // so submit the audio as-is first (a remote song rides full-length as a url). If the model
@@ -3474,6 +2665,7 @@ const RUNNERS = {
     // its built-in runner exactly; default is the local-media trimmer (pure-JS WAV, ffmpeg).
     const trim = ctx.trimAudio || ((url, start, len, rate) => trimAudioToWav(url, start, len, rate, mediaOpts(ctx)));
     const img = needsPortrait ? await fitImage(inp.image, ctx, "portrait image") : null;
+    if (inp.image && !needsPortrait) noteDropped(ctx, "portrait image ignored — the catalog doesn't say this model animates one");
     let trimSec = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       let opts;
@@ -3485,7 +2677,7 @@ const RUNNERS = {
           // a hosted song's CDN may refuse byte downloads (browser CORS) — surface the model's
           // cap and the way out instead of a bare "Failed to fetch"
           if (/^https?:/i.test(inp.audio)) {
-            throw new NanoodleError("This avatar model accepts about " + Math.round(trimSec) + "s of audio, but the source track can't be downloaded to trim (the provider's audio CDN blocks it). Shorten it at the source — e.g. set the Music node's length to " + Math.round(trimSec) + "s or less — or use a Speech node (its audio can be trimmed).");
+            throw new NanoodleError("This avatar model accepts about " + Math.round(trimSec) + "s of audio, but the source track can't be downloaded to trim (the provider's audio CDN blocks it). Shorten it at the source — e.g. set the Music node's length to " + Math.round(trimSec) + "s or less — or use a Speech node (its audio can be trimmed).", { code: "download", url: inp.audio, cause: e });
           }
           throw e;
         }
@@ -3494,50 +2686,49 @@ const RUNNERS = {
         opts = audioSourceOpts(inp.audio);
       }
       Object.assign(opts, videoDims(n, ctx));
-      opts.extra = n.fields.modelOpts || {};
+      opts.extra = modelOpts(n);
       try {
         return { video: await ctx.video(mdl(n), prompt, opts, img) };
       } catch (e) {
         if (attempt > 0) throw e;
-        const msg = (e && e.message) || "";
-        if ((e && e.runId != null) || /^video failed:/i.test(msg)) throw e; // post-submit poll failure: already charged — no second job
-        const cap = /up to\s+(\d+(?:\.\d+)?)\s*second/i.exec(msg);
-        if (cap && /INVALID_AUDIO_DURATION|audio.{0,15}duration/i.test(msg)) {
+        if (!submitRefused(e)) throw e; // it may have been accepted, or paid for: no second job
+        const msg = e.message || "";
+        const cap = AUDIO_CAP_RE.exec(msg);
+        if (cap && AUDIO_DURATION_RE.test(msg)) {
           trimSec = Math.min(60, Math.max(1, parseFloat(cap[1]) - 0.1)); // the model told us its real cap
-        } else if (/\blarge\b|MEDIA_INLINE|~4 MB|inline/i.test(msg)) {
+        } else if (TOO_LARGE_RE.test(msg)) {
           trimSec = 15; // oversize local clip → safe default (a 30s guess can re-trip a 30s-cap avatar)
-        } else if (/left.{0,6}audio|right.{0,6}audio|left and right/i.test(msg)) {
-          throw new NanoodleError("This avatar model needs two separate audio tracks (multi-speaker). Pick a single-speaker avatar model.");
+        } else if (TWO_VOICES_RE.test(msg)) {
+          throw new NanoodleError("This avatar model needs two separate audio tracks (multi-speaker). Pick a single-speaker avatar model.", { code: "unsupported-model-input" });
         } else throw e;
       }
     }
   },
 
   async music(n, inp, ctx) {
-    const text = promptOf(n, inp, "no prompt — describe the track");
-    return { audio: await ctx.audio(mdl(n), text, audioParams(n, ctx)) };
+    const text = promptOf(n, inp);
+    return { audio: await ctx.audio(mdl(n), text, audioParams(n, ctx?.catalog)) };
   },
 
   async tts(n, inp, ctx) {
-    const text = promptOf(n, inp, "no text — give the Speech node something to say");
-    return { audio: await ctx.audio(mdl(n), text, audioParams(n, ctx)) };
+    const text = promptOf(n, inp);
+    return { audio: await ctx.audio(mdl(n), text, audioParams(n, ctx?.catalog)) };
   },
 
   async remix(n, inp, ctx) {
-    if (!inp.audio) throw new NanoodleError("no audio — wire a source track into the audio port");
-    const text = promptOf(n, inp, "no prompt — describe the cover / extension first");
+    const text = promptOf(n, inp);
     const model = mdl(n);
-    const params = audioParams(n, ctx);
+    const params = audioParams(n, ctx?.catalog);
     const hosted = /^https?:/i.test(inp.audio);
-    if (/^minimax\/music-cover$/i.test(model) && (hosted || nonEmpty(params.audio_url))) {
+    if (AUDIO_URL_MODELS.has(model.toLowerCase()) && (hosted || filledText(params.audio_url))) {
       // MiniMax Cover takes a hosted source in audio_url. Keep the manual
       // override used by saved graphs and avoid sending competing sources.
-      if (!nonEmpty(params.audio_url)) params.audio_url = inp.audio;
+      if (!filledText(params.audio_url)) params.audio_url = inp.audio;
       delete params.audio;
     } else {
       // Leave the generic Remix/inline-audio transport unchanged.
       if (!hosted && inp.audio.length > MEDIA_INLINE_MAX) {
-        throw new NanoodleError("source audio is too large to inline (~4 MB send limit) — use a shorter clip");
+        throw new NanoodleError("source audio is too large to inline (~4 MB send limit) — use a shorter clip", { code: "body-too-large" });
       }
       params.audio = inp.audio;
     }
@@ -3545,8 +2736,7 @@ const RUNNERS = {
   },
 
   async transcribe(n, inp, ctx) {
-    if (!inp.audio) throw new NanoodleError("no audio input");
-    return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language || "auto").trim()) };
+    return { text: await ctx.transcribe(mdl(n), inp.audio, String(n.fields.language ?? "").trim() || "auto") };
   },
 
   // 🎧 Clean voice: hosted audio or video → voice-only audio. data:/blob: refused before any request.
@@ -3564,20 +2754,13 @@ const RUNNERS = {
     const prompt = promptOf(n, inp);
     const image = mods.image ? (inp.image || n.fields.image || "") : "";
     const mesh = mods.mesh ? (inp.model || "") : "";
-    if (inp.image && !mods.image && ctx && ctx.progress) {
-      ctx.progress("This model takes text only — the image wire stays, but this run ignores it.");
-    }
-    if (inp.model && !mods.mesh && ctx && ctx.progress) {
-      ctx.progress("This model generates from scratch — the model wire stays, but this run ignores it.");
+    if (inp.model && !mods.mesh) {
+      noteDropped(ctx, "This model generates from scratch — the model wire stays, but this run ignores it.");
     }
     if (prompt && !mods.text && ctx && ctx.progress) {
       ctx.progress("This model takes an image only — the prompt stays, but this run ignores it.");
     }
-    if (mods.mesh && !mesh) throw new NanoodleError("Connect a model first.");
-    if (!mods.mesh && mods.image && !mods.text && !image) throw new NanoodleError("Connect an image first.");
-    if (!mods.mesh && mods.text && !mods.image && !prompt) throw new NanoodleError("Add a prompt first.");
-    if (!mods.mesh && mods.image && mods.text && !image && !prompt) throw new NanoodleError("Add a prompt or connect an image first.");
-    const extra = { ...(n.fields.modelOpts || {}) };
+    const extra = { ...modelOpts(n) };
     if (mesh) extra.model_url = mesh; // the wire wins over a static modelOpts copy
     // Multi-view (Edge Styles S4): image2… wires are ordered views for the
     // models whose catalog declares an images/image_urls array. The array
@@ -3586,9 +2769,6 @@ const RUNNERS = {
     // or on a single-image model the extra wires are ignored, with a note.
     let singleImage = image || null;
     const views = collectPorts(inp, EDIT_IMG_RE);
-    if (!mesh && mods.image && views.length && !image) {
-      throw new NanoodleError("connect the first view to the image port before adding other views");
-    }
     if (!mesh && mods.image && views.length > 1) {
       const spec = model3dViewSpec(model, ctx);
       if (spec && views.length >= spec.min) {
@@ -3599,11 +2779,11 @@ const RUNNERS = {
         for (const key of ["images", "image_urls", "imageDataUrl", "image_url"]) delete extra[key];
         extra[spec.key] = fitted;
         singleImage = null;
-        if (views.length > spec.cap && ctx?.progress) {
-          ctx.progress("dropped " + (views.length - spec.cap) + " view image(s) over this model's limit of " + spec.cap);
+        if (views.length > spec.cap) {
+          noteDropped(ctx, "dropped " + (views.length - spec.cap) + " view image(s) over this model's limit of " + spec.cap);
         }
-      } else if (ctx?.progress) {
-        ctx.progress(spec
+      } else {
+        noteDropped(ctx, spec
           ? "this model needs at least " + spec.min + " views for multi-view — using the first image only"
           : "extra view image(s) ignored — this model takes a single image");
       }
@@ -3620,27 +2800,27 @@ const RUNNERS = {
 
   // 🔌 Custom endpoint: POST to the graph's own URL. ctx.fetch so tests can point it at a mock.
   async endpoint(n, inp, ctx) {
-    return runEndpoint(n, inp, { fetch: ctx && ctx.fetch, signal: ctx && ctx.signal });
+    return runEndpoint(n, inp, ctx ?? {});
   },
 };
 
 /**
- * Does this avatar/lipsync model need a portrait image? True unless the model is in the
- * opt-in catalog and is preset-only (no image_to_video — audio→video talking avatars such as
- * HeyGen Avatar V). Catalog miss → true (the long-standing portrait requirement).
- * Mirrors play's built-in lipsync runner: raw `capabilities.image_to_video` or a normalized `i2v`.
+ * Per-node executors. Each: async run(node, inp, ctx) → out map keyed by output port name.
+ * `node.fields` already carries wired field overrides + user inputs + settings.
+ * ctx = { chat, image, video, audio, transcribe, progress } (cost/poll wired by the engine).
+ * Every runner checks its requirements first, so callers that drive one directly are covered too.
  */
-// Video-edit models that take a character/reference still AND a driver video but no text prompt
-// (architecture image+video->video: Wan 2.2 Animate replace/animate, Kling / PixVerse motion
-// control, P-Video Animate). Text+image+video "unified" models are excluded: for them an image
-// usually switches the job to image→video and drops the source clip. Catalog miss → true.
-function vEditTakesImage(catalog, model) {
-  const m = catItem(catalog, "video", model);
-  if (!m) return true;
-  const a = m.architecture || {};
-  const mods = Array.isArray(a.input_modalities) ? a.input_modalities : String(a.modality || "").split("->")[0].split("+");
-  return mods.includes("image") && mods.includes("video") && !mods.includes("text");
-}
+const RUNNERS = Object.fromEntries(Object.entries(STEPS).map(([type, run]) => [type, async (n, inp = {}, ctx) => {
+  checkRequirements(type, n, { ports: deliveredPorts(inp), catalog: ctx?.catalog });
+  if (NODE_TYPES[type].network || type === "endpoint") return run(n, inp, ctx);
+  try {
+    return await run(n, inp, ctx);
+  } catch (e) {
+    // The media readers throw plain errors about files they cannot read.
+    if (ctx?.signal?.aborted || (e instanceof NanoodleError && typeof e.code === "string")) throw e;
+    throw new NanoodleError(e?.message ?? String(e), { code: "media-failed", cause: e });
+  }
+}]));
 
 /**
  * Does this video-edit model take a wired keyframe still? True when its catalog entry
@@ -3663,29 +2843,32 @@ function keyframeTimeOf(n) {
   return Number.isFinite(t) && t > 0 ? t : 0;
 }
 
-function avatarNeedsPortrait(catalog, model) {
-  const m = catItem(catalog, "video", model);
-  return !m || !!((m.capabilities || {}).image_to_video) || !!m.i2v;
-}
-
-__x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.loraParams = loraParams; __x.RUNNERS = RUNNERS; __x.vEditTakesImage = vEditTakesImage; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
+__x.RUNNERS = RUNNERS; __x.vEditTakesKeyframes = vEditTakesKeyframes; __x.keyframeTimeOf = keyframeTimeOf;
 });
 __def("catalog.mjs", function (__x, __req) {
 /**
  * Opt-in model catalog (replace-prep: catalog gates behave like play RUNTIME_JS).
  *
- * Data-only: pass `{ catalog: { chat, image, video, audio } }` to Workflow with
+ * Data-only: pass `{ catalog: { chat, image, video, audio, model3d } }` to Workflow with
  * the raw arrays the NanoGPT public catalog endpoints return (/api/v1/models,
  * /api/v1/image-models, …) — the library never fetches them itself. Every gate
  * is permissive: no catalog, or a model absent from it, changes nothing, so
- * authored graphs keep their behavior offline. Only a KNOWN-incapable model has
- * the gated part/knob stripped (mirrors play's chatModelCan / rawCatItem).
+ * authored graphs keep their behavior offline. A KNOWN-incapable model has the
+ * gated knob stripped (mirrors play's chatModelCan / rawCatItem). Wired media it
+ * cannot take is refused before paying when the step is about it, else left out
+ * with a warning.
  */
 
 function catItem(catalog, kind, id) {
-  if (!catalog || !id) return null;
+  const wanted = String(id ?? "").trim();
+  if (!catalog || !wanted) return null;
   const raw = catalog[kind];
-  return (Array.isArray(raw) && raw.find((m) => m && m.id === id)) || null;
+  return (Array.isArray(raw) && raw.find((m) => m && m.id === wanted)) || null;
+}
+
+/** A node's model id, trimmed and otherwise verbatim. */
+function modelId(node) {
+  return String(node.fields?.model ?? "").trim();
 }
 
 /**
@@ -3707,10 +2890,10 @@ function pricingAdvertisesRefs(pricing) {
   return !!(mm && mm.reference_to_video != null);
 }
 
-/** Permissive capability probe: true unless the model is in the catalog AND lacks the flag. */
+/** Permissive capability probe: false only when the catalog lists the model's capabilities without the flag. */
 function chatModelCan(catalog, model, flag) {
-  const m = catItem(catalog, "chat", model);
-  return !m || !!((m.capabilities || {})[flag]);
+  const capabilities = catItem(catalog, "chat", model)?.capabilities;
+  return !capabilities || !!capabilities[flag];
 }
 
 // Image→3D (Tripo) takes a photo only. Hunyuan Rapid takes text and an optional image.
@@ -3736,17 +2919,35 @@ function model3dInputMods(catalog, id) {
   return { image: true, text: true, mesh: false };
 }
 
-__x.catItem = catItem; __x.pricingAdvertisesRefs = pricingAdvertisesRefs; __x.chatModelCan = chatModelCan; __x.MODEL3D_IMAGE_DEFAULT = MODEL3D_IMAGE_DEFAULT; __x.model3dInputMods = model3dInputMods;
+/** The input kinds the catalog states for a video model, or null when it says nothing about them. */
+function videoInputMods(catalog, model) {
+  const a = catItem(catalog, "video", model)?.architecture || {};
+  if (Array.isArray(a.input_modalities)) return a.input_modalities;
+  return a.modality ? String(a.modality).split("->")[0].split("+") : null;
+}
+
+// Video-edit models that take a character/reference still AND a driver video but no text prompt
+// (architecture image+video->video: Wan 2.2 Animate replace/animate, Kling / PixVerse motion
+// control, P-Video Animate). Text+image+video "unified" models are excluded: for them an image
+// usually switches the job to image→video and drops the source clip. Catalog miss → true.
+function vEditTakesImage(catalog, model) {
+  if (!catItem(catalog, "video", model)) return true;
+  const mods = videoInputMods(catalog, model) ?? [];
+  return mods.includes("image") && mods.includes("video") && !mods.includes("text");
+}
+
+__x.catItem = catItem; __x.modelId = modelId; __x.pricingAdvertisesRefs = pricingAdvertisesRefs; __x.chatModelCan = chatModelCan; __x.MODEL3D_IMAGE_DEFAULT = MODEL3D_IMAGE_DEFAULT; __x.model3dInputMods = model3dInputMods; __x.videoInputMods = videoInputMods; __x.vEditTakesImage = vEditTakesImage;
 });
 __def("io.mjs", function (__x, __req) {
 const { model3dInputMods } = __req("catalog.mjs");
 const { NanoodleError } = __req("errors.mjs");
-const { NODE_TYPES, displayName, lockedNode, optionalNode, topoSort, wiredFramesFloor, MAX_FRAMES } = __req("graph.mjs");
+const { NODE_TYPES, displayName, lockedNode, nodeName, optionalNode, topoSort, wiredFramesFloor, MAX_FRAMES } = __req("graph.mjs");
 const { endpointOutPort } = __req("endpoint.mjs");
 const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
 const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
+const { MEDIA_INPUT_KINDS, choiceOptions, scalarText, wholeNumber } = __req("values.mjs");
 
-__x.INPUT_SPECS = INPUT_SPECS; __x.SETTING_SPECS = SETTING_SPECS;
+__x.INPUT_SPECS = INPUT_SPECS; __x.SETTING_SPECS = SETTING_SPECS; __x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS;
 
 // Allocate the final key, not just a count of the unsuffixed name: an authored
 // "Out 2" can otherwise collide with the suffix generated for a second "Out".
@@ -3805,8 +3006,6 @@ function wireIndex(graph) {
 
 /* ============================== INPUTS ============================== */
 
-const MEDIA_INPUT_KINDS = new Set(["image", "audio", "video", "model3d", "inpaint"]);
-
 /**
  * Derive the workflow's user inputs: INPUT_SPECS fields not fed by a wire, plus the
  * inpaint / choice special cases. Each entry gets a unique friendly `key`.
@@ -3819,7 +3018,7 @@ function deriveInputs(graph, catalog = null) {
     const cur = n.fields[field];
     return {
       nodeId: n.id, field, label, kind, optional: !!optional || optionalNode(n),
-      def: cur != null && String(cur) !== "" ? cur : specDef,
+      def: cur != null && String(cur) !== "" ? scalarText(cur) : specDef,
       title: displayName(n), _node: n,
     };
   };
@@ -3848,12 +3047,15 @@ function deriveInputs(graph, catalog = null) {
       continue;
     }
     if (n.type === "choice") {
-      const options = String(n.fields.options || "").split("\n").map((s) => s.trim()).filter(Boolean);
-      const e = { ...mk(n, "selected", "Choice", "choice", false), options };
+      // Options that arrive on a wire are not known yet, so neither is the choice.
+      const wiredOptions = fed(n.id, "options");
+      const options = wiredOptions ? [] : choiceOptions(n.fields);
+      const e = { ...mk(n, "selected", "Choice", "choice", wiredOptions), options };
+      if (wiredOptions) { entries.push(e); continue; }
       // The play page renders this input as a <select>, which always holds a value: an unset or
       // stale `selected` shows (and submits) the FIRST option — mirror that here, matching the
       // choice runner's own fallback, instead of tripping the upfront required-input check.
-      if (e.def == null || !options.includes(String(e.def))) e.def = options[0];
+      if (e.def == null || !options.includes(e.def)) e.def = options[0];
       entries.push(e);
       continue;
     }
@@ -3890,7 +3092,7 @@ function deriveInputs(graph, catalog = null) {
   for (const e of entries) {
     const nodeEntries = byNode.get(e.nodeId);
     const required = nodeEntries.filter((x) => !x.optional);
-    const custom = (e._node.name || "").trim();
+    const custom = nodeName(e._node);
     const names = (required.length === 1 && required[0] === e) ||
                   (required.length === 0 && nodeEntries.length === 1);
     e.key = allocate(custom && names ? custom : e.label, e);
@@ -3899,66 +3101,113 @@ function deriveInputs(graph, catalog = null) {
   return entries;
 }
 
+const ambiguousName = (message) => new NanoodleError(message, { code: "ambiguous-name" });
+
 function ambiguous(userKey, candidates) {
-  return new NanoodleError(
+  return ambiguousName(
     `input "${userKey}" is ambiguous — matches ${candidates.map((c) => `${c.nodeId}.${c.field} ("${c.key}")`).join(", ")}; ` +
     "use the nodeId.field form to disambiguate");
+}
+
+function groupBy(items, ...keysOf) {
+  const groups = new Map();
+  for (const item of items) {
+    for (const key of new Set(keysOf.map((keyOf) => keyOf(item)))) {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+  }
+  return groups;
+}
+
+const clean = (text) => String(text).trim().toLowerCase();
+
+/**
+ * A photo input for a text-or-image 3D step. It is not listed, so that the step's one listed
+ * input keeps its name as the key, but the runner takes it and `nodeId.image` addresses it.
+ */
+function unlistedInputs(graph, inputs, catalog) {
+  const steps = graph.nodes.filter((n) => n.type === "model3d" && !lockedNode(n));
+  if (!steps.length) return [];
+  const taken = new Set(inputs.filter((i) => i.field === "image").map((i) => i.nodeId));
+  for (const { to } of graph.links) if (to.port === "image") taken.add(to.node);
+  return steps.filter((n) => !taken.has(n.id) && model3dInputMods(catalog, n.fields.model).image).map((n) => ({
+    key: `${n.id}.image`, nodeId: n.id, field: "image", label: "Image", kind: "image", optional: true, title: displayName(n),
+  }));
+}
+
+/** Everything resolveInputKey looks up, built once so that many keys cost one pass over the graph. */
+function inputLookup(graph, inputs, catalog = null) {
+  return {
+    byKey: groupBy(inputs, (i) => i.key.toLowerCase()),
+    byAddress: groupBy([...inputs, ...unlistedInputs(graph, inputs, catalog)], (i) => clean(`${i.nodeId}.${i.field}`)),
+    wiredTo: groupBy(graph.links.filter(({ to }) => to.node != null).map(({ to }) => to), (to) => clean(`${to.node}.${to.port}`)),
+    byNode: groupBy(inputs, (i) => clean(i.nodeId)),
+    byName: groupBy(inputs, ((names) => (i) => names.get(i.nodeId))(new Map(graph.nodes.map((n) => [n.id, nodeName(n).toLowerCase()])))),
+    byLabel: groupBy(inputs, (i) => i.label.toLowerCase(), (i) => i.field.toLowerCase()),
+  };
 }
 
 /**
  * Resolve a user-supplied input name to a derived input entry (case-insensitive, trimmed).
  * Order: derived key → nodeId.field / bare nodeId → node custom name → label/field if unique.
+ * Resolving many names: pass one `lookup` from inputLookup.
  */
-function resolveInputKey(graph, inputs, userKey) {
+function resolveInputKey(graph, inputs, userKey, lookup = inputLookup(graph, inputs)) {
   const spelling = String(userKey).trim();
   const norm = spelling.toLowerCase();
-  const byKey = inputs.filter((i) => i.key.toLowerCase() === norm);
+  const found = (group) => group.get(norm) || [];
+  const byKey = found(lookup.byKey);
   if (byKey.length === 1) return byKey[0];
 
   const dot = spelling.lastIndexOf(".");
   if (dot > 0) {
     const head = spelling.slice(0, dot);
     const field = spelling.slice(dot + 1).toLowerCase();
-    const canonical = new Map(inputs.filter(i => `${i.nodeId}.${i.field}`.trim().toLowerCase() === norm)
-      .map(i => [i.nodeId, i]));
-    for (const { to } of graph.links) {
-      if (to.node != null && `${to.node}.${to.port}`.trim().toLowerCase() === norm) {
-        canonical.set(to.node, null);
-      }
-    }
+    const canonical = new Map(found(lookup.byAddress).map((i) => [i.nodeId, i]));
+    for (const to of found(lookup.wiredTo)) canonical.set(to.node, null);
     const addressed = canonical.has(head) ? [head] : [...canonical.keys()];
     if (addressed.length === 1) {
       const input = canonical.get(addressed[0]);
       if (input) return input;
-      throw new NanoodleError(`"${userKey}" is wired from another node in this workflow and can't be supplied as an input`);
+      throw new NanoodleError(`"${userKey}" is wired from another node in this workflow and can't be supplied as an input (node ${addressed[0]})`,
+        { code: "wired", nodeId: addressed[0] });
     }
     if (addressed.length > 1) {
       const keys = addressed.map(id => {
         const input = canonical.get(id);
         return input ? `${id}.${input.field}` : `${id}.${field} (wired)`;
       });
-      throw new NanoodleError(`input "${userKey}" is ambiguous — matches ${keys.join(", ")}`);
+      throw ambiguousName(`input "${userKey}" is ambiguous — matches ${keys.join(", ")}`);
     }
   }
-  const byNode = inputs.filter(i => i.nodeId.trim().toLowerCase() === norm);
+  const byNode = found(lookup.byNode);
   const exact = byNode.filter(i => i.nodeId === spelling);
   const addressed = exact.length ? exact : byNode;
   if (addressed.length === 1) return addressed[0];
   if (addressed.length > 1) throw ambiguous(userKey, addressed);
 
-  const named = graph.nodes.filter((n) => (n.name || "").trim().toLowerCase() === norm);
-  if (named.length) {
-    const cand = inputs.filter((i) => named.some((n) => n.id === i.nodeId));
-    if (cand.length === 1) return cand[0];
-    if (cand.length > 1) throw ambiguous(userKey, cand);
+  for (const named of [norm ? found(lookup.byName) : [], found(lookup.byLabel)]) {
+    if (named.length === 1) return named[0];
+    if (named.length > 1) throw ambiguous(userKey, named);
   }
 
-  const byLabel = inputs.filter((i) => i.label.toLowerCase() === norm || i.field.toLowerCase() === norm);
-  if (byLabel.length === 1) return byLabel[0];
-  if (byLabel.length > 1) throw ambiguous(userKey, byLabel);
-
+  const locked = lockedInput(graph, userKey);
+  if (locked) {
+    throw new NanoodleError(
+      `input "${userKey}" targets locked node ${locked.nodeId} (${locked.title}) — a locked node always runs with its stored fields`,
+      { code: "locked", nodeId: locked.nodeId });
+  }
   const avail = inputs.map((i) => `"${i.key}"`).join(", ") || "(none)";
-  throw new NanoodleError(`unknown input "${userKey}" — available inputs: ${avail}`);
+  throw new NanoodleError(`unknown input "${userKey}" — available inputs: ${avail}`, { code: "unknown-input" });
+}
+
+/** The input this name would address if its node were not locked, or null. */
+function lockedInput(graph, userKey) {
+  const nodes = graph.nodes.filter(lockedNode).map((n) => ({ ...n, fields: { ...n.fields, locked: false } }));
+  if (!nodes.length) return null;
+  const unlocked = { nodes, links: graph.links };
+  try { return resolveInputKey(unlocked, deriveInputs(unlocked), userKey); } catch { return null; }
 }
 
 /* ============================== OUTPUTS ============================== */
@@ -3992,7 +3241,7 @@ function deriveOutputs(graph) {
     let ports = t.outputs.map((p) => ({ ...p }));
     // vframes grows frame1..frameN from max(fields.frames, wired floor) (mirrors browser)
     if (n.type === "vframes") {
-      const authored = Math.max(1, Math.min(MAX_FRAMES, parseInt(n.fields && n.fields.frames, 10) || 1));
+      const authored = Math.max(1, Math.min(MAX_FRAMES, wholeNumber(n.fields?.frames, 1)));
       const count = Math.max(authored, wiredFramesFloor(wires.outgoing(n.id), n.id));
       ports = [];
       for (let i = 1; i <= count; i++) ports.push({ name: "frame" + i, type: "image" });
@@ -4008,7 +3257,7 @@ function deriveOutputs(graph) {
 
 /**
  * Derive overridable settings: SETTING_SPECS fields that aren't wired.
- * @returns [{ key, nodeId, field, kind, label, def, options?, title }]
+ * @returns [{ key, nodeId, field, kind, label, def, options?, open?, min?, max?, title, locked? }]
  */
 function deriveSettings(graph) {
   const out = [];
@@ -4034,6 +3283,7 @@ function deriveSettings(graph) {
         ...(min != null ? { min } : {}),
         ...(s.max != null ? { max: s.max } : {}),
         title: displayName(n),
+        ...(lockedNode(n) ? { locked: true } : {}), // listed for reading; run() refuses to override it
       });
     }
     if (n.type === "image" && n.fields && n.fields.model === "custom-civitai") {
@@ -4043,58 +3293,58 @@ function deriveSettings(graph) {
   return out;
 }
 
+/** Everything resolveSettingKey looks up, built once so that many keys cost one pass over the graph. */
+function settingLookup(graph, settings) {
+  const titles = new Map(graph.nodes.map((n) => [n.id, displayName(n).toLowerCase()]));
+  return {
+    byKey: groupBy(settings, (s) => s.key.toLowerCase()),
+    byTitle: groupBy(settings, (s) => `${titles.get(s.nodeId)}.${s.field.toLowerCase()}`),
+    byField: groupBy(settings, (s) => s.field.toLowerCase(), (s) => s.label.toLowerCase()),
+    wiredTo: groupBy(graph.links.map(({ to }) => to), (to) => `${to.node}.${to.port}`.toLowerCase()),
+    wiredTitles: new Set(graph.links.map(({ to }) => `${titles.get(to.node)}.${to.port.toLowerCase()}`)),
+  };
+}
+
 /**
  * Resolve a settings key: "nodeId.field" → "customName.field" / "Title.field" → bare field/label if unique.
- * Refuses wired fields with a clear error.
+ * Refuses wired fields with a clear error. Resolving many names: pass one `lookup` from settingLookup.
  */
-function resolveSettingKey(graph, settings, userKey) {
+function resolveSettingKey(graph, settings, userKey, lookup = settingLookup(graph, settings)) {
   const spelling = String(userKey).trim();
   const norm = spelling.toLowerCase();
+  const found = (group) => group.get(norm) || [];
+  const several = (keys) => ambiguousName(`setting "${userKey}" is ambiguous — matches ${keys.join(", ")}`);
   const dot = spelling.lastIndexOf(".");
   if (dot >= 0) {
-    const spelledHead = spelling.slice(0, dot);
-    const head = spelledHead.toLowerCase(), field = spelling.slice(dot + 1).toLowerCase();
-    const wiredError = `setting "${userKey}": that field is wired from another node and can't be overridden`;
-    const canonical = new Map(settings.filter((s) => s.key.toLowerCase() === norm).map((s) => [s.nodeId, s]));
-    const wired = new Set();
-    for (const { to } of graph.links) {
-      if (to.port.toLowerCase() !== field) continue;
-      wired.add(to.node);
-      // A wire reserves the canonical address even when the settings list omits it.
-      if (`${to.node}.${to.port}`.toLowerCase() === norm) canonical.set(to.node, null);
-    }
+    const head = spelling.slice(0, dot), field = norm.slice(dot + 1);
+    const wired = (nodeId) => new NanoodleError(`setting "${userKey}": that field is wired from another node and can't be overridden${nodeId == null ? "" : ` (node ${nodeId})`}`, { code: "wired", nodeId });
+    // A wire reserves the canonical address even when the settings list omits it.
+    const canonical = new Map(found(lookup.byKey).map((s) => [s.nodeId, s]));
+    for (const to of found(lookup.wiredTo)) canonical.set(to.node, null);
 
-    const addressed = canonical.has(spelledHead) ? [spelledHead] : [...canonical.keys()];
+    const addressed = canonical.has(head) ? [head] : [...canonical.keys()];
     if (addressed.length === 1) {
       const spec = canonical.get(addressed[0]);
       if (spec) return spec;
-      throw new NanoodleError(wiredError);
+      throw wired(addressed[0]);
     }
-    if (addressed.length > 1) {
-      const keys = addressed.map((id) => canonical.get(id)?.key ?? `${id}.${field} (wired)`);
-      throw new NanoodleError(`setting "${userKey}" is ambiguous — matches ${keys.join(", ")}`);
-    }
+    if (addressed.length > 1) throw several(addressed.map((id) => canonical.get(id)?.key ?? `${id}.${field} (wired)`));
 
-    const nodes = graph.nodes.filter((n) => displayName(n).toLowerCase() === head);
-    const cand = settings.filter((s) => nodes.some((n) => n.id === s.nodeId) && s.field.toLowerCase() === field);
-    if (cand.length === 1) return cand[0];
-    if (cand.length > 1) {
-      throw new NanoodleError(`setting "${userKey}" is ambiguous — matches ${cand.map((c) => c.key).join(", ")}`);
-    }
-    if (nodes.some((n) => wired.has(n.id))) throw new NanoodleError(wiredError);
+    const titled = found(lookup.byTitle);
+    if (titled.length === 1) return titled[0];
+    if (titled.length > 1) throw several(titled.map((s) => s.key));
+    if (lookup.wiredTitles.has(norm)) throw wired();
   }
 
-  const byField = settings.filter((s) => s.field.toLowerCase() === norm || s.label.toLowerCase() === norm);
+  const byField = found(lookup.byField);
   if (byField.length === 1) return byField[0];
-  if (byField.length > 1) {
-    throw new NanoodleError(`setting "${userKey}" is ambiguous — matches ${byField.map((c) => c.key).join(", ")}`);
-  }
+  if (byField.length > 1) throw several(byField.map((s) => s.key));
 
   const avail = settings.map((s) => s.key).join(", ") || "(none)";
-  throw new NanoodleError(`unknown setting "${userKey}" — available settings: ${avail}`);
+  throw new NanoodleError(`unknown setting "${userKey}" — available settings: ${avail}`, { code: "unknown-setting" });
 }
 
-__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.deriveInputs = deriveInputs; __x.resolveInputKey = resolveInputKey; __x.deriveOutputs = deriveOutputs; __x.deriveSettings = deriveSettings; __x.resolveSettingKey = resolveSettingKey;
+__x.deriveInputs = deriveInputs; __x.inputLookup = inputLookup; __x.resolveInputKey = resolveInputKey; __x.deriveOutputs = deriveOutputs; __x.deriveSettings = deriveSettings; __x.settingLookup = settingLookup; __x.resolveSettingKey = resolveSettingKey;
 });
 __def("branches.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -4183,24 +3433,27 @@ function isShareRef(s) {
   return typeof s === "string" && (URL_RE.test(s) || FRAG_RE.test(s));
 }
 
+/** The link itself is no good: nothing about the machine or the network would change that. */
+const badLink = (message) => new NanoodleError("share link: " + message, { code: "invalid-graph" });
+
 function b64urlToBytes(s, what) {
   if (!/^[A-Za-z0-9_-]+$/.test(s)) {
-    throw new NanoodleError(`share link: ${what} payload is not base64url data — is the URL complete?`);
+    throw badLink(`${what} payload is not base64url data — is the URL complete?`);
   }
   try { return base64ToBytes(s.replace(/-/g, "+").replace(/_/g, "/")); }
-  catch { throw new NanoodleError(`share link: ${what} payload is not base64url data — is the URL complete?`); }
+  catch { throw badLink(`${what} payload is not base64url data — is the URL complete?`); }
 }
 
 const utf8 = new TextDecoder();
 
 function parseJson(text, what) {
   try { return JSON.parse(text); }
-  catch { throw new NanoodleError(`share link: ${what} payload decoded but is not valid JSON — the link may be truncated`); }
+  catch { throw badLink(`${what} payload decoded but is not valid JSON — the link may be truncated`); }
 }
 
 async function gunzipText(buf, what) {
   try { return utf8.decode(await gunzip(buf)); }
-  catch { throw new NanoodleError(`share link: ${what} payload is not valid gzip data — the link may be truncated`); }
+  catch { throw badLink(`${what} payload is not valid gzip data — the link may be truncated`); }
 }
 
 /* ---- best-effort salvage for damaged links ----------------------------------
@@ -4290,8 +3543,7 @@ async function decodeShareFragment(fragment, opts = {}) {
   let f = String(fragment);
   if (f.startsWith("#")) f = f.slice(1);
   if (f.startsWith("ga=")) {
-    throw new NanoodleError(
-      "share link: #ga= is the editor↔app-builder handoff — an internal, unstable format. " +
+    throw badLink("#ga= is the editor↔app-builder handoff — an internal, unstable format. " +
       "Open the link in a browser and use 🔗 Share to mint a #g= workflow link instead.");
   }
   if (f.startsWith("g=")) {
@@ -4334,7 +3586,7 @@ async function decodeShareFragment(fragment, opts = {}) {
       try { payload = parseJson(json, "#a="); } catch (e) { strictErr = e; payload = null; }
       if (payload) {
         if (typeof payload !== "object" || !payload.graph) {
-          throw new NanoodleError("share link: #a= app payload has no graph in it");
+          throw badLink("#a= app payload has no graph in it");
         }
         // files/samples/lang are play.html presentation — executors run graphs, not apps.
         return {
@@ -4343,13 +3595,13 @@ async function decodeShareFragment(fragment, opts = {}) {
           app: {
             ...(typeof payload.name === "string" && payload.name ? { name: payload.name } : {}),
             ...(typeof payload.lang === "string" && payload.lang ? { lang: payload.lang } : {}),
-            hasFiles: !!payload.files,
+            hasFiles: !!payload.files && Object.keys(payload.files).length > 0,
           },
         };
       }
     }
     // A payload that parsed to null/false has no graph; there is no parse error to report.
-    const noGraph = () => strictErr || new NanoodleError("share link: #a= app payload has no graph in it");
+    const noGraph = () => strictErr || badLink("#a= app payload has no graph in it");
     if (!salvage) throw noGraph();
     // salvage: the app payload nests its graph — prefer the intact "graph" object, else its nodes/links
     const nested = json != null ? extractJsonValue(json, "graph") : null;
@@ -4357,7 +3609,7 @@ async function decodeShareFragment(fragment, opts = {}) {
     if (!graph) throw noGraph();
     return { graph, kind: "a", app: { hasFiles: false }, recovered: true };
   }
-  throw new NanoodleError(`share link: no #g=/#j=/#a= fragment found in "${fragment}"`);
+  throw badLink(`no #g=/#j=/#a= fragment found in "${fragment}"`);
 }
 
 function fragmentOf(url) {
@@ -4412,8 +3664,7 @@ async function decodeShareUrl(input, opts = {}) {
 
   // Only true, or leaving the option out, follows short links (as for salvage).
   if (opts.followShortLinks !== undefined && opts.followShortLinks !== true) {
-    throw new NanoodleError(
-      "share link: this link has no #g=, #j= or #a= fragment right after its first \"#\", and short links " +
+    throw new NanoodleError("share link: this link has no #g=, #j= or #a= fragment right after its first \"#\", and short links " +
       "are not followed here; pass the full share link instead", { code: "short-link" });
   }
 
@@ -4425,18 +3676,17 @@ async function decodeShareUrl(input, opts = {}) {
   for (let hop = 0; hop < maxHops; hop++) {
     let res;
     try { res = await f(url, { method: "GET", redirect: "manual" }); }
-    catch (e) { throw new NanoodleError(`share link: could not resolve ${url}: ${e.message}`); }
+    catch (e) { throw new NanoodleError(`share link: could not resolve ${url}: ${e.message}`, { code: "network", cause: e }); }
     const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
     if (!loc) {
-      throw new NanoodleError(
-        `share link: ${url} answered ${res.status} with no #g=/#j=/#a= fragment and no redirect — ` +
+      throw badLink(`${url} answered ${res.status} with no #g=/#j=/#a= fragment and no redirect — ` +
         "open it in a browser and share the long nanoodle.com URL instead");
     }
     url = new URL(loc, url).href;
     const hopFrag = shareFragmentOf(url);
     if (hopFrag) return { ...(await decodeShareFragment(hopFrag, decodeOpts)), url };
   }
-  throw new NanoodleError(`share link: gave up after ${maxHops} redirects without finding a share fragment`);
+  throw badLink(`gave up after ${maxHops} redirects without finding a share fragment`);
 }
 
 __x.isShareRef = isShareRef; __x.decodeShareFragment = decodeShareFragment; __x.shareFragmentOf = shareFragmentOf; __x.decodeShareUrl = decodeShareUrl;
@@ -4445,1337 +3695,22 @@ __def("local-media.mjs", function (__x, __req) {
 /**
  * Local media ops that the browser runs with canvas / Web Audio / MediaRecorder / MP4CAT.
  *
- * Strategy (mirrors nanoodle/ play.html + index.html):
- *   1. Pure-JS path first — same algorithms the app uses when it can avoid re-encode
- *      (MP4CAT remux for matching mp4s, PCM-WAV trim, PNG canvas-equivalent resize).
- *   2. ffmpeg/ffprobe on PATH when pure JS can't handle the format (mismatched combine,
- *      JPEG resize, video frame grab, soundtrack mux, non-WAV audio, …). Soft dependency
- *      — not an npm package.
+ * Common formats are handled in JavaScript with the algorithms of the app (matching MP4 joins, WAV
+ * trims, PNG pictures). Anything else goes through ffmpeg/ffprobe on PATH: a soft dependency, not
+ * an npm package. Outputs are data: URLs, like the results of the network steps.
  *
- * Eventually the pure path is meant to cover everything the browser does and replace the
- * ffmpeg "custom executor" path; until then ffmpeg remains the heavy fallback.
- *
- * Outputs are data: URLs so they plug into the existing MediaRef / network-inline pipeline.
+ * This is the one entry for callers. The work is in the modules below.
  */
-const { deflate } = __req("zlib.mjs");
-const { decodePngPixels } = __req("png-decoder.mjs");
-const { NanoodleError } = __req("errors.mjs");
-const { abortReason, throwIfAborted } = __req("deadline.mjs");
-const { MAX_FRAMES } = __req("graph.mjs");
-const { bytesToDataUrl, dataUrlBytes, downloadMedia, sniffMime, MEDIA_INLINE_MAX } = __req("media.mjs");
-const { MP4CAT } = __req("mp4cat.mjs");
-
-/** Refuse pure PNG decode above this edge (memory guard; canvas-class bound). */
-const MAX_IMAGE_DIM = 8192;
-/** Refuse pure WAV decode above this many interleaved samples (~17 min mono @ 48 kHz). */
-const MAX_WAV_SAMPLES = 50_000_000;
-const PROC_STDOUT_MAX = 32 * 1024 * 1024;
-
-/* ---------- process helpers ------------------------------------------------ */
-
-// The ffmpeg fallback needs Node builtins; they load lazily so this module
-// imports cleanly in a browser, where only the pure-JS paths ever run.
-let spawn, mkdtemp, readFile, writeFile, rm, tmpdir, join;
-async function ensureNodeDeps() {
-  if (spawn) return;
-  const [cp, fsp, os, path] = await Promise.all([
-    import("node:child_process"),
-    import("node:fs/promises"),
-    import("node:os"),
-    import("node:path"),
-  ]);
-  spawn = cp.spawn;
-  mkdtemp = fsp.mkdtemp; readFile = fsp.readFile; writeFile = fsp.writeFile; rm = fsp.rm;
-  tmpdir = os.tmpdir; join = path.join;
-}
-
-__x.throwIfAborted = throwIfAborted;
-
-async function runProc(bin, args, { timeoutMs = 120000, signal } = {}) {
-  await ensureNodeDeps();
-  throwIfAborted(signal);
-  return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = Buffer.alloc(0), stderr = Buffer.alloc(0);
-    let settled = false;
-    const finish = (fn) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(to);
-      if (signal) signal.removeEventListener("abort", onAbort);
-      fn();
-    };
-    const to = setTimeout(() => {
-      child.kill("SIGKILL");
-      finish(() => reject(new NanoodleError(`${bin} timed out after ${timeoutMs}ms`, { code: "timeout" })));
-    }, timeoutMs);
-    const onAbort = () => {
-      child.kill("SIGKILL");
-      finish(() => reject(abortReason(signal)));
-    };
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
-    child.stdout.on("data", (d) => {
-      if (stdout.length < PROC_STDOUT_MAX) {
-        stdout = Buffer.concat([stdout, d.length + stdout.length > PROC_STDOUT_MAX
-          ? d.subarray(0, PROC_STDOUT_MAX - stdout.length) : d]);
-      }
-    });
-    child.stderr.on("data", (d) => {
-      // keep a trailing window for error messages
-      stderr = Buffer.concat([stderr, d]);
-      if (stderr.length > 64 * 1024) stderr = stderr.subarray(stderr.length - 64 * 1024);
-    });
-    child.on("error", (e) => {
-      if (e && e.code === "ENOENT") {
-        finish(() => reject(new NanoodleError(
-          `local media nodes need ffmpeg on PATH (not found: ${bin}). ` +
-          "Install ffmpeg, or run this graph in the nanoodle browser app.")));
-      } else finish(() => reject(e));
-    });
-    child.on("close", (code) => {
-      if (code === 0) finish(() => resolve({ stdout, stderr: stderr.toString("utf8") }));
-      else finish(() => reject(new NanoodleError(
-        `${bin} failed (exit ${code}): ${(stderr.toString("utf8") || "").trim().slice(-400) || "no stderr"}`)));
-    });
-  });
-}
-
-function isMissingFfmpeg(err) {
-  return err instanceof NanoodleError && /need ffmpeg on PATH/i.test(err.message || "");
-}
-
-async function withTemp(fn) {
-  await ensureNodeDeps();
-  const dir = await mkdtemp(join(tmpdir(), "nanoodle-media-"));
-  try { return await fn(dir); }
-  finally { await rm(dir, { recursive: true, force: true }).catch(() => {}); }
-}
-
-/** data:/https URL (or raw string MediaRef url) → bytes. */
-async function urlBytes(url, fetchFn, signal) {
-  if (url == null) throw new NanoodleError("no media input");
-  const u = typeof url === "object" && url.url != null ? url.url : String(url);
-  if (/^data:/i.test(u)) return dataUrlBytes(u).bytes;
-  if (/^https?:/i.test(u)) {
-    const fetchImpl = fetchFn || globalThis.fetch;
-    if (!fetchImpl) throw new NanoodleError("can't download media: no fetch available");
-    return (await downloadMedia(u, { fetch: fetchImpl, signal })).bytes;
-  }
-  throw new NanoodleError("media must be a data: or http(s) URL");
-}
-
-async function writeInput(dir, name, url, fetchFn, signal) {
-  await ensureNodeDeps();
-  return writeInputBytes(dir, name, url, await urlBytes(url, fetchFn, signal));
-}
-
-async function writeInputBytes(dir, name, url, bytes) {
-  // preserve a sensible extension so ffmpeg picks the demuxer
-  let ext = ".bin";
-  if (/^data:/i.test(String(typeof url === "object" ? url.url : url))) {
-    const mime = sniffMime(bytes);
-    ext = mime.includes("png") ? ".png"
-      : mime.includes("jpeg") ? ".jpg"
-      : mime.includes("webp") ? ".webp"
-      : mime.includes("gif") ? ".gif"
-      : mime.includes("wav") ? ".wav"
-      : mime.includes("mpeg") || mime.includes("mp3") ? ".mp3"
-      : mime.includes("mp4") ? ".mp4"
-      : mime.includes("webm") ? ".webm"
-      : ".bin";
-  } else {
-    const m = /\.([a-z0-9]{2,5})(?:\?|$)/i.exec(String(typeof url === "object" ? url.url : url));
-    if (m) ext = "." + m[1].toLowerCase();
-  }
-  const path = join(dir, name + ext);
-  await writeFile(path, bytes);
-  return path;
-}
-
-async function dataUrlFromFile(path, mimeHint) {
-  await ensureNodeDeps();
-  const buf = await readFile(path);
-  const u8 = new Uint8Array(buf);
-  const mime = mimeHint || sniffMime(u8);
-  return bytesToDataUrl(u8, mime);
-}
-
-function dataUrlFromBytes(bytes, mime) {
-  return bytesToDataUrl(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), mime);
-}
-
-/* ---------- resizePlan (verbatim from index.html / play.html) -------------- */
-
-/** @returns {{ cw, ch, dx, dy, dw, dh }|null} */
-function resizePlan(sw, sh, mode, tw, th) {
-  if (!(tw > 0) && !(th > 0)) return null;
-  if (mode === "fit") {
-    let scale;
-    if (tw > 0 && th > 0) scale = Math.min(tw / sw, th / sh);
-    else if (tw > 0) scale = tw / sw;
-    else scale = th / sh;
-    if (scale > 1) scale = 1; // never upscale
-    const w = Math.max(1, Math.round(sw * scale));
-    const h = Math.max(1, Math.round(sh * scale));
-    return { cw: w, ch: h, dx: 0, dy: 0, dw: w, dh: h };
-  }
-  const bw = tw > 0 ? tw : Math.max(1, Math.round(th * sw / sh));
-  const bh = th > 0 ? th : Math.max(1, Math.round(tw * sh / sw));
-  if (mode === "exact") return { cw: bw, ch: bh, dx: 0, dy: 0, dw: bw, dh: bh };
-  // fill & crop: cover, centered
-  const scale = Math.max(bw / sw, bh / sh);
-  const dw = sw * scale, dh = sh * scale;
-  return { cw: bw, ch: bh, dx: (bw - dw) / 2, dy: (bh - dh) / 2, dw, dh };
-}
-
-/* ---------- pure PNG (canvas-equivalent resize for PNG sources) ------------ */
-
-const CRC32_TABLE = Uint32Array.from({ length: 256 }, (_, i) => {
-  let c = i;
-  for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-  return c;
-});
-
-function crc32(buf) {
-  let c = ~0;
-  for (let i = 0; i < buf.length; i++) c = (c >>> 8) ^ CRC32_TABLE[(c ^ buf[i]) & 0xff];
-  return (~c) >>> 0;
-}
-
-function catBytes(parts) {
-  let total = 0;
-  for (const p of parts) total += p.length;
-  const out = new Uint8Array(total);
-  let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
-}
-
-function pngChunk(type, data) {
-  const out = new Uint8Array(12 + data.length);
-  const dv = new DataView(out.buffer);
-  dv.setUint32(0, data.length);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-  return out;
-}
-
-/** Decode a PNG texture to straight-alpha 8-bit RGBA. */
-async function decodePng(bytes, allowSpriteStrip = false) {
-  return decodePngPixels(bytes, {maxDim:MAX_IMAGE_DIM, allowSpriteStrip});
-}
-
-async function encodePngRgba(w, h, rgba) {
-  // Filter type 0 (None) per row — simple, correct.
-  const stride = w * 4;
-  const raw = new Uint8Array(h * (1 + stride));
-  for (let y = 0; y < h; y++) {
-    raw[y * (1 + stride)] = 0;
-    raw.set(rgba.subarray(y * stride, (y + 1) * stride), y * (1 + stride) + 1);
-  }
-  const compressed = await deflate(raw, { level: 9 });
-  const ihdr = new Uint8Array(13);
-  const dv = new DataView(ihdr.buffer);
-  dv.setUint32(0, w);
-  dv.setUint32(4, h);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
-  ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
-  const sig = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  return catBytes([
-    sig,
-    pngChunk("IHDR", ihdr),
-    pngChunk("IDAT", compressed),
-    pngChunk("IEND", new Uint8Array(0)),
-  ]);
-}
-
-/** Bilinear sample of source RGBA at floating pixel coords (canvas-like smoothing). */
-function sampleBilinear(src, sw, sh, x, y) {
-  const x0 = Math.floor(x), y0 = Math.floor(y);
-  const x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
-  const fx = x - x0, fy = y - y0;
-  const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4;
-  const i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
-  const out = new Uint8ClampedArray(4);
-  for (let c = 0; c < 4; c++) {
-    const v =
-      src[i00 + c] * (1 - fx) * (1 - fy) +
-      src[i10 + c] * fx * (1 - fy) +
-      src[i01 + c] * (1 - fx) * fy +
-      src[i11 + c] * fx * fy;
-    out[c] = Math.round(v);
-  }
-  return out;
-}
-
-/**
- * Inpaint mask prep (play.html `maskToSource` / index.html canvas path):
- * composite the mask onto opaque black at the **source image's** exact pixel size
- * so maskDataUrl dimensions always match imageDataUrl. White (or opaque white-on-
- * transparent brush strokes) = repaint; black = keep.
- *
- * Pure PNG path first; ffmpeg soft-fallback for JPEG/WebP/etc.
- *
- * @param {string} maskUrl data: or http(s)
- * @param {string} sourceUrl data: or http(s) — dimensions only (pixels not sent as mask)
- * @returns {Promise<string>} data:image/png;base64,…
- */
-async function maskToSource(maskUrl, sourceUrl, { fetch: fetchFn, signal } = {}) {
-  throwIfAborted(signal);
-  if (!maskUrl) throw new NanoodleError("couldn't read the mask");
-  if (!sourceUrl) throw new NanoodleError("couldn't read the source image");
-
-  const srcBytes = await urlBytes(sourceUrl, fetchFn, signal);
-  throwIfAborted(signal);
-  const maskBytes = await urlBytes(maskUrl, fetchFn, signal);
-  throwIfAborted(signal);
-
-  const srcMime = sniffMime(srcBytes);
-  const maskMime = sniffMime(maskBytes);
-  if (srcMime === "image/png" && maskMime === "image/png") {
-    try {
-      return dataUrlFromBytes(await maskToSourcePngPure(maskBytes, srcBytes), "image/png");
-    } catch (e) {
-      if (e instanceof NanoodleError) {
-        if (/couldn't read the (mask|source)/i.test(e.message || "")) throw e;
-        if (/too large/i.test(e.message || "")) throw e;
-        // exotic PNG → try ffmpeg
-      } else {
-        throw e;
-      }
-    }
-  }
-
-  return maskToSourceFfmpeg(maskUrl, sourceUrl, { fetch: fetchFn, signal });
-}
-
-/** Pure PNG composite matching canvas: black fill + drawImage(mask → source size). */
-async function maskToSourcePngPure(maskBytes, srcBytes) {
-  let src, mask;
-  try { src = await decodePng(srcBytes); }
-  catch { throw new NanoodleError("couldn't read the source image"); }
-  try { mask = await decodePng(maskBytes); }
-  catch { throw new NanoodleError("couldn't read the mask"); }
-
-  const sw = src.w, sh = src.h;
-  if (!(sw > 0) || !(sh > 0)) throw new NanoodleError("couldn't read the source image");
-  if (sw > MAX_IMAGE_DIM || sh > MAX_IMAGE_DIM) {
-    throw new NanoodleError(
-      `image is too large to composite mask in-process (${sw}×${sh}; max ${MAX_IMAGE_DIM}px)`);
-  }
-
-  // Opaque black canvas (keep = black), same size as source.
-  const out = new Uint8ClampedArray(sw * sh * 4);
-  for (let i = 0; i < sw * sh; i++) {
-    const o = i * 4;
-    out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 255;
-  }
-
-  // drawImage(mask, 0, 0, sw, sh) with source-over (browser default).
-  const mw = mask.w, mh = mask.h;
-  const mrgba = mask.rgba;
-  for (let y = 0; y < sh; y++) {
-    for (let x = 0; x < sw; x++) {
-      const u = (x + 0.5) / sw * mw - 0.5;
-      const v = (y + 0.5) / sh * mh - 0.5;
-      const sx = Math.max(0, Math.min(mw - 1, u));
-      const sy = Math.max(0, Math.min(mh - 1, v));
-      const pix = sampleBilinear(mrgba, mw, mh, sx, sy);
-      const a = pix[3] / 255;
-      const o = (y * sw + x) * 4;
-      // source-over onto opaque black dst
-      out[o] = Math.round(pix[0] * a + out[o] * (1 - a));
-      out[o + 1] = Math.round(pix[1] * a + out[o + 1] * (1 - a));
-      out[o + 2] = Math.round(pix[2] * a + out[o + 2] * (1 - a));
-      out[o + 3] = 255;
-    }
-  }
-  return encodePngRgba(sw, sh, out);
-}
-
-async function maskToSourceFfmpeg(maskUrl, sourceUrl, { fetch: fetchFn, signal } = {}) {
-  return withTemp(async (dir) => {
-    throwIfAborted(signal);
-    const srcPath = await writeInput(dir, "src", sourceUrl, fetchFn, signal);
-    const maskPath = await writeInput(dir, "mask", maskUrl, fetchFn, signal);
-    const probe = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "v:0",
-      "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", srcPath,
-    ], { signal }).catch(() => {
-      throw new NanoodleError("couldn't read the source image");
-    });
-    const dims = String(probe.stdout).trim().split("x").map(Number);
-    const sw = dims[0], sh = dims[1];
-    if (!(sw > 0) || !(sh > 0)) throw new NanoodleError("couldn't read the source image");
-    const outPath = join(dir, "mask-out.png");
-    // black base of source size + scaled mask overlaid (matches canvas path)
-    try {
-      await runProc("ffmpeg", [
-        "-y",
-        "-f", "lavfi", "-i", `color=c=black:s=${sw}x${sh}:d=1`,
-        "-i", maskPath,
-        "-filter_complex",
-        `[1:v]scale=${sw}:${sh}:flags=bilinear,format=rgba[m];[0:v][m]overlay=0:0:format=auto`,
-        "-frames:v", "1", outPath,
-      ], { signal });
-    } catch {
-      throw new NanoodleError("couldn't read the mask");
-    }
-    return dataUrlFromFile(outPath, "image/png");
-  });
-}
-
-/**
- * Pure resize matching canvas drawImage(img, dx, dy, dw, dh) onto cw×ch.
- * PNG only (JPEG needs ffmpeg). Output always PNG (preserves alpha like browser PNG path).
- */
-async function resizeCropPngPure(bytes, mode, tw, th) {
-  const { w: sw, h: sh, rgba } = await decodePng(bytes);
-  const p = resizePlan(sw, sh, mode, tw, th);
-  if (!p) throw new NanoodleError("set a width or height to resize to");
-  // Canvas default: transparent black outside the draw rect.
-  const out = new Uint8ClampedArray(p.cw * p.ch * 4);
-  for (let y = 0; y < p.ch; y++) {
-    for (let x = 0; x < p.cw; x++) {
-      // Inverse of drawImage(img, dx, dy, dw, dh): dest pixel → continuous source coords.
-      const u = (x + 0.5 - p.dx) / p.dw * sw - 0.5;
-      const v = (y + 0.5 - p.dy) / p.dh * sh - 0.5;
-      if (u < -0.5 || v < -0.5 || u > sw - 0.5 || v > sh - 0.5) continue;
-      const sx = Math.max(0, Math.min(sw - 1, u));
-      const sy = Math.max(0, Math.min(sh - 1, v));
-      const pix = sampleBilinear(rgba, sw, sh, sx, sy);
-      const o = (y * p.cw + x) * 4;
-      out[o] = pix[0]; out[o + 1] = pix[1]; out[o + 2] = pix[2]; out[o + 3] = pix[3];
-    }
-  }
-  return encodePngRgba(p.cw, p.ch, out);
-}
-
-/* ---------- pure WAV (encodeWavMono + PCM trim — from play.html) ----------- */
-
-/** encodeWavMono from play.html — Float32 mono samples → PCM16 WAV bytes. */
-function encodeWavMono(samples, sampleRate) {
-  const n = samples.length, dataLen = n * 2;
-  const ab = new ArrayBuffer(44 + dataLen);
-  const dv = new DataView(ab);
-  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
-  ws(0, "RIFF"); dv.setUint32(4, 36 + dataLen, true); ws(8, "WAVE");
-  ws(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
-  dv.setUint16(22, 1, true); dv.setUint32(24, sampleRate, true);
-  dv.setUint32(28, sampleRate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
-  ws(36, "data"); dv.setUint32(40, dataLen, true);
-  let off = 44;
-  for (let i = 0; i < n; i++) {
-    const v = Math.max(-1, Math.min(1, samples[i]));
-    dv.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
-    off += 2;
-  }
-  return new Uint8Array(ab);
-}
-
-/** Parse PCM WAV → { sampleRate, channels, samples: Float32Array interleaved }. */
-function parsePcmWav(bytes) {
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  if (u8.length < 44) throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-  const ascii = (o, n) => String.fromCharCode(...u8.subarray(o, o + n));
-  if (ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WAVE") {
-    throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-  }
-  let sampleRate = 0, channels = 0, bits = 0, dataOff = -1, dataLen = 0;
-  let p = 12;
-  while (p + 8 <= u8.length) {
-    const id = ascii(p, 4);
-    const size = dv.getUint32(p + 4, true);
-    const body = p + 8;
-    if (id === "fmt ") {
-      const format = dv.getUint16(body, true);
-      if (format !== 1 && format !== 3) {
-        throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-      }
-      channels = dv.getUint16(body + 2, true);
-      sampleRate = dv.getUint32(body + 4, true);
-      bits = dv.getUint16(body + 14, true);
-      // store format in bits high for float32: mark via bits===32 && format===3
-      if (format === 3) bits = -32; // float32 sentinel
-    } else if (id === "data") {
-      dataOff = body;
-      // clamp claimed size to bytes actually present (truncated / lying headers)
-      dataLen = Math.min(size, Math.max(0, u8.length - body));
-      break;
-    }
-    p = body + size + (size & 1); // word-align
-  }
-  if (dataOff < 0 || !(sampleRate > 0) || !(channels > 0)) {
-    throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-  }
-  let samples;
-  if (bits === 16) {
-    const n = Math.floor(dataLen / 2);
-    if (n > MAX_WAV_SAMPLES) {
-      throw new NanoodleError("audio is too long to trim in-process — use a shorter clip");
-    }
-    samples = new Float32Array(n);
-    for (let i = 0; i < n; i++) samples[i] = dv.getInt16(dataOff + i * 2, true) / 0x8000;
-  } else if (bits === 8) {
-    const n = dataLen;
-    if (n > MAX_WAV_SAMPLES) {
-      throw new NanoodleError("audio is too long to trim in-process — use a shorter clip");
-    }
-    samples = new Float32Array(n);
-    for (let i = 0; i < n; i++) samples[i] = (u8[dataOff + i] - 128) / 128;
-  } else if (bits === -32) {
-    const n = Math.floor(dataLen / 4);
-    if (n > MAX_WAV_SAMPLES) {
-      throw new NanoodleError("audio is too long to trim in-process — use a shorter clip");
-    }
-    samples = new Float32Array(n);
-    for (let i = 0; i < n; i++) samples[i] = dv.getFloat32(dataOff + i * 4, true);
-  } else if (bits === 32) {
-    const n = Math.floor(dataLen / 4);
-    if (n > MAX_WAV_SAMPLES) {
-      throw new NanoodleError("audio is too long to trim in-process — use a shorter clip");
-    }
-    samples = new Float32Array(n);
-    for (let i = 0; i < n; i++) samples[i] = dv.getInt32(dataOff + i * 4, true) / 0x80000000;
-  } else {
-    throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-  }
-  return { sampleRate, channels, samples };
-}
-
-function downmixMono(samples, channels) {
-  if (channels === 1) return samples;
-  const frames = Math.floor(samples.length / channels);
-  const out = new Float32Array(frames);
-  for (let i = 0; i < frames; i++) {
-    let s = 0;
-    for (let c = 0; c < channels; c++) s += samples[i * channels + c];
-    out[i] = s / channels;
-  }
-  return out;
-}
-
-/** Linear resample mono Float32 to target rate (OfflineAudioContext stand-in). */
-function resampleMono(samples, fromRate, toRate) {
-  if (fromRate === toRate) return samples;
-  const ratio = fromRate / toRate;
-  const n = Math.max(1, Math.floor(samples.length / ratio));
-  const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = i * ratio;
-    const i0 = Math.floor(x);
-    const i1 = Math.min(samples.length - 1, i0 + 1);
-    const f = x - i0;
-    out[i] = samples[i0] * (1 - f) + samples[i1] * f;
-  }
-  return out;
-}
-
-/**
- * Pure PCM-WAV trim — same slice semantics as play.html trimAudioToWavUrl.
- * wholeIfBlank: extractaudio path (blank length → rest of clip).
- */
-function trimPcmWavPure(bytes, start, len, rate, { wholeIfBlank = false } = {}) {
-  const { sampleRate, channels, samples } = parsePcmWav(bytes);
-  let mono = downmixMono(samples, channels);
-  const dur = mono.length / sampleRate;
-  const s0 = start || 0;
-  if (s0 >= dur) {
-    throw new NanoodleError(
-      `the start point (${Math.round(s0 * 10) / 10}s) is past the end of this clip, which is only ${dur.toFixed(1)}s long — pick an earlier start`);
-  }
-  const s = Math.max(0, Math.min(s0, Math.max(0, dur - 0.05)));
-  let take;
-  if (wholeIfBlank && !(len > 0)) take = Math.max(0.05, dur - s);
-  else {
-    const L = Number.isFinite(Number(len)) && Number(len) > 0 ? Number(len) : 30;
-    take = Math.max(0.05, Math.min(L, dur - s));
-  }
-  const i0 = Math.floor(s * sampleRate);
-  const n = Math.max(1, Math.floor(take * sampleRate));
-  const sliced = mono.subarray(i0, Math.min(mono.length, i0 + n));
-  const targetRate = rate || 16000;
-  const out = resampleMono(sliced, sampleRate, targetRate);
-  return encodeWavMono(out, targetRate);
-}
-
-/* ---------- resize (pure PNG → ffmpeg) ------------------------------------- */
-
-/**
- * Resize/crop an image URL. mode: fit | fill | exact.
- * Pure path: PNG via zlib (canvas-equivalent geometry). JPEG/WebP/… → ffmpeg.
- * Browser keeps PNG for PNG sources (alpha); others → JPEG q≈0.92 (ffmpeg -q:v 2).
- */
-async function resizeCropImage(url, mode, tw, th, { fetch: fetchFn, signal } = {}) {
-  throwIfAborted(signal);
-  const w = Math.max(0, parseInt(tw, 10) || 0);
-  const h = Math.max(0, parseInt(th, 10) || 0);
-  if (!w && !h) throw new NanoodleError("set a width or height to resize to");
-  const m = mode || "fit";
-
-  const bytes = await urlBytes(url, fetchFn, signal);
-  throwIfAborted(signal);
-  const mime = sniffMime(bytes);
-
-  if (mime === "image/png") {
-    try {
-      const out = await resizeCropPngPure(bytes, m, w, h);
-      const dataUrl = dataUrlFromBytes(out, "image/png");
-      if (dataUrl.length > MEDIA_INLINE_MAX) {
-        throw new NanoodleError("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
-      }
-      return dataUrl;
-    } catch (e) {
-      // rethrow user-facing limits; only fall through for "couldn't read" / exotic PNG
-      if (e instanceof NanoodleError) {
-        if (/width or height|inline limit|too large to resize/i.test(e.message || "")) throw e;
-        if (!/couldn't read that image/i.test(e.message || "")) throw e;
-      } else {
-        throw e; // unexpected (OOM etc.) — don't mask with ffmpeg
-      }
-      // exotic PNG → try ffmpeg
-    }
-  }
-
-  return resizeCropImageFfmpeg(url, m, w, h, { fetch: fetchFn, signal });
-}
-
-/* ---------- fit an oversized image under the inline send budget ------------ */
-
-/** Ladder of long-edge caps tried in order; "fit" never upscales, so a dense
-    small image just re-encodes at its own size until a smaller rung shrinks it. */
-const FIT_DIMS = [2048, 1448, 1024, 724, 512];
-/** Headroom under MEDIA_INLINE_MAX for the JSON envelope around the data URL
-    (model id, prompt, opts) so a just-fitting image doesn't tip the whole body over. */
-const INLINE_IMAGE_BUDGET = MEDIA_INLINE_MAX - 128 * 1024;
-
-/**
- * Return `url` unchanged when it already fits the inline send budget; otherwise
- * downscale it (aspect preserved) until it does. NanoGPT has no upload endpoint —
- * media rides base64 inside a ~4.4 MB request body (verified live: 413
- * FUNCTION_PAYLOAD_TOO_LARGE at 4.5 MB) — so an image over the budget is a
- * guaranteed reject; a resized frame beats a dead node. http(s) URLs pass through
- * (they ride by reference). Callers announce the shrink via onShrink/progress.
- */
-async function fitImageInline(url, { budget = INLINE_IMAGE_BUDGET, fetch: fetchFn, signal, onShrink } = {}) {
-  if (typeof url !== "string" || !url.startsWith("data:") || url.length <= budget) return url;
-  for (const dim of FIT_DIMS) {
-    throwIfAborted(signal);
-    let out;
-    try {
-      out = await resizeCropImage(url, "fit", dim, dim, { fetch: fetchFn, signal });
-    } catch (e) {
-      // pure-PNG path refuses results still over MEDIA_INLINE_MAX at this rung → try smaller
-      if (e instanceof NanoodleError && /inline limit/i.test(e.message || "")) continue;
-      throw new NanoodleError(
-        "image is too large to send inline (~4 MB max) and couldn't be resized down (" +
-        (e && e.message ? e.message : e) + ") — use a smaller image");
-    }
-    if (out.length <= budget) {
-      if (onShrink) onShrink(dim);
-      return out;
-    }
-  }
-  throw new NanoodleError("image is too large to send inline even after resizing (~4 MB max) — use a smaller image");
-}
-
-/**
- * Shrink an image to fit a decision model's limits (⚖️ Decide): long edge ≤ maxDim and the
- * data: URL ≤ budget characters. JPEG on white (a transparent PNG can't turn black), stepping
- * quality down, then size, until it fits — the twin of the browser's canvas decideFitImage.
- * Needs ffmpeg (decisions without images never touch this).
- */
-async function fitImageJpeg(url, maxDim, budget, { fetch: fetchFn, signal } = {}) {
-  return withTemp(async (dir) => {
-    throwIfAborted(signal);
-    const inPath = await writeInput(dir, "in", url, fetchFn, signal);
-    const probe = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "v:0",
-      "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", inPath,
-    ], { signal });
-    const dims = String(probe.stdout).trim().split("x").map(Number);
-    const sw = dims[0], sh = dims[1];
-    if (!(sw > 0) || !(sh > 0)) throw new NanoodleError("couldn’t read an image to judge");
-    let s = Math.min(1, maxDim / Math.max(sw, sh));
-    const qs = [3, 5, 8, 12]; // mjpeg -q:v (2 = best … 31 = worst) ≈ canvas quality 0.85 → 0.48
-    for (let round = 0; round < 6; round++) {
-      const w = Math.max(2, Math.round(sw * s / 2) * 2), h = Math.max(2, Math.round(sh * s / 2) * 2);
-      for (const q of qs) {
-        throwIfAborted(signal);
-        const outPath = join(dir, `fit-${round}-${q}.jpg`);
-        await runProc("ffmpeg", [
-          "-y", "-i", inPath, "-filter_complex",
-          `color=c=white:s=${w}x${h}[bg];[0:v]scale=${w}:${h},format=rgba[fg];[bg][fg]overlay=shortest=1,format=yuvj420p`,
-          "-frames:v", "1", "-q:v", String(q), outPath,
-        ], { signal });
-        const out = await dataUrlFromFile(outPath, "image/jpeg");
-        if (out.length <= budget) return out;
-      }
-      s *= 0.75;
-    }
-    throw new NanoodleError("couldn’t shrink an image small enough for the decision model");
-  });
-}
-
-async function resizeCropImageFfmpeg(url, m, w, h, { fetch: fetchFn, signal } = {}) {
-  return withTemp(async (dir) => {
-    throwIfAborted(signal);
-    const inPath = await writeInput(dir, "in", url, fetchFn, signal);
-    const probe = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "v:0",
-      "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", inPath,
-    ], { signal });
-    const dims = String(probe.stdout).trim().split("x").map(Number);
-    const sw = dims[0], sh = dims[1];
-    if (!(sw > 0) || !(sh > 0)) throw new NanoodleError("couldn't read that image to resize");
-    const p = resizePlan(sw, sh, m, w, h);
-    if (!p) throw new NanoodleError("set a width or height to resize to");
-
-    const srcUrl = typeof url === "object" && url.url != null ? url.url : String(url);
-    const wantPng = /^data:image\/png/i.test(srcUrl) || /\.png$/i.test(inPath);
-    const outPath = join(dir, wantPng ? "out.png" : "out.jpg");
-
-    let vf;
-    if (m === "fit" || m === "exact") {
-      vf = `scale=${p.cw}:${p.ch}`;
-    } else {
-      vf = `scale=${p.cw}:${p.ch}:force_original_aspect_ratio=increase,crop=${p.cw}:${p.ch}`;
-    }
-
-    const args = ["-y", "-i", inPath, "-vf", vf];
-    if (wantPng) args.push("-frames:v", "1", outPath);
-    else args.push("-frames:v", "1", "-q:v", "2", outPath);
-    await runProc("ffmpeg", args, { signal });
-
-    const out = await dataUrlFromFile(outPath, wantPng ? "image/png" : "image/jpeg");
-    if (out.length > MEDIA_INLINE_MAX) {
-      throw new NanoodleError("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
-    }
-    return out;
-  });
-}
-
-/* ---------- audio trim / extract (pure WAV → ffmpeg) ----------------------- */
-
-/**
- * Decode audio (or demux audio from video), slice [start, start+len], mono at `rate` Hz → data:audio/wav.
- * Pure path for PCM WAV (encodeWavMono + slice, same defaults as play.html).
- * len<=0 means "to end" for extract; for trim browser default length is 30 when blank.
- */
-async function trimAudioToWav(url, start, len, rate = 16000, { fetch: fetchFn, wholeIfBlank = false, signal } = {}) {
-  throwIfAborted(signal);
-  const bytes = await urlBytes(url, fetchFn, signal);
-  throwIfAborted(signal);
-  const mime = sniffMime(bytes);
-
-  if (mime === "audio/wav") {
-    try {
-      const wav = trimPcmWavPure(bytes, start, len, rate, { wholeIfBlank });
-      return dataUrlFromBytes(wav, "audio/wav");
-    } catch (e) {
-      // past-end / too-long are final; only "unsupported format" falls through to ffmpeg
-      if (e instanceof NanoodleError) {
-        if (/past the end|too long to trim/i.test(e.message || "")) throw e;
-        if (!/unsupported format/i.test(e.message || "")) throw e;
-      } else {
-        throw e;
-      }
-      // non-PCM or exotic WAV → ffmpeg
-    }
-  }
-
-  // The format check already loaded the input. Decode those same bytes if PCM trimming is unavailable.
-  return trimAudioToWavFfmpeg(url, bytes, start, len, rate, { wholeIfBlank, signal });
-}
-
-async function trimAudioToWavFfmpeg(url, bytes, start, len, rate, { wholeIfBlank, signal }) {
-  return withTemp(async (dir) => {
-    throwIfAborted(signal);
-    const inPath = await writeInputBytes(dir, "in", url, bytes);
-    const outPath = join(dir, "out.wav");
-    const s = Math.max(0, Number(start) || 0);
-
-    let dur = null;
-    try {
-      const pr = await runProc("ffprobe", [
-        "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", inPath,
-      ], { signal });
-      dur = parseFloat(String(pr.stdout).trim());
-    } catch (e) {
-      if (e instanceof NanoodleError && (e.code === "aborted" || e.code === "timeout" || /timed out|aborted/i.test(e.message || ""))) throw e;
-      throwIfAborted(signal);
-      /* some containers lack duration; ffmpeg -t still works */
-    }
-
-    if (dur != null && isFinite(dur) && s >= dur) {
-      throw new NanoodleError(
-        `the start point (${Math.round(s * 10) / 10}s) is past the end of this clip, which is only ${dur.toFixed(1)}s long — pick an earlier start`);
-    }
-
-    let take;
-    if (wholeIfBlank && !(len > 0)) {
-      take = dur != null && isFinite(dur) ? Math.max(0.05, dur - s) : null;
-    } else {
-      const L = Number.isFinite(Number(len)) && Number(len) > 0 ? Number(len) : 30;
-      take = dur != null && isFinite(dur) ? Math.max(0.05, Math.min(L, dur - s)) : L;
-    }
-
-    const args = ["-y", "-ss", String(s), "-i", inPath];
-    if (take != null) args.push("-t", String(take));
-    args.push("-vn", "-ac", "1", "-ar", String(rate || 16000), "-f", "wav", outPath);
-    try {
-      await runProc("ffmpeg", args, { signal });
-    } catch (e) {
-      if (e instanceof NanoodleError && (e.code === "aborted" || e.code === "timeout")) throw e;
-      const msg = e.message || "";
-      if (/does not contain any stream|Output file does not contain|no audio/i.test(msg)
-        || /Stream map|matches no streams/i.test(msg)) {
-        throw new NanoodleError("this video is silent — generated videos usually have no audio track to extract");
-      }
-      if (/Invalid data|could not find codec/i.test(msg)) {
-        throw new NanoodleError("couldn't decode that audio for trimming (unsupported format?)");
-      }
-      throw e;
-    }
-    return dataUrlFromFile(outPath, "audio/wav");
-  });
-}
-
-async function extractAudioToWav(url, start, len, rate = 16000, opts = {}) {
-  return trimAudioToWav(url, start, len, rate, { ...opts, wholeIfBlank: true });
-}
-
-/* ---------- vframes (ffmpeg — needs a video decoder) ----------------------- */
-
-function frameRangeValue(value, name) {
-  if (value == null || value === "") return undefined;
-  const seconds = Number(value);
-  if (!Number.isFinite(seconds) || seconds < 0) throw new NanoodleError(`${name} must be a non-negative time in seconds`);
-  return seconds;
-}
-
-async function extractIndexedFrames(inPath, dir, { n, stride, gap, start, end, fromEnd, onProgress, signal }) {
-  if (onProgress) onProgress("reading frame timestamps…");
-  const { stdout } = await runProc("ffprobe", [
-    "-v", "error", "-select_streams", "V:0", "-show_frames",
-    "-show_entries", "stream=time_base:frame=best_effort_timestamp", "-of", "json", inPath,
-  ], { signal });
-  let probe;
-  try { probe = JSON.parse(stdout); } catch { throw new NanoodleError("could not read the video frame timestamps"); }
-  const [units, scale] = String(probe.streams?.[0]?.time_base || "").split("/").map(Number);
-  const frames = probe.frames || [];
-  const origin = frames[0]?.best_effort_timestamp;
-  if (!(units > 0 && scale > 0) || !Number.isSafeInteger(origin)) {
-    throw new NanoodleError("video has no readable frame timestamps");
-  }
-  const available = [];
-  let previous = origin;
-  for (const [index, frame] of frames.entries()) {
-    const pts = frame.best_effort_timestamp;
-    if (!Number.isSafeInteger(pts) || pts < previous) {
-      throw new NanoodleError("video frame timestamps are missing or out of order");
-    }
-    previous = pts;
-    const time = (pts - origin) * units / scale;
-    if (time > end + 1e-9) break;
-    if (time + 1e-9 >= start) available.push({ index, time });
-  }
-  if (fromEnd) available.reverse();
-  if (available.length === 0) throw new NanoodleError("no video frames in the requested time range");
-
-  const selected = [];
-  let lastTime;
-  for (const [offset, { index, time }] of available.entries()) {
-    if (stride ? offset % stride !== 0 : lastTime !== undefined && Math.abs(time - lastTime) + 1e-9 < gap) continue;
-    selected.push(index);
-    lastTime = time;
-    if (selected.length === n) break;
-  }
-
-  // Decode the first video stream in the same display order as ffprobe.
-  // Select by frame number, so VFR gaps and seek rounding cannot change the result.
-  const filter = selected.map(index => `eq(n,${index})`).join("+");
-  if (onProgress) onProgress(`extracting ${selected.length} frames…`);
-  await runProc("ffmpeg", [
-    "-y", "-i", inPath, "-map", "0:V:0", "-vf", `select='${filter}'`,
-    "-fps_mode", "passthrough", "-frames:v", String(selected.length), "-q:v", "2",
-    "-start_number", "1", join(dir, "frame-%d.jpg"),
-  ], { signal });
-  const out = {};
-  for (const [i] of selected.entries()) {
-    throwIfAborted(signal);
-    const fileNumber = fromEnd ? selected.length - i : i + 1;
-    out[`frame${i + 1}`] = await dataUrlFromFile(join(dir, `frame-${fileNumber}.jpg`), "image/jpeg");
-  }
-  return out;
-}
-
-async function extractVideoFrames(url, { count = 1, gap = 0.5, dir = "end", stride, startSec, endSec, fetch: fetchFn, onProgress, signal } = {}) {
-  throwIfAborted(signal);
-  const n = Math.max(1, Math.min(MAX_FRAMES, parseInt(count, 10) || 1));
-  const stepSec = Number.isFinite(Number(gap)) ? Math.max(0, Number(gap)) : 0.5;
-  const fromEnd = (dir || "end") === "end";
-  const rangeStart = frameRangeValue(startSec, "startSec");
-  const rangeEnd = frameRangeValue(endSec, "endSec");
-  const strideN = stride != null && stride !== "" ? Number(stride) : undefined;
-  if (strideN !== undefined && (!Number.isSafeInteger(strideN) || strideN < 1)) {
-    throw new NanoodleError("stride must be a positive integer");
-  }
-  if (rangeEnd !== undefined && rangeEnd < (rangeStart ?? 0)) {
-    throw new NanoodleError("endSec must be at or after startSec");
-  }
-
-  return withTemp(async (dir) => {
-    const inPath = await writeInput(dir, "in", url, fetchFn, signal);
-    throwIfAborted(signal);
-    if (strideN !== undefined || rangeStart !== undefined || rangeEnd !== undefined) {
-      return extractIndexedFrames(inPath, dir, {
-        n, stride: strideN, gap: stepSec, start: rangeStart ?? 0, end: rangeEnd ?? Infinity,
-        fromEnd, onProgress, signal,
-      });
-    }
-    const pr = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "V:0",
-      "-show_entries", "stream=duration,avg_frame_rate", "-show_entries", "format=duration",
-      "-of", "json", inPath,
-    ], { signal });
-    let probed = {};
-    try { probed = JSON.parse(String(pr.stdout)); } catch { /* handled by the finite checks below */ }
-    const v0 = (probed.streams && probed.streams[0]) || {};
-    // Prefer the VIDEO stream's duration: the container's format duration includes the
-    // audio track, which routinely outlasts the last video frame (-shortest muxes,
-    // padded AAC) — seeking near THAT end decodes zero frames.
-    const vdur = parseFloat(v0.duration);
-    const fdur = parseFloat((probed.format || {}).duration);
-    const dur = [vdur, fdur].filter((d) => isFinite(d) && d > 0).reduce((a, b) => Math.min(a, b), Infinity);
-    if (!isFinite(dur)) throw new NanoodleError("video has no readable duration");
-    // The last frame's PTS sits a full frame interval before the stream end, so the
-    // back-off from the end must exceed one frame or ffmpeg outputs nothing (pts >= t
-    // selection). 1.5 frames at the probed rate; 0.1s when the rate is unreadable.
-    const rate = String(v0.avg_frame_rate || "").split("/").map(Number);
-    const fps = rate.length === 2 && rate[0] > 0 && rate[1] > 0 ? rate[0] / rate[1] : 0;
-    const EPS = fps > 0 ? 1.5 / fps : 0.1;
-
-    const grab = async (t, framePath) => {
-      // FFmpeg 8 needs an explicit JPEG format when a late seek has
-      // no picture to negotiate one from. The timestamp fallback follows.
-      await runProc("ffmpeg", [
-        "-y", "-ss", String(t), "-i", inPath, "-map", "0:V:0",
-        "-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "2", framePath,
-      ], { signal });
-    };
-    // Keep the legacy gap-only sampling for existing graphs.
-    const out = {};
-    for (let i = 0; i < n; i++) {
-      throwIfAborted(signal);
-      if (onProgress) onProgress(`extracting frame ${i + 1}/${n}…`);
-      const target = fromEnd ? dur - EPS - i * stepSec : i * stepSec;
-      const t = Math.max(0, Math.min(Math.max(0, dur - EPS), target));
-      const framePath = join(dir, `f${i + 1}.jpg`);
-      try {
-        await grab(t, framePath);
-      } catch (e) {
-        if (e?.code === "aborted" || e?.code === "timeout") throw e;
-        // Reported durations can still overshoot the last decodable frame (VFR, sloppy
-        // muxes) — step back once before giving up.
-        if (t <= 0) throw e;
-        await grab(Math.max(0, t - 0.5), framePath);
-      }
-      const bytes = await readFile(framePath).catch(error => {
-        if (error.code !== "ENOENT") throw error;
-      });
-      if (!bytes?.length) {
-        // A muxer can report only the container duration, including an audio
-        // tail. FFmpeg may exit successfully without writing a picture.
-        // Count back from the actual final frame. For a forward seek past
-        // the end, repeat that picture to fill the remaining output ports.
-        const tail = Object.values(await extractIndexedFrames(inPath, dir, {
-          n: fromEnd && stepSec ? n - i : 1, gap: stepSec, start: 0, end: Infinity,
-          fromEnd: true, onProgress, signal,
-        }));
-        for (let j = 0; j < n - i; j++) out[`frame${i + j + 1}`] = tail[Math.min(j, tail.length - 1)];
-        break;
-      }
-      out["frame" + (i + 1)] = dataUrlFromBytes(bytes, "image/jpeg");
-    }
-    return out;
-  });
-}
-
-/* ---------- combine videos (MP4CAT pure → ffmpeg) -------------------------- */
-
-/**
- * Concatenate clips in order — same dispatcher shape as play.html concatVideos:
- * Copy matching MP4s only when keeping every frame. Trimming a seam means
- * decoding the next keyframe before dropping it, so use FFmpeg for that edit.
- */
-async function concatVideos(urls, dedup = true, { fetch: fetchFn, onProgress, signal } = {}) {
-  if (!urls || urls.length < 2) throw new NanoodleError("wire at least two clips to combine");
-  throwIfAborted(signal);
-
-  // Load each clip once. A failed remux can hand the same bytes to FFmpeg.
-  const clips = [];
-  for (let i = 0; i < urls.length; i++) {
-    throwIfAborted(signal);
-    if (onProgress) onProgress(`loading clip ${i + 1}/${urls.length}…`);
-    const url = urls[i];
-    clips.push({ url, bytes: await urlBytes(url, fetchFn, signal) });
-  }
-  try {
-    const bufs = clips.map(clip => clip.bytes);
-    if (!dedup && bufs.every((b) => MP4CAT.isMp4(b)) && MP4CAT.mp4ParamsMatch(bufs)) {
-      if (onProgress) onProgress("combining…");
-      const out = MP4CAT.concatMp4(bufs, { dedup: false });
-      return dataUrlFromBytes(out, "video/mp4");
-    }
-  } catch (e) {
-    if (e instanceof NanoodleError || e?.code === "aborted" || e?.code === "timeout") throw e;
-    // MP4CAT throws plain Error on parse issues → fall through to ffmpeg
-  }
-
-  return concatVideosFfmpeg(clips, dedup, { onProgress, signal });
-}
-
-// The concat demuxer can succeed with truncated audio when sample rates differ.
-// Decode each input on its own clock, then join equal-sized pictures and PCM.
-async function probeClip(path, signal) {
-  const { stdout } = await runProc("ffprobe", [
-    "-v", "error", "-show_entries",
-    "stream=codec_type,width,height,duration,avg_frame_rate:stream_disposition=attached_pic:stream_side_data=rotation:format=duration",
-    "-of", "json", path,
-  ], { signal });
-  const { streams = [], format } = JSON.parse(stdout);
-  const v = streams.find(s => s.codec_type === "video" && !s.disposition?.attached_pic);
-  if (!v?.width || !v.height) throw new NanoodleError("clip has no video track");
-  const rotated = v.side_data_list?.some(s => Math.abs(s.rotation) % 180 === 90);
-  const [width, height] = rotated ? [v.height, v.width] : [v.width, v.height];
-  const duration = Number(v.duration) || Number(format?.duration);
-  const [n, d] = String(v.avg_frame_rate).split("/").map(Number);
-  const frame = n > 0 && d > 0 ? d / n : 1 / 30;
-  return { width, height, duration, frame, audio: streams.some(s => s.codec_type === "audio") };
-}
-
-async function concatVideosFfmpeg(clips, dedup, { onProgress, signal }) {
-  return withTemp(async (dir) => {
-    const args = ["-y", "-filter_complex_threads", "1"];
-    const info = [];
-    for (const [i, clip] of clips.entries()) {
-      throwIfAborted(signal);
-      const path = await writeInputBytes(dir, `c${i}`, clip.url, clip.bytes);
-      clip.bytes = null;
-      info.push(await probeClip(path, signal));
-      args.push("-threads", "2", "-i", path);
-    }
-
-    const w = info[0].width + (info[0].width % 2);
-    const h = info[0].height + (info[0].height % 2);
-    const audio = info.some(c => c.audio);
-    const filters = [], parts = [];
-    for (const [i, c] of info.entries()) {
-      const skip = dedup && i > 0 && c.duration > c.frame;
-      filters.push(`[${i}:V:0]${skip ? "trim=start_frame=1," : ""}setpts=PTS-STARTPTS,` +
-        `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
-        `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`);
-      parts.push(`[v${i}]`);
-      if (audio) {
-        if (!Number.isFinite(c.duration) || c.duration <= 0) throw new NanoodleError("clip has no readable duration");
-        const length = (c.duration - (skip ? c.frame : 0)).toFixed(6);
-        // A silent clip must still occupy its place on the audio timeline.
-        const src = c.audio
-          ? `[${i}:a:0]${skip ? "atrim=start=" + c.frame.toFixed(6) + "," : ""}asetpts=PTS-STARTPTS,` +
-            "aresample=48000,aformat=channel_layouts=stereo,apad"
-          : "anullsrc=r=48000:cl=stereo";
-        filters.push(`${src},atrim=duration=${length}[a${i}]`);
-        parts.push(`[a${i}]`);
-      }
-    }
-    filters.push(`${parts.join("")}concat=n=${info.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`);
-    args.push("-filter_complex", filters.join(";"), "-map", "[v]");
-    // setpts may clear the nominal frame rate and leave the last frame with no duration.
-    const frame = info[0].frame;
-    if (frame >= 1 / 240 && frame <= 1 && info.every(c => c.frame === frame)) {
-      args.push("-r", String(1 / frame));
-    } else args.push("-fps_mode", "vfr");
-    args.push("-c:v", "libx264", "-threads", "4", "-preset", "ultrafast", "-crf", "18");
-    if (audio) args.push("-map", "[a]", "-c:a", "aac", "-b:a", "128k");
-
-    const outPath = join(dir, "out.mp4");
-    if (onProgress) onProgress("combining…");
-    await runProc("ffmpeg", [...args, "-movflags", "+faststart", outPath], { signal });
-    return dataUrlFromFile(outPath, "video/mp4");
-  });
-}
-
-
-/* ---------- soundtrack mux (ffmpeg — no pure AAC encoder yet) -------------- */
-
-// An old audio track may run past the last picture. Count only the video
-// stream, ignoring attached covers. Streaming Matroska can omit duration,
-// so take the last decoded time from a video-only null pass in that case.
-async function pictureDuration(path, signal) {
-  try {
-    const { stdout } = await runProc("ffprobe", [
-      "-v", "error", "-select_streams", "V:0", "-show_entries", "stream=duration",
-      "-of", "default=noprint_wrappers=1:nokey=1", path,
-    ], { signal });
-    const duration = parseFloat(String(stdout));
-    if (Number.isFinite(duration) && duration > 0) return duration;
-  } catch (e) {
-    throwIfAborted(signal);
-    if (e.code === "timeout" || e.code === "aborted") throw e;
-  }
-  const { stdout } = await runProc("ffmpeg", [
-    "-v", "error", "-i", path, "-map", "0:V:0", "-vsync", "0",
-    "-f", "null", "-", "-progress", "pipe:1",
-  ], { signal });
-  const micros = Number([...String(stdout).matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]);
-  if (!Number.isFinite(micros) || micros <= 0) throw new NanoodleError("video has no readable duration");
-  return micros / 1e6;
-}
-
-/** Keep the complete picture. After the replacement track ends, loop or play silence. */
-async function muxSoundtrack(videoUrl, audioUrl, loop = false, { fetch: fetchFn, onProgress, signal } = {}) {
-  return withTemp(async (dir) => {
-    throwIfAborted(signal);
-    if (onProgress) onProgress("adding soundtrack…");
-    const vPath = await writeInput(dir, "v", videoUrl, fetchFn, signal);
-    const aPath = await writeInput(dir, "a", audioUrl, fetchFn, signal);
-    const outPath = join(dir, "out.mp4");
-    const duration = String(await pictureDuration(vPath, signal));
-    // A repeated MP3 can include encoder delay in its timestamps on every
-    // pass. Count decoded samples instead so the AAC clock has no holes.
-    const clock = "asettb=1/sr,asetpts=N" + (loop ? "" : ",apad=whole_dur=" + duration);
-    const mux = codec => runProc("ffmpeg", [
-      "-y", "-i", vPath, ...(loop ? ["-stream_loop", "-1"] : []), "-i", aPath,
-      "-map", "0:V:0", "-map", "1:a:0", "-c:v", ...codec,
-      "-af", clock, "-c:a", "aac", "-b:a", "128k", "-t", duration,
-      "-movflags", "+faststart", outPath,
-    ], { signal });
-    try {
-      await mux(["copy"]);
-    } catch (e) {
-      throwIfAborted(signal);
-      if (isMissingFfmpeg(e) || e.code === "aborted" || e.code === "timeout") throw e;
-      await mux(["libx264", "-preset", "ultrafast", "-crf", "18"]);
-    }
-    return dataUrlFromFile(outPath, "video/mp4");
-  });
-}
-
-/* ---------- composite (Edge Styles S3) ------------------------------------ */
-
-/**
- * Layout geometry for composite: given source sizes, a layout
- * (over = vertical stack, row = horizontal strip, grid = near-square
- * cells) and a gap, return the canvas size and each image's dest rect.
- * over/row scale every image to the shared cross-axis size; grid
- * contain-fits each image into the largest cell, centered.
- * Exported for tests.
- */
-function compositePlan(sizes, layout = "over", gap = 0) {
-  const n = sizes.length;
-  if (!n) return null;
-  const g = Math.max(0, Math.round(gap) || 0);
-  const placements = [];
-  if (layout === "row") {
-    const H = Math.max(...sizes.map((s) => s.h));
-    let x = 0;
-    for (const s of sizes) {
-      const w = Math.max(1, Math.round((s.w * H) / s.h));
-      placements.push({ x, y: 0, w, h: H });
-      x += w + g;
-    }
-    return { width: x - g, height: H, placements };
-  }
-  if (layout === "grid") {
-    const cols = Math.ceil(Math.sqrt(n));
-    const rows = Math.ceil(n / cols);
-    const cw = Math.max(...sizes.map((s) => s.w));
-    const ch = Math.max(...sizes.map((s) => s.h));
-    sizes.forEach((s, i) => {
-      const scale = Math.min(cw / s.w, ch / s.h);
-      const w = Math.max(1, Math.round(s.w * scale));
-      const h = Math.max(1, Math.round(s.h * scale));
-      const cx = (i % cols) * (cw + g);
-      const cy = Math.floor(i / cols) * (ch + g);
-      placements.push({ x: cx + Math.round((cw - w) / 2), y: cy + Math.round((ch - h) / 2), w, h });
-    });
-    return { width: cols * cw + (cols - 1) * g, height: rows * ch + (rows - 1) * g, placements };
-  }
-  // over (default): vertical stack, every image scaled to the widest width
-  const W = Math.max(...sizes.map((s) => s.w));
-  let y = 0;
-  for (const s of sizes) {
-    const h = Math.max(1, Math.round((s.h * W) / s.w));
-    placements.push({ x: 0, y, w: W, h });
-    y += h + g;
-  }
-  return { width: W, height: y - g, placements };
-}
-
-function compositeBackground(background) {
-  if (!background || background === "transparent") return null;
-  if (background === "dark") return [24, 26, 32, 255];
-  if (background === "light") return [242, 243, 245, 255];
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(background).trim());
-  if (m) {
-    const v = parseInt(m[1], 16);
-    return [(v >> 16) & 255, (v >> 8) & 255, v & 255, 255];
-  }
-  return null;
-}
-
-async function loadRgba(url, fetchFn, signal) {
-  const bytes = await urlBytes(url, fetchFn, signal);
-  if (sniffMime(bytes) === "image/png") {
-    try {
-      return await decodePng(bytes);
-    } catch (err) {
-      if (/too large/.test(err.message)) throw err;
-      // Fall back to ffmpeg for formats the built-in PNG decoder cannot read.
-    }
-  }
-  return withTemp(async (dir) => {
-    const inPath = await writeInputBytes(dir, "in", url, bytes);
-    const outPath = join(dir, "out.png");
-    await runProc("ffmpeg", ["-y", "-loglevel", "error", "-i", inPath, "-frames:v", "1", outPath], { signal });
-    return decodePng(await readFile(outPath));
-  });
-}
-
-/**
- * Composite 2+ images into one PNG (data URL): contact sheets, view
- * boards, before/after stacks. Pure PNG path; non-PNG inputs decode via
- * ffmpeg like the other local nodes. Source-over alpha compositing.
- */
-async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent" } = {}, { fetch: fetchFn, signal } = {}) {
-  if (!urls || urls.length < 2) throw new NanoodleError("composite: wire at least two images");
-  throwIfAborted(signal);
-  const imgs = [];
-  let pixels = 0;
-  for (const u of urls) {
-    throwIfAborted(signal);
-    const image = await loadRgba(u, fetchFn, signal);
-    imgs.push(image);
-    // Scaling is never below 1 here. Reject an impossible canvas while
-    // collecting inputs instead of retaining every decoded image first.
-    pixels += image.w * image.h;
-    if (pixels > MAX_IMAGE_DIM * MAX_IMAGE_DIM) {
-      throw new NanoodleError("composite: result would exceed the max image dimension");
-    }
-  }
-  const plan = compositePlan(imgs.map((i) => ({ w: i.w, h: i.h })), layout, gap);
-  if (!plan || !Number.isSafeInteger(plan.width) || !Number.isSafeInteger(plan.height)
-      || plan.width > MAX_IMAGE_DIM || plan.height > MAX_IMAGE_DIM) {
-    throw new NanoodleError("composite: result would exceed the max image dimension");
-  }
-  const out = new Uint8ClampedArray(plan.width * plan.height * 4);
-  const bg = compositeBackground(background);
-  if (bg) {
-    for (let i = 0; i < out.length; i += 4) {
-      out[i] = bg[0]; out[i + 1] = bg[1]; out[i + 2] = bg[2]; out[i + 3] = bg[3];
-    }
-  }
-  imgs.forEach((img, idx) => {
-    throwIfAborted(signal);
-    const p = plan.placements[idx];
-    for (let y = 0; y < p.h; y++) {
-      for (let x = 0; x < p.w; x++) {
-        const u = (x + 0.5) / p.w * img.w - 0.5;
-        const v = (y + 0.5) / p.h * img.h - 0.5;
-        if (u < -0.5 || v < -0.5 || u > img.w - 0.5 || v > img.h - 0.5) continue;
-        const sx = Math.max(0, Math.min(img.w - 1, u));
-        const sy = Math.max(0, Math.min(img.h - 1, v));
-        const pix = sampleBilinear(img.rgba, img.w, img.h, sx, sy);
-        const o = ((p.y + y) * plan.width + (p.x + x)) * 4;
-        const sa = pix[3] / 255;
-        if (sa <= 0) continue;
-        const da = out[o + 3] / 255;
-        const oa = sa + da * (1 - sa);
-        if (oa <= 0) continue;
-        out[o] = (pix[0] * sa + out[o] * da * (1 - sa)) / oa;
-        out[o + 1] = (pix[1] * sa + out[o + 1] * da * (1 - sa)) / oa;
-        out[o + 2] = (pix[2] * sa + out[o + 2] * da * (1 - sa)) / oa;
-        out[o + 3] = oa * 255;
-      }
-    }
-  });
-  const png = await encodePngRgba(plan.width, plan.height, out);
-  return dataUrlFromBytes(png, "image/png");
-}
-
-/**
- * One depth-shifted frame (pure): every output pixel samples the source
- * offset by -(depthNorm × shift), where depthNorm is the depth map's
- * luma mapped to [-1, 1] — bright (near) content travels the full shift,
- * dark (far) content counter-travels, mid-gray stays. Bilinear sampling,
- * edges clamp. A specified pixel loop (not ffmpeg's `displace` filter,
- * whose measured gain is ~1.19× the map offset with a constant sampling
- * bias — calibrated 2026-11-21) so "shiftX px" means exactly shiftX px
- * and every surface porting this loop produces the same frames.
- */
-function depthShiftFrame(src, depth, shiftX, shiftY) {
-  const w = src.w, h = src.h;
-  const out = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const dx = Math.min(depth.w - 1, Math.floor(x * depth.w / w));
-      const dy = Math.min(depth.h - 1, Math.floor(y * depth.h / h));
-      const di = (dy * depth.w + dx) * 4;
-      const lum = (depth.rgba[di] * 299 + depth.rgba[di + 1] * 587 + depth.rgba[di + 2] * 114) / 1000;
-      const d = (lum / 255) * 2 - 1;
-      const sx = Math.max(0, Math.min(w - 1, x - d * shiftX));
-      const sy = Math.max(0, Math.min(h - 1, y - d * shiftY));
-      const pix = sampleBilinear(src.rgba, w, h, sx, sy);
-      const o = (y * w + x) * 4;
-      out[o] = pix[0]; out[o + 1] = pix[1]; out[o + 2] = pix[2]; out[o + 3] = pix[3];
-    }
-  }
-  return { w, h, rgba: out };
-}
-
-/**
- * Depth-Slice Parallax (Edge Styles S6): a seamless looping video where
- * the virtual camera sways on a sine ramp and each pixel travels by its
- * depth — near content sweeps ±shiftX/shiftY px while far content
- * counter-sweeps. Frames are PNG-encoded per frame and muxed with
- * ffmpeg (libx264), like the other local video nodes.
- */
-async function depthShiftVideo(imageUrl, depthUrl, opts = {}, { fetch: fetchFn, signal, onProgress } = {}) {
-  const frames = Math.max(2, Math.min(240, Math.round(opts.frames || 24)));
-  const fps = Math.max(1, Math.min(60, Math.round(opts.fps || 24)));
-  const shiftX = Math.max(-512, Math.min(512, +opts.shiftX || 0));
-  const shiftY = Math.max(-512, Math.min(512, +opts.shiftY || 0));
-  if (!shiftX && !shiftY) throw new NanoodleError("depthshift needs a non-zero shiftX or shiftY");
-  throwIfAborted(signal);
-  const src = await loadRgba(imageUrl, fetchFn, signal);
-  const depth = await loadRgba(depthUrl, fetchFn, signal);
-  return withTemp(async (dir) => {
-    for (let t = 0; t < frames; t++) {
-      throwIfAborted(signal);
-      // At two frames, sampling at 0 and π would return two stationary frames.
-      const s = frames === 2 ? (t ? -1 : 1) : Math.sin((t / frames) * Math.PI * 2);
-      const frame = depthShiftFrame(src, depth, shiftX * s, shiftY * s);
-      await writeFile(join(dir, "f" + String(t).padStart(4, "0") + ".png"), await encodePngRgba(frame.w, frame.h, frame.rgba));
-      if (onProgress) onProgress({ frame: t + 1, frames });
-    }
-    const outPath = join(dir, "out.mp4");
-    await runProc("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", join(dir, "f%04d.png"),
-      "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", outPath], { signal });
-    const bytes = await readFile(outPath);
-    return dataUrlFromBytes(bytes, "video/mp4");
-  });
-}
-
-__x.MAX_FRAMES = MAX_FRAMES; __x.MAX_IMAGE_DIM = MAX_IMAGE_DIM; __x.MP4CAT = MP4CAT;
+{ const __m = __req("deadline.mjs"); __x.throwIfAborted = __m.throwIfAborted; }
+{ const __m = __req("graph.mjs"); __x.MAX_FRAMES = __m.MAX_FRAMES; }
+{ const __m = __req("mp4cat.mjs"); __x.MP4CAT = __m.MP4CAT; }
+{ const __m = __req("image-ops.mjs"); __x.compositeImages = __m.compositeImages; __x.compositePlan = __m.compositePlan; __x.fitImageInline = __m.fitImageInline; __x.fitImageJpeg = __m.fitImageJpeg; __x.INLINE_IMAGE_BUDGET = __m.INLINE_IMAGE_BUDGET; __x.maskToSource = __m.maskToSource; __x.MAX_IMAGE_DIM = __m.MAX_IMAGE_DIM; __x.resizeCropImage = __m.resizeCropImage; __x.resizePlan = __m.resizePlan; }
+{ const __m = __req("audio-ops.mjs"); __x.encodeWavMono = __m.encodeWavMono; __x.extractAudioToWav = __m.extractAudioToWav; __x.trimAudioToWav = __m.trimAudioToWav; }
+{ const __m = __req("video-ops.mjs"); __x.concatVideos = __m.concatVideos; __x.depthShiftFrame = __m.depthShiftFrame; __x.depthShiftVideo = __m.depthShiftVideo; __x.extractVideoFrames = __m.extractVideoFrames; __x.muxSoundtrack = __m.muxSoundtrack; }
 // PNG codec internals — used by the nanoodle repo's dual-engine parity harness
 // (pixel-level mask comparison + headless canvas shim). Not part of the stable API.
-__x.decodePng = decodePng; __x.encodePngRgba = encodePngRgba; __x.crc32 = crc32; __x.pngChunk = pngChunk; __x.catBytes = catBytes;
+{ const __m = __req("image-ops.mjs"); __x.catBytes = __m.catBytes; __x.crc32 = __m.crc32; __x.decodePng = __m.decodePng; __x.encodePngRgba = __m.encodePngRgba; __x.pngChunk = __m.pngChunk; }
 
-__x.resizePlan = resizePlan; __x.maskToSource = maskToSource; __x.encodeWavMono = encodeWavMono; __x.resizeCropImage = resizeCropImage; __x.INLINE_IMAGE_BUDGET = INLINE_IMAGE_BUDGET; __x.fitImageInline = fitImageInline; __x.fitImageJpeg = fitImageJpeg; __x.trimAudioToWav = trimAudioToWav; __x.extractAudioToWav = extractAudioToWav; __x.extractVideoFrames = extractVideoFrames; __x.concatVideos = concatVideos; __x.muxSoundtrack = muxSoundtrack; __x.compositePlan = compositePlan; __x.compositeImages = compositeImages; __x.depthShiftFrame = depthShiftFrame; __x.depthShiftVideo = depthShiftVideo;
 });
 __def("x402.mjs", function (__x, __req) {
 const { NanoodleError } = __req("errors.mjs");
@@ -5824,7 +3759,13 @@ function parseNanoInvoice(body, baseUrl) {
   const nano = pool.find((a) => a && a.scheme === "nano" && /^nano_[a-z0-9]+$/.test(String(a.payTo || "")));
   if (!nano) return null;
   const paymentId = nano.paymentId || (pay && pay.paymentId) || null;
-  const abs = (u) => (u ? new URL(u, baseUrl).href : null);
+  // What fetch cannot open is null. Nobody should be asked to pay when the answer could not be collected.
+  const abs = (u) => {
+    if (typeof u !== "string" || !u.trim()) return null;
+    let url;
+    try { url = new URL(u, baseUrl); } catch { return null; }
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : null;
+  };
   const amountRaw = String(nano.maxAmountRequired || nano.amount || "");
   const usd = nano.maxAmountRequiredUSD != null ? Number(nano.maxAmountRequiredUSD)
     : nano.amountUsd != null ? Number(nano.amountUsd)
@@ -5841,6 +3782,7 @@ function parseNanoInvoice(body, baseUrl) {
     /** ready-to-scan/click nano: URI */
     uri: "nano:" + nano.payTo + (amountRaw ? "?amount=" + amountRaw : ""),
     expiresAt: toMs(nano.expiresAt != null ? nano.expiresAt : pay && pay.expiresAt),
+    /** null when the provider gave none that can be opened */
     statusUrl: abs(nano.statusUrl || nano.callbackUrl || (pay && pay.statusUrl) || (paymentId && "/api/x402/status/" + paymentId)),
     completeUrl: abs(nano.completeUrl || (pay && pay.completeUrl) || (paymentId && "/api/x402/complete/" + paymentId)),
     explorerUrl: (nano.extra && nano.extra.explorerUrl) || null,
@@ -6703,7 +4645,8 @@ __def("mp4cat.mjs", function (__x, __req) {
 /**
  * MP4 reader and writer shared by the CLI, editor, player and offline apps.
  * Copy compressed samples without decoding when the track settings match
- * and all frames should be kept. Indexed frame reads use the edit list.
+ * and all frames should be kept. The edit list says where a track starts:
+ * a picture track with B-frames and an AAC track both begin a little late.
  */
 const MP4CAT = (()=>{
 const fourcc = (dv, p) => String.fromCharCode(dv.getUint8(p), dv.getUint8(p+1), dv.getUint8(p+2), dv.getUint8(p+3));
@@ -6738,7 +4681,42 @@ function scanForBox(u8, type){
   return null;
 }
 
-// Parse one mp4 into { moovTimescale, tracks:[{kind, timescale, stsdRaw, samples:[{offset,size,dur,cts,sync}], width,height}] }
+// The part of a track that plays, in its own ticks: { start, end }, null without an edit list, or
+// { complex: true } for edits this file does not carry over (a pause before the track, cuts, speed).
+function readEdit(dv, trakBoxes, moovBoxes, timescale){
+  const edts = find(trakBoxes, "edts");
+  const list = edts && find(walk(dv, edts.body, edts.end), "elst");
+  if(!list) return null;
+  const v = dv.getUint8(list.body);
+  const mvhd = find(moovBoxes, "mvhd");
+  const movieScale = mvhd && dv.getUint32(mvhd.body + (dv.getUint8(mvhd.body) === 1 ? 20 : 12));
+  if(v > 1 || dv.getUint32(list.body + 4) !== 1 || !movieScale) return { complex: true };
+  const duration = v ? Number(dv.getBigUint64(list.body + 8)) : dv.getUint32(list.body + 8);
+  const start = v ? Number(dv.getBigInt64(list.body + 16)) : dv.getInt32(list.body + 12);
+  const rate = dv.getInt32(list.body + (v ? 24 : 16));
+  if(start < 0 || rate !== 65536 || !Number.isSafeInteger(duration) || !Number.isSafeInteger(start)) return { complex: true };
+  // Zero is how a file written in one go says "to the end".
+  return { start, end: duration ? start + duration * timescale / movieScale : Infinity };
+}
+function simpleEdit(track){
+  if(track.edit?.complex) throw new Error("complex MP4 edits are not supported");
+  return track.edit || { start: -Infinity, end: Infinity };
+}
+// Where a track starts playing, for a join that keeps every frame.
+function joinStart(track){
+  const { start, end } = simpleEdit(track);
+  if(track.kind === "video"){
+    let at = 0;
+    for(const s of track.samples){
+      const shown = at + s.cts;
+      if(shown < start || shown >= end) throw new Error("the MP4 hides some of its frames");
+      at += s.dur;
+    }
+  }
+  return Math.max(0, start);
+}
+
+// Parse one mp4 into { tracks:[{kind, timescale, stsdRaw, samples:[{offset,size,dur,cts,sync}], width, height, edit}] }
 function parseMp4(u8, indexed){
   // Array.map passes an index as its second argument. Only the exact-frame path opts in.
   indexed = indexed === true;
@@ -6842,25 +4820,11 @@ function parseMp4(u8, indexed){
     }
     if(samples.length !== sampleCount) throw new Error("sample count mismatch " + samples.length + "/" + sampleCount);
     tracks.push({ kind, timescale, stsdRaw, codecCfg, samples, width, height, channels, sampleRate, transformed });
+    const track = tracks.at(-1);
+    track.edit = readEdit(dv, tb, moovBoxes, timescale);
     if(indexed){
-      const track = tracks.at(-1);
-      track.editStart = -Infinity; track.editEnd = Infinity;
-      const edts = find(tb, "edts");
-      const edit = edts && find(walk(dv, edts.body, edts.end), "elst");
-      if(edit){
-        const v = dv.getUint8(edit.body);
-        if(v > 1 || dv.getUint32(edit.body + 4) !== 1) throw new Error("complex MP4 edits are not supported");
-        const mvhd = find(moovBoxes, "mvhd");
-        const movieScale = dv.getUint32(mvhd.body + (dv.getUint8(mvhd.body) === 1 ? 20 : 12));
-        const duration = v ? Number(dv.getBigUint64(edit.body + 8)) : dv.getUint32(edit.body + 8);
-        const start = v ? Number(dv.getBigInt64(edit.body + 16)) : dv.getInt32(edit.body + 12);
-        const rate = dv.getInt32(edit.body + (v ? 24 : 16));
-        if(start < 0 || rate !== 65536 || !movieScale || !Number.isSafeInteger(duration) || !Number.isSafeInteger(start)) {
-          throw new Error("complex MP4 edits are not supported");
-        }
-        track.editStart = start;
-        track.editEnd = start + duration * timescale / movieScale;
-      }
+      const { start, end } = simpleEdit(track);
+      track.editStart = start; track.editEnd = end;
       break;
     }
   }
@@ -6881,6 +4845,32 @@ function rle(values){ // -> [count,val] runs, returns entries array of Uint8Arra
   return runs;
 }
 
+// When the last picture or sound ends. With B-frames that is later than the sum of the lengths.
+function shownUntil(samples){
+  let at = 0, end = 0;
+  for(const s of samples){ end = Math.max(end, at + s.cts + s.dur); at += s.dur; }
+  return end;
+}
+const ticks = (samples) => samples.reduce((sum, s) => sum + s.dur, 0);
+
+// Start each clip's sound with its picture. Sound comes in packets that never end exactly where the
+// picture does, and each AAC clip begins with a silent one, so without this the delay grows with
+// every clip. Packets past the end of a picture go; a sound that ends early leaves a pause.
+function followPicture(sound, video){
+  let shown = 0, at = 0;
+  for(let i=0; i<sound.clips.length; i++){
+    if(i){
+      const wanted = Math.round(shown * sound.timescale / video.timescale) + sound.start - sound.clips[i].start;
+      const before = sound.clips[i-1].samples;
+      while(before.length > 1 && at - wanted > before.at(-1).dur / 2) at -= before.pop().dur;
+      const last = before.at(-1);
+      if(wanted - at > last.dur / 2){ last.dur += wanted - at; at = wanted; }
+    }
+    at += ticks(sound.clips[i].samples);
+    shown += ticks(video.clips[i].samples);
+  }
+}
+
 // Concatenate. buffers: array of Uint8Array (whole mp4 files). opts.dedup drops each later clip's first video sample.
 function concatMp4(buffers, opts){
   const dedup = !!(opts && opts.dedup);
@@ -6892,20 +4882,26 @@ function concatMp4(buffers, opts){
     const kind = base.tracks[ti].kind;
     if(kind !== "video" && kind !== "audio") continue;
     const outTs = base.tracks[ti].timescale;
-    const merged = { kind, timescale: outTs, stsdRaw: base.tracks[ti].stsdRaw, width: base.tracks[ti].width, height: base.tracks[ti].height, samples: [] };
+    const merged = { kind, timescale: outTs, stsdRaw: base.tracks[ti].stsdRaw, width: base.tracks[ti].width, height: base.tracks[ti].height,
+      start: joinStart(base.tracks[ti]), clips: [] };
     for(let ci=0; ci<parsed.length; ci++){
       const t = parsed[ci].tracks.find(x => x.kind === kind);
       if(!t){ throw new Error("clip "+ci+" missing "+kind+" track"); }
       const scale = outTs / t.timescale;
+      const start = Math.round(joinStart(t)*scale);
+      // Pictures of every clip are shown as late after decoding as those of the first.
+      const shift = kind==="video" ? merged.start - start : 0;
       let list = t.samples;
       if(dedup && kind==="video" && ci>0) list = list.slice(1);
-      for(const s of list){
-        merged.samples.push({ bufIdx: ci, offset: s.offset, size: s.size, dur: Math.round(s.dur*scale), cts: Math.round(s.cts*scale), sync: s.sync });
-      }
+      merged.clips.push({ start, samples: list.map(s => (
+        { bufIdx: ci, offset: s.offset, size: s.size, dur: Math.round(s.dur*scale), cts: Math.round(s.cts*scale) + shift, sync: s.sync })) });
     }
     outTracks.push(merged);
   }
 
+  const video = outTracks.find(t => t.kind === "video");
+  for(const t of outTracks) if(t !== video && video) followPicture(t, video);
+  for(const t of outTracks) t.samples = t.clips.flatMap(c => c.samples);
   return muxTracks(buffers, outTracks);
 }
 
@@ -6944,8 +4940,9 @@ function movieBox(outTracks, chunkShift) {
   const trakBoxes = [];
   let trackId = 1;
   for(const t of outTracks){
-    const totalTicks = t.samples.reduce((a,s)=>a+s.dur, 0);
-    const durMs = Math.round(totalTicks / t.timescale * mvTimescale);
+    const totalTicks = ticks(t.samples);
+    const start = t.start || 0;
+    const durMs = Math.round((start ? shownUntil(t.samples) - start : totalTicks) / t.timescale * mvTimescale);
     if(durMs > maxDurMs) maxDurMs = durMs;
 
     // stbl children
@@ -6957,7 +4954,7 @@ function movieBox(outTracks, chunkShift) {
     const children = [t.stsdRaw, stts];
     if(t.kind==="video"){
       const anyCts = t.samples.some(s=>s.cts!==0);
-      if(anyCts){ const cttsRuns = rle(t.samples.map(s=>s.cts)); children.push(fullbox("ctts", 0, 0, u32(cttsRuns.length), ...cttsRuns.map(r=>concat([u32(r[0]), u32(r[1]>>>0)])))); }
+      if(anyCts){ const cttsRuns = rle(t.samples.map(s=>s.cts)); children.push(fullbox("ctts", t.samples.some(s=>s.cts<0) ? 1 : 0, 0, u32(cttsRuns.length), ...cttsRuns.map(r=>concat([u32(r[0]), u32(r[1]>>>0)])))); }
       const syncIdx = []; t.samples.forEach((s,i)=>{ if(s.sync) syncIdx.push(i+1); });
       if(syncIdx.length && syncIdx.length !== t.samples.length) children.push(fullbox("stss", 0, 0, u32(syncIdx.length), ...syncIdx.map(u32)));
     }
@@ -6986,7 +4983,8 @@ function movieBox(outTracks, chunkShift) {
       u32(w<<16), u32(h<<16)
     ]);
     const tkhd = fullbox("tkhd", 0, 7, tkhdBody);
-    trakBoxes.push(box("trak", tkhd, mdia));
+    const edts = start ? [box("edts", fullbox("elst", 0, 0, u32(1), u32(durMs), u32(start), u32(0x00010000)))] : [];
+    trakBoxes.push(box("trak", tkhd, ...edts, mdia));
     trackId++;
   }
   const mvhd = fullbox("mvhd", 0, 0, u32(0), u32(0), u32(mvTimescale), u32(maxDurMs),
@@ -7012,6 +5010,7 @@ function mp4ParamsMatch(bufs){
       const auds = p.tracks.filter(t=>t.kind==="audio");
       if(vids.length !== 1 || vids[0].transformed) return null;
       if(auds.length > 1) return null;
+      [...vids, ...auds].forEach(joinStart);
       return { v: vids[0], a: auds[0] || null, na: auds.length };
     };
     const base = sig(ps[0]); if(!base) return false;
@@ -7072,9 +5071,9 @@ function normalizeTimeoutMs(value, label) {
 // synchronous code or a chain of microtasks keeps the event loop busy.
 const checks = new WeakMap();
 
-function startDeadline(controller, timeoutMs, message, parentSignal) {
+function startDeadline(controller, timeoutMs, message, parentSignal, code = "timeout") {
   const until = timeoutMs == null ? Infinity : performance.now() + timeoutMs;
-  const expire = () => controller.abort(new NanoodleError(message, { code: "timeout" }));
+  const expire = () => controller.abort(new NanoodleError(typeof message === "function" ? message() : message, { code }));
   const signal = controller.signal;
   checks.set(signal, () => {
     enforceDeadline(parentSignal);
@@ -7087,10 +5086,23 @@ function enforceDeadline(signal) {
   checks.get(signal)?.();
 }
 
+/** Why the signal aborted, to throw from interrupted work. A caller's own Error is passed on as it is. */
 function abortReason(signal) {
-  const reason = signal.reason;
+  const { reason } = signal;
   if (reason instanceof Error) return reason;
-  return new NanoodleError(reason != null ? String(reason) : "run aborted", { code: "aborted" });
+  return new NanoodleError(reason != null && reason !== "" ? String(reason) : "run aborted", { code: "aborted" });
+}
+
+/**
+ * The same, as a run reports it: always with a word for a code. An error that already carries one
+ * (the run's own timeout, a host's own limit) is kept. A DOMException's numeric code is not one, so
+ * a plain abort() becomes "aborted" and AbortSignal.timeout() "timeout", with the reason as cause.
+ */
+function reportedAbort(signal) {
+  const reason = abortReason(signal);
+  if (typeof reason.code === "string") return reason;
+  return new NanoodleError(reason.message || "run aborted",
+    { code: reason.name === "TimeoutError" ? "timeout" : "aborted", cause: reason });
 }
 
 function throwIfAborted(signal) {
@@ -7098,7 +5110,33 @@ function throwIfAborted(signal) {
   if (signal?.aborted) throw abortReason(signal);
 }
 
-__x.normalizeTimeoutMs = normalizeTimeoutMs; __x.startDeadline = startDeadline; __x.enforceDeadline = enforceDeadline; __x.abortReason = abortReason; __x.throwIfAborted = throwIfAborted;
+/** The promise, or the abort when that comes first. For work that may ignore its signal. */
+function orAborted(promise, signal) {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortReason(signal));
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
+/**
+ * For long loops over pixels: await the returned function every row or picture. It lets timers and
+ * other steps run when the loop has held the thread for a frame's time, and throws once the signal
+ * has aborted.
+ */
+function breather(signal) {
+  let since = performance.now();
+  return async () => {
+    if (performance.now() - since >= 16) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      since = performance.now();
+    }
+    throwIfAborted(signal);
+  };
+}
+
+__x.normalizeTimeoutMs = normalizeTimeoutMs; __x.startDeadline = startDeadline; __x.enforceDeadline = enforceDeadline; __x.abortReason = abortReason; __x.reportedAbort = reportedAbort; __x.throwIfAborted = throwIfAborted; __x.orAborted = orAborted; __x.breather = breather;
 });
 __def("input-wires.mjs", function (__x, __req) {
 const { isBranchDecider } = __req("branches.mjs");
@@ -7130,37 +5168,47 @@ function canOmitOutput(node, port) {
   return port === "layers" && (node.type === "edit" || node.type === "inpaint");
 }
 
-/** Defer to the run when an upstream output or the consumer can be inactive. */
-function staticCompetingInputIssues(graph, order, branches, fieldsFor = node => node.fields) {
-  const inbound = new Map(order.map(node => [node.id, []]));
-  const byId = new Map(order.map(node => [node.id, node]));
-  for (const link of graph.links) inbound.get(link.to.node)?.push(link);
-
-  const mayGate = new Set();
-  const steady = [];
+/**
+ * Steps a run may never reach, because a closed gate or an unchosen branch upstream can switch
+ * them off. The Decide that does the switching always runs, so it is not one of them.
+ */
+function conditionalNodes(graph, order, branches, fieldsFor = node => node.fields) {
+  const inbound = linksBy("to", graph, order);
+  const conditional = new Set(), gates = new Set();
   for (const node of order) {
     const links = inbound.get(node.id);
-    if (links.some(link => mayGate.has(link.from.node))) {
-      mayGate.add(node.id);
+    if (branches?.isRouted(node.id) || links.some(({ from }) => gates.has(from.node) || conditional.has(from.node))) {
+      conditional.add(node.id);
       continue;
     }
-    if (node.type === "decide" && !isBranchDecider(node)) {
-      const fields = fieldsFor(node);
-      const canEnable = fields.gate === true || fields.gate === "true" || links.some(link => link.to.port === "gate");
-      const canBeYesNo = fields.mode === "yesno" || links.some(link => link.to.port === "mode");
-      if (canEnable && canBeYesNo) mayGate.add(node.id);
-    }
-    if (branches?.isRouted(node.id)) continue;
-    for (const link of links) {
-      const supplier = byId.get(link.from.node);
-      if (!supplier || supplier.unknown || fieldsFor(supplier).onError === "skip" || canOmitOutput(supplier, link.from.port)) continue;
-      steady.push(link);
-    }
+    if (node.type !== "decide" || isBranchDecider(node)) continue;
+    const fields = fieldsFor(node);
+    const canEnable = fields.gate === true || fields.gate === "true" || links.some(link => link.to.port === "gate");
+    const canBeYesNo = fields.mode === "yesno" || links.some(link => link.to.port === "mode");
+    if (canEnable && canBeYesNo) gates.add(node.id);
   }
-  return competingInputIssues(steady);
+  return conditional;
 }
 
-__x.COMPETING_INPUT_WIRES = COMPETING_INPUT_WIRES; __x.competingInputIssues = competingInputIssues; __x.staticCompetingInputIssues = staticCompetingInputIssues;
+/** node id → the wires that arrive at it ("to") or leave it ("from"), in graph order. */
+function linksBy(end, graph, nodes = graph.nodes) {
+  const byNode = new Map(nodes.map(node => [node.id, []]));
+  for (const link of graph.links) byNode.get(link[end].node)?.push(link);
+  return byNode;
+}
+
+/** Defer to the run when an upstream output or the consumer can be inactive. */
+function staticCompetingInputIssues(graph, order, branches, fieldsFor = node => node.fields,
+  conditional = conditionalNodes(graph, order, branches, fieldsFor)) {
+  const byId = new Map(order.map(node => [node.id, node]));
+  return competingInputIssues(graph.links.filter(link => {
+    const supplier = byId.get(link.from.node);
+    return byId.has(link.to.node) && !conditional.has(link.to.node) && supplier && !supplier.unknown
+      && fieldsFor(supplier).onError !== "skip" && !canOmitOutput(supplier, link.from.port);
+  }));
+}
+
+__x.COMPETING_INPUT_WIRES = COMPETING_INPUT_WIRES; __x.competingInputIssues = competingInputIssues; __x.conditionalNodes = conditionalNodes; __x.linksBy = linksBy; __x.staticCompetingInputIssues = staticCompetingInputIssues;
 });
 __def("endpoint.mjs", function (__x, __req) {
 /**
@@ -7172,9 +5220,14 @@ __def("endpoint.mjs", function (__x, __req) {
  */
 const { NanoodleError } = __req("errors.mjs");
 const { throwIfAborted } = __req("deadline.mjs");
-const { b64ImageMime, bytesToDataUrl } = __req("media.mjs");
+const { fetchAtHome, patientOptions, SUBMIT_TIMEOUT_MS, withinLimit } = __req("http.mjs");
+const { b64ImageMime, bytesToBase64, bytesToDataUrl, downloadMedia, isPageType, sniffMime } = __req("media.mjs");
+const { wiredText } = __req("values.mjs");
 
 const ENDPOINT_DEF_URL = "http://127.0.0.1:8787/v1/chat/completions";
+/** The endpoint answered, but with nothing this mode can use. */
+const noResult = (message) => new NanoodleError(message, { code: "empty-result" });
+
 const ENDPOINT_MODES = ["chat", "image", "video", "audio", "json"];
 
 function endpointOutPort(n, out) {
@@ -7254,6 +5307,23 @@ function endpointJoinPath(base, path) {
   return u.toString();
 }
 
+/** Without a trailing note, as in "/post (default)". Loops, because a pattern takes ages on many spaces. */
+function withoutNote(s) {
+  const text = s.trim();
+  if (!text.endsWith(")")) return text;
+  const inside = text.lastIndexOf(")", text.length - 2) + 1;
+  for (let i = text.indexOf("(", inside); i >= 0; i = text.indexOf("(", i + 1)) {
+    if (i > 0 && /\s/.test(text[i - 1])) return text.slice(0, i).trim();
+  }
+  return text;
+}
+
+function withoutEndMarks(s) {
+  let end = s.length;
+  while (end > 0 && ".,;".includes(s[end - 1])) end--;
+  return s.slice(0, end);
+}
+
 function endpointParseRoute(s) {
   const raw = String(s == null ? "" : s).trim();
   const out = {};
@@ -7271,10 +5341,10 @@ function endpointParseRoute(s) {
       break;
     }
   }
-  rest = String(rest || "").replace(/\s+\([^)]*\)\s*$/, "").trim();
+  rest = withoutNote(rest);
   let url = "";
   const m = rest.match(/https?:\/\/[^\s)]+/i);
-  if (m) url = m[0].replace(/[.,;]+$/, "");
+  if (m) url = withoutEndMarks(m[0]);
   if (mode) out.mode = mode;
   if (url) out.url = url;
   else if (endpointIsPath(rest)) out.path = rest;
@@ -7426,34 +5496,47 @@ function endpointNotJsonError(mode, ct, raw) {
 function endpointParseChat(j) {
   const msg = (j && j.choices && j.choices[0] && j.choices[0].message) || {};
   const txt = msg.content;
-  if (txt == null) throw new NanoodleError("no text in response — return " + endpointShapeHint("chat"));
-  return { text: typeof txt === "string" ? txt : txt.map((p) => p.text || "").join("") };
+  if (txt == null) throw noResult("no text in response — return " + endpointShapeHint("chat"));
+  return { text: Array.isArray(txt) ? txt.map((p) => p?.text || "").join("") : wiredText(txt) };
 }
 
-function endpointParseImage(j) {
-  const urls = ((j && j.data) || []).map((d) => {
-    if (d.b64_json) return "data:" + b64ImageMime(d.b64_json) + ";base64," + d.b64_json;
-    return d.url;
+/**
+ * A link in the endpoint's answer. A relative one belongs to the endpoint, never to NanoGPT, whose
+ * key it could otherwise be fetched with.
+ */
+function endpointLink(link, base) {
+  if (/^data:/i.test(link)) return link;
+  let u = null;
+  try { u = new URL(String(link), base); } catch { /* reported below */ }
+  if (u?.protocol !== "http:" && u?.protocol !== "https:") throw new NanoodleError("the endpoint's result is not an http(s) link", { code: "download" });
+  return /^https?:/i.test(link) ? link : u.href;
+}
+
+function endpointParseImage(j, base) {
+  const items = Array.isArray(j?.data) ? j.data : [];
+  const urls = items.map((d) => {
+    if (d?.b64_json) return "data:" + b64ImageMime(d.b64_json) + ";base64," + d.b64_json;
+    return d?.url ? endpointLink(d.url, base) : null;
   }).filter(Boolean);
-  if (!urls.length) throw new NanoodleError("no image in response — return " + endpointShapeHint("image"));
+  if (!urls.length) throw noResult("no image in response — return " + endpointShapeHint("image"));
   return { image: urls[0], images: urls };
 }
 
-function endpointParseVideo(j) {
+function endpointParseVideo(j, base) {
   const out = (j && j.data && j.data.output) || (j && j.output) || {};
   const url = (j && (j.url || j.videoUrl))
     || (out.video && out.video.url)
     || out.url
     || (Array.isArray(out.video) ? (out.video[0] && out.video[0].url) : null)
     || (j && j.data && j.data.url);
-  if (!url) throw new NanoodleError('no video url in response — return { "url" } or NanoGPT { output: { video: { url } } }');
-  return { video: url };
+  if (!url) throw noResult('no video url in response — return { "url" } or NanoGPT { output: { video: { url } } }');
+  return { video: endpointLink(url, base) };
 }
 
-function endpointParseAudioJson(j) {
+function endpointParseAudioJson(j, base) {
   const url = (j && (j.url || j.audioUrl)) || (j && j.data && (j.data.url || j.data.audioUrl));
-  if (!url) throw new NanoodleError('no audio url in response — return { "url" } or a binary audio body');
-  return { audio: url };
+  if (!url) throw noResult('no audio url in response — return { "url" } or a binary audio body');
+  return { audio: endpointLink(url, base) };
 }
 
 function endpointLooksLikeEcho(j) {
@@ -7463,6 +5546,9 @@ function endpointLooksLikeEcho(j) {
   if (!Object.prototype.hasOwnProperty.call(j, "data") && !Object.prototype.hasOwnProperty.call(j, "json")) return false;
   return j.url != null || j.origin != null || j.method != null;
 }
+
+/** A value as text: structure becomes indented JSON. */
+const endpointText = (v) => (v !== null && typeof v === "object" ? JSON.stringify(v, null, 2) : String(v));
 
 function endpointJsonModeText(v) {
   if (typeof v === "string") {
@@ -7480,43 +5566,45 @@ function endpointJsonModeText(v) {
       const inner = (Object.prototype.hasOwnProperty.call(v, "json") && v.json != null) ? v.json : v.data;
       if (inner !== v) return endpointJsonModeText(inner);
     }
-    if (v.text != null) return String(v.text);
-    try { return JSON.stringify(v, null, 2); } catch { return String(v); }
+    return endpointText(v.text ?? v);
   }
   return v == null ? "" : String(v);
 }
 
 function endpointParseJsonMode(j) {
-  if (j && j.text != null && !endpointLooksLikeEcho(j)) return { text: String(j.text) };
+  if (j && j.text != null && !endpointLooksLikeEcho(j)) return { text: endpointText(j.text) };
   if (endpointLooksLikeEcho(j)) {
     return { text: endpointJsonModeText((Object.prototype.hasOwnProperty.call(j, "json") && j.json != null) ? j.json : j.data) };
   }
   if (j && Object.prototype.hasOwnProperty.call(j, "data")) return { text: endpointJsonModeText(j.data) };
-  throw new NanoodleError('json mode expected { "text" } or { "data": ... } — not a chat/completions wrapper');
+  throw noResult('json mode expected { "text" } or { "data": ... } — not a chat/completions wrapper');
 }
 
-async function endpointParseResponse(mode, r) {
+async function endpointParseResponse(mode, r, base) {
   const ct = (r.headers && r.headers.get && r.headers.get("content-type")) || "";
   if (mode === "audio" && !/json/i.test(ct)) {
     const bytes = new Uint8Array(await r.arrayBuffer());
-    let mime = ct.split(";")[0].trim().toLowerCase();
-    if (!mime || mime === "application/octet-stream" || mime === "binary/octet-stream") mime = "audio/mpeg";
-    return { audio: bytesToDataUrl(bytes, mime) };
+    const mime = ct.split(";")[0].trim().toLowerCase();
+    if (!bytes.length || isPageType(mime)) throw noResult(`no audio in response (${bytes.length ? mime : "empty"}) — return ` + endpointShapeHint(mode));
+    if (mime && !/^(?:application|binary)\/octet-stream$/.test(mime)) return { audio: bytesToDataUrl(bytes, mime) };
+    const sniffed = sniffMime(bytes);
+    return { audio: bytesToDataUrl(bytes, /^audio\//.test(sniffed ?? "") ? sniffed : "audio/mpeg") };
   }
-  let raw = "";
-  try { raw = await r.text(); } catch { raw = ""; }
-  if (!String(raw).trim()) {
-    throw new NanoodleError("empty response — the endpoint returned no body; check the URL and mode");
-  }
+  const raw = await r.text();
+  if (!raw.trim()) throw noResult("empty response — the endpoint returned no body; check the URL and mode");
   let j;
-  try { j = JSON.parse(raw); } catch {
-    throw new NanoodleError(endpointNotJsonError(mode, ct, raw));
+  try { j = JSON.parse(raw); } catch { throw noResult(endpointNotJsonError(mode, ct, raw)); }
+  try {
+    if (mode === "chat") return endpointParseChat(j);
+    if (mode === "image") return endpointParseImage(j, base);
+    if (mode === "video") return endpointParseVideo(j, base);
+    if (mode === "audio") return endpointParseAudioJson(j, base);
+    return endpointParseJsonMode(j);
+  } catch (e) {
+    // Some servers report an error with status 200. Theirs says more than ours.
+    const said = e?.code === "empty-result" && j?.error ? endpointApiMessage(raw) : null;
+    throw said ? noResult(`the endpoint answered with an error: ${said}`) : e;
   }
-  if (mode === "chat") return endpointParseChat(j);
-  if (mode === "image") return endpointParseImage(j);
-  if (mode === "video") return endpointParseVideo(j);
-  if (mode === "audio") return endpointParseAudioJson(j);
-  return endpointParseJsonMode(j);
 }
 
 function endpointUrlIsLocal(url) {
@@ -7527,222 +5615,1834 @@ function endpointUrlIsLocal(url) {
   } catch { return false; }
 }
 
-function endpointFetchIsOpaque(e) {
+/** A browser reports CORS and network failures alike, without a reason. Node keeps one in `cause`. */
+function browserHidesReason(e) {
+  if (e?.cause) return false;
   const m = ((e && e.message) || String(e)).trim();
   if (/^(TypeError: )?(Failed to fetch|Load failed|NetworkError)/i.test(m)) return true;
   return !!(e && e.name === "TypeError" && /fetch|network|cors/i.test(m));
 }
 
 function endpointFetchError(e, url) {
-  if (!endpointFetchIsOpaque(e)) return (e && e.message) || String(e);
+  if (!browserHidesReason(e)) return (e && e.message) || String(e);
   if (!endpointUrlIsLocal(url)) return "blocked by CORS — your server needs Access-Control-Allow-Origin";
   return "blocked — CORS (Access-Control-Allow-Origin + OPTIONS) or Chrome local-network permission";
 }
 
+/** Chat messages carry a sound's bytes, so a hosted one is fetched first, without anyone's login. */
+async function inlineHostedAudio(inp, { fetch, signal }) {
+  if (!/^https?:/i.test(String(inp.audio ?? ""))) return inp;
+  const { bytes } = await downloadMedia(inp.audio, { fetch, signal, what: "the audio for the endpoint", noPage: true });
+  return { ...inp, audio: "data:;base64," + bytesToBase64(bytes) };
+}
+
 /**
- * POST the mode's body and parse the reply.
- * @param {{ fetch?: typeof fetch, signal?: AbortSignal }} [io]
+ * POST the mode's body and parse the reply. What the user's own server costs is not part of a run,
+ * so nothing here counts towards one.
+ * @param {{ fetch?: typeof fetch, signal?: AbortSignal, submitTimeoutMs?: number|null }} [io]
  */
 async function runEndpoint(n, inp, io = {}) {
-  const target = endpointResolveTarget(n, inp || {});
-  const url = target.url;
+  inp = inp || {};
+  const { url, mode } = endpointResolveTarget(n, inp);
   const ok = endpointUrlOk(url);
-  if (ok !== true) throw new NanoodleError(ok);
-  const mode = target.mode;
-  const body = endpointRequestBody(mode, n, inp || {});
-  const headers = endpointHeaders(n.fields && n.fields.auth);
+  if (ok !== true) throw new NanoodleError(ok, { code: "invalid-setting" });
   const doFetch = io.fetch || globalThis.fetch;
-  let r;
-  try {
-    const payload = JSON.stringify(body);
-    throwIfAborted(io.signal);
-    r = await doFetch(url, { method: "POST", headers, body: payload, signal: io.signal });
-  } catch (e) {
-    if (io.signal?.aborted || e?.name === "AbortError") throw e;
-    throw new NanoodleError(endpointFetchError(e, url));
-  }
-  if (!r.ok) {
-    let errBody = "";
-    try { errBody = (await r.text()).slice(0, 800); } catch { /* ignore */ }
-    throw new NanoodleError(endpointHttpError(r.status, errBody));
-  }
-  return endpointParseResponse(mode, r);
+  const given = mode === "chat" ? await inlineHostedAudio(inp, { fetch: doFetch, signal: io.signal }) : inp;
+  const payload = JSON.stringify(endpointRequestBody(mode, n, given));
+  const headers = endpointHeaders(n.fields && n.fields.auth);
+  const patience = await patientOptions(doFetch);
+  const ms = io.submitTimeoutMs === undefined ? SUBMIT_TIMEOUT_MS : io.submitTimeoutMs;
+  return withinLimit(async ({ signal }) => {
+    try {
+      const r = await fetchAtHome(doFetch, url, { method: "POST", headers, body: payload, signal, ...patience }, { keepMethod: true });
+      if (!r.ok) {
+        const errBody = (await r.text().catch(() => "")).slice(0, 800);
+        throw new NanoodleError(endpointHttpError(r.status, errBody), { code: "http", status: r.status });
+      }
+      return await endpointParseResponse(mode, r, url);
+    } catch (e) {
+      throwIfAborted(signal);
+      if (e instanceof NanoodleError && !browserHidesReason(e.cause)) throw e;
+      if (e?.name === "AbortError") throw e;
+      throw new NanoodleError(endpointFetchError(e.cause ?? e, url), { code: "network", cause: e });
+    }
+  }, { signal: io.signal, ms, message: `no answer from ${new URL(url).origin} within ${ms / 1000}s — the endpoint may have done the work` });
 }
 
 __x.ENDPOINT_DEF_URL = ENDPOINT_DEF_URL; __x.ENDPOINT_MODES = ENDPOINT_MODES; __x.endpointOutPort = endpointOutPort; __x.endpointUrlOk = endpointUrlOk; __x.endpointResolveTarget = endpointResolveTarget; __x.endpointRequestBody = endpointRequestBody; __x.runEndpoint = runEndpoint;
 });
-__def("prompt-caps.mjs", function (__x, __req) {
+__def("engine.mjs", function (__x, __req) {
 /**
- * Prompt length caps — the wired prompt nobody can shorten.
- *
- * Many image and video models reject an over-long prompt at NanoGPT's route, before the provider is
- * called and before anything is charged:
- *
- *     400 {"error":"Your prompt is too long for Qwen Image 3. Please shorten it to 800 characters
- *          or less (current: 831 characters).","code":"prompt_too_long"}
- *
- * Free, but a dead end. In a graph the prompt is generated, not typed — an LLM node writes it and a
- * wire carries it into the image node — so "please shorten it" names something no caller controls
- * directly. For a headless or agent-driven run that's the whole workflow lost to a limit nobody was
- * told about.
- *
- * So: trim it to fit at a sentence boundary (fitPromptText) and REPORT it — a `prompt-trimmed`
- * progress event plus a process warning. A silent trim would be a bug; the report is what makes the
- * trim defensible. A cap we didn't know is learned from the live 400 (promptCapFromError) and kept
- * on the Workflow, so a retry states the limit instead of rediscovering it.
- *
- * What this deliberately does NOT do is edit the graph's own prompts to avoid the trim. An llm
- * node's system prompt goes to the model exactly as its author wrote it — injecting a "keep it
- * under N characters" directive on their behalf would silently change what their workflow produces.
- *
- * The image/video catalogs advertise no prompt limit at all (checked live 2026-07-26), hence the
- * probed table below. Audio's caps ARE catalog metadata (supported_parameters.max_chars) and are
- * read from the opt-in catalog instead — never listed here. Absent id = no cap found, or never
- * probed: unknown stays unconstrained, matching this library's permissive-gate rule everywhere else.
- *
- * Table generated by nanoodle's scripts/probe-prompt-caps.mjs; keep it in step with the copies in
- * nanoodle's index.html / play.html.
+ * Runs a prepared graph: each step starts when everything it depends on has settled, at most
+ * `maxConcurrency` at a time. Workflow.run() resolves names, values and preflight checks first
+ * (workflow.mjs); what a step does is in nodes.mjs.
  */
-const { catItem } = __req("catalog.mjs");
+const { isBranchDecider } = __req("branches.mjs");
+const { absoluteLink } = __req("content-url.mjs");
+const { abortReason, enforceDeadline, normalizeTimeoutMs, reportedAbort, startDeadline, throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { EDIT_IMG_RE, NODE_TYPES, MAX_FRAMES, displayName, isFieldWire, wiredFramesFloor } = __req("graph.mjs");
+const { COMPETING_INPUT_WIRES, competingInputIssues } = __req("input-wires.mjs");
+const { RUNNERS } = __req("nodes.mjs");
+const { learnPromptCap, withFittedPrompt } = __req("prompt-caps.mjs");
+const { storedFieldValue, wiredFieldValue, wiredText, wholeNumber } = __req("values.mjs");
 
-const PROMPT_CAPS = {
-  generated: "2026-07-26",
-  image: {
-    "step-image-edit-2": 512,
-    "qwen-image-3": 800,
-    "z-image-turbo": 1200,
-    "z-image-turbo-image-to-image": 1200,
-    "z-image-turbo-lora": 1200,
-    "2dn-pony-v2": 3000,
-    "aniflatmix-anime": 3000,
-    "aniflatmix-anime-sfwnsfw": 3000,
-    "animagine-xl-31": 3000,
-    "artiwaifu-diffusion": 3000,
-    "atomix-xl": 3000,
-    "boltning": 3000,
-    "crystal-clear-xl": 3000,
-    "crystal-clear-xlightning": 3000,
-    "cyberrealistic-pony-v9": 3000,
-    "cyberrealistic-xl": 3000,
-    "dreamshaper-v1": 3000,
-    "dreamshaper-xl": 3000,
-    "fluently-xl": 3000,
-    "flux-schnell": 3000,
-    "hassaku-hentai": 3000,
-    "hidream": 3000,
-    "hidream-i1-fast": 3000,
-    "ideogram:4@0": 3000,
-    "infinite-illustrious": 3000,
-    "juggernaut-lightning-flux": 3000,
-    "juggernaut-pro-flux": 3000,
-    "juggernaut-z": 3000,
-    "miusmius-xl": 3000,
-    "nsfw-gen-illustrious": 3000,
-    "persona:376130@2456367": 3000,
-    "pixelwave": 3000,
-    "proteus": 3000,
-    "prunaai:1@1": 3000,
-    "qwen-image": 3000,
-    "realpony-xl": 3000,
-    "rev-animated": 3000,
-    "riverflow-2-fast": 3000,
-    "riverflow-2-max": 3000,
-    "riverflow-2-standard": 3000,
-    "runware:106@1": 3000,
-    "runware:107@1": 3000,
-    "stable-diffusion-xl-turbo": 3000,
-    "stoiqo-new-reality": 3000,
-    "wai-illustrious-sdxl": 3000,
-  },
-  video: {
-    "minimax-hailuo-02": 2000,
-    "lightricks-ltx-2-fast": 3000,
-  },
-};
+/** Steps in flight at once unless the caller says otherwise. The same in every executor. */
+const DEFAULT_MAX_CONCURRENCY = 32;
 
-// node type → which catalog its model comes from. Same split as estimate.mjs's PRICE_KIND, minus
-// the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
-// an LLM's own limit is tokens, and it is never the node being fitted.
-const CAP_KIND = {
-  llm: "chat", vision: "chat",
-  image: "image", edit: "image", inpaint: "image",
-  tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
-  music: "audio", remix: "audio", tts: "audio",
-};
+/** Ports whose value is media a later node will fetch or inline. */
+const HANDED_MEDIA_PORT = /^(?:video|audio|image|mask|depth|endframe|keyframe|background|model|sheet|paletteImage)$|^(?:img|image|vid|clip|ref|frame)\d*$/;
+const MEDIA_OUT_TYPES = new Set(["image", "audio", "video", "model3d"]);
 
-/**
- * The prompt character cap for a node, or null when the model has none / we don't know one.
- * `learned` (a Map of "kind:id" → cap) wins over the table: it came from this account hitting this
- * model today, and the table is a snapshot.
- */
-function promptCap(node, { catalog, learned } = {}) {
-  const kind = CAP_KIND[node && node.type];
-  const id = node && node.fields && node.fields.model;
-  if (!kind || !id || kind === "chat") return null;
-  const hit = learned && learned.get(kind + ":" + id);
-  if (hit) return hit;
-  if (kind === "audio") {
-    const m = catItem(catalog, "audio", id);
-    return (m && m.supported_parameters && m.supported_parameters.max_chars) || null;
+function mediaOutputKeys(node, out) {
+  const keys = [];
+  const add = (k) => { if (k && !keys.includes(k)) keys.push(k); };
+  if (!out || typeof out !== "object") return keys;
+  if (node.type === "vframes") {
+    for (const k of Object.keys(out)) if (/^frame\d+$/.test(k)) add(k);
+  } else {
+    for (const p of NODE_TYPES[node.type]?.outputs || []) {
+      if (MEDIA_OUT_TYPES.has(p.type)) add(p.name);
+    }
   }
-  return (PROMPT_CAPS[kind] && PROMPT_CAPS[kind][id]) || null;
+  if (node.type === "model3d") {
+    for (const k of Object.keys(out)) if (/^model\d+$/.test(k)) add(k);
+  }
+  if (Array.isArray(out.images)) add("images");
+  return keys;
 }
 
 /**
- * Cut to the last sentence end inside the cap, then the last word — never mid-word, and never below
- * 70% of the cap, where honouring a boundary would throw away more than the overflow did.
+ * Resolve provider-relative content URLs on a node's media outputs before they
+ * are stored or wired onward. One fetch per distinct URL (image + images[]).
+ * `runId` names the paid job when its result cannot be collected. `foreign` values are left alone.
+ *
+ * All of it was paid for, so what can be collected is kept: a companion file or one picture of
+ * several that cannot is left out and `leftOut(message, link)` is told. Only without the main result
+ * the step fails.
  */
-function fitPromptText(s, cap) {
-  if (s.length <= cap) return s;
-  const head = s.slice(0, cap), floor = Math.floor(cap * 0.7);
-  const sent = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "), head.lastIndexOf("\n"));
-  if (sent >= floor) return head.slice(0, sent + 1).trim();
-  const word = head.lastIndexOf(" ");
-  return (word >= floor ? head.slice(0, word) : head).trim();
+async function publishNodeMedia(client, node, out, { signal, runId, foreign, leftOut }) {
+  if (foreign || !out || typeof out !== "object" || Array.isArray(out)) return out;
+  const keys = mediaOutputKeys(node, out).filter((key) => out[key] != null);
+  if (!keys.length) return out;
+  const { network } = NODE_TYPES[node.type];
+  const seen = new Map();
+  /** { value } or, when the link leads nowhere, { error }. */
+  const collect = async (link) => {
+    if (typeof link !== "string" || !link) return { value: link };
+    if (!seen.has(link)) seen.set(link, await resolve(link));
+    return seen.get(link);
+  };
+  const resolve = async (link) => {
+    throwIfAborted(signal);
+    try {
+      const value = await client.resolveContentUrl(link, { signal, runId });
+      // Whatever a provider calls a result, only a web link or the file itself may become an output.
+      if (network && !/^(?:https?|data|blob):/i.test(value)) {
+        throw new NanoodleError("the result is not an http(s) link" + (runId == null ? "" : ` — NanoGPT job ${runId}`),
+          { code: "download", url: absoluteLink(link, client.baseUrl) });
+      }
+      return { value };
+    } catch (error) {
+      throwIfAborted(signal);
+      return { error };
+    }
+  };
+
+  const published = { ...out };
+  if (Array.isArray(out.images)) {
+    const pictures = [];
+    for (const link of out.images) pictures.push(await collect(link));
+    const kept = pictures.filter((p) => !p.error);
+    const lost = pictures.filter((p) => p.error);
+    if (lost.length && (!kept.length || !network)) throw lost[0].error;
+    if (lost.length) {
+      published.images = kept.map((p) => p.value);
+      // The layer notes are read by position, beside the pictures.
+      if (Array.isArray(out.layers)) published.layers = out.layers.filter((_, i) => !pictures[i].error);
+      const chosen = await collect(out.image);
+      published.image = chosen.error ? kept[0].value : chosen.value;
+      pictures.forEach(({ error }, i) => {
+        if (error) leftOut(`picture ${i + 1} of ${pictures.length} could not be collected and is left out (${error.message})`, error.url);
+      });
+      return published;
+    }
+    published.images = pictures.map((p) => p.value);
+  }
+  const [main] = keys;
+  for (const key of keys) {
+    if (key === "images") continue;
+    const { value, error } = await collect(out[key]);
+    if (!error) published[key] = value;
+    else if (key === main || !network) throw error;
+    else {
+      delete published[key];
+      leftOut(`the ${key} file could not be collected and is left out (${error.message})`, error.url);
+    }
+  }
+  return published;
 }
 
 /**
- * Fit the prompt rather than lose the run to a 400 the caller can't act on. Returns
- * { fields, trimmed } — `trimmed` is non-null exactly when the caller owes the user an explanation,
- * and reporting it is not optional.
+ * The steps whose output a custom endpoint wrote, also when a local step only passes it on. Their
+ * links are never read with the user's NanoGPT key: the endpoint would choose what the key opens.
  */
-function withFittedPrompt(node, fields, opts = {}) {
-  const cap = promptCap({ ...node, fields }, opts);
-  const p = fields && fields.prompt;
-  if (!cap || typeof p !== "string" || p.length <= cap) return { fields, trimmed: null };
-  const prompt = fitPromptText(p, cap);
-  return { fields: { ...fields, prompt }, trimmed: { from: p.length, to: prompt.length, cap } };
+function foreignSteps(order, inbound) {
+  const foreign = new Set();
+  for (const n of order) {
+    const { network } = NODE_TYPES[n.type];
+    if (n.type === "endpoint" || (!network && inbound.get(n.id).some((l) => foreign.has(l.from.node)))) foreign.add(n.id);
+  }
+  return foreign;
+}
+
+const isMediaValue = (value) => /^(?:https?|data|blob):/i.test(value);
+const isBlank = (value) => value == null || (typeof value === "string" && value.trim() === "");
+
+function foreignLink(value) {
+  if (isMediaValue(value)) return value;
+  throw new NanoodleError("a custom endpoint's answer is wired in as media, but it is not a web link or a file", { code: "invalid-input" });
+}
+
+/** Bound an async stage even when injected I/O ignores AbortSignal. Always observe late rejection. */
+function withSignal(work, signal) {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve().then(async () => {
+      throwIfAborted(signal);
+      const value = await work();
+      throwIfAborted(signal);
+      return value;
+    }).then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
+}
+
+/** A listener that throws, or an async one that rejects, never disturbs a run that may have been paid for. */
+function progressEmitter(onProgress) {
+  if (!onProgress) return () => {};
+  return (evt) => {
+    try {
+      const pending = onProgress(evt);
+      if (typeof pending?.then === "function") pending.then(undefined, () => {});
+    } catch { /* see above */ }
+  };
+}
+
+/** A counting semaphore. Steps hold a slot only while they work, never while they wait for each other. */
+function slots(limit) {
+  let free = limit, next = 0;
+  const waiting = [];
+  return {
+    /** undefined when a slot was free, else a promise for one. */
+    take() {
+      if (free > 0) { free--; return undefined; }
+      return new Promise((resolve) => waiting.push(resolve));
+    },
+    give() {
+      if (next < waiting.length) waiting[next++]();
+      else free++;
+    },
+  };
+}
+
+const newRecord = (status) => ({ status, out: null, error: null, costUsd: null, ms: null, runId: null });
+
+class GraphRun {
+  constructor({ client, catalog, promptCaps, warn, plan, controller, maxConcurrency, onProgress }) {
+    Object.assign(this, plan, { client, catalog, promptCaps, warn });
+    this.controller = controller;
+    this.signal = controller.signal;
+    this.foreign = foreignSteps(this.order, this.inbound);
+    this.emit = progressEmitter(onProgress);
+    this.slots = slots(maxConcurrency);
+    // Without a key every paid call settles its own invoice, which needs its own abort signal.
+    this.canPay = !client.apiKey && !!client.payment;
+    this.nodes = Object.fromEntries(plan.graph.nodes.map((n) => [n.id, null]));
+    this.settled = new Map();
+    this.closedGates = new Map();
+    this.errors = [];
+    this.gated = [];
+    this.payments = [];
+    this.promptTrims = [];
+    this.warnings = [];
+    this.cost = { total: 0, exact: true, balance: null };
+    this.over = false;
+  }
+
+  async execute() {
+    for (const n of this.order) {
+      if (NODE_TYPES[n.type].note) { this.nodes[n.id] = newRecord("skipped"); continue; }
+      this.nodes[n.id] = newRecord("pending");
+      this.settled.set(n.id, this.runNode(n));
+    }
+    const ends = await Promise.allSettled(this.settled.values());
+    // Late callbacks from a runner that ignored its abort signal must not change the result.
+    this.over = true;
+    // runNode settles its own record. If it could not, the step still failed.
+    let i = 0;
+    for (const id of this.settled.keys()) {
+      const { reason } = ends[i++];
+      if (this.nodes[id].status !== "pending") continue;
+      const n = this.byId.get(id), message = reason?.message ?? "the step stopped without a result";
+      Object.assign(this.nodes[id], { status: "error", error: message });
+      this.errors.push({ nodeId: id, name: displayName(n), message });
+    }
+    const place = new Map(this.order.map((n, index) => [n.id, index]));
+    const inGraphOrder = (a, b) => place.get(a.nodeId) - place.get(b.nodeId);
+    for (const list of [this.errors, this.gated, this.promptTrims, this.warnings]) list.sort(inGraphOrder);
+    for (const gate of this.gated) gate.skipped.sort((a, b) => place.get(a) - place.get(b));
+  }
+
+  /** Run one step to a settled record. Dependents read the record, so this does not reject. */
+  async runNode(n) {
+    const rec = this.nodes[n.id];
+    const step = {
+      n, rec, name: displayName(n), final: false, unpriced: 0, startedAt: 0,
+      signal: this.signal, controller: null, timer: null, unlink: null,
+      waiting: new Set(), payments: [], openPayments: new Set(), stated: new Set(), node: n,
+    };
+    let holding = false;
+    try {
+      throwIfAborted(this.signal);
+      const supplied = await this.gather(step);
+      if (!supplied) return;
+      const turn = this.slots.take();
+      holding = true;
+      if (turn) await turn;
+      throwIfAborted(this.signal);
+      await this.work(step, supplied);
+    } catch (e) {
+      await this.fail(step, e);
+    } finally {
+      if (holding) this.slots.give();
+      step.final = true;
+      // What had not left when the step ended never will: its signal has aborted.
+      const unsent = [...step.waiting].filter((neverLeft) => neverLeft()).length;
+      if (step.unpriced > unsent) this.cost.exact = false;
+      if (step.timer) clearTimeout(step.timer);
+      step.unlink?.();
+    }
+  }
+
+  skip({ n, rec, name }, reason, detail = {}) {
+    rec.status = "skipped";
+    rec.skipReason = reason;
+    this.emit({ type: "node-skipped", nodeId: n.id, name, reason, ...detail });
+  }
+
+  /** Wait for the step's wires. Returns the values they carry, or null when the step is skipped. */
+  async gather(step) {
+    const { n, rec } = step;
+    let inbound = this.inbound.get(n.id);
+    for (const l of inbound) await this.settled.get(l.from.node);
+    if (this.branches) {
+      inbound = this.branches.activeLinks(n.id, (id) => (this.nodes[id]?.status === "done" ? this.nodes[id].out : null));
+      if (inbound === null) { this.skip(step, "branch"); return null; }
+    }
+    const supplied = [], skipped = [];
+    let failed = null, gatedBy = null;
+    for (const link of inbound) {
+      const source = this.nodes[link.from.node];
+      if (source.status === "done") {
+        const value = source.out?.[link.from.port];
+        if (value != null) supplied.push({ link, value });
+      } else if (source.skipReason === "error") skipped.push(link.from.node);
+      else if (source.status === "gated") gatedBy ??= link.from.node;
+      else if (source.gatedBy) gatedBy ??= source.gatedBy;
+      else if (source.status === "error") failed ??= link.from.node;
+    }
+    throwIfAborted(this.signal);
+    // a real failure upstream wins over a gate (the browser runners agree): that is an error
+    if (failed) throw new NanoodleError("upstream failed: " + this.nameOf(failed), { code: "upstream-failed" });
+    // onError:"skip" upstreams leave their ports undefined. A node whose EVERY wire comes from
+    // a skipped node has nothing left to work with — fail clearly.
+    if (inbound.length && skipped.length === inbound.length) {
+      throw new NanoodleError("all inputs were skipped after failing: " +
+        [...new Set(skipped.map((id) => this.nameOf(id)))].join(", "), { code: "inputs-skipped" });
+    }
+    if (gatedBy) {
+      rec.gatedBy = gatedBy;
+      this.closedGates.get(gatedBy)?.skipped.push(n.id);
+      this.skip(step, "gated", { gatedBy });
+      return null;
+    }
+    const conflict = competingInputIssues(supplied.map(({ link }) => link))[0];
+    if (conflict) throw new NanoodleError(conflict, { code: COMPETING_INPUT_WIRES });
+    return supplied;
+  }
+
+  /** Sort wired values into port inputs and field overrides. */
+  async resolveInputs(n, supplied) {
+    const inp = {};
+    let fields = this.fields.get(n.id);
+    // Wires that brought nothing leave the stored value, read as if they were not there.
+    const brought = new Set(supplied.map(({ link }) => link.to.port));
+    for (const link of this.inbound.get(n.id)) {
+      const { port } = link.to;
+      if (isFieldWire(n, link) && !brought.has(port)) fields = { ...fields, [port]: storedFieldValue(n, port, fields[port], this) };
+    }
+    for (const { link, value } of supplied) {
+      const port = link.to.port;
+      if (!isFieldWire(n, link)) inp[port] = HANDED_MEDIA_PORT.test(port) ? await this.wiredMedia(n, link, value) : wiredText(value);
+      // Custom endpoint url/mode: a Choice path like "/post" must ride inp so
+      // endpointResolveTarget can join it onto the typed host.
+      else if (n.type === "endpoint" && (port === "url" || port === "mode")) inp[port] = wiredText(value);
+      else fields = { ...fields, [port]: wiredFieldValue(n, port, value) };
+    }
+    // The floor applies to the resolved frame count, which a wire can override.
+    // The extractor still uses the requested stride and range.
+    if (n.type === "vframes") {
+      const floor = wiredFramesFloor({ links: this.outbound.get(n.id) }, n.id);
+      const count = Math.max(1, Math.min(MAX_FRAMES, wholeNumber(fields.frames, 1)));
+      if (floor > count) fields = { ...fields, frames: String(floor) };
+    }
+    // Whether a Decide routes is fixed by the graph: the plan was built on it.
+    if (n.type === "decide" && fields.branch !== n.fields.branch) fields = { ...fields, branch: n.fields.branch };
+    return { inp, fields };
+  }
+
+  /**
+   * The media a wire brings. A list of pictures (`images`) goes on whole to the steps that take
+   * several on one port; the others get the first.
+   */
+  async wiredMedia(n, link, value) {
+    const read = async (item) => {
+      if (isBlank(item)) return "";
+      // Resolve an upstream provider's content URL before the consumer builds its payload.
+      const media = typeof item !== "string" ? null
+        : this.foreign.has(link.from.node) ? foreignLink(item)
+        : await withSignal(() => this.client.resolveContentUrl(item, { signal: this.signal }), this.signal);
+      if (media != null && isMediaValue(media)) return media;
+      throw new NanoodleError(`the ${link.to.port} port needs a link to a file or the file itself, but ${this.nameOf(link.from.node)} gave something else`, { code: "invalid-input" });
+    };
+    if (!Array.isArray(value)) return read(value);
+    const list = value.filter((item) => !isBlank(item));
+    const takesList = n.type === "endpoint" || (n.type === "edit" && EDIT_IMG_RE.test(link.to.port));
+    if (!takesList || list.length < 2) return read(list[0]);
+    const media = [];
+    for (const item of list) media.push(await read(item));
+    return media;
+  }
+
+  async work(step, supplied) {
+    const { n, rec, name } = step;
+    const resolved = await this.resolveInputs(n, supplied);
+    throwIfAborted(this.signal);
+    // Prompt length caps (see prompt-caps.mjs). Many image/video models reject an over-long
+    // prompt at the route, and in a graph the prompt is WRITTEN by an upstream LLM — so a
+    // caller has nothing to shorten. Trim it to fit rather than send a request certain to 400,
+    // and report it below. The graph's own prompts are never rewritten to avoid this.
+    const { fields, trimmed } = withFittedPrompt(n, resolved.fields, { catalog: this.catalog, learned: this.promptCaps });
+    this.startStep(step, fields.timeoutMs);
+    // A fitted prompt changed what this run pays for — never silent, even headless.
+    if (trimmed) {
+      this.promptTrims.push({ nodeId: n.id, name, ...trimmed });
+      this.emit({ type: "prompt-trimmed", nodeId: n.id, name, ...trimmed });
+      this.warn(`node ${n.id}: prompt trimmed ${trimmed.from} → ${trimmed.to} characters — ` +
+        `${fields.model} rejects prompts over ${trimmed.cap}`);
+      throwIfAborted(step.signal);
+    }
+    const nodeForRun = step.node = { ...n, fields };
+    const out = await withSignal(async () => {
+      const rawOut = await RUNNERS[n.type](nodeForRun, resolved.inp, this.contextFor(step));
+      throwIfAborted(step.signal);
+      return publishNodeMedia(this.client, nodeForRun, rawOut, { signal: step.signal, runId: rec.runId, foreign: this.foreign.has(n.id),
+        leftOut: (message, url) => this.note(step, "download", message, url) });
+    }, step.signal);
+    throwIfAborted(step.signal);
+    step.final = true;
+    rec.status = "done";
+    rec.out = out;
+    rec.ms = Date.now() - step.startedAt;
+    this.emit({ type: "node-done", nodeId: n.id, name, ms: rec.ms, costUsd: rec.costUsd });
+  }
+
+  /** Start the step's clock. Its deadline covers progress callbacks, the runner and media publication. */
+  startStep(step, storedTimeout) {
+    const { n, rec, name } = step;
+    step.startedAt = Date.now();
+    // Incoming wires can override the stored timeout after preflight.
+    const timeoutMs = normalizeTimeoutMs(storedTimeout, `node ${n.id} timeoutMs`);
+    if (timeoutMs != null || this.canPay) {
+      step.controller = new AbortController();
+      const onRunAbort = () => step.controller.abort(this.signal.reason);
+      this.signal.addEventListener("abort", onRunAbort, { once: true });
+      step.unlink = () => this.signal.removeEventListener("abort", onRunAbort);
+      step.signal = step.controller.signal;
+      step.timer = startDeadline(step.controller, timeoutMs, `node timed out after ${timeoutMs}ms`, this.signal);
+    }
+    rec.started = true;
+    this.emit({ type: "node-start", nodeId: n.id, name });
+    throwIfAborted(step.signal);
+  }
+
+  /** Something was left out: the run goes on, and its result says so. */
+  note({ n, name, final, signal }, code, message, url) {
+    if (this.over || final) return;
+    this.warnings.push({ code, message, nodeId: n.id, ...(url ? { url } : {}) });
+    this.emit({ type: "node-progress", nodeId: n.id, name, message });
+    throwIfAborted(signal);
+  }
+
+  /** Count what an answer said its request cost, or that it did not say. */
+  count(step, c) {
+    const { rec } = step, { cost } = this;
+    if (step.unpriced > 0) step.unpriced--;
+    // A host can report costs through its own ctx hooks, so the total checks
+    // them too: only a finite, non-negative figure is money spent.
+    if (typeof c.usd === "number" && Number.isFinite(c.usd) && c.usd >= 0) {
+      rec.costUsd = (rec.costUsd || 0) + c.usd;
+      cost.total += c.usd;
+    } else cost.exact = false;
+    if (c.balance != null) cost.balance = c.balance;
+  }
+
+  /** What a runner may use: the provider calls, wired to this step's cost, job id, events and signal. */
+  contextFor(step) {
+    const { n, rec, name, signal } = step;
+    const { client } = this;
+    const frozen = () => this.over || step.final;
+    const report = (evt) => {
+      if (frozen()) return;
+      this.emit(evt);
+      throwIfAborted(signal);
+    };
+    const io = {
+      signal,
+      onSend: (neverLeft) => {
+        if (frozen()) return undefined;
+        step.unpriced++;
+        if (neverLeft) step.waiting.add(neverLeft);
+        return () => {
+          if (frozen()) return;
+          step.unpriced--;
+          step.waiting.delete(neverLeft);
+        };
+      },
+      onCost: (c) => {
+        if (c && !frozen()) this.count(step, c);
+      },
+      onPrice: (c) => {
+        step.stated.add(c);
+        return () => step.stated.delete(c);
+      },
+      onPoll: (info) => report({ type: "poll", nodeId: n.id, name, ...info }),
+      onRunId: (job) => {
+        if (frozen()) return;
+        const id = job && typeof job === "object" ? (job.runId || job.id) : job;
+        if (id == null) return;
+        const runId = String(id);
+        rec.runId = runId;
+        report({ type: "node-run-id", nodeId: n.id, name, runId });
+      },
+      ...(this.canPay ? {
+        trackPayment: (record, drained) => {
+          record.nodeId = n.id;
+          step.payments.push(record);
+          this.payments.push(record);
+          step.openPayments.add(drained);
+          drained.then(() => step.openPayments.delete(drained));
+        },
+      } : {}),
+    };
+    return {
+      chat: (messages, model, opts) => client.chat(messages, model, opts, io),
+      decide: (body) => client.decide(body, io),
+      image: (args) => client.image(args, io),
+      video: (model, prompt, opts, imageDataUrl) => client.video(model, prompt, opts, imageDataUrl, io),
+      audio: (model, input, extra) => client.audio(model, input, extra, io),
+      transcribe: (model, audioUrl, language) => client.transcribe(model, audioUrl, language, io),
+      fetchMedia: (url) => client.fetchMediaDataUrl(url, io),
+      // local media (resize/combine/…) and custom endpoints — same fetch + signal as network I/O
+      fetch: client.fetch,
+      signal,
+      submitTimeoutMs: client.submitTimeoutMs,
+      paysPerCall: this.canPay,
+      catalog: this.catalog,
+      progress: (message) => report({ type: "node-progress", nodeId: n.id, name, message }),
+      // A wired extra the model cannot take.
+      inputDropped: (message) => this.note(step, "input-dropped", message),
+    };
+  }
+
+  async fail(step, failure) {
+    const { n, rec, name } = step;
+    let e = failure;
+    // Prices that came with answers this step no longer waits for.
+    if (!step.final) for (const c of step.stated) this.count(step, c);
+    step.final = true;
+    if (rec.started) rec.ms = Date.now() - step.startedAt;
+    enforceDeadline(step.signal);
+    if (this.signal.aborted) e = reportedAbort(this.signal);
+    else if (step.signal.aborted) e = reportedAbort(step.signal);
+    // A node can make concurrent paid calls. Close the losing branch's
+    // transport, then wait only for any wallet callbacks already entered.
+    if (this.canPay && step.controller && !step.signal.aborted) step.controller.abort(e);
+    if (step.openPayments.size) {
+      await Promise.all(step.openPayments);
+      enforceDeadline(this.signal);
+      if (this.signal.aborted) e = reportedAbort(this.signal);
+    }
+    // ⚖️ Decide gate answered no: a settled, billed decision — not an error. Downstream skips.
+    if (e?.gate === true && !this.signal.aborted) return this.closeGate(step, e);
+
+    // A prompt-length rejection is free (nothing generated) and, once banked, preventable: the
+    // next run budgets the LLM above this node and fits whatever is left. Say that, rather than
+    // relaying "please shorten it" about a prompt the caller never wrote.
+    let message = e?.message ?? String(e);
+    if (learnPromptCap(this.promptCaps, step.node, message)) {
+      message += " — noted: nanoodle keeps this model's prompt inside that limit from now on, so running again should succeed";
+    }
+    const code = typeof e?.code === "string" ? { code: e.code } : {};
+    // The lost link may be signed, so it is in no message.
+    const lost = code.code === "download" && typeof e.url === "string" ? { url: e.url } : {};
+    const error = { nodeId: n.id, name, ...code, ...lost, ...this.paymentReference(step, failure) };
+    message += paymentAdvice(step.payments, e);
+    rec.error = message;
+    this.errors.push({ ...error, message });
+    // fields.onError:"skip" — a failed (or timed-out) node is recorded and skipped; its
+    // dependents see undefined ports. A run-level abort/timeout is never skipped.
+    if (this.fields.get(n.id).onError === "skip" && !isBranchDecider(n) && !this.signal.aborted) {
+      rec.skippedOnError = true; // older name for skipReason "error"; nanoodle-mcp bills by it
+      rec.out = {};
+      this.skip(step, "error", { error: message, ...code });
+      return;
+    }
+    rec.status = "error";
+    this.emit({ type: "node-error", nodeId: n.id, name, error: message, ...code });
+  }
+
+  closeGate({ n, rec, name }, e) {
+    rec.status = "gated";
+    rec.out = e.out || null;
+    rec.gate = { yes: typeof e.decision?.yes === "number" ? e.decision.yes : null, message: e.message };
+    const gate = { nodeId: n.id, name, ...rec.gate, skipped: [] };
+    this.gated.push(gate);
+    this.closedGates.set(n.id, gate);
+    this.emit({ type: "node-gated", nodeId: n.id, name, message: e.message, yes: rec.gate.yes, costUsd: rec.costUsd });
+  }
+
+  /** The x402 payment a failed step should be traced by, as fields for its errors[] entry. */
+  paymentReference({ payments }, failure) {
+    const reference = this.canPay && typeof failure?.paymentId === "string" ? failure : null;
+    const payment = reference ? payments.find((p) => p.paymentId === reference.paymentId)
+      : payments.length === 1 ? payments[0] : null;
+    if (!payment && !reference) return {};
+    const { paymentId, statusUrl, completeUrl, stage, status, requestId } = reference || {};
+    return {
+      paymentId: paymentId ?? payment?.paymentId,
+      statusUrl: statusUrl ?? payment?.statusUrl,
+      completeUrl: completeUrl ?? payment?.completeUrl,
+      stage: stage ?? payment?.stage,
+      status: status ?? payment?.httpStatus ?? null,
+      requestId: requestId ?? payment?.requestId ?? null,
+    };
+  }
+
+  nameOf(id) { return displayName(this.byId.get(id)); }
+}
+
+function paymentAdvice(payments, e) {
+  let advice = "";
+  for (const p of payments) {
+    if (e?.paymentId === p.paymentId) continue; // the typed transport error already gives that reference
+    if (p.status === "callback-failed") advice += " The wallet callback failed and may already have sent a transfer.";
+    advice += ` Payment ${p.paymentId}. Check ${p.statusUrl || "the payment status"} before paying again.`;
+  }
+  return advice;
 }
 
 /**
- * NanoGPT phrases the rejection three ways (all live-verified 2026-07-26):
- *   {"error":"…Please shorten it to 800 characters or less (current: 831 characters).","code":"prompt_too_long"}
- *   {"error":{"message":"…512 characters or less…","code":"prompt_too_long"}}   ← nested
- *   {"error":"Prompt is too long. Please keep it under 3000 characters."}        ← no code at all
- * so match the sentence, not the envelope. "current: N" is deliberately unmatched — that's the
- * length we SENT, and learning it as the cap would grow the limit with every failure.
+ * Execute a prepared plan and return what happened: { nodes, errors, gated, payments, promptTrims,
+ * warnings, cost }. Never rejects for a failed step; the caller decides what a failure means.
  */
-const PROMPT_TOO_LONG_RE = /(?:shorten (?:it )?to|keep it under|at most|maximum of|limit of)\s*([\d,]{2,})\s*characters/i;
-
-const isPromptTooLong = (msg) => /prompt_too_long/i.test(String(msg || "")) || /prompt is too long/i.test(String(msg || ""));
-
-function promptCapFromError(msg) {
-  const m = PROMPT_TOO_LONG_RE.exec(String(msg || ""));
-  const v = m ? +m[1].replace(/,/g, "") : 0;
-  return v > 0 ? v : null;
+async function executeGraph(options) {
+  const run = new GraphRun(options);
+  await run.execute();
+  return run;
 }
 
-/** Bank a cap learned from a live rejection. Returns true when it's new information. */
-function learnPromptCap(learned, node, msg) {
-  const cap = promptCapFromError(msg);
-  const kind = CAP_KIND[node && node.type];
-  const id = node && node.fields && node.fields.model;
-  if (!cap || !kind || !id || learned.get(kind + ":" + id) === cap) return false;
-  learned.set(kind + ":" + id, cap);
-  return true;
+__x.DEFAULT_MAX_CONCURRENCY = DEFAULT_MAX_CONCURRENCY; __x.executeGraph = executeGraph;
+});
+__def("tools.mjs", function (__x, __req) {
+/** Which programs a local step needs on this computer, and whether they are there. */
+const { findProgram, h264Args, missingProgram } = __req("ffmpeg.mjs");
+const { IMG_PORT_RE } = __req("graph.mjs");
+const { dropsSeam } = __req("video-ops.mjs");
+
+const H264 = "an H.264 encoder", CHROMIUM = "chromium";
+
+/** Step type → the programs it cannot do without. A step not listed may still use one for unusual files. */
+const NEEDS = {
+  extractaudio: () => ["ffmpeg"],
+  soundtrack: () => ["ffmpeg"],
+  vframes: () => ["ffmpeg", "ffprobe"],
+  depthshift: () => ["ffmpeg", H264],
+  // Matching clips are joined without ffmpeg when every picture stays.
+  combine: (f, { known }) => (known("dedup") && dropsSeam(f.dedup) ? ["ffmpeg", "ffprobe", H264] : []),
+  render3d: (f, { known }) => [CHROMIUM, ...(known("mode") && f.mode === "video" ? ["ffmpeg", H264] : [])],
+  // Pictures are made smaller for the decision model.
+  decide: (f, { ports }) => ([...ports].some(([port, ok]) => ok && IMG_PORT_RE.test(port)) ? ["ffmpeg", "ffprobe"] : []),
+};
+
+/**
+ * @param {string} type node type
+ * @param {object} fields as they will run
+ * @param {{ ports: Map<string, boolean>, pending?: Set<string> }} given as for checkRequirements
+ */
+function neededTools(type, fields, { ports, pending = new Set() }) {
+  return NEEDS[type]?.(fields, { ports, known: (field) => !pending.has(field) }) ?? [];
 }
 
-__x.PROMPT_CAPS = PROMPT_CAPS; __x.promptCap = promptCap; __x.fitPromptText = fitPromptText; __x.withFittedPrompt = withFittedPrompt; __x.isPromptTooLong = isPromptTooLong; __x.promptCapFromError = promptCapFromError; __x.learnPromptCap = learnPromptCap;
+/** The error a step would end in without this tool, or null when it is there. */
+async function missingTool(tool, { signal } = {}) {
+  // The driver and its assets stay out of the classic browser bundle.
+  if (tool === CHROMIUM) return (await import("./render3d.mjs")).missingChromium();
+  if (tool !== H264) return (await findProgram(tool)) ? null : missingProgram(tool);
+  try {
+    await h264Args({}, { signal });
+    return null;
+  } catch (e) {
+    if (e.code === "missing-tool") return e;
+    if (signal?.aborted) throw e;
+    return null; // no answer in time: let the step find out
+  }
+}
+
+__x.neededTools = neededTools; __x.missingTool = missingTool;
+});
+__def("requirements.mjs", function (__x, __req) {
+/**
+ * What each step must be given before it can work. One set of rules, asked twice: by the preflight,
+ * before a run sends anything, and by the step itself once its wires have delivered.
+ */
+const { airParams } = __req("air.mjs");
+const { extraParams, filledText } = __req("audio-params.mjs");
+const { catItem, chatModelCan, model3dInputMods, modelId, MODEL3D_IMAGE_DEFAULT, videoInputMods } = __req("catalog.mjs");
+const { cleanVoiceSource } = __req("cleanvoice.mjs");
+const { decideImageLimits, decideQuestionFor, decideMode } = __req("decide.mjs");
+const { endpointResolveTarget, endpointUrlOk } = __req("endpoint.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { EDIT_IMG_RE, CLIP_PORT_RE, IMG_PORT_RE, NODE_TYPES, VID_PORT_RE, optionalNode } = __req("graph.mjs");
+const { loraParams } = __req("lora.mjs");
+const { MEDIA_INLINE_MAX, TRANSCRIBE_MAX_BYTES } = __req("media.mjs");
+const { AUDIO_URL_MODELS, IMG_INPUT_ROLES, ruleFor } = __req("model-rules.mjs");
+const { resizeTarget } = __req("image-ops.mjs");
+const { SETTING_SPECS } = __req("io-specs.mjs");
+const { render3dPlan, RENDER3D_CHECKED } = __req("render3d-plan.mjs");
+const { flag, slicePlan, startYaw, turntablePlan, viewSettings } = __req("sprite-projection.mjs");
+const { choiceOptions, jsNumber } = __req("values.mjs");
+const { depthShiftPlan, frameRequest } = __req("video-ops.mjs");
+
+const IMAGE = "no image input", VIDEO = "no video input", AUDIO = "no audio input";
+
+/** Ports that must carry a value, with the message when one does not. */
+const REQUIRED_PORTS = {
+  resize: { image: IMAGE },
+  vision: { image: IMAGE },
+  ivideo: { image: IMAGE },
+  vedit: { video: VIDEO },
+  vframes: { video: VIDEO },
+  extractaudio: { video: VIDEO },
+  soundtrack: { video: VIDEO, audio: AUDIO },
+  trim: { audio: AUDIO },
+  transcribe: { audio: AUDIO },
+  lipsync: { audio: AUDIO },
+  remix: { audio: "no audio — wire a source track into the audio port" },
+  depthshift: { image: IMAGE, depth: "no depth input — wire a depth map (e.g. model3d's depth port from MoGe)" },
+  render3d: { model: "render3d: connect a model first" },
+  "slice-3d": { model: "Wire a 3D model into Slice 3D." },
+  "sprite-stack-render": { sheet: "Wire the Slice 3D sheet into Sprite stack render." },
+};
+
+/** Fields that must hold a value unless the author marked the node optional. */
+const REQUIRED_MEDIA_FIELD = {
+  upload: ["image", "no image — this Image input has no image"],
+  aupload: ["audio", "no audio — this Audio input has no clip"],
+  vupload: ["video", "no video — this Video input has no clip"],
+  mupload: ["model", "no 3D file — drop a .glb first"],
+};
+
+const NO_PROMPT = {
+  inpaint: "no prompt — say what to paint into the masked area",
+  music: "no prompt — describe the track",
+  tts: "no text — give the Speech node something to say",
+  remix: "no prompt — describe the cover / extension first",
+};
+const LORA_STEPS = new Set(["image", "edit", "inpaint", "tvideo", "ivideo", "vedit"]);
+const IMAGE_STEPS = new Set(["image", "edit", "inpaint"]);
+const EXTRA_JSON_STEPS = new Set(["music", "tts", "remix"]);
+const PROMPT_STEPS = new Set(["llm", "image", "tvideo", ...Object.keys(NO_PROMPT)]);
+
+/** Local steps that can tell from their settings alone that they will fail: the fields, and the check. */
+const SETTINGS_CHECK = {
+  resize: [["width", "height"], (f) => resizeTarget(f.width, f.height)],
+  vframes: [["stride", "startSec", "endSec"], frameRequest],
+  depthshift: [["shiftX", "shiftY"], depthShiftPlan],
+  render3d: [RENDER3D_CHECKED, render3dPlan],
+  "slice-3d": [["preset", "resolution", "slices", "palette", "frames"], slicePlan],
+  "sprite-stack-render": [["yaw", "pitch", "scale", "spacing", "turntable", "fps", "duration", "yawStart", "yawEnd"], (f) => {
+    startYaw(f);
+    viewSettings(f);
+    if (flag(f.turntable, false)) turntablePlan(f);
+  }],
+};
+
+const imgSlot = (i) => (i === 1 ? "image" : "image" + i); // slot index → EDIT_IMG_RE port name
+
+const filled = (value) => value != null && String(value).trim() !== "";
+const missing = (message) => new NanoodleError(message, { code: "missing-input" });
+const unsupported = (message) => new NanoodleError(message, { code: "unsupported-model-input" });
+
+/**
+ * Does this avatar/lipsync model need a portrait image? True unless the model is in the
+ * opt-in catalog and is preset-only (no image_to_video — audio→video talking avatars such as
+ * HeyGen Avatar V). Catalog miss → true (the long-standing portrait requirement).
+ * Mirrors play's built-in lipsync runner: raw `capabilities.image_to_video` or a normalized `i2v`.
+ */
+function avatarNeedsPortrait(catalog, model) {
+  const m = catItem(catalog, "video", String(model ?? "").trim());
+  return !m || !!((m.capabilities || {}).image_to_video) || !!m.i2v;
+}
+
+/** Does the catalog say that this avatar model takes no portrait? A row that lists nothing about it does not. */
+function avatarRefusesPortrait(catalog, model) {
+  const m = catItem(catalog, "video", String(model ?? "").trim());
+  return !avatarNeedsPortrait(catalog, model) && (!!m.capabilities || m.i2v === false);
+}
+
+/** The image limits of a Decide model, or null when the catalog says it takes none. */
+function decideLimits(catalog, model) {
+  const input = catItem(catalog, "chat", String(model ?? "").trim())?.decision_input;
+  // a catalog row WITHOUT decision_input (e.g. the non-detailed /api/v1/models list) is "unknown", not text-only
+  return decideImageLimits(input, !!input);
+}
+
+/** The ports a run delivered, for checkRequirements: port → whether its value is usable. */
+function deliveredPorts(inp) {
+  return new Map(Object.entries(inp || {}).filter(([, value]) => value != null).map(([port, value]) => [port, filled(value)]));
+}
+
+/**
+ * Throw when a step cannot work with what it has.
+ * @param {string} type node type
+ * @param {object} node its `fields` as they will run
+ * @param {{ ports: Map<string, boolean>, media?: Map<string, string>, pending?: Set<string>, catalog?: object }} given
+ *   media: what a port will carry, where the graph already holds it.
+ *   ports: which data ports carry a value. pending: fields a wire will decide later, so nothing
+ *   about them is known yet.
+ */
+function checkRequirements(type, node, { ports, media = new Map(), pending = new Set(), catalog = null }) {
+  const f = node.fields || {};
+  const known = (...fields) => fields.every((field) => !pending.has(field));
+  const has = (port) => ports.get(port) === true;
+  const count = (...families) => [...ports].filter(([port, ok]) => ok && families.some((re) => re.test(port))).length;
+  // A wire decides the value even when it delivers a blank; only an unwired port falls back to the field.
+  const hasPortOrField = (name) => !known(name) || (ports.get(name) ?? filled(f[name]));
+
+  const spec = NODE_TYPES[type];
+  if (spec?.network && !spec.defaultModel && known("model") && !filled(f.model)) {
+    throw new NanoodleError(`pick a model first (node ${node.id})`, { code: "no-model" });
+  }
+
+  const field = REQUIRED_MEDIA_FIELD[type];
+  if (field && known("optional", field[0]) && !filled(f[field[0]]) && !optionalNode(node)) throw missing(field[1]);
+
+  if (type === "lipsync" && known("model") && has("image") && avatarRefusesPortrait(catalog, f.model)) {
+    throw unsupported(`${modelId({ fields: f })} takes no portrait — remove the image wire, or pick a model that animates one`);
+  }
+  if (type === "vedit" && known("model") && has("image") && videoInputMods(catalog, f.model)?.includes("image") === false) {
+    throw unsupported(`${modelId({ fields: f })} takes no character image — remove the image wire, or pick a model that does`);
+  }
+  if (type === "lipsync" && known("model") && avatarNeedsPortrait(catalog, f.model) && !has("image")) throw missing(IMAGE);
+  if (type === "edit") checkEditImages(f, { known, has, count });
+  for (const [port, message] of Object.entries(REQUIRED_PORTS[type] || {})) if (!has(port)) throw missing(message);
+  if (type === "composite" && count(EDIT_IMG_RE) < 2) throw missing("composite: wire at least two images");
+  if (type === "combine" && count(CLIP_PORT_RE, VID_PORT_RE) < 2) throw missing("wire at least two clips to combine");
+  if (type === "inpaint") {
+    if (!hasPortOrField("image")) throw missing("no image — supply the image to repaint");
+    if (!hasPortOrField("mask")) throw missing("no mask — supply a B/W mask (white = repaint)");
+  }
+  if (type === "choice" && known("options") && !choiceOptions(f).length) {
+    throw missing("no options — this Choice has no options to pick from");
+  }
+  // A wired address is checked when it arrives.
+  if (type === "endpoint" && known("url", "mode") && !ports.has("url") && !ports.has("mode")) {
+    const ok = endpointUrlOk(endpointResolveTarget({ ...node, fields: f }).url);
+    if (ok !== true) throw new NanoodleError(ok, { code: "invalid-setting" });
+  }
+  if (type === "cleanvoice") {
+    const source = ["audio", "video"].find(has);
+    if (source ? media.get(source) : known("url")) cleanVoiceSource({ [source]: media.get(source) }, f);
+  }
+  checkHeldMedia(type, f, { media, ports, known });
+  if (type === "decide") checkDecide(f, { known, has, images: count(IMG_PORT_RE), catalog });
+  if (type === "model3d" && known("model")) checkModel3d(f, { known, has, count, hasPortOrField, catalog });
+  if (PROMPT_STEPS.has(type) && !hasPortOrField("prompt")) throw missing(NO_PROMPT[type] || "no prompt");
+
+  const step = { ...node, type, fields: f };
+  // A chat model that cannot see or hear would be paid for an answer about nothing.
+  if (known("model") && (type === "vision" || (type === "llm" && count(IMG_PORT_RE))) && !chatModelCan(catalog, f.model, "vision")) {
+    throw unsupported(`${modelId(step)} cannot see images — pick a model that can, or remove the image wire`);
+  }
+  if (known("model") && type === "llm" && has("audio") && !chatModelCan(catalog, f.model, "audio_input")) {
+    throw unsupported(`${modelId(step)} cannot hear audio — pick a model that can, or remove the audio wire`);
+  }
+
+  // Building these keys refuses values that no request can carry.
+  if (LORA_STEPS.has(type) && known("model", "loras", "loraUrl", "loraStrength")) loraParams(step);
+  if (IMAGE_STEPS.has(type) && known("model", "customCivitaiAir")) airParams(step);
+  if (EXTRA_JSON_STEPS.has(type) && known("extraJson")) extraParams(f);
+
+  checkLimits(type, f, known);
+  const [fields, check] = SETTINGS_CHECK[type] || [];
+  if (check && known(...fields)) check(f);
+}
+
+/**
+ * The clips and pictures the graph itself holds that no request can carry. The steps refuse them too,
+ * but by then an earlier step may have been paid for.
+ */
+function checkHeldMedia(type, f, { media, ports, known }) {
+  const held = (port) => { const v = media.get(port); return typeof v === "string" && /^data:/i.test(v) ? v : ""; };
+  const tooLarge = (message) => new NanoodleError(message, { code: "body-too-large" });
+  if (type === "remix" && held("audio").length > MEDIA_INLINE_MAX && known("model", "extraJson") && !sendsAudioLink(f)) {
+    throw tooLarge("source audio is too large to inline (~4 MB send limit) — use a shorter clip");
+  }
+  if (type === "llm" && held("audio").length > MEDIA_INLINE_MAX) throw tooLarge("audio clip is too large to inline (~4 MB send limit) — use a shorter clip");
+  if (type === "transcribe" && /;base64,/i.test(held("audio")) && held("audio").length > TRANSCRIBE_MAX_BYTES / 3 * 4 + 200) {
+    throw tooLarge("this clip is too big to transcribe directly (~3.5 MB max) — nanoodle sends audio inline; use a shorter clip");
+  }
+  // Other steps make a picture smaller. This one's has to keep the size of its mask.
+  const source = ports.has("image") ? held("image") : known("image") && /^data:/i.test(f.image) ? f.image : "";
+  if (type === "inpaint" && source.length > MEDIA_INLINE_MAX) throw tooLarge("the image to repaint is too large to inline (~4 MB send limit) — use a smaller image");
+}
+
+/** Does this Remix send a pasted link instead of the clip that is wired in? */
+function sendsAudioLink(f) {
+  return AUDIO_URL_MODELS.has(modelId({ fields: f }).toLowerCase()) && filledText(extraParams(f).audio_url);
+}
+
+/** The limits every reader of the node table is told about. */
+function checkLimits(type, f, known) {
+  for (const { f: field, kind, min = -Infinity, max = Infinity } of SETTING_SPECS[type] || []) {
+    if (kind !== "number" || !known(field)) continue;
+    const value = jsNumber(f[field]);
+    if (value == null || (value >= min && value <= max)) continue;
+    const range = max === Infinity ? `at least ${min}` : `between ${min} and ${max}`;
+    throw new NanoodleError(`${field} must be ${range} — got ${value}`, { code: "invalid-setting" });
+  }
+}
+
+function checkEditImages(f, { known, has, count }) {
+  // Read the slots themselves: compacting them would promote a lone `image2` garment into the
+  // person slot and buy a silently wrong result.
+  const roles = known("model") && ruleFor(IMG_INPUT_ROLES, String(f.model || "").trim());
+  if (roles) {
+    const holes = roles.filter((_, i) => !has(imgSlot(i + 1)));
+    if (holes.length) {
+      const slots = roles.map((role, i) => `${role} (${imgSlot(i + 1)})`).join(", ");
+      throw missing(`${f.model} needs ${roles.length} images: ${slots} — ${roles.length - holes.length} wired (missing: ${holes.join(", ")})`);
+    }
+  }
+  if (!count(EDIT_IMG_RE)) throw missing(IMAGE);
+  // Upscalers and vector conversion work without an instruction.
+  if (known("model", "modelOpts", "prompt") && !has("prompt") && !filled(f.prompt) && !/upscal/i.test(f.model || "")
+      && !(f.model === "ideogram/vector" && f.modelOpts?.vector_operation === "convert")) {
+    throw missing("no edit instruction");
+  }
+}
+
+function checkDecide(f, { known, has, images, catalog }) {
+  if (images && known("model")) {
+    const limits = decideLimits(catalog, f.model);
+    if (!limits) throw unsupported("this decision model can’t see images — pick one that can (e.g. PPLX Decider or Clef)");
+    if (images > limits.maxImages) throw unsupported("this decision model takes at most " + limits.maxImages + " images — unwire the extras");
+  }
+  // The question builder already knows which setups cannot be asked.
+  if (known("mode", "branch", "options", "levels")) decideQuestionFor(decideMode(f), f, images);
+  if (known("question") && !has("text") && !images && !filled(f.question)) {
+    throw missing("nothing to judge — wire text or an image into Decide");
+  }
+}
+
+function checkModel3d(f, { has, count, hasPortOrField, catalog }) {
+  const takes = model3dInputMods(catalog, String(f.model || "").trim() || MODEL3D_IMAGE_DEFAULT);
+  if (takes.mesh) {
+    if (!has("model")) throw missing("Connect a model first.");
+    return;
+  }
+  if (!takes.image && count(EDIT_IMG_RE)) {
+    throw unsupported("this 3D model takes text only — remove the image wire, or pick a model that takes pictures");
+  }
+  const image = takes.image && hasPortOrField("image"), prompt = takes.text && hasPortOrField("prompt");
+  if (!image && !prompt) {
+    throw missing(!takes.text ? "Connect an image first." : !takes.image ? "Add a prompt first." : "Add a prompt or connect an image first.");
+  }
+  if (takes.image && !image && count(EDIT_IMG_RE)) {
+    throw missing("connect the first view to the image port before adding other views");
+  }
+}
+
+__x.REQUIRED_MEDIA_FIELD = REQUIRED_MEDIA_FIELD; __x.avatarNeedsPortrait = avatarNeedsPortrait; __x.avatarRefusesPortrait = avatarRefusesPortrait; __x.decideLimits = decideLimits; __x.deliveredPorts = deliveredPorts; __x.checkRequirements = checkRequirements;
+});
+__def("run-result.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+
+/** The outcome of Workflow.run(). Media values are MediaRef; text values plain strings. */
+class RunResult {
+  constructor({ outputs, nodes, errors, gated = [], payments = [], promptTrims = [], warnings = [], costUsd, costExact, remainingBalance }) {
+    /** { [friendlyKey | nodeId]: value } — sink node primary outputs (a sink skipped by a closed gate has none) */
+    this.outputs = outputs;
+    /**
+     * per-node { status: "done"|"error"|"gated"|"skipped", out, error, costUsd, ms, runId, skipReason? }.
+     * runId: the provider's async video/3D/audio job ID, or null when none was returned.
+     * Retained on failure/timeout too, so an accepted job can be traced without resubmitting.
+     * "gated": a ⚖️ Decide yes/no gate that answered no — it ran and billed, `out` holds its answer
+     * ({ text: "no", decision }), and it carries `gate: { yes, message }`. Not an error.
+     * "skipped" + `gatedBy: <decide node id>`: downstream of a closed gate — never ran, never billed.
+     * skipReason: "gated" (above), "branch" (a Decide routed the run elsewhere) or "error" (it failed,
+     * and its onError is "skip"). Annotation notes are "skipped" with neither.
+     */
+    this.nodes = nodes;
+    /**
+     * [{ nodeId, name, code?, message }] for every node that failed (incl. non-sink warnings) — never
+     * gates. In graph (topological) order, whichever failed first.
+     */
+    this.errors = errors;
+    /**
+     * [{ nodeId, name, message, yes, skipped: [nodeId…] }] — every Decide gate that closed this run.
+     * A closed gate is a deliberate, successful outcome: run() resolves, it never throws for one.
+     */
+    this.gated = gated;
+    /** summed USD cost of all calls that reported one */
+    this.costUsd = costUsd;
+    /** false when a request that can bill was sent and no price came back for it (total is a floor) */
+    this.costExact = costExact;
+    /** last remaining-balance the API reported, or null */
+    this.remainingBalance = remainingBalance;
+    /** x402 wallet attempts and provider acknowledgement/recovery details for this run */
+    this.payments = payments;
+    /** [{ nodeId, name, from, to, cap }] — prompts shortened to fit a model's limit, in characters */
+    this.promptTrims = promptTrims;
+    /** [{ code, message, nodeId }] — what the run left out, such as a reference image its model cannot take */
+    this.warnings = warnings;
+  }
+
+  /** Output lookup by friendly key or node id (case-insensitive). */
+  get(key) {
+    // own-key check: `in` would leak Object.prototype members (get("toString") → a function)
+    if (Object.hasOwn(this.outputs, key)) return this.outputs[key];
+    const norm = String(key).trim().toLowerCase();
+    for (const k of Object.keys(this.outputs)) {
+      if (k.toLowerCase() === norm) return this.outputs[k];
+    }
+    const g = (this._gatedOutputs || []).find((o) => o.key.toLowerCase() === norm || o.nodeId.toLowerCase() === norm);
+    if (g) throw new NanoodleError(`output "${g.key}" was skipped — the gate "${g.gateName}" answered no, so it never ran (see result.gated)`, { code: "gated" });
+    throw new NanoodleError(`no output "${key}" — available outputs: ${Object.keys(this.outputs).map((k) => `"${k}"`).join(", ") || "(none)"}`);
+  }
+}
+
+__x.RunResult = RunResult;
+});
+__def("values.mjs", function (__x, __req) {
+/**
+ * How a field's value is read, in one place: text fields carry strings, number fields carry a
+ * finite number or nothing. Inspection, overrides, wires and runners all go through here.
+ */
+const { normalizeTimeoutMs } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { INPUT_SPECS, SETTING_SPECS } = __req("io-specs.mjs");
+const { coerceMediaInput } = __req("media.mjs");
+
+const MEDIA_INPUT_KINDS = new Set(["image", "audio", "video", "model3d", "inpaint"]);
+const TEXT_KINDS = new Set(["textarea", "text", "model", "choice"]);
+
+// Text the runners read that is not listed as an input or a setting.
+const UNLISTED_TEXT = { choice: ["options", "selected"], inpaint: ["prompt"], endpoint: ["system"] };
+
+/** type → Map(field → "text" | "number"). Other kinds keep whatever the graph stores. */
+const FIELD_KINDS = new Map();
+for (const type of new Set([...Object.keys(INPUT_SPECS), ...Object.keys(SETTING_SPECS), ...Object.keys(UNLISTED_TEXT)])) {
+  const kinds = new Map((UNLISTED_TEXT[type] || []).map((field) => [field, "text"]));
+  for (const { f, kind } of [...(INPUT_SPECS[type] || []), ...(SETTING_SPECS[type] || [])]) {
+    if (TEXT_KINDS.has(kind)) kinds.set(f, "text");
+    else if (kind === "number") kinds.set(f, "number");
+  }
+  FIELD_KINDS.set(type, kinds);
+}
+
+const isObject = (value) => value !== null && typeof value === "object" && !(value instanceof String);
+const describe = (value) => (Array.isArray(value) ? "an array" : "an object");
+
+/** A scalar in JavaScript spelling (0 → "0", true → "true"). Missing stays missing, objects pass through. */
+function scalarText(value) {
+  return value == null || typeof value === "string" || isObject(value) ? value : String(value);
+}
+
+/** A number in JavaScript syntax, trimmed and finite, else null. Blank text is not zero. */
+function jsNumber(value) {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** A stored count, rounded down, or `fallback` when it is not a number. */
+function wholeNumber(value, fallback) {
+  const n = jsNumber(value);
+  return n == null ? fallback : Math.trunc(n);
+}
+
+/** The options of a Choice node, one per line. */
+function choiceOptions(fields) {
+  return String(fields?.options || "").split("\n").map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * Bring a node's stored fields to the types its runner expects, in place. A stored number that
+ * does not parse counts as unset. A list or object where text belongs has no single meaning, so
+ * it is refused. Fields in `wired` are left alone: their value is decided upstream.
+ */
+function normalizeFields(node, fields, wired) {
+  const kinds = FIELD_KINDS.get(node.type);
+  if (!kinds) return;
+  for (const [field, kind] of kinds) {
+    const value = fields[field];
+    if (value === undefined || wired?.has(field)) continue;
+    if (kind === "number") {
+      const n = jsNumber(value);
+      if (n == null) delete fields[field];
+      else fields[field] = n;
+    } else if (isObject(value)) {
+      throw new NanoodleError(`node ${node.id}: fields.${field} expects text — got ${describe(value)}`,
+        { code: "invalid-input", nodeId: node.id });
+    } else {
+      fields[field] = scalarText(value);
+    }
+  }
+}
+
+/**
+ * A stored value whose wire brought nothing, as it would have been read without the wire: with the
+ * default of an input when it is unset. The run is under way, so what cannot be read counts as unset
+ * instead of stopping it.
+ */
+function storedFieldValue(node, field, value, { defaults = true } = {}) {
+  const read = readableValue(node, field, value);
+  if (!defaults || (read != null && read !== "")) return read;
+  const { def } = INPUT_SPECS[node.type]?.find(({ f }) => f === field) ?? {};
+  return def != null && String(def) !== "" ? def : read;
+}
+
+function readableValue(node, field, value) {
+  if (field === "timeoutMs") {
+    try { normalizeTimeoutMs(value, field); return value; } catch { return undefined; }
+  }
+  const kind = FIELD_KINDS.get(node.type)?.get(field);
+  if (kind === "number") return jsNumber(value) ?? undefined;
+  if (kind === "text") return isObject(value) ? undefined : scalarText(value);
+  return value;
+}
+
+/**
+ * A value arriving on a wire that overrides `field`. Unlike a stored value, a number that does not
+ * parse is an error: something upstream produced it, and dropping it would bill for another setting.
+ */
+function wiredFieldValue(node, field, value) {
+  const kind = FIELD_KINDS.get(node.type)?.get(field);
+  if (!kind) return value;
+  const text = wiredText(value);
+  if (kind === "text" || text.trim() === "") return kind === "text" ? text : undefined;
+  const n = jsNumber(text);
+  if (n == null) {
+    throw new NanoodleError(`${field} expects a number — got ${JSON.stringify(text.slice(0, 60))}`, { code: "invalid-setting" });
+  }
+  return n;
+}
+
+/** Text ports carry strings, so an object such as a Decide's `decision` arrives as compact JSON. */
+function wiredText(value) {
+  return isObject(value) ? JSON.stringify(value) : String(value);
+}
+
+/* ---- values supplied by the caller ---- */
+
+const BOOLEAN_WORDS = new Map([
+  ["true", "true"], ["1", "true"], ["yes", "true"], ["on", "true"],
+  ["false", "false"], ["0", "false"], ["no", "false"], ["off", "false"],
+]);
+
+/**
+ * Why a setting override can't run as given, or null. Only what is knowable offline:
+ * a number that doesn't parse or is outside its limits, a flag that isn't yes/no, and a value outside a closed
+ * option list. Model ids and model-dependent lists (sizes, durations) are left to the
+ * provider. The value the graph already stores is always accepted.
+ */
+function settingValueProblem(entry, value, node) {
+  if (value == null) return null;
+  if (isObject(value)) return `setting "${entry.key}" expects a scalar — got ${describe(value)}`;
+  const s = String(value).trim();
+  if (s === "" || s === String(node?.fields?.[entry.field] ?? "").trim()) return null;
+  const shown = JSON.stringify(String(value));
+  if (entry.kind === "number" && jsNumber(s) == null) {
+    return `setting "${entry.key}" expects a number — got ${shown}`;
+  }
+  if (entry.kind === "number" && (jsNumber(s) < entry.min || jsNumber(s) > entry.max)) {
+    return `setting "${entry.key}" expects ${jsNumber(s) < entry.min ? `at least ${entry.min}` : `at most ${entry.max}`} — got ${shown}`;
+  }
+  if (entry.kind === "boolean" && !BOOLEAN_WORDS.has(s.toLowerCase())) {
+    return `setting "${entry.key}" expects true or false — got ${shown}`;
+  }
+  if (entry.kind === "select" && entry.options && !entry.open
+      && !entry.options.some((o) => o.toLowerCase() === s.toLowerCase())) {
+    return `setting "${entry.key}" expects one of ${entry.options.join(", ")} — got ${shown}`;
+  }
+  return null;
+}
+
+/** An override in the form the graph stores it. Check it with settingValueProblem first. */
+function coerceSetting(entry, value) {
+  if (value == null) return value;
+  const s = String(value);
+  if (s.trim() === "") return s;
+  // Runners read a flag as true only when it is true or "true".
+  if (entry.kind === "boolean") return BOOLEAN_WORDS.get(s.trim().toLowerCase()) ?? s;
+  // A closed select matches its options without regard to case ("json" → "JSON").
+  if (entry.kind === "select" && entry.options && !entry.open) {
+    return entry.options.find((o) => o.toLowerCase() === s.trim().toLowerCase()) ?? s;
+  }
+  return s;
+}
+
+/** A supplied input in the form the graph stores it. */
+function coerceInput(entry, value, mediaOpts) {
+  if (MEDIA_INPUT_KINDS.has(entry.kind)) {
+    // Blank is no file: an optional input runs without one, a required one keeps the saved file.
+    if (value == null || (typeof value === "string" && value.trim() === "")) return "";
+    // Images may shrink before sending. A model can stay local in Slice 3D
+    // even when another branch uses NanoGPT. The client caps actual POST bodies.
+    const localOrResizable = entry.kind === "model3d" || entry.kind === "image";
+    return coerceMediaInput(value, `input "${entry.key}"`, localOrResizable ? { ...mediaOpts, enforceInlineMax: false } : mediaOpts);
+  }
+  if (entry.kind === "choice") {
+    const v = String(value);
+    if (entry.options?.length && !entry.options.includes(v)) {
+      throw new NanoodleError(`input "${entry.key}": "${v}" is not one of the choices (${(entry.options || []).join(", ")})`, { code: "invalid-input" });
+    }
+    return v;
+  }
+  if (isObject(value)) {
+    throw new NanoodleError(`input "${entry.key}" expects text — got ${describe(value)}`, { code: "invalid-input" });
+  }
+  return value == null ? value : String(value);
+}
+
+__x.MEDIA_INPUT_KINDS = MEDIA_INPUT_KINDS; __x.scalarText = scalarText; __x.jsNumber = jsNumber; __x.wholeNumber = wholeNumber; __x.choiceOptions = choiceOptions; __x.normalizeFields = normalizeFields; __x.storedFieldValue = storedFieldValue; __x.wiredFieldValue = wiredFieldValue; __x.wiredText = wiredText; __x.settingValueProblem = settingValueProblem; __x.coerceSetting = coerceSetting; __x.coerceInput = coerceInput;
+});
+__def("http.mjs", function (__x, __req) {
+/**
+ * How requests travel: redirects, time limits, retries, and what a failure means. What is asked
+ * and how answers are read is in client.mjs, content-url.mjs and endpoint.mjs.
+ *
+ * Two rules protect money and keys. A POST that can bill is sent once and never repeated here.
+ * A request that carries the API key never leaves the origin it was meant for.
+ */
+const { costFromHeaders } = __req("cost.mjs");
+const { abortReason, startDeadline, throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+
+// Connection failures where the request never left this machine, and failures
+// on a connection that was already open, where a POST may have arrived.
+const NOT_DELIVERED = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+const MAYBE_DELIVERED = new Set(["ECONNRESET", "EPIPE", "UND_ERR_SOCKET", "UND_ERR_CLOSED", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
+const CERTIFICATE_CODE = /CERT|SELF_SIGNED|UNABLE_TO_(?:GET|VERIFY)|HOSTNAME_MISMATCH/;
+// fetch refuses to build such a request, and its message can quote the whole header, key included.
+const BAD_HEADER = "INVALID_HEADER";
+// fetch refuses some port numbers outright, in browsers and in Node, and gives that no code.
+const BLOCKED_PORT = "BLOCKED_PORT";
+const BAD_HEADER_RE = /invalid header value|\bByteString\b|ISO-8859-1/i;
+
+function envValue(name) {
+  try { return typeof process !== "undefined" && process.env ? process.env[name] : undefined; } catch { return undefined; }
+}
+
+const isNode = () => !!globalThis.process?.versions?.node;
+
+/** Did this fetch failure happen before the request left the machine? Then nothing can have billed. */
+function neverSent(e) {
+  const cause = e?.cause, code = typeof cause?.code === "string" ? cause.code : "";
+  return code === BAD_HEADER || cause?.message === "bad port" || NOT_DELIVERED.has(code) || CERTIFICATE_CODE.test(code)
+    || BEFORE_TLS_RE.test(cause?.message) || PROXY_REFUSED_RE.test(cause?.message) || whileConnecting(cause);
+}
+
+const BEFORE_TLS_RE = /before secure TLS connection was established/;
+const PROXY_REFUSED_RE = /^Proxy response \(\d+\)/;
+
+/** Did the system give up on the connection itself? With several addresses to try, on each of them. */
+function whileConnecting(cause) {
+  return cause?.syscall === "connect" || (Array.isArray(cause?.errors) && cause.errors.length > 0 && cause.errors.every(whileConnecting));
+}
+
+/**
+ * Node's fetch reports every connection failure as TypeError("fetch failed") and
+ * keeps the reason on `cause`. Say which host, what went wrong and, where the code
+ * tells, whether the request could have arrived. Code "network"; `causeCode` keeps
+ * the system code.
+ */
+function networkError(e, url) {
+  if (e && !e.cause && BAD_HEADER_RE.test(e.message)) {
+    // The original is not kept as the cause either: printing an error prints its causes.
+    e = Object.assign(new TypeError("invalid header value"), { cause: { code: BAD_HEADER } });
+  }
+  const cause = e && e.cause;
+  const code = (cause && typeof cause.code === "string" && cause.code) || (cause?.message === "bad port" ? BLOCKED_PORT : "");
+  let origin = String(url);
+  try { origin = new URL(url).origin; } catch { /* keep the raw string */ }
+  let message;
+  if (neverSent(e)) {
+    const why = code === "ENOTFOUND" || code === "EAI_AGAIN" ? `the host name did not resolve (${code})`
+      : code === BAD_HEADER ? "a header (the key, for one) holds a line break or another character that cannot be sent"
+      : code === BLOCKED_PORT ? "fetch does not allow this port. Use another one"
+      : code === "ECONNREFUSED" ? "the connection was refused (ECONNREFUSED)"
+      : code === "UND_ERR_CONNECT_TIMEOUT" || code === "ETIMEDOUT" ? `the connection timed out (${code})`
+      : PROXY_REFUSED_RE.test(cause?.message) ? `the proxy did not connect: ${cause.message}`
+      : BEFORE_TLS_RE.test(cause?.message) ? `the connection closed before TLS was set up (${code})`
+      : CERTIFICATE_CODE.test(code) ? `the TLS certificate was not accepted (${code}) — behind a proxy that inspects TLS, set NODE_EXTRA_CA_CERTS to its certificate`
+      : `the network is unreachable (${code})`;
+    message = `could not reach ${origin} — ${why}`;
+  } else {
+    const why = (cause && cause.message) || (e && e.message) || "fetch failed";
+    message = `network error talking to ${origin} — ${why}${code ? ` (${code})` : ""}`;
+    if (MAYBE_DELIVERED.has(code)) message += "; the request may have reached it";
+  }
+  if (!MAYBE_DELIVERED.has(code) && (envValue("HTTPS_PROXY") || envValue("https_proxy")) && !envValue("NODE_USE_ENV_PROXY")) {
+    message += ". HTTPS_PROXY is set, but Node's fetch uses it only when NODE_USE_ENV_PROXY=1";
+  }
+  return new NanoodleError(message, { code: "network", ...(code ? { causeCode: code } : {}), cause: e });
+}
+
+/** Map an HTTP failure to an actionable error (mirrors the app's httpRunError). Never leaks the key. */
+function httpError(status, bodyText, headers) {
+  if (status === 403 && (headers?.get?.("x-vercel-mitigated") === "challenge" ||
+      (/^\s*<(?:!doctype\s+html\b|html\b)/i.test(bodyText) &&
+       /<title>\s*Vercel Security Checkpoint\s*<\/title>/i.test(bodyText)))) {
+    return new NanoodleError("NanoGPT's automated traffic protection challenged this request (HTTP 403).", { code: "blocked", status });
+  }
+  if (status === 401 || status === 403) {
+    return new NanoodleError(`API key rejected (HTTP ${status}) — check your NanoGPT key / NANOGPT_API_KEY`, { code: "auth", status });
+  }
+  // Words count only in a refusal: a 502 from a "load balancer" says nothing about credit.
+  if (status === 402 || (status >= 400 && status < 500 && /insufficient|balance|funds|not enough|payment required/i.test(String(bodyText || "")))) {
+    return new NanoodleError("out of balance — this run needs more credit. Top up at nano-gpt.com, then run again.", { code: "funds", status });
+  }
+  return new NanoodleError(status + ": " + String(bodyText).slice(0, 160), { code: "http", status });
+}
+
+/** An error answer as an error. `key` is taken out of what it says. */
+async function answerError(response, key, said) {
+  said ??= await response.text().catch(() => "");
+  return httpError(response.status, withoutKey(said, key), response.headers);
+}
+
+/** Text without the API key. A very short key is left, because it could be part of any word. */
+function withoutKey(text, key) {
+  return key && String(key).length >= 4 ? String(text).split(String(key)).join("[redacted]") : String(text);
+}
+
+/** fetch, with a connection failure (not an abort) explained by networkError. */
+async function fetchExplained(fetchFn, url, init) {
+  try {
+    return await fetchFn(url, init);
+  } catch (e) {
+    if (init?.signal?.aborted || !(e instanceof TypeError)) throw e;
+    throw networkError(e, url);
+  }
+}
+
+/* ---- redirects ---- */
+
+const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
+/** Requests one call may take when its server keeps redirecting it. */
+const MAX_HOPS = 5;
+
+/** Where a redirect leads as a URL, null when the answer is not one. An unusable Location is an error. */
+function redirectTarget(response, from) {
+  if (response.type === "opaqueredirect") {
+    throw new NanoodleError(`${new URL(from).origin} redirected the request, and a browser does not say where`, { code: "redirect" });
+  }
+  const location = response.headers?.get?.("location");
+  if (!location || !REDIRECT_STATUS.has(response.status)) return null;
+  try { return new URL(location, from); }
+  catch { throw new NanoodleError(`${new URL(from).origin} redirected to no usable location`, { code: "redirect" }); }
+}
+
+/** Let go of an answer nobody reads, so its connection can be used again. */
+async function discard(response) {
+  try { await response.body?.cancel?.(); } catch { /* already consumed, or the peer hung up */ }
+}
+
+/**
+ * What is known about one request that can bill, for whoever counts its cost.
+ * left: false until it starts to go out, undefined where nobody can tell (an injected fetch).
+ * redirected: the first address answered with a redirect, so a later refusal says nothing about it.
+ * handled: that redirect turned the POST into a GET. The server took it; the rest fetches its answer.
+ */
+class Trip {
+  left = undefined;
+  redirected = false;
+  handled = false;
+
+  /** onPrice(cost) hears of a price that came with a redirect. */
+  constructor(onPrice) { this.onPrice = onPrice; }
+
+  /** Nothing of the request has left this computer. `error`: what fetch said, if it failed. */
+  neverLeft(error) {
+    return !this.redirected && (this.left === false || (this.left === undefined && neverSent(error)));
+  }
+}
+
+/**
+ * fetch for requests that carry a credential or can bill. Redirects within the origin are followed
+ * here, as fetch would. One to another host is an error, code "redirect": fetch would take the
+ * x-api-key header along. `keepMethod` also refuses a redirect that would turn a POST into a GET.
+ * Nothing is sent once the signal has aborted, whatever fetch was injected.
+ */
+async function fetchAtHome(fetchFn, url, init = {}, { keepMethod = false, trip = new Trip() } = {}) {
+  let request = { ...init, redirect: "manual" };
+  let from = url;
+  for (let hop = 1; ; hop++) {
+    throwIfAborted(init.signal);
+    const response = await fetchExplained(fetchFn, from, request);
+    const redirect = REDIRECT_STATUS.has(response.status) || response.type === "opaqueredirect";
+    if (redirect) {
+      trip.redirected = true;
+      const price = costFromHeaders(response);
+      if (price.usd != null) trip.onPrice?.(price);
+    }
+    const target = redirectTarget(response, from);
+    if (!target) return response;
+    await discard(response);
+    const becomesGet = (request.method || "GET") !== "GET" && response.status !== 307 && response.status !== 308;
+    if (target.origin !== new URL(from).origin) {
+      const { protocol, hostname } = new URL(from);
+      const where = protocol === "http:" && target.protocol === "https:" && target.hostname === hostname
+        ? `redirected to ${target.origin}, which was not followed — use the https address in the first place`
+        : `redirected to another host (${target.origin}), so the request was not followed`;
+      throw new NanoodleError(where, { code: "redirect" });
+    }
+    if (becomesGet && keepMethod) {
+      throw new NanoodleError(`HTTP ${response.status} redirect to ${target.origin}${target.pathname} was not followed, because it would drop the request body`, { code: "redirect" });
+    }
+    if (hop === MAX_HOPS) throw new NanoodleError(`${target.origin} redirected the request ${MAX_HOPS} times`, { code: "redirect" });
+    if (becomesGet) {
+      trip.handled = true;
+      const { body, method, headers, ...rest } = request;
+      request = { ...rest, headers: Object.fromEntries(Object.entries(headers || {}).filter(([name]) => !/^content-/i.test(name))) };
+    }
+    from = target.href;
+  }
+}
+
+/* ---- time limits ---- */
+
+/** How long a POST that can bill may take to answer. Long, because giving up loses a paid answer. */
+const SUBMIT_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
+ * Run work(limit) under `signal` and a limit of `ms` (null: none) whose error says `message` (text,
+ * or a function that gives it) with `code`. Also ends when an injected fetch ignores its signal.
+ * `limit.signal` is what the work passes on. `limit.restart()` starts the time again for the next
+ * request. `limit.release()` stops it and leaves ending to the work itself, which then has
+ * something to finish or to say (a payment under way), until `limit.resume()`.
+ */
+async function withinLimit(work, { signal, ms, message, code }) {
+  throwIfAborted(signal);
+  const controller = new AbortController();
+  const onOuterAbort = () => controller.abort(abortReason(signal));
+  let timer = null, ending = true, end;
+  const limit = {
+    signal: controller.signal,
+    restart() {
+      clearTimeout(timer);
+      timer = startDeadline(controller, ms, message, signal, code);
+      // The default is there to end a stuck run, not to keep a program alive that nothing else does.
+      if (ms === SUBMIT_TIMEOUT_MS) timer.unref?.();
+    },
+    release() {
+      clearTimeout(timer);
+      timer = startDeadline(controller, null, message, signal);
+      ending = false;
+    },
+    resume() { ending = true; },
+  };
+  const ended = new Promise((_, reject) => { end = () => { if (ending) reject(controller.signal.reason); }; });
+  controller.signal.addEventListener("abort", end, { once: true });
+  signal?.addEventListener("abort", onOuterAbort, { once: true });
+  limit.restart();
+  try {
+    return await Promise.race([Promise.resolve(limit).then(work), ended]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onOuterAbort);
+  }
+}
+
+/** The dispatcher Node's own fetch uses now, including one the program or NODE_USE_ENV_PROXY installed. */
+function globalDispatcher() {
+  // undici 8 moved its slot. A bundled fetch only understands the one of its own version.
+  const slots = parseInt(process.versions.undici, 10) >= 8 ? [2, 1] : [1];
+  return slots.map((n) => globalThis[Symbol.for("undici.globalDispatcher." + n)]).find((d) => typeof d?.dispatch === "function");
+}
+
+/** The dispatcher tells its handler when a request goes out on an open connection. Pass that on to the trip. */
+function watched(handler, trip) {
+  const watcher = {};
+  for (let proto = handler; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto)) {
+    for (const name of Object.getOwnPropertyNames(proto)) {
+      if (name !== "constructor" && !Object.hasOwn(watcher, name) && typeof handler[name] === "function") {
+        watcher[name] = (...args) => handler[name](...args);
+      }
+    }
+  }
+  // Older handlers get onConnect(abort), newer ones onRequestStart(controller). An aborted request is not written.
+  if (watcher.onConnect) {
+    watcher.onConnect = (abort, ...rest) => {
+      let aborted = false;
+      const result = handler.onConnect((reason) => { aborted = true; abort(reason); }, ...rest);
+      if (!aborted) trip.left = true;
+      return result;
+    };
+  }
+  if (watcher.onRequestStart) {
+    watcher.onRequestStart = (controller, ...rest) => {
+      const result = handler.onRequestStart(controller, ...rest);
+      if (!controller?.aborted) trip.left = true;
+      return result;
+    };
+  }
+  return watcher;
+}
+
+/** The same connections, but without undici's own five minutes for the headers and between body parts. */
+const patient = (trip) => ({
+  dispatch: (options, handler) =>
+    globalDispatcher().dispatch({ ...options, headersTimeout: 0, bodyTimeout: 0 }, trip ? watched(handler, trip) : handler),
+});
+
+/**
+ * Extra fetch options for a request limited by withinLimit alone. Node's fetch gives up after five
+ * minutes; an injected fetch and other runtimes keep their own rules. `trip` learns whether the
+ * request has left.
+ */
+async function patientOptions(fetchFn, trip) {
+  if (fetchFn !== globalThis.fetch || !isNode() || !process.versions.undici) return {};
+  // The dispatcher appears with the first fetch.
+  if (!globalDispatcher()) await fetchFn("data:,").catch(() => {});
+  if (!globalDispatcher()) return {};
+  if (trip) trip.left = false;
+  return { dispatcher: patient(trip) };
+}
+
+/* ---- downloads ---- */
+
+/** A download that brings nothing for this long is given up. */
+const DOWNLOAD_IDLE_MS = 5 * 60 * 1000;
+
+/**
+ * Run work({ signal, options, read }) for a download of `what`, which may take as long as it takes
+ * while data arrives. `options` are extra fetch options, read(response) gives the bytes and calls
+ * check(total) as they come in. Silence has the code "download" and is not tried again.
+ */
+async function download(work, { fetch, signal, what, idleMs = DOWNLOAD_IDLE_MS }) {
+  const options = await patientOptions(fetch);
+  return withinLimit((limit) => work({
+    signal: limit.signal, options,
+    read: (response, check) => readBytes(response, (total) => { limit.restart(); check?.(total); }, limit.signal),
+  }), { signal, ms: idleMs, code: "download", message: `couldn't download ${what}: no data for ${Math.round(idleMs / 1000)} seconds` });
+}
+
+async function readBytes(response, onData, signal) {
+  if (typeof response.body?.getReader !== "function") return new Uint8Array(await response.arrayBuffer());
+  const reader = response.body.getReader();
+  const parts = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      throwIfAborted(signal);
+      if (done) break;
+      total += value.byteLength;
+      onData(total);
+      parts.push(value);
+    }
+  } catch (e) {
+    reader.cancel().catch(() => {});
+    throw e;
+  }
+  // A part may be a window on a larger buffer, which some readers of the bytes do not expect.
+  if (parts.length === 1 && parts[0].byteLength === parts[0].buffer.byteLength) return parts[0];
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.byteLength; }
+  return bytes;
+}
+
+/* ---- retries, for requests that can safely be repeated ---- */
+
+/** Statuses after which the same question may be answered a moment later. */
+function isPassingStatus(status) {
+  return status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
+}
+
+const TRIES = 3;
+const RETRY_DELAY_MS = 200;
+
+function isPassing(e) {
+  if (typeof e?.status === "number") return isPassingStatus(e.status);
+  if (e instanceof NanoodleError) return e.code === "network";
+  return e?.name !== "AbortError" && e?.code !== "aborted";
+}
+
+/** Try a GET up to three times: a busy answer, a lost connection or a cut-off body may pass. */
+async function retryGet(attempt, signal) {
+  for (let n = 1; ; n++) {
+    throwIfAborted(signal);
+    try {
+      return await attempt();
+    } catch (e) {
+      throwIfAborted(signal);
+      if (n === TRIES || !isPassing(e)) throw e;
+    }
+    await sleep(RETRY_DELAY_MS * n * n, signal);
+  }
+}
+
+/** Abortable sleep. */
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) return reject(abortReason(signal));
+    const t = setTimeout(() => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    function onAbort() { clearTimeout(t); reject(abortReason(signal)); }
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+__x.isNode = isNode; __x.neverSent = neverSent; __x.networkError = networkError; __x.httpError = httpError; __x.answerError = answerError; __x.withoutKey = withoutKey; __x.fetchExplained = fetchExplained; __x.MAX_HOPS = MAX_HOPS; __x.redirectTarget = redirectTarget; __x.discard = discard; __x.Trip = Trip; __x.fetchAtHome = fetchAtHome; __x.SUBMIT_TIMEOUT_MS = SUBMIT_TIMEOUT_MS; __x.withinLimit = withinLimit; __x.patientOptions = patientOptions; __x.DOWNLOAD_IDLE_MS = DOWNLOAD_IDLE_MS; __x.download = download; __x.isPassingStatus = isPassingStatus; __x.retryGet = retryGet; __x.sleep = sleep;
+});
+__def("content-url.mjs", function (__x, __req) {
+/**
+ * Links to results: which are fetched with the key, and which are handed on as they are.
+ *
+ * The provider answers with three kinds. A content path on its own host needs the key, so nobody
+ * else can open it: it is fetched here and either leads to a file host, whose link is handed on, or
+ * answers with the file. Any other API address is refused, because its answer would be fetched with
+ * the caller's key and end up in an output. Every other link is public and is not touched.
+ */
+const { throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { discard, download, isPassingStatus, MAX_HOPS, redirectTarget, retryGet } = __req("http.mjs");
+const { bytesToDataUrl, isPageType, mediaTypeOf, redactUrl } = __req("media.mjs");
+
+/** The exact paths that answer with a file. A prefix is not enough. */
+const CONTENT_PATHS = new Set([
+  "/api/generate-video/content",
+  "/api/images/content",
+  "/v1/audio/content",
+  "/v1/media/content",
+]);
+
+/** Drop the API key, bearer tokens, and query strings from text that may be shown. */
+function scrubSecrets(text, apiKey) {
+  let s = String(text || "").slice(0, 500);
+  if (apiKey && String(apiKey).length >= 4) s = s.split(String(apiKey)).join("[redacted]");
+  s = s.replace(/bearer\s+\S+/gi, "Bearer [redacted]");
+  s = s.replace(/[?#][^\s)"']*/g, "");
+  s = s.replace(/(?:X-Amz-[A-Za-z-]*|Signature|sig|token|api_key|apikey)\s*[:=]\s*\S+/gi, (m) => m.split(/[:=]/)[0] + "=[redacted]");
+  return s.replace(/\s+/g, " ").trim().slice(0, 160);
+}
+
+/** Which file a content link names, from its id alone: the rest of the query may be a signature. */
+function fileId(url) {
+  if (!CONTENT_PATHS.has(url.pathname)) return null;
+  const id = url.searchParams.get("id");
+  return id && /^[\w.-]{1,128}$/.test(id) ? id : null;
+}
+
+/** A result's link as an address anybody can place: a relative one belongs to the provider. */
+function absoluteLink(link, baseUrl) {
+  return parseLink(String(link).trim(), baseUrl)?.href ?? String(link);
+}
+
+/** True for a content path, false for a public link. Throws for the rest of the provider's API. */
+function needsKey(url, origin) {
+  if (url.origin !== origin || !/^\/(?:api|v1)(?:\/|$)/.test(url.pathname)) return false;
+  if (CONTENT_PATHS.has(url.pathname)) return true;
+  throw new NanoodleError(`${redactUrl(url)} is not a provider content file, so it was not fetched`, { code: "download" });
+}
+
+/** The link as a browser on the provider's site reads it, or null when it is no web link at all. */
+function parseLink(link, baseUrl) {
+  if (!/^https?:/i.test(link) && !(link.startsWith("/") && !link.startsWith("//"))) return null;
+  try { return new URL(link, baseUrl + "/"); } catch { return null; }
+}
+
+/**
+ * Turn a provider link into one anybody can open, or into a data: URL with the file. data:, blob:
+ * and public links come back unchanged; a path outside the API becomes an absolute URL.
+ *
+ * The file's size does not matter here: only a request body has a limit, and the client checks it.
+ * Errors have code "download", name the address without its query, and the job when `runId` is
+ * given, so a result that was paid for can still be found. The whole link, which may be signed, is
+ * only in their `url`.
+ */
+async function resolveProviderMediaUrl(url, { baseUrl, fetch: fetchFn = globalThis.fetch, authHeaders, apiKey, signal, runId, idleMs } = {}) {
+  if (typeof url !== "string") return url;
+  const link = url.trim();
+  if (!link || /^(?:data|blob):/i.test(link)) return link;
+  const base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
+  const start = parseLink(link, base);
+  if (!start) return link;
+  const { origin } = new URL(base);
+
+  const read = (current) => download(async (get) => {
+    let response;
+    try {
+      response = await fetchFn(current.href, { method: "GET", headers: { ...authHeaders }, redirect: "manual", signal: get.signal, ...get.options });
+      if (response.ok && !redirectTarget(response, current.href)) {
+        // The body is part of the attempt: a connection can drop halfway.
+        return { response, bytes: await get.read(response) };
+      }
+    } catch (e) {
+      throwIfAborted(signal);
+      if (e instanceof NanoodleError || e?.name === "AbortError") throw e;
+      const detail = scrubSecrets(e?.message, apiKey);
+      throw new NanoodleError(`couldn't fetch ${redactUrl(current)}${detail ? ` (${detail})` : ""}`, { code: "network", cause: e });
+    }
+    if (isPassingStatus(response.status)) throw await refused(response, current);
+    return { response };
+  }, { fetch: fetchFn, signal, what: redactUrl(current), idleMs });
+  const refused = async (response, current) => {
+    const said = scrubSecrets(await response.text().catch(() => ""), apiKey);
+    return new NanoodleError(`couldn't fetch ${redactUrl(current)} (HTTP ${response.status})${said ? ": " + said : ""}`,
+      { code: "download", status: response.status });
+  };
+
+  try {
+    if (!needsKey(start, origin)) return /^https?:/i.test(link) ? link : start.href;
+    let current = start;
+    for (let hop = 0; hop < MAX_HOPS; hop++) {
+      const { response, bytes } = await retryGet(() => read(current), signal);
+      if (bytes) {
+        const type = mediaTypeOf(response);
+        if (!bytes.length || isPageType(type)) {
+          throw new NanoodleError(`${redactUrl(current)} answered with ${bytes.length ? type : "nothing"} instead of a file`, { code: "download" });
+        }
+        return bytesToDataUrl(bytes, type || undefined);
+      }
+      const next = redirectTarget(response, current.href);
+      if (!next) throw await refused(response, current);
+      await discard(response);
+      if (!/^https?:$/.test(next.protocol) || next.username || next.password) {
+        throw new NanoodleError(`${redactUrl(current)} redirects to no usable location`, { code: "download" });
+      }
+      // The file host's link keeps its signature, which the next reader needs. It is not opened here.
+      if (!needsKey(next, origin)) return next.href;
+      current = next;
+    }
+    throw new NanoodleError(`${redactUrl(start)} keeps redirecting and did not lead to a file`, { code: "download" });
+  } catch (e) {
+    if (!(e instanceof NanoodleError) || signal?.aborted) throw e;
+    const file = runId == null ? fileId(start) : null;
+    const where = runId != null ? ` — the finished result is NanoGPT job ${runId}` : file ? ` — NanoGPT file id ${file}` : "";
+    throw new NanoodleError(e.message + where,
+      { code: "download", url: start.href, ...(e.status ? { status: e.status } : {}), cause: e });
+  }
+}
+
+__x.absoluteLink = absoluteLink; __x.resolveProviderMediaUrl = resolveProviderMediaUrl;
+});
+__def("cost.mjs", function (__x, __req) {
+/** What a provider answer says a request cost, and the balance left. */
+
+/**
+ * A reported cost as money, or null when it is not one. A run can only spend,
+ * so a negative, NaN or infinite figure is unknown rather than a refund: added
+ * to the run total it would lower what a paid server charges while the total
+ * still looked exact. Blank strings and non-numbers (true, [0.1]) are not
+ * figures either, although Number() turns them into one, and neither is text
+ * that is not a plain decimal number ("0x10", "12abc"), of which Number() or
+ * parseFloat() would read a figure the provider never wrote. The pattern has
+ * one way to match each digit (the point is not optional between two digit
+ * runs), so a long string that fails is rejected in linear time.
+ */
+const DECIMAL_RE = /^\s*\+?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+function reportedUsd(v) {
+  if (typeof v !== "number" && !(typeof v === "string" && DECIMAL_RE.test(v))) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Cost extraction (mirrors the app's costFromJson). USD priority:
+ * j.cost (>0) → x_nanogpt_pricing.(costUsd|cost|amount) → metadata.cost → j.cost even when 0.
+ * Present-but-zero = known-free (kept); absent = unknown. A figure that is not
+ * a cost (see reportedUsd) counts as absent, so the next source is read.
+ */
+function costFromJson(j) {
+  if (!j) return { usd: null, balance: null };
+  const p = j.x_nanogpt_pricing;
+  const pUsd = pricedUsd(p);
+  const mUsd = j.metadata ? reportedUsd(j.metadata.cost) : null;
+  const jUsd = typeof j.cost === "number" ? reportedUsd(j.cost) : null;
+  const usd = jUsd != null && jUsd > 0 ? jUsd
+    : pUsd != null ? pUsd
+    : mUsd != null ? mUsd
+    : jUsd;
+  const balance = Number.isFinite(j.remainingBalance) ? j.remainingBalance
+    : p && Number.isFinite(p.remainingBalance) ? p.remainingBalance
+    : null;
+  return { usd, balance };
+}
+
+function pricedUsd(p) {
+  return p ? reportedUsd(p.costUsd) ?? reportedUsd(p.cost) ?? reportedUsd(p.amount) : null;
+}
+
+/** x-nanogpt-pricing holds the same object as x_nanogpt_pricing in a body, as JSON text. */
+function pricingHeaderUsd(text) {
+  if (!text) return null;
+  try { return pricedUsd(JSON.parse(text)); } catch { return null; }
+}
+
+/**
+ * Header-borne cost/balance: x-cost, x-nano-cost, then x-nanogpt-pricing; x-remaining-balance.
+ * A figure that is not a cost counts as absent, so the next header is read, as in costFromJson.
+ */
+function costFromHeaders(r) {
+  const g = (k) => (r && r.headers && r.headers.get ? r.headers.get(k) : null);
+  const b = parseFloat(g("x-remaining-balance") || "");
+  return {
+    usd: reportedUsd(g("x-cost")) ?? reportedUsd(g("x-nano-cost")) ?? pricingHeaderUsd(g("x-nanogpt-pricing")),
+    balance: Number.isFinite(b) ? b : null,
+  };
+}
+
+/** JSON cost wins for usd; the x-remaining-balance header wins for balance. */
+function costWithHeaders(j, r) {
+  const fromJson = costFromJson(j);
+  const fromHeaders = costFromHeaders(r);
+  return {
+    usd: fromJson.usd != null ? fromJson.usd : fromHeaders.usd,
+    balance: fromHeaders.balance != null ? fromHeaders.balance : fromJson.balance,
+  };
+}
+
+__x.costFromJson = costFromJson; __x.costFromHeaders = costFromHeaders; __x.costWithHeaders = costWithHeaders;
 });
 __def("image-options.mjs", function (__x, __req) {
 // Model knobs may tune generation, but cannot replace node-owned request fields
@@ -7758,6 +7458,251 @@ function imageModelOpts(opts) {
 }
 
 __x.imageModelOpts = imageModelOpts;
+});
+__def("job-status.mjs", function (__x, __req) {
+/** Reading the status answers of the job queue (video, 3D and audio). */
+
+const DONE = new Set(["COMPLETED", "SUCCEEDED"]);
+const FAILED = new Set(["FAILED", "ERROR", "CANCELED", "CANCELLED", "CONTENT_POLICY_VIOLATION"]);
+/** Stages of a job that is still on its way. Any other word is waited for too, but not forever. */
+const PENDING = new Set([
+  "PENDING", "QUEUED", "IN_QUEUE", "WAITING", "SCHEDULED", "SUBMITTED", "CREATED", "ACCEPTED", "NOT_STARTED",
+  "STARTING", "STARTED", "INITIALIZING", "PREPARING", "PROCESSING", "IN_PROGRESS", "RUNNING", "ACTIVE",
+  "GENERATING", "RENDERING", "UPLOADING", "FINALIZING",
+]);
+
+const filledText = (value) => (typeof value === "string" && value.trim() ? value : "");
+
+/** The status word of an answer, in capitals; "" when it has none. */
+function statusOf(s) {
+  return String(s.data?.status || s.status || "").trim().toUpperCase();
+}
+
+/** "done", "failed", "pending" or "unknown". */
+function jobStage(status) {
+  return DONE.has(status) ? "done" : FAILED.has(status) ? "failed" : PENDING.has(status) ? "pending" : "unknown";
+}
+
+/** Why a job failed, in the provider's words; "" when it does not say. */
+function failureReason(s) {
+  const from = (error) => filledText(error) || filledText(error?.message);
+  return from(s.data?.error) || from(s.error) || filledText(s.message);
+}
+
+/**
+ * Model URL from a 3D status poll. A completed payload is 3D only when
+ * output.kind is "3d" or output.format is "glb" — a bare video url is not a model.
+ * Idol's model_url is only a point-cloud preview: its real Gaussian splat is
+ * model_mesh.url. Other models retain model_url, model.url, video.url, videoUrls[0].
+ */
+function model3dStatusUrl(s, model) {
+  const out = (s && s.data && s.data.output) || (s && s.output) || {};
+  const kind = String(out.kind || "").toLowerCase();
+  const format = String(out.format || "").toLowerCase();
+  if (kind !== "3d" && format !== "glb") return "";
+  if (model === "speridlabs/idol") return (out.model_mesh && out.model_mesh.url) || "";
+  const list = Array.isArray(out.videoUrls) ? out.videoUrls : [];
+  const first = list.length ? list[0] : null;
+  const fromList = typeof first === "string" ? first : (first && first.url) || "";
+  return out.model_url || (out.model && out.model.url) || (out.video && out.video.url) || fromList || "";
+}
+
+/**
+ * Labeled companion assets from a completed job's status payload (Edge Styles
+ * S1). Providers return more than the primary output: MoGe-3 ships a depth map,
+ * normals, a validity mask and a point cloud next to its GLB; LTX AlphaGen
+ * ships an alpha matte and a ProRes cutout next to its video. They arrive as
+ * `output.model3d_assets[]` / `output.processing_assets[]` — arrays of
+ * {label, url, filename?, contentType?}. Until now every executor reduced the
+ * payload to the primary URL and dropped the rest. Returns a normalized
+ * [{label, url, kind}] list (kind: model3d | image | video | audio | file),
+ * or [] when the payload carries no assets array.
+ */
+function parseStatusAssets(s) {
+  const out = (s && s.data && s.data.output) || (s && s.output) || {};
+  const raw = [];
+  if (Array.isArray(out.model3d_assets)) raw.push(...out.model3d_assets);
+  if (Array.isArray(out.processing_assets)) raw.push(...out.processing_assets);
+  const assets = [];
+  for (const a of raw) {
+    if (!a || typeof a.url !== "string" || !a.url) continue;
+    assets.push({ label: String(a.label || a.filename || ""), url: a.url, kind: assetKindOf(a) });
+  }
+  return assets;
+}
+
+function assetKindOf(a) {
+  const ct = String(a.contentType || "").toLowerCase();
+  if (ct.startsWith("image/")) return "image";
+  if (ct.startsWith("video/")) return "video";
+  if (ct.startsWith("audio/")) return "audio";
+  if (ct.includes("gltf") || ct.includes("model/")) return "model3d";
+  const path = String(a.url || "").split(/[?#]/)[0].toLowerCase();
+  if (/\.(glb|gltf|fbx|obj|stl|ply|usdz|3mf)$/.test(path)) return "model3d";
+  if (/\.(png|jpe?g|webp|gif|avif)$/.test(path)) return "image";
+  if (/\.(mp4|mov|webm|mkv)$/.test(path)) return "video";
+  if (/\.(mp3|wav|ogg|flac|m4a)$/.test(path)) return "audio";
+  return "file";
+}
+
+/**
+ * Role outputs for a node's companion assets (Edge Styles S1). The `assets`
+ * port always carries the full normalized list as JSON, so nothing is ever
+ * dropped; canonical roles additionally surface as typed ports a graph can
+ * wire directly. First match wins per role; the primary URL never reappears
+ * as an extra model port. Returns {} when there are no assets.
+ * mediaKind "model3d": depth / normals / mask (image), points (model3d),
+ *   model2..N for further 3D assets beyond the primary.
+ * mediaKind "video": matte / cutout (video).
+ */
+function assetOutputs(assets, primaryUrl, mediaKind) {
+  if (!assets || !assets.length) return {};
+  const out = { assets: JSON.stringify(assets) };
+  const taken = new Set();
+  const claim = (role, test) => {
+    const hit = assets.find((a) => !taken.has(a) && test(a));
+    if (hit) { taken.add(hit); out[role] = hit.url; }
+  };
+  const labelHas = (a, word) => a.label.toLowerCase().includes(word);
+  if (mediaKind === "model3d") {
+    claim("depth", (a) => a.kind === "image" && labelHas(a, "depth"));
+    claim("normals", (a) => a.kind === "image" && labelHas(a, "normal"));
+    claim("mask", (a) => a.kind === "image" && labelHas(a, "mask"));
+    claim("points", (a) => a.kind === "model3d" && (labelHas(a, "point") || /\.ply$/i.test(a.url.split(/[?#]/)[0])));
+    let n = 2;
+    for (const a of assets) {
+      if (a.kind !== "model3d" || taken.has(a) || a.url === primaryUrl) continue;
+      taken.add(a);
+      out["model" + n++] = a.url;
+    }
+  } else if (mediaKind === "video") {
+    claim("matte", (a) => a.kind === "video" && labelHas(a, "matte"));
+    claim("cutout", (a) => a.kind === "video" && a.url !== primaryUrl && (labelHas(a, "cutout") || labelHas(a, "alpha")));
+  }
+  return out;
+}
+
+__x.statusOf = statusOf; __x.jobStage = jobStage; __x.failureReason = failureReason; __x.model3dStatusUrl = model3dStatusUrl; __x.parseStatusAssets = parseStatusAssets; __x.assetOutputs = assetOutputs;
+});
+__def("model-rules.mjs", function (__x, __req) {
+/**
+ * What single models need that no catalog says. Data only: how it is used is in the module named
+ * at each table. The Python and Rust executors carry the same tables under the same names; keep
+ * the order, so they can be compared line by line. (Prompt lengths: prompt-caps.mjs.)
+ */
+
+/**
+ * The row of a table for a word out of a graph. "constructor" and "__proto__" are words too, and
+ * looked up directly they would find what every object inherits.
+ */
+function ruleFor(table, word) {
+  return Object.hasOwn(table, word) ? table[word] : undefined;
+}
+
+/* ---- chat (client.mjs) ---- */
+
+/** Chat models without sampling or thinking controls: temperature and reasoning_effort are left out. */
+const FIXED_SAMPLING_MODELS = new Set(["google/gemini-4-carbon"]);
+
+/* ---- images (nodes.mjs, requirements.mjs) ---- */
+
+/**
+ * Image models that take their shape as aspect_ratio beside a size in megapixels → the shape sent
+ * when the step has none. Only these: a leftover fields.aspect must not go to any other model.
+ */
+const ASPECT_RATIO_MODELS = { "bria/fibo-generate-1.5/text-to-image": "1:1" };
+
+/**
+ * Edit models that demand a FIXED, ORDERED set of input images. Nothing in the live catalog
+ * declares a minimum — a full 215-model scan (2026-07-31) found no min_items/min_input_images
+ * field, only free text — so the roles live here. The order IS the slot order: role 1 = the
+ * `image` port, role 2 = `image2`, … (flux vto auto-detects the wearer either way, but a
+ * garment-first send drifts the identity toward the garment photo's model).
+ */
+const IMG_INPUT_ROLES = {
+  "flux-pro/v1/vto": ["person", "garment"],
+};
+
+/* ---- LoRA (lora.mjs) ---- */
+
+/** Words that must all be in a model id → the way it takes LoRAs, null for none. The first row that fits decides. */
+const LORA_FAMILIES = [
+  [["spicy"], null],
+  [["p-h3-image"], "ph3"],
+  [["p-image"], "pimage"],
+  [["klein"], "flux2klein"],
+  [["flux-2"], "flux2dev"],
+  [["z-image"], "zimage"],
+  [["ltx"], "ltx"],
+  [["minimax-h3"], "h3"],
+  [["anima", "lora"], "anima"],
+  [["qwen-image-2.1", "lora"], "qwen21"],
+  [["lora", "krea"], "krea"],
+  [["lora"], "flux"],
+];
+/** Families that take several, as lora_url_1, lora_scale_1, … The others take one. */
+const LORA_SLOTS = { flux2dev: 4, flux2klein: 3, zimage: 3, ltx: 3, krea: 3, h3: 3, anima: 3, qwen21: 3, ph3: 3 };
+/**
+ * A video model of a known family takes LoRAs. An image model must also be one of these: some of a
+ * family's edit and base models refuse the parameters.
+ */
+const IMAGE_LORA_RE = /flux-2-klein|flux-3\/klein\/(?:base\/)?text-to-image|minimax-h3\/(?:text-to-image|image-edit)|p-h3-image|(?:^|[-/])lora(?:$|[-/])/i;
+const IMAGE_NO_LORA_RE = /inpaint/i;
+
+/* ---- AIR ids: custom-civitai, and catalog models named by their AIR (air.mjs) ---- */
+
+const CUSTOM_AIR_MODEL = "custom-civitai";
+const AIR_MODEL_RE = /^(?:persona|civitai|runware):/i;
+/**
+ * FLUX-family models are guidance-distilled (CFG=1), so a negative prompt has no effect and is left
+ * out: 100/101 FLUX.1, 103/104 depth and canny, 106 kontext, 107 krea, 111 SRPO, 160 Flex.1,
+ * 400 FLUX.2 and klein.
+ */
+const AIR_NO_NEGATIVE_RE = /^runware:(?:100|101|103|104|106|107|111|160|400)@/i;
+
+/* ---- audio (client.mjs, audio-params.mjs, nodes.mjs) ---- */
+
+/** Native music endpoints take the text as prompt; lyrics stay separate. */
+const AUDIO_PROMPT_MODEL_RE = /(?:^|\/)(?:prompt-to-song|generate-bgm)$|(?:^|\/)mureka-ai\/[^/]+\/generate-song$|^minimax\/music-3$/i;
+/** Yue2 takes it as style, beside lyrics (and audio for music-to-music). */
+const AUDIO_STYLE_MODEL_RE = /yue2-3b\/(?:text|music)-to-music$/i;
+/** Keys that order more than one track. The steps keep one, so none is ever sent. */
+const SONG_COUNT_RE = /^n$|^number_of_songs$|generation_count|num_?songs|song_?count/i;
+/** Covers a hosted source given as audio_url; other remix models take it as audio. */
+const AUDIO_URL_MODELS = new Set(["minimax/music-cover"]);
+
+__x.ruleFor = ruleFor; __x.FIXED_SAMPLING_MODELS = FIXED_SAMPLING_MODELS; __x.ASPECT_RATIO_MODELS = ASPECT_RATIO_MODELS; __x.IMG_INPUT_ROLES = IMG_INPUT_ROLES; __x.LORA_FAMILIES = LORA_FAMILIES; __x.LORA_SLOTS = LORA_SLOTS; __x.IMAGE_LORA_RE = IMAGE_LORA_RE; __x.IMAGE_NO_LORA_RE = IMAGE_NO_LORA_RE; __x.CUSTOM_AIR_MODEL = CUSTOM_AIR_MODEL; __x.AIR_MODEL_RE = AIR_MODEL_RE; __x.AIR_NO_NEGATIVE_RE = AIR_NO_NEGATIVE_RE; __x.AUDIO_PROMPT_MODEL_RE = AUDIO_PROMPT_MODEL_RE; __x.AUDIO_STYLE_MODEL_RE = AUDIO_STYLE_MODEL_RE; __x.SONG_COUNT_RE = SONG_COUNT_RE; __x.AUDIO_URL_MODELS = AUDIO_URL_MODELS;
+});
+__def("ordered-json.mjs", function (__x, __req) {
+/**
+ * JSON objects whose key order matters. JavaScript moves keys that look like whole numbers ("10")
+ * to the front of an object, so the wanted order is kept beside it.
+ */
+const keyOrder = new WeakMap();
+
+/** An object with `value` under each key, that stringifyInOrder writes in the order of `keys`. */
+function orderedObject(keys, value) {
+  const object = Object.fromEntries(keys.map((key) => [key, value]));
+  keyOrder.set(object, keys);
+  return object;
+}
+
+/** The keys of an object, in orderedObject's order when it has one. */
+const orderedKeys = (object) => keyOrder.get(object) ?? Object.keys(object);
+
+/** JSON.stringify for plain data, except that orderedObject's order is kept. */
+function stringifyInOrder(value) {
+  if (Array.isArray(value)) return "[" + value.map((item) => stringifyInOrder(item) ?? "null").join(",") + "]";
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  const parts = [];
+  for (const key of orderedKeys(value)) {
+    const text = stringifyInOrder(value[key]);
+    if (text !== undefined) parts.push(JSON.stringify(key) + ":" + text);
+  }
+  return "{" + parts.join(",") + "}";
+}
+
+__x.orderedObject = orderedObject; __x.orderedKeys = orderedKeys; __x.stringifyInOrder = stringifyInOrder;
 });
 __def("unset.mjs", function (__x, __req) {
 // Whether a node setting counts as left empty. The runner (nodes.mjs,
@@ -7785,6 +7730,12 @@ function isUnset(v) {
 }
 
 __x.isUnset = isUnset;
+});
+__def("version.mjs", function (__x, __req) {
+/** This package's version, for the user agent. A test keeps it equal to package.json. */
+const VERSION = "0.17.1";
+
+__x.VERSION = VERSION;
 });
 __def("io-specs.mjs", function (__x, __req) {
 /** Which node types contribute user inputs, and with what fields (mirrors play.html INPUT_SPECS). */
@@ -7997,12 +7948,14 @@ const SETTING_SPECS = {
 __x.INPUT_SPECS = INPUT_SPECS; __x.SETTING_SPECS = SETTING_SPECS;
 });
 __def("sprite-stack.mjs", function (__x, __req) {
-const { number, viewPlan, softwareView, flag, turntablePlan } = __req("sprite-projection.mjs");
-const { encodePngRgba } = __req("local-media.mjs");
+const { breather } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { viewPlan, softwareView, flag, turntablePlan, slicePlan, startYaw } = __req("sprite-projection.mjs");
+const { encodePngRgba } = __req("image-ops.mjs");
 const { encodeSpriteMp4 } = __req("sprite-video.mjs");
 const { MediaRef, bytesToDataUrl } = __req("media.mjs");
 const { gaussianModel, trianglePoses } = __req("sprite-model.mjs");
-const { CHARACTER_SLICE_DEFAULTS, expandModelBounds, slicePixels } = __req("sprite-slices.mjs");
+const { expandModelBounds, slicePixels } = __req("sprite-slices.mjs");
 const { readStackApng, writeStackApng } = __req("sprite-sequence.mjs");
 const { collectPoses, poseReader } = __req("sprite-poses.mjs");
 const { decodePngPixels } = __req("png-decoder.mjs");
@@ -8070,20 +8023,8 @@ async function frameUrl(frame) {
   return bytesToDataUrl(await encodePngRgba(frame.width, frame.height, frame.data), "image/png");
 }
 
-// Long clips can spend several frames entirely in synchronous pixel code.
-function frameCheckpoint(signal) {
-  let lastYield = performance.now();
-  return async () => {
-    if (performance.now() - lastYield >= 16) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      lastYield = performance.now();
-    }
-    signal?.throwIfAborted();
-  };
-}
-
 async function encodeViews(count, duration, drawFrame, signal) {
-  const check = frameCheckpoint(signal);
+  const check = breather(signal);
   async function* frames() {
     for (let i = 0; i < count; i++) {
       await check();
@@ -8099,13 +8040,8 @@ function encodeTurntable(draw, fields, signal) {
 }
 
 async function slice3d(node, inp, ctx) {
-  if (!inp.model) throw new Error("Wire a 3D model into Slice 3D.");
   const fields = node.fields || {};
-  const defaults = fields.preset === "character" ? CHARACTER_SLICE_DEFAULTS : {};
-  const size = number(fields, "resolution", defaults.resolution ?? 48, 16, 128, true);
-  const layers = number(fields, "slices", defaults.slices ?? 48, 8, 128, true);
-  const palette = number(fields, "palette", defaults.palette ?? 16, 0, 64, true);
-  const frames = number(fields, "frames", 1, 1, 64, true);
+  const { size, layers, palette, frames } = slicePlan(fields);
   const clip = fields.clip ?? "";
   const headless = typeof document === "undefined";
   const pixels = headless
@@ -8115,13 +8051,13 @@ async function slice3d(node, inp, ctx) {
   let poses;
   if (bytes[0] === 112 && bytes[1] === 108 && bytes[2] === 121) {
     if (frames > 1 || clip)
-      throw new Error("Gaussian PLY has no animation clips. Clear clip and set frames to 1 for a static sheet.");
+      throw new NanoodleError("Gaussian PLY has no animation clips. Clear clip and set frames to 1 for a static sheet.", { code: "invalid-setting" });
     const model = gaussianModel(bytes);
     poses = { pose: () => model };
   } else {
     poses = await trianglePoses(bytes, pixels, { clip, frames });
   }
-  const check = frameCheckpoint(ctx?.signal);
+  const check = breather(ctx?.signal);
   const firstModel = poses.pose(0);
   const bounds = expandModelBounds(firstModel);
   for (let i = 1; i < frames; i++) {
@@ -8199,10 +8135,9 @@ async function renderSequence(sequence, fields, yaw, signal, readPose) {
 }
 
 async function renderSpriteStack(node, inp, ctx) {
-  if (!inp.sheet) throw new Error("Wire the Slice 3D sheet into Sprite stack render.");
   const fields = node.fields || {},
     bytes = await readMedia(inp.sheet, ctx);
-  const yaw = number(fields, "yaw", 35, -3600, 3600);
+  const yaw = startYaw(fields);
   const sequence = readStackApng(bytes);
   if (sequence) return renderSequence(sequence, fields, yaw, ctx?.signal, poseReader(ctx, inp.sheet, sequence));
   if (typeof document === "undefined") {
@@ -8231,6 +8166,641 @@ async function renderSpriteStack(node, inp, ctx) {
 
 __x.slice3d = slice3d; __x.renderSpriteStack = renderSpriteStack;
 });
+__def("air.mjs", function (__x, __req) {
+/** Models named by an AIR (civitai:MODEL@VERSION, runware:id@rev, persona:MODEL@VERSION). */
+const { modelId } = __req("catalog.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { AIR_MODEL_RE, AIR_NO_NEGATIVE_RE, CUSTOM_AIR_MODEL } = __req("model-rules.mjs");
+
+/** The AIR in what an author pastes: an AIR, a bare MODEL@VERSION, or a CivitAI page link. */
+function normalizeAir(raw) {
+  const s = String(raw ?? "").trim();
+  if (/^civitai:\d+@\d+/i.test(s)) return s.replace(/^civitai:/i, "civitai:");
+  if (/^persona:\d+@\d+/i.test(s)) return s.replace(/^persona:/i, "persona:");
+  if (/^runware:[^\s@]+@[^\s@]+$/i.test(s)) return s.replace(/^runware:/i, "runware:");
+  const bare = /^(\d+)@(\d+)$/.exec(s);
+  if (bare) return "civitai:" + bare[1] + "@" + bare[2];
+  const mid = /civitai\.com\/models\/(\d+)/i.exec(s);
+  const vid = /[?&]modelVersionId=(\d+)/i.exec(s);
+  if (mid && vid) return "civitai:" + mid[1] + "@" + vid[1];
+  return s;
+}
+
+/** The request keys of an image step whose model is an AIR: {} for any other model. Refuses an unusable AIR. */
+function airParams(n) {
+  const model = modelId(n), out = {};
+  let air = model;
+  if (model === CUSTOM_AIR_MODEL) {
+    air = normalizeAir(n.fields.customCivitaiAir);
+    if (!air) throw new NanoodleError("select a CivitAI model — pick a preset or paste an AIR (civitai:/runware:/persona:…)", { code: "invalid-setting" });
+    if (!/^(?:civitai:\d+@\d+|persona:\d+@\d+|runware:[^\s@]+@[^\s@]+)$/i.test(air)) {
+      throw new NanoodleError("AIR must look like civitai:MODEL@VERSION, runware:id@rev, or persona:MODEL@VERSION", { code: "invalid-setting" });
+    }
+    out.customCivitaiAir = air;
+  } else if (!AIR_MODEL_RE.test(model)) return out;
+  // snake_case only — negativePrompt (camelCase) is silently dropped by the API; a same-seed
+  // probe on persona:376130@2456367 confirmed negative_prompt reaches the sampler (2026-07-18)
+  const negative = String(n.fields.negativePrompt ?? "").trim();
+  if (negative && !AIR_NO_NEGATIVE_RE.test(air)) out.negative_prompt = negative;
+  return out;
+}
+
+__x.airParams = airParams;
+});
+__def("audio-params.mjs", function (__x, __req) {
+/** The settings of a Music, Speech or Remix step as request keys. */
+const { catItem, modelId } = __req("catalog.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { SONG_COUNT_RE } = __req("model-rules.mjs");
+const { isUnset } = __req("unset.mjs");
+const { jsNumber } = __req("values.mjs");
+
+const filledText = (v) => v != null && String(v).trim() !== "";
+
+/** fields.extraJson, the author's own request keys: JSON text, or an object a tool already parsed. */
+function extraParams(f) {
+  let extra = f.extraJson;
+  if (!extra || !filledText(extra)) return {};
+  if (typeof extra === "string") {
+    try { extra = JSON.parse(extra); }
+    catch { throw new NanoodleError("advanced params: invalid JSON in extraJson", { code: "invalid-setting" }); }
+  }
+  if (extra === null || typeof extra !== "object" || Array.isArray(extra)) {
+    throw new NanoodleError("advanced params: extraJson must be a JSON object", { code: "invalid-setting" });
+  }
+  return extra;
+}
+
+/**
+ * Faithful to the app's collectAudioParams: only what is filled in, defaults left out, extraJson
+ * last. With an opt-in catalog the app's cat:* gates apply: a setting is left out only when the
+ * model is IN the catalog and does not list it. No catalog: everything goes out.
+ */
+function audioParams(n, catalog) {
+  const f = n.fields, body = {};
+  const put = (key, value) => { if (value != null) body[key] = value; };
+  const putText = (key) => { if (filledText(f[key])) body[key] = f[key]; };
+  const m = catItem(catalog, "audio", modelId(n));
+  const sp = m?.supported_parameters || null;
+  const hasRange = !sp || (sp.min_duration != null && sp.max_duration != null);       // cat:duration
+  const pricedBySecond = !sp || +(m.pricing || {}).per_second > 0;                      // cat:secduration
+  const hasVoices = !sp || (Array.isArray(sp.voices) && sp.voices.length > 0);         // cat:voices
+  const formats = Array.isArray(sp?.output_format?.values) ? sp.output_format.values : null;
+  // A zero or false length (isUnset) is no length: left out, as the estimate prices it.
+  const putDuration = () => { if (!isUnset(f.duration)) put("duration", jsNumber(f.duration)); };
+  // Yue2 catalogs the file type as output_format (mp3/wav/flac). The OpenAI response_format key is
+  // ignored there, so a wav or flac choice came back as mp3.
+  const putFormat = () => {
+    const format = f.response_format;
+    if (!filledText(format)) return;
+    if (!formats) { if (format !== "mp3") body.response_format = format; }
+    else if (formats.includes(format) && format !== (sp.output_format.default ?? "mp3")) body.output_format = format;
+  };
+
+  if (n.type === "music") {
+    putText("lyrics");
+    if (f.instrumental === true || f.instrumental === "true") body.instrumental = true;
+    if (hasRange) putDuration();
+    putText("negative_prompt");
+    put("seed", jsNumber(f.seed));
+    putFormat();
+  } else if (n.type === "tts") {
+    if (hasVoices) putText("voice");
+    const speed = jsNumber(f.speed);
+    if (speed !== 1) put("speed", speed);
+    putText("instructions");
+    putFormat();
+  } else if (n.type === "remix") {
+    putText("lyrics");
+    if (hasRange && pricedBySecond) putDuration();
+    // A cover model whose catalog row lists no formats must not receive a stale response_format.
+    if (!sp || formats?.length) putFormat();
+  }
+  Object.assign(body, extraParams(f));
+  // After extraJson, which could ask for (and bill) several songs while the step keeps one link:
+  // no count means one track at the model's default.
+  if (n.type === "music" || n.type === "remix") {
+    for (const key of Object.keys(body)) if (SONG_COUNT_RE.test(key)) delete body[key];
+  }
+  return body;
+}
+
+__x.filledText = filledText; __x.extraParams = extraParams; __x.audioParams = audioParams;
+});
+__def("lora.mjs", function (__x, __req) {
+/**
+ * LoRA style adapters for image and video models. The provider pulls the file itself from
+ * HuggingFace or any direct .safetensors link. Links it cannot open are refused with guidance
+ * before the paid call, instead of buying a charged 422.
+ */
+const { modelId } = __req("catalog.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { IMAGE_LORA_RE, IMAGE_NO_LORA_RE, LORA_FAMILIES, LORA_SLOTS } = __req("model-rules.mjs");
+const { jsNumber } = __req("values.mjs");
+
+const IMAGE_STEPS = new Set(["image", "edit", "inpaint"]);
+
+const refuse = (message) => { throw new NanoodleError(message, { code: "invalid-setting" }); };
+
+function normalizeLoraUrl(u) {
+  if (/\b(civitai\.com|civitai\.red|civit\.ai)\b/i.test(u)) {
+    refuse("CivitAI links can't be fetched directly — download the .safetensors and re-host it (e.g. on HuggingFace), then paste that URL.");
+  }
+  if (/(^|\/\/|\.)huggingface\.co\//i.test(u)) {
+    const direct = u.replace("/blob/", "/resolve/");
+    if (!/\/resolve\/.+\.safetensors(\?|$)/i.test(direct)) {
+      refuse("Link the .safetensors file on HuggingFace: open it and use Copy download link (…/resolve/main/your-lora.safetensors).");
+    }
+    return direct;
+  }
+  if (/^[\w.-]+\/[\w.-]+$/.test(u)) {
+    refuse("That looks like a HuggingFace repo id — open the .safetensors file and copy its download link (…/resolve/main/your-lora.safetensors).");
+  }
+  if (!/^https?:\/\//i.test(u)) {
+    refuse("LoRA must be a direct https URL to a .safetensors file (HuggingFace or any host).");
+  }
+  return u;
+}
+
+function loraFamily(model) {
+  const id = model.toLowerCase();
+  return LORA_FAMILIES.find(([words]) => words.every((word) => id.includes(word)))?.[1] ?? null;
+}
+
+/** The adapters a step names, without blank rows. */
+function nodeLoras(f) {
+  // Older graphs have one adapter in two fields.
+  const rows = Array.isArray(f.loras) ? f.loras : [{ url: f.loraUrl, strength: f.loraStrength }];
+  return rows.map((row) => ({ url: String(row?.url ?? "").trim(), scale: jsNumber(row?.strength) ?? 1 })).filter((row) => row.url);
+}
+
+/** The LoRA keys of a step's request: {} when it names none or its model takes none. */
+function loraParams(n) {
+  const model = modelId(n), family = loraFamily(model);
+  if (!family || (IMAGE_STEPS.has(n.type) && (IMAGE_NO_LORA_RE.test(model) || !IMAGE_LORA_RE.test(model)))) return {};
+  const slots = LORA_SLOTS[family];
+  const items = nodeLoras(n.fields).slice(0, slots ?? 1).map(({ url, scale }) => ({ url: normalizeLoraUrl(url), scale }));
+  if (!items.length) return {};
+  if (slots) return Object.fromEntries(items.flatMap(({ url, scale }, i) => [[`lora_url_${i + 1}`, url], [`lora_scale_${i + 1}`, scale]]));
+  const [{ url, scale }] = items;
+  return family === "pimage" ? { lora_weights: url, lora_scale: scale } : { lora_url: url, lora_strength: scale };
+}
+
+__x.loraParams = loraParams;
+});
+__def("video-ops.mjs", function (__x, __req) {
+/**
+ * Video: taking frames out, joining clips, replacing the sound, and the depth-shift loop. Matching
+ * MP4 files are joined here; everything else needs ffmpeg.
+ */
+const { breather, throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { ffmpeg, ffprobe, h264Args, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { MAX_FRAMES } = __req("graph.mjs");
+const { encodePngRgba, loadPixels } = __req("image-ops.mjs");
+const { bytesToDataUrl, mediaBytes } = __req("media.mjs");
+const { MP4CAT } = __req("mp4cat.mjs");
+const { jsNumber, wholeNumber } = __req("values.mjs");
+
+const JPEG = "image/jpeg", MP4 = "video/mp4";
+const failed = (message) => new NanoodleError(message, { code: "media-failed" });
+const badSetting = (message) => new NanoodleError(message, { code: "invalid-setting" });
+const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+
+const linkOf = (value) => String(value?.url ?? value);
+const inputFile = async (dir, name, url, io) => writeInput(dir, name, await mediaBytes(url, io), linkOf(url));
+const outputUrl = async (file, mime) => bytesToDataUrl(await readOutput(file), mime);
+
+/* ---------- vframes ---------- */
+
+const DEFAULT_GAP = 0.5;
+/** Up to this many frames, jumping to each one is cheaper than reading the whole clip. */
+const SEEK_FRAMES = 2;
+
+/** What a frame step asks for, checked. stride, start and end are undefined when not set. */
+function frameRequest({ count, gap, dir, stride, startSec, endSec } = {}) {
+  const seconds = (value, name) => {
+    if (value == null || String(value).trim() === "") return undefined;
+    const n = jsNumber(value);
+    if (n == null || n < 0) throw badSetting(`${name} must be a non-negative time in seconds`);
+    return n;
+  };
+  const start = seconds(startSec, "startSec"), end = seconds(endSec, "endSec");
+  let step;
+  if (stride != null && String(stride).trim() !== "") {
+    step = jsNumber(stride);
+    if (!Number.isSafeInteger(step) || step < 1) throw badSetting("stride must be a positive integer");
+  }
+  if (end !== undefined && end < (start ?? 0)) throw badSetting("endSec must be at or after startSec");
+  return {
+    count: clamp(wholeNumber(count, 1), 1, MAX_FRAMES),
+    gap: Math.max(0, jsNumber(gap) ?? DEFAULT_GAP),
+    fromEnd: (dir || "end") === "end",
+    stride: step, start, end,
+  };
+}
+
+/**
+ * Every picture of a clip in display order as { ticks, time }: its timestamp, and seconds since the
+ * first picture. `tick` is the length of one tick in seconds.
+ */
+async function readFrameTimes(file, signal) {
+  const { streams, frames = [] } = await ffprobe(["-select_streams", "V:0", "-show_frames",
+    "-show_entries", "stream=time_base:frame=best_effort_timestamp"], file, { signal });
+  const [units, scale] = String(streams?.[0]?.time_base || "").split("/").map(Number);
+  const origin = frames[0]?.best_effort_timestamp;
+  if (!(units > 0 && scale > 0) || !Number.isSafeInteger(origin)) throw failed("video has no readable frame timestamps");
+  let previous = origin;
+  const times = frames.map(({ best_effort_timestamp: ticks }) => {
+    if (!Number.isSafeInteger(ticks) || ticks < previous) throw failed("video frame timestamps are missing or out of order");
+    previous = ticks;
+    return { ticks, time: (ticks - origin) * units / scale };
+  });
+  return { frames: times, tick: units / scale };
+}
+
+/** Frame numbers for a request with a range or a stride: real times decide, whatever the frame rate. */
+function framesInRange(frames, { count, stride, gap, start = 0, end = Infinity, fromEnd }) {
+  const inside = frames.map(({ time }, index) => ({ index, time })).filter(({ time }) => time + 1e-9 >= start && time <= end + 1e-9);
+  if (!inside.length) throw failed("no video frames in the requested time range");
+  if (fromEnd) inside.reverse();
+  const picked = [];
+  let last;
+  for (const [offset, { index, time }] of inside.entries()) {
+    if (stride ? offset % stride !== 0 : last !== undefined && Math.abs(time - last) + 1e-9 < gap) continue;
+    picked.push(index);
+    last = time;
+    if (picked.length === count) break;
+  }
+  return picked;
+}
+
+/** How long the picture lasts, and the times a request without a range asks for, in port order. */
+async function seekTimes(file, { count, gap, fromEnd }, signal) {
+  const { streams, format } = await ffprobe(["-select_streams", "V:0",
+    "-show_entries", "stream=duration,avg_frame_rate:format=duration,start_time"], file, { signal });
+  const stream = streams?.[0] ?? {};
+  // Prefer the VIDEO stream's duration: the container's includes the audio track, which routinely
+  // outlasts the last picture (-shortest muxes, padded AAC). Nothing is left to decode near THAT end.
+  const duration = Math.min(...[stream.duration, format?.duration].map(parseFloat).filter((d) => d > 0));
+  if (!Number.isFinite(duration)) throw failed("video has no readable duration");
+  // The last picture starts a full frame before the end, so step back by more than one frame:
+  // 1.5 at the stated rate, 0.1 s when there is none.
+  const [n, d] = String(stream.avg_frame_rate || "").split("/").map(Number);
+  const last = Math.max(0, duration - (n > 0 && d > 0 ? 1.5 * d / n : 0.1));
+  const times = Array.from({ length: count }, (_, i) => clamp(fromEnd ? last - i * gap : i * gap, 0, last));
+  return { times, startTime: parseFloat(format?.start_time) || 0 };
+}
+
+/** The frame that ffmpeg shows first after "-ss time": the first one at or after it. -1 when there is none. */
+function frameAt(frames, tick, time) {
+  const wanted = Math.round(time / tick);
+  let low = 0, high = frames.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (frames[middle].ticks < wanted) low = middle + 1; else high = middle;
+  }
+  return low < frames.length ? low : -1;
+}
+
+/**
+ * Frame numbers for times past which there is no picture: some files only state the length of their
+ * sound. Counting back, go on from the real last picture; forward, repeat it.
+ */
+function framesFromTail(frames, count, { gap, fromEnd }) {
+  if (!fromEnd || !gap) return Array(count).fill(frames.length - 1);
+  const picked = framesInRange(frames, { count, gap, fromEnd });
+  while (picked.length < count) picked.push(picked.at(-1));
+  return picked;
+}
+
+/** Save pictures by their number in one pass over the clip. A number may come up more than once. */
+async function saveFrames(file, dir, numbers, { onProgress, signal }) {
+  const wanted = [...new Set(numbers)].sort((a, b) => a - b);
+  onProgress?.(`extracting ${numbers.length} frames…`);
+  await ffmpeg(["-i", file, "-map", "0:V:0", "-vf", `select='${wanted.map((n) => `eq(n,${n})`).join("+")}'`,
+    "-fps_mode", "passthrough", "-frames:v", String(wanted.length), "-pix_fmt", "yuvj420p", "-q:v", "2",
+    "-start_number", "0", `${dir}/frame-%d.jpg`], { signal });
+  const urls = await Promise.all(wanted.map((_, i) => outputUrl(`${dir}/frame-${i}.jpg`, JPEG)));
+  return numbers.map((n) => urls[wanted.indexOf(n)]);
+}
+
+/** Jump to one time and save the picture there: its data: URL, or null when nothing is left to show. */
+async function grabFrame(file, dir, time, signal) {
+  const out = `${dir}/grab.jpg`;
+  const grab = (t) => ffmpeg(["-ss", String(t), "-i", file, "-map", "0:V:0",
+    // FFmpeg 8 needs an explicit JPEG format when a late seek has no picture to take one from.
+    "-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "2", out], { signal });
+  try {
+    await grab(time);
+  } catch (e) {
+    if (isFinal(e) || time <= 0) throw e;
+    // Reported durations can overshoot the last decodable frame: step back once before giving up.
+    await grab(Math.max(0, time - 0.5));
+  }
+  const bytes = await readOutput(out).catch((e) => {
+    if (e.code !== "ENOENT") throw e;
+  });
+  return bytes?.length ? bytesToDataUrl(bytes, JPEG) : null;
+}
+
+/** Take pictures out of a video: { frame1, frame2, … } as JPEG data: URLs. */
+async function extractVideoFrames(url, { fetch, onProgress, signal, ...asked } = {}) {
+  throwIfAborted(signal);
+  const want = frameRequest(asked);
+  return withTemp(async (dir) => {
+    const file = await inputFile(dir, "video", url, { fetch, signal });
+    const publish = (urls) => Object.fromEntries(urls.map((frame, i) => [`frame${i + 1}`, frame]));
+    const readTimes = () => {
+      onProgress?.("reading frame timestamps…");
+      return readFrameTimes(file, signal);
+    };
+    if (want.stride !== undefined || want.start !== undefined || want.end !== undefined) {
+      const { frames } = await readTimes();
+      return publish(await saveFrames(file, dir, framesInRange(frames, want), { onProgress, signal }));
+    }
+
+    // Without a range the clip's stated length decides the times, as the app does it.
+    const { times, startTime } = await seekTimes(file, want, signal);
+    const grabbed = [];
+    if (times.length <= SEEK_FRAMES) {
+      for (const [i, time] of times.entries()) {
+        onProgress?.(`extracting frame ${i + 1}/${times.length}…`);
+        const frame = await grabFrame(file, `${dir}`, time, signal);
+        if (!frame) break;
+        grabbed.push(frame);
+      }
+      if (grabbed.length === times.length) return publish(grabbed);
+    }
+    const { frames, tick } = await readTimes();
+    const numbers = times.slice(grabbed.length).map((time) => frameAt(frames, tick, startTime + time));
+    const missing = numbers.indexOf(-1);
+    if (missing >= 0) numbers.splice(missing, Infinity, ...framesFromTail(frames, numbers.length - missing, want));
+    return publish([...grabbed, ...await saveFrames(file, dir, numbers, { onProgress, signal })]);
+  });
+}
+
+/* ---------- combine ---------- */
+
+/** Does a join leave out the first picture of each later clip? Yes unless the step says no. */
+const dropsSeam = (dedup) => dedup == null || String(dedup).trim() === "" || /^(true|1)$/i.test(String(dedup).trim());
+
+/**
+ * Concatenate clips in order — same dispatcher shape as play.html concatVideos.
+ * Matching MP4s are copied when every frame stays. Trimming a seam means
+ * decoding the next keyframe before dropping it, so ffmpeg makes that edit.
+ */
+async function concatVideos(urls, dedup = true, { fetch, onProgress, signal } = {}) {
+  if (!urls || urls.length < 2) throw new NanoodleError("wire at least two clips to combine", { code: "missing-input" });
+  throwIfAborted(signal);
+  const load = (i) => {
+    onProgress?.(`loading clip ${i + 1}/${urls.length}…`);
+    return mediaBytes(urls[i], { fetch, signal });
+  };
+  let clips = null;
+  if (!dedup) {
+    clips = [];
+    for (const i of urls.keys()) clips.push(await load(i));
+    const joined = copyJoin(clips);
+    if (joined) return bytesToDataUrl(joined, MP4);
+  }
+  return withTemp(async (dir) => {
+    const files = [];
+    for (const [i, url] of urls.entries()) {
+      // One clip in memory at a time; each is only fetched once.
+      files.push(await writeInput(dir, `clip${i + 1}`, clips?.[i] ?? await load(i), linkOf(url)));
+      if (clips) clips[i] = null;
+    }
+    onProgress?.("combining…");
+    return encodeJoin(files, dedup, dir, signal);
+  });
+}
+
+/** Join without encoding, or null when these clips need ffmpeg. */
+function copyJoin(clips) {
+  if (!clips.every((bytes) => MP4CAT.isMp4(bytes)) || !MP4CAT.mp4ParamsMatch(clips)) return null;
+  try { return MP4CAT.concatMp4(clips, { dedup: false }); }
+  catch { return null; } // tables this reader does not know
+}
+
+async function probeClip(file, signal) {
+  const { streams = [], format } = await ffprobe(["-show_entries",
+    "stream=codec_type,width,height,duration,avg_frame_rate:stream_disposition=attached_pic:stream_side_data=rotation:format=duration",
+  ], file, { signal });
+  const v = streams.find((s) => s.codec_type === "video" && !s.disposition?.attached_pic);
+  if (!v?.width || !v.height) throw failed("clip has no video track");
+  const rotated = v.side_data_list?.some((s) => Math.abs(s.rotation) % 180 === 90);
+  const [width, height] = rotated ? [v.height, v.width] : [v.width, v.height];
+  const [n, d] = String(v.avg_frame_rate).split("/").map(Number);
+  return {
+    width, height,
+    duration: Number(v.duration) || Number(format?.duration),
+    frame: n > 0 && d > 0 ? d / n : 1 / 30,
+    audio: streams.some((s) => s.codec_type === "audio"),
+  };
+}
+
+const EVEN = "pad=ceil(iw/2)*2:ceil(ih/2)*2";
+const AAC = ["-c:a", "aac", "-b:a", "128k"];
+const FAST_H264 = { crf: 18, preset: "ultrafast" };
+
+// The concat demuxer can succeed with truncated audio when sample rates differ.
+// Decode each input on its own clock, then join equal-sized pictures and PCM.
+async function encodeJoin(files, dedup, dir, signal) {
+  const args = ["-filter_complex_threads", "1"], info = [];
+  for (const file of files) {
+    info.push(await probeClip(file, signal));
+    args.push("-threads", "2", "-i", file);
+  }
+  const w = info[0].width + (info[0].width % 2);
+  const h = info[0].height + (info[0].height % 2);
+  const audio = info.some((c) => c.audio);
+  const filters = [], parts = [];
+  for (const [i, c] of info.entries()) {
+    const skip = dedup && i > 0 && c.duration > c.frame;
+    filters.push(`[${i}:V:0]${skip ? "trim=start_frame=1," : ""}setpts=PTS-STARTPTS,` +
+      `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2,` +
+      `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p[v${i}]`);
+    parts.push(`[v${i}]`);
+    if (audio) {
+      if (!Number.isFinite(c.duration) || c.duration <= 0) throw failed("clip has no readable duration");
+      const length = (c.duration - (skip ? c.frame : 0)).toFixed(6);
+      // A silent clip must still occupy its place on the audio timeline.
+      const src = c.audio
+        ? `[${i}:a:0]${skip ? "atrim=start=" + c.frame.toFixed(6) + "," : ""}asetpts=PTS-STARTPTS,` +
+          "aresample=48000,aformat=channel_layouts=stereo,apad"
+        : "anullsrc=r=48000:cl=stereo";
+      filters.push(`${src},atrim=duration=${length}[a${i}]`);
+      parts.push(`[a${i}]`);
+    }
+  }
+  filters.push(`${parts.join("")}concat=n=${info.length}:v=1:a=${audio ? 1 : 0}[v]${audio ? "[a]" : ""}`);
+  args.push("-filter_complex", filters.join(";"), "-map", "[v]");
+  // setpts drops the length of each picture. With one rate for all clips ffmpeg can fill it in;
+  // otherwise the last picture would get none and be lost, so give it its own.
+  const { frame } = info[0];
+  if (frame >= 1 / 240 && frame <= 1 && info.every((c) => c.frame === frame)) args.push("-r", String(1 / frame));
+  else args.push("-fps_mode", "vfr", "-bsf:v", `setts=duration=if(eq(NEXT_PTS\\,NOPTS)\\,${info.at(-1).frame}/TB\\,NEXT_PTS-PTS)`);
+  args.push(...await h264Args({ ...FAST_H264, width: w, height: h, fps: 1 / frame }, { signal }), "-threads", "4");
+  if (audio) args.push("-map", "[a]", ...AAC);
+  const out = `${dir}/out.mp4`;
+  await ffmpeg([...args, "-movflags", "+faststart", out], { signal });
+  return outputUrl(out, MP4);
+}
+
+/* ---------- soundtrack ---------- */
+
+// An old audio track may run past the last picture. Count only the video
+// stream, ignoring attached covers. Streaming Matroska can omit duration, so
+// take the end of the last picture in that case. A null pass is the last
+// resort: before ffmpeg 7 its clock stops where the last picture begins.
+async function pictureDuration(file, signal) {
+  try {
+    const { streams } = await ffprobe(["-select_streams", "V:0", "-show_entries", "stream=duration"], file, { signal });
+    const duration = parseFloat(streams?.[0]?.duration);
+    if (duration > 0) return duration;
+    const end = await lastPictureEnd(file, signal);
+    if (end > 0) return end;
+  } catch (e) {
+    if (isFinal(e) && e.code !== "missing-tool") throw e;
+  }
+  const report = await ffmpeg(["-i", file, "-map", "0:V:0", "-fps_mode", "passthrough", "-f", "null", "-", "-progress", "pipe:1"], { signal });
+  const micros = Number([...report.matchAll(/^out_time_us=(\d+)/gm)].at(-1)?.[1]);
+  if (!(micros > 0)) throw failed("video has no readable duration");
+  return micros / 1e6;
+}
+
+/** When the last picture ends, counted from the start of the file, or NaN when its pictures carry no times. */
+async function lastPictureEnd(file, signal) {
+  const { packets, format } = await ffprobe(["-select_streams", "V:0", "-show_entries", "packet=pts_time,duration_time:format=start_time"], file, { signal });
+  let last = -Infinity, before = -Infinity, length = NaN;
+  for (const packet of packets ?? []) {
+    const at = parseFloat(packet.pts_time);
+    if (at > last) { before = last; last = at; length = parseFloat(packet.duration_time); }
+    else if (at > before) before = at;
+  }
+  if (!(length > 0)) length = last - before;
+  const end = last + length - (parseFloat(format?.start_time) || 0);
+  return Number.isFinite(end) ? end : NaN;
+}
+
+/** Keep the complete picture. After the replacement track ends, loop or play silence. */
+async function muxSoundtrack(videoUrl, audioUrl, loop = false, { fetch, onProgress, signal } = {}) {
+  return withTemp(async (dir) => {
+    onProgress?.("adding soundtrack…");
+    const video = await inputFile(dir, "video", videoUrl, { fetch, signal });
+    const audio = await inputFile(dir, "audio", audioUrl, { fetch, signal });
+    const out = `${dir}/out.mp4`;
+    const duration = String(await pictureDuration(video, signal));
+    // A repeated MP3 can include encoder delay in its timestamps on every
+    // pass. Count decoded samples instead so the AAC clock has no holes.
+    const clock = "asettb=1/sr,asetpts=N" + (loop ? "" : ",apad=whole_dur=" + duration);
+    const mux = (picture) => ffmpeg([
+      "-i", video, ...(loop ? ["-stream_loop", "-1"] : []), "-i", audio,
+      "-map", "0:V:0", "-map", "1:a:0", ...picture,
+      "-af", clock, ...AAC, "-t", duration, "-movflags", "+faststart", out,
+    ], { signal });
+    try {
+      await mux(["-c:v", "copy"]);
+    } catch (e) {
+      if (isFinal(e)) throw e;
+      if (/matches no streams/i.test(e.message)) throw failed("the audio input has no sound in it");
+      // MP4 cannot hold this picture format, so encode it.
+      const { width, height, frame } = await probeClip(video, signal);
+      const encoder = await h264Args({ ...FAST_H264, width, height, fps: 1 / frame }, { signal });
+      await mux(["-vf", `${EVEN},format=yuv420p`, ...encoder]);
+    }
+    return outputUrl(out, MP4);
+  });
+}
+
+/* ---------- depth shift (Edge Styles S6) ---------- */
+
+/** Rows [from, to) of a depth-shifted frame; see depthShiftFrame. */
+function shiftRows(out, src, depth, shiftX, shiftY, from, to) {
+  const { w, h, rgba } = src;
+  for (let y = from; y < to; y++) {
+    const line = Math.min(depth.h - 1, Math.floor(y * depth.h / h)) * depth.w;
+    for (let x = 0; x < w; x++) {
+      const di = (line + Math.min(depth.w - 1, Math.floor(x * depth.w / w))) * 4;
+      const lum = (depth.rgba[di] * 299 + depth.rgba[di + 1] * 587 + depth.rgba[di + 2] * 114) / 1000;
+      const d = (lum / 255) * 2 - 1;
+      const sx = clamp(x - d * shiftX, 0, w - 1), sy = clamp(y - d * shiftY, 0, h - 1);
+      const x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+      const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+      const i00 = (y0 * w + x0) * 4, i10 = (y0 * w + x1) * 4, i01 = (y1 * w + x0) * 4, i11 = (y1 * w + x1) * 4;
+      const o = (y * w + x) * 4;
+      for (let c = 0; c < 4; c++) {
+        out[o + c] = Math.round(rgba[i00 + c] * (1 - fx) * (1 - fy) + rgba[i10 + c] * fx * (1 - fy) +
+          rgba[i01 + c] * (1 - fx) * fy + rgba[i11 + c] * fx * fy);
+      }
+    }
+  }
+}
+
+/**
+ * One depth-shifted frame (pure): every output pixel samples the source
+ * offset by -(depthNorm × shift), where depthNorm is the depth map's
+ * luma mapped to [-1, 1] — bright (near) content travels the full shift,
+ * dark (far) content counter-travels, mid-gray stays. Bilinear sampling,
+ * edges clamp. A specified pixel loop (not ffmpeg's `displace` filter,
+ * whose measured gain is ~1.19× the map offset with a constant sampling
+ * bias — calibrated 2026-11-21) so "shiftX px" means exactly shiftX px
+ * and every surface porting this loop produces the same frames.
+ */
+function depthShiftFrame(src, depth, shiftX, shiftY) {
+  const rgba = new Uint8ClampedArray(src.w * src.h * 4);
+  shiftRows(rgba, src, depth, shiftX, shiftY, 0, src.h);
+  return { w: src.w, h: src.h, rgba };
+}
+
+/** What a depth-shift step asks for. Frames, fps and shifts outside their limits are moved to them. */
+function depthShiftPlan({ frames, fps, shiftX, shiftY } = {}) {
+  const plan = {
+    frames: clamp(Math.round(jsNumber(frames) || 24), 2, 240),
+    fps: clamp(Math.round(jsNumber(fps) || 24), 1, 60),
+    shiftX: clamp(jsNumber(shiftX) ?? 24, -512, 512),
+    shiftY: clamp(jsNumber(shiftY) ?? 0, -512, 512),
+  };
+  if (!plan.shiftX && !plan.shiftY) throw badSetting("depthshift needs a non-zero shiftX or shiftY");
+  return plan;
+}
+
+/**
+ * Depth-Slice Parallax: a seamless looping video where
+ * the virtual camera sways on a sine ramp and each pixel travels by its
+ * depth — near content sweeps ±shiftX/shiftY px while far content
+ * counter-sweeps. Frames are PNG-encoded per frame and muxed with
+ * ffmpeg, like the other local video nodes.
+ */
+async function depthShiftVideo(imageUrl, depthUrl, opts = {}, { fetch, signal, onProgress } = {}) {
+  const { frames, fps, shiftX, shiftY } = depthShiftPlan(opts);
+  throwIfAborted(signal);
+  const breathe = breather(signal);
+  const src = await loadPixels(imageUrl, { fetch, signal }, breathe);
+  const depth = await loadPixels(depthUrl, { fetch, signal }, breathe);
+  return withTemp(async (dir) => {
+    const rgba = new Uint8ClampedArray(src.w * src.h * 4);
+    const band = Math.max(1, Math.ceil(65536 / src.w)); // rows between looks at the clock
+    for (let t = 0; t < frames; t++) {
+      // At two frames, sampling at 0 and π would return two stationary frames.
+      const s = frames === 2 ? (t ? -1 : 1) : Math.sin((t / frames) * Math.PI * 2);
+      for (let y = 0; y < src.h; y += band) {
+        await breathe();
+        shiftRows(rgba, src, depth, shiftX * s, shiftY * s, y, Math.min(src.h, y + band));
+      }
+      await writeInput(dir, "f" + String(t).padStart(4, "0"), await encodePngRgba(src.w, src.h, rgba));
+      if (t === 0 || t === frames - 1) onProgress?.(`rendering frame ${t + 1}/${frames}…`);
+    }
+    const encoder = await h264Args({ crf: 18, width: src.w, height: src.h, fps }, { signal });
+    const out = `${dir}/out.mp4`;
+    await ffmpeg(["-framerate", String(fps), "-i", `${dir}/f%04d.png`, "-vf", EVEN, ...encoder, "-pix_fmt", "yuv420p", out], { signal });
+    return outputUrl(out, MP4);
+  });
+}
+
+__x.frameRequest = frameRequest; __x.extractVideoFrames = extractVideoFrames; __x.dropsSeam = dropsSeam; __x.concatVideos = concatVideos; __x.muxSoundtrack = muxSoundtrack; __x.depthShiftFrame = depthShiftFrame; __x.depthShiftPlan = depthShiftPlan; __x.depthShiftVideo = depthShiftVideo;
+});
 __def("decide.mjs", function (__x, __req) {
 // ⚖️ Decide — typed judgments from NanoGPT decision models (POST /api/v1/decisions).
 // Port of the editor/play twin block (nanoodle index.html / play.html "⚖️ DECIDE"): same
@@ -8238,6 +8808,7 @@ __def("decide.mjs", function (__x, __req) {
 // outputs. Only the on-device image shrink differs: browsers use canvas, this library
 // uses ffmpeg (fitImageJpeg) — text-only decisions need no ffmpeg at all.
 const { NanoodleError } = __req("errors.mjs");
+const { orderedKeys, orderedObject } = __req("ordered-json.mjs");
 
 const DECIDE_DEFAULT_MODEL = "perplexity/pplx-decider-v1.2";
 const DECIDE_SCALE_DEFAULT = "poor\nokay\ngood\ngreat";
@@ -8273,22 +8844,22 @@ function decideImageLimits(di, known) {
 function decideQuestionFor(mode, f, nImgs) {
   const q = String((f && f.question) || "").trim() || decideDefaultQuestion(mode);
   if (mode === "pick") {
-    if (nImgs < 2) throw new NanoodleError("pick needs at least two images — wire 2 or more into the image ports");
+    if (nImgs < 2) throw new NanoodleError("pick needs at least two images — wire 2 or more into the image ports", { code: "missing-input" });
     const c = {};
     for (let i = 1; i <= nImgs; i++) c["image_" + i] = "image " + i;
     return { type: "choice", instructions: q, criteria: c };
   }
   if (mode === "choose") {
     const labels = decideLines(f && f.options).filter((x, i, a) => a.indexOf(x) === i);
-    if (labels.length < 2) throw new NanoodleError("add at least two labels to choose from (one per line)");
-    if (labels.length > 255) throw new NanoodleError("too many labels — 255 at most");
-    const cc = {};
-    labels.forEach((x) => { cc[x] = null; });
-    return { type: "choice", instructions: q, criteria: cc };
+    if (labels.length < 2) throw new NanoodleError("add at least two labels to choose from (one per line)", { code: "missing-input" });
+    if (labels.length > 255) throw new NanoodleError("too many labels — 255 at most", { code: "invalid-setting" });
+    return { type: "choice", instructions: q, criteria: orderedObject(labels, null) };
   }
   if (mode === "score") {
     const lv = decideLines((f && f.levels != null && String(f.levels).trim()) ? f.levels : DECIDE_SCALE_DEFAULT);
-    if (lv.length < 2 || lv.length > 10) throw new NanoodleError("the scale needs 2 to 10 levels, worst first (one per line)");
+    if (lv.length < 2 || lv.length > 10) {
+      throw new NanoodleError("the scale needs 2 to 10 levels, worst first (one per line)", { code: lv.length < 2 ? "missing-input" : "invalid-setting" });
+    }
     return { type: "score", instructions: q, criteria: lv };
   }
   return { type: "noul", instructions: q };
@@ -8304,9 +8875,18 @@ function decideState(text, imgs) {
   });
   return s;
 }
+const noAnswer = () => new NanoodleError("the decision model returned no answer", { code: "empty-result" });
+const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isFigure = (value) => (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) && Number.isFinite(+value);
+/** Does the answer hold what its mode reads? Without it a made-up verdict would go downstream. */
+function isUsable(mode, ans) {
+  if (!isRecord(ans) || !ans.type) return false;
+  if (mode === "pick" || mode === "choose") return ["string", "number"].includes(typeof ans.choice) && ans.choice !== "";
+  return isFigure(mode === "score" ? ans.score : ans.noul);
+}
 /** API answer → node outputs: text, image (pick: the winner; else the first image, passed through), decision detail. */
 function decideOutputs(mode, ans, q, imgs, usage, model) {
-  if (!ans || !ans.type) throw new NanoodleError("the decision model returned no answer");
+  if (!isUsable(mode, ans)) throw noAnswer();
   const d = { mode, model, cost: (usage && typeof usage.cost === "number") ? usage.cost : null, rows: [] };
   const probs = ans.probabilities || {};
   if (mode === "pick") {
@@ -8317,7 +8897,7 @@ function decideOutputs(mode, ans, q, imgs, usage, model) {
   }
   if (mode === "choose") {
     d.confidence = ans.confidence;
-    d.rows = Object.keys(q.criteria).map((key) => ({ label: key, p: +probs[key] || 0, win: key === ans.choice }));
+    d.rows = orderedKeys(q.criteria).map((key) => ({ label: key, p: +probs[key] || 0, win: key === ans.choice }));
     return { text: String(ans.choice || ""), image: imgs[0] || "", decision: d };
   }
   if (mode === "score") {
@@ -8350,7 +8930,7 @@ function decideMergeOrders(js, orders) {
   let cost = 0, costKnown = true;
   js.forEach((j, r) => {
     const a = j && j.answers && j.answers.answer;
-    if (!a || !a.probabilities) throw new NanoodleError("the decision model returned no answer");
+    if (!isRecord(a) || !isRecord(a.probabilities) || !Object.values(a.probabilities).some(isFigure)) throw noAnswer();
     orders[r].forEach((orig, k) => { sum[orig] += (+a.probabilities["image_" + (k + 1)] || 0) / js.length; });
     if (j.usage && typeof j.usage.cost === "number") cost += j.usage.cost; else costKnown = false;
   });
@@ -8363,17 +8943,16 @@ function decideMergeOrders(js, orders) {
   };
 }
 /**
- * The whole run. send(body) POSTs /api/v1/decisions and returns the JSON; fit(url, maxDim, budget)
- * returns a data: URL that fits (inlining remote URLs as needed).
+ * The whole run, after checkRequirements has accepted the setup. send(body) POSTs /api/v1/decisions and returns the JSON; fit(url, maxDim, budget)
+ * returns a data: URL that fits (inlining remote URLs as needed). stopOnFailure: give up on the
+ * other request as soon as one fails. A wallet that pays per call can then still be stopped; with
+ * a key both requests are already billed, so by default each one's cost is heard first.
  */
-async function decideRun(f, model, text, imgs, lim, send, fit) {
+async function decideRun(f, model, text, imgs, lim, send, fit, { stopOnFailure = false } = {}) {
   const mode = decideMode(f);
   text = String(text == null ? "" : text).trim();
   imgs = (imgs || []).filter(Boolean);
-  if (imgs.length && !lim) throw new NanoodleError("this decision model can’t see images — pick one that can (e.g. PPLX Decider or Clef)");
-  if (lim && imgs.length > lim.maxImages) throw new NanoodleError("this decision model takes at most " + lim.maxImages + " images — unwire the extras");
   const q = decideQuestionFor(mode, f, imgs.length);
-  if (!text && !imgs.length && !String((f && f.question) || "").trim()) throw new NanoodleError("nothing to judge — wire text or an image into Decide");
   const sent = [];
   if (imgs.length) {
     const budget = Math.floor(lim.maxEncodedBytes * 0.95 / imgs.length);
@@ -8383,9 +8962,10 @@ async function decideRun(f, model, text, imgs, lim, send, fit) {
   if (mode === "pick") {
     // decision models lean toward the first image they see: ask in order and reversed, average
     const fwd = sent.map((x, i) => i), rev = fwd.slice().reverse();
-    const both = await Promise.all([fwd, rev].map((ord) =>
-      send({ model, state: decideState(text, ord.map((i) => sent[i])), questions: { answer: q } })));
-    j = decideMergeOrders(both, [fwd, rev]);
+    const asked = [fwd, rev].map((ord) =>
+      send({ model, state: decideState(text, ord.map((i) => sent[i])), questions: { answer: q } }));
+    if (!stopOnFailure) await Promise.allSettled(asked);
+    j = decideMergeOrders(await Promise.all(asked), [fwd, rev]);
   } else {
     j = await send({ model, state: decideState(text, sent), questions: { answer: q } });
   }
@@ -8430,10 +9010,10 @@ function cleanVoiceSource(inp, f) {
   const link = String((f && f.url) || "").trim();
   const url = a || v || link;
   const video = a ? false : (v ? true : CLEANVOICE_VIDEO_EXT.test(link));
-  if (!url) throw new NanoodleError("no audio — wire audio or a video in, or paste a public link to the recording");
+  if (!url) throw new NanoodleError("no audio — wire audio or a video in, or paste a public link to the recording", { code: "missing-input" });
   if (!/^https?:\/\//i.test(url)) {
     throw new NanoodleError(
-      "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.");
+      "Clean voice needs a hosted file — NanoGPT downloads it from a public link, and a clip uploaded or made in your browser has none. Wire a generated video or track, or paste a public https link to the recording.", { code: "invalid-input" });
   }
   return { url, video };
 }
@@ -8461,14 +9041,16 @@ function cleanVoiceEstSeconds(srcFields) {
 function cleanVoiceError(e) {
   if (e && (e.name === "AbortError" || e.code === "aborted")) return e;
   const m = String((e && e.message) || e || "");
+  // The better words keep what the failure is known by: its code, status and job id.
+  const reworded = (message) => new NanoodleError(message, { ...e, cause: e });
   if (/verify the source (audio )?duration/i.test(m)) {
-    return new NanoodleError("NanoGPT couldn't read this file's length — use MP3, WAV, M4A/AAC or MP4 (OGG isn't accepted).");
+    return reworded("NanoGPT couldn't read this file's length — use MP3, WAV, M4A/AAC or MP4 (OGG isn't accepted).");
   }
   if (/unable to download/i.test(m)) {
-    return new NanoodleError("NanoGPT couldn't download the file — the link must be public (no sign-in, not expired).");
+    return reworded("NanoGPT couldn't download the file — the link must be public (no sign-in, not expired).");
   }
   if (/public http\(?s?\)? source/i.test(m)) {
-    return new NanoodleError("Clean voice needs a public https link — clips uploaded in the browser can't reach it.");
+    return reworded("Clean voice needs a public https link — clips uploaded in the browser can't reach it.");
   }
   return e;
 }
@@ -8518,6 +9100,8 @@ async function cleanVoiceRun(model, inp, f, send) {
 __x.CLEANVOICE_DEFAULT_MODEL = CLEANVOICE_DEFAULT_MODEL; __x.CLEANVOICE_FALLBACK_SECS = CLEANVOICE_FALLBACK_SECS; __x.cleanVoiceSource = cleanVoiceSource; __x.cleanVoiceSeconds = cleanVoiceSeconds; __x.cleanVoiceExtra = cleanVoiceExtra; __x.cleanVoiceEstSeconds = cleanVoiceEstSeconds; __x.cleanVoiceError = cleanVoiceError; __x.cleanVoiceMediaSeconds = cleanVoiceMediaSeconds; __x.cleanVoiceRun = cleanVoiceRun;
 });
 __def("sprite-slices.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+
 const CHARACTER_SLICE_DEFAULTS = { resolution: 128, slices: 80, palette: 0, outline: true };
 
 // A clip uses one world-space grid across its poses so feet, scale and root
@@ -8552,7 +9136,7 @@ function expandModelBounds(model, bounds = {
 // world-to-pixel scale in both directions; layer thickness is recorded separately.
 function gridFor({ min, max }, axis, size, layers) {
   const axes = { x: [1, 2, 0, -1], y: [0, 2, 1, 1], z: [0, 1, 2, -1] }[axis];
-  if (!axes) throw new Error("Up axis must be auto, x, y or z.");
+  if (!axes) throw new NanoodleError("Up axis must be auto, x, y or z.", { code: "invalid-setting" });
   const [u, v, h, sign] = axes;
   const span = Math.max(...min.map((n, i) => max[i] - n));
   if (!(span > 0) || !Number.isFinite(span)) throw new Error("Model bounds have no usable extent.");
@@ -8947,15 +9531,22 @@ async function pipeThrough(bytes, stream, maxOutputLength) {
   }
 }
 
+/** Large data goes to zlib's worker threads, so that other steps keep running. Small data is faster in place. */
+async function nodeRun(z, method, bytes, options, size) {
+  const out = size < 256 * 1024 ? z[method + "Sync"](bytes, options)
+    : await new Promise((resolve, reject) => z[method](bytes, options, (e, data) => (e ? reject(e) : resolve(data))));
+  return new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
+}
+
 async function inflate(bytes, maxOutputLength) {
   const z = await nodeZlib();
-  if (z) return new Uint8Array(z.inflateSync(bytes, {maxOutputLength}));
+  if (z) return nodeRun(z, "inflate", bytes, { maxOutputLength }, maxOutputLength ?? bytes.length);
   return streamZlib.inflate(bytes, maxOutputLength);
 }
 
 async function deflate(bytes, { level = 9 } = {}) {
   const z = await nodeZlib();
-  if (z) return new Uint8Array(z.deflateSync(bytes, { level }));
+  if (z) return nodeRun(z, "deflate", bytes, { level }, bytes.length);
   return streamZlib.deflate(bytes); // level is a Node-only hint
 }
 
@@ -9033,235 +9624,647 @@ const streamZlib = {
 
 __x.inflate = inflate; __x.deflate = deflate; __x.gunzip = gunzip; __x.gunzipLax = gunzipLax; __x.streamZlib = streamZlib;
 });
-__def("png-decoder.mjs", function (__x, __req) {
-// PNG scanlines share their filtering and sample reconstruction across Adam7
-// passes. The atlas can be wider than an ordinary texture (128 x 128 tiles).
-const { inflate } = __req("zlib.mjs");
+__def("image-ops.mjs", function (__x, __req) {
+/**
+ * Pictures: the PNG codec, resizing, masks, composites, and shrinking a picture to fit a request.
+ *
+ * PNG is read, drawn and written here, with the same geometry as a browser canvas. Other formats go
+ * through ffmpeg. Camera orientation counts everywhere, as it does in a browser.
+ */
+const { breather, throwIfAborted } = __req("deadline.mjs");
 const { NanoodleError } = __req("errors.mjs");
+const { ffmpeg, ffprobe, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { bytesToDataUrl, mediaBytes, MEDIA_INLINE_MAX, sniffMime } = __req("media.mjs");
+const { decodePngPixels } = __req("png-decoder.mjs");
+const { orientImage, pngOrientation, takeJpegOrientation } = __req("sprite-orientation.mjs");
+const { wholeNumber } = __req("values.mjs");
+const { deflate } = __req("zlib.mjs");
 
-const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
-const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-const DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
-const ADAM7 = [
-  [0, 0, 8, 8],
-  [4, 0, 8, 8],
-  [0, 4, 4, 8],
-  [2, 0, 4, 4],
-  [0, 2, 2, 4],
-  [1, 0, 2, 2],
-  [0, 1, 1, 2],
-];
+/** Longest side of a picture that is read or made here. */
+const MAX_IMAGE_DIM = 8192;
 
-function check(condition, detail) {
-  if (!condition) throw new NanoodleError("Invalid PNG: " + detail);
+const PNG = "image/png", JPEG = "image/jpeg";
+const unreadable = (message, cause) => new NanoodleError(message, { code: "media-failed", ...(cause ? { cause } : {}) });
+
+/* ---------- PNG codec ---------- */
+
+const CRC32_TABLE = Uint32Array.from({ length: 256 }, (_, i) => {
+  let c = i;
+  for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  return c;
+});
+
+function crc32(buf) {
+  let c = ~0;
+  for (let i = 0; i < buf.length; i++) c = (c >>> 8) ^ CRC32_TABLE[(c ^ buf[i]) & 0xff];
+  return (~c) >>> 0;
 }
 
-function unfilter(row, prev, step, mode) {
-  check(mode <= 4, "unknown scanline filter");
-  if (!mode) return;
-  for (let x = 0; x < row.length; x++) {
-    const a = x >= step ? row[x - step] : 0;
-    const b = prev ? prev[x] : 0;
-    if (mode === 1) row[x] += a;
-    else if (mode === 2) row[x] += b;
-    else if (mode === 3) row[x] += (a + b) >> 1;
-    else {
-      const c = prev && x >= step ? prev[x - step] : 0;
-      const da = Math.abs(b - c),
-        db = Math.abs(a - c),
-        dc = Math.abs(a + b - 2 * c);
-      row[x] += da <= db && da <= dc ? a : db <= dc ? b : c;
+function catBytes(parts) {
+  let total = 0;
+  for (const p of parts) total += p.length;
+  const out = new Uint8Array(total);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+function pngChunk(type, data) {
+  const out = new Uint8Array(12 + data.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  dv.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
+  return out;
+}
+
+/** Decode a PNG to straight-alpha 8-bit RGBA: { w, h, rgba }. */
+async function decodePng(bytes, allowSpriteStrip = false, breathe) {
+  return decodePngPixels(bytes, { maxDim: MAX_IMAGE_DIM, allowSpriteStrip, breathe });
+}
+
+async function encodePngRgba(w, h, rgba) {
+  // Filter type 0 (None) per row — simple, correct.
+  const stride = w * 4;
+  const raw = new Uint8Array(h * (1 + stride));
+  for (let y = 0; y < h; y++) raw.set(rgba.subarray(y * stride, (y + 1) * stride), y * (1 + stride) + 1);
+  const compressed = await deflate(raw, { level: 9 });
+  const ihdr = new Uint8Array(13);
+  const dv = new DataView(ihdr.buffer);
+  dv.setUint32(0, w);
+  dv.setUint32(4, h);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  return catBytes([
+    Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", compressed),
+    pngChunk("IEND", new Uint8Array(0)),
+  ]);
+}
+
+/* ---------- reading any picture ---------- */
+
+/** The ffmpeg filters that turn a stored picture upright, by orientation tag. */
+const UPRIGHT = [[], [], ["hflip"], ["hflip", "vflip"], ["vflip"], ["transpose=0"], ["transpose=1"], ["transpose=3"], ["transpose=2"]];
+
+/** Write a picture for ffmpeg. Returns its path, its upright size, and the filters that turn it upright. */
+async function writePicture(dir, name, stored, url, signal) {
+  const { tag, bytes } = sniffMime(stored) === JPEG ? takeJpegOrientation(stored) : { tag: 1, bytes: stored };
+  const file = await writeInput(dir, name, bytes, url);
+  const { streams } = await ffprobe(["-select_streams", "v:0", "-show_entries", "stream=width,height"], file, { signal });
+  const { width, height } = streams?.[0] ?? {};
+  if (!(width > 0 && height > 0)) throw unreadable("couldn't read that image");
+  return { file, turn: UPRIGHT[tag], ...(tag >= 5 ? { w: height, h: width } : { w: width, h: height }) };
+}
+
+/** Upright pixels of a PNG: { w, h, rgba }. */
+async function pngPixels(bytes, breathe) {
+  const { w, h, rgba } = await decodePng(bytes, false, breathe);
+  const { width, height, data } = orientImage({ width: w, height: h, data: rgba }, pngOrientation(bytes));
+  return { w: width, h: height, rgba: data };
+}
+
+/** Upright pixels of any picture. */
+async function loadPixels(url, { fetch, signal } = {}, breathe = breather(signal)) {
+  const bytes = await mediaBytes(url, { fetch, signal });
+  if (sniffMime(bytes) === PNG) {
+    try {
+      return await pngPixels(bytes, breathe);
+    } catch (e) {
+      // ffmpeg reads some damaged files
+      if (e.tooLarge || isFinal(e)) throw e;
     }
   }
+  return withTemp(async (dir) => {
+    const { file, turn } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
+    const out = file + ".out.png";
+    await ffmpeg(["-i", file, ...(turn.length ? ["-vf", turn.join(",")] : []), "-frames:v", "1", out], { signal });
+    return decodePng(await readOutput(out), false, breathe);
+  });
 }
 
-function sample(row, n, depth) {
-  if (depth === 8) return row[n];
-  if (depth === 16) return row[2 * n] * 256 + row[2 * n + 1];
-  const bit = n * depth;
-  return (row[bit >> 3] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
-}
+/* ---------- drawing ---------- */
 
-async function decodePngPixels(bytes, { maxDim, allowSpriteStrip, firstAnimationFrame = false }) {
-  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  check(
-    SIGNATURE.every((v, i) => u[i] === v),
-    "signature",
-  );
-  const view = new DataView(u.buffer, u.byteOffset, u.byteLength);
-  let w,
-    h,
-    depth,
-    type,
-    interlace,
-    palette,
-    trns,
-    ended = false,
-    compressedSize = 0;
-  let animated = false,
-    sawIdat = false,
-    controlCount = 0,
-    firstFrame;
-  const chunks = [];
-  for (let p = 8; p + 12 <= u.length; ) {
-    const length = view.getUint32(p),
-      start = p + 8;
-    check(start + length + 4 <= u.length, "truncated chunk");
-    const name = String.fromCharCode(...u.subarray(p + 4, start));
-    const data = u.subarray(start, start + length);
-    check(name === "IHDR" || w, "missing header");
-    if (name === "IHDR") {
-      check(p === 8 && length === 13, "header");
-      w = view.getUint32(start);
-      h = view.getUint32(start + 4);
-      depth = data[8];
-      type = data[9];
-      interlace = data[12];
-      const maxWidth = allowSpriteStrip && h <= 128 ? 16384 : maxDim;
-      check(w > 0 && h > 0, "empty dimensions");
-      if (w > maxWidth || h > maxDim)
-        throw new NanoodleError(
-          `image is too large to resize in-process (${w}×${h}; max ${maxDim}px) — use smaller source dimensions`,
-        );
-      check(DEPTHS[type]?.includes(depth) && !data[10] && !data[11] && interlace <= 1, "header encoding");
-    } else if (name === "PLTE") {
-      check(!sawIdat && length > 0 && length <= 768 && length % 3 === 0, "palette");
-      palette = data;
-    } else if (name === "tRNS") {
-      check(
-        !sawIdat &&
-          ((type === 3 && palette && length <= palette.length / 3) ||
-            (type === 0 && length === 2) ||
-            (type === 2 && length === 6)),
-        "transparency",
-      );
-      trns = data;
-    } else if (firstAnimationFrame && name === "acTL") {
-      check(!sawIdat && !animated && length === 8 && view.getUint32(start), "animation control");
-      animated = true;
-    } else if (animated && name === "fcTL") {
-      check(length === 26, "animation frame control");
-      if (++controlCount === 1) {
-        const width = view.getUint32(start + 4),
-          height = view.getUint32(start + 8);
-        const x = view.getUint32(start + 12),
-          y = view.getUint32(start + 16);
-        check(
-          width && height && x + width <= w && y + height <= h && data[24] <= 2 && data[25] <= 1,
-          "animation frame bounds or operation",
-        );
-        check(sawIdat || (width === w && height === h && !x && !y), "animated IDAT dimensions");
-        firstFrame = { width, height, x, y, poster: sawIdat, over: data[25] === 1 };
-        // With fcTL after IDAT, IDAT is a separate poster outside the animation.
-        if (sawIdat) {
-          chunks.length = 0;
-          compressedSize = 0;
-        }
-      }
-    } else if (animated && name === "fdAT") {
-      check(firstFrame && sawIdat && length >= 4, "animation frame data");
-      if (controlCount === 1 && firstFrame.poster) {
-        chunks.push(data.subarray(4));
-        compressedSize += length - 4;
-      }
-    } else if (name === "IDAT") {
-      check(!firstFrame?.poster, "IDAT after animation frame data");
-      sawIdat = true;
-      compressedSize += length;
-      chunks.push(data);
-    } else if (name === "IEND") {
-      check(length === 0, "end chunk");
-      ended = true;
-      break;
-    } else check((u[p + 4] & 32) !== 0, "unsupported critical chunk " + name);
-    p = start + length + 4;
+/**
+ * canvas.drawImage(img, x, y, w, h) with smoothing: sample img at pixel centres, blending the four
+ * nearest pixels. `over` lays it on top of what is there; without it the canvas must be empty there.
+ */
+async function drawImage(canvas, img, { x, y, w, h }, { over = false, breathe }) {
+  const { data: out } = canvas, { rgba: src } = img;
+  // Destination pixels whose centre falls inside the drawn picture, with their source columns.
+  const columns = [];
+  for (let px = Math.max(0, Math.floor(x)); px < Math.min(canvas.w, Math.ceil(x + w)); px++) {
+    const u = (px + 0.5 - x) / w * img.w - 0.5;
+    if (u < -0.5 || u > img.w - 0.5) continue;
+    const at = Math.max(0, Math.min(img.w - 1, u)), left = Math.floor(at);
+    columns.push(px * 4, left * 4, Math.min(img.w - 1, left + 1) * 4, at - left);
   }
-  check(ended && chunks.length && (type !== 3 || palette), "missing image data or palette");
-  const frame = firstFrame || { width: w, height: h, x: 0, y: 0 };
-  const channels = CHANNELS[type],
-    bpp = channels * depth;
-  const passes = [];
-  let expected = 0;
-  for (const [x0, y0, dx, dy] of interlace ? ADAM7 : [[0, 0, 1, 1]]) {
-    const cols = Math.ceil((frame.width - x0) / dx),
-      rows = Math.ceil((frame.height - y0) / dy);
-    if (cols <= 0 || rows <= 0) continue;
-    const stride = Math.ceil((cols * bpp) / 8);
-    passes.push({ x0, y0, dx, dy, cols, rows, stride });
-    expected += rows * (stride + 1);
-  }
-  let compressed = chunks[0];
-  if (chunks.length > 1) {
-    compressed = new Uint8Array(compressedSize);
-    let at = 0;
-    for (const chunk of chunks) {
-      compressed.set(chunk, at);
-      at += chunk.length;
-    }
-  }
-  const raw = await inflate(compressed, expected);
-  check(raw.length === expected, "unexpected decompressed length");
-  const rgba = new Uint8ClampedArray(w * h * 4);
-  const max = (1 << depth) - 1;
-  const uint8 = depth === 8 ? (v) => v : (v) => Math.round((v * 255) / max);
-  const key = [];
-  if (trns && type !== 3) {
-    for (let i = 0; i < trns.length; i += 2) key.push(trns[i] * 256 + trns[i + 1]);
-  }
-  let p = 0;
-  for (const { x0, y0, dx, dy, cols, rows, stride } of passes) {
-    let prev;
-    for (let y = 0; y < rows; y++) {
-      const filter = raw[p++];
-      const row = raw.subarray(p, p + stride);
-      p += stride;
-      unfilter(row, prev, Math.ceil(bpp / 8), filter);
-      prev = row;
-      let dst = ((frame.y + y0 + y * dy) * w + frame.x + x0) * 4;
-      if (type === 6 && depth === 8 && dx === 1) {
-        rgba.set(row, dst);
+  for (let py = Math.max(0, Math.floor(y)); py < Math.min(canvas.h, Math.ceil(y + h)); py++) {
+    await breathe();
+    const v = (py + 0.5 - y) / h * img.h - 0.5;
+    if (v < -0.5 || v > img.h - 0.5) continue;
+    const at = Math.max(0, Math.min(img.h - 1, v)), top = Math.floor(at), fy = at - top;
+    const row0 = top * img.w * 4, row1 = Math.min(img.h - 1, top + 1) * img.w * 4, line = py * canvas.w * 4;
+    for (let c = 0; c < columns.length; c += 4) {
+      const o = line + columns[c], x0 = columns[c + 1], x1 = columns[c + 2], fx = columns[c + 3];
+      const a = row0 + x0, b = row0 + x1, d = row1 + x0, e = row1 + x1;
+      const wa = (1 - fx) * (1 - fy), wb = fx * (1 - fy), wd = (1 - fx) * fy, we = fx * fy;
+      const red = Math.round(src[a] * wa + src[b] * wb + src[d] * wd + src[e] * we);
+      const green = Math.round(src[a + 1] * wa + src[b + 1] * wb + src[d + 1] * wd + src[e + 1] * we);
+      const blue = Math.round(src[a + 2] * wa + src[b + 2] * wb + src[d + 2] * wd + src[e + 2] * we);
+      const alpha = Math.round(src[a + 3] * wa + src[b + 3] * wb + src[d + 3] * wd + src[e + 3] * we);
+      if (!over) {
+        out[o] = red; out[o + 1] = green; out[o + 2] = blue; out[o + 3] = alpha;
         continue;
       }
-      for (let col = 0, n = 0; col < cols; col++, n += channels, dst += dx * 4) {
-        const first = sample(row, n, depth);
-        if (type === 3) {
-          check(3 * first + 2 < palette.length, "palette index");
-          rgba[dst] = palette[3 * first];
-          rgba[dst + 1] = palette[3 * first + 1];
-          rgba[dst + 2] = palette[3 * first + 2];
-          rgba[dst + 3] = trns?.[first] ?? 255;
-        } else if (type === 0 || type === 4) {
-          rgba[dst] = rgba[dst + 1] = rgba[dst + 2] = uint8(first);
-          rgba[dst + 3] = type === 4 ? uint8(sample(row, n + 1, depth)) : first === key[0] ? 0 : 255;
-        } else {
-          const g = sample(row, n + 1, depth),
-            b = sample(row, n + 2, depth);
-          rgba[dst] = uint8(first);
-          rgba[dst + 1] = uint8(g);
-          rgba[dst + 2] = uint8(b);
-          rgba[dst + 3] =
-            type === 6
-              ? uint8(sample(row, n + 3, depth))
-              : first === key[0] && g === key[1] && b === key[2]
-                ? 0
-                : 255;
-        }
-      }
+      const sa = alpha / 255;
+      if (sa <= 0) continue;
+      const da = out[o + 3] / 255 * (1 - sa), oa = sa + da;
+      out[o] = (red * sa + out[o] * da) / oa;
+      out[o + 1] = (green * sa + out[o + 1] * da) / oa;
+      out[o + 2] = (blue * sa + out[o + 2] * da) / oa;
+      out[o + 3] = oa * 255;
     }
   }
-  // The first animation frame blends onto transparent black. Only fully
-  // transparent samples differ between SOURCE and OVER on an empty canvas.
-  if (frame.over)
-    for (let y = frame.y; y < frame.y + frame.height; y++) {
-      for (let x = frame.x; x < frame.x + frame.width; x++) {
-        const dst = (y * w + x) * 4;
-        if (!rgba[dst + 3]) rgba.fill(0, dst, dst + 3);
-      }
-    }
-  return { w, h, rgba };
 }
 
-__x.decodePngPixels = decodePngPixels;
+/** An empty canvas, optionally filled with one [r, g, b, a] colour. */
+function newCanvas(w, h, fill) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  if (fill) {
+    const [r, g, b, a] = fill;
+    data[0] = r; data[1] = g; data[2] = b; data[3] = a;
+    for (let done = 4; done < data.length; done *= 2) data.copyWithin(done, 0, done);
+  }
+  return { w, h, data };
+}
+
+const canvasPng = async ({ w, h, data }) => bytesToDataUrl(await encodePngRgba(w, h, data), PNG);
+
+/* ---------- resize ---------- */
+
+/**
+ * Geometry of a resize (verbatim from index.html / play.html).
+ * @returns {{ cw, ch, dx, dy, dw, dh }|null}
+ */
+function resizePlan(sw, sh, mode, tw, th) {
+  if (!(tw > 0) && !(th > 0)) return null;
+  if (mode === "fit") {
+    let scale;
+    if (tw > 0 && th > 0) scale = Math.min(tw / sw, th / sh);
+    else if (tw > 0) scale = tw / sw;
+    else scale = th / sh;
+    if (scale > 1) scale = 1; // never upscale
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
+    return { cw: w, ch: h, dx: 0, dy: 0, dw: w, dh: h };
+  }
+  const bw = tw > 0 ? tw : Math.max(1, Math.round(th * sw / sh));
+  const bh = th > 0 ? th : Math.max(1, Math.round(tw * sh / sw));
+  if (mode === "exact") return { cw: bw, ch: bh, dx: 0, dy: 0, dw: bw, dh: bh };
+  // fill & crop: cover, centered
+  const scale = Math.max(bw / sw, bh / sh);
+  const dw = sw * scale, dh = sh * scale;
+  return { cw: bw, ch: bh, dx: (bw - dw) / 2, dy: (bh - dh) / 2, dw, dh };
+}
+
+/** The size a resize asks for, checked: { width, height }, where 0 means "not set". */
+function resizeTarget(width, height) {
+  const target = { width: Math.max(0, wholeNumber(width, 0)), height: Math.max(0, wholeNumber(height, 0)) };
+  if (!target.width && !target.height) throw new NanoodleError("set a width or height to resize to", { code: "invalid-setting" });
+  assertOutputSize(target.width, target.height);
+  return target;
+}
+
+function assertOutputSize(w, h) {
+  if (w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM) {
+    throw new NanoodleError(`the resized image would be ${w || "?"}×${h || "?"} — at most ${MAX_IMAGE_DIM} pixels a side`, { code: "invalid-setting" });
+  }
+}
+
+/**
+ * Resize/crop an image URL. mode: fit | fill | exact. A PNG stays a PNG and needs no other program;
+ * anything else comes back as a JPEG. The size is only limited in pixels: whether the result fits
+ * into a request is up to the step that sends it.
+ */
+async function resizeCropImage(url, mode, width, height, { fetch, signal } = {}) {
+  throwIfAborted(signal);
+  const target = resizeTarget(width, height);
+  const bytes = await mediaBytes(url, { fetch, signal });
+  const planFor = (w, h) => {
+    const plan = resizePlan(w, h, mode || "fit", target.width, target.height);
+    assertOutputSize(plan.cw, plan.ch);
+    return plan;
+  };
+  if (sniffMime(bytes) === PNG) {
+    const breathe = breather(signal);
+    const img = await pngPixels(bytes, breathe);
+    const p = planFor(img.w, img.h);
+    const canvas = newCanvas(p.cw, p.ch);
+    await drawImage(canvas, img, { x: p.dx, y: p.dy, w: p.dw, h: p.dh }, { breathe });
+    return canvasPng(canvas);
+  }
+  return withTemp(async (dir) => {
+    const { file, turn, w, h } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
+    const { cw, ch, dw, dh } = planFor(w, h);
+    const scale = dw === cw && dh === ch ? [`scale=${cw}:${ch}`]
+      : [`scale=${cw}:${ch}:force_original_aspect_ratio=increase`, `crop=${cw}:${ch}:exact=1`];
+    const out = file + ".out.jpg";
+    await ffmpeg(["-i", file, "-vf", [...turn, ...scale].join(","), "-frames:v", "1", "-q:v", "2", out], { signal });
+    return bytesToDataUrl(await readOutput(out), JPEG);
+  });
+}
+
+/* ---------- fitting a picture into a request ---------- */
+
+/** Ladder of long-edge caps tried in order; "fit" never upscales, so a dense
+    small image just re-encodes at its own size until a smaller rung shrinks it. */
+const FIT_DIMS = [2048, 1448, 1024, 724, 512];
+/** Headroom under MEDIA_INLINE_MAX for the JSON envelope around the data URL
+    (model id, prompt, opts) so a just-fitting image doesn't tip the whole body over. */
+const INLINE_IMAGE_BUDGET = MEDIA_INLINE_MAX - 128 * 1024;
+
+/**
+ * Return `url` unchanged when it already fits the inline send budget; otherwise
+ * downscale it (aspect preserved) until it does. NanoGPT has no upload endpoint —
+ * media rides base64 inside a ~4.4 MB request body (verified live: 413
+ * FUNCTION_PAYLOAD_TOO_LARGE at 4.5 MB) — so an image over the budget is a
+ * guaranteed reject; a resized frame beats a dead node. http(s) URLs pass through
+ * (they ride by reference). Callers announce the shrink via onShrink/progress.
+ */
+async function fitImageInline(url, { budget = INLINE_IMAGE_BUDGET, fetch, signal, onShrink } = {}) {
+  if (typeof url !== "string" || !url.startsWith("data:") || url.length <= budget) return url;
+  for (const dim of FIT_DIMS) {
+    let out;
+    try {
+      out = await resizeCropImage(url, "fit", dim, dim, { fetch, signal });
+    } catch (e) {
+      throwIfAborted(signal);
+      throw new NanoodleError(
+        "image is too large to send inline (~4 MB max) and couldn't be resized down (" +
+        (e?.message ?? e) + ") — use a smaller image", { code: isFinal(e) ? e.code : "body-too-large", cause: e });
+    }
+    if (out.length <= budget) {
+      if (onShrink) onShrink(dim);
+      return out;
+    }
+  }
+  throw new NanoodleError("image is too large to send inline even after resizing (~4 MB max) — use a smaller image", { code: "body-too-large" });
+}
+
+/**
+ * Shrink an image to fit a decision model's limits (⚖️ Decide): long edge ≤ maxDim and the
+ * data: URL ≤ budget characters. JPEG on white (a transparent PNG can't turn black), stepping
+ * quality down, then size, until it fits — the twin of the browser's canvas decideFitImage.
+ * Needs ffmpeg (decisions without images never touch this).
+ */
+async function fitImageJpeg(url, maxDim, budget, { fetch, signal } = {}) {
+  const bytes = await mediaBytes(url, { fetch, signal });
+  return withTemp(async (dir) => {
+    const { file, turn, w: sw, h: sh } = await writePicture(dir, "image", bytes, String(url?.url ?? url), signal);
+    let s = Math.min(1, maxDim / Math.max(sw, sh));
+    const qs = [3, 5, 8, 12]; // mjpeg -q:v (2 = best … 31 = worst) ≈ canvas quality 0.85 → 0.48
+    for (let round = 0; round < 6; round++) {
+      const w = Math.max(2, Math.round(sw * s / 2) * 2), h = Math.max(2, Math.round(sh * s / 2) * 2);
+      for (const q of qs) {
+        const out = `${file}.${round}-${q}.jpg`;
+        await ffmpeg([
+          "-i", file, "-filter_complex",
+          `color=c=white:s=${w}x${h}[bg];[0:v]${[...turn, `scale=${w}:${h}`].join(",")},format=rgba[fg];[bg][fg]overlay=shortest=1,format=yuvj420p`,
+          "-frames:v", "1", "-q:v", String(q), out,
+        ], { signal });
+        const result = bytesToDataUrl(await readOutput(out), JPEG);
+        if (result.length <= budget) return result;
+      }
+      s *= 0.75;
+    }
+    throw new NanoodleError("couldn’t shrink an image small enough for the decision model", { code: "body-too-large" });
+  });
+}
+
+/* ---------- inpaint mask ---------- */
+
+/**
+ * Inpaint mask prep (play.html `maskToSource` / index.html canvas path):
+ * composite the mask onto opaque black at the **source image's** exact pixel size
+ * so maskDataUrl dimensions always match imageDataUrl. White (or opaque white-on-
+ * transparent brush strokes) = repaint; black = keep. Two PNGs need no other program.
+ *
+ * @param {string} maskUrl data: or http(s)
+ * @param {string} sourceUrl data: or http(s) — dimensions only (pixels not sent as mask)
+ * @returns {Promise<string>} data:image/png;base64,…
+ */
+async function maskToSource(maskUrl, sourceUrl, { fetch, signal } = {}) {
+  throwIfAborted(signal);
+  if (!maskUrl) throw new NanoodleError("couldn't read the mask", { code: "missing-input" });
+  if (!sourceUrl) throw new NanoodleError("couldn't read the source image", { code: "missing-input" });
+  const source = await mediaBytes(sourceUrl, { fetch, signal });
+  const mask = await mediaBytes(maskUrl, { fetch, signal });
+  /** Name the picture that failed, unless something else ended the work. */
+  const reading = async (what, work) => {
+    try { return await work(); }
+    catch (e) {
+      if (isFinal(e) || e.tooLarge) throw e;
+      throw unreadable(`couldn't read ${what}`, e);
+    }
+  };
+
+  if (sniffMime(source) === PNG && sniffMime(mask) === PNG) {
+    const breathe = breather(signal);
+    const { w, h } = await reading("the source image", () => pngPixels(source, breathe));
+    const img = await reading("the mask", () => pngPixels(mask, breathe));
+    const canvas = newCanvas(w, h, [0, 0, 0, 255]); // black = keep
+    await drawImage(canvas, img, { x: 0, y: 0, w, h }, { over: true, breathe });
+    return canvasPng(canvas);
+  }
+  return withTemp(async (dir) => {
+    const { w, h } = await reading("the source image", () => writePicture(dir, "source", source, String(sourceUrl), signal));
+    const { file, turn } = await reading("the mask", () => writePicture(dir, "mask", mask, String(maskUrl), signal));
+    const out = file + ".out.png";
+    // ffmpeg makes a plain picture in even sizes only: 3x5 would come out as 2x4.
+    await reading("the mask", () => ffmpeg([
+      "-f", "lavfi", "-i", `color=c=black:s=${w + w % 2}x${h + h % 2}:d=1`, "-i", file, "-filter_complex",
+      `[1:v]${[...turn, `scale=${w}:${h}:flags=bilinear`].join(",")},format=rgba[m];[0:v]format=rgba[b];` +
+      `[b][m]overlay=0:0:format=rgb,crop=${w}:${h}:0:0:exact=1`,
+      "-frames:v", "1", out,
+    ], { signal }));
+    return bytesToDataUrl(await readOutput(out), PNG);
+  });
+}
+
+/* ---------- composite (Edge Styles S3) ---------- */
+
+/**
+ * Layout geometry for composite: given source sizes, a layout
+ * (over = vertical stack, row = horizontal strip, grid = near-square
+ * cells) and a gap, return the canvas size and each image's dest rect.
+ * over/row scale every image to the shared cross-axis size; grid
+ * contain-fits each image into the largest cell, centered.
+ */
+function compositePlan(sizes, layout = "over", gap = 0) {
+  const n = sizes.length;
+  if (!n) return null;
+  const g = Math.max(0, Math.round(gap) || 0);
+  const placements = [];
+  if (layout === "row") {
+    const H = Math.max(...sizes.map((s) => s.h));
+    let x = 0;
+    for (const s of sizes) {
+      const w = Math.max(1, Math.round((s.w * H) / s.h));
+      placements.push({ x, y: 0, w, h: H });
+      x += w + g;
+    }
+    return { width: x - g, height: H, placements };
+  }
+  if (layout === "grid") {
+    const cols = Math.ceil(Math.sqrt(n));
+    const rows = Math.ceil(n / cols);
+    const cw = Math.max(...sizes.map((s) => s.w));
+    const ch = Math.max(...sizes.map((s) => s.h));
+    sizes.forEach((s, i) => {
+      const scale = Math.min(cw / s.w, ch / s.h);
+      const w = Math.max(1, Math.round(s.w * scale));
+      const h = Math.max(1, Math.round(s.h * scale));
+      const cx = (i % cols) * (cw + g);
+      const cy = Math.floor(i / cols) * (ch + g);
+      placements.push({ x: cx + Math.round((cw - w) / 2), y: cy + Math.round((ch - h) / 2), w, h });
+    });
+    return { width: cols * cw + (cols - 1) * g, height: rows * ch + (rows - 1) * g, placements };
+  }
+  // over (default): vertical stack, every image scaled to the widest width
+  const W = Math.max(...sizes.map((s) => s.w));
+  let y = 0;
+  for (const s of sizes) {
+    const h = Math.max(1, Math.round((s.h * W) / s.w));
+    placements.push({ x: 0, y, w: W, h });
+    y += h + g;
+  }
+  return { width: W, height: y - g, placements };
+}
+
+function compositeBackground(background) {
+  if (!background || background === "transparent") return null;
+  if (background === "dark") return [24, 26, 32, 255];
+  if (background === "light") return [242, 243, 245, 255];
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(background).trim());
+  if (m) {
+    const v = parseInt(m[1], 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255, 255];
+  }
+  return null;
+}
+
+/**
+ * Composite 2+ images into one PNG (data URL): contact sheets, view
+ * boards, before/after stacks. Source-over alpha compositing.
+ */
+async function compositeImages(urls, { layout = "over", gap = 0, background = "transparent" } = {}, { fetch, signal } = {}) {
+  if (!urls || urls.length < 2) throw new NanoodleError("composite: wire at least two images", { code: "missing-input" });
+  throwIfAborted(signal);
+  const tooLarge = () => unreadable("composite: result would exceed the max image dimension");
+  const breathe = breather(signal);
+  const images = [];
+  let pixels = 0;
+  for (const url of urls) {
+    const image = await loadPixels(url, { fetch, signal }, breathe);
+    images.push(image);
+    // Scaling is never below 1 here. Reject an impossible canvas while
+    // collecting inputs instead of retaining every decoded image first.
+    pixels += image.w * image.h;
+    if (pixels > MAX_IMAGE_DIM * MAX_IMAGE_DIM) throw tooLarge();
+  }
+  const { width, height, placements } = compositePlan(images, layout, gap);
+  if (!(width <= MAX_IMAGE_DIM && height <= MAX_IMAGE_DIM)) throw tooLarge();
+  const canvas = newCanvas(width, height, compositeBackground(background));
+  for (const [i, image] of images.entries()) await drawImage(canvas, image, placements[i], { over: true, breathe });
+  return canvasPng(canvas);
+}
+
+__x.MAX_IMAGE_DIM = MAX_IMAGE_DIM; __x.crc32 = crc32; __x.catBytes = catBytes; __x.pngChunk = pngChunk; __x.decodePng = decodePng; __x.encodePngRgba = encodePngRgba; __x.loadPixels = loadPixels; __x.resizePlan = resizePlan; __x.resizeTarget = resizeTarget; __x.resizeCropImage = resizeCropImage; __x.INLINE_IMAGE_BUDGET = INLINE_IMAGE_BUDGET; __x.fitImageInline = fitImageInline; __x.fitImageJpeg = fitImageJpeg; __x.maskToSource = maskToSource; __x.compositePlan = compositePlan; __x.compositeImages = compositeImages;
+});
+__def("audio-ops.mjs", function (__x, __req) {
+/**
+ * Sound: cutting a piece out of a clip as mono 16-bit WAV. Common WAV files are read here, with the
+ * same slice as play.html; everything else, and the sound of a video, goes through ffmpeg.
+ */
+const { throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { ffmpeg, ffprobe, isFinal, readOutput, withTemp, writeInput } = __req("ffmpeg.mjs");
+const { bytesToDataUrl, mediaBytes, sniffMime } = __req("media.mjs");
+const { jsNumber } = __req("values.mjs");
+
+/** Refuse a WAV above this many interleaved samples (~17 min mono @ 48 kHz). */
+const MAX_WAV_SAMPLES = 50_000_000;
+const DEFAULT_TRIM_SECONDS = 30;
+const MIN_SECONDS = 0.05;
+
+const failed = (message, cause) => new NanoodleError(message, { code: "media-failed", ...(cause ? { cause } : {}) });
+
+/** encodeWavMono from play.html — Float32 mono samples → PCM16 WAV bytes. */
+function encodeWavMono(samples, sampleRate) {
+  const n = samples.length, dataLen = n * 2;
+  const ab = new ArrayBuffer(44 + dataLen);
+  const dv = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); dv.setUint32(4, 36 + dataLen, true); ws(8, "WAVE");
+  ws(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+  dv.setUint16(22, 1, true); dv.setUint32(24, sampleRate, true);
+  dv.setUint32(28, sampleRate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  ws(36, "data"); dv.setUint32(40, dataLen, true);
+  let off = 44;
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(-1, Math.min(1, samples[i]));
+    dv.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+    off += 2;
+  }
+  return new Uint8Array(ab);
+}
+
+/** Sample readers by "format/bits": 1 is integer PCM, 3 is floating point. */
+const SAMPLES = {
+  "1/8": { bytes: 1, read: (dv, at) => (dv.getUint8(at) - 128) / 128 },
+  "1/16": { bytes: 2, read: (dv, at) => dv.getInt16(at, true) / 0x8000 },
+  "1/32": { bytes: 4, read: (dv, at) => dv.getInt32(at, true) / 0x80000000 },
+  "3/32": { bytes: 4, read: (dv, at) => dv.getFloat32(at, true) },
+  "3/64": { bytes: 8, read: (dv, at) => dv.getFloat64(at, true) },
+};
+
+/** Parse a WAV → { sampleRate, channels, samples: interleaved Float32Array }, or null when ffmpeg must read it. */
+function parseWav(u8) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  const id = (at) => String.fromCharCode(...u8.subarray(at, at + 4));
+  let sampleRate = 0, channels = 0, format = null;
+  for (let p = 12; p + 8 <= u8.length;) {
+    const size = dv.getUint32(p + 4, true), body = p + 8;
+    if (id(p) === "fmt ") {
+      if (size < 16 || body + 16 > u8.length) return null;
+      channels = dv.getUint16(body + 2, true);
+      sampleRate = dv.getUint32(body + 4, true);
+      format = SAMPLES[`${dv.getUint16(body, true)}/${dv.getUint16(body + 14, true)}`];
+    } else if (id(p) === "data") {
+      if (!format || !(sampleRate > 0) || !(channels > 0)) return null;
+      // A header may claim more than the file holds.
+      const n = Math.floor(Math.min(size, u8.length - body) / format.bytes);
+      if (n > MAX_WAV_SAMPLES) throw failed("audio is too long to trim in-process — use a shorter clip");
+      const samples = new Float32Array(n);
+      for (let i = 0; i < n; i++) samples[i] = format.read(dv, body + i * format.bytes);
+      return { sampleRate, channels, samples };
+    }
+    p = body + size + (size & 1); // word-align
+  }
+  return null;
+}
+
+function downmixMono(samples, channels) {
+  if (channels === 1) return samples;
+  const frames = Math.floor(samples.length / channels);
+  const out = new Float32Array(frames);
+  for (let i = 0; i < frames; i++) {
+    let s = 0;
+    for (let c = 0; c < channels; c++) s += samples[i * channels + c];
+    out[i] = s / channels;
+  }
+  return out;
+}
+
+/** Linear resample mono Float32 to target rate (OfflineAudioContext stand-in). */
+function resampleMono(samples, fromRate, toRate) {
+  if (fromRate === toRate) return samples;
+  const ratio = fromRate / toRate;
+  const n = Math.max(1, Math.floor(samples.length / ratio));
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = i * ratio;
+    const i0 = Math.floor(x);
+    const i1 = Math.min(samples.length - 1, i0 + 1);
+    const f = x - i0;
+    out[i] = samples[i0] * (1 - f) + samples[i1] * f;
+  }
+  return out;
+}
+
+/**
+ * Which part to take: { start, seconds }. A start before 0 is 0. Without a length above 0 it is
+ * `fallback` seconds, or all the rest when that is null; `seconds` is then null while the clip's
+ * duration is not known either.
+ */
+function slice(start, length, duration, fallback) {
+  const from = Math.max(0, jsNumber(start) ?? 0);
+  const known = Number.isFinite(duration);
+  if (known && from >= duration) {
+    throw failed(`the start point (${Math.round(from * 10) / 10}s) is past the end of this clip, which is only ${duration.toFixed(1)}s long — pick an earlier start`);
+  }
+  const wanted = jsNumber(length) > 0 ? jsNumber(length) : fallback;
+  if (!known) return { start: from, seconds: wanted };
+  const at = Math.min(from, Math.max(0, duration - MIN_SECONDS));
+  return { start: at, seconds: Math.max(MIN_SECONDS, Math.min(wanted ?? Infinity, duration - at)) };
+}
+
+function cutWav({ sampleRate, channels, samples }, start, length, rate, fallback) {
+  const mono = downmixMono(samples, channels);
+  const { start: at, seconds } = slice(start, length, mono.length / sampleRate, fallback);
+  const first = Math.floor(at * sampleRate), count = Math.max(1, Math.floor(seconds * sampleRate));
+  return encodeWavMono(resampleMono(mono.subarray(first, first + count), sampleRate, rate), rate);
+}
+
+async function cutWithFfmpeg(bytes, url, start, length, rate, fallback, signal) {
+  return withTemp(async (dir) => {
+    const file = await writeInput(dir, "sound", bytes, url);
+    let duration = NaN;
+    try {
+      const { format } = await ffprobe(["-show_entries", "format=duration"], file, { signal });
+      duration = parseFloat(format?.duration);
+    } catch (e) {
+      // Without ffprobe, or for a file that does not say, ffmpeg still cuts what there is.
+      if (isFinal(e) && e.code !== "missing-tool") throw e;
+    }
+    const { start: at, seconds } = slice(start, length, duration, fallback);
+    const out = file + ".out.wav";
+    try {
+      await ffmpeg(["-ss", String(at), "-i", file, ...(seconds == null ? [] : ["-t", String(seconds)]),
+        "-vn", "-ac", "1", "-ar", String(rate), "-f", "wav", out], { signal });
+    } catch (e) {
+      if (isFinal(e)) throw e;
+      if (/does not contain any stream|no audio|matches no streams/i.test(e.message)) {
+        throw failed("this video is silent — generated videos usually have no audio track to extract", e);
+      }
+      if (/Invalid data|could not find codec/i.test(e.message)) {
+        throw failed("couldn't decode that audio for trimming (unsupported format?)", e);
+      }
+      throw e;
+    }
+    const piece = await readOutput(out);
+    if (piece.length <= 100) throw failed("there is no sound at the start point — pick an earlier start"); // only a header
+    return piece;
+  });
+}
+
+async function cut(url, start, length, rate, fallback, { fetch, signal }) {
+  throwIfAborted(signal);
+  const bytes = await mediaBytes(url, { fetch, signal });
+  throwIfAborted(signal);
+  const wav = sniffMime(bytes) === "audio/wav" ? parseWav(bytes) : null;
+  const piece = wav ? cutWav(wav, start, length, rate, fallback)
+    : await cutWithFfmpeg(bytes, String(url?.url ?? url), start, length, rate, fallback, signal);
+  return bytesToDataUrl(piece, "audio/wav");
+}
+
+/**
+ * Slice [start, start+length] of a sound as mono WAV at `rate` Hz. No length, or 0, means 30
+ * seconds, as in play.html; `wholeIfBlank` makes it the rest of the clip.
+ */
+function trimAudioToWav(url, start, length, rate = 16000, { wholeIfBlank = false, ...io } = {}) {
+  return cut(url, start, length, rate || 16000, wholeIfBlank ? null : DEFAULT_TRIM_SECONDS, io);
+}
+
+/** The same for the sound of a video, up to its end unless a length is given. */
+function extractAudioToWav(url, start, length, rate = 16000, io = {}) {
+  return trimAudioToWav(url, start, length, rate, { ...io, wholeIfBlank: true });
+}
+
+__x.encodeWavMono = encodeWavMono; __x.trimAudioToWav = trimAudioToWav; __x.extractAudioToWav = extractAudioToWav;
 });
 __def("browser-mp4.mjs", function (__x, __req) {
 // For short H.264 edits, take timing from the sample tables. Replaying each
@@ -9506,24 +10509,517 @@ async function editMp4Timeline(mp4, inputs, { dedup, music, loop, signal, onProg
 
 __x.MediaStallError = MediaStallError; __x.waitForMedia = waitForMedia; __x.editMp4Timeline = editMp4Timeline;
 });
+__def("prompt-caps.mjs", function (__x, __req) {
+/**
+ * Prompt length caps — the wired prompt nobody can shorten.
+ *
+ * Many image and video models reject an over-long prompt at NanoGPT's route, before the provider is
+ * called and before anything is charged:
+ *
+ *     400 {"error":"Your prompt is too long for Qwen Image 3. Please shorten it to 800 characters
+ *          or less (current: 831 characters).","code":"prompt_too_long"}
+ *
+ * Free, but a dead end. In a graph the prompt is generated, not typed — an LLM node writes it and a
+ * wire carries it into the image node — so "please shorten it" names something no caller controls
+ * directly. For a headless or agent-driven run that's the whole workflow lost to a limit nobody was
+ * told about.
+ *
+ * So: trim it to fit at a sentence boundary (fitPromptText) and REPORT it — a `prompt-trimmed`
+ * progress event plus a process warning. A silent trim would be a bug; the report is what makes the
+ * trim defensible. A cap we didn't know is learned from the live 400 (promptCapFromError) and kept
+ * on the Workflow, so a retry states the limit instead of rediscovering it.
+ *
+ * What this deliberately does NOT do is edit the graph's own prompts to avoid the trim. An llm
+ * node's system prompt goes to the model exactly as its author wrote it — injecting a "keep it
+ * under N characters" directive on their behalf would silently change what their workflow produces.
+ *
+ * The image/video catalogs advertise no prompt limit at all (checked live 2026-07-26), hence the
+ * probed table below. Audio's caps ARE catalog metadata (supported_parameters.max_chars) and are
+ * read from the opt-in catalog instead — never listed here. Absent id = no cap found, or never
+ * probed: unknown stays unconstrained, matching this library's permissive-gate rule everywhere else.
+ *
+ * Table generated by nanoodle's scripts/probe-prompt-caps.mjs; keep it in step with the copies in
+ * nanoodle's index.html / play.html.
+ */
+const { catItem, modelId } = __req("catalog.mjs");
+const { ruleFor } = __req("model-rules.mjs");
+
+const PROMPT_CAPS = {
+  generated: "2026-07-26",
+  image: {
+    "step-image-edit-2": 512,
+    "qwen-image-3": 800,
+    "z-image-turbo": 1200,
+    "z-image-turbo-image-to-image": 1200,
+    "z-image-turbo-lora": 1200,
+    "2dn-pony-v2": 3000,
+    "aniflatmix-anime": 3000,
+    "aniflatmix-anime-sfwnsfw": 3000,
+    "animagine-xl-31": 3000,
+    "artiwaifu-diffusion": 3000,
+    "atomix-xl": 3000,
+    "boltning": 3000,
+    "crystal-clear-xl": 3000,
+    "crystal-clear-xlightning": 3000,
+    "cyberrealistic-pony-v9": 3000,
+    "cyberrealistic-xl": 3000,
+    "dreamshaper-v1": 3000,
+    "dreamshaper-xl": 3000,
+    "fluently-xl": 3000,
+    "flux-schnell": 3000,
+    "hassaku-hentai": 3000,
+    "hidream": 3000,
+    "hidream-i1-fast": 3000,
+    "ideogram:4@0": 3000,
+    "infinite-illustrious": 3000,
+    "juggernaut-lightning-flux": 3000,
+    "juggernaut-pro-flux": 3000,
+    "juggernaut-z": 3000,
+    "miusmius-xl": 3000,
+    "nsfw-gen-illustrious": 3000,
+    "persona:376130@2456367": 3000,
+    "pixelwave": 3000,
+    "proteus": 3000,
+    "prunaai:1@1": 3000,
+    "qwen-image": 3000,
+    "realpony-xl": 3000,
+    "rev-animated": 3000,
+    "riverflow-2-fast": 3000,
+    "riverflow-2-max": 3000,
+    "riverflow-2-standard": 3000,
+    "runware:106@1": 3000,
+    "runware:107@1": 3000,
+    "stable-diffusion-xl-turbo": 3000,
+    "stoiqo-new-reality": 3000,
+    "wai-illustrious-sdxl": 3000,
+  },
+  video: {
+    "minimax-hailuo-02": 2000,
+    "lightricks-ltx-2-fast": 3000,
+  },
+};
+
+// node type → which catalog its model comes from. Same split as estimate.mjs's PRICE_KIND, minus
+// the types that take no prompt (transcribe) — chat is present so promptCap can say "no" for it:
+// an LLM's own limit is tokens, and it is never the node being fitted.
+const CAP_KIND = {
+  llm: "chat", vision: "chat",
+  image: "image", edit: "image", inpaint: "image",
+  tvideo: "video", ivideo: "video", vedit: "video", lipsync: "video",
+  music: "audio", remix: "audio", tts: "audio",
+};
+
+/**
+ * The prompt character cap for a node, or null when the model has none / we don't know one.
+ * `learned` (a Map of "kind:id" → cap) wins over the table: it came from this account hitting this
+ * model today, and the table is a snapshot.
+ */
+function promptCap(node, { catalog, learned } = {}) {
+  const kind = CAP_KIND[node && node.type];
+  const id = node && modelId(node);
+  if (!kind || !id || kind === "chat") return null;
+  const hit = learned && learned.get(kind + ":" + id);
+  if (hit) return hit;
+  if (kind === "audio") {
+    const m = catItem(catalog, "audio", id);
+    return (m && m.supported_parameters && m.supported_parameters.max_chars) || null;
+  }
+  return ruleFor(PROMPT_CAPS[kind], id) || null;
+}
+
+/**
+ * Cut to the last sentence end inside the cap, then the last word — never mid-word, and never below
+ * 70% of the cap, where honouring a boundary would throw away more than the overflow did.
+ */
+function fitPromptText(s, cap) {
+  if (s.length <= cap) return s;
+  // Never end on half of a surrogate pair, such as an emoji.
+  const end = /[\uD800-\uDBFF]/.test(s[cap - 1]) ? cap - 1 : cap;
+  const head = s.slice(0, end), floor = Math.floor(cap * 0.7);
+  const sent = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "), head.lastIndexOf("\n"));
+  if (sent >= floor) return head.slice(0, sent + 1).trim();
+  const word = head.lastIndexOf(" ");
+  return (word >= floor ? head.slice(0, word) : head).trim();
+}
+
+/**
+ * Fit the prompt rather than lose the run to a 400 the caller can't act on. Returns
+ * { fields, trimmed } — `trimmed` is non-null exactly when the caller owes the user an explanation,
+ * and reporting it is not optional.
+ */
+function withFittedPrompt(node, fields, opts = {}) {
+  const cap = promptCap({ ...node, fields }, opts);
+  const p = fields && fields.prompt;
+  if (!cap || typeof p !== "string" || p.length <= cap) return { fields, trimmed: null };
+  const prompt = fitPromptText(p, cap);
+  return { fields: { ...fields, prompt }, trimmed: { from: p.length, to: prompt.length, cap } };
+}
+
+/**
+ * NanoGPT phrases the rejection three ways (all live-verified 2026-07-26):
+ *   {"error":"…Please shorten it to 800 characters or less (current: 831 characters).","code":"prompt_too_long"}
+ *   {"error":{"message":"…512 characters or less…","code":"prompt_too_long"}}   ← nested
+ *   {"error":"Prompt is too long. Please keep it under 3000 characters."}        ← no code at all
+ * so match the sentence, not the envelope. "current: N" is deliberately unmatched — that's the
+ * length we SENT, and learning it as the cap would grow the limit with every failure.
+ */
+const PROMPT_TOO_LONG_RE = /(?:shorten (?:it )?to|keep it under|at most|maximum of|limit of)\s*([\d,]{2,})\s*characters/i;
+
+const isPromptTooLong = (msg) => /prompt_too_long/i.test(String(msg || "")) || /prompt is too long/i.test(String(msg || ""));
+
+function promptCapFromError(msg) {
+  const m = PROMPT_TOO_LONG_RE.exec(String(msg || ""));
+  const v = m ? +m[1].replace(/,/g, "") : 0;
+  return v > 0 ? v : null;
+}
+
+/** Bank a cap learned from a live rejection. Returns true when it's new information. */
+function learnPromptCap(learned, node, msg) {
+  const cap = promptCapFromError(msg);
+  const kind = CAP_KIND[node && node.type];
+  const id = node && modelId(node);
+  if (!cap || !kind || !id || learned.get(kind + ":" + id) === cap) return false;
+  learned.set(kind + ":" + id, cap);
+  return true;
+}
+
+__x.PROMPT_CAPS = PROMPT_CAPS; __x.promptCap = promptCap; __x.fitPromptText = fitPromptText; __x.withFittedPrompt = withFittedPrompt; __x.isPromptTooLong = isPromptTooLong; __x.promptCapFromError = promptCapFromError; __x.learnPromptCap = learnPromptCap;
+});
+__def("ffmpeg.mjs", function (__x, __req) {
+/**
+ * ffmpeg and ffprobe: finding them, running them in a private folder, and choosing an H.264 encoder.
+ * What they are asked to do is in image-ops, audio-ops, video-ops and render3d.
+ *
+ * Node builtins load on first use, so importing this in a browser is harmless.
+ */
+const { abortReason, throwIfAborted } = __req("deadline.mjs");
+const { NanoodleError } = __req("errors.mjs");
+const { sniffMime } = __req("media.mjs");
+
+const STDOUT_MAX = 32 * 1024 * 1024;
+const STDERR_TAIL = 64 * 1024;
+const PROGRAM_TIMEOUT_MS = 120_000;
+const TEMP_PREFIX = "nanoodle-media-";
+
+let cp, fsp, os, path, loading;
+function builtins() {
+  return loading ??= Promise.all([
+    import("node:child_process"), import("node:fs/promises"), import("node:os"), import("node:path"),
+  ]).then((modules) => { [cp, fsp, os, path] = modules; });
+}
+
+/* ---------- files ---------- */
+
+/** Give work(dir) a folder of its own, which is gone when it settles. */
+async function withTemp(work) {
+  await builtins();
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), TEMP_PREFIX));
+  try { return await work(dir); }
+  finally { await fsp.rm(dir, { recursive: true, force: true }).catch(() => {}); }
+}
+
+const EXTENSIONS = {
+  "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif",
+  "audio/wav": "wav", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/flac": "flac",
+  "video/mp4": "mp4", "video/webm": "webm",
+};
+
+/** Write one input and return its path. The bytes decide the extension; `url` only helps with unknown ones. */
+async function writeInput(dir, name, bytes, url = "") {
+  await builtins();
+  const known = EXTENSIONS[sniffMime(bytes)];
+  const named = !known && /^https?:/i.test(url) && /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(url)?.[1].toLowerCase();
+  const file = path.join(dir, `${name}.${known || named || "bin"}`);
+  await fsp.writeFile(file, bytes);
+  return file;
+}
+
+/** Read what a program wrote. */
+const readOutput = (file) => fsp.readFile(file);
+
+/* ---------- programs ---------- */
+
+/** Full path of a program on PATH, or null. */
+async function findProgram(name) {
+  await builtins();
+  const extensions = process.platform === "win32" ? (process.env.PATHEXT || ".EXE").split(";") : [""];
+  for (const dir of (process.env.PATH || "").split(path.delimiter).filter(Boolean)) {
+    for (const ext of extensions) {
+      const file = path.join(dir, name + ext);
+      try {
+        await fsp.access(file, fsp.constants.X_OK);
+        if ((await fsp.stat(file)).isFile()) return file;
+      } catch { /* look further */ }
+    }
+  }
+  return null;
+}
+
+function missingProgram(name) {
+  return new NanoodleError(`local media nodes need ffmpeg on PATH (not found: ${name}). ` +
+    "Install ffmpeg, or run this graph in the nanoodle browser app.", { code: "missing-tool" });
+}
+
+// Temporary folders have a new name every time and mean nothing to a reader.
+const TEMP_PATH = new RegExp(`[^\\s'"\\[]*${TEMP_PREFIX}[^/\\\\\\s'"]+[/\\\\]`, "g");
+
+/**
+ * Run a program to its end and return what it printed. When the signal aborts or the time is up it
+ * is killed, and the promise settles once it is gone, so its folder can be removed.
+ */
+async function runProgram(name, args, { signal, timeoutMs = PROGRAM_TIMEOUT_MS, cwd } = {}) {
+  await builtins();
+  throwIfAborted(signal);
+  return new Promise((resolve, reject) => {
+    const child = cp.spawn(name, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const out = [];
+    let outBytes = 0, err = Buffer.alloc(0), stopped = null;
+    const stop = (reason) => { stopped ??= reason; child.kill("SIGKILL"); };
+    const onAbort = () => stop(abortReason(signal));
+    const timer = setTimeout(() => stop(new NanoodleError(`${name} timed out after ${timeoutMs}ms`, { code: "timeout" })), timeoutMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const settle = (finish) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      finish();
+    };
+    child.stdout.on("data", (part) => {
+      if (outBytes < STDOUT_MAX) out.push(part.subarray(0, STDOUT_MAX - outBytes));
+      outBytes += part.length;
+    });
+    child.stderr.on("data", (part) => { err = Buffer.concat([err, part]).subarray(-STDERR_TAIL); });
+    child.on("error", (e) => {
+      if (child.pid !== undefined) return; // a failed kill; the exit still comes
+      settle(() => reject(e.code === "ENOENT" ? missingProgram(name)
+        : new NanoodleError(`could not start ${name} (${e.code || e.message})`, { code: "missing-tool", cause: e })));
+    });
+    // A killed program may leave a grandchild holding its pipes open, so do not wait for "close" then.
+    child.on("exit", () => {
+      if (!stopped) return;
+      child.stdout.destroy();
+      child.stderr.destroy();
+      settle(() => reject(stopped));
+    });
+    child.on("close", (status, killedBy) => settle(() => {
+      if (stopped) return reject(stopped);
+      if (status === 0) return resolve(Buffer.concat(out).toString("utf8"));
+      const said = err.toString("utf8").replace(TEMP_PATH, "").trim().slice(-400);
+      reject(new NanoodleError(`${name} failed (exit ${status ?? killedBy}): ${said || "no message"}`, { code: "media-failed" }));
+    }));
+  });
+}
+
+/**
+ * ffmpeg reads a % anywhere in the path of a picture as the place of a frame number. When the
+ * temporary folder has one in its own path, work inside it and name its files without the folder.
+ */
+function insideFolder(args) {
+  const [dir] = args.map((arg) => new RegExp(`^.*${TEMP_PREFIX}[^/\\\\]+(?=[/\\\\])`).exec(arg)?.[0]).filter(Boolean);
+  if (!dir?.includes("%")) return { args };
+  return { cwd: dir, args: args.map((arg) => (arg.startsWith(dir) ? arg.slice(dir.length + 1) : arg)) };
+}
+
+/** Run ffmpeg. Only errors are printed, so the message holds the cause and not the build banner. */
+function ffmpeg(given, options) {
+  const { args, cwd } = insideFolder(given);
+  return runProgram("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { ...options, cwd });
+}
+
+/** Ask ffprobe about a file: its JSON answer. */
+async function ffprobe(asked, file, options) {
+  const { args, cwd } = insideFolder([...asked, "-of", "json", file]);
+  const text = await runProgram("ffprobe", ["-v", "error", ...args], { ...options, cwd });
+  try { return JSON.parse(text); }
+  catch (e) { throw new NanoodleError("ffprobe gave no readable answer about this file", { code: "media-failed", cause: e }); }
+}
+
+/** Did the program end because it was told to, or because it is not there? Then no other way of asking helps. */
+function isFinal(error) {
+  return error?.code !== "media-failed";
+}
+
+/* ---------- H.264 ---------- */
+
+// Encoders without a constant-quality mode we can rely on get a bit rate that suits the picture.
+const byBitrate = (name) => ({ width = 1280, height = 720, fps = 30 }) =>
+  ["-c:v", name, "-b:v", String(Math.round(Math.max(1e6, width * height * fps * 0.5)))];
+
+// In order of preference. The encoder list of a build says nothing about whether one works on this
+// computer, so each is tried. "libopenh264" alone aims at a fixed 2 Mbit/s, which ruins large pictures.
+const H264_ENCODERS = [
+  { name: "libx264", args: ({ crf = 18, preset }) => ["-c:v", "libx264", ...(preset ? ["-preset", preset] : []), "-crf", String(crf)] },
+  { name: "libopenh264", args: () => ["-c:v", "libopenh264", "-rc_mode", "off"] },
+  { name: "libopenh264", args: byBitrate("libopenh264") }, // ffmpeg builds from before rc_mode
+  ...["h264_videotoolbox", "h264_mf", "h264_nvenc", "h264_qsv", "h264_amf"].map((name) => ({ name, args: byBitrate(name) })),
+];
+const TRY_TIMEOUT_MS = 20_000;
+
+async function firstWorkingEncoder(signal) {
+  for (const encoder of H264_ENCODERS) {
+    try {
+      await ffmpeg(["-f", "lavfi", "-i", "color=s=256x256:d=0.1", "-frames:v", "1", "-pix_fmt", "yuv420p",
+        ...encoder.args({ preset: "ultrafast" }), "-f", "null", "-"], { signal, timeoutMs: TRY_TIMEOUT_MS });
+      return encoder;
+    } catch (e) {
+      if (isFinal(e)) throw e;
+    }
+  }
+  const tried = [...new Set(H264_ENCODERS.map((e) => e.name))].join(", ");
+  throw new NanoodleError(`this ffmpeg has no working H.264 encoder (tried ${tried}). Install an ffmpeg build with libx264.`, { code: "missing-tool" });
+}
+
+/** ffmpeg file → the search for its encoder, shared by the steps that need it at the same time. */
+const searches = new Map();
+
+/**
+ * Arguments that encode H.264 with this computer's ffmpeg.
+ * @param {{ crf?: number, preset?: string, width?: number, height?: number, fps?: number }} want
+ *   crf and preset are for libx264. The size and rate are for encoders that need a bit rate.
+ */
+async function h264Args(want = {}, { signal } = {}) {
+  throwIfAborted(signal);
+  const file = await findProgram("ffmpeg");
+  if (!file) throw missingProgram("ffmpeg");
+  const key = `${file} ${(await fsp.stat(file)).mtimeMs}`; // a replaced ffmpeg is a new one
+  throwIfAborted(signal); // an abort during the lookup would not reach the listener below
+  let search = searches.get(key);
+  const forget = () => { if (searches.get(key) === search) searches.delete(key); };
+  if (!search) {
+    const controller = new AbortController();
+    search = { controller, waiting: 0, settled: false, found: firstWorkingEncoder(controller.signal) };
+    searches.set(key, search);
+    // A failure to find out is not an answer to keep.
+    search.found.then(() => { search.settled = true; }, (e) => {
+      search.settled = true;
+      if (e.code !== "missing-tool") forget();
+    });
+  }
+  search.waiting++;
+  let onAbort;
+  const aborted = new Promise((_, reject) => { onAbort = () => reject(abortReason(signal)); });
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    return (await Promise.race([search.found, aborted])).args(want);
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+    // Nobody is left to use the answer: stop the program instead of leaving it behind.
+    if (--search.waiting === 0 && !search.settled) {
+      forget();
+      search.controller.abort();
+    }
+  }
+}
+
+__x.withTemp = withTemp; __x.writeInput = writeInput; __x.readOutput = readOutput; __x.findProgram = findProgram; __x.missingProgram = missingProgram; __x.runProgram = runProgram; __x.ffmpeg = ffmpeg; __x.ffprobe = ffprobe; __x.isFinal = isFinal; __x.h264Args = h264Args;
+});
+__def("render3d-plan.mjs", function (__x, __req) {
+/**
+ * What a Render 3D step asks for, read and checked without a browser, so that a run can refuse a
+ * bad size or length before it pays for the model. render3d.mjs does the drawing.
+ */
+const { NanoodleError } = __req("errors.mjs");
+const { jsNumber } = __req("values.mjs");
+
+const MIN_SIDE = 16, MAX_SIDE = 2048, MAX_FRAMES = 240, MAX_VIDEO_PIXELS = 200_000_000;
+const AXES = ["x", "y", "z"];
+
+const badSetting = (message) => new NanoodleError(message, { code: "invalid-setting" });
+const text = (value) => (value == null ? "" : String(value).trim());
+/** A part or clip given by number or by name. */
+const nameOrIndex = (value) => (/^-?\d+$/.test(value) ? parseInt(value, 10) : value);
+
+/** Node fields (strings) → scene fields (typed). */
+function render3dSceneFields(fields = {}) {
+  const num = (field, fallback) => jsNumber(fields[field]) ?? fallback;
+  const out = {
+    azimuth: num("azimuth", 35),
+    elevation: num("elevation", 18),
+    distance: num("distance", 1.9),
+    width: Math.max(MIN_SIDE, Math.round(num("width", 800))),
+    height: Math.max(MIN_SIDE, Math.round(num("height", 600))),
+    background: fields.background || "dark",
+    explode: num("explode", 0),
+    animTime: num("animTime", 0),
+  };
+  const axis = text(fields.clipAxis);
+  if (axis && axis !== "none") {
+    if (!AXES.includes(axis)) throw badSetting("render3d clipAxis must be none, x, y or z");
+    out.clipAxis = axis;
+    out.clipPos = num("clipPos", 0);
+  }
+  if (text(fields.isolate)) out.isolate = nameOrIndex(text(fields.isolate));
+  if (text(fields.animClip)) out.animClip = nameOrIndex(text(fields.animClip));
+  return out;
+}
+
+/** The fields render3dPlan decides by. */
+const RENDER3D_CHECKED = ["mode", "width", "height", "clipAxis", "fps", "duration"];
+
+/** Scene, mode and frames of a render, or an invalid-setting error. */
+function render3dPlan(fields = {}) {
+  const scene = render3dSceneFields(fields);
+  const { width, height } = scene;
+  if (width > MAX_SIDE || height > MAX_SIDE) throw badSetting(`render3d dimensions must be ${MIN_SIDE}–${MAX_SIDE} pixels`);
+  if (fields.mode !== "video") return { mode: "image", scene };
+  const fps = Math.round(jsNumber(fields.fps) ?? 24), duration = jsNumber(fields.duration) ?? 2;
+  const frames = Math.round(fps * duration);
+  if (fps < 1 || fps > 60 || duration < 0.1 || duration > 10 || frames > MAX_FRAMES ||
+      width * height * frames > MAX_VIDEO_PIXELS || width % 2 || height % 2) {
+    throw badSetting("render3d video needs even dimensions, 1–60 fps, 0.1–10 seconds, at most 240 frames and 200 million pixels");
+  }
+  if (fps * duration < 1) throw badSetting("render3d video duration must be at least one frame at the selected fps");
+  return {
+    mode: "video", scene, fps, duration, frames,
+    turntable: jsNumber(fields.turntable) ?? 360,
+    clipSweep: fields.clipSweep === true || fields.clipSweep === "true",
+  };
+}
+
+__x.render3dSceneFields = render3dSceneFields; __x.RENDER3D_CHECKED = RENDER3D_CHECKED; __x.render3dPlan = render3dPlan;
+});
 __def("sprite-projection.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+const { CHARACTER_SLICE_DEFAULTS } = __req("sprite-slices.mjs");
+
 function number(fields, key, fallback, min, max, integer = false) {
   const value = fields[key] == null || fields[key] === "" ? fallback : Number(fields[key]);
   if (!Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value)))
-    throw new Error(
+    throw new NanoodleError(
       key + " must be " + (integer ? "an integer " : "") + "between " + min + " and " + max + ".",
+      { code: "invalid-setting" },
     );
   return value;
 }
+
+/** What a Slice 3D step asks for, checked: { size, layers, palette, frames }. */
+function slicePlan(fields) {
+  const defaults = fields.preset === "character" ? CHARACTER_SLICE_DEFAULTS : {};
+  return {
+    size: number(fields, "resolution", defaults.resolution ?? 48, 16, 128, true),
+    layers: number(fields, "slices", defaults.slices ?? 48, 8, 128, true),
+    palette: number(fields, "palette", defaults.palette ?? 16, 0, 64, true),
+    frames: number(fields, "frames", 1, 1, 64, true),
+  };
+}
+
+/** How a sheet is looked at, checked: { pitch, scale, spacing }. */
+function viewSettings(fields) {
+  return {
+    pitch: number(fields, "pitch", 30, 0, 90),
+    scale: number(fields, "scale", 3, 1, 8),
+    spacing: number(fields, "spacing", 1, 0, 4),
+  };
+}
+const startYaw = (fields) => number(fields, "yaw", 35, -3600, 3600);
 
 function viewPlan(sheet, fields) {
   const tile = sheet.height,
     layers = sheet.width / tile;
   if (!Number.isInteger(layers) || layers < 8 || layers > 128 || tile < 16 || tile > 128)
     throw new Error("Expected a horizontal Slice 3D sheet with 8–128 square tiles of 16–128 pixels.");
-  const pitch = (number(fields, "pitch", 30, 0, 90) * Math.PI) / 180,
-    scale = number(fields, "scale", 3, 1, 8);
-  const spacing = (number(fields, "spacing", 1, 0, 4) * (tile - 2)) / layers;
+  const settings = viewSettings(fields);
+  const pitch = (settings.pitch * Math.PI) / 180, { scale } = settings;
+  const spacing = (settings.spacing * (tile - 2)) / layers;
   const rise = spacing * Math.cos(pitch),
     squash = Math.max(1 / tile, Math.sin(pitch));
   // Fixed even bounds for every yaw, including both turntable endpoints.
@@ -9620,7 +11116,7 @@ function turntablePlan(fields) {
   return { fps, duration, from, to, count: Math.max(2, Math.round(fps * duration)) };
 }
 
-__x.number = number; __x.viewPlan = viewPlan; __x.softwareView = softwareView; __x.flag = flag; __x.turntablePlan = turntablePlan;
+__x.number = number; __x.slicePlan = slicePlan; __x.viewSettings = viewSettings; __x.startYaw = startYaw; __x.viewPlan = viewPlan; __x.softwareView = softwareView; __x.flag = flag; __x.turntablePlan = turntablePlan;
 });
 __def("sprite-video.mjs", function (__x, __req) {
 // A small H.264 Baseline encoder for software-rendered pixel art. I_PCM
@@ -10266,7 +11762,7 @@ __def("sprite-sequence.mjs", function (__x, __req) {
 // A Nanoodle pose sequence is an ordinary APNG whose frames are full RGBA
 // sprite strips. Only the private nsTA marker opts a sheet into pose playback.
 const { NanoodleError } = __req("errors.mjs");
-const { catBytes, crc32, pngChunk } = __req("local-media.mjs");
+const { catBytes, crc32, pngChunk } = __req("image-ops.mjs");
 
 const SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 const END = pngChunk("IEND", new Uint8Array());
@@ -10572,6 +12068,331 @@ function poseReader(ctx, sheet, sequence) {
 
 __x.collectPoses = collectPoses; __x.poseReader = poseReader;
 });
+__def("png-decoder.mjs", function (__x, __req) {
+// PNG scanlines share their filtering and sample reconstruction across Adam7
+// passes. The atlas can be wider than an ordinary texture (128 x 128 tiles).
+const { inflate } = __req("zlib.mjs");
+const { NanoodleError } = __req("errors.mjs");
+
+const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const CHANNELS = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+const DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+const ADAM7 = [
+  [0, 0, 8, 8],
+  [4, 0, 8, 8],
+  [0, 4, 4, 8],
+  [2, 0, 4, 4],
+  [0, 2, 2, 4],
+  [1, 0, 2, 2],
+  [0, 1, 1, 2],
+];
+
+function check(condition, detail) {
+  if (!condition) throw new NanoodleError("Invalid PNG: " + detail, { code: "media-failed" });
+}
+
+function unfilter(row, prev, step, mode) {
+  check(mode <= 4, "unknown scanline filter");
+  if (!mode) return;
+  for (let x = 0; x < row.length; x++) {
+    const a = x >= step ? row[x - step] : 0;
+    const b = prev ? prev[x] : 0;
+    if (mode === 1) row[x] += a;
+    else if (mode === 2) row[x] += b;
+    else if (mode === 3) row[x] += (a + b) >> 1;
+    else {
+      const c = prev && x >= step ? prev[x - step] : 0;
+      const da = Math.abs(b - c),
+        db = Math.abs(a - c),
+        dc = Math.abs(a + b - 2 * c);
+      row[x] += da <= db && da <= dc ? a : db <= dc ? b : c;
+    }
+  }
+}
+
+function sample(row, n, depth) {
+  if (depth === 8) return row[n];
+  if (depth === 16) return row[2 * n] * 256 + row[2 * n + 1];
+  const bit = n * depth;
+  return (row[bit >> 3] >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+}
+
+async function decodePngPixels(bytes, { maxDim, allowSpriteStrip, firstAnimationFrame = false, breathe }) {
+  const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  check(
+    SIGNATURE.every((v, i) => u[i] === v),
+    "signature",
+  );
+  const view = new DataView(u.buffer, u.byteOffset, u.byteLength);
+  let w,
+    h,
+    depth,
+    type,
+    interlace,
+    palette,
+    trns,
+    ended = false,
+    compressedSize = 0;
+  let animated = false,
+    sawIdat = false,
+    controlCount = 0,
+    firstFrame;
+  const chunks = [];
+  for (let p = 8; p + 12 <= u.length; ) {
+    const length = view.getUint32(p),
+      start = p + 8;
+    check(start + length + 4 <= u.length, "truncated chunk");
+    const name = String.fromCharCode(...u.subarray(p + 4, start));
+    const data = u.subarray(start, start + length);
+    check(name === "IHDR" || w, "missing header");
+    if (name === "IHDR") {
+      check(p === 8 && length === 13, "header");
+      w = view.getUint32(start);
+      h = view.getUint32(start + 4);
+      depth = data[8];
+      type = data[9];
+      interlace = data[12];
+      const maxWidth = allowSpriteStrip && h <= 128 ? 16384 : maxDim;
+      check(w > 0 && h > 0, "empty dimensions");
+      if (w > maxWidth || h > maxDim)
+        throw new NanoodleError(
+          `image is too large to resize in-process (${w}×${h}; max ${maxDim}px) — use smaller source dimensions`,
+          { code: "media-failed", tooLarge: true },
+        );
+      check(DEPTHS[type]?.includes(depth) && !data[10] && !data[11] && interlace <= 1, "header encoding");
+    } else if (name === "PLTE") {
+      check(!sawIdat && length > 0 && length <= 768 && length % 3 === 0, "palette");
+      palette = data;
+    } else if (name === "tRNS") {
+      check(
+        !sawIdat &&
+          ((type === 3 && palette && length <= palette.length / 3) ||
+            (type === 0 && length === 2) ||
+            (type === 2 && length === 6)),
+        "transparency",
+      );
+      trns = data;
+    } else if (firstAnimationFrame && name === "acTL") {
+      check(!sawIdat && !animated && length === 8 && view.getUint32(start), "animation control");
+      animated = true;
+    } else if (animated && name === "fcTL") {
+      check(length === 26, "animation frame control");
+      if (++controlCount === 1) {
+        const width = view.getUint32(start + 4),
+          height = view.getUint32(start + 8);
+        const x = view.getUint32(start + 12),
+          y = view.getUint32(start + 16);
+        check(
+          width && height && x + width <= w && y + height <= h && data[24] <= 2 && data[25] <= 1,
+          "animation frame bounds or operation",
+        );
+        check(sawIdat || (width === w && height === h && !x && !y), "animated IDAT dimensions");
+        firstFrame = { width, height, x, y, poster: sawIdat, over: data[25] === 1 };
+        // With fcTL after IDAT, IDAT is a separate poster outside the animation.
+        if (sawIdat) {
+          chunks.length = 0;
+          compressedSize = 0;
+        }
+      }
+    } else if (animated && name === "fdAT") {
+      check(firstFrame && sawIdat && length >= 4, "animation frame data");
+      if (controlCount === 1 && firstFrame.poster) {
+        chunks.push(data.subarray(4));
+        compressedSize += length - 4;
+      }
+    } else if (name === "IDAT") {
+      check(!firstFrame?.poster, "IDAT after animation frame data");
+      sawIdat = true;
+      compressedSize += length;
+      chunks.push(data);
+    } else if (name === "IEND") {
+      check(length === 0, "end chunk");
+      ended = true;
+      break;
+    } else check((u[p + 4] & 32) !== 0, "unsupported critical chunk " + name);
+    p = start + length + 4;
+  }
+  check(ended && chunks.length && (type !== 3 || palette), "missing image data or palette");
+  const frame = firstFrame || { width: w, height: h, x: 0, y: 0 };
+  const channels = CHANNELS[type],
+    bpp = channels * depth;
+  const passes = [];
+  let expected = 0;
+  for (const [x0, y0, dx, dy] of interlace ? ADAM7 : [[0, 0, 1, 1]]) {
+    const cols = Math.ceil((frame.width - x0) / dx),
+      rows = Math.ceil((frame.height - y0) / dy);
+    if (cols <= 0 || rows <= 0) continue;
+    const stride = Math.ceil((cols * bpp) / 8);
+    passes.push({ x0, y0, dx, dy, cols, rows, stride });
+    expected += rows * (stride + 1);
+  }
+  let compressed = chunks[0];
+  if (chunks.length > 1) {
+    compressed = new Uint8Array(compressedSize);
+    let at = 0;
+    for (const chunk of chunks) {
+      compressed.set(chunk, at);
+      at += chunk.length;
+    }
+  }
+  const raw = await inflate(compressed, expected);
+  check(raw.length === expected, "unexpected decompressed length");
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  const max = (1 << depth) - 1;
+  const uint8 = depth === 8 ? (v) => v : (v) => Math.round((v * 255) / max);
+  const key = [];
+  if (trns && type !== 3) {
+    for (let i = 0; i < trns.length; i += 2) key.push(trns[i] * 256 + trns[i + 1]);
+  }
+  let p = 0;
+  for (const { x0, y0, dx, dy, cols, rows, stride } of passes) {
+    let prev;
+    for (let y = 0; y < rows; y++) {
+      if (breathe) await breathe();
+      const filter = raw[p++];
+      const row = raw.subarray(p, p + stride);
+      p += stride;
+      unfilter(row, prev, Math.ceil(bpp / 8), filter);
+      prev = row;
+      let dst = ((frame.y + y0 + y * dy) * w + frame.x + x0) * 4;
+      if (type === 6 && depth === 8 && dx === 1) {
+        rgba.set(row, dst);
+        continue;
+      }
+      for (let col = 0, n = 0; col < cols; col++, n += channels, dst += dx * 4) {
+        const first = sample(row, n, depth);
+        if (type === 3) {
+          check(3 * first + 2 < palette.length, "palette index");
+          rgba[dst] = palette[3 * first];
+          rgba[dst + 1] = palette[3 * first + 1];
+          rgba[dst + 2] = palette[3 * first + 2];
+          rgba[dst + 3] = trns?.[first] ?? 255;
+        } else if (type === 0 || type === 4) {
+          rgba[dst] = rgba[dst + 1] = rgba[dst + 2] = uint8(first);
+          rgba[dst + 3] = type === 4 ? uint8(sample(row, n + 1, depth)) : first === key[0] ? 0 : 255;
+        } else {
+          const g = sample(row, n + 1, depth),
+            b = sample(row, n + 2, depth);
+          rgba[dst] = uint8(first);
+          rgba[dst + 1] = uint8(g);
+          rgba[dst + 2] = uint8(b);
+          rgba[dst + 3] =
+            type === 6
+              ? uint8(sample(row, n + 3, depth))
+              : first === key[0] && g === key[1] && b === key[2]
+                ? 0
+                : 255;
+        }
+      }
+    }
+  }
+  // The first animation frame blends onto transparent black. Only fully
+  // transparent samples differ between SOURCE and OVER on an empty canvas.
+  if (frame.over)
+    for (let y = frame.y; y < frame.y + frame.height; y++) {
+      for (let x = frame.x; x < frame.x + frame.width; x++) {
+        const dst = (y * w + x) * 4;
+        if (!rgba[dst + 3]) rgba.fill(0, dst, dst + 3);
+      }
+    }
+  return { w, h, rgba };
+}
+
+__x.decodePngPixels = decodePngPixels;
+});
+__def("sprite-orientation.mjs", function (__x, __req) {
+// Camera orientation is tag 0x0112 in TIFF IFD0 (a single SHORT). An invalid
+// optional metadata block leaves the decoded image in its stored orientation.
+// Returns where the value is stored and what it says, or null.
+function orientationTag(view, start, end) {
+  if (end - start < 8) return null;
+  const order = view.getUint16(start);
+  if (order !== 0x4949 && order !== 0x4d4d) return null;
+  const little = order === 0x4949;
+  if (view.getUint16(start + 2, little) !== 42) return null;
+  const ifd = view.getUint32(start + 4, little);
+  if (ifd < 8 || start + ifd + 2 > end) return null;
+  const count = view.getUint16(start + ifd, little);
+  if (start + ifd + 2 + count * 12 > end) return null;
+  for (let i = 0, p = start + ifd + 2; i < count; i++, p += 12) {
+    if (view.getUint16(p, little) !== 0x0112) continue;
+    if (view.getUint16(p + 2, little) !== 3 || view.getUint32(p + 4, little) !== 1) return null;
+    const value = view.getUint16(p + 8, little);
+    return value >= 1 && value <= 8 ? { value, at: p + 8, little } : null;
+  }
+  return null;
+}
+
+function pngOrientation(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let p = 8; p + 12 <= bytes.length; ) {
+    const size = view.getUint32(p);
+    if (p + size + 12 > bytes.length) break;
+    const tag = view.getUint32(p + 4);
+    if (tag === 0x65584966) return orientationTag(view, p + 8, p + 8 + size)?.value ?? 1; // eXIf
+    if (tag === 0x49454e44) break;
+    p += size + 12;
+  }
+  return 1;
+}
+
+/**
+ * Split a JPEG's orientation from its picture: { tag, bytes }, where the bytes say "as stored". A
+ * program that reads them then neither turns the picture itself nor copies the tag to its output,
+ * which ffmpeg versions do differently.
+ */
+function takeJpegOrientation(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Segments before the picture data: FF, marker, big-endian size that counts itself.
+  for (let p = 2; p + 4 <= bytes.length && bytes[p] === 0xff && bytes[p + 1] !== 0xda; ) {
+    if (bytes[p + 1] === 0xff) { p++; continue; } // padding
+    const end = Math.min(bytes.length, p + 2 + view.getUint16(p + 2));
+    const isExif = bytes[p + 1] === 0xe1 && p + 10 <= end && view.getUint32(p + 4) === 0x45786966 && view.getUint16(p + 8) === 0;
+    const found = isExif ? orientationTag(view, p + 10, end) : null;
+    if (found) {
+      const plain = bytes.slice();
+      new DataView(plain.buffer).setUint16(found.at, 1, found.little);
+      return { tag: found.value, bytes: plain };
+    }
+    if (end <= p + 2) break;
+    p = end;
+  }
+  return { tag: 1, bytes };
+}
+
+function orientImage(image, tag) {
+  if (tag === 1) return image;
+  const { width: w, height: h, data } = image;
+  const transpose = tag >= 5;
+  const width = transpose ? h : w,
+    height = transpose ? w : h;
+  const output = new Uint8ClampedArray(data.length);
+  const to = new Uint32Array(output.buffer);
+  const from = new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
+  // Destination position of source (0,0) and the increments for source x/y.
+  // Multiplying the row count by dy places each source row in its destination.
+  const steps = [
+    null,
+    null,
+    [w - 1, -1, w],
+    [w * h - 1, -1, -w],
+    [(h - 1) * w, 1, -w],
+    [0, h, 1],
+    [h - 1, h, -1],
+    [w * h - 1, -h, -1],
+    [(w - 1) * h, -h, 1],
+  ];
+  const [origin, dx, dy] = steps[tag];
+  let pos = 0;
+  for (let y = 0; y < h; y++) {
+    let dst = origin + y * dy;
+    for (let x = 0; x < w; x++, dst += dx) to[dst] = from[pos++];
+  }
+  return { width, height, data: output };
+}
+
+__x.pngOrientation = pngOrientation; __x.takeJpegOrientation = takeJpegOrientation; __x.orientImage = orientImage;
+});
 __def("gltf-scene.mjs", function (__x, __req) {
 // The editor also embeds these helpers in its standalone GLB viewer.
 function ident() {
@@ -10657,6 +12478,10 @@ function unpackGlb(bytes) {
 __x.ident = ident; __x.mul = mul; __x.trs = trs; __x.xform = xform; __x.unpackGlb = unpackGlb;
 });
 __def("gltf-animation.mjs", function (__x, __req) {
+const { NanoodleError } = __req("errors.mjs");
+
+const badSetting = (message) => new NanoodleError(message, { code: "invalid-setting" });
+
 // Sample each channel on its own keyframe timeline. glTF quaternions are xyzw.
 function unitRotation(values) {
   const length = Math.hypot(...values);
@@ -10720,13 +12545,13 @@ function sampleTrack(track, time) {
 
 function prepareClip(json, accessor, clip, frames) {
   if (!Number.isInteger(frames) || frames < 1 || frames > 64)
-    throw new Error("Slice 3D requires an integer frame count from 1 to 64.");
+    throw badSetting("Slice 3D requires an integer frame count from 1 to 64.");
   if (!clip && frames === 1) return null;
   const clips = json.animations || [];
   const labels = clips.map((a, i) => a.name || "Animation " + (i + 1));
   const selected = clip ? labels.indexOf(clip) : 0;
   if (!clips[selected]) {
-    throw new Error(
+    throw badSetting(
       labels.length
         ? "Unknown glTF clip " + clip + ". Available clips: " + labels.join(", ")
         : "No animation clips in this model. Use one frame for the rest pose.",
@@ -10762,7 +12587,7 @@ function prepareClip(json, accessor, clip, frames) {
   }
   if (!tracks.length) throw new Error("Selected glTF clip has no supported node animation channels.");
   const duration = end - start;
-  if (duration === 0 && frames > 1) throw new Error("This glTF clip has zero duration. Use one frame.");
+  if (duration === 0 && frames > 1) throw badSetting("This glTF clip has zero duration. Use one frame.");
   const times = Array.from({ length: frames }, (_, i) => start + (duration * i) / frames);
   return {
     info: { clip: labels[selected], frames, duration, times },
@@ -10922,5 +12747,5 @@ function posedPositions(mesh, nodeMatrix, weights, jointMatrices) {
 __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinInfluences; __x.skinMatrices = skinMatrices; __x.posedPositions = posedPositions;
 });
   window.NanoodleEngine = __req("browser.mjs");
-  window.NanoodleEngine.version = "src-66db76c7c5ec";
+  window.NanoodleEngine.version = "src-306966eedba3";
 })();

@@ -534,14 +534,14 @@ console.log("✓ editor routes delegated submission auth errors to the owning ke
   assert.notEqual(rf("remix", { model: "x", prompt: "p" }, { audio: "blob:null/abc" }), null, "blob: media delegates (the shim materializes it to a data: URL)");
   assert.notEqual(rf("lipsync", { model: "x" }, {}), null, "lipsync delegates (library ladder + ctx.trimAudio landed)");
   // vision gate (live #563 follow-up: mistral-small-24b-instruct-2501 400'd "does not support
-  // image inputs" when the pre-#566 library POSTed wired images verbatim). nanoodle-js#38 taught
-  // the library runner the same chatModelCan(..., "vision") drop+note the built-ins have, so —
-  // unlike tvideo/vedit refs, where the editor stays permissive-OFF — llm+images DELEGATES on
-  // every catalog state and the drop happens inside the library (proven end-to-end by
-  // check-njs-delegation.mjs's flag-on/flag-off parity scenario, not by a veto here).
+  // image inputs" when the pre-#566 library POSTed wired images verbatim). The library knows the
+  // same chatModelCan(..., "vision"), so — unlike tvideo/vedit refs, where the editor stays
+  // permissive-OFF — llm+images DELEGATES on every catalog state. Since 0.17.0 the library refuses
+  // the step before paying instead of leaving the image out (proven end-to-end by
+  // check-njs-delegation.mjs, not by a veto here).
   on.catalogs.chat.push({ id: "mistralai/mistral-small-24b-instruct-2501" });
   on.catalogs.chat.push({ id: "vision-yes", vision: true });
-  assert.notEqual(rf("llm", { model: "mistralai/mistral-small-24b-instruct-2501", prompt: "p" }, { img1: IMG }), null, "llm with wired images on a known text-only model delegates (the library drops them since nanoodle-js#38)");
+  assert.notEqual(rf("llm", { model: "mistralai/mistral-small-24b-instruct-2501", prompt: "p" }, { img1: IMG }), null, "llm with wired images on a known text-only model delegates (the library refuses it before paying)");
   assert.notEqual(rf("llm", { model: "vision-yes", prompt: "p" }, { img1: IMG }), null, "llm with wired images on a vision model still delegates");
   assert.notEqual(rf("llm", { model: "typed-in-id", prompt: "p" }, { img1: IMG }), null, "llm with wired images on an uncatalogued model still delegates (permissive on miss)");
   assert.notEqual(rf("llm", { model: "mistralai/mistral-small-24b-instruct-2501", prompt: "p" }, {}), null, "llm without wired images still delegates even on a text-only model (nothing to strip)");
@@ -708,6 +708,23 @@ console.log("✓ a credential switch pauses the accepted job for the owning acco
   await assert.rejects(run, {code:"credential-changed"});
 }
 console.log("✓ editor delegation checks the credential before starting paid work");
+
+// The library alone gives up after 60 checks in a row that fail. The editor waits, like its built-in poll.
+{
+  const on = makeCtx({flagOn:true});
+  let submits = 0, polls = 0;
+  on.fetch = async (url, init) => {
+    if(init.method === "POST"){ submits++; return Response.json({runId:"paid-video"}); }
+    if(++polls < 70) throw new TypeError("Failed to fetch");
+    return Response.json({status:"COMPLETED", output:{url:"https://fixtures.invalid/a.mp4"}});
+  };
+  const quick = {...ENGINE, NanoClient:class extends ENGINE.NanoClient {
+    constructor(opts){ super({...opts, pollIntervals:{video:1}}); }
+  }};
+  assert.equal(await on.njsCtx(quick, {id:"n1"}).video("m", "p", {}), "https://fixtures.invalid/a.mp4");
+  assert.deepEqual([submits, polls], [1, 70]);
+}
+console.log("✓ editor video polling outlasts a long outage without a second submit");
 
 // Two live nodes make the old global fallback choose the second node's signal.
 // Stop the first both between polls and during an accepted job's content read.

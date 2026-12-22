@@ -53,8 +53,16 @@ function runEngine(label, MP4CAT) {
   ok(vo.samples.length === va.samples.length + vb.samples.length,
      "video sample count == sum (" + vo.samples.length + " == " + va.samples.length + "+" + vb.samples.length + ")");
   // The audio track surviving the concat is the #119 root-cause guard: the old recorder mangled it.
-  ok(ao && ao.samples.length === aa.samples.length + ab.samples.length,
-     "audio track survives, sample count == sum (" + (ao ? ao.samples.length : "MISSING") + ")");
+  // Sound packets never end exactly with the picture. The ones past the end of a clip are left out,
+  // so that the next clip's sound starts with its own picture: the delay must not grow with each clip.
+  const packets = (buf, samples) => samples.map((x) => Buffer.from(buf.subarray(x.offset, x.offset + x.size)).toString("base64"));
+  const kept = ao ? ao.samples.length - ab.samples.length : -1;
+  ok(ao && assert.deepEqual(packets(out, ao.samples), [...packets(A, aa.samples).slice(0, kept), ...packets(B, ab.samples)]) === undefined,
+     "audio track survives, in order, with every packet of the last clip (" + (ao ? ao.samples.length : "MISSING") + ")");
+  const packet = aa.samples[0].dur / aa.timescale;
+  const secondSound = ao.samples.slice(0, kept).reduce((a, x) => a + x.dur, 0) / ao.timescale;
+  ok(aa.samples.length - kept <= 2 && Math.abs(secondSound - dur(va)) <= packet / 2,
+     "the second clip's sound starts with its picture (" + ((secondSound - dur(va)) * 1000).toFixed(1) + " ms off)");
 
   const expVideo = dur(va) + dur(vb), expAudio = dur(aa) + dur(ab);
   const oneFrame = 1 / (va.samples.length / dur(va));

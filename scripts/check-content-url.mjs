@@ -313,7 +313,7 @@ async function engineUnits(E) {
     }).resolveContentUrl(RELATIVE);
     ok(out === PRESIGNED, "relative content URL resolves to the presigned absolute URL");
     ok(seen.length === 1 && seen[0].redirect === "manual", "one manual redirect fetch");
-    ok(seen[0] && seen[0].headers.Authorization === "Bearer " + KEY && seen[0].headers["x-api-key"] === KEY, "key is sent only on the content request");
+    ok(seen[0] && seen[0].headers.Authorization === "Bearer " + KEY && seen[0].headers["x-api-key"] === undefined, "the content request carries the bearer key and no x-api-key");
     ok(seen[0] && seen[0].url.startsWith("https://nano-gpt.com/api/generate-video/content?runId=grok1"), "path is joined onto the base");
   }
   {
@@ -337,12 +337,21 @@ async function engineUnits(E) {
     ok(bytes.length === MP4.length && bytes[4] === 0x66, "inlined bytes round-trip");
   }
   {
+    // The engine hands over a finished file of any size. Only a request body has a limit, and the
+    // next step meets it before anything is sent. (The pages use their own resolver, capped above.)
+    const big = new Uint8Array(4900000);
+    big.set(MP4);
+    const sent = [];
+    const c = client(async (url, init) => {
+      if (init.method === "POST") sent.push(String(url));
+      return rawRes({ status: 200, headers: { "content-type": "video/mp4", "content-length": String(big.length) }, body: big });
+    });
+    const file = await c.resolveContentUrl(RELATIVE);
+    ok(E.dataUrlBytes(file).bytes.length === big.length, "an over-cap 200 keeps the paid file");
     let err = null;
-    try {
-      await client(async () => rawRes({ status: 200, headers: { "content-type": "video/mp4", "content-length": "4900000" }, body: "not-inlined" })).resolveContentUrl(RELATIVE);
-    } catch (e) { err = e; }
-    ok(err && /too large to send inline/.test(err.message) && /did not redirect/.test(err.message), "over-cap 200 throws");
-    assertNoSecrets(err && err.message, ["grok1", "not-inlined"]);
+    try { await c.video("extend", "go on", { videoDataUrl: file }); } catch (e) { err = e; }
+    ok(err && err.code === "body-too-large" && sent.length === 0, "sending that file on is refused before the request");
+    assertNoSecrets(err && err.message, ["grok1"]);
   }
   {
     let err = null;
@@ -661,6 +670,35 @@ async function noKeyedNanoodle() {
   }), "the chain does not request nanoodle.com at all");
 }
 
+// The engine asks for redirect:"manual" on every provider request, submits and polls included, so the
+// pages' fetch wrapper has to tell a content read by its address. A submit without x-api-key, or a
+// content read with it, would both be wrong.
+async function engineKeyHeaders() {
+  console.log("\nengine fetch wrapper: x-api-key goes to NanoGPT API calls only");
+  for (const file of ["index.html", "play.html"]) {
+    const src = readFileSync(join(ROOT, file), "utf8").replace(/<script id="njs-engine"[\s\S]*?<\/script>/, "");
+    const fn = (name) => {
+      const m = new RegExp("^([ \\t]*)function " + name + "\\([\\s\\S]*?\\n\\1\\}", "m").exec(src);
+      if (!m) throw new Error(file + ": " + name + "() not found");
+      return m[0];
+    };
+    const seen = [];
+    const wrapper = new Function("NANOGPT", "fetch", fn("contentBearerHeaders") + fn("contentFetchForEngine") + "\nreturn contentFetchForEngine;")(
+      "https://nano-gpt.com", async (url, init) => { seen.push({ path: new URL(url).pathname, headers: init.headers, redirect: init.redirect }); return jsonRes({ choices: [{ message: { content: "ok" } }], runId: "job", url: EXT_URL, data: { status: "COMPLETED", output: { url: EXT_URL } } }); });
+    const client = new E.NanoClient({ apiKey: KEY, baseUrl: "https://nano-gpt.com", fetch: wrapper, pollIntervals: { video: 0, audio: 0 } });
+    await client.chat([], "m");
+    await client.video("m", "p");
+    await client.audio("m", "p");
+    ok(seen.length === 4 && seen.every((r) => header(r.headers, "x-api-key") === KEY && header(r.headers, "authorization") === "Bearer " + KEY && r.redirect === "manual"),
+      file + ": chat, video, audio and status requests keep both key headers (" + seen.map((r) => r.path).join(" ") + ")");
+    seen.length = 0;
+    const both = { Authorization: "Bearer " + KEY, "x-api-key": KEY };
+    const without = [CONTENT, "https://nano-gpt.com/api/tts/content?runId=1", "https://nano-gpt.com/v1/media/content?id=1", "https://nano-gpt.com.evil.example/api/v1/chat/completions", "https://files.example/x"];
+    for (const url of without) await wrapper(url, { headers: both });
+    ok(seen.length === without.length && seen.every((r) => header(r.headers, "x-api-key") === undefined), file + ": content reads and other origins never get x-api-key");
+  }
+}
+
 async function playStreamCap() {
   console.log("\nplay built-in: a chunked body with no length stops at the cap");
   {
@@ -901,6 +939,7 @@ await playImageOpaque();
 await playSyncAudioUrl();
 await playBodyRead();
 await noKeyedNanoodle();
+await engineKeyHeaders();
 await playStreamCap();
 await parentContentRedirect();
 await parentStreamCap();

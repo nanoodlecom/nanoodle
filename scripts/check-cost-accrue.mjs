@@ -167,9 +167,15 @@ function checkIndex(){
 /* ====================================================================
    ENGINE 2 — play.html runtime (exported app): costFromJson / costFromHeaders /
    costWithHeaders / bumpCost. Same zero-vs-missing + precedence + balance semantics.
+   play.html carries two readers of a reported cost: its own runtime, and the embedded
+   nanoodle-js bundle that delegated runs use. Both feed the same meter, so both are checked.
    ==================================================================== */
-function loadPlay(){
-  const src = fs.readFileSync(path.join(ROOT, "play.html"), "utf8");
+const NJS_BLOCK = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/;
+function loadPlay(delegated){
+  const page = fs.readFileSync(path.join(ROOT, "play.html"), "utf8");
+  const bundle = NJS_BLOCK.exec(page)?.[1];
+  if(!bundle) throw new Error("play.html has no njs-engine block");
+  const src = page.replace(NJS_BLOCK, "");
   const prelude = `
     function paintCost(){}
     function notifyParentCost(){}
@@ -178,8 +184,6 @@ function loadPlay(){
   `;
   const block = prelude
     + sliceConst(src, "COST") + "\n"
-    + sliceConst(src, "DECIMAL_RE") + "\n"
-    + extractFunction(src, "reportedUsd") + "\n"   // costFromJson reads the reported cost through this helper
     + extractFunction(src, "costFromJson") + "\n"
     + extractFunction(src, "costFromHeaders") + "\n"
     + extractFunction(src, "costWithHeaders") + "\n"
@@ -187,12 +191,19 @@ function loadPlay(){
     + extractFunction(src, "applyPollBalance") + "\n"
     + "this.COST=COST; this.costFromJson=costFromJson; this.costFromHeaders=costFromHeaders; this.costWithHeaders=costWithHeaders; this.bumpCost=bumpCost; this.applyPollBalance=applyPollBalance; this.refreshed=()=>__refreshed;";
   const s = {}; vm.createContext(s); vm.runInContext(block, s);
+  if(delegated){
+    const w = {};
+    new Function("window", bundle)(w);
+    const {costFromJson, costFromHeaders, costWithHeaders} = w.NanoodleEngine;
+    Object.assign(s, {costFromJson, costFromHeaders, costWithHeaders});
+  }
   return s;
 }
 
-function checkPlay(){
+function checkPlay(delegated){
+  const fail = (where, msg) => failures.push(`[${delegated ? where + " bundle" : where}] ${msg}`);
   let S;
-  try { S = loadPlay(); }
+  try { S = loadPlay(delegated); }
   catch(e){ fail("play", e.message); return; }
   const reset = () => Object.assign(S.COST, { total:0, count:0, balance:null, exact:true, estUsd:null, balStale:false });
 
@@ -649,7 +660,8 @@ async function checkRefresh(){
 }
 
 checkIndex();
-checkPlay();
+checkPlay(false);
+checkPlay(true);
 checkChip();
 await checkRefresh();
 
