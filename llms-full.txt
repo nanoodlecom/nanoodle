@@ -356,27 +356,32 @@ The editor registers 34 node types. Titles and one-line descriptions below are t
 
 Repository: https://github.com/nanoodlecom/nanoodle-js · package: `nanoodle` (`npm install nanoodle`). Curated from the repository README; see it for the full docs (specs, agent skills, error model, cost fields).
 
-**Run visual AI workflows from Node.js.** Design them in the
-[nanoodle](https://nanoodle.com) editor, save as `noodle-graph.json`, then load
-and re-run them here — same graph, same [NanoGPT](https://nano-gpt.com) API,
-your own key.
+**Run visual AI workflows from Node.js.** Draw a workflow in the
+[nanoodle](https://nanoodle.com) editor, save it as `noodle-graph.json`, and run
+the same file here, from code or from the command line. Models run at
+[NanoGPT](https://nano-gpt.com) with your own key. Many steps are local and free.
 
-The library and CLI come in one npm install.
-
-Looking for Python? → **[nanoodle-py](https://github.com/nanoodlecom/nanoodle-py)**
+The same file runs unchanged with
+**[Python](https://github.com/nanoodlecom/nanoodle-py)** and
+**[Rust](https://github.com/nanoodlecom/nanoodle-rs)**.
 
 ### At a glance
 
-**Build once, run anywhere.** The browser app is for designing and testing.
-This package is for automating the same workflows in scripts, servers, and
-agents.
-
 | | |
 |---|---|
-| **Package** | `nanoodle` on npm |
-| **Runtime** | Node 22.23.5+, 24.22.3+, or 26.13.1+ · built-in `fetch` · sharp and libavif for local image decoding |
-| **Sibling** | [Python package](https://github.com/nanoodlecom/nanoodle-py) (same graphs, same semantics) |
-| **Editor** | [nanoodle.com](https://nanoodle.com) — wire nodes, hit 💾, download the graph |
+| **Package** | `nanoodle` on npm, with library, command line and TypeScript types |
+| **Runtime** | Node.js 22.23.5+, 24.22.3+ or 26.13.1+ |
+| **Dependencies** | `sharp` and `@jsquash/avif`, for pictures. Some local steps need FFmpeg or Chromium. |
+| **Siblings** | [Python](https://github.com/nanoodlecom/nanoodle-py) and [Rust](https://github.com/nanoodlecom/nanoodle-rs): same files, same behaviour, [few differences](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-report.md#known-differences) |
+| **Editor** | [nanoodle.com](https://nanoodle.com) |
+
+To change language, change the command. The rest stays the same:
+
+```sh
+npx nanoodle run greeting.json --input "n2.text=reader!" --json
+nanoodle-py  run greeting.json --input "n2.text=reader!" --json
+nanoodle-rs  run greeting.json --input "n2.text=reader!" --json
+```
 
 ### Install
 
@@ -385,24 +390,19 @@ npm install nanoodle
 npx nanoodle --help
 ```
 
-Look for `--save-step` to keep an intermediate result, or `--video-models`
-for video edits and Render 3D. If the flag you need is missing, install the
-current source with Git from your project folder.
+`npx nanoodle --version` shows which version you have, and the
+[changelog](https://github.com/nanoodlecom/nanoodle-js/blob/main/CHANGELOG.md) says what each one added. For work that is not on npm
+yet, install the current source:
 
 ```bash
 npm install github:nanoodlecom/nanoodle-js
-npx nanoodle --help
 ```
-
-Check the flag again even if the version number stayed the same. Older builds can
-miss the Render 3D step, cut a soundtrack short or save just the first still.
 
 ### Quickstart (library)
 
 [Download greeting.json](https://nanoodle.com/guide/greeting.json) into your project.
-Two text inputs feed a Join step. The saved graph says `Hello, world!`.
-This version changes the second input and prints `Hello, reader!`.
-It uses no key and makes no model calls.
+It joins two texts to `Hello, world!`. This program changes the second text and
+prints `Hello, reader!`. It uses no key and no model.
 
 ```js
 import { Workflow } from "nanoodle";
@@ -412,162 +412,112 @@ const result = await wf.run({ "n2.text": "reader!" });
 console.log(result.get("Greeting"));
 ```
 
-For a model workflow, [browse the worked examples](https://nanoodle.com/guide/examples/).
-Use **Save** in the editor to download the current JSON. Replace `greeting.json`
-and inspect its inputs and outputs before running it. Models use your NanoGPT
-balance. Review any text and media you send.
+For a workflow with models, use **Save** in the editor or
+[pick an example](https://nanoodle.com/guide/examples/). Look at its inputs and
+models before you run it: models are paid from your NanoGPT balance.
 
 ### Quickstart (CLI)
 
-Try the local example first.
+Try the local example first. It is free.
 
 ```bash
 npx nanoodle inspect greeting.json
 npx nanoodle run greeting.json --input "n2.text=reader!"
 ```
 
-To make an image, use an empty directory and create the CLI starter. It turns
-a text idea into an image prompt and then a picture. These commands stay offline
-once the package is installed.
+`inspect` lists the inputs, outputs, settings and steps, and never costs anything.
+`run` prints a JSON report on stdout.
+
+To make a picture, write the starter workflow into an empty folder. It turns an idea
+into a prompt, and the prompt into a picture. These two commands are free.
 
 ```bash
 npx nanoodle init
 npx nanoodle inspect noodle-graph.json
 ```
 
-Set `NANOGPT_API_KEY` in your environment before the next command. **This run
-pays for one language-model call and one 2K image.** Look for a warm shop
-interior against the cool, wet street in the saved picture.
-To compare the written prompt with the picture, add `--save-step n2` to
-the run command before you start. Running again costs money.
+Set `NANOGPT_API_KEY` in your environment before the next command. **It pays for one
+language-model call and one 2K image.** Running it again costs money again.
 
 ```bash
 npx nanoodle run noodle-graph.json --input "Text=A ramen shop on a rainy night, warm inside and blue outside" --out ./renders
 ```
 
-Media outputs are saved under `--out` (default `./noodle-out`, created when
-there is media to save or you use `--save-step`). A run never replaces a file that is already
-there: if `Image.png` exists from an earlier run, the new picture is saved as
-`Image_2.png`, and the summary's `outputs` gives the path it used. The JSON run summary goes to stdout, and
-progress lines go to stderr. A failed download or write reports an
-`output-save-failed` error and a null value for that output. The summary
-retains the run cost and other outputs. The CLI exits `0` on success or `1`
-on failure. Video and 3D jobs print their job id on stderr as soon as NanoGPT accepts
-them. Ctrl-C stops the run without killing it: outputs that already finished
-are saved, the summary lists each accepted job's `runId` (those jobs keep
-running on NanoGPT and are billed), and the CLI exits `130`. A second Ctrl-C
-quits at once.
+| Flag | Meaning |
+|---|---|
+| `--input KEY=VALUE` | Set an input. `KEY=@FILE` reads a file. |
+| `--set KEY=VALUE` | Change a setting, such as `n3.model=flux-pro`. |
+| `--out DIR` | Where files go. Default `./noodle-out`. Nothing is ever overwritten. |
+| `--save-step ID` | Also keep the result of a step in the middle. |
+| `--json` | No progress lines, just the report. |
+| `--env-file FILE` | Read `NANOGPT_API_KEY` from a `.env` file. |
+| `--timeout-ms N` | Stop after this time. |
+| `--catalog FILE` | A saved list of models, for better checks. |
 
-- `--input k=@path` — read a file (media as media; `.txt` / `.md` / `.json` as text)
-- `--set k=v` — override a setting (`n3.model=flux-pro`). Numbers, true/false flags and fixed option lists are checked before the run starts, so a typo like `n3.variations=4x` stops with an `invalid-setting` error instead of running with the saved value. `inspect` marks lists that depend on the model (image sizes, video lengths) as `suggested`.
-- `--out dir` — where media outputs land (default `./noodle-out`). When a Video to frames node is a final output, the CLI saves every extracted frame in order. `outputs` keeps the first image. For multiple frames, `frameFiles` lists their paths by output name.
-- `--timeout ms` — deadline for the run and its media downloads, in decimal milliseconds from `0` to `2147483647`. Omit it or pass `0` to run without this deadline.
-- `--json` — quiet mode: skip the stderr progress lines (the JSON summary is printed either way)
-- `--env-file path` — load `NANOGPT_API_KEY` from a `.env`-style file (`--key` wins if both are set). It reads the file like dotenv: `export`, single or double quotes and a trailing ` # comment` are allowed, and the last `NANOGPT_API_KEY` line wins
+Exit codes: `0` success, `1` failed, `2` typed wrong, `130` stopped with Ctrl-C. After
+Ctrl-C the report still has every finished output and the ids of accepted jobs, which
+go on at NanoGPT and are billed.
+[All flags, the report and every error code](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-report.md).
 
 #### Keep a step that another step uses
 
-Try this free example with the same `greeting.json`. In `inspect`, find the
-step ID in the first column under **Nodes**. Here `n2` supplies the second
-word and `n3` joins the words.
+`inspect` shows the id of each step. Here `n2` supplies the second word.
 
 ```bash
 npx nanoodle run greeting.json --input "n2.text=reader!" --save-step n2 --out ./review
 ```
 
-The greeting is `Hello, reader!`. Open the path in `stepFiles.n2.text` to see
-just `reader!`. In a new folder that file is `review/step-n2.txt`.
-
-Repeat `--save-step ID` to keep several results in one run. You get each
-step’s main output, all extracted frames and any animated sprite movie.
-The runner reuses final media files and skips steps that didn’t run.
-
-Without `--out`, this option uses `./noodle-out`. If a step file already
-exists, the new one gets a number like `step-n2_2.txt`. Check `stepFiles`
-for the paths.
+`stepFiles.n2.text` in the report is the path of a file with just `reader!`. Repeat
+the flag to keep more steps.
 
 #### Check the spacing between pictures
 
-[Open the lighthouse example](https://nanoodle.com/#library=inspect-four-frames)
-and choose **Use sample**, then **Run**. You should see the dark tower, a wave,
-a paw at the switch and a beam of light. To try it in a terminal, save
+This free example takes four stills from a video. It needs FFmpeg. Save
 [inspect-four-frames.json](https://nanoodle.com/examples/library/inspect-four-frames.json)
 and [1-pixverse-multi-clip.mp4](https://nanoodle.com/examples/practice/1-pixverse-multi-clip.mp4)
-in one folder. Use the [current runner](#install) with FFmpeg and ffprobe.
+in one folder.
 
 ```bash
-npx nanoodle inspect inspect-four-frames.json
 npx nanoodle run inspect-four-frames.json --input take.video=@1-pixverse-multi-clip.mp4 --out ./stills
 ```
 
-Look for four JPEGs in `stills`. In the inspection report, `frames.gap` is 2.5 seconds
-and `frames.stride` has no value. A stride counts frames and takes priority over
-the gap. To take four consecutive pictures, add `--set frames.stride=1` and change
-the output folder to `./close`. Now all four should show the dark tower.
-If the stride line is missing, follow the [source installation instructions](#install).
+You get four JPEGs, 2.5 seconds apart, because `frames.gap` is 2.5. For four pictures
+in a row, add `--set frames.stride=1`.
 
 #### Use the selected video settings
 
-For a graph that generates video, save [NanoGPT’s public video models](https://nano-gpt.com/api/v1/video-models) as `video-models.json`.
-Use a recent copy so that the runner knows which settings the model accepts.
-For example, one model calls the clip length `duration` and another calls it `seconds`.
-Without this file, the JavaScript runner omits the resolution and the provider may use a more expensive default.
+Each video model has its own names for length and resolution. Save
+[NanoGPT’s list](https://nano-gpt.com/api/v1/video-models) as `video-models.json` and
+pass it along. Without it the resolution is left out, and the provider may use a more
+expensive one. Inspecting is free, running is not.
 
 ```sh
-npx nanoodle inspect film.json --video-models video-models.json
-# Review the models, inputs and price before running. This step can spend balance.
-npx nanoodle run film.json --video-models video-models.json --out ./film
+npx nanoodle inspect film.json --catalog video-models.json
+npx nanoodle run film.json --catalog video-models.json --out ./film
 ```
 
-Both commands read the file locally. The settings file is optional. Local edits
-like trimming a saved clip work without it. In code, pass the same list to the workflow.
-
-```js
-import { readFile } from "node:fs/promises";
-import { Workflow } from "nanoodle";
-
-const { data: video } = JSON.parse(await readFile("video-models.json", "utf8"));
-const wf = await Workflow.load("film.json", { catalog: { video } });
-```
+In code, pass `catalog: { video: list.data }` to `Workflow.load`. Lists for chat, image,
+audio and 3D models [work too](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#catalogs).
 
 #### Load an editor link
 
-Choose **Share workflow** in the editor to copy the full link. In Bash,
-type `read -r link` and press Enter. Paste the link on the next line and
-press Enter again. Inspect it without running any models.
+Choose **Share workflow** in the editor and copy the link. Quote it, because of the `#`.
 
 ```bash
-npx nanoodle inspect "$link"
+npx nanoodle inspect "https://nanoodle.com/#g=..."
 ```
 
-Full `#g=` and `#j=` workflow links and the graph inside an `#a=` app link
-decode locally. Shortened links need a network request. The names `#example=`,
-`#library=` and `#field=` point to the latest examples in the browser.
-Open those first, then save the file or copy a full share link.
-[What’s included when you share](https://nanoodle.com/guide/share-links).
+Full `#g=`, `#j=` and `#a=` links are read on your computer. Short links need a request.
+For `#example=`, `#library=` and `#field=`, open the link in the editor and save the file.
 
-Links mangled in transit (a character flipped or dropped by a chat app or a
-copy/paste) are recovered best-effort: the graph's nodes and wires are salvaged
-and a warning is printed. Only damage inside the graph itself makes a link
-unrecoverable.
-
-A server that decodes links sent by strangers should decode strictly and
-never resolve a short link, because resolving one makes the server request
-whatever URL the link names:
+A server that reads links from strangers should refuse short links, because looking one
+up sends a request to the address in the link, and should refuse damaged ones:
 
 ```js
-import { decodeShareUrl, shareFragmentOf } from "nanoodle";
+import { decodeShareUrl } from "nanoodle";
 
-shareFragmentOf(link);   // the #g=/#j=/#a= fragment read offline, or null for a short link
 await decodeShareUrl(link, { followShortLinks: false, salvage: false });
 ```
-
-`followShortLinks: false` refuses a link without a share fragment (error code
-`short-link`) before any request. A link counts as a share link only when its
-first `#` starts the fragment, so `…/x##g=` and `…/x#y#g=` are short links.
-`salvage: false` refuses a damaged payload instead of salvaging it. Both
-options keep their permissive default only when left out or set to `true`; any
-other value (`"false"`, `0`, `null`) counts as `false`.
 
 ### Supported nodes
 
@@ -579,71 +529,50 @@ other value (`"false"`, `0`, `null`) counts as `false`.
 | NanoGPT | llm (incl. vision + audio input), image, edit, inpaint*, vision, decide†, tvideo, ivideo, model3d‡, vedit, lipsync, music, remix, tts, transcribe, cleanvoice§ |
 | custom URL | endpoint (POST to a URL in the graph; no NanoGPT key) |
 
+**composite** (several pictures into one) and **depthshift** (a picture with a depth map
+into a moving video) are local too. They need no key.
+
+[Every step with its ports, fields and needs](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-format.md#node-types-and-ports).
+
+- † **Local media:** PNG resizing, trimming of PCM WAV and joining of matching MP4 files
+  with `dedup: false` work without FFmpeg. Everything else needs `ffmpeg` and `ffprobe` on your `PATH`.
+- \* **inpaint:** white in the mask is painted, black is kept.
+- † **decide:** picks a picture, chooses a label, scores, or answers yes or no.
+- ‡ **model3d:** turns a picture or a prompt into a GLB. The output port is `model`.
+- § **cleanvoice:** needs a public `http(s)` link to the sound or video.
+
+Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key.
+
 #### Render a 3D model locally
 
-The `render3d` step turns a GLB or a self-contained glTF into a PNG or a
-turntable video. [The kettle example](https://nanoodle.com/#field=seed3d-kettle)
-uses two paid model steps to make the asset. To practice for free, replace
-those steps with a **3D input** and connect its `model` output to **Render 3D**.
-Load a model you already have, such as the
-[example fox](https://nanoodle.com/examples/gallery/slice-3d/Fox.glb).
-[Try the two-step fox workflow](https://nanoodle.com/guide/run-headless#render-3d)
-to compare two camera angles with the same file.
-
-The editor renders in your browser. In Node.js, install Chromium or set
-`NANOODLE_CHROME` to the path of your Chrome or Chromium executable.
-For a turntable, install FFmpeg too. Inspecting the saved workflow needs
-neither. Start with a still to check the camera before recording a rotation.
+`render3d` turns a GLB, or a glTF in one file, into a picture or a turning video.
+[Try it with the fox](https://nanoodle.com/guide/run-headless#render-3d), which is free.
+Install Chromium, or set `NANOODLE_CHROME` to the path of Chrome or Chromium. For a
+video, install FFmpeg too.
 
 #### Make a sprite animation
 
-**Try the walking fox.** Save the [workflow](https://nanoodle.com/examples/gallery/slice-3d/graph.json)
-as `fox-walk.json` alongside [Fox.glb](https://nanoodle.com/examples/gallery/slice-3d/Fox.glb).
-The model already contains the walk. This runs locally without an API key.
-
-Look for `sprite videos` in `npx nanoodle --help`. If it’s missing,
-[install the current source](#install) first. Run this from the folder with both files.
+Save this [workflow](https://nanoodle.com/examples/gallery/slice-3d/graph.json)
+as `fox-walk.json` next to [Fox.glb](https://nanoodle.com/examples/gallery/slice-3d/Fox.glb).
+It runs without a key.
 
 ```sh
 npx nanoodle run fox-walk.json --input fox.model=@Fox.glb --out ./walk --json
 ```
 
-Open `walk/Sprite_stack_render_video.mp4` and watch the paws change places.
-The camera stays fixed for all 12 poses. `Sprite_stack_render.png` shows
-the first pose. For a different gait, add `--set slice.clip=Run` and compare
-both loops. Walk lasts about 0.71 seconds and Run about 1.16.
-
-The report keeps the poster under `outputs` and gives the video
-path in `extraOutputs.render.video`. Here `render` is the last step’s ID.
-A still pose without a turntable has no video.
-
-`slice-3d` takes a `model` wire and an optional `paletteImage`. Connect a GLB from Idol Max Turbo’s default `model` output directly, including a rigged character. The slicer reads triangle meshes from GLB or self-contained glTF 2, and uncompressed Gaussian PLY splats (ASCII or binary little-endian). Auto up is Y for meshes and Z for splats.
+Open `walk/Sprite_stack_render_video.mp4` to see the fox walk. `Sprite_stack_render.png`
+is the first pose. In the report, the video is `extraOutputs.render.video`. For another
+movement, add `--set slice.clip=Run`.
 
 | Slice setting | Effect |
 | --- | --- |
-| `frames: 1` (default) | Slice the model in its rest pose. Set `clip` to an exact name to slice the first pose of that clip. |
-| `frames: 2` through `64` | Sample one complete animation cycle. Set `clip` to an exact name such as `"Walk"`, or leave it blank to use the first clip. The final sample falls just before the clip ends so the loop has no duplicate endpoint. |
-| `preset: "character"` | Use 80 layers of 128 × 128 pixels with source colors and an outline. Explicit `resolution`, `slices`, `palette` and `outline` fields override the preset. The general defaults are 48 layers at 48 × 48 pixels, 16 colors and an outline. |
+| `frames: 1` (default) | One pose. Set `clip` to a name to use the first pose of that clip. |
+| `frames: 2` to `64` | One full cycle of the clip named in `clip`, or of the first clip. |
+| `preset: "character"` | 80 layers of 128 × 128 pixels with the original colors and an outline. Other fields override it. |
 
-Wire `slice-3d.sheet` directly to `sprite-stack-render.sheet`. A single pose produces a transparent PNG atlas with square tiles ordered from ground at left to top at right. Multiple poses produce one animated PNG with a full atlas per pose. All poses use the same world-space bounds and ground height. The `layout` text includes the bounds, up axis, tile dimensions and, for animated sheets, the clip name, frame count, duration and sample times in seconds. The `image` output previews the first pose at 35° yaw.
-
-Sprite stack render controls yaw, pitch, layer spacing and scale. An animated sheet produces a fixed-yaw H.264 MP4 of the clip automatically. With `turntable` enabled, `duration`, `fps`, `yawStart` and `yawEnd` control the rotation while the poses loop at their recorded rate. A single-pose sheet also supports the turntable. Raising the pitch shows more of a flat object’s top surface. A higher resolution preserves more narrow details at oblique angles.
-
-Texture, palette and sheet inputs accept PNG, APNG, JPEG, GIF, WebP, AVIF, BMP, ICO and CUR. General animated images supply their first displayed frame. A normal npm install supplies the image decoders, and the browser and Node.js encode sprite videos in-process. [Open the prewired Slice 3D example](https://nanoodle.com/guide/examples/slice-3d).
-
-† `decide` asks a NanoGPT decision model one typed question (`POST /api/v1/decisions`): pick the best of the wired `img1…` images, choose a label, score on a scale, or yes/no. Text-only decisions need nothing extra; wired images are shrunk to the model's limits with ffmpeg. A yes/no gate that answers no is not a failure: that node settles as `gated`, everything downstream is `skipped` unbilled, and the run succeeds (see [Gates](#gates-decide-said-no)).
-
-‡ `model3d` turns an image and/or a prompt into a GLB (`POST /api/generate-video`, then `GET /api/video/status`). The output port is `model`. A blank model id uses `tripo3d/v2.5` (image only). Polling stops at 25 minutes.
-
-§ `cleanvoice` strips noise and music from hosted audio or video (`POST /api/v1/audio/speech` with `elevenlabs/audio-isolation` or `veed/clean-audio`, then `GET /api/tts/status`). The source must be a public `http(s)` URL — `data:` and `blob:` are refused before any request. Priced from the source length (default model is $0.121/min).
-
-† **Local media** can trim PCM WAV audio, resize PNG images and join matching MP4 files with `dedup: false` in JavaScript. Install `ffmpeg` and `ffprobe` on your `PATH` for other formats, mixed clips or seam trimming.
-
-Try [joining two shots](https://github.com/nanoodlecom/awesome-noodles/blob/main/recipes/join-two-shots.md) without a key. Each numbered input adds a shot, even if you use the same file twice. The first shot sets the frame shape. Silent clips leave a gap in the audio. By default, Combine skips one frame at the start of each later clip. It assumes the two frames at the cut match. Set `dedup: false` for independent takes.
-
-\* **inpaint:** the mask is composited onto black at the source image’s pixel
-size before send (same as the browser app) — white = repaint, black = keep.
-Brush-style white-on-transparent masks and plain B/W masks both work.
+Wire `slice-3d.sheet` to `sprite-stack-render.sheet`. The slicer reads GLB, glTF in one
+file, and uncompressed Gaussian PLY.
+[All settings](https://github.com/nanoodlecom/nanoodle-js/blob/main/docs/SPEC-engine.md#local-media).
 
 ## nanoodle-py — run workflows from Python
 

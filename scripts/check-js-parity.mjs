@@ -14,6 +14,9 @@
 //     9:16 on a landscape/portrait orientation model). nanoodle-js still forwards
 //     the raw field. The orientation/seconds scenario below uses a listed value so
 //     it pins wire-name remapping + empty-duration backfill, not that pass-through.
+//   - sound wired to a chat model that cannot hear, or a portrait wired to a preset-only avatar:
+//     play leaves the wire out and runs the step (with a note for sound, without one for a portrait).
+//     nanoodle-js 0.17.0+ refuses before paying. The two scenarios with `jsRefuses` pin both sides.
 
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
@@ -208,14 +211,16 @@ async function runJs(data, catalog) {
   const bucket = [];
   const fetchFn = recordingFetchFactory(bucket);
   const wf = Workflow.fromJSON(data, { apiKey: "test-key", fetch: fetchFn, quiet: true, catalog });
+  let code = null;
   try {
     // defaults:false = the play-delegation contract: fields are authoritative,
     // the engine never backfills input defs (play's UI does that itself)
     await wf.run({}, { defaults: false });
-  } catch {
-    // RunError on sink failure is fine — we only compare paid requests
+  } catch (e) {
+    // RunError on sink failure is fine — we only compare paid requests (and the code of a known refusal)
+    code = e.code;
   }
-  return sortReqs(bucket);
+  return { reqs: await sortReqs(bucket), code };
 }
 
 // Scenarios: network-payload shapes both engines must agree on.
@@ -379,7 +384,9 @@ const SCENARIOS = [
   },
   // ---- catalog-gated scenarios: both engines seeded with the SAME catalog ----
   {
-    name: "catalog: llm audio gate — KNOWN text-only model drops input_audio",
+    name: "catalog: llm audio gate — KNOWN text-only model: play drops input_audio, js refuses",
+    jsRefuses: "unsupported-model-input",
+    playSends: [{ path: "/api/v1/chat/completions", body: { model: "text-only", messages: [{ role: "user", content: "listen" }], temperature: 0.8 } }],
     catalog: { chat: [{ id: "text-only", capabilities: {} }] },
     data: {
       nodes: [node("a1", "aupload", { audio: AUD }), node("m1", "llm", { model: "text-only", prompt: "listen", system: "" })],
@@ -503,7 +510,9 @@ const SCENARIOS = [
     },
   },
   {
-    name: "catalog: lipsync preset-only avatar drops a wired image",
+    name: "catalog: lipsync preset-only avatar with a wired image: play drops it, js refuses",
+    jsRefuses: "unsupported-model-input",
+    playSends: [{ path: "/api/generate-video", body: { model: "heygen/avatar-v", prompt: "", audioDataUrl: AUD } }],
     catalog: { video: [{ id: "heygen/avatar-v", architecture: { modality: "audio->video" }, capabilities: { image_to_video: false, audio_input: true } }] },
     data: {
       nodes: [node("u1", "upload", { image: IMG }), node("a1", "aupload", { audio: AUD }), node("l1", "lipsync", { model: "heygen/avatar-v", prompt: "" })],
@@ -520,16 +529,16 @@ const SCENARIOS = [
   },
 ];
 
-function diffReqs(playReqs, jsReqs) {
+function diffReqs(playReqs, jsReqs, other = "js") {
   if (playReqs.length !== jsReqs.length) {
-    return `request count play=${playReqs.length} js=${jsReqs.length}\n  play: ${playReqs.map((r) => r.path).join(", ")}\n  js:   ${jsReqs.map((r) => r.path).join(", ")}`;
+    return `request count play=${playReqs.length} ${other}=${jsReqs.length}\n  play: ${playReqs.map((r) => r.path).join(", ")}\n  ${other}: ${jsReqs.map((r) => r.path).join(", ")}`;
   }
   for (let i = 0; i < playReqs.length; i++) {
     const a = playReqs[i], b = jsReqs[i];
-    if (a.path !== b.path) return `path mismatch at #${i}: play ${a.path} vs js ${b.path}`;
+    if (a.path !== b.path) return `path mismatch at #${i}: play ${a.path} vs ${other} ${b.path}`;
     const sa = JSON.stringify(a.body), sb = JSON.stringify(b.body);
     if (sa !== sb) {
-      return `body mismatch at #${i} ${a.path}:\n  play: ${sa.slice(0, 400)}\n  js:   ${sb.slice(0, 400)}`;
+      return `body mismatch at #${i} ${a.path}:\n  play: ${sa.slice(0, 400)}\n  ${other}: ${sb.slice(0, 400)}`;
     }
   }
   return null;
@@ -552,10 +561,20 @@ async function main() {
     const playReqs = await sortReqs(calls.filter((c) =>
       /\/(chat\/completions|images\/generations|generate-video|audio\/speech|transcriptions)/.test(c.url)));
 
-    const jsReqs = (await runJs(sc.data, sc.catalog)).filter((r) =>
+    const js = await runJs(sc.data, sc.catalog);
+    const jsReqs = js.reqs.filter((r) =>
       /\/(chat\/completions|images\/generations|generate-video|audio\/speech|transcriptions)/.test(r.path));
 
-    const err = diffReqs(playReqs, jsReqs);
+    let err;
+    if (sc.jsRefuses) {
+      // Known difference: play must send exactly playSends, the library nothing, for this reason.
+      const want = sc.playSends.map((r) => ({ path: r.path, body: canon(r.body) }));
+      err = jsReqs.length || js.code !== sc.jsRefuses
+        ? `nanoodle-js no longer refuses with ${sc.jsRefuses} (code ${js.code}, ${jsReqs.length} req)`
+        : diffReqs(playReqs, want, "expected");
+    } else {
+      err = diffReqs(playReqs, jsReqs);
+    }
     if (err) {
       failed++;
       process.stdout.write(`✗ ${sc.name}\n  ${err.replace(/\n/g, "\n  ")}\n`);
@@ -568,7 +587,8 @@ async function main() {
     process.stdout.write(`\n${failed}/${SCENARIOS.length} scenarios diverged — fix nanoodle-js or document intentional gaps.\n`);
     process.exit(1);
   }
-  process.stdout.write(`\n✓ js-engine-parity: ${SCENARIOS.length} scenarios match play RUNTIME_JS ↔ nanoodle-js\n`);
+  const known = SCENARIOS.filter((sc) => sc.jsRefuses).length;
+  process.stdout.write(`\n✓ js-engine-parity: ${SCENARIOS.length - known} scenarios match play RUNTIME_JS ↔ nanoodle-js, ${known} known differences hold\n`);
   process.stdout.write(`  (nanoodle-js @ ${JS_ROOT})\n`);
 }
 
