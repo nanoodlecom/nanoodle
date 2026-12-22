@@ -242,21 +242,21 @@ function playCollector() {
 /* ---- njs audioParams (vendor + the play.html copy) ----------------------- */
 
 {
+  const NJS_BLOCK = /<script id="njs-engine"[^>]*>\n([\s\S]*?)\n<\/script>/;
   const vendorFn = extractFn(VENDOR, "audioParams");
-  const playFn = extractFn(PLAY, "audioParams");
+  const playFn = extractFn(NJS_BLOCK.exec(PLAY)[1], "audioParams");
   if (stripWs(vendorFn) !== stripWs(playFn)) fail("njs audioParams drifted between vendor/njs-engine.js and play.html");
   else ok("njs audioParams is the same in vendor and play.html");
 
-  const ctx = { console, JSON, String, Error, isNaN, Number, Array, Object, Math };
-  ctx.nonEmpty = (v) => v != null && String(v).trim() !== "";
-  ctx.NanoodleError = class NanoodleError extends Error {};
-  ctx.catItem = (catalog, kind, id) => {
-    if (!catalog || !id) return null;
-    const raw = catalog[kind];
-    return (Array.isArray(raw) && raw.find((m) => m && m.id === id)) || null;
+  // Ask the real Music and Remix steps what they would send, with a client that only listens.
+  const w = {};
+  new Function("window", VENDOR)(w);
+  const sentBy = async (n, { catalog } = {}) => {
+    let sent;
+    await w.NanoodleEngine.RUNNERS[n.type]({ ...n, fields: { prompt: "a tune", ...n.fields } }, n.type === "remix" ? { audio: "https://cdn.example/source.mp3" } : {},
+      { catalog, audio: async (_model, _text, params) => { sent = params; return "https://cdn.example/out.mp3"; } });
+    return sent;
   };
-  vm.createContext(ctx);
-  vm.runInContext("const nonEmpty = this.nonEmpty;\n" + extractFn(VENDOR, "isUnset") + "\n" + vendorFn, ctx);   // audioParams calls the engine's isUnset helper
 
   const cat = {
     audio: [
@@ -265,32 +265,32 @@ function playCollector() {
       rawItem("minimax/music-cover", { min_duration: 5, max_duration: 120 }),
     ],
   };
-  const wav = ctx.audioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "wav" } }, { catalog: cat });
+  const wav = await sentBy({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "wav" } }, { catalog: cat });
   if (wav.output_format !== "wav" || "response_format" in wav)
     fail(`njs Yue2 wav must send output_format, got ${JSON.stringify(wav)}`);
   else ok("njs Yue2 text-to-music wav → output_format");
 
-  const mp3 = ctx.audioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "mp3" } }, { catalog: cat });
+  const mp3 = await sentBy({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "mp3" } }, { catalog: cat });
   if ("output_format" in mp3 || "response_format" in mp3)
     fail(`njs Yue2 default mp3 must be omitted, got ${JSON.stringify(mp3)}`);
   else ok("njs Yue2 default mp3 is omitted");
 
-  const opus = ctx.audioParams({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "opus" } }, { catalog: cat });
+  const opus = await sentBy({ type: "music", fields: { model: YUE2_T2M, lyrics: "hi", response_format: "opus" } }, { catalog: cat });
   if ("output_format" in opus || "response_format" in opus)
     fail(`njs Yue2 must drop opus, got ${JSON.stringify(opus)}`);
   else ok("njs Yue2 drops opus");
 
-  const remixWav = ctx.audioParams({ type: "remix", fields: { model: YUE2_M2M, lyrics: "hi", response_format: "flac" } }, { catalog: cat });
+  const remixWav = await sentBy({ type: "remix", fields: { model: YUE2_M2M, lyrics: "hi", response_format: "flac" } }, { catalog: cat });
   if (remixWav.output_format !== "flac" || "response_format" in remixWav)
     fail(`njs Yue2 music-to-music flac must send output_format, got ${JSON.stringify(remixWav)}`);
   else ok("njs Yue2 music-to-music flac → output_format");
 
-  const stale = ctx.audioParams({ type: "remix", fields: { model: "minimax/music-cover", response_format: "wav" } }, { catalog: cat });
+  const stale = await sentBy({ type: "remix", fields: { model: "minimax/music-cover", response_format: "wav" } }, { catalog: cat });
   if ("response_format" in stale || "output_format" in stale)
     fail(`njs cover remix must drop a stale format, got ${JSON.stringify(stale)}`);
   else ok("njs cover remix drops a stale response_format");
 
-  const offline = ctx.audioParams({ type: "music", fields: { model: YUE2_T2M, response_format: "wav" } }, {});
+  const offline = await sentBy({ type: "music", fields: { model: YUE2_T2M, response_format: "wav" } }, {});
   if (offline.response_format !== "wav" || "output_format" in offline)
     fail(`njs with no catalog must keep response_format, got ${JSON.stringify(offline)}`);
   else ok("njs with no catalog keeps response_format");

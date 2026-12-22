@@ -143,22 +143,22 @@ for (const [label, E] of engines()) {
   check(await throwsMsg(() => E.RUNNERS.model3d({ fields: { model: "tripo3d/v2.5" } }, {}, { catalog: audioMods, video: async () => "u" }), /Connect an image first/),
     label + ": modalities without image/text fall through to the tripo image-only default (do not invent neither)");
 
-  let textSent = null;
-  const textNotes = [];
-  await E.RUNNERS.model3d(
+  const textOnly = [];
+  const runTextOnly = (inp) => E.RUNNERS.model3d(
     { fields: { model: "text-only", prompt: "a cup" } },
-    { image: IMG },
+    inp,
     {
       catalog: { model3d: [{ id: "text-only", architecture: { input_modalities: ["text"] } }] },
       fitImage: async (u) => u,
-      progress: (m) => textNotes.push(m),
-      video: async (model, prompt, opts, image) => { textSent = { model, prompt, image }; return HTTPS_GLB; },
+      video: async (model, prompt, opts, image) => { textOnly.push({ prompt, image }); return HTTPS_GLB; },
     }
   );
-  check(textSent && textSent.prompt === "a cup" && !textSent.image,
-    label + ": architecture.input_modalities:['text'] ignores a wired image");
-  check(textNotes.some((m) => /text only/i.test(m)),
-    label + ": text-only model warns that the image wire is ignored");
+  const refused = await runTextOnly({ image: IMG }).catch((e) => e);
+  check(refused.code === "unsupported-model-input" && /text only/i.test(refused.message) && textOnly.length === 0,
+    label + ": architecture.input_modalities:['text'] refuses a wired image before the paid job");
+  await runTextOnly({});
+  check(textOnly.length === 1 && textOnly[0].prompt === "a cup" && !textOnly[0].image,
+    label + ": the same model runs from its prompt without the wire");
 
   console.log("  NanoClient 3D POST / poll");
   check(new E.NanoClient({ apiKey: "k" }).timeouts.model3d === 25 * 60 * 1000,

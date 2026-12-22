@@ -17417,7 +17417,7 @@ function isPaidNanoType(type){
 function assertRunCredential(credential){
   if(credential===getKey()) return;
   throw Object.assign(new Error("The NanoGPT account changed while this request was running. Run again with the intended account."),
-    { code:"credential-changed", status:409 });
+    { code:"credential-changed", status:412 });   // not 409: the delegated client polls on after that
 }
 function malformedNodeRecordError(nodes){
   if(!Array.isArray(nodes)) return null;
@@ -18810,9 +18810,11 @@ async function readCappedContentBody(r, mime, apiKey, signal){
 function contentFetchForEngine(u, init){
   init = init || {};
   var headers = Object.assign({}, init.headers || {});
-  // Only content reads use redirect:manual. Drop x-api-key there so a mistaken
-  // follow cannot carry it to the file host. Other API calls keep both headers.
-  if(init.redirect==="manual") headers = contentBearerHeaders(headers);
+  // The engine asks for redirect:manual on every provider request, so the address decides.
+  // x-api-key goes only to NanoGPT API calls: never with a content read, which a mistaken
+  // follow could carry to the file host, or to another origin.
+  var path = String(u).split(/[?#]/)[0];
+  if(!path.startsWith(NANOGPT+"/") || /\/content\/?$/.test(path)) headers = contentBearerHeaders(headers);
   return fetch(u, Object.assign({}, init, { headers: headers }));
 }
 function opaqueContentError(err, kept){

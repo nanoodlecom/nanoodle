@@ -638,11 +638,11 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
   } finally { catalog.image = previous; }
 }
 
-// vision gate on the DEFAULT (njs) paid path: a wired image on a KNOWN text-only model must be
-// stripped before the library sees it — live 400 "does not support image inputs" on
-// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). Flag-on must equal flag-off
-// (text-only body, no image_url anywhere), and the library runner must still run (strip in the
-// shim thunk, not a veto — vision models keep delegating untouched).
+// vision gate on the DEFAULT (njs) paid path: a wired image must never be posted to a KNOWN
+// text-only model — live 400 "does not support image inputs" on
+// mistralai/mistral-small-24b-instruct-2501 (Choice-wired model). The built-in runner leaves the
+// image out and sends the text. The library (0.17.0+) refuses instead, so nobody pays for an answer
+// about a picture the model never saw: no request, and an error that says how to go on.
 {
   const prevChat = catalog.chat.slice();
   const MISTRAL = "mistralai/mistral-small-24b-instruct-2501";
@@ -654,29 +654,25 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
     .flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === "image_url");
   try {
     catalog.chat = [{ id: MISTRAL, capabilities: {} }];   // present, no vision flag = known text-only (the live shape)
-    const bodies = {};
-    let ran = true;
+    const problems = [];
     for (const flag of [false, true]) {
       calls.length = 0;
-      const spy = [];
+      const spy = [], errors = [];
       const app = flaggedEngine(flag, spy);
-      await app.runGraph(app.materialize(data), {}).catch(() => {});
+      await app.runGraph(app.materialize(data), { onStatus: (id, kind, msg) => { if (kind === "error") errors.push([id, msg]); } }).catch(() => {});
       const chat = calls.filter(paid);
-      if (!chat.length) { failed++; console.log(`✗ llm wired image on text-only (flag ${flag ? "on" : "off"}): no chat POST`); ran = false; break; }
-      bodies[flag ? "on" : "off"] = chat.map(norm).sort();
-      if (flag && !spy.includes("llm")) { failed++; console.log("✗ llm wired image on text-only: library runner never ran (expected strip-in-shim, not veto)"); ran = false; }
-    }
-    if (ran) {
-      if (JSON.stringify(bodies.off) !== JSON.stringify(bodies.on)) {
-        failed++;
-        console.log(`✗ llm wired image on text-only: flag-on requests differ from flag-off\n  off: ${bodies.off.join("\n       ")}\n  on:  ${bodies.on.join("\n       ")}`);
-      } else if (calls.filter(paid).some((c) => imgParts(c).length)) {
-        failed++;
-        console.log("✗ llm wired image on text-only: an image_url part was posted to a text-only model");
+      if (chat.some((c) => imgParts(c).length)) problems.push("an image_url part was posted to a text-only model");
+      if (!flag) {
+        if (chat.length !== 1) problems.push("the built-in runner did not send the text (" + chat.length + " POSTs)");
       } else {
-        console.log("✓ llm wired image on text-only → text-only body on both engines (no image_url, still delegated)");
+        if (!spy.includes("llm")) problems.push("the library runner never ran");
+        if (chat.length) problems.push("the library paid for an answer without the image");
+        if (errors.length !== 1 || errors[0][0] !== "m1" || errors[0][1] !== MISTRAL + " cannot see images — pick a model that can, or remove the image wire")
+          problems.push("the refusal is not shown on the step: " + JSON.stringify(errors));
       }
     }
+    if (problems.length) { failed++; console.log("✗ llm wired image on text-only: " + problems.join("; ")); }
+    else console.log("✓ llm wired image on text-only → built-in sends the text alone, the library refuses before paying and says why");
   } finally {
     catalog.chat = prevChat;
   }

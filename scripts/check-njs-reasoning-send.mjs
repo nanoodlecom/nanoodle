@@ -50,7 +50,7 @@ function njsSrc(label) {
 function loadLlmOpts(src) {
   const ctx = {};
   vm.createContext(ctx);
-  vm.runInContext(extractFn(src, "isUnset"), ctx);   // llmOpts calls the engine's isUnset helper
+  for (const helper of ["isUnset", "jsNumber"]) vm.runInContext(extractFn(src, helper), ctx);   // llmOpts calls these
   vm.runInContext(extractFn(src, "llmOpts"), ctx);
   return ctx.llmOpts;
 }
@@ -79,7 +79,7 @@ for (const label of ["play.html #njs-engine", "vendor/njs-engine.js"]) {
   let body;
   // Run the generated client with its real helpers and intercept the request.
   const window = {};
-  vm.runInNewContext(src, { window, TextEncoder, TextDecoder });
+  vm.runInNewContext(src, { window, TextEncoder, TextDecoder, AbortController, performance, setTimeout, clearTimeout });
   const client = new window.NanoodleEngine.NanoClient({
     apiKey: "fixture",
     fetch: async (_url, init) => {
