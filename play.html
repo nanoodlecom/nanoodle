@@ -18007,7 +18007,8 @@ const PROMPT_CAPS = {
       if(opts?.method==="POST") submitStatus = response.status;
       return response;
     };
-    const client = new E.NanoClient({ apiKey: credential, baseUrl: NANOGPT, fetch: send });
+    // An outage does not end a paid job, so polling never gives up on it (the library stops after 60 misses).
+    const client = new E.NanoClient({ apiKey: credential, baseUrl: NANOGPT, fetch: send, maxPollFailures: Infinity });
     // The bundled resolver follows redirect:manual and reads Location. Browsers hide
     // that header. A readable Location becomes the file URL. An opaque redirect
     // throws without saying the job was saved; video and audio add that only
@@ -18146,6 +18147,13 @@ const PROMPT_CAPS = {
       }
       const ctx = njsCtx(E, onCost, runKey, note, credential);
       ctx.catalog = await njsCatalogs();
+      // An image wire left over from another avatar or video-edit model: the built-in steps and the
+      // editor leave it out, but the library refuses the step.
+      if(inp2.image && (type==="lipsync" || type==="vedit")){
+        const vm = ctx.catalog.video.find(m=> m && m.id===mdl(rn));
+        const takes = type==="vedit" ? await modelTakesCharacter(mdl(rn)) : !vm || !!(vm.capabilities || {}).image_to_video || !!vm.i2v;
+        if(!takes){ inp2 = Object.assign({}, inp2); delete inp2.image; ctx.progress("wired image ignored — this model doesn't take one"); }
+      }
       // leftover size snap — njs is the default send path; library posts fields.size raw
       if(type==="image" || type==="edit" || type==="inpaint") snapImageSize(rn, await rawCatItem("image", mdl(rn)));
       // leftover audio duration clamp (twin of the editor) — the library posts fields.duration raw

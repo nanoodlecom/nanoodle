@@ -304,6 +304,10 @@ for (const [type, kind, statusPath, idParam] of [
       polls.push(url.searchParams.get(idParam));
       if (kind === "audio") assert.equal(url.searchParams.get("paymentSource"), "balance");
       if (phase === "auth") return Response.json({ error: "no access to job status" }, { status: 401 });
+      if (phase === "outage") {
+        if (polls.length < 70) throw new TypeError("Failed to fetch");
+        phase = "complete";
+      }
       if (phase === "missing URL") return Response.json({ status: "COMPLETED" });
       if (phase === "terminal") return Response.json({ status: "FAILED", error: "job is finished" });
       return Response.json({ status: "COMPLETED", audioUrl: media, output: { url: media } });
@@ -333,6 +337,11 @@ for (const [type, kind, statusPath, idParam] of [
   assert.equal((await run("edited request"))[kind], media);
   assert.equal(submits, 4, `${type}: a confirmed failure or edited request can submit a fresh job`);
   assert.deepEqual(polls.slice(-3), ["job-2", "job-3", "job-4"]);
+  // The library alone gives up after 60 checks in a row that fail. The page waits, like its built-in poll.
+  phase = "outage";
+  polls.length = 0;
+  assert.equal((await run("during an outage"))[kind], media);
+  assert.deepEqual([submits, polls.length], [5, 70], `${type}: a long outage neither ends nor repeats a paid job`);
   console.log(`✓ ${type} polls the accepted job on retry and renews it after a terminal failure or edit`);
 }
 
@@ -676,6 +685,40 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
   } finally {
     catalog.chat = prevChat;
   }
+}
+
+// An image wire left over from another avatar or video-edit model: the editor and the built-in
+// steps run without it, so an exported app must too. The library would refuse the step.
+{
+  const previous = catalog.video;
+  const row = (id, input_modalities, image_to_video) => ({ id, architecture: { input_modalities }, capabilities: { image_to_video } });
+  const picture = node("u1", "upload", { image: IMG });
+  const avatar = (model) => ({
+    nodes: [picture, node("a1", "aupload", { audio: IMG }), node("s1", "lipsync", { model })],
+    links: [link("u1", "image", "s1", "image"), link("a1", "audio", "s1", "audio")],
+  });
+  const restyle = (model) => ({
+    nodes: [picture, node("v1", "vupload", { video: IMG }), node("s1", "vedit", { model, prompt: "restyle" })],
+    links: [link("u1", "image", "s1", "image"), link("v1", "video", "s1", "video")],
+  });
+  try {
+    catalog.video = [row("preset", ["audio"], false), row("portrait", ["image", "audio"], true),
+      row("restyle", ["text", "video"], false), row("replace", ["image", "video"], false)];
+    for (const [data, sends] of [[avatar("preset"), false], [avatar("portrait"), true], [restyle("restyle"), false], [restyle("replace"), true]]) {
+      const { type, fields: { model } } = data.nodes[2], bodies = [];
+      for (const flag of [false, true]) {
+        calls.length = 0;
+        const spy = [], app = flaggedEngine(flag, spy);
+        await app.runGraph(app.materialize(structuredClone(data)), {}).catch(() => {});
+        bodies.push(calls.filter(paid).map(norm));
+        if (flag) assert.ok(spy.includes(type), type + " " + model + ": delegated");
+      }
+      assert.equal(bodies[0].length, 1, type + " " + model + ": one paid request");
+      assert.equal(bodies[0][0].includes("imageDataUrl"), sends, type + " " + model + ": image sent");
+      assert.deepEqual(bodies[1], bodies[0], type + " " + model + ": built-in and delegated requests match");
+    }
+    console.log("✓ a leftover portrait or character wire is left out on both engines, and a wanted one is sent");
+  } finally { catalog.video = previous; }
 }
 
 // Choice→model on the DEFAULT (njs) paid path: runGraph must merge the Choice

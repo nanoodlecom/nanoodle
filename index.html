@@ -17066,7 +17066,8 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     if(o?.method==="POST") submitStatus = response.status;
     return response;
   };
-  const client = new E.NanoClient({ apiKey: key, baseUrl: NANOGPT, fetch:request });
+  // No maxPollFailures: like the built-in poll, wait out a lost connection until the job ends or Stop.
+  const client = new E.NanoClient({ apiKey: key, baseUrl: NANOGPT, fetch:request, maxPollFailures:Infinity });
   // The bundled resolver follows redirect:manual and reads Location. Browsers hide
   // that header. A readable Location becomes the file URL. An opaque redirect
   // throws without saying the job was saved; video and audio add that only
