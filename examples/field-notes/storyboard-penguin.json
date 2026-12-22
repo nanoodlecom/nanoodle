@@ -59,7 +59,7 @@
       "w": 400,
       "name": "HappyWan · film the storyboard",
       "fields": {
-        "model": "alibaba/happy-wan",
+        "model": "alibaba/happy-wan/prime",
         "duration": 10,
         "resolution": "480p",
         "aspect": "16:9",

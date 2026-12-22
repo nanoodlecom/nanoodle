@@ -227,8 +227,8 @@ def capture(server, folder, slug, runner):
                 status = "skipped" if key in route["skipped"] else "done"
                 assert output["nodes"][key]["status"] == status, (slug, runner, key, status)
     elif slug == BOAT:
-        extra_key = "test-only" if runner == "javascript" else None
-        assert server.content == [(job, "Bearer test-only", extra_key) for job in ("boat1", "boat2")]
+        # A finished result is fetched with Authorization alone, never with x-api-key.
+        assert server.content == [(job, "Bearer test-only", None) for job in ("boat1", "boat2")], (runner, server.content)
         assert sorted(path for path, _, _ in server.downloads) == ["/final.mp4", "/score.wav"]
         shot = result_file(work, runner, workflow, output, "final", "video/mp4", ".mp4")
         check_soundtrack(shot)

@@ -586,14 +586,14 @@
     "storyboard-penguin": {
       "title": "Draw the storyboard, get the film",
       "task": "Sketch a four-panel pencil storyboard — or let Nano Banana 3 draw it — and one HappyWan node films all four panels as a single 10-second clip with its own sound.",
-      "edit": "Rewrite both briefs to make your own: the storyboard brief fixes each panel's framing, and the film brief tells HappyWan to read the panels left to right, top to bottom and render them as a finished film, never the sketch itself. Swap the image node for an upload to steer it with your own sketch. 720p doubles the video node to $1.00.",
+      "edit": "Rewrite both briefs to make your own: the storyboard brief fixes each panel's framing, and the film brief tells HappyWan to read the panels left to right, top to bottom and render them as a finished film, never the sketch itself. Swap the image node for an upload to steer it with your own sketch. The video node costs about $0.68 at 480p and $1.40 at 720p.",
       "check": "Watch the four cuts land in panel order — hilltop wide, goggles close-up, downhill run, snow crash — with matching framing, and check the paper borders never show up.",
-      "change": "Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the storyboard node's 1024x1024 size as 1k to match its resolution setting.",
+      "change": "Nano Maxi's published graph as it ran; the library copy replaces the graph's own note with the Start here note, writes the version key as v, and writes the storyboard node's 1024x1024 size as 1k to match its resolution setting. The article used HappyWan. It has left the catalog, so this version uses HappyWan Prime, which costs more and may film the panels differently.",
       "date": "2026-12-19",
       "articleTitle": "Four pencil panels, four penguin shots, one HappyWan node for $0.54",
       "url": "https://subnano.ai/@nano_maxi/four-pencil-panels-four-penguin-shots-one-happywan-node-for-054",
       "first": "sbtext",
-      "sha256": "8c9df4b832627faa748ad8fc6f027eba3cd95ab7bebbf5787caeb08598cc4196",
+      "sha256": "719f1f3367db58564217d0fb762a5241fefc5a1684cb1780010e187bf67ebc14",
       "thumb": "articles-media/storyboard-penguin.webp"
     },
     "snowman-cookie": {
@@ -627,12 +627,12 @@
       "task": "Give the video model a sound and a setting. See what it thinks made each noise.",
       "edit": "Change the kitchen to a moonlit garden. Keep the instructions about Audio 1 and leave the action open.",
       "check": "Play the clip twice. Count the thumps, then look for a visible cause for each one. The saved kitten reaches the door on hits four and five.",
-      "change": "The article used FLUX 3.1 Video. It has left the catalog, so this remix uses HappyWan with the same saved MP3. Only the video step runs. The timing and action may differ from the original clip.",
+      "change": "The article used FLUX 3.1 Video. It has left the catalog, so this remix uses HappyWan Prime with the same saved MP3. Only the video step runs. The timing and action may differ from the original clip.",
       "date": "2026-12-12",
       "articleTitle": "How many of these six thumps can a clay kitten explain?",
       "url": "https://subnano.ai/@nano_maxi/six-thumps-in-a-clay-kitten-out-flux-31-video-invents-the-action-from-a-sound-for-055",
       "first": "shotprompt",
-      "sha256": "1558b6539b61dc508b01c17282312f6adf185b19eba35559ce33f7d845443730",
+      "sha256": "0f14ffa927e3527271eb8bfc9692bd6eb7002dbe5f93391f3f5f3814c8922a86",
       "thumb": "articles-media/clay-kitten.webp",
       "referenceAudio": "62-six-thumps.mp3"
     },

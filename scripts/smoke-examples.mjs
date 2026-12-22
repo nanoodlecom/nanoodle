@@ -1776,9 +1776,9 @@ async function exercise(browser, width) {
     await fresh('/#field=clay-kitten');
     await zoomToNode(page, 'film');
     await listen(page);
-    assert.equal(await page.evaluate(() => workflowCost().usd), 0.50);
+    assert.equal(await page.evaluate(() => workflowCost().usd.toFixed(4)), '0.7000');
     await page.locator('[data-id="film"] [data-df="resolution"]').selectOption('480p');
-    assert.equal(await page.evaluate(() => workflowCost().usd), 0.25);
+    assert.equal(await page.evaluate(() => workflowCost().usd.toFixed(4)), '0.3400');
     assert(await page.locator('#eglesson').isHidden());
     assert.equal(await page.locator('.saved-sound audio').count(), 1);
     await page.evaluate(() => {
@@ -1790,7 +1790,7 @@ async function exercise(browser, width) {
     await fresh('/play#g=' + gzipSync(JSON.stringify(clip)).toString('base64url'));
     const kitten = page.frameLocator('#appframe');
     await listen(kitten);
-    await kitten.locator('.rc-amt').filter({hasText:'$0.50'}).first().waitFor({state:'attached'});
+    await kitten.locator('.rc-amt').filter({hasText:'$0.70'}).first().waitFor({state:'attached'});
     assert.deepEqual(errors, []);
     label = 'style-adapter';
     await fresh('/#example=grok-heygen-minimax-video-arena');
