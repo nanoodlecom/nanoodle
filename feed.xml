@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-22:changelog/2026-12-22-6830a1d7ae21</id>
+    <title type="text">Extend a five-second take twice</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-22-6830a1d7ae21"/>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <content type="html">⛵ A five-second paper boat ride, stretched to sixteen — Nano Maxi made a 5-second shot of a paper boat in a gutter (Grok Imagine Video 1.5 Lite, $0.10), then extended the same clip twice with MiniMax H3 Max Turbo ($0.125 a time): no cuts, every second continues the frame before it, out to a puddle full of sunset. The stunt in the prompt — tip over a step, splash down, right itself — never happens, and the second extension&amp;#39;s camera rise never comes either; the stones quietly rearrange into water instead. A Mureka v7.6 score ($0.045) rounds it out, $0.395 in all. Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/a-5-second-clip-grew-into-one-16-second-take-for-about-40-cents-though-the-paper-boat-skipped-its-st&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#extend-a-shot&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-22:changelog/2026-12-22-76a21622f54e</id>
     <title type="text">New chat models: Claude Opus 5.6 and Claude Sonnet 5.6 — both with a 1M-token context window, adjustable reasoning and tool use. Sonnet 5.6 costs $2 per million input tokens and $10 output; Opus 5.6 adds image input at $4 / $20. The Latest aliases now point to 5.6.</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-22-76a21622f54e"/>
