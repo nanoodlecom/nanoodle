@@ -9,7 +9,12 @@
       "h": 480,
       "audio": true,
       "captions": {
-        "en": "updates-media/extend-a-shot.en.vtt"
+        "en": "updates-media/extend-a-shot.en.vtt",
+        "es": "updates-media/extend-a-shot.es.vtt",
+        "fr": "updates-media/extend-a-shot.fr.vtt",
+        "de": "updates-media/extend-a-shot.de.vtt",
+        "pt": "updates-media/extend-a-shot.pt.vtt",
+        "ja": "updates-media/extend-a-shot.ja.vtt"
       }
     },
     "i18n": {
