@@ -129,7 +129,7 @@ function provider(slug, { models, heard, wav }, checkBrief, files = media, refer
         })) });
       case '/api/generate-video': {
         if (slug === 'field/clay-kitten') {
-          assert.equal(body.model, 'alibaba/happy-wan');
+          assert.equal(body.model, 'alibaba/happy-wan/prime');
           assert.equal(body.mode, 'reference-to-video');
           assert.equal(body.quality, undefined);
           assert.equal(body.resolution, '720p');

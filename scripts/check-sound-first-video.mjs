@@ -15,7 +15,7 @@ assert.deepEqual(graph.links.map(l => [l.from.node,l.from.port,l.to.node,l.to.po
 assert.match(prompt.fields.text, /audio 1/i);
 assert.doesNotMatch(prompt.fields.text, /kitten|paw|knocking/i);
 const live = film.fields;
-assert.equal(live.model,'alibaba/happy-wan');
+assert.equal(live.model,'alibaba/happy-wan/prime');
 assert.deepEqual(live.modelOpts, {
   mode:'reference-to-video',
   reference_audios:['https://media.nanoodle.com/subnano/2026-12-12-let-the-sound-direct/input-audio1-six-hits-elevenlabs-sfx-v3.mp3'],
@@ -52,8 +52,8 @@ for (const [file, end] of [['index.html','function nodeUnitUsd('], ['play.html',
     file + ' quoted ' + got + ', expected ' + expected);
   const hp = happy.supported_parameters.parameters;
   const remix = fields => videoUnitUsd(happy.pricing, videoPriceFields(hp, fields), 0, false, 't2v', { params:hp });
-  usd(remix(live), 0.50);
-  usd(remix({...live, resolution:'480p'}), 0.25);
+  usd(remix(live), 0.70);
+  usd(remix({...live, resolution:'480p'}), 0.34);
   usd(quote(f), 0.55);
   usd(quote({...f, duration:'10'}), 1.10);
   usd(quote({}), 0.60);

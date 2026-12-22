@@ -32,7 +32,7 @@
       "w": 385,
       "name": "Turn the six thumps into a scene",
       "fields": {
-        "model": "alibaba/happy-wan",
+        "model": "alibaba/happy-wan/prime",
         "prompt": "",
         "duration": "5",
         "resolution": "720p",
