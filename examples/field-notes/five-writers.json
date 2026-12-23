@@ -104,7 +104,7 @@
       "type": "llm",
       "name": "C · Peer reply",
       "fields": {
-        "model": "thedrummer/artemis-31b-v1.2",
+        "model": "gemma-4-12b-it",
         "maxTokens": "600",
         "system": "Rewrite one reply. The opening text gives the context. [GUIDANCE] describes the tone and length. [ORIGINAL] is the reply to rewrite.\n\nWrite as one person speaking to another. Refer to the specific issue in the original and avoid stock phrases.\n\nKeep the original speaker and audience. Preserve names, numbers, dates, places, conditions, uncertainty and commitments. Keep “I” and “we” distinct. Use the context to understand the request. Add no new facts, promises or deadlines. If the requested style conflicts with accuracy, keep the meaning.\n\nReturn only the rewritten reply, in the language of the original unless the guidance asks for another. Omit headings and commentary.",
         "timeoutMs": 60000,

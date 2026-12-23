@@ -320,7 +320,7 @@
         "observation": "In one trial, two writers failed. The result still listed five entries and selected B. The length of the ranking alone didn’t tell the reader how many replies arrived.",
         "try": "Read the selected text aloud. In the bookshop example, can you still name what will be installed, which door it will be beside and on what day? Check the run for skipped writers too."
       },
-      "sha256": "42e9ff578c8fe57539770b0f5f13bcaf19c6ef9e2ab441db4db0bc60fe8bb903"
+      "sha256": "11c057969e9fd0696d3978d52f42e2d1c98f721a22f95d31c0c302748f362962"
     },
     "bar-chart-audit": {
       "title": "Check a bar chart",
