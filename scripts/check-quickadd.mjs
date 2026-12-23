@@ -218,13 +218,14 @@ process.stdout.write("✓ quick-add offers exactly the type-compatible nodes, an
       for(const m of html.matchAll(/data-type="([^"]+)"/g)) rows.push({dataset:{type:m[1]},hidden:false,click(){this.onclick();}});
     },
     querySelector:s=>s==="input"?filter:rows.find(r=>!r.hidden),
-    querySelectorAll:s=>s===".grp"?headers:rows,
+    querySelectorAll:s=>s===".grp"?headers:s==="button.branch"?[]:rows,
     getBoundingClientRect(){const left=parseFloat(this.style.left)||0, top=parseFloat(this.style.top)||0;
       const width=parseFloat(this.style.width)||260, height=parseFloat(this.style.maxHeight)||400;
       return {left,top,width,height,right:left+width,bottom:top+height};},
   };
   Object.assign(ctx,{editor:{getBoundingClientRect:()=>({left:0,top:80,bottom:820})},svg,
     $:id=>id==="quickadd"?pop:null,wireDropHintMap:()=>null,addHintMap:()=>null,
+    wireBranchQuery:()=>null,branchRows:()=>[],branchGroup:()=>"",addMatchRank:()=>-1,
     nodeRow:(k)=>'<button data-type="'+k+'"></button>',translateTree(){},LANG:"en",
     panX:0,panY:0,scale:1,innerWidth:1280,window:{},tempWire:null,graph:{links:[]},
     portCenter:()=>({x:1180,y:120}),document:{addEventListener(){},removeEventListener(){},getElementById:()=>null},

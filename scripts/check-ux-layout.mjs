@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Pins the 🧩 UX auto-layout section of index.html — the deterministic
 // layered engine (Sugiyama-style barycenter ordering + feasibility
-// projection) that Describe changes runs before the edited graph lands on
-// the canvas. The layered engine is also the ParticleGAN refiner's fallback.
+// projection) that Describe changes runs on the edited cards before the
+// browser paints them. The layered engine is also the crossing refiner's fallback.
 //
 // The section is lifted out of index.html as text and run in a vm sandbox,
 // so we exercise the exact shipped code — no browser, no network.
@@ -15,14 +15,15 @@
 //   3. DEGENERATE — <2 nodes and >600 nodes are no-ops; the hook never throws.
 //   4. DETERMINISM — the same graph gives the same positions twice.
 //   5. FINITE — every written position is a finite number.
-//   6. REFINEMENT — the packaged model improves a real gallery graph, handles
-//      a skip mesh requiring coordinated moves, and keeps a straight chain.
+//   6. REFINEMENT — the crossing refiner improves a real gallery graph,
+//      handles a skip mesh requiring coordinated moves, and keeps a straight chain.
+//      scripts/check-layout-limits.mjs covers size limits, large graphs and card sizes.
 
 import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { arrangeParticleLayout } from "../vendor/layout/particle-layout.mjs";
+import { refineLayout } from "../vendor/layout/refine-layout.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -40,6 +41,8 @@ function buildSandbox() {
   return sandbox;
 }
 
+const card = (height) => ({ offsetHeight: height, offsetWidth: 300, style: {}, querySelectorAll: () => [] });
+
 function messyChain() {
   const types = ["text", "llm", "image", "vision", "edit", "join", "tts", "decide", "music", "endpoint"];
   const nodes = [], links = [];
@@ -47,7 +50,7 @@ function messyChain() {
   for (let i = 0; i < 10; i++) {
     const id = "n" + (i + 1);
     nodes.push({ id, type: types[i], x: 500 + ((i * 137) % 80) - 40, y: 300 + ((i * 89) % 70) - 35,
-                 fields: { prompt: "x".repeat(40) } });
+                 el: card(150 + ((i * 211) % 700)) });
     if (prev) links.push({ id: "l" + i, from: { node: prev, port: "out" }, to: { node: id, port: "in" } });
     prev = id;
   }
@@ -85,8 +88,8 @@ async function run() {
     const sandbox = buildSandbox();
     vm.runInContext(section, sandbox);
     const g = messyChain();
-    const ok = await sandbox.window.arrangeUxLayout(g);
-    if (ok !== true) failures.push(`run ${k}: arrangeUxLayout did not arrange a messy chain`);
+    const ok = (await sandbox.window.loadUxLayout())(g);
+    if (ok !== true) failures.push(`run ${k}: the hook did not arrange a messy chain`);
     assertArranged(sandbox, g, `run ${k}`, failures);
     runs.push(JSON.stringify(g.nodes.map((n) => [n.id, n.x, n.y])));
   }
@@ -97,8 +100,8 @@ async function run() {
     const sandbox = buildSandbox();
     vm.runInContext(section, sandbox);
     const g = messyChain();
-    await sandbox.window.arrangeUxLayout(g);
-    const ok = await sandbox.window.arrangeUxLayout(g);
+    (await sandbox.window.loadUxLayout())(g);
+    const ok = (await sandbox.window.loadUxLayout())(g);
     if (ok !== true) failures.push("second arrange: should still arrange");
     assertArranged(sandbox, g, "second arrange", failures);
   }
@@ -107,44 +110,44 @@ async function run() {
   {
     const sandbox = buildSandbox();
     vm.runInContext(section, sandbox);
-    const one = { v: 1, nodes: [{ id: "a", type: "text", x: 5, y: 6, fields: {} }], links: [] };
-    if (await sandbox.window.arrangeUxLayout(one) !== false) failures.push("single node: should be a no-op");
+    const one = { v: 1, nodes: [{ id: "a", type: "text", x: 5, y: 6, el: card(200) }], links: [] };
+    if ((await sandbox.window.loadUxLayout())(one) !== false) failures.push("single node: should be a no-op");
     if (one.nodes[0].x !== 5 || one.nodes[0].y !== 6) failures.push("single node: position changed");
-    if (await sandbox.window.arrangeUxLayout(null) !== false) failures.push("null graph: should be a no-op");
-    if (await sandbox.window.arrangeUxLayout({}) !== false) failures.push("empty graph: should be a no-op");
+    if ((await sandbox.window.loadUxLayout())(null) !== false) failures.push("null graph: should be a no-op");
+    if ((await sandbox.window.loadUxLayout())({}) !== false) failures.push("empty graph: should be a no-op");
     const big = { v: 1, nodes: [], links: [] };
-    for (let i = 0; i < 601; i++) big.nodes.push({ id: "b" + i, type: "text", x: i, y: i, fields: {} });
-    if (await sandbox.window.arrangeUxLayout(big) !== false) failures.push("601 nodes: should be a no-op (cap)");
+    for (let i = 0; i < 601; i++) big.nodes.push({ id: "b" + i, type: "text", x: i, y: i, el: card(200) });
+    if ((await sandbox.window.loadUxLayout())(big) !== false) failures.push("601 nodes: should be a no-op (cap)");
   }
 
   {
     const sandbox = buildSandbox();
     vm.runInContext(section, sandbox);
     const engine = sandbox.window.UXPick;
-    const example = JSON.parse(readFileSync(join(ROOT, "examples/gallery/carve-a-pumpkin/graph.json"), "utf8"));
-    const input = sandbox.window.__uxToLayoutGraph(example);
+    const {nodes, links} = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/layout-cards.json"), "utf8"))["carve-a-pumpkin"];   // cards measured in Chromium
+    const input = {nodes: nodes.map(([id, type, x, y, w, h]) => ({id, type, x, y, w, h})), links: links.map(([from, to, fy, ty], i) => ({id: "l" + i, from, to, fy, ty}))};
     const base = engine.arrangePositions(input);
-    const candidate = arrangeParticleLayout(input, engine, base);
+    const candidate = refineLayout(input, engine, base);
     const before = engine.layoutMetrics(input, base);
     const after = engine.layoutMetrics(input, candidate);
-    if (after.edge_crossings >= before.edge_crossings) failures.push("ParticleGAN did not reduce crossings for Carve a pumpkin");
-    if (after.overlap_pairs || after.backward_edges) failures.push("ParticleGAN produced an invalid layout");
-    if (input.nodes.some(({id}) => candidate[id][0] !== base[id][0])) failures.push("ParticleGAN moved a card across columns");
+    if (after.edge_crossings >= before.edge_crossings) failures.push("The refiner did not reduce crossings for Carve a pumpkin");
+    if (after.overlap_pairs || after.backward_edges) failures.push("The refiner produced an invalid layout");
+    if (input.nodes.some(({id}) => candidate[id][0] !== base[id][0])) failures.push("The refiner moved a card across columns");
     const chain = sandbox.window.__uxToLayoutGraph(messyChain());
     const chainBase = engine.arrangePositions(chain);
-    if (arrangeParticleLayout(chain, engine, chainBase) !== chainBase) failures.push("ParticleGAN should keep a crossing-free layout");
+    if (refineLayout(chain, engine, chainBase) !== chainBase) failures.push("The refiner should keep a crossing-free layout");
 
     const fixture = JSON.parse(readFileSync(join(ROOT, "scripts/fixtures/particle-crossing-mesh.json"), "utf8"));
     const mesh = {nodes: fixture.nodes, links: fixture.links.map(([from, to], i) => ({id: `l${i}`, from, to}))};
     const meshBase = engine.arrangePositions(mesh);
-    const meshResult = arrangeParticleLayout(mesh, engine, meshBase);
+    const meshResult = refineLayout(mesh, engine, meshBase);
     const meshBefore = engine.layoutMetrics(mesh, meshBase);
     const meshAfter = engine.layoutMetrics(mesh, meshResult);
     if (meshBefore.edge_crossings !== 11 || meshAfter.edge_crossings > 8) {
-      failures.push("ParticleGAN did not resolve the coordinated skip-mesh crossings");
+      failures.push("The refiner did not resolve the coordinated skip-mesh crossings");
     }
     if (meshAfter.overlap_pairs || meshAfter.backward_edges || mesh.nodes.some(({id}) => meshResult[id][0] !== meshBase[id][0])) {
-      failures.push("ParticleGAN skip-mesh changes violated layout geometry");
+      failures.push("The refiner's skip-mesh changes violated layout geometry");
     }
   }
 
@@ -156,7 +159,7 @@ run().then((failures) => {
     process.stderr.write("✗ the UX auto-layout hook is broken:\n\n- " + failures.join("\n- ") + "\n");
     process.exit(1);
   }
-  process.stdout.write("✓ UX auto-layout holds (layered fallback, validity, deterministic layout and trained crossing reduction).\n");
+  process.stdout.write("✓ UX auto-layout holds (layered fallback, validity, deterministic layout and crossing reduction).\n");
 }).catch((e) => {
   process.stderr.write("✗ check-ux-layout harness error: " + (e && e.stack ? e.stack : e) + "\n");
   process.exit(1);

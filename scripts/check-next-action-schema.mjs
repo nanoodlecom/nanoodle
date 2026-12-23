@@ -10,7 +10,6 @@ import {
   encodeState,
   inputSize,
   outputSize,
-  smallnetManifest,
   INTENT_FORKS,
   NODE_TYPES,
   schema,
@@ -33,7 +32,6 @@ const NA = join(ROOT, "vendor", "next-action");
 const browserModules = [
   "encode.mjs",
   "frequency.mjs",
-  "recommend.mjs",
   "cold-start.mjs",
   "ring.mjs",
   "editor-surface.mjs",
@@ -70,11 +68,6 @@ assert(sk.selectedType === "image", "selectedType");
 
 const x = encodeState(["add:text"], sk);
 assert(x.length === 83, "encode with history");
-
-const man = smallnetManifest();
-assert(man.format === "smallnet-mlp-v1", "manifest format");
-assert(man.inputSize === 83 && man.outputSize === ACTION_VOCAB.length, "manifest sizes");
-assert(man.weightsUrl === null, "no weightsUrl");
 
 console.log(
   `✓ next-action-schema: V=${ACTION_VOCAB.length} T=${NODE_TYPES.length} in=${inputSize()} out=${outputSize()} forks=${INTENT_FORKS.length}`

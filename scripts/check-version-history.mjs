@@ -265,7 +265,7 @@ function checkIndex(root, fail) {
   // internal callers: same-workflow ops + boot restores (the strip is empty at boot).
   // Keyed on a stable substring that appears ON the call's own line.
   const INTERNAL = [
-    { tag: "undo/redo (_restore)",        snippet: "applyGraphData(JSON.parse(entry.s), entry.boundary ? {resultStash:entry.stash} : {carryResults:true})" },
+    { tag: "undo/redo (_restore)",        snippet: "applyGraphData(JSON.parse(entry.s), entry.boundary ? {resultStash:entry.stash} : {carryResults:true, resultStash:entry.stash})" },
     { tag: "boot local-graph load()",     snippet: "applyGraphData(JSON.parse(raw))" },
     { tag: "boot default graph",          snippet: "applyGraphData(JSON.parse(JSON.stringify(d)), {restingStarter:true})" },
     { tag: "OAuth-redirect resume",       snippet: "applyGraphData(JSON.parse(rs))" },

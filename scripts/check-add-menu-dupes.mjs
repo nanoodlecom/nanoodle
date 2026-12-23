@@ -8,7 +8,7 @@ const env = {
   ADD_GROUPS:["Nodes"], ADD_STARTERS:["text","upload"], addRecent:[], LANG:"en", window:{}, esc:String,
   $: id => id==="addlist" ? list : {querySelector:()=>({})},
   addHintMap:()=>null, consumerTypeMap:()=>null, selectedConsumerConfident:()=>false,
-  recentTypeMap:()=>null, nextActionHints:()=>null
+  recentTypeMap:()=>null, nextActionHints:()=>null, addBranches:[], branchGroup:()=>""
 };
 const { renderAddList } = editorVM(["renderAddList","nodeRow","addMatchRank","add3dTie"], env);
 for (const [recent,query] of [[[],""],[["text","image","ivideo"],""],[[],"image"]]) {

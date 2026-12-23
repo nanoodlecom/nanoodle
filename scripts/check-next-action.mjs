@@ -1,17 +1,14 @@
 #!/usr/bin/env node
 /**
- * Product · 1 checks: schema, frequency baseline, behavioral toys, smallnet
- * inline-weight integration. No .bin in git — loads fixtures/smoke-weights.json.
+ * Product · 1 checks: schema, frequency baseline and behavioral toys. No .bin in git.
  */
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   ACTION_VOCAB,
-  encodeState,
   inputSize,
   outputSize,
-  smallnetManifest,
   INTENT_FORKS,
   NODE_TYPES,
   schema,
@@ -21,7 +18,6 @@ import {
   evaluateFrequency,
   buildFrequencyTables,
 } from "../vendor/next-action/frequency.mjs";
-import { recommendNext, rankFromLogits } from "../vendor/next-action/recommend.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NA = join(ROOT, "vendor", "next-action");
@@ -124,78 +120,6 @@ function toy(name, ok, detail) {
   toy("after-llm-set-model", rec[0]?.action === "set:model", `top=${rec.map((r) => r.action).join(",")}`);
 }
 
-// --- smallnet inline weights ---
-const fixturePath = join(NA, "fixtures", "smoke-weights.json");
-assert(existsSync(fixturePath), "missing fixtures/smoke-weights.json — run train-next-action.py");
-const smoke = JSON.parse(readFileSync(fixturePath, "utf8"));
-assert(smoke.manifest && smoke.layers?.length === 2, "smoke fixture shape");
-assert(smoke.metrics?.holdout?.top1 >= 0.35, `holdout top1 gate: ${smoke.metrics?.holdout?.top1}`);
-assert(smoke.metrics?.holdout?.top3 >= 0.55, `holdout top3 gate: ${smoke.metrics?.holdout?.top3}`);
-
-const sn = await import(pathToFileURL(join(SN, "index.js")).href);
-const { packWeights, createSession, assertManifest } = sn;
-const manifest = { ...smoke.manifest, weightsUrl: null };
-assertManifest(manifest);
-assert(manifest.format === "smallnet-mlp-v1", "format");
-assert(manifest.inputSize === inputSize(), "manifest inputSize");
-assert(manifest.outputSize === outputSize(), "manifest outputSize");
-
-const layerParams = smoke.layers.map((L) => ({
-  W: Float32Array.from(L.W),
-  b: Float32Array.from(L.b),
-}));
-const buf = packWeights(manifest, layerParams);
-const session = createSession(manifest, buf);
-
-// shape smoke
-{
-  const x = encodeState([], { numNodes: 0 });
-  const y = session.run(x);
-  assert(y.length === ACTION_VOCAB.length, "session output size");
-  let sum = 0;
-  for (let i = 0; i < y.length; i++) sum += y[i];
-  assert(Math.abs(sum - 1) < 1e-3, `softmax sum ${sum}`);
-}
-
-// learned toys
-{
-  const x = encodeState([], { numNodes: 0 });
-  const y = session.run(x);
-  const ranked = rankFromLogits(y, 3).map((r) => r.action);
-  toy(
-    "net-cold-start",
-    ranked.includes("add:text") || ranked.includes("add:image") || ranked.includes("add:comment"),
-    `top=${ranked.join(",")}`
-  );
-}
-{
-  const x = encodeState(["add:text"], { numNodes: 1, nodeTypeCounts: { text: 1 } });
-  const ranked = rankFromLogits(session.run(x), 3).map((r) => r.action);
-  toy(
-    "net-after-text",
-    ranked.some((a) => ["add:image", "add:llm", "add:text", "wire", "add:join"].includes(a)),
-    `top=${ranked.join(",")}`
-  );
-}
-{
-  const x = encodeState(["add:text", "add:image", "set:model"], {
-    numNodes: 2,
-    nodeTypeCounts: { text: 1, image: 1 },
-    danglingOut: 1,
-  });
-  const ranked = rankFromLogits(session.run(x), 5).map((r) => r.action);
-  toy(
-    "net-modality-branch",
-    ranked.some((a) => ["add:edit", "add:ivideo", "wire", "add:resize", "run"].includes(a)),
-    `top=${ranked.join(",")}`
-  );
-}
-{
-  // blend path
-  const blended = recommendNext({ tables, session, blend: 0.3 }, [], { numNodes: 0 }, 3);
-  toy("blend-cold-start", blended.length === 3 && blended[0].action, `top=${blended.map((r) => r.action).join(",")}`);
-}
-
 const failedToys = toys.filter((t) => !t.ok);
 assert(failedToys.length === 0, `${failedToys.length} behavioral toy(s) failed`);
 
@@ -204,5 +128,5 @@ const catalog = JSON.parse(readFileSync(join(SN, "catalog.json"), "utf8"));
 assert(Array.isArray(catalog.models) && catalog.models.length === 0, "catalog must stay empty");
 
 console.log(
-  `✓ next-action: schema+corpus(${corpus.exampleCount}) freq(top1=${freqEval.top1.toFixed(3)},top3=${freqEval.top3.toFixed(3)}) holdout(top1=${smoke.metrics.holdout.top1.toFixed(3)},top3=${smoke.metrics.holdout.top3.toFixed(3)}) toys=${toys.length}/${toys.length}`
+  `✓ next-action: schema+corpus(${corpus.exampleCount}) freq(top1=${freqEval.top1.toFixed(3)},top3=${freqEval.top3.toFixed(3)}) toys=${toys.length}/${toys.length}`
 );

@@ -8,10 +8,8 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACTION_VOCAB, NODE_TYPES } from "../vendor/next-action/encode.mjs";
 import { recommendFrequency } from "../vendor/next-action/frequency.mjs";
-import { recommendNext } from "../vendor/next-action/recommend.mjs";
 import { chooseHints } from "../vendor/next-action/hints.mjs";
 import { createSuggestionMemory, STORAGE_KEY } from "../vendor/next-action/suggestion-memory.mjs";
-import { packWeights, createSession } from "../vendor/smallnet/index.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NA = join(ROOT, "vendor", "next-action");
@@ -34,9 +32,6 @@ function mockStorage() {
 }
 
 const tables = JSON.parse(readFileSync(join(NA, "corpus", "frequency-tables.json"), "utf8"));
-const fix = JSON.parse(readFileSync(join(NA, "fixtures", "smoke-weights.json"), "utf8"));
-const layers = fix.layers.map((L) => ({ W: Float32Array.from(L.W), b: Float32Array.from(L.b) }));
-const session = createSession(fix.manifest, packWeights(fix.manifest, layers));
 const known = new Set(NODE_TYPES);
 const sketch = { numNodes: 1, nodeTypeCounts: { text: 1 } };
 const history = ["add:text"];
@@ -45,12 +40,8 @@ function ranked(memory) {
   const frequencyRows = memory.reweightRows(
     recommendFrequency(tables, history, sketch, ACTION_VOCAB.length)
   );
-  const blendRows = memory.reweightRows(
-    recommendNext({ tables, session, blend: 0.35 }, history, sketch, ACTION_VOCAB.length)
-  );
   return chooseHints({
     frequencyRows,
-    blendRows,
     nodeTypes: known,
     sketch,
     coldStart: false,
@@ -98,7 +89,7 @@ function ranked(memory) {
   assert(surface.includes("noteChoice"), "the engine exposes the choice hook");
   assert(surface.includes("predictorDisabled"), "disable flags still gate the engine");
   const addClick = index.slice(index.indexOf("$(\"addlist\").addEventListener(\"click\""), index.indexOf("$(\"addlist\").addEventListener(\"click\"") + 400);
-  const quick = index.slice(index.indexOf("pop.querySelectorAll(\"button\")"), index.indexOf("pop.querySelectorAll(\"button\")") + 500);
+  const quick = index.slice(index.indexOf("pop.querySelectorAll(\"button[data-type], button[data-branch]\").forEach(b=>"), index.indexOf("pop.querySelectorAll(\"button[data-type], button[data-branch]\").forEach(b=>") + 500);
   assert(addClick.includes("noteChoice"), "the add menu records the pick");
   assert(quick.includes("noteChoice"), "wire-drop quick-add records the pick");
   assert(!index.includes("bandit") && !index.includes("na-panel") && !index.includes("Mess up"), "no bandit chrome");

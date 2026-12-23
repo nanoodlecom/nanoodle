@@ -24,7 +24,7 @@ const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript',
   '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
   '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
 
-async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0 }) {
+async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false }) {
   const requests = new Map();
   const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/' + hash.slice(7) + '.json'
     : hash.startsWith('#library=') ? '/examples/library/humanize-comment.json' : null;
@@ -36,7 +36,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
-    if ((stalled || pathForHash) && path === '/sw.js') await install.promise;
+    if ((stalled || early || pathForHash) && path === '/sw.js') await install.promise;
     const file = ({ '/':'index.html', '/play':'play.html', '/legal':'legal.html' })[path] || path.slice(1);
     try {
       const data = altered && path === pathForHash ? JSON.stringify({ ...graph, links:[] })
@@ -63,7 +63,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const required = [
     '/articles.json', '/updates.json', '/vendor/njs-engine.js',
     '/vendor/next-action/deoverlap.mjs', '/vendor/next-action/auto-tidy.mjs',
-    '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/fixtures/smoke-weights.json',
+    '/vendor/next-action/collision-nudge.mjs', '/vendor/next-action/branch.mjs', '/vendor/next-action/branch-data.mjs',
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
   ];
   if (pathForHash && !altered) required.push(pathForHash);
@@ -82,6 +82,14 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     articlesCache?.length === notes && updatesCache?.length === changes,
     [notes, changes], {timeout:15000, polling:100}).catch(diagnose);
   const layout = () => page.evaluate(() => graph.nodes.map(n => [n.id, n.x, n.y, n.fields.model]));
+  // The texture maker downloads about 900 kB, and only for someone who opens it.
+  const textures = ['/vendor/texture/texture.mjs', '/vendor/texture/texture-net.json', '/vendor/texture/shelf.webp'];
+  const openStudio = () => page.evaluate(() => { const n = addNode('upload', 0, 0); n.el.querySelector('[data-up=tex]').click(); });
+  const drawTexture = async (open = true) => {
+    if (open) await openStudio();
+    await page.locator('#texstudio [data-tx=use]:enabled').waitFor({ timeout:60000 });
+    await page.evaluate(() => { const { n } = textureMaker; closeTextureMaker(); removeNode(n.id); });
+  };
   try {
     await page.goto(origin + '/' + hash, { waitUntil:'load' });
     if (altered) {
@@ -96,6 +104,15 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       return;
     }
     await ready();
+    if (early) {
+      // The studio is opened before any worker controls the page, and the worker arrives once the files are on their
+      // way. It never saw them, so the editor has to pass them through it afterwards.
+      await openStudio();
+      while (!textures.every(path => requests.has(path))) await new Promise(done => setTimeout(done, 20));
+      assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), false);
+      install.resolve();
+      await drawTexture(false);
+    }
     if (pathForHash) {
       assert.equal(requests.get(pathForHash), 1);
       // The canvas should work immediately, even if the worker needs more
@@ -118,6 +135,8 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       console.log(engine, width, 'Editor works with a stalled install');
       return;
     }
+    if (!early) for (const path of textures) assert.equal(requests.get(path), undefined, 'downloaded ' + path + ' before it was asked for');
+    if (texture) { if (!early) await drawTexture(); required.push(...textures); }
     // Cache writes can outlive networkidle. Poll the resolved result here.
     // waitForFunction treats the promise from an async predicate as truthy.
     await page.evaluate(async files => {
@@ -159,6 +178,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     assert.ok(await page.locator('#wires .eg-trace').count());
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
+    if (texture) { await drawTexture(); assert.deepEqual(errors, []); }
     // The text is cached. Video, image and external article bodies remain on demand.
     if (!await page.locator('#updates').isVisible()) await page.locator('#morebtn').click();
     await page.locator('#updates').press('Enter');
@@ -177,7 +197,8 @@ const browser = await playwright[engine].launch({
 });
 try {
   const mcp = {graph:song, width:390, hash:'#g=' + gzipSync(JSON.stringify(song)).toString('base64url'), id:'n1'};
-  await test(mcp);
+  await test({ ...mcp, texture:true });
+  await test({ ...mcp, texture:true, early:true });
   const article = { graph:field, width:1366, hash:'#field=clay-kitten', id:'shotprompt' };
   await test(article);
   await test({ graph:beetle, width:390, hash:'#field=quad-beetle', id:'prompt', installDelay:2200 });

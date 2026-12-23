@@ -1,5 +1,9 @@
 # vendor/smallnet — tiny client-side nets (no models shipped yet)
 
+**Nothing in the editor uses this today.** The old next-action network was its only caller and is gone. The branch
+suggestions in `vendor/next-action/branch.mjs` carry their own small forward pass, because this runtime has no leaky
+ReLU. The code stays for later helpers, and `scripts/check-smallnet.mjs` keeps it working.
+
 Scaffolding so nanoodle can run **small** helper networks in the browser
 (layout snap, next-action hints, canvas toys, …) without a server and without
 pulling ONNX Runtime or TF.js.

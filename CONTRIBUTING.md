@@ -471,23 +471,127 @@ assets. The constraints are deliberate, not accidental:
   local video reader and 3D scene so an exported app can run offline.
 
 
-## Client helper nets (`vendor/smallnet`)
+## Client helper networks
 
-nanoodle can run **tiny** on-device helper networks (layout hints, next-action
-scores, canvas toys) without a server. The pipe lives in `vendor/smallnet/`:
+A few **tiny** networks run in the browser, without a server, a CDN or a paid
+call. They read what is on the canvas and send nothing anywhere.
 
-- Pure JS MLP forward — no ONNX/TF.js, no CDN, CSP-safe.
-- Manifest + registry; **weight `.bin` files are not shipped** (and are gitignored).
-- `scripts/check-smallnet.mjs` guards the runtime and asserts the catalog stays empty of models until we intentionally add one.
+| Where | What it does | Network |
+| --- | --- | --- |
+| `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
+| `vendor/texture/` | Draws seamless materials | A small GAN trained with ParticleGAN's published recipe, in `texture-net.json` |
+| `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
+| `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
-Do not commit model weights. When a helper is ready, add a manifest with a
-same-origin `weightsUrl` and the matching `.bin` via a deliberate release path.
+The named materials are `shelf` in `vendor/texture/texture.mjs`, and `shelf.webp` holds their pictures. After
+changing the shelf or the weights, run `node scripts/draw-texture-shelf.mjs`; `check-texture-card.mjs` fails until
+you do. After a retrain, `scripts/texture-sheet.mjs` draws contact sheets for choosing the shelf.
 
-Product · 1 (`vendor/next-action/`) uses that pipe for the learned recommender.
-Confident scores mark rows in the editor’s existing menus (add node, wire-drop,
-model picker). There is no separate next-action panel and no ghost preview.
-Checks load inline float fixtures — never commit `.bin` packs under
-`vendor/next-action/`. Schema / bake / frequency baseline are Product · 2 / · 4 / · 3.
+**Suggestions stay inside existing menus.** There is no separate panel and no
+ghost preview. The menus stay as they are when a network is unsure, missing or
+switched off (`?na=0`, `?product=off`).
+
+- **Suggested** marks single nodes in the add-node menu, the wire-drop menu and
+  the model picker.
+- **Continue with** adds a short wired chain. It appears when you drop a wire
+  from an output or an empty input, and in the add-node menu when one node is
+  selected.
+- **Connect through** joins exactly two selected nodes. Right-click the
+  selection, press Shift+F10, or on touch hold the second node.
+
+A row is titled with what it makes and says which existing cards it uses.
+Pointing at it, or reaching it with the keys, highlights those cards. One Undo
+removes the whole chain and puts moved cards back, and a wire that fails does
+the same.
+
+Connect through puts the new cards between the two selected ones when the pair
+runs left to right and there is room on the line between them. If the gap is too
+small, the second card, what follows it, the notes beside them and anything of
+its column in the way move right by the shortfall. Cards move only when the new
+ones then sit on that line. A stacked pair, a line that is already taken and
+Continue with from an output get a free spot instead, and nothing moves. A new
+wire can then run backwards, and the wire that already joins a pair often passes
+behind the new card.
+
+Continue with from an empty input puts the new cards left of the card they feed.
+When they read a card that is just left of it and there is no room between, the
+fed card and what follows it move right. Cards it reads on its far side stay
+where they are, so that wire runs backwards.
+
+`scripts/check-branch-menus.mjs` covers this. Scores and limits are in
+`vendor/next-action/README.md`. Rows
+look only at the workflow you are working in and at loose cards, never at other
+workflows on the same canvas.
+
+The menus show fewer rows than the engine returns. `branchRows` in `index.html`
+drops:
+
+- a single node on a single wire, which the ordinary rows cover;
+- a row that reads the same as an earlier one, or that adds the same nodes into
+  the same input;
+- a row whose sockets no listed model opens;
+- a text wired into a new node's model socket, or anything into a negative
+  prompt;
+- a row with a new LLM that has no job: its text goes to a socket that is not in
+  `BRANCH_TASKS`, or nowhere. A row's only LLM may end the row when its prompt is
+  wired from words somebody typed, in a Text or Choice card, also through a Join.
+  Model replies alone are no instruction;
+- a row that Run would stop on: a new Decide with fewer than two pictures to pick
+  between, or a new Edit, Image or other generator with no wired prompt;
+- in Continue with, a Join that nothing reads, and a Join of other cards that
+  would replace typed text;
+- in Connect through, a painted mask;
+- a row that borrows a card with nothing to send: a blank Text or Choice, an
+  unwired Join, a generator with no prompt, or a card missing an input it needs
+  (`BRANCH_NEEDS`). An empty upload counts, since the app asks for it;
+- an edit instruction taken from the text that describes a picture or clip;
+- a voice direction from an LLM that reads neither the script nor what the
+  script was written from.
+
+These rules decide what the scores are, since `scripts/eval-branch.mjs` runs the
+rows through `branchRows`. After changing one, rebuild the branch data: the
+confidence a row needs is picked there, and nowhere else.
+
+A field you have typed in is left alone unless you drag from that very input,
+and then the row says it replaces your text. A new LLM takes its name and its
+instruction from `BRANCH_TASKS`, by the socket its text ends up in. Other new
+cards, such as Decide, can still need their own question.
+
+Cards that share a title are told apart by their words, by the words wired into
+them, or else by where they sit. Card names in a row are cut only as far as
+keeping the detail on one line needs.
+
+Describe changes builds the edited cards first and measures them before the
+browser paints, so there are no size estimates to keep up to date. Where they go
+depends on the canvas and the size of the change:
+
+- **Cards stay put** when no two overlap and the new cards, and the new wires
+  between old cards, each number at most a third of the workflow (two in a small
+  one), and a change that adds cards leaves at least two thirds of the old ones.
+  A new card gets a clear spot beside what it connects to, downstream cards
+  move right only as far as that needs, and **Tidy layout** on the Done line runs
+  the full arrangement. A change that only edits settings always stays put.
+- **Otherwise the whole workflow is arranged.** Cards glide to their places. A
+  workflow that was replaced outright is arranged where the old one was.
+
+Either way notes stay beside their cards, the camera keeps the user's place, one
+Undo returns everything, and cards moved while the model was planning are not a
+reason to drop the plan. `scripts/check-describe-layout.mjs` covers this in
+Chromium.
+
+**Adding or changing weights is a release.** Never commit a `.bin`; they are
+gitignored. Ship weights as text in a generated file, never edited by hand,
+with a checksum and a check that enforces its size. In the pull request, give
+the size, the training data and its licence, the recipe and seed, and the
+scores against a simple baseline such as a count table. Name the method that
+actually shipped. Ask the owner to approve the weights plainly.
+
+The texture network is built, trained and exported by `scripts/texture/`;
+`vendor/texture/README.md` has the commands and the recipe.
+
+After changing a node's ports in `index.html`, rebuild the branch data.
+`check-branch-engine.mjs` fails until you do, and `vendor/next-action/README.md`
+has the commands.
 
 ## Running the check suite
 

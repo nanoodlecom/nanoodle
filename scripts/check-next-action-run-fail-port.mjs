@@ -434,7 +434,7 @@ function editorFn(name) {
       querySelectorAll:()=>allPorts.filter(p=>p.classList.contains("na-run-fail-port")),
     },
     setTimeout(fn){timers.set(++timer,fn);return timer;},clearTimeout(id){timers.delete(id);},
-    addNode(){},select(){},loadExample(){},runGroup(){runs++;return "ran";},
+    addNode(){},select(){},loadExample(){},prepareBranches(){},selectedBranchQuery(){},runGroup(){runs++;return "ran";},
     connect(fromNode,fromPort,toNode,toPort){graph.links.push({from:{node:fromNode,port:fromPort},to:{node:toNode,port:toPort}});return true;},
     editorPreload: Promise.resolve(), loadSurface:async()=>({mount:async()=>{}}),console,
   };

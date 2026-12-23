@@ -313,6 +313,8 @@ function pickerHarness(opts) {
       nodeRowFn,
       addMatchRankFn,
       add3dTieFn,
+      "var addBranches = []; const branchGroup = () => '', branchTwin = () => null;",
+      extractFunction(SRC, "suggestedRows"),
       renderAddListFn,
       "globalThis.__map = addHintMap; globalThis.__render = renderAddList;",
     ].join("\n"),

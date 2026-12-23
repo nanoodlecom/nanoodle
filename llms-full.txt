@@ -300,7 +300,7 @@ The editor registers 34 node types. Titles and one-line descriptions below are t
 ### Inputs
 
 - `text` — 📝 Text: Text you type — usually a prompt
-- `upload` — 📷 Image input: Upload or capture an image
+- `upload` — 📷 Image input: Upload or capture an image, or make a texture
 - `aupload` — 🎤 Audio input: Upload an audio clip
 - `vupload` — 📹 Video input: Upload a video clip
 - `mupload` — 📦 3D input: Upload a GLB, a self-contained glTF, or a Gaussian PLY
