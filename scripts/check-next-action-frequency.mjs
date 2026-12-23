@@ -11,7 +11,6 @@ import {
   evaluateFrequency,
   buildFrequencyTables,
 } from "../vendor/next-action/frequency.mjs";
-import { recommendNext } from "../vendor/next-action/recommend.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NA = join(ROOT, "vendor", "next-action");
@@ -82,10 +81,6 @@ function toy(name, ok, detail) {
 {
   const rec = recommendFrequency(tables, ["add:llm"], { numNodes: 2, nodeTypeCounts: { text: 1, llm: 1 } }, 3);
   toy("after-llm-set-model", rec[0]?.action === "set:model", `top=${rec.map((r) => r.action).join(",")}`);
-}
-{
-  const baseline = recommendNext({ tables }, [], { numNodes: 0 }, 3);
-  toy("recommend-baseline-path", baseline.length >= 1 && !!baseline[0].action, `top=${baseline.map((r) => r.action).join(",")}`);
 }
 
 const failed = toys.filter((t) => !t.ok);

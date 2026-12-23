@@ -25,12 +25,13 @@ function fn(name){
 const graph=text=>({v:1,nodes:[{id:'n1',type:'text',fields:{text}}],links:[]});
 const clone=x=>JSON.parse(JSON.stringify(x));
 function fixture(){
- const changes=[],charges=[];const c={console,AbortController,DOMException,TextDecoder,Response,performance:{now:()=>200},graph:graph('start'),workspace:'A',input:{value:'change A',disabled:false},busy:false,dbAbort:null,lastReply:null,versions:[],curVer:-1,descModel:'offline',USAGE:{inTok:0,outTok:0,cost:0,exact:true},bar:{classList:{add(){},remove(){}},offsetWidth:1},
+ const changes=[],charges=[],undoSteps=[];const c={console,AbortController,t:s=>s,pushChangeUndo(){undoSteps.push(JSON.stringify(c.graph));},inView:()=>true,settle(){},syncHeight(){},panX:0,panY:0,scale:1,
+ window:{loadUxLayout:async()=>null,uxBoxes:()=>[],uxKeepsPlaces:()=>false,uxKeepPlaces(){}},DOMException,TextDecoder,Response,performance:{now:()=>200},graph:graph('start'),workspace:'A',input:{value:'change A',disabled:false},busy:false,dbAbort:null,lastReply:null,versions:[],curVer:-1,descModel:'offline',USAGE:{inTok:0,outTok:0,cost:0,exact:true},bar:{classList:{add(){},remove(){}},offsetWidth:1},
  clone,serializeGraph(){return c.graph;},readWorkspaces(){return {active:c.workspace};},toSimple:clone,wsMutationBlocked:()=>false,ensureAuth:()=>true,hideDetail(){},
  setBusy(on){c.busy=on;c.input.disabled=on;},setStatus(html){c.status=html;changes.push(html);},usageMeter:()=>'',esc:String,estTok:s=>Math.ceil(String(s||'').length/4),describeEffort:()=>null,CHAT_ENDPOINT:'https://provider.invalid/offline-fixture',authHeaders:()=>({}),
- accrue(value){charges.push(value);},validate:()=>({ok:true}),fromSimple:clone,diff:()=>({count:1,added:[],changed:[{id:'n1',fields:['text']}]}),
+ accrue(value){charges.push(value);},validate:()=>({ok:true}),fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
  applyGraphData(g){c.graph=g;},save(){},renderVersions(){},revealNodes(){},pulse(){},summarize:()=> 'changed',friendlyRunError:e=>e.message};
- vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('submit'),c);return {c,changes,charges};
+ vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('submit'),c);return {c,changes,charges,undoSteps};
 }
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 async function until(fn){for(let n=0;n<60&&!fn();n++)await Promise.resolve();assert(fn(),'deferred stage not reached');}
@@ -38,7 +39,8 @@ const snapshot=c=>JSON.stringify({graph:c.graph,versions:c.versions,curVer:c.cur
 let failures=0;
 async function test(name,fn){try{await fn();console.log('✓ '+name);}catch(e){failures++;console.error('✗ '+name+': '+e.message);}}
 await test('Describe clean completion applies once and retains a newly typed next draft',async()=>{
- const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();c.input.value='next request';d.resolve({next:graph('applied')});await pending;assert.equal(c.graph.nodes[0].fields.text,'applied');assert.equal(c.versions.length,2);assert.equal(c.input.value,'next request');assert.equal(c.busy,false);
+ const {c,undoSteps}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();c.input.value='next request';d.resolve({next:graph('applied')});await pending;
+ assert.deepEqual(undoSteps,[JSON.stringify(graph('start'))],'one undo step, taken before the change');assert.equal(c.graph.nodes[0].fields.text,'applied');assert.equal(c.versions.length,2);assert.equal(c.input.value,'next request');assert.equal(c.busy,false);assert.match(c.status,/✓ Done/,'nothing failed after the apply: '+c.status);
 });
 await test('Describe keeps the exact editable prompt for consecutive changes and respects clearing it',async()=>{
  const {c}=fixture(),prompts=[];
@@ -51,16 +53,15 @@ await test('Describe keeps the exact editable prompt for consecutive changes and
  c.input.value='';await c.submit();assert.equal(c.input.value,'');assert.equal(prompts.length,2);
 });
 await test('Describe cancellation leaves the prompt available to retry',async()=>{
- const {c}=fixture();
+ const {c,undoSteps}=fixture();
  c.runGptdiff=()=>new Promise((_resolve,reject)=>c.dbAbort.signal.addEventListener('abort',()=>reject(c.dbAbort.signal.reason),{once:true}));
- const pending=c.submit();c.dbAbort.abort();await pending;
+ const pending=c.submit();c.dbAbort.abort();await pending;assert.equal(undoSteps.length,0);
  assert.equal(c.input.value,'change A');assert.equal(c.graph.nodes[0].fields.text,'start');
  assert.equal(c.versions.length,0);assert.equal(c.busy,false);assert.match(c.status,/Stopped/);
 });
 await test('Describe explains a refused rewrite and keeps the graph, versions and draft', async()=>{
  const {c}=fixture();
  const before=clone(c.graph);
- c.t=s=>s;
  c.runGptdiff=async()=>{throw new SmartApplyError('refused');};
  await c.submit();
  assert.match(c.status,/could not be applied safely/);
@@ -70,32 +71,66 @@ await test('Describe explains a refused rewrite and keeps the graph, versions an
  assert.equal(c.busy,false);
 });
 for(const scenario of ['workspace switch','switch away and back','same-workspace graph replacement','identical graph replacement','late failure'])await test('Describe rejects '+scenario,async()=>{
- const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const original=clone(c.graph),pending=c.submit();
+ const {c,undoSteps}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const original=clone(c.graph),pending=c.submit();
  if(scenario==='workspace switch'){c.workspace='B';c.graph=graph('B');}
  else if(scenario==='switch away and back'){c.workspace='B';c.graph=graph('B');c.workspace='A';c.graph=clone(original);}
  else c.graph=scenario==='identical graph replacement'?clone(original):graph('new graph');
  c.versions=[{graph:clone(c.graph),goal:'current'}];c.curVer=0;c.input.value='current draft';c.status='current status';const before=snapshot(c);
  if(scenario==='late failure')d.reject(Error('late provider failure'));else d.resolve({next:graph('STALE')});
- await pending;assert.equal(snapshot(c),before);assert.equal(c.busy,false);
+ await pending;assert.equal(snapshot(c),before);assert.equal(c.busy,false);assert.equal(undoSteps.length,0);
 });
 await test('Describe protects in-place edits with an immutable starting snapshot',async()=>{
  const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();c.graph.nodes[0].fields.text='manual edit';d.resolve({next:graph('STALE')});await pending;assert.equal(c.graph.nodes[0].fields.text,'manual edit');assert.equal(c.versions.length,0);assert.equal(c.input.value,'change A');
 });
 for(const interruption of ['workspace replacement','manual edit','Stop'])await test(`Describe preserves the workflow after ${interruption} during layout`,async()=>{
- const {c}=fixture(),layout=deferred();let arranging=false;
- c.window={arrangeUxLayout:()=>{arranging=true;return layout.promise;}};
- c.runGptdiff=async()=>({next:graph('planned change')});
- const pending=c.submit();await until(()=>arranging);
+ const {c,undoSteps}=fixture(),layout=deferred();let planned=false;
+ c.window.loadUxLayout=()=>layout.promise;
+ c.runGptdiff=async()=>{planned=true;return {next:graph('planned change')};};
+ const pending=c.submit();await until(()=>planned);for(let n=0;n<10;n++)await Promise.resolve();
  if(interruption==='workspace replacement'){
   c.workspace='B';c.graph=graph('new workflow');c.status='new workspace status';
  }else if(interruption==='manual edit')c.graph.nodes[0].fields.text='manual edit';
  else c.dbAbort.abort();
  const before=clone(c.graph);
- layout.resolve(true);await pending;
- assert.deepEqual(c.graph,before);assert.equal(c.versions.length,0);assert.equal(c.busy,false);
+ layout.resolve(()=>assert.fail('arranged a workflow it no longer owns'));await pending;
+ assert.deepEqual(c.graph,before);assert.equal(c.versions.length,0);assert.equal(c.busy,false);assert.equal(undoSteps.length,0);
  if(interruption==='workspace replacement')assert.equal(c.status,'new workspace status');
  if(interruption==='manual edit')assert.match(c.status,/current changes were kept/);
  if(interruption==='Stop')assert.match(c.status,/Stopped/);
+});
+await test('Stop does not wait for a layout file that never arrives',async()=>{
+ const {c,undoSteps}=fixture();let planned=false;
+ c.window.loadUxLayout=()=>new Promise(()=>{});
+ c.runGptdiff=async()=>{planned=true;return {next:graph('planned change')};};
+ const pending=c.submit();await until(()=>planned);for(let n=0;n<10;n++)await Promise.resolve();
+ c.dbAbort.abort();await pending;
+ assert.equal(c.busy,false);assert.match(c.status,/Stopped/);assert.equal(c.graph.nodes[0].fields.text,'start');assert.equal(undoSteps.length,0);
+});
+await test('moving or resizing a card while the model plans keeps the plan, the new place and the view',async()=>{
+ const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();
+ Object.assign(c.graph.nodes[0],{x:50,y:60,w:300,sizes:{text:90}});
+ d.resolve({next:{...graph('applied'),view:{panX:1}}});await pending;
+ const [card]=c.graph.nodes;
+ assert.equal(card.fields.text,'applied');assert.deepEqual([card.x,card.y,card.w,card.sizes],[50,60,300,{text:90}]);assert(!('view' in c.graph));
+ assert.equal(c.versions[0].graph.nodes[0].x,50,'v0 is the canvas as it was just before the change');
+});
+await test('renaming a card while the model plans is a change, and is said so',async()=>{
+ const {c}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();c.graph.nodes[0].name='Mine';
+ d.resolve({next:graph('STALE')});await pending;
+ assert.equal(c.graph.nodes[0].fields.text,'start');assert.match(c.status,/current changes were kept/);
+});
+await test('Describe places the cards after they are built: kept in place, or arranged',async()=>{
+ for(const [rewired,keeps,wanted,offered] of [[true,false,['load','arrange','planned',200],false],[true,true,['load','keep'],true],[false,false,['load','keep'],false]]){
+  const {c}=fixture(),steps=[];const card=(id,height)=>({id,type:'text',fields:{text:'planned'},el:{offsetHeight:height,style:{}}});
+  c.graph.nodes[0].el={offsetHeight:200,style:{}};const diff=c.diff();
+  c.diff=()=>({...diff,linksAdded:rewired?diff.linksAdded:[]});
+  c.window={loadUxLayout:async()=>{steps.push('load');return (g,heights)=>{steps.push('arrange',g.nodes[0].fields.text,heights.get('n1 text'));};},
+   uxBoxes:()=>[],uxKeepsPlaces:()=>keeps,uxKeepPlaces:()=>steps.push('keep')};
+  c.clone=x=>JSON.parse(JSON.stringify(x));c.serializeGraph=()=>({nodes:c.graph.nodes.map(({id,type,fields})=>({id,type,fields})),links:[]});
+  c.applyGraphData=()=>{c.graph={nodes:[card('n1',260)],links:[]};};
+  c.runGptdiff=async()=>({next:graph('planned')});await c.submit();
+  assert.deepEqual(steps,wanted);assert.equal(/Tidy layout/.test(c.status),offered,'Tidy layout is offered when a change kept cards in place');
+ }
 });
 await test('stale metered SSE settles exactly once without painting the replacement or starting apply',async()=>{
  const {c,charges,changes}=fixture();let controller,requests=0,applyCalls=0;

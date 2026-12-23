@@ -128,22 +128,3 @@ export function sketchFromGraph(graph = {}) {
     selectedType,
   };
 }
-
-export function smallnetManifest(overrides = {}) {
-  const hid = SCHEMA.smallnet.hidden;
-  const inS = inputSize();
-  const outS = outputSize();
-  return {
-    id: SCHEMA.smallnet.id,
-    version: String(SCHEMA.schemaVersion),
-    format: SCHEMA.smallnet.format,
-    inputSize: inS,
-    outputSize: outS,
-    layers: [
-      { type: "linear", in: inS, out: hid, activation: SCHEMA.smallnet.activation },
-      { type: "linear", in: hid, out: outS, activation: SCHEMA.smallnet.outputActivation },
-    ],
-    weightsUrl: null,
-    ...overrides,
-  };
-}

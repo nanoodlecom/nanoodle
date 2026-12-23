@@ -1,10 +1,10 @@
 /**
  * Headless next-action engine for the real editor.
  *
- * Loads the frequency prior and, when weights load, the learned blend.
- * The loader tries the catalog, then the smoke fixture.
- * The shipped catalog has no models, so the fixture is what runs.
- * List rendering never waits on inference.
+ * Suggested adds come from two places: count tables, ready soon after mount, and the
+ * branch engine's votes for the canvas as it is, which lead once that engine is ready.
+ * branch.mjs and its data load in idle slices, so mount() never waits for them.
+ * `branches` also offers short wired chains; see README.md.
  *
  * There is no panel, no ghost, and no ?product= surface. The old "wire" tip
  * only recorded the token — it never called connect() — so a wire suggestion
@@ -16,7 +16,7 @@
  * load leaves the cache empty, so menus stay as they are.
  */
 import { ACTION_VOCAB, sketchFromGraph, schema } from "./encode.mjs";
-import { chooseHints } from "./hints.mjs";
+import { MAX_ADDS, chooseHints } from "./hints.mjs";
 import { createSuggestionMemory } from "./suggestion-memory.mjs";
 import { applyAntiSlop, isShallowTextLlm, rerankShallowAdds } from "./anti-slop.mjs";
 import { pickRingTarget, rankDropTypes } from "./port-suggest.mjs";
@@ -29,7 +29,6 @@ import { pickDanglingNudge as pickDanglingNudgePure } from "./dangling-nudge.mjs
 import { pickContinuePort as pickContinuePortPure } from "./continue-port.mjs";
 import { pickDualSelectBridge } from "./dual-select-bridge.mjs";
 import { confidentRecipe, mergeRecipeHint, liftRecipeType as liftRecipeTypePure } from "./recipe.mjs";
-import { loadNextActionExport } from "./export-load.mjs";
 import { mergeFirstNodeRows, firstNodeSeat, isEmptyCanvas } from "./first-node.mjs";
 import { rankModelSuggestions as rankModelSuggestionsPure, liftChangedModels as liftChangedModelsPure } from "./model-suggest.mjs";
 import { pickSearchLift as pickSearchLiftPure } from "./add-search-popular.mjs";
@@ -59,6 +58,12 @@ async function loadJSON(rel) {
   if (!res.ok) throw new Error(`fetch ${rel} ${res.status}`);
   return res.json();
 }
+
+/** One idle slice, or a short timer where the browser has no idle callback. */
+const slice = () => new Promise((go) => {
+  if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 2000 });
+  else setTimeout(go, 200);
+});
 
 function disabledApi() {
   return {
@@ -94,58 +99,86 @@ export async function mount(api) {
   let portTables = null;
   let recipes = null;
   let modelPriors = null;
-  let session = null;
   let recommendFrequency = null;
-  let recommendNext = null;
+  /** @type {ReturnType<typeof import("./branch.mjs").createBranchEngine> | null} */
+  let engine = null;
+  let voteFloor = 1;
+  let seen = "";
+  /** What the rows depend on. Deleting, undo and loading a graph change it without a record() call. */
+  const stateOf = (g) => JSON.stringify([g.selectedId, (g.nodes || []).map((n) => [n.id, n.type]), (g.links || []).map((l) => [l.from, l.to])]);
   const known = api.nodeTypes && api.nodeTypes.length ? new Set(api.nodeTypes) : null;
   const memory = createSuggestionMemory();
 
-  function publish(next) {
+  function publish(next, quiet) {
     const s = next && next.confident ? JSON.stringify(next) : "";
     cache = next && next.confident ? next : null;
     if (s === sig) return;
     sig = s;
+    if (quiet) return;
     try { api.onHints && api.onHints(); } catch (_) {}
   }
 
-  function recompute() {
+  /**
+   * The branch engine's votes lead and today's rows follow. A vote the user keeps
+   * passing over drops out. An empty canvas keeps the first-node rows.
+   */
+  function withVotes(hints, graph, sketch) {
+    if (!engine || !sketch.numNodes) return hints;
+    const { votes, shown } = engine.compute(graph, { mode: "next", selectedId: graph.selectedId || null });
+    const adds = votes.slice(0, shown)
+      .filter((v) => (!known || known.has(v.type)) && v.share * Math.min(1, memory.boost("add:" + v.type)) >= voteFloor)
+      .map((v) => ({ type: v.type, action: "add:" + v.type, share: v.share, reason: "often added next", source: "votes" }));
+    if (!adds.length) return hints;
+    for (const a of hints.adds) if (adds.length < MAX_ADDS && !adds.some((v) => v.type === a.type)) adds.push(a);
+    return { ...hints, confident: true, adds };
+  }
+
+  function recompute(quiet) {
     if (!tables || !recommendFrequency) {
       publish(null);
       return;
     }
-    let sketch = {};
-    try { sketch = sketchFromGraph((api.getGraph && api.getGraph()) || {}); }
+    let graph = {}, sketch = {};
+    try { graph = (api.getGraph && api.getGraph()) || {}; sketch = sketchFromGraph(graph); seen = stateOf(graph); }
     catch (_) { sketch = {}; }
-    const opts = { nodeTypes: known, sketch, coldStart: history.length === 0 };
+    // After a reload nothing is recorded yet: the newest card stands in for the last action.
+    const newest = (graph.nodes || []).filter((n) => n.type !== "comment").pop();
+    const past = history.length || !newest ? history : ["add:" + newest.type];
     try {
-      let frequencyRows = memory.reweightRows(
-        recommendFrequency(tables, history, sketch, ACTION_VOCAB.length)
+      let rows = memory.reweightRows(
+        recommendFrequency(tables, past, sketch, ACTION_VOCAB.length)
       );
       // Product · 20: empty-canvas firstNode + firstTrio follow-ups inside menus.
-      frequencyRows = mergeFirstNodeRows(frequencyRows, tables, history, sketch);
-      let blendRows = null;
-      if (session && recommendNext) {
-        blendRows = memory.reweightRows(recommendNext(
-          { tables, session, blend: 0.35 },
-          history,
-          sketch,
-          ACTION_VOCAB.length
-        ));
-        blendRows = mergeFirstNodeRows(blendRows, tables, history, sketch);
-      }
+      rows = mergeFirstNodeRows(rows, tables, history, sketch);
       const shallow = slopPriors && isShallowTextLlm(sketch, slopPriors);
-      if (shallow) {
-        const slopOpts = { priors: slopPriors, tables, expand: true };
-        frequencyRows = applyAntiSlop(frequencyRows, history, sketch, slopOpts);
-        if (blendRows) blendRows = applyAntiSlop(blendRows, history, sketch, slopOpts);
-      }
-      let hints = chooseHints({ frequencyRows, blendRows, ...opts });
-      if (shallow) hints = rerankShallowAdds(hints, frequencyRows, sketch, slopPriors);
+      if (shallow) rows = applyAntiSlop(rows, past, sketch, { priors: slopPriors, tables, expand: true });
+      let hints = chooseHints({ frequencyRows: rows, nodeTypes: known, sketch, coldStart: past.length === 0 });
+      if (shallow) hints = rerankShallowAdds(hints, rows, sketch, slopPriors);
       const recipe = recipes ? confidentRecipe(recipes, sketch, { nodeTypes: known }) : null;
-      publish(mergeRecipeHint(hints, recipe));
+      publish(withVotes(mergeRecipeHint(hints, recipe), graph, sketch), quiet === true);
     } catch (e) {
       console.warn("[next-action] hint recompute failed", e);
       publish(null);
+    }
+  }
+
+  /** Fetch, parse, decode and first use each get their own idle slice. A failure leaves today's rows as they are. */
+  async function loadBranches() {
+    try {
+      await slice();
+      const { createBranchEngine } = await import("./branch.mjs");
+      await slice();
+      const data = (await import("./branch-data.mjs")).default;
+      await slice();
+      engine = createBranchEngine(data);
+      voteFloor = data.thresholds.next;
+      await slice();
+      recompute(true);   // a menu that is already open keeps its rows
+      return true;
+    } catch (e) {
+      console.warn("[next-action] branch engine unavailable", e);
+      engine = null;
+      return false;
     }
   }
 
@@ -157,11 +190,22 @@ export async function mount(api) {
 
   window.__nextAction = {
     disabled: false,
-    peek() { return cache; },
+    peek() {
+      try { if (tables && stateOf(api.getGraph()) !== seen) recompute(true); } catch (_) {}
+      return cache;
+    },
     record,
-    refresh: recompute,
+    refresh() { recompute(); },
     noteChoice(action, shown) {
       if (memory.noteChoice(action, shown)) recompute();
+    },
+    // Wired chains to add: see README.md for queries and results. Null until the engine is ready.
+    branches: {
+      ready: null,   // set below: a promise of true, or false when it could not load
+      compute(graph, query) { return engine && engine.compute(graph, query); },
+      prepare(graph, query) { if (engine) engine.prepare(graph, query); },
+      peek(graph, query) { return engine && engine.peek(graph, query); },
+      validate(branch, graph, query) { return engine ? engine.validate(branch, graph, query) : { ok: false, reason: "not ready" }; },
     },
     isEmptyCanvas(sketch) { return isEmptyCanvas(sketch || {}); },
     firstSeat(view) { return firstNodeSeat(view || {}); },
@@ -354,9 +398,7 @@ export async function mount(api) {
 
   try {
     const freqMod = await import("./frequency.mjs");
-    const recMod = await import("./recommend.mjs");
     recommendFrequency = freqMod.recommendFrequency;
-    recommendNext = recMod.recommendNext;
     tables = await loadJSON("corpus/frequency-tables.json");
     try { slopPriors = await loadJSON("corpus/anti-slop.json"); }
     catch (err) {
@@ -375,15 +417,8 @@ export async function mount(api) {
     tables = null;
   }
 
-  try {
-    const loaded = await loadNextActionExport();
-    session = loaded && loaded.session ? loaded.session : null;
-  } catch (e) {
-    console.warn("[next-action] learned session unavailable", e);
-    session = null;
-  }
-
   if (tables && recommendFrequency) recompute();
   else publish(null);
+  window.__nextAction.branches.ready = loadBranches();
   return window.__nextAction;
 }

@@ -53,13 +53,6 @@
     "countNormCap": 8,
     "notes": "input = K*|V| history one-hots + |T| type counts/cap + 5 scalars + |T| selected one-hot"
   },
-  "smallnet": {
-    "format": "smallnet-mlp-v1",
-    "id": "next-action-v1",
-    "hidden": 32,
-    "activation": "relu",
-    "outputActivation": "softmax"
-  },
   "intentForkTags": [
     "none",
     "cold-start",

@@ -30,3 +30,10 @@ models/**/*.bin
 # Product · 1 next-action weight packs (never commit binaries)
 vendor/next-action/**/*.bin
 vendor/next-action/weights/
+
+# Weights ship as text. The exporters and trainers write binaries; never commit those.
+vendor/**/*.bin
+vendor/**/*.pt
+# scripts/texture: downloads, training data and checkpoints
+texture-runs/
+__pycache__/

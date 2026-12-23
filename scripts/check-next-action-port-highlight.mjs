@@ -219,7 +219,7 @@ function toy(name, ok, detail) {
       window: { addEventListener: (k, f) => listeners.set(k, f), removeEventListener: (k, f) => { if (listeners.get(k) === f) listeners.delete(k); } },
       document: { querySelector: () => source, elementFromPoint: () => alternate },
       editor: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
-      closeQuickAdd() {}, redraw() {}, refreshPortFills() { fills++; },
+      closeQuickAdd() {}, prepareBranches() {}, wireBranchQuery() {}, redraw() {}, refreshPortFills() { fills++; },
       portCenter: () => ({ x: 20, y: 20 }), compatiblePorts: () => [target, alternate],
       applyPortHighlight() { target.classList.add("likely"); alternate.classList.add("dim"); target.title = "suggested"; target.dataset.sugTitle = "1"; },
       nearestPort: () => null, connect: (node, port, toNode, toPort) => { ctx.graph.links.push({ id: "new", from: { node, port }, to: { node: toNode, port: toPort } }); return true; },

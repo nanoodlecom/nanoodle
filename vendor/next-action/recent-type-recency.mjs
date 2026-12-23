@@ -13,7 +13,7 @@ export const SOURCE = "recent-type";
 export const REASON = "you just used this";
 export const MAX_RECENCY_SUGGEST = 3;
 
-/** Contextual Suggested owners. Frequency and the learned blend are not these. */
+/** Contextual Suggested owners. Frequency rows are not these. */
 export const STRONG_SOURCES = Object.freeze([
   "first-trio",
   "recipe",

@@ -87,12 +87,8 @@ export function projectHints(rows, opts = {}) {
   return { confident: true, adds, wire, setModel, openExamples };
 }
 
-/** Prefer a confident learned blend; otherwise a confident frequency prior. */
-export function chooseHints({ frequencyRows, blendRows, ...opts }) {
-  if (blendRows) {
-    const blend = projectHints(blendRows, opts);
-    if (blend.confident) return blend;
-  }
+/** A confident frequency prior, or nothing. */
+export function chooseHints({ frequencyRows, ...opts }) {
   if (frequencyRows) return projectHints(frequencyRows, opts);
   return EMPTY;
 }

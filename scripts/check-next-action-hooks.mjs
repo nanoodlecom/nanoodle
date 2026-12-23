@@ -34,6 +34,7 @@ async function scenario(surface) {
     loadSurface: async () => ({ async mount(opts) { state.mount = opts; } }),
     console: { warn() { state.warns++; } },
     $: () => null, picker: null, renderPicker() {}, renderAddList() {}, translateTree() {},
+    prepareBranches() {}, selectedBranchQuery: () => null,
   };
   vm.runInNewContext(executable, ctx, { filename: "index.html#bootNextActionHints" });
   await new Promise(resolve => setImmediate(resolve));

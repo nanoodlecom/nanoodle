@@ -8,10 +8,8 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACTION_VOCAB, NODE_TYPES } from "../vendor/next-action/encode.mjs";
 import { recommendFrequency } from "../vendor/next-action/frequency.mjs";
-import { recommendNext } from "../vendor/next-action/recommend.mjs";
 import { projectHints, chooseHints, liftSuggested, MIN_SHARE, MIN_LEAD, MAX_ADDS } from "../vendor/next-action/hints.mjs";
 import { predictorDisabled } from "../vendor/next-action/editor-surface.mjs";
-import { packWeights, createSession } from "../vendor/smallnet/index.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const NA = join(ROOT, "vendor", "next-action");
@@ -26,21 +24,10 @@ function assert(cond, msg) {
 
 const tables = JSON.parse(readFileSync(join(NA, "corpus", "frequency-tables.json"), "utf8"));
 const known = new Set(NODE_TYPES);
-const fix = JSON.parse(readFileSync(join(NA, "fixtures", "smoke-weights.json"), "utf8"));
-const layers = fix.layers.map((L) => ({ W: Float32Array.from(L.W), b: Float32Array.from(L.b) }));
-const session = createSession(fix.manifest, packWeights(fix.manifest, layers));
-
 function hintsFor(history, sketch) {
   const frequencyRows = recommendFrequency(tables, history, sketch, ACTION_VOCAB.length);
-  const blendRows = recommendNext(
-    { tables, session, blend: 0.35 },
-    history,
-    sketch,
-    ACTION_VOCAB.length
-  );
   return chooseHints({
     frequencyRows,
-    blendRows,
     nodeTypes: known,
     sketch,
     coldStart: history.length === 0,
@@ -157,22 +144,6 @@ function hintsFor(history, sketch) {
 }
 
 {
-  const weakBlend = [
-    { action: "add:image", score: 1 },
-    { action: "add:text", score: 1 },
-  ];
-  const strongFreq = [
-    { action: "add:text", score: 10 },
-    { action: "add:image", score: 1 },
-  ];
-  const fallback = chooseHints({ frequencyRows: strongFreq, blendRows: weakBlend, nodeTypes: known });
-  assert(fallback.confident && fallback.adds[0].type === "text", "a flat blend falls back to a confident frequency prior");
-  const strongBlend = [
-    { action: "add:image", score: 10 },
-    { action: "add:text", score: 1 },
-  ];
-  const blendWins = chooseHints({ frequencyRows: strongFreq, blendRows: strongBlend, nodeTypes: known });
-  assert(blendWins.adds[0].type === "image", "a confident blend wins over frequency");
   assert(!chooseHints({}).confident, "no rows → empty");
 }
 
@@ -215,4 +186,4 @@ function hintsFor(history, sketch) {
   assert(!/function applyTip|id="na-panel"|id="na-ghost"/.test(index), "no standalone next-action widget");
 }
 
-console.log("✓ next-action-hints: cold-start text, model-after-image, wire-after-model (no ports), flat=quiet, minShare/minLead, blend fallback, flags");
+console.log("✓ next-action-hints: cold-start text, model-after-image, wire-after-model (no ports), flat=quiet, minShare/minLead, flags");
