@@ -265,6 +265,19 @@
     "check": "Check both versions of every name, date and place with someone who reads the languages.",
     "thumb": "examples/gallery/bilingual-tea-poster/preview.webp"
   },
+  "stitched-holiday-cards": {
+    "em": "🎄",
+    "title": "Make a Christmas card and its New Year sequel",
+    "task": "Cut a snowy scene from two cloths you choose. Then show the same place a week later.",
+    "first": "who",
+    "also": [
+      "cloth",
+      "sky"
+    ],
+    "edit": "Say who the card is for and name two or three things only they would recognize. Then press Texture on Main cloth and choose another material.",
+    "check": "Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?",
+    "thumb": "examples/gallery/stitched-holiday-cards/preview.webp"
+  },
   "product-photo-to-hero-ad": {
     "em": "🛍️",
     "title": "Make a product video ad",

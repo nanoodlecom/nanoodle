@@ -200,6 +200,13 @@ export const editorial = {
     workflow: 'Give GLM the event details so it can write a brief with the exact lines to print. MOSS Image renders the text and an illustration on one poster.',
     review: 'Both sets of dates and the tasting line match the brief. The teapot illustration is pale next to the lettering.',
   },
+  'stitched-holiday-cards': {
+    type: 'image',
+    lead: 5,
+    summary: 'Turn a few lines about someone into a Christmas card, then into a New Year card of the same place a week later. Both are cut from two cloths made in the Texture maker.',
+    workflow: 'Draw two materials with Texture in an Image input. Gemini writes a scene from your details and Nano Banana 3 makes the first card from the two cloths. Gemini then lists what a week has changed, and Nano Banana 3 edits the finished card.',
+    review: 'The coop, the moon and the senders’ names stay in place while the snowman melts. The second card adds a comma to the greeting, and the dominoes have dots that the brief left out. The image model draws the cloths again, so the threads are not an exact copy.',
+  },
   'product-photo-to-hero-ad': {
     type: 'video',
     lead: 3,

@@ -1717,6 +1717,73 @@
   "workflowSha256": "b47b8f6e1feb9e58126ca89c212daa183ec3fcb6e408e8ded7025dc32977fd87"
  },
  {
+  "slug": "stitched-holiday-cards",
+  "title": "Two cloths to a Christmas card and its sequel",
+  "date": "2026-12-23",
+  "review": "The hens nod off in party hats and the snowman melts, with the coop still in its place",
+  "layout": "sequence",
+  "note": "The Texture maker draws two cloths in the browser, a red weave and blue corduroy. Gemini turns a few lines about Grandma Ines into a scene only she would get: her three hens, her dominoes and the porch light she leaves on. Nano Banana 3 makes the Christmas card with the coop in the red cloth and the night sky in the blue one. Gemini then writes what a week has changed, and Nano Banana 3 edits the finished card and sees both cloths again. The names and the greeting are right on both cards. Flaws: the second brief asked for \"Happy New Year 2027!\" and the card says \"Happy New Year, 2027!\". The dominoes should have been blank and have dots. The image model draws the cloths again, so the color and weave carry over but the exact threads do not. This is the better of two runs made with the final prompts. An earlier version printed 2028, so the prompt now takes the year from the details you type.",
+  "costUsd": 0.08176675,
+  "costExact": true,
+  "models": [
+   "google/gemini-3.8-flash",
+   "nano-banana-3"
+  ],
+  "graphSha256": "c11d006159a97a495d11107c028dc9e65715dc1ce8e20b04566b5b3bb18c52ee",
+  "inputs": [
+   {
+    "label": "Who it is for",
+    "text": "For Grandma Ines. She keeps three hens, beats everyone at dominoes and always leaves the porch light on for us. Love from Noor and Sam. The new year is 2027."
+   }
+  ],
+  "outputs": [
+   {
+    "src": "stitched-holiday-cards/main-cloth.webp",
+    "kind": "image",
+    "label": "Main cloth \u00b7 Texture maker, drawn in the browser",
+    "sha256": "765a6b30fa6a00ff30dacb9e6f9b27bfe5468d00f5973d207d065daefc517aff"
+   },
+   {
+    "src": "stitched-holiday-cards/background-cloth.webp",
+    "kind": "image",
+    "label": "Background cloth \u00b7 Texture maker, drawn in the browser",
+    "sha256": "1505431693e6082dd57bf7f498da45a6742a0b137c7a1afbe332e134526eb8e8"
+   },
+   {
+    "src": "stitched-holiday-cards/christmas-brief.txt",
+    "kind": "text",
+    "label": "Christmas brief \u00b7 Gemini 3.8 Flash \u00b7 reported $0.0009",
+    "costUsd": 0.00086,
+    "sha256": "27f655f263f3a6365843e148c0844614892119e4ed1e74d7a15ae0f06e942c35"
+   },
+   {
+    "src": "stitched-holiday-cards/christmas-card.webp",
+    "kind": "image",
+    "label": "Christmas card \u00b7 Nano Banana 3, 3:4 at 1K \u00b7 reported $0.039",
+    "costUsd": 0.03916,
+    "sha256": "66ef0dea4a0e38b6d549c6f6d00b000d3edf268c705c0119968886b02097fb15"
+   },
+   {
+    "src": "stitched-holiday-cards/new-year-brief.txt",
+    "kind": "text",
+    "label": "New Year brief \u00b7 Gemini 3.8 Flash \u00b7 reported $0.0009",
+    "costUsd": 0.000925,
+    "sha256": "19ec1a5e2c89856e4a5bebef0b82cdc95fd079a37b5b01e7992110a156fc1c42"
+   },
+   {
+    "src": "stitched-holiday-cards/new-year-card.webp",
+    "kind": "image",
+    "label": "New Year card \u00b7 Nano Banana 3, 3:4 at 1K \u00b7 reported $0.041",
+    "costUsd": 0.040821,
+    "sha256": "ae1164807415f10541a5e46f1aea95e61e231606c1e59f2a88ea7c17d00238ad"
+   }
+  ],
+  "preview": "stitched-holiday-cards/preview.webp",
+  "workflow": "stitched-holiday-cards/workflow.json",
+  "workflowSha256": "d9ec7e620047e2f2c70dc9a96c9eaffb27bcdb9816d324e6a7acbc6b2bd9bcbd",
+  "workflowNote": "The saved run set the 3:4 shape only as a model option, which the editor\u2019s Aspect menu replaces. This version sets both, so the editor also makes tall cards."
+ },
+ {
   "slug": "product-photo-to-hero-ad",
   "title": "Product photo to a hero ad",
   "date": "2026-10-20",

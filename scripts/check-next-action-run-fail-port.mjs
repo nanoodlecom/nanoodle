@@ -186,13 +186,16 @@ function toy(name, ok, detail) {
       { name: "b", type: "text", wired: false, empty: true },
     ],
   };
-  // Force equal by using an error that doesn't distinguish — collect may still score both via modality text
-  const ambPick = pickRunFailPort(tables, {
+  // An error that doesn't distinguish, with counts set here. The gallery's own counts for a and b move with every
+  // new example, so they can't stand in for a tie.
+  const ambPick = (a, b) => pickRunFailPort({ topTargets: { "text|text": { "join|a": a, "join|b": b } } }, {
     ...amb,
     errorMessage: "no text — wire something",
   });
-  // join a/b both text with equal errScore → quiet
-  toy("join-multi-tied-quiet", ambPick === null, ambPick ? ambPick.port : "null");
+  // join a/b both text with equal errScore → quiet when tied or nearly tied, the first one once it clearly leads
+  const [even, near, clear] = [ambPick(8, 8), ambPick(10, 8), ambPick(12, 8)];
+  toy("join-multi-tied-quiet", even === null && near === null, `${even?.port} ${near?.port}`);
+  toy("join-multi-clear-lead", clear?.port === "a", clear ? clear.port : "null");
 }
 
 // --- llm prompt ---

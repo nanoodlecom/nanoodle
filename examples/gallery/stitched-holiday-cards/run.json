@@ -1,0 +1,35 @@
+{
+  "label": "2026-12-23 stitched-holiday-cards (Texture maker cloths → Gemini 3.8 Flash briefs → Nano Banana 3 edits, 3:4 at 1K), nanoodle CLI run",
+  "costUsd": 0.08176675,
+  "costExact": true,
+  "nodes": {
+    "brief": {
+      "status": "done",
+      "costUsd": 0.00086025,
+      "files": {
+        "text": "christmas-brief.txt"
+      }
+    },
+    "xmas": {
+      "status": "done",
+      "costUsd": 0.03916,
+      "files": {
+        "image": "christmas-card.webp"
+      }
+    },
+    "later": {
+      "status": "done",
+      "costUsd": 0.0009254999999999999,
+      "files": {
+        "text": "new-year-brief.txt"
+      }
+    },
+    "newyear": {
+      "status": "done",
+      "costUsd": 0.040821,
+      "files": {
+        "image": "new-year-card.webp"
+      }
+    }
+  }
+}

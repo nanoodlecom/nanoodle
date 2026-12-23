@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": "examples-gallery",
-  "exampleCount": 42,
+  "exampleCount": 43,
   "recipes": [
     {
       "id": "add-snow-to-a-clip",
@@ -667,6 +667,28 @@
         "image": 1,
         "lipsync": 1,
         "soundtrack": 1
+      }
+    },
+    {
+      "id": "stitched-holiday-cards",
+      "slug": "stitched-holiday-cards",
+      "title": "Make a Christmas card and its New Year sequel",
+      "sequence": [
+        "upload",
+        "upload",
+        "text",
+        "llm",
+        "edit",
+        "join",
+        "llm",
+        "edit"
+      ],
+      "multiset": {
+        "upload": 2,
+        "text": 1,
+        "llm": 2,
+        "edit": 2,
+        "join": 1
       }
     },
     {
