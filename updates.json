@@ -1,6 +1,23 @@
 [
   {
     "date": "2026-12-23",
+    "text": "🎄 New in Image input: the Texture maker. Press Texture to choose one of 24 seamless materials, blend two, or make a variation. A small network trained with ParticleGAN draws it in your browser. The first example turns two of those cloths into a Christmas card for Grandma Ines, then shows the same coop a week later for New Year: the hens asleep in party hats, the snowman in a puddle. The saved pair cost $0.08. One flaw to spot: the second card added a comma nobody asked for. https://nanoodle.com/guide/examples/stitched-holiday-cards",
+    "media": {
+      "src": "updates-media/stitched-holiday-cards.mp4",
+      "poster": "updates-media/stitched-holiday-cards.webp",
+      "w": 720,
+      "h": 960
+    },
+    "i18n": {
+      "es": "🎄 Novedad en Entrada de imagen: el creador de texturas. Pulsa Textura para elegir uno de 24 materiales continuos, mezclar dos o crear una variación. Una pequeña red entrenada con ParticleGAN lo dibuja en tu navegador. El primer ejemplo convierte dos de esas telas en una tarjeta de Navidad para la abuela Ines y luego muestra el mismo gallinero una semana después, en Año Nuevo: las gallinas dormidas con gorros de fiesta y el muñeco de nieve en un charco. La pareja guardada costó 0,08 $. Un fallo por descubrir: la segunda tarjeta añadió una coma que nadie pidió. https://nanoodle.com/guide/examples/stitched-holiday-cards",
+      "fr": "🎄 Nouveau dans Entrée image : le créateur de textures. Appuyez sur Texture pour choisir l’un des 24 matériaux sans raccord, en mélanger deux ou créer une variante. Un petit réseau entraîné avec ParticleGAN le dessine dans votre navigateur. Le premier exemple transforme deux de ces tissus en carte de Noël pour mamie Ines, puis montre le même poulailler une semaine plus tard, au Nouvel An : les poules endormies avec des chapeaux de fête, le bonhomme de neige dans une flaque. La paire enregistrée a coûté 0,08 $. Un défaut à repérer : la seconde carte a ajouté une virgule que personne n’avait demandée. https://nanoodle.com/guide/examples/stitched-holiday-cards",
+      "de": "🎄 Neu in der Bildeingabe: die Textur-Werkstatt. Tippe auf Textur, um eines von 24 nahtlosen Materialien zu wählen, zwei zu mischen oder eine Variante zu erzeugen. Ein kleines, mit ParticleGAN trainiertes Netz zeichnet es in deinem Browser. Das erste Beispiel macht aus zwei dieser Stoffe eine Weihnachtskarte für Oma Ines und zeigt denselben Hühnerstall eine Woche später zu Neujahr: die Hühner schlafen mit Partyhüten, der Schneemann steht in einer Pfütze. Das gespeicherte Paar kostete 0,08 $. Ein Fehler zum Entdecken: Die zweite Karte hat ein Komma ergänzt, das niemand wollte. https://nanoodle.com/guide/examples/stitched-holiday-cards",
+      "pt": "🎄 Novidade na Entrada de imagem: o criador de texturas. Toque em Textura para escolher um de 24 materiais contínuos, misturar dois ou criar uma variação. Uma pequena rede treinada com ParticleGAN o desenha no seu navegador. O primeiro exemplo transforma dois desses tecidos em um cartão de Natal para a vovó Ines e depois mostra o mesmo galinheiro uma semana depois, no Ano-Novo: as galinhas dormindo com chapéus de festa e o boneco de neve em uma poça. O par salvo custou US$ 0,08. Uma falha para encontrar: o segundo cartão acrescentou uma vírgula que ninguém pediu. https://nanoodle.com/guide/examples/stitched-holiday-cards",
+      "ja": "🎄 画像入力に「テクスチャ作成」が加わりました。「テクスチャ」を押すと、24種類の継ぎ目のない素材から選ぶ、2つを混ぜる、変化をつけることができます。ParticleGANで学習した小さなネットワークがブラウザー内で描きます。最初の例では、2枚の布からイネスおばあちゃんへのクリスマスカードを作り、続いて1週間後の新年の同じ鶏小屋を描きます。ニワトリはパーティー帽をかぶって眠り、雪だるまは水たまりの中です。保存した2枚の費用は$0.08でした。見つけてほしい欠点がひとつ。2枚目には、頼んでいないコンマが付いています。https://nanoodle.com/guide/examples/stitched-holiday-cards"
+    }
+  },
+  {
+    "date": "2026-12-23",
     "text": "🚂 One take, two cameras — Nano Maxi filmed a toy train crossing a kitchen table from the side (Grok Imagine Video 1.5 Lite, $0.10), took the frame at 2.5 seconds, and had Seedream 5.0 Flash Edit redraw it from low on the track ($0.027). MiniMax H3 Lite then re-filmed the run from that new still, with the original clip as its reference ($0.4675) — a genuine second angle to cut to, $0.62 in all. The seams show if you look: at the same moment on the clock the two engines sit in different parts of the bridge, and the teapot has quietly moved — behind the far end of the bridge in the first shot, beside the oncoming train in the second. (A third, overhead angle was drawn but never filmed — the budget check stopped it at the still.) Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots",
     "media": {
       "src": "updates-media/second-angle.mp4",

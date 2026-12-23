@@ -1,0 +1,252 @@
+{
+  "v": 1,
+  "nodes": [
+    {
+      "id": "cloth",
+      "type": "upload",
+      "name": "Main cloth",
+      "x": 40,
+      "y": 440,
+      "w": 320,
+      "fields": {
+        "image": "",
+        "texture": {
+          "v": 1,
+          "a": 417,
+          "b": -1,
+          "mix": 0.5,
+          "seed": 1,
+          "size": 256
+        }
+      }
+    },
+    {
+      "id": "sky",
+      "type": "upload",
+      "name": "Background cloth",
+      "x": 40,
+      "y": 940,
+      "w": 320,
+      "fields": {
+        "image": "",
+        "texture": {
+          "v": 1,
+          "a": 694,
+          "b": -1,
+          "mix": 0.5,
+          "seed": 1,
+          "size": 256
+        }
+      }
+    },
+    {
+      "id": "who",
+      "type": "text",
+      "name": "Who it is for",
+      "x": 40,
+      "y": 1440,
+      "w": 320,
+      "fields": {
+        "text": "For Grandma Ines. She keeps three hens, beats everyone at dominoes and always leaves the porch light on for us. Love from Noor and Sam. The new year is 2027."
+      }
+    },
+    {
+      "id": "brief",
+      "type": "llm",
+      "name": "Design the Christmas card",
+      "x": 460,
+      "y": 1240,
+      "w": 340,
+      "sizes": {
+        "system": 140
+      },
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "1500",
+        "system": "You design a Christmas card that will be made as a hand-stitched cloth applique picture. You get a few lines about who the card is for.\n\nPick ONE outdoor night scene in the snow that could only be about these people: use two or three concrete things from the lines. Give it one big shape in the foreground, such as a cottage, a van, a boat or a giant mitten. Always include one snowman, because the card has a sequel a week later. No portraits of real people.\n\nWrite the instruction for an image editor that receives two pictures. Image 1 is the main cloth: the big shape is cut whole from it and fills about a third of the picture, with the cloth's own colors and weave clearly visible, and one small thing repeats it. Image 2 is the background cloth: the whole night sky is one piece of it. The rest is plain cream, white, brown and gold felt. Every shape has small visible running stitches and a soft shadow.\n\nWrite each line to be printed inside double quotes, exactly as it should appear: a Christmas greeting of at most five words, embroidered large at the top, and a short line with the names of the senders at the bottom. Leave the year out. No other text, and no letters or numbers on anything in the scene.\n\nOne paragraph, under 130 words. Output only the instruction."
+      }
+    },
+    {
+      "id": "xmas",
+      "type": "edit",
+      "name": "Christmas card",
+      "x": 900,
+      "y": 440,
+      "w": 340,
+      "fields": {
+        "model": "nano-banana-3",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "3:4"
+        }
+      }
+    },
+    {
+      "id": "notes",
+      "type": "join",
+      "name": "Details and first card",
+      "x": 900,
+      "y": 1040,
+      "w": 340,
+      "fields": {
+        "sep": "\n\n"
+      }
+    },
+    {
+      "id": "later",
+      "type": "llm",
+      "name": "One week later",
+      "x": 900,
+      "y": 1240,
+      "w": 340,
+      "sizes": {
+        "system": 140
+      },
+      "fields": {
+        "model": "google/gemini-3.8-flash",
+        "reasoningEffort": "low",
+        "maxTokens": "1500",
+        "system": "You get a few lines about who a card is for, then the instruction that made their Christmas card. Write the instruction for an image editor that turns that finished card into its sequel: the New Year card, in the same place one week later, at midnight.\n\nThe editor receives three pictures. Image 1 is the Christmas card. Image 2 is the main cloth and image 3 is the background cloth.\n\nSay that the viewpoint, the frame, the stitched cloth look and the position of the main shapes stay as they are in image 1. Then name three things that a week has changed, each one easy to spot and a little funny. One is always the snowman, who has clearly melted: shorter, leaning, in a small puddle of pale blue felt, and dressed for the party. Keep it kind and suitable for children, without alcohol. Add small fireworks stitched in gold thread in the sky.\n\nReplace the greeting with a New Year greeting of at most five words that has the coming year from the lines, inside double quotes, exactly as it should appear. Keep the line with the names, and repeat it inside double quotes. No other text, and no letters or numbers on anything in the scene.\n\nOne paragraph, under 130 words. Output only the instruction."
+      }
+    },
+    {
+      "id": "newyear",
+      "type": "edit",
+      "name": "New Year card",
+      "x": 1340,
+      "y": 440,
+      "w": 340,
+      "fields": {
+        "model": "nano-banana-3",
+        "size": "1k",
+        "modelOpts": {
+          "aspect_ratio": "3:4"
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": {
+        "node": "who",
+        "port": "text"
+      },
+      "to": {
+        "node": "brief",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l2",
+      "from": {
+        "node": "cloth",
+        "port": "image"
+      },
+      "to": {
+        "node": "xmas",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l3",
+      "from": {
+        "node": "sky",
+        "port": "image"
+      },
+      "to": {
+        "node": "xmas",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l4",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "xmas",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l5",
+      "from": {
+        "node": "who",
+        "port": "text"
+      },
+      "to": {
+        "node": "notes",
+        "port": "a"
+      }
+    },
+    {
+      "id": "l6",
+      "from": {
+        "node": "brief",
+        "port": "text"
+      },
+      "to": {
+        "node": "notes",
+        "port": "b"
+      }
+    },
+    {
+      "id": "l7",
+      "from": {
+        "node": "notes",
+        "port": "text"
+      },
+      "to": {
+        "node": "later",
+        "port": "prompt"
+      }
+    },
+    {
+      "id": "l8",
+      "from": {
+        "node": "xmas",
+        "port": "image"
+      },
+      "to": {
+        "node": "newyear",
+        "port": "image"
+      }
+    },
+    {
+      "id": "l9",
+      "from": {
+        "node": "cloth",
+        "port": "image"
+      },
+      "to": {
+        "node": "newyear",
+        "port": "image2"
+      }
+    },
+    {
+      "id": "l10",
+      "from": {
+        "node": "sky",
+        "port": "image"
+      },
+      "to": {
+        "node": "newyear",
+        "port": "image3"
+      }
+    },
+    {
+      "id": "l11",
+      "from": {
+        "node": "later",
+        "port": "text"
+      },
+      "to": {
+        "node": "newyear",
+        "port": "prompt"
+      }
+    }
+  ]
+}

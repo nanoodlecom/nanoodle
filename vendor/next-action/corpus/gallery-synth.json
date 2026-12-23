@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "product": "next-action",
   "label": "Product · 4",
-  "bakedAt": "2026-11-22T18:07:35.373Z",
-  "graphCount": 48,
-  "exampleCount": 3449,
+  "bakedAt": "2026-12-23T20:41:03.410Z",
+  "graphCount": 49,
+  "exampleCount": 3485,
   "examples": [
     {
       "source": "examples/gallery/add-snow-to-a-clip/graph.json",
@@ -82375,6 +82375,1264 @@
       "nextAction": "run",
       "intentFork": "none",
       "exampleId": "examples/gallery/song-to-music-video/graph.json#run"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 0,
+          "llm": 0,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 0,
+        "numLinks": 0,
+        "danglingOut": 0,
+        "danglingIn": 0,
+        "selectedType": null
+      },
+      "nextAction": "add:text",
+      "intentFork": "cold-start",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@0"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 0,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 1,
+        "numLinks": 0,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:llm",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@1"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 0,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:brief"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 0,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l1"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 1,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:edit",
+      "intentFork": "modality-branch",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@2"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 1,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:xmas"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 1,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l4"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 2,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:join",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@3"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:join"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 3,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l5"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 3,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l6"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 4,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:llm",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@4"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:llm"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 4,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:later"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:llm",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 4,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l7"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 5,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:edit",
+      "intentFork": "revise-vs-extend",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-xmas-notes-later-newyear@5"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 5,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:newyear"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:join",
+        "wire",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 6,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l8"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 6,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l11"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 11,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "run",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#run"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 0,
+          "llm": 0,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 0,
+        "numLinks": 0,
+        "danglingOut": 0,
+        "danglingIn": 0,
+        "selectedType": null
+      },
+      "nextAction": "add:text",
+      "intentFork": "cold-start",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@0"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 0,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 1,
+        "numLinks": 0,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:llm",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@1"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 0,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:brief"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 0,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l1"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 0,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 2,
+        "numLinks": 1,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:join",
+      "intentFork": "modality-branch",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@2"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:join"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 2,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l5"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 2,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l6"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 0,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 3,
+        "numLinks": 3,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:edit",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@3"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:text",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:edit"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 3,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:xmas"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:edit",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 3,
+        "danglingOut": 2,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l4"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "set:model",
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 1,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 4,
+        "numLinks": 4,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:llm",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@4"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:join",
+        "wire",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:llm"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 4,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:later"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:join",
+        "wire",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:llm",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 4,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l7"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 1,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 5,
+        "numLinks": 5,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "add:edit",
+      "intentFork": "revise-vs-extend",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#who-brief-notes-xmas-later-newyear@5"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 5,
+        "danglingOut": 3,
+        "danglingIn": 2,
+        "selectedType": null
+      },
+      "nextAction": "set:model",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#set:newyear"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "add:edit",
+        "set:model",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 6,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l8"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "set:model",
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 6,
+        "danglingOut": 2,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "wire",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#wire:l11"
+    },
+    {
+      "source": "examples/gallery/stitched-holiday-cards/graph.json",
+      "history": [
+        "wire",
+        "add:llm",
+        "set:model",
+        "wire",
+        "add:edit",
+        "set:model",
+        "wire",
+        "wire"
+      ],
+      "sketch": {
+        "nodeTypeCounts": {
+          "text": 1,
+          "llm": 2,
+          "image": 0,
+          "edit": 2,
+          "ivideo": 0,
+          "vedit": 0,
+          "music": 0,
+          "tts": 0,
+          "lipsync": 0,
+          "join": 1,
+          "resize": 0,
+          "comment": 0
+        },
+        "numNodes": 6,
+        "numLinks": 11,
+        "danglingOut": 1,
+        "danglingIn": 1,
+        "selectedType": null
+      },
+      "nextAction": "run",
+      "intentFork": "none",
+      "exampleId": "examples/gallery/stitched-holiday-cards/graph.json#run"
     },
     {
       "source": "examples/gallery/story-to-shot/graph.json",

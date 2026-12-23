@@ -162,6 +162,10 @@ const HOWTO = {
     tip: "Compare the printed lines with the event details one character at a time. Have a reader of both languages check names, dates and translations before publishing.",
     costHow: "Nearly all the cost came from drawing the 1024 × 1536 poster. Writing the brief cost about $0.0002.",
   },
+  "stitched-holiday-cards": {
+    tip: "Press Texture on either cloth to choose from 24 materials or blend two of them. A strong weave or stripe is easier to recognize on the card than a plain one. Two or three odd details about the person work better than a long description.",
+    costHow: "Each card cost about $0.04. The two briefs cost less than $0.002 together. The Texture maker runs in the browser and uses no model credit.",
+  },
   "product-photo-to-hero-ad": {
     tip: "The sample mask fits one composition. If the new placement moves an object, repaint the mask before running the repair. White covers the area to replace.",
     costHow: "The two stills cost $0.011 each, the masked edit cost $0.039 and the original animation cost $0.13. Extracting the last frame was local.",
@@ -242,7 +246,7 @@ const IRON = {
 
 const GROUPS = [
   ["first", "Try one first", ["slice-3d", "restore-the-photo", "photo-to-video"]],
-  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "color-to-manga", "bilingual-tea-poster", "logo-pile", "sketch-to-svg"]],
+  ["photos", "Photos and design", ["photo-to-editable-layers", "one-photo-whole-campaign", "subject-anywhere", "edit-with-references", "mix-the-references", "color-to-manga", "bilingual-tea-poster", "stitched-holiday-cards", "logo-pile", "sketch-to-svg"]],
   ["compare", "Compare models", ["image-model-arena", "flux3-seedream-ideogram-arena", "grok-heygen-minimax-video-arena"]],
   ["story", "Scenes and stories", ["storyboard-relay", "tiny-world-film", "story-to-shot", "blockout-to-shot", "same-shot-three-looks", "orbit-the-character", "three-references-one-clip", "neon-shrine-duel"]],
   ["motion", "Motion and effects", ["one-prompt-looping-gif", "seamless-loop", "day-to-night", "add-snow-to-a-clip", "swap-the-character", "carve-a-pumpkin", "product-photo-to-hero-ad"]],
@@ -263,6 +267,10 @@ const DEFAULT_SHARE = {
   alt: "Nanoodle guide. Learn with a real workflow. Five curved wires lead to matching media symbols.",
 };
 const SHARE_CARDS = {
+  "stitched-holiday-cards": {
+    path: "/examples/gallery/stitched-holiday-cards/og.png",
+    alt: "Two stitched cards beside the cloths they were cut from. Three hens sit on a red coop at Christmas. A week later they sleep in party hats and the snowman has melted",
+  },
   "flux3-seedream-ideogram-arena": {
     path: "/examples/gallery/flux3-seedream-ideogram-arena/og.png",
     alt: "Five saved midnight-ramen posters side by side: FLUX.3, Seedream 5.0, Ideogram 4.5, Recraft V4.1, and MOSS Image",

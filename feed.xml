@@ -11,6 +11,13 @@
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
   <entry>
+    <id>tag:nanoodle.com,2026-12-23:changelog/2026-12-23-2d9e9c4cafdd</id>
+    <title type="text">🎄 New in Image input: the Texture maker. Press Texture to choose one of 24 seamless materials, blend two, or make a variation. A small network trained with ParticleGAN draws it in your browser. The first example turns two of those cloths into a Christmas card for Grandma Ines, then shows the same coop a week later for New Year: the hens asleep in party hats, the snowman in a puddle. The saved pair cost $0.08. One flaw to spot: the second card added a comma nobody asked for. https://nanoodle.com/guide/examples/stitched-holiday-cards</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-23-2d9e9c4cafdd"/>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <content type="text">🎄 New in Image input: the Texture maker. Press Texture to choose one of 24 seamless materials, blend two, or make a variation. A small network trained with ParticleGAN draws it in your browser. The first example turns two of those cloths into a Christmas card for Grandma Ines, then shows the same coop a week later for New Year: the hens asleep in party hats, the snowman in a puddle. The saved pair cost $0.08. One flaw to spot: the second card added a comma nobody asked for. https://nanoodle.com/guide/examples/stitched-holiday-cards</content>
+  </entry>
+  <entry>
     <id>tag:nanoodle.com,2026-12-23:changelog/2026-12-23-24046d2fe745</id>
     <title type="text">Create a second angle for a video cut</title>
     <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-23-24046d2fe745"/>

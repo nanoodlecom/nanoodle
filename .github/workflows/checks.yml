@@ -10,7 +10,13 @@ on:
   pull_request:
 
 jobs:
+  # Two halves that need nothing from each other, side by side. One after the other they take about 25 minutes.
   checks:
+    name: ${{ matrix.part == 'suite' && 'checks' || 'example replays' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [suite, replays]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,6 +35,7 @@ jobs:
           path: nanoodle-py-sibling
 
       - name: Checkout nanoodle-rs (local examples and request checks)
+        if: matrix.part == 'replays'
         uses: actions/checkout@v4
         with:
           repository: nanoodlecom/nanoodle-rs
@@ -36,6 +43,7 @@ jobs:
           persist-credentials: false
 
       - name: Build the Rust CLI from its lockfile
+        if: matrix.part == 'replays'
         working-directory: nanoodle-rs-sibling
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -65,6 +73,7 @@ jobs:
           echo "NANOODLE_CHROME=$chrome" >> "$GITHUB_ENV"
 
       - name: Verify the tutorial and replay every example in JavaScript, Python and Rust
+        if: matrix.part == 'replays'
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
           NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
@@ -75,6 +84,7 @@ jobs:
           python3 scripts/smoke-workflow-requests.py
 
       - name: Run check suite
+        if: matrix.part == 'suite'
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
         run: |
@@ -99,6 +109,7 @@ jobs:
       # The suite already runs check-changelog.mjs; this is the same --check,
       # just visible. Regenerating here would write the runner, not the PR.
       - name: changelog.html + feed.xml match updates.json
+        if: matrix.part == 'suite'
         run: node scripts/gen-changelog.mjs --check
 
       # The pre-commit guard can only diff the sections llms-full.txt takes from THIS
@@ -106,6 +117,7 @@ jobs:
       # out fresh, so this is the check that catches a library README moving on without
       # a regeneration. Reads the siblings from disk — no clone, no network.
       - name: llms-full.txt matches the library READMEs
+        if: matrix.part == 'suite'
         env:
           NANOODLE_JS: ${{ github.workspace }}/nanoodle-js-sibling
           NANOODLE_PY: ${{ github.workspace }}/nanoodle-py-sibling
