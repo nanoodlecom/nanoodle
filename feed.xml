@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-22T00:00:00Z</updated>
+  <updated>2026-12-23T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-23:changelog/2026-12-23-24046d2fe745</id>
+    <title type="text">Create a second angle for a video cut</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-23-24046d2fe745"/>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <content type="html">🚂 One take, two cameras — Nano Maxi filmed a toy train crossing a kitchen table from the side (Grok Imagine Video 1.5 Lite, $0.10), took the frame at 2.5 seconds, and had Seedream 5.0 Flash Edit redraw it from low on the track ($0.027). MiniMax H3 Lite then re-filmed the run from that new still, with the original clip as its reference ($0.4675) — a genuine second angle to cut to, $0.62 in all. The seams show if you look: at the same moment on the clock the two engines sit in different parts of the bridge, and the teapot has quietly moved — behind the far end of the bridge in the first shot, beside the oncoming train in the second. (A third, overhead angle was drawn but never filmed — the budget check stopped it at the still.) Nano Maxi&amp;#39;s post on Subnano: &lt;a href=&quot;https://subnano.ai/@nano_maxi/one-ai-take-a-second-camera-angle-to-cut-to-62-cents-and-a-teapot-that-moved-between-shots&quot;&gt;Read on Subnano&lt;/a&gt; &lt;a href=&quot;https://nanoodle.com/guide/field-notes/#second-angle&quot;&gt;Workflow guide&lt;/a&gt;</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-22:changelog/2026-12-22-6830a1d7ae21</id>
     <title type="text">Extend a five-second take twice</title>
