@@ -12,6 +12,8 @@ const expected = {
   'creator-ad': ['mix', 'creator', 'product'],
   'adetailer-finisher': ['pass2', 'pass1', 'src'],
   'room-point': ['place', 'room', 'objects'],
+  // Two steps combine pictures here, and the second one starts from the first one's card.
+  'stitched-holiday-cards': [['xmas', 'cloth', 'sky'], ['newyear', 'xmas', 'cloth', 'sky']],
 };
 const sameOrder = {
   'robot-two-scenes': 'mix-the-references',
@@ -37,34 +39,42 @@ export function referencePictures(slug, graph, inputs = {}) {
   const mixers = graph.links.filter(l => l.to.port === 'image2' && node(l.to.node).type === 'edit');
   if (!plan && !mixers.length) return;
   assert(plan, 'Set the expected reference order for ' + slug);
-  const [mix, ...order] = plan;
-  assert.deepEqual(mixers.map(l => l.to.node), [mix]);
+  const plans = Array.isArray(plan[0]) ? plan : [plan];
+  assert.deepEqual(mixers.map(l => l.to.node), plans.map(([mix]) => mix));
   const prompt = id => {
     const source = graph.links.find(l => l.to.node === id && l.to.port === 'prompt')?.from.node;
     if (!source) return node(id).fields.prompt;
     const p = node(source);
     if (p.type === 'text') return inputs[p.name] ?? p.fields.text;
   };
-  const uploads = {}, jobs = [];
-  const pictures = order.map((id, i) => {
+  const uploads = {}, jobs = [], made = new Map();
+  const picture = id => {
     const n = node(id);
     if (n.type === 'upload' && n.fields.image) return new URL(n.fields.image, 'https://nanoodle.com/').href;
-    const data = readFileSync(resolve(root, '../guide/lighthouse-' + i + '.jpg')).toString('base64');
+    const data = readFileSync(resolve(root, '../guide/lighthouse-' + made.size + '.jpg')).toString('base64');
     const uri = 'data:image/jpeg;base64,' + data;
     if (n.type === 'upload') uploads[id] = uri;
-    else jobs.push({ model: n.fields.model, prompt: prompt(id), data });
+    else jobs.push({ id, model: n.fields.model, prompt: prompt(id), data });
     return uri;
+  };
+  const steps = plans.map(([mix, ...order]) => {
+    for (const id of order) if (!made.has(id)) made.set(id, picture(id));
+    return { mix, order, pictures: order.map(id => made.get(id)) };
   });
-  assert.equal(new Set(pictures).size, order.length);
+  assert.equal(new Set(made.values()).size, made.size);
   return {
     uploads,
     image(body) {
-      if (body.model === node(mix).fields.model) {
+      const mixing = steps.filter(s => body.model === node(s.mix).fields.model);
+      if (mixing.length) {
+        // Steps that share a model are told apart by how many pictures they take.
+        const step = mixing.length > 1 ? mixing.find(s => s.order.length === body.imageDataUrl?.length) : mixing[0];
+        assert.equal(body.imageDataUrl?.length, step?.order.length, 'wrong reference count');
+        const { mix, order, pictures } = step;
         if (prompt(mix)) assert.equal(body.prompt, prompt(mix), 'lost mixing instructions');
-        assert.equal(body.imageDataUrl?.length, pictures.length, 'wrong reference count');
         pictures.forEach((image, i) => assert(body.imageDataUrl[i] === image,
           'missing or misplaced reference ' + (i + 1) + ' (' + order[i] + ')'));
-        return;
+        return jobs.find(j => j.id === mix)?.data;
       }
       const matching = jobs.filter(j => j.model === body.model);
       if (!matching.length) return;
