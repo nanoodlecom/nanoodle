@@ -1,0 +1,50 @@
+# QR codes grown out of two materials
+
+The drawing behind the QR code card. Plain JavaScript, no upload, no key. It uses the network in
+[`vendor/texture`](../texture) for its looks; Black and white needs nothing.
+
+```js
+import { code } from "./vendor/qr/qr.mjs";
+const url = await code({ text: "https://nanoodle.com", look: "snow" });               // a 1024 px JPEG data URL
+const poster = await code({ text, look: "marble", picture, place: "bottom right" });  // the code set on a picture
+```
+
+- `text`: a bare domain such as `nanoodle.com` gets its `https://`. Anything else goes in as it is: a `nano:` address,
+  Wi-Fi details, plain words. Up to 666 bytes.
+- `look`: `snow` (the default), `lawn`, `marble`, `walnut`, `velvet`, `cotton` or `plain`.
+- `picture`: any picture. The code goes on it as a tile, 30% of its short side, at `place`. The picture keeps its size.
+- `seed` changes the details. `texture` gives the texture module, for a page that already holds it.
+
+## How a code is drawn
+
+The Texture maker's network was trained with ParticleGAN on 3,804 materials, and each material is a row of its table.
+Every layer picks its gains from that row. Here it picks them pixel by pixel, from one row on dark squares and another
+on light ones (`grow` in `texture.mjs`). So one drawing holds both materials and the join between them is drawn too:
+hedges round off and throw shadows on the snow. Nothing was trained again for this.
+
+1. Draw. Measure every square.
+2. If some squares are not clearly on their own side, ask harder for those and draw again. In snow with a short link,
+   2 of 841 squares were wrong after both.
+3. Tint what is still short.
+4. Soften shadows and veins (`calm`). Without this, zxing-cpp missed about a third of the full-size pictures: it took a
+   shadow on the snow for a dark square.
+5. Read the picture back square by square, and refuse it if it would not scan.
+
+Codes use the smallest size that fits at repair level M, then as much repair as that size has room for. Large squares
+matter more to these looks than repair: hedges need about 20 px to grow in.
+
+## How well they scan
+
+@@TABLE@@
+
+These are simulated photos. **No phone was used.** `scripts/check-qr.mjs` covers the code writer, the tones and where the
+card is registered; `scripts/smoke-qr.mjs` draws in a browser.
+
+A picture model that redraws a code can break it, so put the code on after the model, not before.
+
+## If the texture weights change
+
+Every row then holds another material. Choose new pairs for `LOOKS`: a dark row (every patch of it under about .36 of
+full brightness) with a light one (over .68). Then draw each pair, because not every pair joins well.
+
+The QR code writer is derived from Project Nayuki's QR Code generator library, MIT License. The notice is in the source.

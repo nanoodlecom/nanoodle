@@ -13957,6 +13957,28 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Link or text":{es:"Enlace o texto",fr:"Lien ou texte",de:"Link oder Text",pt:"Link ou texto",ja:"リンクまたはテキスト"},
+  "Look":{es:"Aspecto",fr:"Aspect",de:"Aussehen",pt:"Aparência",ja:"見た目"},
+  "Place on the picture":{es:"Lugar en la imagen",fr:"Position sur l’image",de:"Platz auf dem Bild",pt:"Posição na imagem",ja:"画像の中の位置"},
+  "Picture":{es:"Imagen",fr:"Image",de:"Bild",pt:"Imagem",ja:"画像"},
+  "Hedges in snow":{es:"Setos en la nieve",fr:"Haies dans la neige",de:"Hecken im Schnee",pt:"Cercas-vivas na neve",ja:"雪の中の生け垣"},
+  "Lawn and paving":{es:"Césped y losas",fr:"Pelouse et dalles",de:"Rasen und Platten",pt:"Grama e lajes",ja:"芝生と敷石"},
+  "Marble inlay":{es:"Mármol incrustado",fr:"Marbre incrusté",de:"Marmoreinlage",pt:"Mármore incrustado",ja:"大理石の象嵌"},
+  "Wood inlay":{es:"Madera incrustada",fr:"Bois incrusté",de:"Holzeinlage",pt:"Madeira incrustada",ja:"木の象嵌"},
+  "Velvet on linen":{es:"Terciopelo sobre lino",fr:"Velours sur lin",de:"Samt auf Leinen",pt:"Veludo no linho",ja:"リネンにベルベット"},
+  "Blue cotton":{es:"Algodón azul",fr:"Coton bleu",de:"Blaue Baumwolle",pt:"Algodão azul",ja:"青い綿布"},
+  "Black and white":{es:"Blanco y negro",fr:"Noir et blanc",de:"Schwarz-Weiß",pt:"Preto e branco",ja:"白黒"},
+  "Bottom right":{es:"Abajo a la derecha",fr:"En bas à droite",de:"Unten rechts",pt:"Embaixo à direita",ja:"右下"},
+  "Bottom left":{es:"Abajo a la izquierda",fr:"En bas à gauche",de:"Unten links",pt:"Embaixo à esquerda",ja:"左下"},
+  "Top right":{es:"Arriba a la derecha",fr:"En haut à droite",de:"Oben rechts",pt:"No alto à direita",ja:"右上"},
+  "Top left":{es:"Arriba a la izquierda",fr:"En haut à gauche",de:"Oben links",pt:"No alto à esquerda",ja:"左上"},
+  "Center":{es:"En el centro",fr:"Au centre",de:"In der Mitte",pt:"No centro",ja:"中央"},
+  "Type a link or some text for the QR code.":{es:"Escribe un enlace o un texto para el código QR.",fr:"Saisissez un lien ou un texte pour le code QR.",de:"Gib einen Link oder Text für den QR-Code ein.",pt:"Digite um link ou texto para o código QR.",ja:"QRコードにするリンクかテキストを入力してください。"},
+  "That’s too long for a QR code. Use a shorter link.":{es:"Es demasiado largo para un código QR. Usa un enlace más corto.",fr:"C’est trop long pour un code QR. Utilisez un lien plus court.",de:"Das ist zu lang für einen QR-Code. Nimm einen kürzeren Link.",pt:"É longo demais para um código QR. Use um link mais curto.",ja:"QRコードには長すぎます。もっと短いリンクを使ってください。"},
+  "Couldn’t read the picture for the QR code.":{es:"No se pudo leer la imagen para el código QR.",fr:"Impossible de lire l’image pour le code QR.",de:"Das Bild für den QR-Code konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem para o código QR.",ja:"QRコードを載せる画像を読み込めませんでした。"},
+  "The picture is too small for this QR code. Use a larger picture or a shorter link.":{es:"La imagen es demasiado pequeña para este código QR. Usa una más grande o un enlace más corto.",fr:"L’image est trop petite pour ce code QR. Utilisez une image plus grande ou un lien plus court.",de:"Das Bild ist zu klein für diesen QR-Code. Nimm ein größeres Bild oder einen kürzeren Link.",pt:"A imagem é pequena demais para este código QR. Use uma maior ou um link mais curto.",ja:"この画像はQRコードを載せるには小さすぎます。大きい画像か短いリンクを使ってください。"},
+  "This QR code would not scan. Choose another look or use a shorter link.":{es:"Este código QR no se podría escanear. Elige otro aspecto o usa un enlace más corto.",fr:"Ce code QR ne serait pas lisible. Choisissez un autre aspect ou un lien plus court.",de:"Dieser QR-Code ließe sich nicht scannen. Wähle ein anderes Aussehen oder einen kürzeren Link.",pt:"Este código QR não seria lido. Escolha outra aparência ou use um link mais curto.",ja:"このQRコードは読み取れません。別の見た目か短いリンクを使ってください。"},
+  "Couldn’t load the QR code maker. Check your connection and run it again.":{es:"No se pudo cargar el creador de códigos QR. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger le créateur de codes QR. Vérifiez votre connexion et relancez.",de:"Der QR-Code-Zeichner konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o criador de códigos QR. Verifique sua conexão e execute de novo.",ja:"QRコードの描画機能を読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
@@ -17271,6 +17293,12 @@ return "image/png";
     return rotoscopeModule;
   }
 
+  // The builder packs vendor/qr and vendor/texture into an app that uses them. See packQr.
+  function loadQr(){
+    return window.NoodleQr ? Promise.resolve(window.NoodleQr)
+      : import("./vendor/qr/qr.mjs").catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+  }
+
   function sampleInput(value, kind){
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
@@ -17291,6 +17319,7 @@ const STEP_SYMBOLS = {
   "image":["image","M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"],
   "edit":["image","M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"],
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
+  "qr":["image","M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
@@ -17516,6 +17545,14 @@ const STEP_SYMBOLS = {
       em:"🎞️", title:"Sprite stack render",
       inputs:[{name:"sheet",type:"image"}], outputs:[{name:"image",type:"image"},{name:"video",type:"video"}],
       run:(n,inp)=>window.NanoodleEngine.RUNNERS["sprite-stack-render"](n,inp,{signal:ABORT?.signal})
+    },
+    qr: {
+      em:"🔳", title:"QR code",
+      inputs:[{name:"image", type:"image"}], outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const Q = await loadQr();
+        return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, signal:ABORT?.signal, ...(Q.texture ? { texture:Q.texture } : {}) }) };
+      }
     },
     resize: {
       em:"📐", title:"Resize / crop",
@@ -18281,7 +18318,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", resize:"mode width height",
+    vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -18702,6 +18739,7 @@ const PROMPT_CAPS = {
     remix:  [{ f:"prompt", label:"Style / direction", kind:"textarea" }],
     tts:    [{ f:"prompt", label:"Text to speak",  kind:"textarea" }],
     endpoint:[{ f:"prompt", label:"Prompt",         kind:"textarea" }],
+    qr:     [{ f:"text",   label:"Link or text",  kind:"textarea" }],
   };
   // A bare upload node that feeds a single role-bearing image port (an ivideo end
   // frame, a tvideo reference slot, or an edit multi-reference slot beyond the first)
@@ -18717,6 +18755,7 @@ const PROMPT_CAPS = {
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
+    if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="qr"; })) return "Picture";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -18883,6 +18922,8 @@ const PROMPT_CAPS = {
               { f:"url", label:"Public link (when nothing is wired)", kind:"text" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
+    qr:      [{ f:"look",  label:"Look", kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
+              { f:"place", label:"Place on the picture", kind:"select", options:[["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], def:"bottom right", needs:"image" }],
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
@@ -18927,6 +18968,7 @@ const PROMPT_CAPS = {
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && l.to.port===s.f)) continue;
+        if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
         const min = (n.type==="vframes" && s.f==="frames")
@@ -19685,6 +19727,7 @@ const PROMPT_CAPS = {
     decide: "answers one typed question about its inputs — picks the best image, a label, a score, or yes/no (a gate can stop the rest)",
     tvideo: "generates a video from a text prompt",
     vframes:"pulls still frames out of a video",
+    qr:     "draws a QR code people can scan, on its own or on a picture",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
@@ -19902,7 +19945,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(it.node.type==="vframes" ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -20334,7 +20377,7 @@ const PROMPT_CAPS = {
     if(!id) return "";
     const msg = String((L.state[id] && L.state[id].msg) || "").trim();
     if(!msg) return "";
-    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(msg) + '</div>';
+    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(t(msg)) + '</div>';
   }
   // Clickable "N errors" toggle + (when open) one line per failed step with its
   // message. Default OPEN so a first-run miss (no image, raw JSON, video fail)
@@ -20346,7 +20389,7 @@ const PROMPT_CAPS = {
              + '" aria-expanded="' + open + '">' + t(open ? "Hide errors" : "Show errors") + " (" + st.errs + ")</button>";
     if(open){
       const lines = (L.order||[]).filter(id=>{ const s=L.state[id]; return s && s.kind==="error"; })
-        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(L.state[id].msg || "failed") + '</span></div>')
+        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(t(L.state[id].msg || "failed")) + '</span></div>')
         .join("");
       html += '<div class="err-detail">' + lines + "</div>";
     }
@@ -22732,12 +22775,25 @@ function loadRotoscopePlayerScript(path){
   }
   return rotoscopePlayerScripts.get(path);
 }
+// vendor/qr and vendor/texture are modules, and this app may be sandboxed or a file on a disk, where it can't import them.
+// So they go in as one script, with the network's weights: about 1 MB. The network's worker starts from a copy of its text.
+function packQr([qr, texture, weights]){
+  const plain = source => source.replace(/^export (?=const|function|async)/gm, "");
+  texture = texture.replace(/new URL\("\.\/([\w.-]+)", import\.meta\.url\)/g, 'new URL("$1", "https://nanoodle.com/vendor/texture/")');
+  return "window.NoodleQr = (()=>{\nconst T = (()=>{\nconst SOURCE = " + JSON.stringify(texture) + ";\n"
+    + plain(texture).replace("new Worker(import.meta.url,", 'new Worker(URL.createObjectURL(new Blob([SOURCE], { type:"text/javascript" })),')
+    + "\nreturn { load, render, expect, activePath };\n})();\nconst WEIGHTS = " + JSON.stringify(weights) + ";\n"
+    + plain(qr).replace(/import\("\.\.\/texture\/texture\.mjs"\)/, "T")
+    + "\nreturn { code, texture:async ()=>{ if(!T.activePath()) T.expect(Promise.resolve(new TextEncoder().encode(WEIGHTS).buffer)); return T; } };\n})();";
+}
 function packRotoscopePlayer(graph){
   const nodes = graph?.nodes || [];
   const render3d = nodes.some(n=>n?.type==="render3d");
-  if(!render3d && !nodes.some(n=>n?.type==="vframes")) return null;
-  const parts = [loadRotoscopePlayerScript("./vendor/rotoscope-player.js")];
+  const parts = [];
+  if(render3d || nodes.some(n=>n?.type==="vframes")) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player.js"));
   if(render3d) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player-scene.js"));
+  if(nodes.some(n=>n?.type==="qr")) parts.push(Promise.all(["./vendor/qr/qr.mjs", "./vendor/texture/texture.mjs", "./vendor/texture/texture-net.json"].map(loadRotoscopePlayerScript)).then(packQr));
+  if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
 
@@ -24549,7 +24605,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked;
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>n?.type==="qr");   // the terminal runners don't know QR code
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

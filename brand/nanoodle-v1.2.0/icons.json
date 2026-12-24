@@ -89,6 +89,11 @@
       "kind": "image",
       "path": "M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"
     },
+    "qr": {
+      "label": "QR code",
+      "kind": "image",
+      "path": "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"
+    },
     "resize": {
       "label": "Resize / crop",
       "kind": "image",

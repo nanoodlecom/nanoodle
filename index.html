@@ -1957,6 +1957,7 @@
   <path id="step-drawing-image" data-kind="image" d="M10 4H6Q3 4 3 7V17Q3 20 6 20H18Q21 20 21 17V13M3 16L9 10L16 17M17 2Q17 7 12 7Q17 7 17 12Q17 7 22 7Q17 7 17 2Z"/>
   <path id="step-drawing-edit" data-kind="image" d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"/>
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
+  <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
   <path id="step-drawing-render3d" data-kind="image" d="M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"/>
@@ -3343,6 +3344,32 @@ const I18N = {
     "priciest":"más caros",
     "Text":"Texto",
     "Text you type — usually a prompt":"Texto que escribes — normalmente un prompt",
+    "QR code":"Código QR",
+    "A code people can scan, grown from hedges, marble or cloth":"Un código que se puede escanear, hecho de setos, mármol o tela",
+    "qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth":"código qr enlace url escanear póster cartel folleto menú entrada wifi cartera propina seto mármol tela",
+    "picture":"imagen",
+    "Link or text":"Enlace o texto",
+    "Look":"Aspecto",
+    "Hedges in snow":"Setos en la nieve",
+    "Lawn and paving":"Césped y losas",
+    "Marble inlay":"Mármol incrustado",
+    "Wood inlay":"Madera incrustada",
+    "Velvet on linen":"Terciopelo sobre lino",
+    "Blue cotton":"Algodón azul",
+    "Black and white":"Blanco y negro",
+    "Place on the picture":"Lugar en la imagen",
+    "Bottom right":"Abajo a la derecha",
+    "Bottom left":"Abajo a la izquierda",
+    "Top right":"Arriba a la derecha",
+    "Top left":"Arriba a la izquierda",
+    "Center":"En el centro",
+    "Scan it with your phone before you print it.":"Escanéalo con tu teléfono antes de imprimirlo.",
+    "Type a link or some text for the QR code.":"Escribe un enlace o un texto para el código QR.",
+    "That’s too long for a QR code. Use a shorter link.":"Es demasiado largo para un código QR. Usa un enlace más corto.",
+    "Couldn’t read the picture for the QR code.":"No se pudo leer la imagen para el código QR.",
+    "The picture is too small for this QR code. Use a larger picture or a shorter link.":"La imagen es demasiado pequeña para este código QR. Usa una más grande o un enlace más corto.",
+    "This QR code would not scan. Choose another look or use a shorter link.":"Este código QR no se podría escanear. Elige otro aspecto o usa un enlace más corto.",
+    "Couldn’t load the QR code maker. Check your connection and run it again.":"No se pudo cargar el creador de códigos QR. Revisa tu conexión y vuelve a ejecutarlo.",
     "Image input":"Entrada de imagen",
     "Upload or capture an image, or make a texture":"Sube o captura una imagen, o crea una textura",
     "Join":"Unir",
@@ -4539,6 +4566,32 @@ const I18N = {
     "priciest":"plus chers",
     "Text":"Texte",
     "Text you type — usually a prompt":"Du texte que vous saisissez — souvent un prompt",
+    "QR code":"QR code",
+    "A code people can scan, grown from hedges, marble or cloth":"Un code à scanner, fait de haies, de marbre ou de tissu",
+    "qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth":"code qr lien url scanner affiche flyer menu billet wifi portefeuille pourboire haie marbre tissu",
+    "picture":"image",
+    "Link or text":"Lien ou texte",
+    "Look":"Aspect",
+    "Hedges in snow":"Haies dans la neige",
+    "Lawn and paving":"Pelouse et dalles",
+    "Marble inlay":"Marbre incrusté",
+    "Wood inlay":"Bois incrusté",
+    "Velvet on linen":"Velours sur lin",
+    "Blue cotton":"Coton bleu",
+    "Black and white":"Noir et blanc",
+    "Place on the picture":"Position sur l’image",
+    "Bottom right":"En bas à droite",
+    "Bottom left":"En bas à gauche",
+    "Top right":"En haut à droite",
+    "Top left":"En haut à gauche",
+    "Center":"Au centre",
+    "Scan it with your phone before you print it.":"Scannez-le avec votre téléphone avant de l’imprimer.",
+    "Type a link or some text for the QR code.":"Saisissez un lien ou un texte pour le code QR.",
+    "That’s too long for a QR code. Use a shorter link.":"C’est trop long pour un code QR. Utilisez un lien plus court.",
+    "Couldn’t read the picture for the QR code.":"Impossible de lire l’image pour le code QR.",
+    "The picture is too small for this QR code. Use a larger picture or a shorter link.":"L’image est trop petite pour ce code QR. Utilisez une image plus grande ou un lien plus court.",
+    "This QR code would not scan. Choose another look or use a shorter link.":"Ce code QR ne serait pas lisible. Choisissez un autre aspect ou un lien plus court.",
+    "Couldn’t load the QR code maker. Check your connection and run it again.":"Impossible de charger le créateur de codes QR. Vérifiez votre connexion et relancez.",
     "Image input":"Entrée image",
     "Upload or capture an image, or make a texture":"Importer ou capturer une image, ou créer une texture",
     "Join":"Joindre",
@@ -5735,6 +5788,32 @@ const I18N = {
     "priciest":"teuerste",
     "Text":"Text",
     "Text you type — usually a prompt":"Text, den du eingibst — meist ein Prompt",
+    "QR code":"QR-Code",
+    "A code people can scan, grown from hedges, marble or cloth":"Ein scanbarer Code aus Hecken, Marmor oder Stoff",
+    "qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth":"qr code link url scannen plakat flyer speisekarte ticket wlan wallet trinkgeld hecke marmor stoff",
+    "picture":"Bild",
+    "Link or text":"Link oder Text",
+    "Look":"Aussehen",
+    "Hedges in snow":"Hecken im Schnee",
+    "Lawn and paving":"Rasen und Platten",
+    "Marble inlay":"Marmoreinlage",
+    "Wood inlay":"Holzeinlage",
+    "Velvet on linen":"Samt auf Leinen",
+    "Blue cotton":"Blaue Baumwolle",
+    "Black and white":"Schwarz-Weiß",
+    "Place on the picture":"Platz auf dem Bild",
+    "Bottom right":"Unten rechts",
+    "Bottom left":"Unten links",
+    "Top right":"Oben rechts",
+    "Top left":"Oben links",
+    "Center":"In der Mitte",
+    "Scan it with your phone before you print it.":"Scanne ihn mit deinem Handy, bevor du ihn druckst.",
+    "Type a link or some text for the QR code.":"Gib einen Link oder Text für den QR-Code ein.",
+    "That’s too long for a QR code. Use a shorter link.":"Das ist zu lang für einen QR-Code. Nimm einen kürzeren Link.",
+    "Couldn’t read the picture for the QR code.":"Das Bild für den QR-Code konnte nicht gelesen werden.",
+    "The picture is too small for this QR code. Use a larger picture or a shorter link.":"Das Bild ist zu klein für diesen QR-Code. Nimm ein größeres Bild oder einen kürzeren Link.",
+    "This QR code would not scan. Choose another look or use a shorter link.":"Dieser QR-Code ließe sich nicht scannen. Wähle ein anderes Aussehen oder einen kürzeren Link.",
+    "Couldn’t load the QR code maker. Check your connection and run it again.":"Der QR-Code-Zeichner konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
     "Image input":"Bildeingabe",
     "Upload or capture an image, or make a texture":"Bild hochladen, aufnehmen oder Textur erstellen",
     "Join":"Texte verbinden",
@@ -6931,6 +7010,32 @@ const I18N = {
     "priciest":"mais caros",
     "Text":"Texto",
     "Text you type — usually a prompt":"Texto que você digita — geralmente um prompt",
+    "QR code":"Código QR",
+    "A code people can scan, grown from hedges, marble or cloth":"Um código para escanear, feito de cercas-vivas, mármore ou tecido",
+    "qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth":"código qr link url escanear cartaz panfleto cardápio ingresso wifi carteira gorjeta cerca mármore tecido",
+    "picture":"imagem",
+    "Link or text":"Link ou texto",
+    "Look":"Aparência",
+    "Hedges in snow":"Cercas-vivas na neve",
+    "Lawn and paving":"Grama e lajes",
+    "Marble inlay":"Mármore incrustado",
+    "Wood inlay":"Madeira incrustada",
+    "Velvet on linen":"Veludo no linho",
+    "Blue cotton":"Algodão azul",
+    "Black and white":"Preto e branco",
+    "Place on the picture":"Posição na imagem",
+    "Bottom right":"Embaixo à direita",
+    "Bottom left":"Embaixo à esquerda",
+    "Top right":"No alto à direita",
+    "Top left":"No alto à esquerda",
+    "Center":"No centro",
+    "Scan it with your phone before you print it.":"Escaneie com o celular antes de imprimir.",
+    "Type a link or some text for the QR code.":"Digite um link ou texto para o código QR.",
+    "That’s too long for a QR code. Use a shorter link.":"É longo demais para um código QR. Use um link mais curto.",
+    "Couldn’t read the picture for the QR code.":"Não foi possível ler a imagem para o código QR.",
+    "The picture is too small for this QR code. Use a larger picture or a shorter link.":"A imagem é pequena demais para este código QR. Use uma maior ou um link mais curto.",
+    "This QR code would not scan. Choose another look or use a shorter link.":"Este código QR não seria lido. Escolha outra aparência ou use um link mais curto.",
+    "Couldn’t load the QR code maker. Check your connection and run it again.":"Não foi possível carregar o criador de códigos QR. Verifique sua conexão e execute de novo.",
     "Image input":"Entrada de imagem",
     "Upload or capture an image, or make a texture":"Envie ou capture uma imagem, ou crie uma textura",
     "Join":"Juntar",
@@ -8127,6 +8232,32 @@ const I18N = {
     "priciest":"高い順",
     "Text":"テキスト",
     "Text you type — usually a prompt":"自分で入力するテキスト — 多くはプロンプト",
+    "QR code":"QRコード",
+    "A code people can scan, grown from hedges, marble or cloth":"生け垣や大理石、布でできた、読み取れるコード",
+    "qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth":"qr コード リンク url 読み取り ポスター チラシ メニュー チケット wifi ウォレット 投げ銭 生け垣 大理石 布",
+    "picture":"画像",
+    "Link or text":"リンクまたはテキスト",
+    "Look":"見た目",
+    "Hedges in snow":"雪の中の生け垣",
+    "Lawn and paving":"芝生と敷石",
+    "Marble inlay":"大理石の象嵌",
+    "Wood inlay":"木の象嵌",
+    "Velvet on linen":"リネンにベルベット",
+    "Blue cotton":"青い綿布",
+    "Black and white":"白黒",
+    "Place on the picture":"画像の中の位置",
+    "Bottom right":"右下",
+    "Bottom left":"左下",
+    "Top right":"右上",
+    "Top left":"左上",
+    "Center":"中央",
+    "Scan it with your phone before you print it.":"印刷する前にスマホで読み取ってみてください。",
+    "Type a link or some text for the QR code.":"QRコードにするリンクかテキストを入力してください。",
+    "That’s too long for a QR code. Use a shorter link.":"QRコードには長すぎます。もっと短いリンクを使ってください。",
+    "Couldn’t read the picture for the QR code.":"QRコードを載せる画像を読み込めませんでした。",
+    "The picture is too small for this QR code. Use a larger picture or a shorter link.":"この画像はQRコードを載せるには小さすぎます。大きい画像か短いリンクを使ってください。",
+    "This QR code would not scan. Choose another look or use a shorter link.":"このQRコードは読み取れません。別の見た目か短いリンクを使ってください。",
+    "Couldn’t load the QR code maker. Check your connection and run it again.":"QRコードの描画機能を読み込めませんでした。接続を確認して、もう一度実行してください。",
     "Image input":"画像入力",
     "Upload or capture an image, or make a texture":"画像をアップロード、撮影、またはテクスチャを作成",
     "Join":"結合",
@@ -13297,6 +13428,10 @@ function refreshSliceOutputs(source){
       refreshSliceOutput(n);
   }
 }
+// Where the code goes only matters once a picture is connected.
+function refreshQrCards(){
+  for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
+}
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
@@ -13729,6 +13864,25 @@ const NODE_TYPES = {
       const out = { image: urls[0], images: urls };
       if(res && res.layers) out.layers = res.layers;
       return out;
+    }
+  },
+
+  qr: {
+    em:"🔳", title:"QR code", desc:"A code people can scan, grown from hedges, marble or cloth", group:"Image",
+    kw:"qr code link url scan scannable barcode poster flyer menu ticket wifi wallet tip hedge marble cloth",
+    inputs:[{name:"image", type:"image", label:"picture"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    body:(n)=>`
+      <div><label>Link or text</label><textarea data-f="text" style="min-height:44px" placeholder="https://example.com">${esc(n.fields.text||"")}</textarea></div>
+      <div><label>Look</label><select data-f="look">${optsHTML([["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], n.fields.look||"snow")}</select></div>
+      <div data-qr-place hidden><label>Place on the picture</label><select data-f="place">${optsHTML([["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], n.fields.place||"bottom right")}</select></div>
+      <div class="fhint">Scan it with your phone before you print it.</div>`,
+    async run(n, inp){
+      const url = "./vendor/qr/qr.mjs", Q = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      let T; textureRedraws++;   // keeps the Texture maker's worker while this draws. See drawSharedTexture.
+      const texture = async ()=> T ||= await loadTextureModule().catch(()=>{ throw new Error("Couldn’t load the QR code maker. Check your connection and run it again."); });
+      try{ return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, texture, signal:runSignal(n.id) }) }; }
+      finally{ if(!--textureRedraws && !textureMaker) T?.dispose(); }
     }
   },
 
@@ -17277,6 +17431,7 @@ function refreshPortFills(){
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
+  if(typeof refreshQrCards==="function") refreshQrCards();
   try{ syncRunFailPort(); }catch(_){}
 }
 
@@ -19686,7 +19841,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", resize:"mode width height",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -31393,6 +31548,8 @@ $("signout").onclick = ()=> setKey(null);
       note:"Wire a model or rigged GLB into model. One frame uses its rest pose or a named clip’s start. Multiple frames sample a named clip or the first animation and pack the bottom-to-top tile strips into an animated PNG on sheet. image is a preview." },
     "sprite-stack-render":{ fields:{ yaw:"degrees", pitch:"0–90 degrees", spacing:"0–4", scale:"1–8", turntable:"boolean",
       duration:"0.25–30 seconds", fps:"1–60", yawStart:"degrees", yawEnd:"degrees" }, note:"Wire slice-3d.sheet into sheet. An animated sheet produces a fixed-yaw MP4 by default. Enable turntable to rotate while the poses play." },
+    qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
+      note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
     tvideo:{ main:"prompt", fields:{
       model:"t2v model id (optional)", prompt:"video prompt", duration:"seconds",

@@ -3,7 +3,7 @@
 const labels = {
   text:'Text', upload:'Image input', aupload:'Audio input', vupload:'Video input', mupload:'3D input',
   'slice-3d':'Slice 3D', 'sprite-stack-render':'Sprite stack', render3d:'Render 3D', choice:'Choice',
-  join:'Join', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', resize:'Resize',
+  join:'Join', llm:'Language model', image:'Image', edit:'Edit', inpaint:'Inpaint', qr:'QR code', resize:'Resize',
   vision:'Vision', decide:'Decide', tvideo:'Text to video', ivideo:'Image to video', model3d:'3D model',
   vedit:'Video edit', vframes:'Video frames', combine:'Combine videos', soundtrack:'Soundtrack',
   lipsync:'Lip sync', music:'Music', remix:'Remix audio', tts:'Speech', trim:'Trim audio',
@@ -33,7 +33,7 @@ function terminal(type) {
   if (type === 'slice-3d') return ['image','text'];
   if (type === 'sprite-stack-render' || type === 'render3d') return ['image','video'];
   if (['model3d','mupload'].includes(type)) return ['model3d'];
-  if (['image','upload','edit','inpaint','resize','vframes'].includes(type)) return ['image'];
+  if (['image','upload','edit','inpaint','qr','resize','vframes'].includes(type)) return ['image'];
   if (['video','vupload','tvideo','ivideo','vedit','combine','soundtrack','lipsync'].includes(type)) return ['video'];
   if (['music','aupload','remix','tts','trim','extractaudio','cleanvoice'].includes(type)) return ['audio'];
   return ['text'];
