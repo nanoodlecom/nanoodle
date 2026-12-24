@@ -30672,6 +30672,8 @@ $("signout").onclick = ()=> setKey(null);
     const m = catItem("chat", model), list = m && m.reasoningEfforts;
     if(list) return list.includes(DESCRIBE_EFFORT) ? DESCRIBE_EFFORT : null;
     return model===DESCRIBE_DEFAULT_MODEL ? DESCRIBE_EFFORT : null; };
+  // How the planner sees the workflow and writes its edit: "lines" (vendor/describe/graph-lines.mjs) or "json", as before.
+  const DESCRIBE_FORMAT = "lines";
   // Output budgets are provider-managed; legacy app caps are ignored.
   const MEDIA_KEYS = new Set(["image","audio","video","mask","texture"]);   // texture: the recipe behind an upload's picture
 
@@ -30698,7 +30700,7 @@ $("signout").onclick = ()=> setKey(null);
       mode:"pick|choose|score|yesno (default pick)", question:"what to decide (optional; a sensible default per mode)",
       options:"choose mode: the labels, one per line (2–255)", levels:"score mode: the scale, worst first, one per line (2–10; default poor/okay/good/great)",
       gate:"yesno mode: true = a no stops the run here; nothing downstream runs or bills",
-    }, note:"text port = what to judge (or the brief, in pick mode); image-capable decision models grow img1…img4. Outputs: text = the answer (pick: image N · choose: the label · score: 1…N, fractional · yesno: yes|no); image = the winning image in pick mode, else the first wired image passed through. Pick the best of several Image nodes by wiring each into img1, img2, …" },
+    }, out:"text:text, image:image, and yes:text, no:text when fields.branch is true", note:"text port = what to judge (or the brief, in pick mode); image-capable decision models grow img1…img4. Outputs: text = the answer (pick: image N · choose: the label · score: 1…N, fractional · yesno: yes|no); image = the winning image in pick mode, else the first wired image passed through. Pick the best of several Image nodes by wiring each into img1, img2, …" },
     image:{ main:"prompt", fields:{
       model:"image model id (optional)", prompt:"image prompt", size:"e.g. 1024x1024 or catalog tier",
       aspect:"output shape (FIBO 1.5: 1:1 / 16:9 / … — size stays 1mp/4mp)",
@@ -30734,7 +30736,7 @@ $("signout").onclick = ()=> setKey(null);
       resolution:"catalog resolution tier (optional)",
     }, note:"ref-capable edit models (seedance-2.0 video-edit) grow ref1… reference-image ports for character/subject swaps" },
     render3d:{ fields:{ mode:"image|video", width:"16–2048 pixels", height:"16–2048 pixels", azimuth:"degrees", elevation:"degrees", distance:"camera distance", background:"dark|light|transparent|color", isolate:"part name, index or largest", explode:"part separation", clipAxis:"none|x|y|z", clipPos:"normalized clip position", animClip:"clip name or index", animTime:"seconds", fps:"1–60", duration:"0.1–10 seconds", turntable:"degrees", clipSweep:"boolean" }, note:"Editor-local. Wire a self-contained glTF or GLB into model. Produces a PNG or an H.264 MP4." },
-    vframes:{ fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
+    vframes:{ out:"image (ports frame1,frame2,… grow with fields.frames)", fields:{ frames:"how many (1–48)", gap:"seconds between frames", dir:"end|start", stride:"optional interval in source frames", startSec:"optional inclusive start time", endSec:"optional inclusive end time" }, note:"grows frame1…frameN image output ports. Stride or range uses the source timeline of an H.264 MP4." },
     combine:{ fields:{ dedup:"trim duplicate seam frame (true/false, default true)" }, note:"grows vid1, vid2, … video input ports" },
     soundtrack:{ fields:{ loop:"loop audio to fill the video (true/false)" }, note:"replaces the video's existing soundtrack" },
     lipsync:{ fields:{ model:"avatar model id (optional)", prompt:"optional direction (mood/movement)", resolution:"optional" }, note:"image + single audio → talking video; multi-speaker avatars are filtered out" },
@@ -30763,7 +30765,7 @@ $("signout").onclick = ()=> setKey(null);
       prompt:"text prompt (chat/image/video/audio)",
       system:"system prompt (chat mode)",
       size:"image size e.g. 1024x1024 (image mode)",
-    }, note:"browser POSTs directly to the URL; never sends the NanoGPT key. Authorization is a password field — do not emit it. url, mode, and model are wirable field ports — a Choice option like /post replaces the path on the node's host, or chat · http://127.0.0.1:8787/v1/chat/completions sets both and retargets the fetch; Choice can also set model." },
+    }, out:"one port that follows fields.mode: text:text (chat, json), image:image, video:video or audio:audio", note:"browser POSTs directly to the URL; never sends the NanoGPT key. Authorization is a password field — do not emit it. url, mode, and model are wirable field ports — a Choice option like /post replaces the path on the node's host, or chat · http://127.0.0.1:8787/v1/chat/completions sets both and retargets the fetch; Choice can also set model." },
     choice:{ fields:{ options:"the choices, one per line — the selected line is the value on the wire", selected:"the pre-picked option (optional)" } },
     comment:{ fields:{ text:"the note text", color:"yellow|pink|green|blue|purple|gray" } },
   };
@@ -30771,7 +30773,7 @@ $("signout").onclick = ()=> setKey(null);
     return Object.keys(NODE_TYPES).map(type=>{
       const t = NODE_TYPES[type], a = DESC_FIELDS[type] || { fields:{} };
       const ins = (Array.isArray(t.inputs) ? t.inputs : []).map(p=>`${p.name}:${p.type}`);
-      if(t.videoInputs) ins.push("clip1:video, clip2:video, …");
+      if(t.videoInputs) ins.push("vid1:video, vid2:video, …");
       if(t.refInputs) ins.push("ref1:image, ref2:image, … (when model supports reference images)");
       if(t.endFrame) ins.push("endframe:image (when model supports last_image morph)");
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
@@ -30785,9 +30787,8 @@ $("signout").onclick = ()=> setKey(null);
       }
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
-      const outs = typeof t.outputs === "function"
-        ? "image (ports frame1,frame2,… grow with fields.frames)"
-        : (Array.isArray(t.outputs) ? t.outputs.map(p=>`${p.name}:${p.type}`).join(", ") || "—" : "—");
+      // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
+      const outs = a.out || ((typeof t.outputs === "function" ? t.outputs({ type, fields:{} }) : t.outputs) || []).map(p=>`${p.name}:${p.type}`).join(", ") || "—";
       const flds = Object.entries(a.fields).map(([k,v])=>`${k} (${v})`).join("; ") || "—";
       return `- ${type}: ${t.desc}. in: ${ins.join(", ")||"—"}. out: ${outs}. fields: ${flds}.${a.note?" "+a.note:""}`;
     }).join("\n");
@@ -31053,10 +31054,10 @@ $("signout").onclick = ()=> setKey(null);
   }
 
   // ---- patchling engine (the SAME vendored patchling that powers "Create app" / Customize) ----
-  // We treat the workflow as a file (noodle-graph.json, simplified view) and run the real
-  // generateDiff → parseDiffPerFile → smartapply loop. A patch that smartapply can't place on its own
+  // We treat the workflow as a file (simplified view) and ask for a diff of it with the real generateDiff.
+  // Lines are applied by key; JSON goes through parseDiffPerFile → smartapply. A patch that can't be placed
   // goes back to the planner once, with the reason (see submit), not to a second model.
-  const GRAPH_FILE = "noodle-graph.json";
+  const GRAPH_FILE = DESCRIBE_FORMAT==="lines" ? "noodle-graph.txt" : "noodle-graph.json";
   let _gd = null;
   async function lib(){ return _gd || (_gd = await import("./vendor/patchling/index.js")); }
   async function modelHint(){
@@ -31074,13 +31075,13 @@ $("signout").onclick = ()=> setKey(null);
     return L.length ? `\nExample model ids you MAY use (newest first) — only if the user names a model, otherwise leave "model" out:\n${L.join("\n")}` : "";
   }
   // Prepended to patchling's own system prompt (which already asks for a unified ```diff block).
-  async function contract(){
-    return `You are editing a node-graph workflow for "nanoodle", a browser tool that wires nano-gpt AI models into pipelines. The workflow lives in ${GRAPH_FILE}, a SIMPLIFIED view of the graph: {"nodes":[{"id","type","fields"}],"links":[{"from":"nodeId.port","to":"nodeId.port"}]}. Node positions and uploaded media are deliberately omitted — do NOT add x/y/coordinates or media data. It is a feed-forward DAG (NO cycles); a link connects an output port to an input port of the SAME type (text/image/audio/video).
+  async function contract(lines){
+    return `You are editing a node-graph workflow for "nanoodle", a browser tool that wires nano-gpt AI models into pipelines. ${lines ? lines.guide(GRAPH_FILE) : `The workflow lives in ${GRAPH_FILE}, a SIMPLIFIED view of the graph: {"nodes":[{"id","type","fields"}],"links":[{"from":"nodeId.port","to":"nodeId.port"}]}. `}Node positions and uploaded media are deliberately omitted — do NOT add x/y/coordinates or media data. It is a feed-forward DAG (NO cycles); a ${lines ? "wire" : "link"} connects an output port to an input port of the SAME type (text/image/audio/video).
 
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…) and a branching decide (yes,no). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST.
 ${await modelHint()}
 
 RULES for the diff:
@@ -31136,18 +31137,30 @@ RULES for the diff:
   }
   // → { rawDiff, next }  (next = simplified graph). again = the try before this one: its reply and why it couldn't be used.
   async function runGptdiff(prevSimple, instruction, model, clients, again){
-    const gd = await lib();
-    const key = getKey();
-    const before = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
+    const [gd, lines] = await Promise.all([lib(), DESCRIBE_FORMAT==="lines" && import("./vendor/describe/graph-lines.mjs")]);
+    const key = getKey(), json = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
+    const before = lines ? { [GRAPH_FILE]: lines.toLines(prevSimple) } : json;
     const env = gd.buildEnvironment(before);
     const follow = again ? [{ role:"assistant", content:again.content||again.reasoning||"(empty reply)" }, { role:"user",
-      content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, with the exact existing lines as context.` }] : [];
+      content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, ${lines ? "in the one-statement-per-line format of that file" : "with the exact existing lines as context"}.` }] : [];
     const call = again ? clients.fix : clients.gen;
-    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(), temperature:0, callLlm: async a=>{
+    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(lines), temperature:0, callLlm: async a=>{
       const reply = await call({ ...a, messages:[...a.messages, ...follow] });
       if(!reply.choices[0].message.content.trim()) throw unusable("it was empty");
       return reply;
     } });
+    if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
+    try{
+      const next = lines.applyLinesDiff(prevSimple, rawDiff);
+      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links) } };
+    }catch(e){
+      if(!lines.isJson(rawDiff)) throw unusable(e.message);
+    }
+    // The planner answered in JSON all the same. That is fine where it can only mean one place.
+    try{ return await applyJson(gd, rawDiff.replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), json, prevSimple, key, model); }
+    catch(e){ throw e.name==="SmartApplyError" ? unusable("it is written as JSON, but the file has one statement per line", e.cards) : e; }
+  }
+  async function applyJson(gd, rawDiff, before, prevSimple, key, model){
     let parsed;
     try{ parsed = gd.parseDiffPerFile(rawDiff); }
     catch(e){ throw unusable(e.message); }   // a patch it will not read, like a rename or mismatched paths

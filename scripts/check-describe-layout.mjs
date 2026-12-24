@@ -25,11 +25,21 @@ const inPage = () => {
   const real = window.fetch.bind(window);
   window.fetch = async (url, opts) => {
     if (!String(url).includes("/chat/completions")) return real(url, opts);
-    const text = JSON.parse(opts.body).messages.map((m) => m.content).find((c) => c.includes("File: noodle-graph.json"));
+    const text = JSON.parse(opts.body).messages.map((m) => m.content).find((c) => c.includes("File: noodle-graph."));
+    if (text.includes("File: noodle-graph.txt")) return window.__answer(opts, await window.__planLines(text));
     let at = text.indexOf("{", text.indexOf("Content:")), end = at, depth = 0, quoted = false;
     for (;; end++) { const c = text[end]; if (quoted) { if (c === "\\") end++; else if (c === '"') quoted = false; } else if (c === '"') quoted = true; else if (c === "{") depth++; else if (c === "}" && !--depth) break; }
     const old = text.slice(at, end + 1), next = JSON.stringify(window.__plan.edit(JSON.parse(old)), null, 2), a = old.split("\n"), b = next.split("\n");
     const diff = ["```diff", "diff --git a/noodle-graph.json b/noodle-graph.json", "--- a/noodle-graph.json", "+++ b/noodle-graph.json", `@@ -1,${a.length} +1,${b.length} @@`, ...a.map((l) => "-" + l), ...b.map((l) => "+" + l), "```"].join("\n");
+    return window.__answer(opts, diff);
+  };
+  // The same edit in the format with one statement per line. No line comes twice there, so comparing the lines gives the diff.
+  window.__planLines = async (text) => {
+    const { applyLinesDiff, toLines } = await import("/vendor/describe/graph-lines.mjs"), old = text.slice(text.indexOf("Content:\n") + 9).trimEnd().split("\n");
+    const next = toLines(window.__plan.edit(applyLinesDiff({ nodes: [], links: [] }, old.map((l) => "+" + l).join("\n")))).trimEnd().split("\n");
+    return ["```diff", "--- a/noodle-graph.txt", "+++ b/noodle-graph.txt", "@@", ...old.filter((l) => !next.includes(l)).map((l) => "-" + l), ...next.filter((l) => !old.includes(l)).map((l) => "+" + l), "```"].join("\n");
+  };
+  window.__answer = async (opts, diff) => {
     await new Promise((done, stop) => { const timer = setTimeout(done, window.__plan.delay); opts.signal?.addEventListener("abort", () => { clearTimeout(timer); stop(opts.signal.reason); }); });
     return new Response("data: " + JSON.stringify({ choices: [{ delta: { content: diff }, finish_reason: "stop" }] }) + "\n\ndata: [DONE]\n\n");
   };

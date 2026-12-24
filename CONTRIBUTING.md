@@ -579,6 +579,11 @@ Undo returns everything, and cards moved while the model was planning are not a
 reason to drop the plan. `scripts/check-describe-layout.mjs` covers this in
 Chromium.
 
+The model sees the workflow with one statement per line, and its diff is applied
+by card and field name, never by position (`vendor/describe/graph-lines.mjs`,
+`scripts/check-describe-lines.mjs`). `DESCRIBE_FORMAT` in `index.html` is
+`"lines"`; `"json"` brings back the earlier format, applied by Patchling.
+
 **Adding or changing weights is a release.** Never commit a `.bin`; they are
 gitignored. Ship weights as text in a generated file, never edited by hand,
 with a checksum and a check that enforces its size. In the pull request, give
