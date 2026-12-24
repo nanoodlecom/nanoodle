@@ -182,7 +182,9 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     // The text is cached. Video, image and external article bodies remain on demand.
     if (!await page.locator('#updates').isVisible()) await page.locator('#morebtn').click();
     await page.locator('#updates').press('Enter');
-    await page.locator('.updates-archive > summary').press('Enter');
+    const older = page.locator('.update-group[data-group="articles"] .update-more');
+    await page.locator('#updateslist .field-note').first().waitFor();
+    while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);
     console.log(engine, width, title, 'restored with', notes, 'field notes after one visit');
   } finally {

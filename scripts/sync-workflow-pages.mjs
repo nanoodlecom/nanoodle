@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { root, json, articles, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
+import { root, json, articles, posts, libraryWorkflows, alternates, samples, beforeRunning } from './lib/workflow-catalog.mjs';
 import { searchHash, syncGuidePolicy } from './lib/guide-assets.mjs';
 
 const check = process.argv.includes('--check');
@@ -13,10 +13,11 @@ const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt
 const key = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const repo = 'https://github.com/nanoodlecom/awesome-noodles';
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-const latest = [...articles].sort((a, b) => b.copy.date.localeCompare(a.copy.date));
-const notes = latest.map(({ slug, copy, group }) => ({
+const newest = list => list.sort((a, b) => b.copy.date.localeCompare(a.copy.date));
+const latest = newest([...articles]);
+const notes = newest([...latest, ...posts]).map(({ slug, copy, group }) => ({
   key: slug, date: copy.date, url: copy.url, title: copy.headline || copy.title, ability: group,
-  thumb: copy.thumb, blurb: copy.task, media: copy.media,
+  thumb: copy.thumb, blurb: copy.task, media: copy.media, post: copy.postOnly,
 }));
 function sync(path, body) {
   const file = join(root, '..', path);
