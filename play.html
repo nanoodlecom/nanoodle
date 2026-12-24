@@ -17549,9 +17549,9 @@ const STEP_SYMBOLS = {
     qr: {
       em:"🔳", title:"QR code",
       inputs:[{name:"image", type:"image"}], outputs:[{name:"image", type:"image"}],
-      async run(n, inp){
+      async run(n, inp, ctx, onProgress){
         const Q = await loadQr();
-        return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, signal:ABORT?.signal, ...(Q.texture ? { texture:Q.texture } : {}) }) };
+        return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, signal:ABORT?.signal, onProgress:v=>onProgress?.(t("running…") + " " + Math.round(v*100) + "%"), ...(Q.texture ? { texture:Q.texture } : {}) }) };
       }
     },
     resize: {
