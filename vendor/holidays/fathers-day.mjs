@@ -66,7 +66,7 @@ export default (id, page) => dress({
 /* Both colors sit on the same spots of the line, one a little higher, and make two-tone floats. */
 #holidays .hd-wires path[style]{ --i:0!important }
 #holidays .hd-wires path[style]+path{ translate:0 -2.500px; stroke-width:calc(var(--hd-size)*.72) }
-@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-scene .fest-left{ left:25%; bottom:32px } }
+@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-scene .fest-left{ left:0; bottom:32px; width:150px } }
 #holidays .hd-boat, #holidays .hd-catch{ transform-box:fill-box; transform-origin:50% 80% }
 @media (prefers-reduced-motion:no-preference){
   #editor[data-day="fathers-day"] .node.sel::before{ animation:hd-lift .4s ease-in }

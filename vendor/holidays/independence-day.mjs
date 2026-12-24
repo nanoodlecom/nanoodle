@@ -90,7 +90,7 @@ export default (id, page) => dress({
 #editor[data-day="independence-day"] .node:is([data-id$="2"],[data-id$="5"],[data-id$="8"])::before{ background-image:${line(1)} }
 #editor[data-day="independence-day"] .node.sel::before{ opacity:0 }
 #holidays .hd-greeting{ fill:url(#hd-flagink) }
-@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-scene .fest-left{ left:25%; bottom:32px } }
+@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-scene .fest-left{ left:0; bottom:32px; width:150px } }
 @media (prefers-reduced-motion:no-preference){
   #editor[data-day="independence-day"] .node.sel::before{ animation:hd-gust .45s ease-in }
   #holidays .hd-rocket.new{ transform-box:fill-box; transform-origin:50% 100%; animation:fest-pop .7s cubic-bezier(.18,.8,.27,1) }

@@ -30,7 +30,7 @@ ${card}.sel::before{ opacity:0 }
 .hd-flame{ opacity:.3 } .hd-face{ color:#ff9a3d } .hd-lit .hd-flame{ opacity:1 } .hd-lit .hd-face{ color:#ffe08a } .hd-lit .hd-skin{ fill:#8a3a12 }
 .hd-win{ fill:#33284f } .hd-win.on{ fill:#ffc04d }
 @container (max-width:480px){ .hd-far{ display:none } .hd-pair{ scale:.8 } }
-@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ .hd-pair, .hd-ground{ display:none } }
+@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ .hd-pair{ display:none } #holidays .hd-scene .fest-left{ left:0; bottom:32px; width:150px } }
 @media (prefers-reduced-motion:no-preference){
   ${card}.sel::before{ animation:hd-hop .5s ease-in }
   .hd-pair{ animation:hd-wake .5s steps(4) }
@@ -176,7 +176,7 @@ const halloween = {
   wires:{ colors:glow, gap:21, size:6.5, drop:4.5 },
   tip:`<use href="#hd-ghost" y="14"/>`,
   scene:t => `${Array.from({ length:12 }, pair).join("")}<div class="fest-night hd-scene">
-    <svg class="fest-left" viewBox="0 0 320 214">${defs}<g class="fest-ornaments">${web}<g transform="translate(262 -6) scale(1.25)"><use href="#hd-spider"/></g>${lettering(t(GREETING), 96)}${bat(96, 138, .7, -10)}${bat(232, 136, .85, 10)}
+    <svg class="fest-left" viewBox="0 0 320 214">${defs}${lettering(t(GREETING), 96)}<g class="fest-ornaments">${web}<g transform="translate(262 -6) scale(1.25)"><use href="#hd-spider"/></g>${bat(96, 138, .7, -10)}${bat(232, 136, .85, 10)}
       <use href="#hd-sweet" transform="translate(168 140) rotate(-18)" color="#ff79c6"/></g></svg>
     <svg class="fest-right" viewBox="0 0 320 214"><g class="fest-ornaments">${moon}${line("M20 186C70 176 96 192 150 184S250 182 306 188", "#5d4a92", 2.5)}${bead(20, 186, "#9be15d")}${bead(306, 188, "#b58cff")}${jack}${pail}</g></svg></div>${ground}`,
   count(s, { nodes, results }){

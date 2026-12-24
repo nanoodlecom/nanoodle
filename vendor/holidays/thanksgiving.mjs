@@ -102,7 +102,7 @@ const css = `
 .hd-web{ fill-opacity:.12; transition:fill-opacity .6s } .full .hd-web{ fill-opacity:.5 }
 /* On a phone two buttons stand where the pie would be. */
 @container (max-width:480px){ .hd-dish0{ transform:translate(746px,95px) } .hd-dish1{ display:none } }
-@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-ground{ display:none } }
+@container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){ #holidays .hd-scene .fest-left{ left:0; bottom:44px; width:150px } }
 @media (prefers-reduced-motion:no-preference){
   #editor[data-day="thanksgiving"] .starter-resting .node::before{ animation:hd-land 2s ease-out }
   #editor[data-day="thanksgiving"] .node.sel::before{ animation:hd-blow .7s ease-in }
@@ -131,7 +131,7 @@ const thanksgiving = {
   wires:{ colors:["#d8404f", "#fff0cf", "#d8404f", "#ffb454"], gap:19, size:7, drop:4.5 },
   tip:`<use href="#hd-loose"/>`,
   scene:t => `<div class="fest-night hd-scene">
-    <svg class="fest-left" viewBox="0 0 320 214"><defs><linearGradient id="hd-amber"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9a4d"/><stop offset="1" stop-color="#e8584c"/></linearGradient><g id="hd-loose">${leaf(0, 4, 0, 24, 1.4, 0)}${vein(0, 4, 24, 1.4)}</g></defs><g class="fest-ornaments">${garland}${lettering(t(GREETING), 98)}${acorn(62, 142, .8, 24)}${leaf(168, 142, 1, 60, .95, 1)}${leaf(258, 136, 0, -24, .95, 2)}</g></svg>
+    <svg class="fest-left" viewBox="0 0 320 214"><defs><linearGradient id="hd-amber"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9a4d"/><stop offset="1" stop-color="#e8584c"/></linearGradient><g id="hd-loose">${leaf(0, 4, 0, 24, 1.4, 0)}${vein(0, 4, 24, 1.4)}</g></defs>${lettering(t(GREETING), 98)}<g class="fest-ornaments">${garland}${acorn(62, 142, .8, 24)}${leaf(168, 142, 1, 60, .95, 1)}${leaf(258, 136, 0, -24, .95, 2)}</g></svg>
     <svg class="fest-right" viewBox="0 0 320 214"><g class="fest-ornaments">${line("M14 190C70 182 104 194 160 189S260 184 306 190", "#7a4a2c", 2.5)}${bead(14, 190, "var(--ice)")}${bead(306, 190, "var(--rose)")}${bird}${at(262, 188, .8, gourd)}${leaf(60, 184, 1, 70, .9, 0)}${leaf(84, 188, 2, 104, .7, 1)}</g></svg></div>${table}`,
   count(s, { results }){
     fan(s);

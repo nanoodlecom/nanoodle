@@ -93,7 +93,7 @@ ${at}.sel::before{ opacity:0 }
 #holidays .hd-draw{ stroke-dasharray:1 1 }
 /* Little room under the graph: the greeting and the two cards, smaller and lower. */
 @container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){
-  #holidays .hd-scene .hd-arrow{ display:none } #holidays .hd-scene .fest-left{ bottom:18px } #holidays .hd-scene .fest-right{ bottom:58px; right:4%; width:38% }
+  #holidays .hd-scene .hd-arrow{ display:none } #holidays .hd-scene .fest-left{ bottom:18px; width:min(50%,160px) } #holidays .hd-scene .fest-right{ bottom:58px; right:4%; width:min(38%,130px) }
 }
 @media (prefers-reduced-motion:no-preference){
   ${at}.sel::before{ animation:hd-float .7s ease-out }

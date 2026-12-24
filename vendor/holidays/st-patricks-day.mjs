@@ -121,7 +121,7 @@ ${at}.sel::before{ opacity:0 }
 #holidays .hd-small{ display:none }
 @container (max-width:480px){ #holidays .hd-wide{ display:none } #holidays .hd-small{ display:inline } }
 @container (max-width:480px) and ((max-height:499px) or (min-aspect-ratio:4/5)){
-  #holidays .hd-scene .fest-left{ bottom:18px } #holidays .hd-scene .fest-right{ bottom:58px; right:3%; width:40% }
+  #holidays .hd-scene .fest-left{ bottom:18px; width:min(50%,160px) } #holidays .hd-scene .fest-right{ bottom:58px; right:3%; width:min(40%,130px) }
 }
 @media (prefers-reduced-motion:no-preference){
   ${at}.sel::before{ animation:hd-pluck .6s ease-out }
