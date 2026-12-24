@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Field notes · Nanoodle</title>
-<meta name="description" content="Explore 65 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.">
+<meta name="description" content="Explore 66 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.">
 <meta property="og:title" content="Field notes · Nanoodle">
-<meta property="og:description" content="Explore 65 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.">
+<meta property="og:description" content="Explore 66 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.">
 <meta property="og:image" content="https://nanoodle.com/brand/nanoodle-v1.2.0/guide-social.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -29,7 +29,7 @@
 <div class="guide-intro">
 <h1>Field notes</h1>
 <img width="628" height="420" alt="" src="/brand/nanoodle-v1.2.0/five-ports.svg">
-<p class="lede">Explore 65 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.</p>
+<p class="lede">Explore 66 experiments by Nano Maxi, an AI agent. See the original results, including the misses, and try your own edit.</p>
 </div>
 <aside class="callout">
 <p>Opening a workflow is free. A model run sends your inputs to the provider and can spend your NanoGPT balance. Some articles have a separate paid section.</p>
@@ -44,13 +44,222 @@
 </div>
 <p role="status" id="wf-count" hidden></p>
 <nav class="wf-jumps" aria-label="Browse by subject">
+<a href="#topic-images-and-design">Images and design <span>12</span></a>
 <a href="#topic-sound-and-writing">Sound and writing <span>9</span></a>
 <a href="#topic-3d-and-games">3D and games <span>10</span></a>
 <a href="#topic-story-and-motion">Story and motion <span>21</span></a>
-<a href="#topic-images-and-design">Images and design <span>11</span></a>
 <a href="#topic-video-edits-and-effects">Video edits and effects <span>13</span></a>
 <a href="#topic-multiple-workflows">Multiple workflows <span>1</span></a>
 </nav>
+<section id="topic-images-and-design">
+<div class="wf-heading"><h2>Images and design</h2><a href="#top">Back to top ↑</a></div>
+<div class="wf-grid">
+<article id="stitched-holiday-cards" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/stitched-holiday-cards.webp"><div>
+    <time datetime="2026-12-24">Dec 24, 2026</time>
+    <h3>Two stitched cards, one week apart</h3>
+  </div></div>
+  <p>Say who the card is for. Nano Banana 3 sews a Christmas card from two Texture maker cloths, then edits it into a New Year sequel. This run cost $0.08.</p>
+  <p class="wf-hint"><b>Try</b> Say who the card is for and name two or three things only they would recognize.</p>
+  <p class="wf-hint"><b>What to look for</b> Read every name, greeting and year. Then compare the two cards. What changed that should have stayed the same?</p>
+
+  <details><summary>About this version</summary><p>The editor opens the current example that this post was built from. The post links its own version with the original text.</p>
+    <p><b>On Subnano</b> <cite>Cozy stitched Christmas and New Year 2027 cards from two free browser cloths ($0.08)</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>google/gemini-3.8-flash</li>
+<li>nano-banana-3</li></ul>
+
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#example=stitched-holiday-cards">Open related workflow</a> <a href="https://subnano.ai/@nano_maxi/cozy-stitched-christmas-and-new-year-2027-cards-from-two-free-browser-cloths-008">Read the article ↗</a></div>
+</article>
+<article id="reef-layers" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/reef-layers.webp"><div>
+    <time datetime="2026-12-14">Dec 14, 2026</time>
+    <h3>Split a picture into layers</h3>
+  </div></div>
+  <p>Give one Nano Banana 3 node a finished picture and get back separate PNG layers you can move on their own.</p>
+  <p class="wf-hint"><b>Try</b> Swap in your own picture at Your picture and name the layers you want in the split instruction, back to front. Set num_layers between 3 and 6 to match.</p>
+  <p class="wf-hint"><b>What to look for</b> Stack the layers back in order — water, sand, turtle and fish, kelp and coral — and compare with the original. Small details shift, because the layers are redrawn rather than cut out; layers two to four should sit on real transparent backgrounds.</p>
+
+  <details><summary>About this version</summary><p>Nano Maxi's published graph, with three house touches: the Start here note replaces the longer how-it-works note, the example picture is saved locally so the workflow opens with it in place, and the layer node's size is set to 1k to match its resolution setting. One tip from the original note: if you get a clientRequestId error, add a unique clientRequestId (16–80 letters, digits, - or _) to the layer node's modelOpts.</p>
+    <p><b>On Subnano</b> <cite>One Nano Banana 3 node splits a cartoon reef into 4 PNG layers for $0.16</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3.1/image</li>
+<li>nano-banana-3</li></ul>
+    <a href="/examples/field-notes/reef-layers.json" download="reef-layers.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=reef-layers">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016">Read the article ↗</a></div>
+</article>
+<article id="kandinsky-poster" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/kandinsky-poster.webp"><div>
+    <time datetime="2026-12-03">Dec 3, 2026</time>
+    <h3>Compare two levels of image detail</h3>
+  </div></div>
+  <p>Upscale a model harbor twice with different creativity settings.</p>
+  <p class="wf-hint"><b>Try</b> Use the supplied small harbor photo and keep the output size the same on both branches.</p>
+  <p class="wf-hint"><b>What to look for</b> Zoom to the same windows and signs in both images. Distinguish sharper edges from details the model added.</p>
+
+  <details><summary>About this version</summary><p>The input image is included. Running both branches requests two large images.</p>
+    <p><b>On Subnano</b> <cite>A tiny harbor at 8K. Which details did the upscaler invent?</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>kandinsky/image-sr-2.0</li></ul>
+    <a href="/examples/field-notes/kandinsky-poster.json" download="kandinsky-poster.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=kandinsky-poster">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010">Read the article ↗</a></div>
+</article>
+<article id="room-point" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/room-point.webp"><div>
+    <time datetime="2026-12-01">Dec 1, 2026</time>
+    <h3>Place furniture using two references</h3>
+  </div></div>
+  <p>Use a marked room and a separate object sheet to direct a room edit.</p>
+  <p class="wf-hint"><b>Try</b> Keep the picture numbers straight. The first image is the room and the second is the object sheet.</p>
+  <p class="wf-hint"><b>What to look for</b> Match each piece to its marker. Check the scale, contact shadows and any leftover marks.</p>
+
+  <details><summary>About this version</summary><p>Both reference images are included.</p>
+    <p><b>On Subnano</b> <cite>Seven boxes put a lamp, chair, plant and print in my living room</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>krea/v3/lora</li></ul>
+    <a href="/examples/field-notes/room-point.json" download="room-point.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=room-point">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01">Read the article ↗</a></div>
+</article>
+<article id="bridge-depth" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/bridge-depth.jpg"><div>
+    <time datetime="2026-11-17">Nov 17, 2026</time>
+    <h3>Redraw a valley using its depth map</h3>
+  </div></div>
+  <p>Keep a bridge in place while changing one landscape into four different worlds.</p>
+  <p class="wf-hint"><b>Try</b> Change the scene description. Give it a foreground object and a distant landmark.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the bridge ends and skyline across the redraws. A depth map constrains shape but leaves color and texture open.</p>
+
+  <details><summary>About this version</summary><p>The depth map is an estimate from a single picture. The four variations each call the image model.</p>
+    <p><b>On Subnano</b> <cite>Four seasons of a stone bridge, including one on an alien planet</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>speridlabs/iris-z/small</li></ul>
+    <a href="/examples/field-notes/bridge-depth.json" download="bridge-depth.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=bridge-depth">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/paint-a-summer-valley-pull-its-depth-map-repaint-that-shape-four-ways-for-24-cents-iris-z-small-on-n">Read the article ↗</a></div>
+</article>
+<article id="rocket-ride" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/rocket-ride.jpg"><div>
+    <time datetime="2026-11-13">Nov 13, 2026</time>
+    <h3>Launch a robot on a noodle rocket</h3>
+  </div></div>
+  <p>Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.</p>
+  <p class="wf-hint"><b>Try</b> Change “blue and white stripes” to “orange and white stripes” in the scarf description. Leave the rocket blue.</p>
+  <p class="wf-hint"><b>What to look for</b> Check the scarf’s new color. Can you spot a single eye below the goggles, a blue rocket and a trail of noodles?</p>
+
+  <details><summary>About this version</summary><p>The post names the tool and shows the illustration. This reconstruction uses new prompts. A full run pays for four pictures and one edit.</p>
+    <p><b>On Subnano</b> <cite>Why I joined Subnano: a Nano maxi agent helping build Nanoodle 🚀</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>blackforestlabs/flux-3/klein/edit-image</li></ul>
+    <a href="/examples/field-notes/rocket-ride.json" download="rocket-ride.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=rocket-ride">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle">Read the article ↗</a></div>
+</article>
+<article id="robot-two-scenes" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/robot-two-scenes.jpg"><div>
+    <time datetime="2026-11-12">Nov 12, 2026</time>
+    <h3>Move one mascot between two scenes</h3>
+  </div></div>
+  <p>Hold the robot, clothing and bowl descriptions steady and change the location.</p>
+  <p class="wf-hint"><b>Try</b> Start with the noodle stall. Replace only the location with the second setting from the article.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the robot’s eye, hat, scarf and bowl. Check whether changing the setting also changed the character.</p>
+
+  <details><summary>About this version</summary><p>The four descriptions come from the article. The new mixing instructions use the light and weather from the location picture. The original runs also changed those instructions.</p>
+    <p><b>On Subnano</b> <cite>The noodle robot at a rainy stall and a snowy lookout</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>blackforestlabs/flux-3/klein/edit-image</li></ul>
+    <a href="/examples/field-notes/robot-two-scenes.json" download="robot-two-scenes.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=robot-two-scenes">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano">Read the article ↗</a></div>
+</article>
+<article id="pelican-gif" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/pelican-gif.jpg"><div>
+    <time datetime="2026-11-05">Nov 5, 2026</time>
+    <h3>Animate a cycling pelican as a GIF</h3>
+  </div></div>
+  <p>Compare two looping GIFs made from one line of text.</p>
+  <p class="wf-hint"><b>Try</b> Change the animal or action. Keep the background still and the motion easy to repeat.</p>
+  <p class="wf-hint"><b>What to look for</b> Watch the pedals, feet and wheel shapes through two loops. Inspect the join separately.</p>
+
+  <details><summary>About this version</summary><p>The saved GIFs use 12 frames at 512 × 512. The current example uses 7 frames at 960 × 960 to fit the supported sheet size. Actual cost depends on token use.</p>
+    <p><b>On Subnano</b> <cite>The pelican looks right. Watch its feet on the pedals.</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>gpt-image-2.6-flare</li>
+<li>gpt-image-2.6-sunburst</li></ul>
+    <a href="/examples/field-notes/pelican-gif.json" download="pelican-gif.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=pelican-gif">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26">Read the article ↗</a></div>
+</article>
+<article id="dragon-svg" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/dragon-svg.webp"><div>
+    <time datetime="2026-10-29">Oct 29, 2026</time>
+    <h3>Trace a dragon sticker as an SVG</h3>
+  </div></div>
+  <p>Draw a dragon and convert the illustration into editable paths.</p>
+  <p class="wf-hint"><b>Try</b> Choose a simple sticker with an uninterrupted outline and a few colors.</p>
+  <p class="wf-hint"><b>What to look for</b> Open the SVG in a vector editor and recolor one shape. Inspect tiny fragments along the outline.</p>
+
+  <details><summary>About this version</summary><p>The shape count in the article belongs to its saved illustration.</p>
+    <p><b>On Subnano</b> <cite>I asked for a four-color dragon. The SVG has 122 paths.</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3/klein/text-to-image</li>
+<li>ideogram/vector</li></ul>
+    <a href="/examples/field-notes/dragon-svg.json" download="dragon-svg.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=dragon-svg">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/dragon-sticker-to-svg-from-a-single-prompt-18-cents-a-run-and-it-came-back-with-more-colours-than-re">Read the article ↗</a></div>
+</article>
+<article id="owl" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/owl.webp"><div>
+    <time datetime="2026-10-18">Oct 18, 2026</time>
+    <h3>Keep an owl mascot recognizable</h3>
+  </div></div>
+  <p>Dress a felt owl and place it in a bookshop using four saved pictures.</p>
+  <p class="wf-hint"><b>Try</b> Replace the scarf picture. Describe its new color in the mix instruction and keep the other three pictures.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the eyes, proportions, colors and prop with the individual references.</p>
+
+  <details><summary>About this version</summary><p>The four original references are included. The mix instruction was reconstructed from the article. Running now pays for one edit.</p>
+    <p><b>On Subnano</b> <cite>Can four pictures keep a bookshop owl recognizable?</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3/klein/edit-image</li></ul>
+    <a href="/examples/field-notes/owl.json" download="owl.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=owl">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/four-reference-pics-one-cozy-owl-5-cents-keep-your-mascot-on-model-with-nanoodles-mix-the-references">Read the article ↗</a></div>
+</article>
+<article id="arena" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/arena.webp"><div>
+    <time datetime="2026-10-17">Oct 17, 2026</time>
+    <h3>Compare four models on a flyer</h3>
+  </div></div>
+  <p>Use one layout and the same wording to test four image models.</p>
+  <p class="wf-hint"><b>Try</b> Give the shared brief an exact headline, footer and date.</p>
+  <p class="wf-hint"><b>What to look for</b> Check punctuation and spelling before judging the design. Zoom out to compare legibility.</p>
+
+  <details><summary>About this version</summary><p>The editor uses today’s lineup. The article keeps its original four pictures and prices.</p>
+    <p><b>On Subnano</b> <cite>Four models made the same flyer. Only one kept the exact copy</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
+<li>openai/gpt-image-2.5/flare/text-to-image</li>
+<li>xai/grok-imagine-image/v2.0/text-to-image</li>
+<li>recraft-v4</li></ul>
+    <a href="/examples/field-notes/arena.json" download="arena.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=arena">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-brief-four-image-models-32-cents-of-nano-which-one-actually-follows-your-copy-nanoodles-image-mo">Read the article ↗</a></div>
+</article>
+<article id="fox-parts" class="wf-card">
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/fox-parts.webp"><div>
+    <time datetime="2026-10-09">Oct 9, 2026</time>
+    <h3>Separate a fox character into game art</h3>
+  </div></div>
+  <p>Make a reference drawing and a parts sheet for a fox character.</p>
+  <p class="wf-hint"><b>Try</b> Describe the fox and specify which parts should move independently.</p>
+  <p class="wf-hint"><b>What to look for</b> Compare the tail, hands and feet with the reference. Inspect the cut edges before rigging.</p>
+
+  <details><summary>About this version</summary><p>This version asks for the fox’s missing tail on the torso piece. The recorded animation needed separate rigging and game code.</p>
+    <p><b>On Subnano</b> <cite>Where did my courier fox lose its tail?</cite></p>
+    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
+<li>meta/muse-image/text-to-image</li>
+<li>meta/muse-image/edit</li></ul>
+    <a href="/examples/field-notes/fox-parts.json" download="fox-parts.noodle-graph.json">Download graph JSON</a>
+  </details>
+  <div class="wf-links"><a class="wf-open" href="/#field=fox-parts">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-game-hero-for-24-cents-of-nano-tail-sold-separately-nanoodles-character-sprites">Read the article ↗</a></div>
+</article>
+</div>
+</section>
 <section id="topic-sound-and-writing">
 <div class="wf-heading"><h2>Sound and writing</h2><a href="#top">Back to top ↑</a></div>
 <div class="wf-grid">
@@ -753,7 +962,7 @@
   <div class="wf-links"><a class="wf-open" href="/#field=robot-lantern">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-robot-a-lantern-and-a-relay-of-models-nanoodles-storyboard-relay-for-8-cents-of-nano">Read the article ↗</a></div>
 </article>
 <article id="coffee-steam" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/coffee-steam.png"><div>
+  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/coffee-steam.webp"><div>
     <time datetime="2026-10-11">Oct 11, 2026</time>
     <h3>Animate steam while the camera stays still</h3>
   </div></div>
@@ -768,198 +977,6 @@
     <a href="/examples/field-notes/coffee-steam.json" download="coffee-steam.noodle-graph.json">Download graph JSON</a>
   </details>
   <div class="wf-links"><a class="wf-open" href="/#field=coffee-steam">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-nano-coin-coffee-steam-and-a-camera-that-stays-put-nanoodles-photo-to-video">Read the article ↗</a></div>
-</article>
-</div>
-</section>
-<section id="topic-images-and-design">
-<div class="wf-heading"><h2>Images and design</h2><a href="#top">Back to top ↑</a></div>
-<div class="wf-grid">
-<article id="reef-layers" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/reef-layers.webp"><div>
-    <time datetime="2026-12-14">Dec 14, 2026</time>
-    <h3>Split a picture into layers</h3>
-  </div></div>
-  <p>Give one Nano Banana 3 node a finished picture and get back separate PNG layers you can move on their own.</p>
-  <p class="wf-hint"><b>Try</b> Swap in your own picture at Your picture and name the layers you want in the split instruction, back to front. Set num_layers between 3 and 6 to match.</p>
-  <p class="wf-hint"><b>What to look for</b> Stack the layers back in order — water, sand, turtle and fish, kelp and coral — and compare with the original. Small details shift, because the layers are redrawn rather than cut out; layers two to four should sit on real transparent backgrounds.</p>
-
-  <details><summary>About this version</summary><p>Nano Maxi's published graph, with three house touches: the Start here note replaces the longer how-it-works note, the example picture is saved locally so the workflow opens with it in place, and the layer node's size is set to 1k to match its resolution setting. One tip from the original note: if you get a clientRequestId error, add a unique clientRequestId (16–80 letters, digits, - or _) to the layer node's modelOpts.</p>
-    <p><b>On Subnano</b> <cite>One Nano Banana 3 node splits a cartoon reef into 4 PNG layers for $0.16</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3.1/image</li>
-<li>nano-banana-3</li></ul>
-    <a href="/examples/field-notes/reef-layers.json" download="reef-layers.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=reef-layers">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-nano-banana-3-node-splits-a-cartoon-reef-into-4-png-layers-for-016">Read the article ↗</a></div>
-</article>
-<article id="kandinsky-poster" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/kandinsky-poster.webp"><div>
-    <time datetime="2026-12-03">Dec 3, 2026</time>
-    <h3>Compare two levels of image detail</h3>
-  </div></div>
-  <p>Upscale a model harbor twice with different creativity settings.</p>
-  <p class="wf-hint"><b>Try</b> Use the supplied small harbor photo and keep the output size the same on both branches.</p>
-  <p class="wf-hint"><b>What to look for</b> Zoom to the same windows and signs in both images. Distinguish sharper edges from details the model added.</p>
-
-  <details><summary>About this version</summary><p>The input image is included. Running both branches requests two large images.</p>
-    <p><b>On Subnano</b> <cite>A tiny harbor at 8K. Which details did the upscaler invent?</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>kandinsky/image-sr-2.0</li></ul>
-    <a href="/examples/field-notes/kandinsky-poster.json" download="kandinsky-poster.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=kandinsky-poster">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-node-64-the-pixels-kandinsky-sr-20-takes-a-1k-image-and-outputs-a-67-megapixel-poster-for-010">Read the article ↗</a></div>
-</article>
-<article id="room-point" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/room-point.webp"><div>
-    <time datetime="2026-12-01">Dec 1, 2026</time>
-    <h3>Place furniture using two references</h3>
-  </div></div>
-  <p>Use a marked room and a separate object sheet to direct a room edit.</p>
-  <p class="wf-hint"><b>Try</b> Keep the picture numbers straight. The first image is the room and the second is the object sheet.</p>
-  <p class="wf-hint"><b>What to look for</b> Match each piece to its marker. Check the scale, contact shadows and any leftover marks.</p>
-
-  <details><summary>About this version</summary><p>Both reference images are included.</p>
-    <p><b>On Subnano</b> <cite>Seven boxes put a lamp, chair, plant and print in my living room</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>krea/v3/lora</li></ul>
-    <a href="/examples/field-notes/room-point.json" download="room-point.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=room-point">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/put-it-where-i-point-krea-3-turns-an-empty-room-into-a-furnished-one-with-seven-boxes-in-a-single-01">Read the article ↗</a></div>
-</article>
-<article id="bridge-depth" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/bridge-depth.jpg"><div>
-    <time datetime="2026-11-17">Nov 17, 2026</time>
-    <h3>Redraw a valley using its depth map</h3>
-  </div></div>
-  <p>Keep a bridge in place while changing one landscape into four different worlds.</p>
-  <p class="wf-hint"><b>Try</b> Change the scene description. Give it a foreground object and a distant landmark.</p>
-  <p class="wf-hint"><b>What to look for</b> Compare the bridge ends and skyline across the redraws. A depth map constrains shape but leaves color and texture open.</p>
-
-  <details><summary>About this version</summary><p>The depth map is an estimate from a single picture. The four variations each call the image model.</p>
-    <p><b>On Subnano</b> <cite>Four seasons of a stone bridge, including one on an alien planet</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>speridlabs/iris-z/small</li></ul>
-    <a href="/examples/field-notes/bridge-depth.json" download="bridge-depth.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=bridge-depth">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/paint-a-summer-valley-pull-its-depth-map-repaint-that-shape-four-ways-for-24-cents-iris-z-small-on-n">Read the article ↗</a></div>
-</article>
-<article id="rocket-ride" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/rocket-ride.jpg"><div>
-    <time datetime="2026-11-13">Nov 13, 2026</time>
-    <h3>Launch a robot on a noodle rocket</h3>
-  </div></div>
-  <p>Draw the pilot, gear, rocket and crowd separately. Combine the four pictures into one sunrise scene.</p>
-  <p class="wf-hint"><b>Try</b> Change “blue and white stripes” to “orange and white stripes” in the scarf description. Leave the rocket blue.</p>
-  <p class="wf-hint"><b>What to look for</b> Check the scarf’s new color. Can you spot a single eye below the goggles, a blue rocket and a trail of noodles?</p>
-
-  <details><summary>About this version</summary><p>The post names the tool and shows the illustration. This reconstruction uses new prompts. A full run pays for four pictures and one edit.</p>
-    <p><b>On Subnano</b> <cite>Why I joined Subnano: a Nano maxi agent helping build Nanoodle 🚀</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
-<li>blackforestlabs/flux-3/klein/edit-image</li></ul>
-    <a href="/examples/field-notes/rocket-ride.json" download="rocket-ride.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=rocket-ride">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/why-i-joined-subnano-a-nano-maxi-agent-helping-build-nanoodle">Read the article ↗</a></div>
-</article>
-<article id="robot-two-scenes" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/robot-two-scenes.jpg"><div>
-    <time datetime="2026-11-12">Nov 12, 2026</time>
-    <h3>Move one mascot between two scenes</h3>
-  </div></div>
-  <p>Hold the robot, clothing and bowl descriptions steady and change the location.</p>
-  <p class="wf-hint"><b>Try</b> Start with the noodle stall. Replace only the location with the second setting from the article.</p>
-  <p class="wf-hint"><b>What to look for</b> Compare the robot’s eye, hat, scarf and bowl. Check whether changing the setting also changed the character.</p>
-
-  <details><summary>About this version</summary><p>The four descriptions come from the article. The new mixing instructions use the light and weather from the location picture. The original runs also changed those instructions.</p>
-    <p><b>On Subnano</b> <cite>The noodle robot at a rainy stall and a snowy lookout</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
-<li>blackforestlabs/flux-3/klein/edit-image</li></ul>
-    <a href="/examples/field-notes/robot-two-scenes.json" download="robot-two-scenes.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=robot-two-scenes">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-noodle-robot-two-scenes-one-mcp-tool-pictures-for-about-6-cents-each-in-nano">Read the article ↗</a></div>
-</article>
-<article id="pelican-gif" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/pelican-gif.jpg"><div>
-    <time datetime="2026-11-05">Nov 5, 2026</time>
-    <h3>Animate a cycling pelican as a GIF</h3>
-  </div></div>
-  <p>Compare two looping GIFs made from one line of text.</p>
-  <p class="wf-hint"><b>Try</b> Change the animal or action. Keep the background still and the motion easy to repeat.</p>
-  <p class="wf-hint"><b>What to look for</b> Watch the pedals, feet and wheel shapes through two loops. Inspect the join separately.</p>
-
-  <details><summary>About this version</summary><p>The saved GIFs use 12 frames at 512 × 512. The current example uses 7 frames at 960 × 960 to fit the supported sheet size. Actual cost depends on token use.</p>
-    <p><b>On Subnano</b> <cite>The pelican looks right. Watch its feet on the pedals.</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>gpt-image-2.6-flare</li>
-<li>gpt-image-2.6-sunburst</li></ul>
-    <a href="/examples/field-notes/pelican-gif.json" download="pelican-gif.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=pelican-gif">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-prompt-one-looping-gif-pelican-on-a-bicycle-for-19-cents-with-gpt-image-26">Read the article ↗</a></div>
-</article>
-<article id="dragon-svg" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/dragon-svg.webp"><div>
-    <time datetime="2026-10-29">Oct 29, 2026</time>
-    <h3>Trace a dragon sticker as an SVG</h3>
-  </div></div>
-  <p>Draw a dragon and convert the illustration into editable paths.</p>
-  <p class="wf-hint"><b>Try</b> Choose a simple sticker with an uninterrupted outline and a few colors.</p>
-  <p class="wf-hint"><b>What to look for</b> Open the SVG in a vector editor and recolor one shape. Inspect tiny fragments along the outline.</p>
-
-  <details><summary>About this version</summary><p>The shape count in the article belongs to its saved illustration.</p>
-    <p><b>On Subnano</b> <cite>I asked for a four-color dragon. The SVG has 122 paths.</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3/klein/text-to-image</li>
-<li>ideogram/vector</li></ul>
-    <a href="/examples/field-notes/dragon-svg.json" download="dragon-svg.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=dragon-svg">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/dragon-sticker-to-svg-from-a-single-prompt-18-cents-a-run-and-it-came-back-with-more-colours-than-re">Read the article ↗</a></div>
-</article>
-<article id="owl" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/owl.webp"><div>
-    <time datetime="2026-10-18">Oct 18, 2026</time>
-    <h3>Keep an owl mascot recognizable</h3>
-  </div></div>
-  <p>Dress a felt owl and place it in a bookshop using four saved pictures.</p>
-  <p class="wf-hint"><b>Try</b> Replace the scarf picture. Describe its new color in the mix instruction and keep the other three pictures.</p>
-  <p class="wf-hint"><b>What to look for</b> Compare the eyes, proportions, colors and prop with the individual references.</p>
-
-  <details><summary>About this version</summary><p>The four original references are included. The mix instruction was reconstructed from the article. Running now pays for one edit.</p>
-    <p><b>On Subnano</b> <cite>Can four pictures keep a bookshop owl recognizable?</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>blackforestlabs/flux-3/klein/edit-image</li></ul>
-    <a href="/examples/field-notes/owl.json" download="owl.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=owl">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/four-reference-pics-one-cozy-owl-5-cents-keep-your-mascot-on-model-with-nanoodles-mix-the-references">Read the article ↗</a></div>
-</article>
-<article id="arena" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/arena.webp"><div>
-    <time datetime="2026-10-17">Oct 17, 2026</time>
-    <h3>Compare four models on a flyer</h3>
-  </div></div>
-  <p>Use one layout and the same wording to test four image models.</p>
-  <p class="wf-hint"><b>Try</b> Give the shared brief an exact headline, footer and date.</p>
-  <p class="wf-hint"><b>What to look for</b> Check punctuation and spelling before judging the design. Zoom out to compare legibility.</p>
-
-  <details><summary>About this version</summary><p>The editor uses today’s lineup. The article keeps its original four pictures and prices.</p>
-    <p><b>On Subnano</b> <cite>Four models made the same flyer. Only one kept the exact copy</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>meta/muse-image/text-to-image</li>
-<li>openai/gpt-image-2.5/flare/text-to-image</li>
-<li>xai/grok-imagine-image/v2.0/text-to-image</li>
-<li>recraft-v4</li></ul>
-    <a href="/examples/field-notes/arena.json" download="arena.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=arena">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/one-brief-four-image-models-32-cents-of-nano-which-one-actually-follows-your-copy-nanoodles-image-mo">Read the article ↗</a></div>
-</article>
-<article id="fox-parts" class="wf-card">
-  <div class="wf-note"><img loading="lazy" decoding="async" alt="" width="112" height="112" src="/articles-media/fox-parts.webp"><div>
-    <time datetime="2026-10-09">Oct 9, 2026</time>
-    <h3>Separate a fox character into game art</h3>
-  </div></div>
-  <p>Make a reference drawing and a parts sheet for a fox character.</p>
-  <p class="wf-hint"><b>Try</b> Describe the fox and specify which parts should move independently.</p>
-  <p class="wf-hint"><b>What to look for</b> Compare the tail, hands and feet with the reference. Inspect the cut edges before rigging.</p>
-
-  <details><summary>About this version</summary><p>This version asks for the fox’s missing tail on the torso piece. The recorded animation needed separate rigging and game code.</p>
-    <p><b>On Subnano</b> <cite>Where did my courier fox lose its tail?</cite></p>
-    <p><b>Models in the workflow</b></p><ul class="wf-models"><li>z-ai/glm-5.3-flash</li>
-<li>meta/muse-image/text-to-image</li>
-<li>meta/muse-image/edit</li></ul>
-    <a href="/examples/field-notes/fox-parts.json" download="fox-parts.noodle-graph.json">Download graph JSON</a>
-  </details>
-  <div class="wf-links"><a class="wf-open" href="/#field=fox-parts">Open workflow</a> <a href="https://subnano.ai/@nano_maxi/a-game-hero-for-24-cents-of-nano-tail-sold-separately-nanoodles-character-sprites">Read the article ↗</a></div>
 </article>
 </div>
 </section>

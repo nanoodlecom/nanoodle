@@ -154,7 +154,7 @@ if (JSON.stringify(policies) !== JSON.stringify(expected)) {
 
 // The renderers must keep reading the field (a silent drop would hide every clip).
 const idx = readFileSync(join(root, "index.html"), "utf8");
-if (!/function updClip\(e\)/.test(idx) || !/updClip\(e\)/.test(idx.split("function updClip(e)")[0])) fail("index.html openUpdates() no longer renders media via updClip(e)");
+if (!/function updClip\(e\)/.test(idx) || !/updClip\(\{media/.test(idx.split("function updClip(e)")[0])) fail("index.html updItem() no longer renders media via updClip()");
 if (!/preload = "none"/.test(idx) || !/IntersectionObserver/.test(idx)) fail("index.html update clips must stay lazy (preload none + IntersectionObserver)");
 if (!/clipVid\.controls = true/.test(idx)) fail("index.html clips need native inline controls");
 // The observer may load posters and pause a clip. Only a reader's Play

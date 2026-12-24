@@ -233,22 +233,22 @@ try {
     await updates.click();
     await page.locator("#updatesmodal").waitFor({ state: "visible" });
     // Loading… and empty states render as #updatesempty with no .update-date or .update-items li,
-    // so they can never satisfy this: it needs a dated heading AND a non-empty update item.
+    // so they can never satisfy this: it needs a date AND a non-empty headline.
     await page.waitForFunction(() => {
-      const dates = [...document.querySelectorAll("#updateslist .update-date")].filter(d => /\d{4}-\d{2}-\d{2}/.test(d.textContent));
-      const items = [...document.querySelectorAll("#updateslist .update-items > li")].filter(li => li.textContent.trim().length > 3);
+      const dates = [...document.querySelectorAll("#updateslist .update-date")].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d.dateTime) && d.textContent.trim());
+      const items = [...document.querySelectorAll("#updateslist .update-items > li .update-title")].filter(el => el.textContent.trim().length > 3);
       return dates.length > 0 && items.length > 0;
     }, null, { timeout: 20000 }).catch(async () => {
       const st = await page.evaluate(() => (document.getElementById("updateslist")?.innerText || "").trim().slice(0, 160)).catch(() => "?");
-      throw new Error(`no real update cards (dated heading + item) within 20s; panel shows: ${JSON.stringify(st)}`);
+      throw new Error(`no real update lines (date + headline) within 20s; panel shows: ${JSON.stringify(st)}`);
     });
     const info = await page.evaluate(() => ({
-      dates: document.querySelectorAll("#updateslist .update-date").length,
+      groups: document.querySelectorAll("#updateslist .update-group").length,
       items: document.querySelectorAll("#updateslist .update-items > li").length,
-      first: document.querySelector("#updateslist .update-date")?.textContent.trim(),
+      first: document.querySelector("#updateslist .update-date")?.dateTime,
     }));
     await assertClean("with Updates open");
-    return `${info.items} items under ${info.dates} dates, newest ${info.first}`;
+    return `${info.items} lines in ${info.groups} groups, newest nanoodle change ${info.first}`;
   });
   if (verifyEngine) {
     // A missing JSON asset can get a successful HTML fallback on a static host.
