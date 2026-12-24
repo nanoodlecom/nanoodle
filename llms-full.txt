@@ -326,7 +326,7 @@ The editor registers 35 node types. Titles and one-line descriptions below are t
 - `edit` — ✂️ Edit: Image(s) + text → image
 - `inpaint` — 🩹 Inpaint: Brush a region of an image → repaint just that area
 - `resize` — 📐 Resize / crop: Image → image — scale, crop, fit an aspect
-- `stitch` — 🪡 Stitch: Sew a logo, words or a link’s QR code from two cloths
+- `stitch` — 🪡 Stitch: Sew words or a logo from two cloths
 - `vision` — 👁 Vision: Image → text (describe / ask)
 
 ### Video

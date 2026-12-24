@@ -1,14 +1,12 @@
-// The Stitch card: a typed link becomes a scannable code sewn from two cloths, signed out, in the editor, an app and a download.
+// The Stitch card: typed words are sewn from two cloths, signed out, in the editor, an app and a download.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
-import { engine } from "../vendor/stitch/stitch.mjs";
 
-const LINK = "https://example.com/table/12";
-const S = engine();
+const WORD = "Maya", FELT = [[239, 230, 210], [39, 69, 107]], CLOTHS = [[152, 52, 56], [210, 193, 153]]; // the letters' tone, the ground's tone
 // A picture's pixels, read in the page it is in.
 const pixels = (img) => img.evaluate(async (el) => {
   await el.decode();
@@ -18,11 +16,12 @@ const pixels = (img) => img.evaluate(async (el) => {
   let s = ""; for(let i=0; i<d.length; i+=32768) s += String.fromCharCode(...d.subarray(i, i+32768));
   return { width:c.width, height:c.height, data:btoa(s) };
 });
-async function readsAs(img, link){
-  const p = await pixels(img);
+async function sewn(img, [letters, ground]){ // letters of one cloth in the middle, the other cloth all round
+  const p = await pixels(img), d = Buffer.from(p.data, "base64"), far = (q, c)=> Math.hypot(d[q] - c[0], d[q+1] - c[1], d[q+2] - c[2]);
   assert.deepEqual([p.width, p.height], [1024, 1024]);
-  const code = S.qrCheck(Buffer.from(p.data, "base64"), 1024, 1024, S.qrLayout(S.qr(link), 1024, 1024));
-  assert.ok(code.ok && code.contrast > 150, "the code reads as the link: " + JSON.stringify({ wrong:code.wrong.length, contrast:code.contrast }));
+  let inside = 0, edge = 0;
+  for(let y=0; y<1024; y+=4) for(let x=0; x<1024; x+=4) if(far((y*1024 + x)*4, letters) < far((y*1024 + x)*4, ground)) Math.min(x, y, 1023-x, 1023-y) < 60 ? edge++ : inside++;
+  assert.ok(inside > 1500 && inside < 40000 && edge < 150, "the word is sewn on the ground: " + JSON.stringify({ inside, edge }));
 }
 
 export async function verifyStitch(browser, { origin }){
@@ -56,10 +55,10 @@ export async function verifyStitch(browser, { origin }){
     const run = ()=> card.locator('header [data-act="run"]').click(), result = card.locator(".result img").first(), done = ()=> page.waitForFunction(id=> !["running","idle"].includes(byId(id).el.dataset.status), id);
     // Nothing to sew yet
     await run(); await done();
-    await card.getByText("Type some words or a link, or connect a picture for the shape.").waitFor();
-    await card.getByLabel("Words or a link").fill(LINK);
+    await card.getByText("Type some words, or connect a picture for the shape.").waitFor();
+    await card.getByLabel("Words to sew").fill(WORD);
     await run(); await result.waitFor(); await done();
-    await readsAs(result, LINK);
+    await sewn(result, FELT);
     await shot(card, "editor-felt");
     // Two cloths, wired in. Their color controls go away.
     const cloths = await page.evaluate((id)=>{
@@ -71,7 +70,7 @@ export async function verifyStitch(browser, { origin }){
     assert.equal(await card.getByLabel("Background color").isVisible(), false);
     const plain = await result.getAttribute("src");
     await run(); await page.waitForFunction(([id, was])=> byId(id).out?.image && byId(id).out.image!==was && byId(id).el.dataset.status==="done", [id, plain]);
-    await readsAs(result, LINK);
+    await sewn(result, CLOTHS);
     await shot(card, "editor-cloths");
     // Lettering: words, an emoji and another script all leave a mark, and other finishes differ.
     const pictures = await page.evaluate(async (id)=>{
@@ -95,7 +94,7 @@ export async function verifyStitch(browser, { origin }){
       await shot(first, "announcement");
       await first.close();
     }
-    // The app: the box is an input, the finish a setting, and each cloth is asked for by its part. The preview and a downloaded copy draw the same code.
+    // The app: the box is an input, the finish a setting, and each cloth is asked for by its part. The preview and a downloaded copy sew the same word.
     const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.finish = "patch"; return serializeGraph(); }, id);
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
@@ -104,18 +103,18 @@ export async function verifyStitch(browser, { origin }){
     const file = join(dir, "stitch.html"); await download.saveAs(file);
     const copy = await offline.newPage(); await copy.setViewportSize({ width:390, height:844 }); await copy.goto(pathToFileURL(file).href);
     for(const [name, view] of [["app", app], ["download", copy]]){
-      await view.getByLabel("Words or a link").fill(LINK);
+      await view.getByLabel("Words to sew").fill(WORD);
       for(const [i, part] of ["Cloth", "Background"].entries())
         await view.getByLabel(part, { exact:true }).setInputFiles({ name:part + ".png", mimeType:"image/png", buffer:Buffer.from(cloths[i].split(",")[1], "base64") });
       await view.locator(".file-prev img").nth(1).waitFor();
       await view.locator("#app-run").click();
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
       await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
-      await readsAs(picture, LINK);
+      await sewn(picture, CLOTHS);
       await shot(name==="app" ? page : copy, name);
     }
     assert.deepEqual(errors, []);
-    console.log("✓ Stitch: a link and four letterings drawn signed out; the code reads right in the editor, the app and a download");
+    console.log("✓ Stitch: a word sewn signed out in the editor, the app and a download, and four other letterings");
   } catch(error) {
     if(shots) for(const [i, p] of context.pages().entries()) await p.screenshot({ path:join(shots, `failed-${i}.png`) }).catch(()=>{});
     throw error;

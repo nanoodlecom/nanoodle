@@ -1,15 +1,15 @@
 [
   {
     "date": "2026-12-24",
-    "text": "🪡 Sew your name in cloth. Press Open workflow, type your name in place of “Maya”, then press Run. You get a picture of it cut and stitched from two fabrics. It’s free and there’s no sign-in. Type a web address instead and you get a stitched QR code.",
+    "text": "🪡 Sew your name in cloth. Press Open workflow, type your name in place of “Maya”, then press Run. You get a picture of it cut and stitched from two fabrics. It’s free and there’s no sign-in.",
     "i18n": {
-      "es": "🪡 Cose tu nombre en tela. Pulsa Abrir flujo, escribe tu nombre en lugar de «Maya» y pulsa Ejecutar. Obtienes una imagen del nombre recortado y cosido con dos telas. Es gratis y no hace falta iniciar sesión. Si escribes una dirección web, obtienes un código QR cosido.",
-      "fr": "🪡 Cousez votre prénom en tissu. Cliquez sur Ouvrir le workflow, saisissez votre prénom à la place de « Maya », puis cliquez sur Exécuter. Vous obtenez une image du prénom découpé et cousu dans deux tissus. C’est gratuit et sans connexion. Saisissez une adresse web à la place et vous obtenez un code QR cousu.",
-      "de": "🪡 Näh deinen Namen aus Stoff. Klick auf „Workflow öffnen“, tipp deinen Namen anstelle von „Maya“ ein und klick auf „Ausführen“. Du bekommst ein Bild davon, ausgeschnitten und genäht aus zwei Stoffen. Das ist kostenlos und geht ohne Anmeldung. Gibst du stattdessen eine Webadresse ein, bekommst du einen genähten QR-Code.",
-      "pt": "🪡 Costure seu nome em tecido. Clique em Abrir fluxo, digite seu nome no lugar de “Maya” e clique em Executar. Você recebe uma imagem do nome recortado e costurado com dois tecidos. É grátis e não precisa entrar na conta. Se digitar um endereço web, você recebe um código QR costurado.",
-      "ja": "🪡 名前を布で縫ってみましょう。「ワークフローを開く」を押し、「Maya」を自分の名前に書き換えて「実行」を押します。2枚の布から切り抜いて縫い上げた名前の画像ができます。無料で、サインインも不要です。代わりにWebアドレスを入力すると、縫い目のQRコードになります。"
+      "es": "🪡 Cose tu nombre en tela. Pulsa Abrir flujo, escribe tu nombre en lugar de «Maya» y pulsa Ejecutar. Obtienes una imagen del nombre recortado y cosido con dos telas. Es gratis y no hace falta iniciar sesión.",
+      "fr": "🪡 Cousez votre prénom en tissu. Cliquez sur Ouvrir le workflow, saisissez votre prénom à la place de « Maya », puis cliquez sur Exécuter. Vous obtenez une image du prénom découpé et cousu dans deux tissus. C’est gratuit et sans connexion.",
+      "de": "🪡 Näh deinen Namen aus Stoff. Klick auf „Workflow öffnen“, tipp deinen Namen anstelle von „Maya“ ein und klick auf „Ausführen“. Du bekommst ein Bild davon, ausgeschnitten und genäht aus zwei Stoffen. Das ist kostenlos und geht ohne Anmeldung.",
+      "pt": "🪡 Costure seu nome em tecido. Clique em Abrir fluxo, digite seu nome no lugar de “Maya” e clique em Executar. Você recebe uma imagem do nome recortado e costurado com dois tecidos. É grátis e não precisa entrar na conta.",
+      "ja": "🪡 名前を布で縫ってみましょう。「ワークフローを開く」を押し、「Maya」を自分の名前に書き換えて「実行」を押します。2枚の布から切り抜いて縫い上げた名前の画像ができます。無料で、サインインも不要です。"
     },
-    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAC_6VTTW_CMAz9K5HPHQJWQPS48ybt67btkDaGRqRJlYaxDvW_zyFlKWKbhHZK7drvvdgve3iHbJKANgIbyF72IAVkoHmFkIBra6TI4Yej6JDM4JmSjDMfsRKtr_uALB0n0IZjB9lsTOdKohIEug8AGdzxlkPXJT1JoYwrI8u2VoaLyHOLzqFlx6rIMV0Ekml6QiIrvvZ9HpH4tqSMsuF6nJoniwRyyK4orCShjUezBBpEcaho5CfVT2fzLgrMebH5Xd8N_V1bs9ViqPF6_B-R82V6qcgGdzqKbJx0RRlFPtFf1m-T4Oana0p_XBP4nJZNSd8193CRTQcr9GyFqSrUQ2-UqJmz7cm-5ssfTVEYZSz1tKiU2fUDif7aYc64EBabhjnD1ugoGa6Hgj08soIsO3rV94eK5zBMZjRVHdbhm2pZbBjXFJGRVjy3shjRZd4SUFJvBn5XE39payovzL-F-AZqY93xDXQk0gxK-tmflHyPSk3PMY9G6TuCG_5GDS0D2Otz2N6oF6Dm3-YN89Aee-bnQmfafQFcCYqXFwQAAA",
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAC_6VTTW-DMAz9K5HPrOoHbVWOm7TTJk1ab9sOAdwSNSQopGtZxX-fQ-gAtZtU7RTs2O-92I8TfEI0CUDpFEuI3k4gUohA8RwhAFsVSJHFo6WoSUawpiTjzEUsQ-PqjhCF4wAqfxwgmo_p3AiUKYGePEAEz7ziUNdBS5JIbbOOZV9IzdOO5wmtRcPOVR3HdOlJpuGAROR86_ocIvHtSRll_fM4NU-WAcQQ3VGYC0Ibj-YBlIhpU1GKL6qfzhd1JzDmye53ffd0uzV6r9K-xtn4PyIXq_BWkSUeVCeytMImWSfylW5Zu02CWwzXFF5dE7icEmVG3wV3cB2b8lZo2RKd56j63shQMWuqwb4Wq6umSLTUhnoqlFIf2oFQ_GKwLNnaT4dpRV5r5susZoVIdowrisgZGx4bkYze1UPG1RbZYyPala0zgzx1X5jHRouUqoUd0Ts-ApBC7XpWlxP3XqNzp8n9Bp39C23s2f416dO9knbsg5KfKcnpJebZI22HN8LfqL6lBzu7hG09egNq_ONbPw_lsOduLnSG9Tcm0ygFEgQAAA",
     "media": {
       "src": "updates-media/sew-your-name.mp4",
       "poster": "updates-media/sew-your-name.webp",

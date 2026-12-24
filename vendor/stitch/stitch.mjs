@@ -1,4 +1,4 @@
-// Stitch: words, a link's QR code or a logo, sewn (or inlaid) in one cloth on top of another. No imports.
+// Stitch: words or a logo, sewn (or inlaid) in one cloth on top of another. No imports.
 //   sew({ shape, text, cloth, background, clothColor, backgroundColor, finish }) -> a picture's data URL
 // engine() holds all the drawing. It needs no page, so its source also runs as a worker, and play.html packs this
 // file into exported apps. For that, keep each "export" at the start of a line, and add no import.
@@ -136,17 +136,17 @@ function thread(img, w, h, x0, y0, x1, y1, r, color, arch, twist, phase, gloss) 
 
 // ---------------------------------------------------------------- thread finish: where every stitch goes
 function embroider(img, cloth, D, w, h, o) {
-  const { rnd, s, code, calm, tone } = o, W = ceil(w / 2), H = ceil(h / 2), n = W * H; let area = 0, rim = 0;
+  const { rnd, s, tone } = o, W = ceil(w / 2), H = ceil(h / 2), n = W * H; let area = 0, rim = 0;
   for (let p = 0; p < w * h; p++) if (D[p] > 0) { area++; if (D[p] < 1) rim++; }
   const tw = max(2, clamp(area / (rim || 1) * .38, 2.9 * s, 4.8 * s)), pitch = tw * .86, satin = 9 * tw; // finer thread for finer shapes
-  shade(img, D, w, h, [[1.2 * s, 1.8 * s, 2.5 * s, .5 * calm], [4 * s, 6 * s, 7 * s, .26 * calm]]);
+  shade(img, D, w, h, [[1.2 * s, 1.8 * s, 2.5 * s, .5], [4 * s, 6 * s, 7 * s, .26]]);
   const d = new Float32Array(n); // distance to the edge on a half-size grid, still counted in full pixels
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d[y * W + x] = D[min(h - 1, y * 2) * w + min(w - 1, x * 2)];
   const dAt = reader(D, w, h);
   // Which stitch goes where: 1 satin (edge to edge), 2 fill (rows, in the wide parts), 3 a single line of back stitches (hairlines).
   const kind = new Uint8Array(n), wide = satin / 2, border = min(wide * .55, 3.4 * tw), thin = .95 * tw, inside = p => d[p] > 0;
   const { id, size } = pieces(p => d[p] > wide, W, H), toCore = near(p => id[p] && size[id[p]] > (wide * .35) ** 2, W, H), body = pieces(p => d[p] > thin, W, H), toBody = near(p => body.id[p] && body.size[body.id[p]] > thin * thin * .25, W, H);
-  for (let p = 0; p < n; p++) if (inside(p)) kind[p] = code ? 2 : toBody[p] * 2 > 3.2 * thin ? 3 : toCore[p] * 2 < wide - border ? 2 : 1;
+  for (let p = 0; p < n; p++) if (inside(p)) kind[p] = toBody[p] * 2 > 3.2 * thin ? 3 : toCore[p] * 2 < wide - border ? 2 : 1;
   // Direction: straight across the stroke. Trust the middle line, where the two edges face each other; ends, corners and
   // crossings have no such place, so they take the direction of the stroke next to them.
   const c1 = new Float32Array(n), s1 = new Float32Array(n), gx = new Float32Array(n), gy = new Float32Array(n), all = new Float32Array(n);
@@ -164,7 +164,7 @@ function embroider(img, cloth, D, w, h, o) {
   for (let r = max(1, tw * .35), k = 1; r < wide * 1.1; r *= 1.9, k *= .22) { boxes(c1, W, H, r, 2); boxes(s1, W, H, r, 2); for (let p = 0; p < n; p++) { c2[p] += c1[p] * k; s2[p] += s1[p] * k; } }
   for (let p = 0; p < n; p++) { c2[p] += cos(2 * lean) * 1e-5; s2[p] += sin(2 * lean) * 1e-5; const m = 1 / hypot(c2[p], s2[p]); c2[p] *= m; s2[p] *= m; }
   const C = reader(c2, W, H), S = reader(s2, W, H), kindAt = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : kind[min(H - 1, y / 2 + .25 | 0) * W + min(W - 1, x / 2 + .25 | 0)];
-  const fillAngle = (code ? 90 : 38) * PI / 180, slant = PI / 6;
+  const fillAngle = 38 * PI / 180, slant = PI / 6;
   const angleAt = (x, y, k) => k === 2 ? fillAngle : atan2(S(x / 2, y / 2), C(x / 2, y / 2)) / 2 + slant;
 
   // Lines at an even distance from each other, each traced along the direction both ways until it meets an edge or a neighbour.
@@ -204,8 +204,8 @@ function embroider(img, cloth, D, w, h, o) {
     }
   };
   const fillIn = reader(toCore, W, H), lap = tw * .8;
-  if (code) layer(2, (x, y) => dAt(x, y) > -.1);
-  else { if (kind.includes(2)) layer(2, (x, y) => fillIn(x / 2, y / 2) * 2 < wide - border + lap); if (kind.includes(1)) layer(1, (x, y) => kindAt(x, y) === 1 && dAt(x, y) > 0); }
+  if (kind.includes(2)) layer(2, (x, y) => fillIn(x / 2, y / 2) * 2 < wide - border + lap);
+  if (kind.includes(1)) layer(1, (x, y) => kindAt(x, y) === 1 && dAt(x, y) > 0);
 
   // A darker layer of rows below, so that a gap between stitches shows thread too.
   const ux = -sin(fillAngle + .5) / pitch, uy = cos(fillAngle + .5) / pitch;
@@ -277,43 +277,36 @@ function follow(D, w, h, level, each) { // walks every closed line where D = lev
 }
 
 function patch(img, cloth, D, w, h, o) {
-  const { rnd, s, code, calm, tone } = o, n = w * h, Z = new Float32Array(n), dent = new Float32Array(n), dashes = [];
+  const { rnd, s, tone } = o, n = w * h, Z = new Float32Array(n), dent = new Float32Array(n), dashes = [];
   // Stitches light enough to see on dark cloth, dark enough on light cloth, always in the cloth's own hue.
   const sewing = lum(...tone) < 135 ? tone.map((v, c) => v * .3 + [240, 226, 198][c] * .7) : tone.map((v, c) => v * .84 + [110, 74, 50][c] * .1), under = tone.map(v => v * .66);
-  if (code) { // QR: small stitches just inside the edges, away from the middle of every square, where scanners look
-    const { size, modules, cell, x: ox, y: oy } = code, on = (i, j) => i >= 0 && j >= 0 && i < size && j < size && modules[j * size + i];
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) if (on(i, j)) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!on(i + a, j + b)) {
-      const q = () => (rnd() - .5) * cell * .07, cx = ox + (i + .5) * cell + (b ? q() : 0), cy = oy + (j + .5) * cell + (a ? q() : 0), r = clamp(cell * .055, .9, 2.4 * s); dashes.push([cx + a * cell * .43, cy + b * cell * .43, cx + a * cell * .2 + (b ? q() : 0), cy + b * cell * .2 + (a ? q() : 0), r]);
+  // How far in the stitches sit depends on how wide each piece is.
+  const { id } = pieces(p => D[p] > 0, w, h), area = [], rim = [], deep = [];
+  const rough = new Float32Array(n); for (let p = 0; p < n; p++) rough[p] = rnd() - .5; boxes(rough, w, h, max(1, 1.4 * s), 1); // scissors leave a slightly uneven edge
+  for (let p = 0; p < n; p++) if (abs(D[p]) < 4) D[p] += rough[p] * 1.8;
+  for (let p = 0; p < n; p++) if (id[p]) { deep[id[p]] = max(deep[id[p]] || 0, D[p]); area[id[p]] = (area[id[p]] || 0) + 1; if (D[p] < 1) rim[id[p]] = (rim[id[p]] || 0) + 1; }
+  const level = area.map((a, i) => { const half = min(deep[i], 1.6 * a / (rim[i] || 1)); return half < 15 * s ? -half : clamp(half * .4, 5 * s, 11 * s); }), F = new Float32Array(n);
+  const run = (line, closed, r, each) => { // evenly spaced stitches, a little uneven like a hand's
+    const dash = r * 6, len = line.length, k = max(1, round((len * each - (closed ? 0 : dash)) / (r * 10)) + !closed), one = closed ? len / k : k > 1 ? (len - dash / each) / (k - 1) : 0, start = closed ? rnd() * one : 0; if (len * each < dash * .9) { if (!closed) { const [x, y] = line[len >> 1]; dashes.push([x - r * 1.6, y + r, x + r * 1.6, y - r, r]); } return; }
+    for (let i = 0; i < k; i++) {
+      const a = start + i * one + (rnd() - .5) * r / each, b = a + dash / each * (.9 + rnd() * .2), P = t => line[closed ? (round(t) % len + len) % len : clamp(round(t), 0, len - 1)], A = P(a), B = P(b), j = () => (rnd() - .5) * r * .6;
+      dashes.push([A[0] + j(), A[1] + j(), B[0] + j(), B[1] + j(), r]);
     }
-  } else {
-    // How far in the stitches sit depends on how wide each piece is.
-    const { id } = pieces(p => D[p] > 0, w, h), area = [], rim = [], deep = [];
-    const rough = new Float32Array(n); for (let p = 0; p < n; p++) rough[p] = rnd() - .5; boxes(rough, w, h, max(1, 1.4 * s), 1); // scissors leave a slightly uneven edge
-    for (let p = 0; p < n; p++) if (abs(D[p]) < 4) D[p] += rough[p] * 1.8;
-    for (let p = 0; p < n; p++) if (id[p]) { deep[id[p]] = max(deep[id[p]] || 0, D[p]); area[id[p]] = (area[id[p]] || 0) + 1; if (D[p] < 1) rim[id[p]] = (rim[id[p]] || 0) + 1; }
-    const level = area.map((a, i) => { const half = min(deep[i], 1.6 * a / (rim[i] || 1)); return half < 15 * s ? -half : clamp(half * .4, 5 * s, 11 * s); }), F = new Float32Array(n);
-    const run = (line, closed, r, each) => { // evenly spaced stitches, a little uneven like a hand's
-      const dash = r * 6, len = line.length, k = max(1, round((len * each - (closed ? 0 : dash)) / (r * 10)) + !closed), one = closed ? len / k : k > 1 ? (len - dash / each) / (k - 1) : 0, start = closed ? rnd() * one : 0; if (len * each < dash * .9) { if (!closed) { const [x, y] = line[len >> 1]; dashes.push([x - r * 1.6, y + r, x + r * 1.6, y - r, r]); } return; }
-      for (let i = 0; i < k; i++) {
-        const a = start + i * one + (rnd() - .5) * r / each, b = a + dash / each * (.9 + rnd() * .2), P = t => line[closed ? (round(t) % len + len) % len : clamp(round(t), 0, len - 1)], A = P(a), B = P(b), j = () => (rnd() - .5) * r * .6;
-        dashes.push([A[0] + j(), A[1] + j(), B[0] + j(), B[1] + j(), r]);
-      }
-    };
-    for (const [lo, hi] of [[1, 6.5 * s], [6.5 * s, 8.5 * s], [8.5 * s, 99]]) {
-      const mine = level.map(v => v >= lo && v < hi), some = level.filter((v, i) => mine[i]); if (!some.length) continue;
-      const inset = some.reduce((a, b) => a + b) / some.length, r = clamp(inset * .25, 1.4 * s, 2.7 * s);
-      for (let p = 0; p < n; p++) F[p] = mine[id[p]] ? D[p] : min(D[p], -1);
-      follow(boxes(F, w, h, 1, 1), w, h, inset, (line, closed) => run(line, closed, r, 1));
-    }
-    if (level.some(v => v < 0)) middles(D, w, h, (x, y) => level[id[y * w + x]] < 0, 1.6 * s, line => { const m = line[line.length >> 1], half = D[(m[1] | 0) * w + (m[0] | 0)]; run(line, false, clamp(half * .22, 1.1 * s, 2.2 * s), 1.5); }); // too narrow for two rows: one along the middle
+  };
+  for (const [lo, hi] of [[1, 6.5 * s], [6.5 * s, 8.5 * s], [8.5 * s, 99]]) {
+    const mine = level.map(v => v >= lo && v < hi), some = level.filter((v, i) => mine[i]); if (!some.length) continue;
+    const inset = some.reduce((a, b) => a + b) / some.length, r = clamp(inset * .25, 1.4 * s, 2.7 * s);
+    for (let p = 0; p < n; p++) F[p] = mine[id[p]] ? D[p] : min(D[p], -1);
+    follow(boxes(F, w, h, 1, 1), w, h, inset, (line, closed) => run(line, closed, r, 1));
   }
+  if (level.some(v => v < 0)) middles(D, w, h, (x, y) => level[id[y * w + x]] < 0, 1.6 * s, line => { const m = line[line.length >> 1], half = D[(m[1] | 0) * w + (m[0] | 0)]; run(line, false, clamp(half * .22, 1.1 * s, 2.2 * s), 1.5); }); // too narrow for two rows: one along the middle
   for (const [x0, y0, x1, y1, r] of dashes) { // each stitch pulls the cloth down, most at its two holes
     const l = ceil(hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= l; i++) { const x = round(x0 + (x1 - x0) * i / l), y = round(y0 + (y1 - y0) * i / l); if (x >= 0 && y >= 0 && x < w && y < h) dent[y * w + x] += r * (i < r * 1.5 || i > l - r * 1.5 ? 2.4 : 1); }
   }
   boxes(dent, w, h, 2.2 * s, 2);
   const wave = new Float32Array(n); for (let p = 0; p < n; p++) wave[p] = rnd() - .5; boxes(wave, w, h, 16 * s, 2);
   for (let p = 0; p < n; p++) { const t = clamp(D[p] / (6 * s)); Z[p] = 3.4 * s * sqrt(1 - (1 - t) ** 2) - (dent[p] * 3.4 * s - wave[p] * 60 * s * s) * t; }
-  shade(img, D, w, h, [[1.5 * s, 2.2 * s, 2.5 * s, .55 * calm], code ? [3 * s, 4 * s, 4 * s, .2] : [6 * s, 9 * s, 10 * s, .4]]);
+  shade(img, D, w, h, [[1.5 * s, 2.2 * s, 2.5 * s, .55], [6 * s, 9 * s, 10 * s, .4]]);
   boxes(Z, w, h, 1, 1);
   const [lx, ly, lz] = LIGHT;
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -327,11 +320,11 @@ function patch(img, cloth, D, w, h, o) {
   for (const [x0, y0, x1, y1, r] of dashes) { const j = 1 + (rnd() - .5) * .08; thread(img, w, h, x0, y0, x1, y1, r, sewing.map(v => v * j), r * 1.1, r * 3, rnd() * 6, .14); }
 }
 // Two hard materials cut to fit each other: level, with a hairline seam that catches a little light on the far side.
-function inlay(img, cloth, D, w, h, { s, code }) {
-  const wide = 1.5 * s, dark = code ? .3 : .55;
+function inlay(img, cloth, D, w, h, { s }) {
+  const wide = 1.5 * s;
   for (let y = 1, p; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (D[p = y * w + x] > -wide * 2.5) {
     const a = clamp(D[p] + .5), seam = clamp(1.25 - abs(D[p]) / wide), side = (D[p + 1] - D[p - 1]) * LIGHT[0] + (D[p + w] - D[p - w]) * LIGHT[1];
-    const light = 1 - dark * seam + (D[p] < 0 ? .16 * clamp(side) * clamp(1 - abs(D[p] + 1.4 * wide) / wide) : 0);
+    const light = 1 - .55 * seam + (D[p] < 0 ? .16 * clamp(side) * clamp(1 - abs(D[p] + 1.4 * wide) / wide) : 0);
     for (let c = 0; c < 3; c++) img[p * 3 + c] = (img[p * 3 + c] + (cloth[p * 3 + c] - img[p * 3 + c]) * a) * light;
   }
 }
@@ -361,24 +354,16 @@ function draw(options) {
   if (!FINISHES.includes(finish)) throw new RangeError(`Unknown finish: ${finish}`);
   if (!(w >= 64 && h >= 64 && w <= MAX_SIDE && h <= MAX_SIDE)) throw new RangeError(`Sides must be 64 to ${MAX_SIDE} pixels.`);
   const s = min(w, h) / 1024, rnd = random(seed), n = w * h;
-  let code = null, mask;
-  if (options.qr) { code = typeof options.qr === "string" ? qr(options.qr) : options.qr; code = qrLayout(code, w, h); mask = qrMask(code, w, h); }
-  else if (options.mask) mask = place(options.mask.data, options.mask.width, options.mask.height, w, h, .1);
-  else throw new RangeError("Give a mask or a qr.");
+  if (!options.mask) throw new RangeError("Give a mask.");
+  const mask = place(options.mask.data, options.mask.width, options.mask.height, w, h, .1);
   const make = (pic, color, plain, salt) => pic ? lay(pic, w, h, (rnd() * pic.width | 0), (rnd() * pic.height | 0)) : felt(parseColor(color, plain), w, h, seed * 7 + salt, s);
-  let cloth = make(options.cloth, options.clothColor, "efe6d2", 1), back = make(options.background, options.backgroundColor, "27456b", 2), swapped = false;
+  const cloth = make(options.cloth, options.clothColor, "efe6d2", 1), back = make(options.background, options.backgroundColor, "27456b", 2);
   const mean = a => { const m = [0, 0, 0]; for (let p = 0; p < a.length; p += 12) for (let c = 0; c < 3; c++) m[c] += a[p + c]; return m.map(v => v / (a.length / 12)); };
-  let mc = mean(cloth); const mb = mean(back);
-  if (code && lum(...mc) > lum(...mb)) { [cloth, back] = [back, cloth]; mc = mb; swapped = true; } // scanners want dark squares on a light ground
-  const D = edgeDistance(mask, w, h), swell = options.swell || 0, img = back, o = { rnd, s, code, tone: mc, calm: code ? .6 : 1 }; // calm: weaker shadows around a code
+  const D = edgeDistance(mask, w, h), swell = options.swell || 0, img = back, o = { rnd, s, tone: mean(cloth) };
   if (swell) for (let p = 0; p < n; p++) D[p] += swell; // heavier, with rounder corners
   if (finish === "thread") embroider(img, cloth, D, w, h, o); else if (finish === "patch") patch(img, cloth, D, w, h, o); else inlay(img, cloth, D, w, h, o);
   const data = new Uint8ClampedArray(n * 4).fill(255); for (let p = 0; p < n; p++) for (let c = 0; c < 3; c++) data[p * 4 + c] = img[p * 3 + c];
-  const result = { data, width: w, height: h };
-  if (code) {
-    result.qr = { ...qrCheck(data, w, h, code, true), layout: code, swapped };
-  }
-  return result;
+  return { data, width: w, height: h };
 }
 
 // ---------------------------------------------------------------- a logo becomes a shape
@@ -414,113 +399,16 @@ function maskFromPicture(d, w, h) {
   return unsure > n * .12 || specks > 400 ? { ok: false, why: "photo", agree } : done("background", { background: bg });
 }
 
-// ---------------------------------------------------------------- QR codes
-/* Byte mode, versions 1 to 20, levels M, Q and H. Derived from the "QR Code generator library" by Project Nayuki, rewritten and trimmed.
- * Copyright (c) Project Nayuki. (MIT License) https://www.nayuki.io/page/qr-code-generator-library
- * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
- * "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,
- * distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to
- * the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions
- * of the Software. The Software is provided "as is", without warranty of any kind, express or implied, including but not limited to the
- * warranties of merchantability, fitness for a particular purpose and noninfringement. In no event shall the authors or copyright holders
- * be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise, arising from, out of or in
- * connection with the Software or the use or other dealings in the Software. */
-const LEVELS = {
-  M: [0, "0a101a1218101216161a1e161618181c1c1a1a1a", "01010102020404040505050809090a0a0b0d0e10"],
-  Q: [3, "0d1612 1a1812161418 1c1a18141e181c1c1a1e".replace(/ /g, ""), "0101020204040606080808 0a0c100c1110121514".replace(/ /g, "")],
-  H: [2, "111c1610161c1a1a181c181c161818 1e1c1c1a1c".replace(/ /g, ""), "0101020404040506080 80b0b101012101315 1919".replace(/ /g, "")],
-};
-const byteAt = (hex, i) => parseInt(hex.substr(i * 2 - 2, 2), 16);
-const aligns = v => { if (v < 2) return []; const k = floor(v / 7) + 2, step = ceil((v * 4 + 4) / (k * 2 - 2)) * 2, r = [6]; for (let q = v * 4 + 10; r.length < k; q -= step) r.splice(1, 0, q); return r; };
-function codewords(v) { let r = (16 * v + 128) * v + 64; if (v > 1) { const k = floor(v / 7) + 2; r -= (25 * k - 10) * k - 55; if (v > 6) r -= 36; } return r >> 3; }
-
-function qr(text) {
-  const bytes = [...new TextEncoder().encode(text)], room = (v, l) => codewords(v) - byteAt(LEVELS[l][1], v) * byteAt(LEVELS[l][2], v), need = v => (bytes.length + (v < 10 ? 2 : 3)); // 4 + 8 or 16 + data bits, rounded up to bytes
-  let v = 1; while (v <= 20 && need(v) > room(v, "M")) v++; if (v > 20 || !bytes.length) throw new RangeError(bytes.length ? "This link is too long for a QR code. Use a shorter one." : "Nothing to put in the code.");
-  if (v < 3 && need(3) <= room(3, "Q")) v = 3; // short links: spend a little size on a code that repairs itself better
-  const level = need(v) <= room(v, "H") ? "H" : need(v) <= room(v, "Q") ? "Q" : "M", bits = [], put = (x, k) => { while (k--) bits.push(x >>> k & 1); }, total = room(v, level);
-  put(4, 4); put(bytes.length, v < 10 ? 8 : 16); bytes.forEach(b => put(b, 8)); put(0, min(4, total * 8 - bits.length)); while (bits.length % 8) bits.push(0);
-  const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2)); for (let b = 0xec; data.length < total; b ^= 0xfd) data.push(b);
-  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >>> 7) * 0x11d; z ^= (y >>> i & 1) * x; } return z; };
-  const ec = byteAt(LEVELS[level][1], v), blocks = byteAt(LEVELS[level][2], v), div = Array(ec).fill(0); div[ec - 1] = 1;
-  for (let i = 0, root = 1; i < ec; i++, root = mul(root, 2)) for (let j = 0; j < ec; j++) { div[j] = mul(div[j], root); if (j + 1 < ec) div[j] ^= div[j + 1]; }
-  const all = codewords(v), short = blocks - all % blocks, len = floor(all / blocks) - ec, parts = []; let at = 0;
-  for (let b = 0; b < blocks; b++) { const p = data.slice(at, at += len + (b < short ? 0 : 1)), r = Array(ec).fill(0); for (const x of p) { const f = x ^ r.shift(); r.push(0); div.forEach((q, j) => r[j] ^= mul(q, f)); } parts.push([p, r]); }
-  const out = []; for (let i = 0; i <= len; i++) for (const [p] of parts) if (i < p.length) out.push(p[i]); for (let i = 0; i < ec; i++) for (const [, r] of parts) out.push(r[i]);
-  const size = v * 4 + 17, g = new Uint8Array(size * size), fixed = new Uint8Array(size * size), set = (x, y, on) => { if (x >= 0 && y >= 0 && x < size && y < size) { g[y * size + x] = on ? 1 : 0; fixed[y * size + x] = 1; } };
-  for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-  const ring = (cx, cy, r, off) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) set(cx + x, cy + y, !off.includes(max(abs(x), abs(y)))); };
-  ring(3, 3, 4, [2, 4]); ring(size - 4, 3, 4, [2, 4]); ring(3, size - 4, 4, [2, 4]);
-  const pos = aligns(v), last = pos.length - 1; pos.forEach((x, i) => pos.forEach((y, j) => { if (!(i === 0 && j === 0 || i === 0 && j === last || i === last && j === 0)) ring(x, y, 2, [1]); }));
-  const format = m => {
-    const f = LEVELS[level][0] << 3 | m; let r = f; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >>> 9) * 0x537; const b = (f << 10 | r) ^ 0x5412, bit = i => b >>> i & 1;
-    for (let i = 0; i < 6; i++) set(8, i, bit(i)); set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
-    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i)); set(8, size - 8, 1);
-  };
-  format(0);
-  if (v > 6) { let r = v; for (let i = 0; i < 12; i++) r = r << 1 ^ (r >>> 11) * 0x1f25; const b = v << 12 | r; for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, c = floor(i / 3); set(a, c, b >>> i & 1); set(c, a, b >>> i & 1); } }
-  let i = 0; for (let right = size - 1; right > 0; right -= 2) { if (right === 6) right = 5; for (let k = 0; k < size; k++) for (let j = 0; j < 2; j++) { const x = right - j, y = (right + 1 & 2) === 0 ? size - 1 - k : k; if (!fixed[y * size + x] && i < out.length * 8) { g[y * size + x] = out[i >> 3] >> 7 - (i & 7) & 1; i++; } } }
-  const flips = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (floor(x / 3) + floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
-  const flip = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y * size + x] && flips[m](x, y) === 0) g[y * size + x] ^= 1; };
-  const cost = () => { // the standard's four penalties
-    let c = 0, on = 0;
-    for (const G of [(a, b) => g[a * size + b], (a, b) => g[b * size + a]]) for (let a = 0; a < size; a++) {
-      let run = 0, row = ""; for (let b = 0; b < size; b++) { run = b && G(a, b) === G(a, b - 1) ? run + 1 : 1; if (run === 5) c += 3; else if (run > 5) c++; row += G(a, b); }
-      row = "0000" + row + "0000"; for (const f of ["10111010000", "00001011101"]) for (let q = -1; (q = row.indexOf(f, q + 1)) >= 0;) c += 40;
-    }
-    for (let p = 0; p < g.length; p++) { on += g[p]; if (p % size < size - 1 && p + size < g.length && g[p] === g[p + 1] && g[p] === g[p + size] && g[p] === g[p + size + 1]) c += 3; }
-    return c + floor(abs(on * 20 - g.length * 10) / g.length) * 10;
-  };
-  let best = 0, low = Infinity; for (let m = 0; m < 8; m++) { format(m); flip(m); const c = cost(); if (c < low) { low = c; best = m; } flip(m); } format(best); flip(best);
-  return { size, level, version: v, modules: g };
-}
-function qrLayout(code, w, h) { const cell = floor(min(w, h) / (code.size + 8)); if (cell < 8) throw new RangeError("The picture is too small for this link. Use a shorter link or a larger picture."); return { ...code, cell, x: (w - cell * code.size) >> 1, y: (h - cell * code.size) >> 1 }; } // at least four squares of quiet ground all round
-function qrMask({ size, modules, cell, x, y }, w, h) { const m = new Float32Array(w * h); for (let j = 0; j < size * cell; j++) for (let i = 0; i < size * cell; i++) if (modules[(j / cell | 0) * size + (i / cell | 0)]) m[(y + j) * w + x + i] = 1; return m; }
-
-// Reads the middle of every square. With fix, first does two small things that real scanners need: moves the dark and the
-// light tone apart if they are too close, and softens specks that stray far from their own tone (veins, holes, glints).
-function qrCheck(d, w, h, { size, modules, cell, x: ox, y: oy }, fix = false) {
-  const N = size + 4, light = new Float32Array(N * N), map = new Uint8Array(w * h), L = p => .299 * d[p] + .587 * d[p + 1] + .114 * d[p + 2];
-  for (let y = 0; y < size * cell; y++) for (let x = 0; x < size * cell; x++) map[(y + oy) * w + x + ox] = modules[(y / cell | 0) * size + (x / cell | 0)];
-  const isDark = (i, j) => i > 1 && j > 1 && i < N - 2 && j < N - 2 && modules[(j - 2) * size + i - 2] === 1, a = ceil(cell * .22), b = cell - a;
-  const measure = () => {
-    const tones = [[], []];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let s = 0; const X = ox + (i - 2) * cell, Y = oy + (j - 2) * cell; for (let y = Y + a; y < Y + b; y++) for (let x = X + a; x < X + b; x++) s += L((y * w + x) * 4); tones[isDark(i, j) ? 0 : 1].push(light[j * N + i] = s / (b - a) ** 2); }
-    return tones.map(t => t.sort((p, q) => p - q)[t.length >> 1]);
-  };
-  let [lo, hi] = measure();
-  if (fix) {
-    const LO = min(lo, 24), HI = max(hi, 235), far = 22, calm = 9, soft = boxes(Float32Array.from(map), w, h, max(1, cell * .09), 2);
-    for (let p = 0, q = 0; p < w * h; p++, q += 4) {
-      const v = L(q), dark = map[p], from = dark ? lo : hi, off = v - from, m = abs(off), t = m < calm ? m : calm + (far - calm) * Math.tanh((m - calm) / (far - calm));
-      const inner = clamp((abs(soft[p] * 2 - 1) - .3) * 1.6), to = clamp((dark ? LO : HI) + (off < 0 ? -1 : 1) * (t * inner + m * (1 - inner)), 0, 255); // edges, and the stitches over them, stay as drawn
-      const a = d[q] - v, b = d[q + 1] - v, c = d[q + 2] - v, k = min(1, (255 - to) / max(a, b, c, .1), to / -min(a, b, c, -.1)); // new tone, same hue
-      d[q] = to + a * k; d[q + 1] = to + b * k; d[q + 2] = to + c * k;
-    }
-    [lo, hi] = measure();
-  }
-  const wrong = [], mid = (lo + hi) / 2, m = (hi - lo) * .2; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = light[j * N + i]; if (isDark(i, j) ? v > mid - m : v < mid + m) wrong.push([i - 2, j - 2]); }
-  return { ok: !wrong.length && hi - lo >= 90, wrong, contrast: hi - lo, dark: lo, light: hi };
-}
-
-return { draw, maskFromPicture, maskFromWords, qr, qrLayout, qrCheck, FINISHES };
+return { draw, maskFromPicture, maskFromWords, FINISHES };
 }
 
 // ---------------------------------------------------------------- what to sew
-// A web address, or null when the text is something to spell out. "St.Ives" and "me@home.com" are lettering.
-const ENDINGS = new Set("com org net edu gov info biz io ai app dev co me tv gg xyz shop store site online cafe page link bio art studio agency cloud tech club uk us ca au nz ie de fr es pt it nl be ch at dk se no fi pl cz gr eu jp kr cn in br mx ar cl za".split(" "));
-export function linkIn(text) {
-  const s = String(text ?? "").trim();
-  if (/^https?:\/\/[^\s/?#]+\S*$/i.test(s)) { try { new URL(s); return s; } catch { return null; } }
-  const m = /^((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+([a-z]{2,}))(?::\d+)?([/?#]\S*)?$/i.exec(s);
-  return m && !/[a-z]\.[A-Z][a-z]/.test(m[1]) && (ENDINGS.has(m[2].toLowerCase()) || /^www\./i.test(s) || (m[3] && m[1] === m[1].toLowerCase())) ? "https://" + s : null;
-}
 // Lines for the lettering: the writer's own if there are any, else whichever split fills the square best.
 // wide(line) is a line's width and tall a line's height, in the same unit.
 export function linesFor(text, wide, tall) {
   const own = String(text ?? "").normalize("NFC").replace(/[\p{Cc}\u2028\u2029]/gu, c => /[\n\u2028\u2029]/.test(c) ? "\n" : " ").split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   const letters = own.join("").length;
-  if (!letters) throw new Error("Type some words or a link, or connect a picture for the shape.");
+  if (!letters) throw new Error("Type some words, or connect a picture for the shape.");
   if (letters > 120 || own.length > 6) throw new Error("That’s too much to sew. Use up to 120 letters on at most 6 lines.");
   if (own.length > 1) return own;
   const spaced = own[0].includes(" "), parts = spaced ? own[0].split(" ") : typeof Intl !== "undefined" && Intl.Segmenter && /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}]/u.test(own[0]) ? Array.from(new Intl.Segmenter(undefined, { granularity: "word" }).segment(own[0]), s => s.segment) : own;
@@ -562,7 +450,7 @@ const WHY = {
 export function job(S, { shape, words, ...o }) {
   if (shape) { const m = S.maskFromPicture(shape.data, shape.width, shape.height); if (!m.ok) return { why: m.why }; o.mask = m.mask; }
   else if (words) o.mask = S.maskFromWords(words.data, words.width, words.height);
-  const { data, qr } = S.draw(o); return { data, unread: !!qr && !qr.ok };
+  return { data: S.draw(o).data };
 }
 function inWorker(o, signal) {
   return new Promise((yes, no) => {
@@ -574,11 +462,10 @@ function inWorker(o, signal) {
   });
 }
 export async function sew({ shape, text, cloth, background, clothColor, backgroundColor, finish, signal, toData = u => u }) {
-  const o = { width: SIZE, height: SIZE, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor, backgroundColor }, link = !shape && linkIn(text);
-  if (shape) o.shape = await pixels(await toData(shape), SIZE, "shape"); else if (link) o.qr = link; else Object.assign(o, letters(text));
+  const o = { width: SIZE, height: SIZE, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor, backgroundColor };
+  if (shape) o.shape = await pixels(await toData(shape), SIZE, "shape"); else Object.assign(o, letters(text));
   [o.cloth, o.background] = await Promise.all([cloth, background].map(async u => u ? pixels(await toData(u), SIZE) : null));
   const r = await inWorker(o, signal);
   if (r.why) throw new Error(WHY[r.why]);
-  if (r.unread) throw new Error("This QR code would not scan with these cloths. Choose plainer ones.");
   const [c, g] = canvas(SIZE, SIZE); g.putImageData(new ImageData(r.data, SIZE, SIZE), 0, 0); return c.toDataURL("image/jpeg", .92);
 }
