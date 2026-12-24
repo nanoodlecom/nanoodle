@@ -84,7 +84,7 @@ export async function verifyLettering(browser, { origin }){
     assert.ok(loaded.length===15 && loaded.every(s=>s==="loaded"), "each font came from its own files: " + loaded);
     for(const [i, src] of pictures.entries()) if(shots){ const view = await context.newPage(); await view.setViewportSize({ width:1024, height:1024 }); await view.setContent(`<style>body{margin:0}</style><img src="${src}">`); await shot(view, "letters-" + (i+1)); await view.close(); }
     // The announcement's own steps: open its workflow, type a name over the sample, press Run.
-    const news = JSON.parse(await readFile(new URL("../updates.json", import.meta.url), "utf8")).find(e=>e.media?.src==="updates-media/sew-your-name.mp4");
+    const news = JSON.parse(await readFile(new URL("../updates.json", import.meta.url), "utf8")).find(e=>e.media?.src==="updates-media/lettering-name.mp4");
     if(news){
       const first = await context.newPage();
       await first.goto(origin + "/?na=0" + new URL(news.workflow).hash, { waitUntil:"domcontentloaded" });
