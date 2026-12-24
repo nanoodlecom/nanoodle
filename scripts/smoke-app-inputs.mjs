@@ -39,8 +39,8 @@ async function open(apps, path = "/play") {
   const context = await browser.newContext({ viewport:{ width:1440, height:900 }, serviceWorkers:"block" });
   const edits = [], runs = [], errors = [];
   await context.route(url => url.origin !== origin && url.protocol !== "blob:", r => r.request().method() === "GET" && /-models$|\/models$/.test(new URL(r.request().url()).pathname) ? r.fulfill({ json:{ data:[] } }) : r.abort());
-  // An edit asks for a diff; everything else sent to the chat endpoint is the app running.
-  await context.exposeBinding("__reply", (_s, body) => { if (body.includes("WHAT THIS APP DOES")) return edits.shift(); const run = { body }; run.reply = new Promise(r => { run.answer = r; }); runs.push(run); return run.reply; });
+  // The builder streams its replies; everything else sent to the chat endpoint is the app running.
+  await context.exposeBinding("__reply", (_s, body) => { if (JSON.parse(body).stream) return edits.shift(); const run = { body }; run.reply = new Promise(r => { run.answer = r; }); runs.push(run); return run.reply; });
   await context.addInitScript(({ apps }) => {
     if (window.top !== window) return;
     if (!sessionStorage.seeded) {
@@ -67,7 +67,8 @@ async function open(apps, path = "/play") {
     peek:code => page.evaluate(code => window.__peek(code), code), until:code => page.waitForFunction(code => { try { return window.__peek?.(code); } catch { return false; } }, code),
     field:id => app.locator(`#${id}`),
     files:() => o.peek('({ "index.html":APP_STATE.files["index.html"], "app.css":APP_STATE.files["app.css"] })'),
-    status:() => page.textContent("#cust-status"), toast:() => page.evaluate(() => { const t = document.querySelector("#toast"); return t.style.opacity === "1" ? t.textContent : ""; }),
+    status:() => page.textContent("#cust-status"), held:async () => (await o.status()).slice(0, HELD.length), says:words => page.waitForFunction(w => new RegExp(w).test(document.querySelector("#cust-status").textContent), words.source),
+    toast:() => page.evaluate(() => { const t = document.querySelector("#toast"); return t.style.opacity === "1" ? t.textContent : ""; }),
     hush:() => page.evaluate(() => { document.querySelector("#toast").style.opacity = "0"; }),
     mount:() => o.peek("previewMount"),
     async shown(change) { const was = await o.mount(); await change(); await o.until(`previewMount > ${was} && keptMount === previewMount`); },   // the new version has its inputs back
@@ -106,7 +107,7 @@ await test("an edit that moves the form and fills it on load gives back the text
   assert.ok(!exported.includes("crosses the river") && !exported.includes("offline/other"), "an export or a save holds what was typed");
   await s.shown(() => s.ask("move the form down", f => { restyle(f); f["index.html"] = f["index.html"].replace(INPUTS, "").replace('<section id="app-output"', '<input id="mine" value="author"><div><div>' + INPUTS + '</div></div>\n<section id="app-output"')
     .replace("<script>NoodleApp.mount();</script>", '<script>NoodleApp.mount();</script>\n<script>addEventListener("load",()=>{ const t = document.querySelector("#app-inputs textarea"); window.filled = t.value = "an example"; t.dispatchEvent(new Event("input", { bubbles:true })); });</script>'); }));
-  await eventually(form, typed); assert.match(await s.status(), /Applied/);
+  await eventually(form, typed); await s.says(/^✓ Applied/);
   assert.equal(await s.app.locator("body").evaluate(() => filled), "an example"); assert.equal(await s.app.locator("#mine").inputValue(), "author"); assert.equal(await s.toast(), "");
   assert.equal(await s.peek("appDirty"), true, "Share no longer says that it uses the saved form");
 });
@@ -192,11 +193,11 @@ const start = async () => { const n = r.runs.length; await r.app.locator("#app-r
 const WARNED = "The app is running. Stop it first, or do that again to change the app and lose the run.";
 const HELD = "Your edit is ready. It will show when this run finishes. Show now and stop the run";
 await test("an edit that is ready waits for the run, then shows with the paid result still there", async () => {
-  const run = await start(), was = await r.mount(); await r.ask("orange", restyle); await eventually(r.status, HELD);
+  const run = await start(), was = await r.mount(); await r.ask("orange", restyle); await eventually(r.held, HELD);
   assert.equal(await r.mount(), was); assert.equal(await r.app.locator("body").evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent")), "#7c8cff");
   assert.equal(await r.page.isDisabled("#apply"), true); assert.equal(await r.page.isDisabled("#undo"), true); assert.equal(await r.page.inputValue("#goal"), "");
   await r.page.waitForTimeout(1200); run.answer({ text:"the paid story" }); await r.until(`previewMount > ${was}`); await r.app.getByText("the paid story").first().waitFor();
-  assert.equal(await css(), true); assert.match(await r.status(), /Applied in 0\.\ds/, "the wait for the run is not the edit's time"); assert.equal(await r.page.inputValue("#goal"), "");
+  assert.equal(await css(), true); await r.says(/^✓ Applied: 1 edit in the styling Undo .* · 0\.\d s$/); /* the wait for the run is not the edit's time */; assert.equal(await r.page.inputValue("#goal"), "");
 });
 await test("Undo, a version chip and a new name ask to stop the run first", async () => {
   const run = await start(), was = await r.mount(), title = await r.page.textContent("#bar-title");
@@ -207,9 +208,9 @@ await test("Undo, a version chip and a new name ask to stop the run first", asyn
   run.answer({ text:"second story" }); await eventually(() => r.peek("appRunning"), false); await r.hush(); await r.shown(() => r.page.click("#undo")); assert.equal(await css(), false);
 });
 await test("Stop, Show now and a failed run each show the edit", async () => {
-  await start(); await r.ask("orange", restyle); await eventually(r.status, HELD); await r.shown(() => r.app.locator("#app-run").click()); assert.equal(await css(), true); assert.equal(await r.toast(), "");
-  await r.shown(() => r.page.click('#versions [data-ver="0"]')); await start(); await r.ask("orange", restyle); await eventually(r.status, HELD); await r.shown(() => r.page.click("#cust-status button")); assert.equal(await css(), true); assert.equal(await r.peek("appRunning"), false);
-  await r.shown(() => r.page.click('#versions [data-ver="0"]')); const run = await start(); await r.ask("orange", restyle); await eventually(r.status, HELD); await r.shown(async () => run.answer({ status:400 })); assert.equal(await css(), true); assert.match(await r.toast(), /ended with an error/);
+  await start(); await r.ask("orange", restyle); await eventually(r.held, HELD); await r.shown(() => r.app.locator("#app-run").click()); assert.equal(await css(), true); assert.equal(await r.toast(), "");
+  await r.shown(() => r.page.click('#versions [data-ver="0"]')); await start(); await r.ask("orange", restyle); await eventually(r.held, HELD); await r.shown(() => r.page.click("#cust-status button")); assert.equal(await css(), true); assert.equal(await r.peek("appRunning"), false);
+  await r.shown(() => r.page.click('#versions [data-ver="0"]')); const run = await start(); await r.ask("orange", restyle); await eventually(r.held, HELD); await r.shown(async () => run.answer({ status:400 })); assert.equal(await css(), true); assert.match(await r.toast(), /ended with an error/);
 });
 await test("a result whose file is still being saved is on screen after the edit", async () => {
   await r.page.route("https://cdn.example/slow.mp4", () => {});
@@ -220,40 +221,40 @@ assert.deepEqual(r.errors, []); await r.close();
 
 await test("deleting the app while an edit waits does not bring it back", async () => {
   const d = await open([saved("app_gone", plain), saved("app_stays", plain)]);
-  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD);
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.held, HELD);
   await d.peek('deleteApp("app_gone")'); await eventually(() => d.peek("busy"), false);
   assert.deepEqual(await d.peek("loadApps().map(a => a.id)"), ["app_stays"]); assert.deepEqual(d.errors, []); await d.close();
 });
 
 await test("an edit that waits is saved: opening another app or a reload keeps it", async () => {
   const d = await open([saved("app_one", plain), saved("app_two", plain)]), history = () => d.peek('loadApps().find(a => a.id === "app_one").versions?.length');
-  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD); assert.equal(await history(), 2);
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.held, HELD); assert.equal(await history(), 2);
   await d.shown(() => d.peek('openApp("app_two")')); await eventually(() => d.peek("busy"), false); assert.equal(await d.status(), ""); assert.equal(await d.peek("APP_STATE.versions.length"), 1);
   await d.shown(() => d.peek('openApp("app_one")')); assert.equal(await d.peek("APP_STATE.curVer"), 1); assert.equal(await d.page.inputValue("#goal"), "");
-  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 2); await d.ask("back", f => { f["app.css"] = f["app.css"].replace("--accent:#ff8a1f", "--accent:#7c8cff"); }); await eventually(d.status, HELD);
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 2); await d.ask("back", f => { f["app.css"] = f["app.css"].replace("--accent:#ff8a1f", "--accent:#7c8cff"); }); await eventually(d.held, HELD);
   await d.page.reload(); await d.app.locator("#app-run").waitFor(); assert.equal(await d.peek("APP_STATE.curVer"), 2); assert.equal(await d.page.inputValue("#goal"), ""); assert.equal(await d.status(), "");
   assert.deepEqual(d.errors, []); await d.close();
 });
 await test("an edit that can't be saved says so, waits and still shows", async () => {
   const d = await open([saved("app_full", plain)]); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1);
   await d.page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
-  await d.ask("orange", restyle); await eventually(d.status, HELD); const message = () => d.page.textContent("#app-transition-message"); assert.match(await message(), /App not saved/);
+  await d.ask("orange", restyle); await eventually(d.held, HELD); const message = () => d.page.textContent("#app-transition-message"); assert.match(await message(), /App not saved/);
   await d.shown(async () => d.runs[0].answer({ text:"done" })); await eventually(d.status, ""); assert.match(await message(), /App not saved/); assert.deepEqual(d.errors, []); await d.close();
 });
 await test("a new name asked for twice while an edit waits shows that edit once, renamed", async () => {
   const d = await open([saved("app_name", plain)]), rename = async () => { await d.page.click("#bar-title"); await d.page.keyboard.type("Fox tales"); await d.page.keyboard.press("Enter"); };
-  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD); const was = await d.mount();
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.held, HELD); const was = await d.mount();
   await rename(); await eventually(d.toast, WARNED); await d.page.waitForTimeout(800); await rename(); await d.app.getByText("Fox tales").first().waitFor(); await eventually(() => d.peek("busy"), false);
-  assert.equal(await d.mount(), was + 1); assert.match(await d.status(), /Applied/); assert.equal(await d.peek("loadApps()[0].title + loadApps()[0].curVer"), "Fox tales1"); await d.close();
+  assert.equal(await d.mount(), was + 1); await d.says(/^✓ Applied/); assert.equal(await d.peek("loadApps()[0].title + loadApps()[0].curVer"), "Fox tales1"); await d.close();
 });
 await test("Keep generating makes the pass in flight the last one when an edit waits", async () => {
   const d = await open([saved("app_keep", plain)]); await d.app.locator("#app-loop-cb").check(); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1);
-  d.runs[0].answer({ text:"first" }); await eventually(async () => d.runs.length, 2); await d.ask("orange", restyle); await eventually(d.status, HELD);
+  d.runs[0].answer({ text:"first" }); await eventually(async () => d.runs.length, 2); await d.ask("orange", restyle); await eventually(d.held, HELD);
   await d.shown(async () => d.runs[1].answer({ text:"second" })); await d.app.getByText("second").first().waitFor(); assert.equal(d.runs.length, 2); await d.close();
 });
 await test("a run with one good result is not called failed", async () => {
   const d = await open([saved("app_two_runs", plain)]); await d.app.locator("#app-count button", { hasText:"2" }).first().click(); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 2);
-  await d.ask("orange", restyle); await eventually(d.status, HELD); await d.shown(async () => { d.runs[0].answer({ text:"good one" }); d.runs[1].answer({ status:400 }); });
+  await d.ask("orange", restyle); await eventually(d.held, HELD); await d.shown(async () => { d.runs[0].answer({ text:"good one" }); d.runs[1].answer({ status:400 }); });
   await d.app.getByText("good one").first().waitFor(); assert.equal(await d.toast(), ""); await d.close();
 });
 await test("an app that reloads itself, or says it runs for good, can't lock Undo or hold an edit", async () => {
@@ -261,10 +262,58 @@ await test("an app that reloads itself, or says it runs for good, can't lock Und
   await d.shown(() => d.ask("orange", restyle)); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); assert.equal(await d.peek("appRunning"), true);
   await d.app.locator("body").evaluate(() => { setTimeout(() => location.reload(), 0); }); await eventually(() => d.peek("appRunning"), false);
   await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 0);
-  await forge(); await eventually(() => d.peek("appRunning"), true); await d.ask("orange", restyle); await eventually(d.status, HELD); await d.shown(() => d.page.click("#cust-status button")); assert.match(await d.status(), /Applied/);
+  await forge(); await eventually(() => d.peek("appRunning"), true); await d.ask("orange", restyle); await eventually(d.held, HELD); await d.shown(() => d.page.click("#cust-status button")); await d.says(/^✓ Applied/);
   await forge(); await eventually(() => d.peek("appRunning"), true); const was = await d.mount();
   await d.page.dblclick("#undo"); await eventually(d.toast, WARNED); assert.equal(await d.mount(), was, "a double click does not drop a run");
-  await d.page.waitForTimeout(800); await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 1); await d.close();
+  await d.page.waitForTimeout(800); await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 0, "back to the version it was made from"); await d.close();
+});
+
+/* ---- what the result line says once an edit is shown ---- */
+const buttons = o => o.page.locator("#cust-status button").allTextContents(), text = o => o.field("in_0").inputValue();
+const busyRun = async o => { const n = o.runs.length; await o.app.locator("#app-run").click(); await eventually(async () => o.runs.length, n + 1); return o.runs[n]; };
+const wait = async o => { await eventually(o.held, HELD); assert.deepEqual(await buttons(o), ["Show now and stop the run"], "an edit that waits offers nothing else"); };
+const add = html => f => { f["index.html"] = f["index.html"].replace("</body>", html + "</body>"); };
+await test("a waiting edit that turns out broken says so once it shows, and Undo brings back the version and the inputs", async () => {
+  const d = await open([saved("app_broken", story)]), form = async () => [await text(d), await d.app.locator("body").evaluate(() => document.querySelector("#in_1")?.files[0]?.name)];
+  await d.field("in_0").fill("my own words"); await d.field("in_1").setInputFiles({ name:"cat.png", mimeType:"image/png", buffer:png }); await d.app.locator(".file-prev img").waitFor();
+  await d.shown(() => d.ask("orange", restyle)); await d.says(/^✓ Applied/); await d.shown(() => d.page.click('#versions [data-ver="0"]')); await eventually(form, ["my own words", "cat.png"]);
+  const run = await busyRun(d); await d.ask("break it", f => { restyle(f); f["index.html"] = f["index.html"].replace(INPUTS, INPUTS + '<script>document.querySelector("#app-inputs").remove(); nothingLikeThis.start();</script>'); }); await wait(d);
+  assert.equal(await d.page.inputValue("#goal"), "");
+  await d.app.locator("body").evaluate(() => parent.postMessage({ type:"__health__", mount:NOODLE_PREVIEW_MOUNT, problem:"error", detail:"the old one" }, "*")); await d.page.waitForTimeout(100);
+  assert.deepEqual(await d.peek("APP_STATE.versions.map(v => [...healthSeen.get(v) || []].join())"), ["error the old one", "", ""], "the preview still shows the version before"); await wait(d);
+  await d.shown(async () => { run.answer({ text:"a cat" }); await eventually(async () => d.runs.length, 2); d.runs[1].answer({ text:"a story" }); });
+  await d.says(/^Applied, but the new version has a problem: a script in it stopped with an error\./); assert.deepEqual(await buttons(d), ["Undo", "Fix it"]); assert.match(d.errors.pop(), /nothingLikeThis/); assert.equal(await d.field("in_0").count(), 0);
+  d.edits.push({ text:"no" }); await d.page.getByRole("button", { name:"Fix it" }).click(); await d.says(/answered without an edit/); assert.deepEqual(await buttons(d), ["Show its reply", "Fix it"]);
+  await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 0); await eventually(form, ["my own words", "cat.png"]); assert.equal(await d.status(), "");
+  assert.equal(await d.peek('/#ff8a1f/.test(APP_STATE.files["app.css"])'), false); assert.deepEqual(d.errors, []); await d.close();
+});
+await test("a waiting edit of which a part fits says all of it once it shows, and Try the rest can wait too", async () => {
+  const d = await open([saved("app_part", plain)]), was = (await d.files())["app.css"], line = was.split("\n").find(l => l.includes("--accent:#7c8cff")), fence = t => ({ text:"```diff\n" + t + "\n```\n" });
+  const swap = (a, b) => `@@ -1,1 +1,1 @@\n-${a}\n+${b}`, file = "--- a/app.css\n+++ b/app.css\n", orange = line.replaceAll("#7c8cff", "#ff8a1f");
+  await d.field("in_0").fill("my own words"); let run = await busyRun(d);
+  d.edits.push({ status:503 }, fence("--- /dev/null\n+++ b/history.js\n@@ -0,0 +1,1 @@\n+1;\n" + file + swap(line, orange) + "\n" + swap(".nope{}", ".nope{ a:b }")), { text:"x" });
+  await d.page.fill("#goal", "two things"); await d.page.click("#apply"); await wait(d); assert.doesNotMatch(await d.status(), /Applied/); assert.equal(await d.page.inputValue("#goal"), "");
+  await d.page.waitForTimeout(1100); await d.shown(async () => run.answer({ text:"a story" }));
+  await d.says(/^Applied 1 of 2 edits with gpt-5\.4-mini\. One part of the styling didn’t match your app\. The edit also wanted a new file, history\.js\..* · 0\.\d s$/); assert.deepEqual(await buttons(d), ["Undo", "Try the rest"]); assert.equal(await text(d), "my own words");
+  run = await busyRun(d); d.edits.push(fence(file + swap(orange, orange + " /* rest */"))); await d.page.getByRole("button", { name:"Try the rest" }).click(); await wait(d);
+  await d.shown(async () => run.answer({ text:"another" })); await d.says(/^✓ Applied: 1 edit in the styling/); assert.equal(await text(d), "my own words");
+  await d.shown(() => d.page.getByRole("button", { name:"Undo", exact:true }).last().click()); assert.equal(await d.peek("APP_STATE.curVer"), 1); await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek('APP_STATE.files["app.css"]'), was); await d.close();
+});
+await test("the look at a new version comes after the inputs are back, and putting them back is no error of the app", async () => {
+  const d = await open([saved("app_refill", story)]); await d.field("in_0").fill("my own words"); await d.field("in_1").setInputFiles({ name:"broken.png", mimeType:"image/png", buffer:Buffer.alloc(24e6, "no picture") }); await eventually(async () => d.errors.length, 1); d.errors.length = 0;
+  await d.peek("healthSeen.delete(shownVersion)");   // as after a run, when the version before says nothing about it
+  await d.shown(() => d.ask("listen", add('<script>addEventListener("input", () => { throw new Error("on input"); }); addEventListener("change", async () => { await 0; throw new Error("on change"); });</script>')));
+  await d.says(/^✓ Applied/); await d.page.waitForTimeout(500); await d.says(/^✓ Applied/); assert.equal(await text(d), "my own words");
+  await d.field("in_0").pressSequentially("!"); await d.says(/a script in it stopped with an error/); await d.shown(() => d.page.click("#undo")); assert.equal(await text(d), "my own words!"); d.errors.length = 0;
+  let release; const slow = new Promise(r => { release = r; }); await d.page.context().route("https://nano-gpt.com/slow.png", async r => { await slow; await r.abort(); });
+  await d.ask("hide Run", add('<img src="https://nano-gpt.com/slow.png" alt=""><script>addEventListener("input", () => { document.querySelector("#app-run").style.display = "none"; });</script>'));
+  await d.page.waitForTimeout(1500); assert.match(await d.status(), /^◐ Checking the new version/); release(); await d.says(/the Run button is hidden\./); await d.close();
+});
+await test("opening another app or deleting this one ends the look at once", async () => {
+  const d = await open([saved("app_one", plain), saved("app_two", plain)]); await d.page.context().route("https://nano-gpt.com/slow.png", () => {});
+  const hang = () => d.ask("a slow picture", f => { f["index.html"] = f["index.html"].replace("</body>", '<img src="https://nano-gpt.com/slow.png"></body>'); });
+  await hang(); await d.says(/^◐ Checking/); await d.peek('openApp("app_two")'); await eventually(() => d.peek("busy"), false); assert.equal(await d.status(), "");
+  await hang(); await d.says(/^◐ Checking/); await d.peek('deleteApp("app_two")'); await eventually(() => d.peek("busy"), false); assert.equal(await d.peek("healthWatch"), null); await d.close();
 });
 
 /* ---- the typed request, and other apps ---- */
