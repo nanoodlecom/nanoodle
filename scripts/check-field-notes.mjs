@@ -147,7 +147,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   assert.deepEqual(titles(group(ctx, "nanoodle")), ["u0", "u1", "u2"]);
   assert.ok(!group(ctx, "nanoodle").children.some(el => el.tag === "h3"), "the panel's title is heading enough for the news");
   assert.equal(group(ctx, "nanoodle").attrs["aria-label"], "New in nanoodle");
-  assert.equal(textOf(group(ctx, "articles").children[0]), "Subnano articles5", "the heading counts the articles");
+  assert.equal(textOf(group(ctx, "articles").children[0]), "Subnano articles 5", "the heading counts the articles");
   assert.equal(titles(group(ctx, "models")).length, 5);
   assert.deepEqual(titles(group(ctx, "articles")), ["a0", "a1", "a2", "a3", "a4"]);
   assert.equal(more(group(ctx, "models")).textContent, "Show more (6)", "prices and retirements sit with the models");
@@ -177,6 +177,9 @@ for (const [phone, shown] of [[false, 12], [true, 8]]) {
   let gone = false; button.remove = () => { gone = true; };
   button.onclick();
   assert.equal(titles(box).length, 30); assert.ok(gone);
+  assert.match(ctx.updateslist.className, /is-all/);
+  await ctx.api.openUpdates();
+  assert.doesNotMatch(ctx.updateslist.className, /is-all/, "opening again starts from the short view");
 }
 // Pictures: an article's own, a clip's poster, or the named gallery example's. A post
 // without one shows its opening words. A line with nothing to show has no empty box.
@@ -202,7 +205,7 @@ for (const [phone, shown] of [[false, 12], [true, 8]]) {
   const ctx = boot({ updates: [{ date: "2026-10-22", text: "Retired: MiMo V2.5." }], articles: [] });
   await ctx.api.openUpdates();
   const title = one(group(ctx, "models"), "update-title");
-  assert.deepEqual(title.children.map(el => el.textContent), ["Retired:", "MiMo V2.5"]);
+  assert.deepEqual(title.children.map(el => el.textContent), ["Retired: ", "MiMo V2.5"]);
   assert.equal(title.children[0].dataset.kind, "retired");
 }
 // One date per line, and the lines are in the order of the dates they show. An old
@@ -357,8 +360,8 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"), "https://examp
 }
 // Lines added since the last visit carry a dot. A first visit has nothing to compare.
 {
-  const updates = U(3);
-  const ctx = boot({ updates, articles: [] });
+  const updates = U(3), articles = Array.from({ length: 13 }, (_, i) => ({ ...A(1)[0], url: A(1)[0].url + i }));
+  const ctx = boot({ updates, articles });
   await ctx.api.openUpdates();
   assert.equal(all(ctx.updateslist, "update-new").length, 0);
   updates.unshift({ date: "2026-10-23", kind: "feature", text: "fresh" });
@@ -367,6 +370,8 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"), "https://examp
   await ctx.api.openUpdates();
   assert.equal(all(ctx.updateslist, "update-new").length, 1);
   assert.equal(titles(ctx.updateslist)[0], "fresh");
+  const button = more(group(ctx, "articles")); button.remove = () => {}; button.onclick();
+  assert.equal(all(ctx.updateslist, "update-new").length, 1, "an old article seen for the first time is not news");
   await ctx.api.openUpdates();
   assert.equal(all(ctx.updateslist, "update-new").length, 0, "read once, no longer new");
 }

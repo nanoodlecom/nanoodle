@@ -733,7 +733,7 @@ forgotten regen cannot land locally. CI runs
 
 The 📣 panel opens with nanoodle's own news, which has no heading, then
 **Subnano articles** as pictures, **Models** and **Examples to try**. Each is
-newest first and shows only its first few. A line is a date and a headline; its text, links and clip
+newest first and shows only its first few; **Show all** lists every article. A line is a date and a headline; its text, links and clip
 appear when someone opens it. So write the entry in this order:
 
 1. **First sentence: the headline.** Say what the reader can now do or what

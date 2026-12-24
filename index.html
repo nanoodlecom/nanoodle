@@ -476,7 +476,7 @@
   .update-group{ margin-top:.8rem; min-width:0 }
   .update-group:first-child{ margin-top:0 }
   .update-group h3{ font-size:.88rem; font-weight:700; margin:0; padding:.15rem 0 .3rem }
-  .update-group h3 span{ margin-left:.35rem; font-weight:400; color:var(--dim) }
+  .update-group h3 span{ margin-left:.15rem; font-weight:400; color:var(--dim) }
   .update-items{ list-style:none; margin:0; padding:0 }
   .update-items>li{ border-top:1px solid var(--line) }
   .update-group:first-child>.update-items>li:first-child{ border-top:0 }
@@ -491,7 +491,7 @@
   .update-copy{ min-width:0; overflow-wrap:anywhere }
   .update-title{ font-size:.88rem; line-height:1.25rem; font-weight:600 }
   .update-group[data-group="models"] .update-title{ font-weight:500 }
-  .update-label{ margin-right:.35rem; font-weight:400; color:var(--dim) }
+  .update-label{ font-weight:400; color:var(--dim) }
   .update-label[data-kind="retired"]{ color:#f3b562 }
   .update-label[data-kind="price"]{ color:var(--cyan) }
   .update-new{ display:inline-block; width:.45rem; height:.45rem; margin-right:.35rem; border-radius:50%; background:var(--accent2); vertical-align:.1rem }
@@ -509,7 +509,7 @@
   .update-body a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline; text-underline-offset:.15em }
   .update-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
   .update-actions a{ display:inline-flex; align-items:center; min-height:44px }
-  .update-more{ width:100%; min-height:44px; border:0; border-top:1px solid var(--line); border-radius:0; background:none;
+  .update-more{ width:100%; min-height:34px; border:0; border-top:1px solid var(--line); border-radius:0; background:none;
     color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-align:left; padding:0 0 0 3.5rem }
   .update-more:hover{ text-decoration:underline }
   /* Articles are pictures with a title. An open one takes the full width; later tiles fill the gap. */
@@ -534,6 +534,10 @@
     #updateslist>*{ grid-column:1 }
     #updateslist>[data-group="articles"]{ grid-column:2; grid-row:1/span 3; margin-top:.35rem }
     #updateslist>#updatesempty, #updateslist>.updates-full{ grid-column:1/-1 }
+    #updateslist.is-all{ grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:none }
+    #updateslist.is-all>.update-group:not([data-group="articles"]){ grid-column:auto; grid-row:2; margin-top:1rem }
+    #updateslist.is-all>[data-group="articles"]{ grid-column:1/-1; grid-row:1 }
+    #updateslist.is-all [data-group="articles"] .update-items{ grid-template-columns:repeat(5,minmax(0,1fr)) }
   }
   #updatesempty{ font-size:.85rem; color:var(--dim); padding:1.4rem 0 }
   /* Show the poster first. One press loads the selected clip for native playback. */
@@ -547,6 +551,7 @@
     line-height:1.2; font-weight:600; color:#fff; background:#090b10ed; border:1px solid #7985a3; border-radius:2rem }
   .update-clip button:not([aria-busy]) span::before{ content:""; border:.4rem solid transparent; border-left:.64rem solid #78e5fa; border-right:none }
   .update-clip video{ display:block; width:100%; height:auto }
+  @media (pointer:coarse){ .update-more, summary.update-row{ min-height:44px } }
   .updates-full{ display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-size:.82rem }
   /* the 📣 Updates button's unseen badge */
   #updates{ position:relative }
@@ -28503,7 +28508,7 @@ function updThumb({entry, note}){
 // CSS turns the same line into a tile for an article.
 function updItem(row, isNew){
   const {entry, note, kind, date} = row;
-  let {label, title, rest} = updParts(entry ? updText(entry) : "", kind);
+  let {label, title, rest} = updParts(entry ? updText(entry) : "", note ? "example" : kind);
   // A closing link becomes a labeled action, along with a short lead-in such as "The post:".
   let guideUrl = null;
   const end = rest.match(/https:\/\/\S+$/), url = end && updSafeUrl(end[0].replace(/[.。]$/,""));
@@ -28527,7 +28532,7 @@ function updItem(row, isNew){
   }
   if(label){
     const tag = document.createElement("span"); tag.className = "update-label"; tag.dataset.kind = kind;
-    tag.textContent = label + ":"; head.appendChild(tag);
+    tag.textContent = label + ": "; head.appendChild(tag);
   }
   head.appendChild(document.createTextNode(title)); copy.appendChild(head);
   if(preview && kind==="feature"){
@@ -28565,6 +28570,7 @@ function updItem(row, isNew){
 function renderUpdates(body, list, articles, unseen){
   if(updClipObs) updClipObs.disconnect();
   body.replaceChildren();
+  body.classList.toggle("is-all", false);
   const rows = updRows(list, articles);
   if(!rows.length){
     const empty = document.createElement("div"); empty.id = "updatesempty";
@@ -28572,8 +28578,9 @@ function renderUpdates(body, list, articles, unseen){
     return [];
   }
   const seenNotes = artSeenSet(), rendered = [];
-  const isNew = r=> !!unseen && unseen.returning
-    && (r.entry ? unseen.entries.includes(r.entry) : seenNotes.size>0 && !seenNotes.has(artKey(r.note)));
+  // An older note that was never on screen is not news: only the first tiles can carry the dot.
+  const isNew = (r, first)=> !!unseen && unseen.returning
+    && (r.entry ? unseen.entries.includes(r.entry) : first && seenNotes.size>0 && !seenNotes.has(artKey(r.note)));
   for(const group of updGroups()){
     const mine = rows.filter(r=> group.kinds.includes(r.kind));
     if(!mine.length) continue;
@@ -28581,14 +28588,14 @@ function renderUpdates(body, list, articles, unseen){
     if(group.bare) box.setAttribute("aria-label", group.title);   // the panel's title is heading enough
     else{
       const h = document.createElement("h3"); h.id = "updates-" + group.id; h.appendChild(document.createTextNode(group.title));
-      if(group.all){ const n = document.createElement("span"); n.textContent = String(mine.length); h.appendChild(n); }
+      if(group.all){ const n = document.createElement("span"); n.textContent = " " + mine.length; h.appendChild(n); }
       box.setAttribute("aria-labelledby", h.id); box.appendChild(h);
     }
     const ul = document.createElement("ul"); ul.className = "update-items";
     let at = 0;
     const paint = (n)=>{
-      const page = mine.slice(at, at+n); at += page.length;
-      const items = page.map(r=> updItem(r, isNew(r)));
+      const first = !at, page = mine.slice(at, at+n); at += page.length;
+      const items = page.map(r=> updItem(r, isNew(r, first)));
       for(const li of items) ul.appendChild(li);
       return {items, notes:page.filter(r=> r.note).map(r=> r.note)};
     };
@@ -28601,6 +28608,10 @@ function renderUpdates(body, list, articles, unseen){
       more.onclick = ()=>{
         const {items, notes} = paint(group.all ? mine.length : UPD_PAGE);
         markArticlesSeen(notes);
+        if(group.all){   // with room, every article takes the full width and the lines move below
+          body.classList.toggle("is-all", true);
+          if(matchMedia("(min-width:900px)").matches) $("updatespanel").scrollTop = 0;
+        }
         if(at<mine.length) label(); else more.remove();
         const first = items[0] && items[0].querySelector("summary");   // keep a keyboard reader's place
         if(first) first.focus({preventScroll:true});
