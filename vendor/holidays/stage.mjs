@@ -27,6 +27,14 @@ function graphicsCard(){
 export const moving = () => matchMedia("(prefers-reduced-motion: no-preference)").matches && graphicsCard();
 export const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/^<svg /, `<svg xmlns="${NS}" `))}")`;
 
+// A greeting written along a loose noodle, in the left corner scene. Long translations get smaller letters.
+export function lettering(words, y){
+  const wide = [...words].reduce((n, c)=> n+(c>"\u2fff" ? 1 : .57), 0), size = Math.min(37, 292/wide);
+  return `<defs><path id="hd-line" d="M10 ${y+6}C70 ${y-20} 120 ${y+22} 170 ${y}S270 ${y-12} 316 ${y-2}"/></defs>
+    <path d="M8 ${y+22}C70 ${y-4} 120 ${y+38} 170 ${y+16}S270 ${y+4} 312 ${y+14}" fill="none" stroke="#50627e" stroke-width="2"/><use href="#fest-bead" x="8" y="${y+22}" color="var(--ice)"/><use href="#fest-bead" x="312" y="${y+14}" color="var(--rose)"/>
+    <text class="hd-greeting" font-size="${size}" fill="url(#fest-ink)"><textPath href="#hd-line">${words}</textPath></text>`;
+}
+
 const BASE = `
 #holidays .hd{ position:absolute; inset:0 }
 #holidays .hd-sky, #holidays .hd-wires{ position:absolute; inset:0; width:100%; height:100% }
@@ -35,6 +43,8 @@ const BASE = `
 #holidays .hd-tip[hidden], #holidays .hd-busy .hd-wires, #holidays .hd-busy .hd-sky{ display:none }
 #holidays .hd-ground{ left:0; bottom:0; width:100%; opacity:.55 }
 #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .hd-ground, #emptycanvas:not([hidden]) ~ #holidays .hd-ground{ opacity:1 }
+#holidays .hd-greeting{ font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif) }
+#holidays .hd [hidden]{ display:none }
 #top .hd-hat{ position:absolute; pointer-events:none; overflow:visible }
 #editor[data-day] .node::before{ pointer-events:none }
 @media (prefers-reduced-motion:no-preference){
@@ -58,7 +68,7 @@ const SHAPES = {
 
 function makeSky(root, shapes){
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently:true });
-  if(!g) return { fall(){}, burst(){}, clear(){} };
+  if(!g) return { fall(){}, burst(){}, launch(){}, hold(){}, clear(){}, wake(){} };
   canvas.className = "hd-sky";
   root.append(canvas);
   const paths = { ...SHAPES, ...shapes }, parts = [], falls = [];
@@ -109,13 +119,14 @@ function makeSky(root, shapes){
       g.beginPath(); paths[p.shape](g); g.fill();
       g.restore();
     }
-    if(parts.length || falls.length) frame = requestAnimationFrame(step);
+    // A rocket that opened just now has already asked for the next frame.
+    if(parts.length || falls.length) frame ||= requestAnimationFrame(step);
     else g.clearRect(0, 0, w, h);
   }
   function wake(){ if(!frame && !tired && !document.hidden){ last = performance.now(); frame = requestAnimationFrame(step); } }
   function add(p){ parts.push({ x:0, y:0, vx:0, vy:0, pull:0, drag:0, sway:0, beat:1, turn:between(0, 6), spin:0, face:0, size:4, alpha:1,
     life:30, fade:.6, age:0, shape:"dot", color:"#fff", ...p }); }
-  function clear(){ parts.length = falls.length = 0; if(frame) cancelAnimationFrame(frame); frame = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
+  function clear(){ parts.length = falls.length = 0; held = false; if(frame) cancelAnimationFrame(frame); frame = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
   return {
     // make() describes one falling thing. rate is how many a second across a laptop screen.
     fall(make, { rate = 6, ms = LIVE } = {}){ if(moving() && !tired){ falls.push({ make, rate, owed:0, until:performance.now()+ms }); wake(); } },
@@ -138,19 +149,22 @@ function makeSky(root, shapes){
 
 // spec: id, css, scene(t) markup, hat {svg,w,h,x,y}, wires {colors,gap,size,drop}, tip markup for a wire being dragged,
 // shapes, live(s) when the scene starts to move, spark(s,x,y) for a wire made by hand, done(s) after a run with results,
-// count(s,{nodes,links,results}) when the workflow changes.
-export function dress(spec, { art, t }){
+// drag(s,x,y) while a wire is pulled, count(s,{nodes,links,results}) when the workflow changes, tick(s,date) every second.
+// page: the #holidays element, the editor's t(), now() for the visitor's date, and the year being celebrated.
+export function dress(spec, page){
+  const { art, t } = page;
   const editor = byId("editor"), wires = byId("wires"), run = byId("run"), top = byId("top");
   const stop = new AbortController(), on = { signal:stop.signal };
   const root = document.createElement("div"), colors = spec.wires?.colors || [];
   root.className = "hd";
-  root.innerHTML = `<style>${BASE}${spec.css||""}</style>${spec.scene?.(t) || ""}<svg class="hd-wires" style="--hd-n:${colors.length||1}">
+  root.innerHTML = `<style>${BASE}${spec.css||""}</style>${spec.scene?.(t, page) || ""}<svg class="hd-wires" style="--hd-n:${colors.length||1}">
     <g transform="translate(0 ${spec.wires?.drop||0})">${colors.map((c, i)=> `<path style="--i:${i}" stroke="${c}"/>`).join("")}</g>
     <g class="hd-tip" hidden>${spec.tip||""}</g></svg>`;
   art.append(root);
   editor.dataset.day = spec.id;
   const strands = root.querySelectorAll(".hd-wires path[style]"), layer = root.querySelector(".hd-wires"), tip = root.querySelector(".hd-tip");
-  const s = { root, t, editor, sky:makeSky(root, spec.shapes), between, pick, results:0, stop:stop.signal };
+  const s = { root, t, editor, sky:makeSky(root, spec.shapes), between, pick, results:0, stop:stop.signal, now:page.now,
+    later(act, ms){ setTimeout(()=>{ if(!stop.signal.aborted && !document.hidden) act(); }, ms); } };
 
   // Follow the wires the editor has just drawn. Every strand is one path, however many wires there are.
   let shown = "", still = 0;
@@ -167,6 +181,7 @@ export function dress(spec, { art, t }){
   function rest(){
     clearTimeout(still); still = 0;
     draw(wires.querySelectorAll("path.wire"));
+    clearTimeout(counting); count();                    // before it shows, so nothing hangs where a wire was
     root.classList.remove("hd-busy");
     s.sky.hold(false);
   }
@@ -179,7 +194,7 @@ export function dress(spec, { art, t }){
     if(d !== shown){ shown = d; for(const p of strands) p.setAttribute("d", d); }
     const loose = spec.tip && wires.querySelector("path.temp"), end = loose && loose.getAttribute("d").match(/([-\d.e]+) ([-\d.e]+)$/);
     tip.toggleAttribute("hidden", !end);
-    if(end) tip.setAttribute("transform", `translate(${end[1]} ${end[2]})`);
+    if(end){ tip.setAttribute("transform", `translate(${end[1]} ${end[2]})`); spec.drag?.(s, +end[1], +end[2]); }
   }
   let counting = 0;
   function count(){
@@ -219,6 +234,7 @@ export function dress(spec, { art, t }){
   function live(){
     clearTimeout(turn);
     root.classList.toggle("hd-still", !moving());
+    root.classList.remove("hd-live");
     if(document.hidden || !moving()) return;
     root.classList.add("hd-live");
     spec.live?.(s, LIVE);
@@ -246,12 +262,19 @@ export function dress(spec, { art, t }){
     place();
   }
 
+  let beat = 0;
+  function tick(){
+    const now = page.now();
+    spec.tick(s, now);
+    beat = setTimeout(tick, 1000 - now.getMilliseconds() + 5);
+  }
+
   function remove(){
     stop.abort(); seeWires.disconnect(); seeRun.disconnect(); seeCards.disconnect(); seeTop?.disconnect();
-    clearTimeout(turn); clearTimeout(counting); clearTimeout(still); s.sky.clear();
+    clearTimeout(turn); clearTimeout(beat); clearTimeout(counting); clearTimeout(still); s.sky.clear();
     root.remove(); hat?.remove();
     delete editor.dataset.day;
   }
-  try{ follow(); count(); live(); }catch(e){ remove(); throw e; }
+  try{ if(spec.tick) tick(); follow(); count(); live(); }catch(e){ remove(); throw e; }
   return { spark(x, y){ spec.spark?.(s, x, y); }, remove };
 }

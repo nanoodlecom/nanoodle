@@ -3171,6 +3171,7 @@ const I18N = {
     "Hide holiday decorations":"Ocultar la decoración festiva",
     "Show holiday decorations":"Mostrar la decoración festiva",
     "Merry Christmas":"¡Feliz Navidad!",
+    "Happy New Year":"¡Feliz Año Nuevo!",
     "Close (Esc)":"Cerrar (Esc)",
     "sign in":"iniciar sesión",
     "paste key":"pegar clave",
@@ -4321,6 +4322,7 @@ const I18N = {
     "Hide holiday decorations":"Masquer les décorations de fête",
     "Show holiday decorations":"Afficher les décorations de fête",
     "Merry Christmas":"Joyeux Noël",
+    "Happy New Year":"Bonne année",
     "Close (Esc)":"Fermer (Esc)",
     "sign in":"se connecter",
     "paste key":"coller la clé",
@@ -5471,6 +5473,7 @@ const I18N = {
     "Hide holiday decorations":"Festtagsdeko ausblenden",
     "Show holiday decorations":"Festtagsdeko einblenden",
     "Merry Christmas":"Frohe Weihnachten",
+    "Happy New Year":"Frohes neues Jahr",
     "Close (Esc)":"Schließen (Esc)",
     "sign in":"anmelden",
     "paste key":"Schlüssel einfügen",
@@ -6621,6 +6624,7 @@ const I18N = {
     "Hide holiday decorations":"Ocultar decorações de fim de ano",
     "Show holiday decorations":"Mostrar decorações de fim de ano",
     "Merry Christmas":"Feliz Natal",
+    "Happy New Year":"Feliz Ano Novo",
     "Close (Esc)":"Fechar (Esc)",
     "sign in":"entrar",
     "paste key":"colar chave",
@@ -7771,6 +7775,7 @@ const I18N = {
     "Hide holiday decorations":"季節の飾りを隠す",
     "Show holiday decorations":"季節の飾りを表示",
     "Merry Christmas":"メリークリスマス",
+    "Happy New Year":"あけましておめでとう",
     "Close (Esc)":"閉じる (Esc)",
     "sign in":"サインイン",
     "paste key":"キーを貼り付け",
@@ -22646,17 +22651,26 @@ function holidaySeason(date){
 const HOLIDAY_DAYS = {
   "christmas-eve": { season:"christmas", file:"christmas" },
   "christmas-day": { season:"christmas", file:"christmas" },
+  "new-years-eve": { season:"new-year", file:"new-year" },
+  "new-years-day": { season:"new-year", file:"new-year" },
 };
 function holidayDay(date){
   const month = date.getMonth(), day = date.getDate();
   if(month === 11 && day === 24) return "christmas-eve";
   if(month === 11 && day === 25) return "christmas-day";
+  if(month === 11 && day === 31) return "new-years-eve";
+  if(month === 0 && day === 1) return "new-years-day";
   return "";
 }
 let holidayScene = null;                               // the special day on show, once its file has loaded
 (function setupHolidays(){
   const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
   const preview = new URLSearchParams(location.search).get("holiday");
+  // ?holiday=midnight starts fifteen seconds before the new year and lets it arrive.
+  const shift = preview === "midnight" ? new Date(new Date().getFullYear(), 11, 31, 23, 59, 45) - Date.now() : 0;
+  const clock = ()=> new Date(Date.now() + shift);
+  // December counts forward. In January the same year has just arrived.
+  const newYear = ()=> clock().getFullYear() + (clock().getMonth() === 0 ? 0 : 1);
   let muted = false, timer, wanted = "", loading = false, failed = "", turns = 0;
   try{ muted = localStorage.getItem(key) === "1"; }catch{}
   // The workflow and the page's own files come first: Firefox holds the load event back for an early import.
@@ -22695,7 +22709,7 @@ let holidayScene = null;                               // the special day on sho
       const file = await holidayFile(day);
       if(turn !== turns) return;
       art.dataset.day = day;
-      holidayScene = { ...file.default(day, { art, t }), day };
+      holidayScene = { ...file.default(day, { art, t, now:clock, year:newYear() }), day };
       failed = "";
     }catch(_){                                         // offline or blocked: the season's own art stays
       if(turn === turns){ failed = day; delete art.dataset.day; }
@@ -22705,7 +22719,7 @@ let holidayScene = null;                               // the special day on sho
     }
   }
   function render(){
-    const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+    const now = clock(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
     const known = preview === "christmas" || preview === "new-year" || Object.hasOwn(HOLIDAY_DAYS, preview || "");
     const day = known ? (HOLIDAY_DAYS[preview] ? preview : "") : holidayDay(now);
     const season = known ? HOLIDAY_DAYS[preview]?.season || preview : holidaySeason(now);
@@ -22716,8 +22730,7 @@ let holidayScene = null;                               // the special day on sho
       toggle.dataset.season = art.dataset.season = season;
       toggle.setAttribute("aria-pressed", String(!muted));
       toggle.title = muted ? t("Show holiday decorations") : t("Hide holiday decorations");
-      // December counts forward. In January the same year has just arrived.
-      $("holidayyear").textContent = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
+      $("holidayyear").textContent = newYear();
     }
     if(wasHidden !== toggle.hidden) layoutBar();
     dress(muted ? "" : day);

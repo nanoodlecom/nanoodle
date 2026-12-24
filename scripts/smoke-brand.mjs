@@ -195,8 +195,6 @@ async function specialDays(timezoneId,offset) {
     assert.equal(await art.locator('.fest-xmas').first().isVisible(),false,'only one scene at a time');
   };
   try {
-    // Test machines have no graphics card, and the scenes hold still without one.
-    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } }; });
     await page.clock.install({time:new Date('2026-12-23T23:58:30'+offset)});
     await page.goto(urlFor(graph));
     await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
@@ -221,7 +219,6 @@ async function specialDays(timezoneId,offset) {
     const gifts=()=>art.locator('.hd-gift:not([hidden])').count();
     const few=await gifts();
     await page.evaluate(()=>$('run').classList.add('running'));
-    await page.locator('.hd.hd-running').waitFor();
     await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='done'; $('run').classList.remove('running'); });
     await page.waitForFunction(n=>document.querySelectorAll('.hd-gift:not([hidden])').length>n,few);
     await page.locator('#holidaytoggle').click();
@@ -280,9 +277,8 @@ async function slowScene() {
     assert.equal(await scenes.count(),1); assert.equal(await hats.count(),1);
     // A large workflow moves first and is decorated when it is still. No lights stay behind on wires that have gone.
     const wires=n=>page.evaluate(n=>{ const nodes=[],links=[]; for(let i=0;i<=n;i++){ nodes.push({id:'n'+(i+1),type:'llm',x:i*260,y:0,fields:{}}); if(i) links.push({id:'l'+i,from:{node:'n'+i,port:'text'},to:{node:'n'+(i+1),port:'prompt'}}); }
-      applyGraphData({v:1,nodes,links}); redraw(); },n);
-    await wires(30);
-    assert.ok(await page.locator('.hd.hd-busy').count());
+      applyGraphData({v:1,nodes,links}); redraw(); return Promise.resolve().then(()=>!!document.querySelector('.hd.hd-busy')); },n);   // asked at once: the rest is short
+    assert.ok(await wires(30),'a large workflow puts the scene aside');
     await wires(5);
     await page.waitForTimeout(400);
     assert.equal(await page.locator('.hd.hd-busy').count(),0);
@@ -290,6 +286,98 @@ async function slowScene() {
     assert.deepEqual(errors,[]);
     console.log(engine,'A slow scene, a day that ends first, quick hiding and a large workflow');
   } finally { release(); await close(); }
+}
+
+// Test machines have no graphics card, so the scenes above hold still. Say there is one, on a small page, and watch
+// the lights and the snow start, celebrate a finished run, ignore a failed one, and stop for reduced motion.
+async function movement() {
+  const {page,errors,close}=await fixture(480,false,{viewport:{width:480,height:520},reducedMotion:'no-preference'});
+  try {
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } };
+      window.drawn=0; const fill=CanvasRenderingContext2D.prototype.fill; CanvasRenderingContext2D.prototype.fill=function(...a){ if(this.canvas.className==='hd-sky') drawn++; return fill.apply(this,a); }; });
+    await page.goto(origin+'/?holiday=christmas-day');
+    await page.locator('.hd.hd-live').waitFor();
+    await page.waitForFunction(()=>drawn>0);
+    const finish=async status=>{
+      await page.evaluate(()=>$('run').classList.add('running'));
+      await page.locator('.hd.hd-running').waitFor();
+      await page.evaluate(status=>{ for(const n of graph.nodes) n.el.dataset.status=''; for(const n of graph.nodes) n.el.dataset.status=status; $('run').classList.remove('running'); },status);
+      await page.waitForTimeout(250);
+      const from=await page.evaluate(()=>drawn);
+      await page.waitForTimeout(500);
+      return await page.evaluate(()=>drawn)-from;
+    };
+    const failed=await finish('error'), good=await finish('done');
+    assert.ok(good>failed*2 && good>100,'a finished run is celebrated '+good+' '+failed);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForTimeout(100);
+    const from=await page.evaluate(()=>drawn);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(()=>drawn),from,'nothing moves with reduced motion');
+    assert.equal(await page.locator('.hd.hd-live').count(),0);
+    // Rockets open in the middle of a frame. The sky is still drawn once a frame, and not at all once it is hidden.
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(origin+'/?holiday=new-years-day');
+    await page.locator('.hd.hd-live').waitFor();
+    await page.evaluate(()=>{ window.skies=window.frames_=0; const clear=CanvasRenderingContext2D.prototype.clearRect;
+      CanvasRenderingContext2D.prototype.clearRect=function(...a){ if(this.canvas.className==='hd-sky') skies++; return clear.apply(this,a); };
+      (function count(){ frames_++; requestAnimationFrame(count); })(); });
+    await finish('done');
+    await page.waitForTimeout(4000);
+    const sky=await page.evaluate(()=>[skies,frames_]);
+    assert.ok(sky[0]>5 && sky[0]<=sky[1]+3,'one drawing a frame after the rockets: '+sky);
+    await page.locator('#morebtn').click();
+    await page.locator('#morepop #holidaytoggle').click();
+    const hidden=await page.evaluate(()=>skies);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(()=>skies),hidden,'hiding the scene stops the sky');
+    assert.deepEqual(errors,[]);
+    console.log(engine,'Moving scenes start, celebrate a finished run, and stop for reduced motion');
+  } finally { await close(); }
+}
+
+// Count down in an open tab, let the year arrive at the visitor's own midnight, and finish on January 2.
+async function newYear(width,timezoneId,offset) {
+  const {page,errors,close}=await fixture(width,false,{timezoneId,reducedMotion:'no-preference'});
+  const art=page.locator('#holidays');
+  const scene=id=>page.waitForFunction(id=>holidayScene?.day===id && document.querySelectorAll('#holidays .hd').length===1,id);
+  try {
+    await page.clock.install({time:new Date('2027-12-31T21:14:30'+offset)});
+    await page.goto(origin+'/?lang=pt');
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await scene('new-years-eve');
+    assert.match(await page.locator('.hd-clock').textContent(),/^2:45:\d\d$/);
+    assert.equal(await page.locator('.hd .fest-year').textContent(),'2028');
+    assert.ok(await page.locator('.hd-last').isHidden());
+    const ball=()=>page.locator('.hd-ball').evaluate(el=>parseFloat(el.style.transform.slice(11)));
+    assert.equal(await ball(),0);
+    await page.clock.setSystemTime(new Date('2027-12-31T23:59:50.500'+offset));
+    await page.clock.runFor(1500);
+    assert.ok(await ball()>100,'the ball is nearly down');
+    assert.ok(await page.locator('.hd-last').isVisible());
+    assert.ok(Number(await page.locator('.hd-last').textContent())<=10);
+    await page.evaluate(()=>dispatchEvent(new Event('pageshow')));   // the clock was set by hand, so look at it again
+    await page.clock.runFor(10000);
+    await scene('new-years-day');
+    assert.equal(await page.locator('.hd .fest-year').textContent(),'2028');
+    assert.equal(await page.locator('.hd-greeting').textContent(),'Feliz Ano Novo');
+    assert.ok(await page.locator('.hd-dawn svg').isHidden(),'still dark just after midnight');
+    await page.clock.setSystemTime(new Date('2028-01-01T08:00:00'+offset));
+    await page.clock.runFor(1500);
+    assert.ok(await page.locator('.hd-dawn svg').isVisible());
+    await page.clock.setSystemTime(new Date('2028-01-02T00:00:30'+offset));
+    await page.clock.runFor(61000);
+    assert.equal(await page.locator('#holidays .hd').count(),0);
+    assert.ok(await art.locator('.fest-ny .fest-right').isVisible());
+    assert.equal(await page.locator('#holidayyear').textContent(),'2028');
+    await page.goto(origin+'/?holiday=midnight');
+    await scene('new-years-eve');
+    assert.equal(new URL(await page.evaluate(()=>buildShareUrl('graph'))).search,'');
+    await page.clock.runFor(16000);
+    await scene('new-years-day');
+    assert.deepEqual(errors,[]);
+    console.log(engine,width,timezoneId,'New Year countdown, midnight, morning and the day after');
+  } finally { await close(); }
 }
 
 async function savedApps(width) {
@@ -493,23 +581,37 @@ async function previews(app,reference) {
   } finally { await close(); }
 }
 
+// Each part has pages of its own. NANOODLE_BRAND_PART runs one of them, so a change can be tried in parallel.
+const part=process.env.NANOODLE_BRAND_PART;
+const wants=name=>!part || part===name;
 try {
-  await holidayLayout(480,766);
-  await holidayLayout(570,945);
-  await holidays();
-  await specialDays('Pacific/Kiritimati','+14:00');
-  await specialDays('Pacific/Pago_Pago','-11:00');
-  await slowScene();
-  await editor(1366);
-  await editor(390);
-  await savedApps(1366);
-  await savedApps(390);
-  await previews(true,await previews(false));
-  const {page,shorten,fetches,close}=await fixture(390,true);
-  try {
-    await page.goto(origin+'/');
-    assert.equal(await shorten(urlFor(photo)),undefined);
-    assert.equal(fetches.length,1);
-    console.log(engine,'Shortening still works when the optional preview never loads');
-  } finally { await close(); }
+  if (wants('seasons')) {
+    await holidayLayout(480,766);
+    await holidayLayout(570,945);
+    await holidays();
+    await slowScene();
+    await movement();
+  }
+  if (wants('christmas')) {
+    await specialDays('Pacific/Kiritimati','+14:00');
+    await specialDays('Pacific/Pago_Pago','-11:00');
+  }
+  if (wants('new-year')) {
+    await newYear(1366,'Pacific/Kiritimati','+14:00');
+    await newYear(390,'America/Los_Angeles','-08:00');
+  }
+  if (wants('studio')) {
+    await editor(1366);
+    await editor(390);
+    await savedApps(1366);
+    await savedApps(390);
+    await previews(true,await previews(false));
+    const {page,shorten,fetches,close}=await fixture(390,true);
+    try {
+      await page.goto(origin+'/');
+      assert.equal(await shorten(urlFor(photo)),undefined);
+      assert.equal(fetches.length,1);
+      console.log(engine,'Shortening still works when the optional preview never loads');
+    } finally { await close(); }
+  }
 } finally { await browser.close(); }

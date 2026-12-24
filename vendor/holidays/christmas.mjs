@@ -1,5 +1,5 @@
 // Christmas Eve and Christmas Day. The rest of December keeps the lights and the tree drawn in index.html.
-import { dress, svgUrl, moving } from "./stage.mjs";
+import { dress, svgUrl, moving, lettering } from "./stage.mjs";
 
 const GREETING = "Merry Christmas";
 // Stretched to the width of the card. Cards are 210 to 340 pixels wide, so it never looks pulled.
@@ -11,8 +11,6 @@ const css = depth => `
   background:${snowcap} 0 0/100% 100% no-repeat }
 #editor[data-day^="christmas"] .node:is([data-id$="2"],[data-id$="5"],[data-id$="7"])::before{ transform:scaleX(-1) }
 #editor[data-day^="christmas"] .node.sel::before{ opacity:0 }
-#holidays .hd-greeting{ font-family:var(--nano-font-display,"Righteous",system-ui,sans-serif) }
-#holidays .hd-gift[hidden]{ display:none }
 #holidays .hd-sleigh{ left:0; top:21%; width:340px; height:84px; visibility:hidden }
 #holidays .hd-moon{ right:27%; top:20%; width:104px; opacity:.8 }
 #holidays .hd-small{ display:none }
@@ -143,24 +141,17 @@ const eve = {
 };
 
 const day = {
-  id:"christmas-day", css:css(14)+`
-#holidays .hd-scene .hd-sag{ fill:none; stroke:#50627e; stroke-width:2 }`,
+  id:"christmas-day", css:css(14),
   hat:santaHat, shapes,
   wires:{ colors:bright, gap:22, size:8, drop:5 },
   tip:`<g transform="translate(0 13)" color="#ffb454"><use href="#fest-present" transform="scale(.9)"/></g>`,
-  scene(t){
-    const words = t(GREETING), wide = [...words].reduce((n, c)=> n+(c>"\u2fff" ? 1 : .57), 0), size = Math.min(37, 292/wide);
-    return `<div class="fest-night hd-scene">
-    <svg class="fest-left" viewBox="0 0 320 214"><use href="#fest-lights"/>
-      <defs><path id="hd-line" d="M10 100C70 74 120 116 170 94S270 82 316 92"/></defs>
-      <g class="fest-ornaments"><path class="hd-sag" d="M8 116C70 90 120 132 170 110S270 98 312 108"/><use href="#fest-bead" x="8" y="116" color="var(--ice)"/><use href="#fest-bead" x="312" y="108" color="var(--rose)"/>
-      <text class="hd-greeting" font-size="${size}" fill="url(#fest-ink)"><textPath href="#hd-line">${words}</textPath></text>
+  scene:t => `<div class="fest-night hd-scene">
+    <svg class="fest-left" viewBox="0 0 320 214"><use href="#fest-lights"/><g class="fest-ornaments">${lettering(t(GREETING), 94)}
       <path d="M84 107v10M211 101v8" stroke="#52637b" stroke-width="1.200"/><use href="#fest-flake" transform="translate(84 130)" color="var(--ice)"/><use href="#fest-ball" transform="translate(211 127) scale(.95)" color="var(--gold)"/>
       <use href="#fest-star" x="150" y="134" color="var(--rose)"/><use href="#fest-star" x="266" y="124" color="var(--mint)"/><use href="#fest-star" x="38" y="136" color="var(--gold)"/></g></svg>
     <svg class="fest-right" viewBox="0 0 320 214"><use href="#fest-lights" transform="translate(320) scale(-1 1)"/><g class="fest-ornaments">${tree(["var(--rose)", "var(--gold)", "var(--ice)", "var(--lilac)"])}
       <use href="#fest-star" x="62" y="84" color="var(--lilac)"/><use href="#fest-star" x="262" y="92" color="var(--gold)"/><use href="#fest-flake" transform="translate(272 62) scale(.8)" color="var(--ice)"/></g></svg></div>
-  ${hills(pine(300, 54, 1)+pine(335, 58, .75)+`<g class="hd-wide">${snowman(560, 78, .86)}</g><g class="hd-small">${snowman(742, 76, .8)}</g>`+pine(990, 62, 1.05)+pine(1026, 60, .8)+house(1110, 54, 1))}`;
-  },
+  ${hills(pine(300, 54, 1)+pine(335, 58, .75)+`<g class="hd-wide">${snowman(560, 78, .86)}</g><g class="hd-small">${snowman(742, 76, .8)}</g>`+pine(990, 62, 1.05)+pine(1026, 60, .8)+house(1110, 54, 1))}`,
   count:gifts,
   live(s, ms){ s.sky.fall(()=> flake(s), { rate:7, ms }); },
   // A wire made by hand is unwrapped. A finished run throws ribbon from the tree and brings a heavier fall of snow.

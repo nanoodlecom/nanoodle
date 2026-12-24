@@ -14,7 +14,7 @@ const { holidaySeason, holidayDay, HOLIDAY_DAYS } = vm.runInNewContext(src.slice
 
 // Every day of 2026 to 2040, at the first and last moment of the day.
 const pad = n => String(n).padStart(2, "0");
-const expected = { "12-24":"christmas-eve", "12-25":"christmas-day" };
+const expected = { "12-24":"christmas-eve", "12-25":"christmas-day", "12-31":"new-years-eve", "01-01":"new-years-day" };
 for (let d = new Date(2026, 0, 1); d.getFullYear() <= 2040; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
   const key = pad(d.getMonth() + 1) + "-" + pad(d.getDate()), last = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
   for (const at of [d, last]) {
