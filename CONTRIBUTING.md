@@ -701,7 +701,7 @@ Keep its same-origin thumbnails in `articles-media/`.
 For a new Nano Maxi announcement, end the English text with the exact
 `https://subnano.ai/@nano_maxi/…` link from the field note. Keep the URL in
 each translation. The panel shows the article, its guide, the clip and the
-original announcement together. The two dates may differ. If the same
+announcement as one line. The two dates may differ; the later one is shown. If the same
 video appears twice, the panel combines the caption languages.
 
 Older announcements use `subnano.me`. The renderer recognizes these links.
@@ -721,6 +721,42 @@ The pre-commit hook regenerates and stages those two files when `updates.json`,
 forgotten regen cannot land locally. CI runs
 `gen-changelog.mjs --check` unconditionally (a named step in
 `.github/workflows/checks.yml`).
+
+### Writing an Updates entry
+
+The 📣 panel has three groups, always in this order: **New in nanoodle**,
+**Models** and **Examples to try**. Each is newest first and shows only its
+first few lines. A line is a date and a headline; its text, links and clip
+appear when someone opens it. So write the entry in this order:
+
+1. **First sentence: the headline.** Say what the reader can now do or what
+   changed, in up to 80 characters. The panel shows it on its own, so it must
+   make sense alone. End it with a full stop or ` — `.
+2. **Second sentence: how to use it.** Name the button or node and what to
+   press. The panel shows two lines of this under a nanoodle change.
+3. **Then stop,** at about 320 characters. Leave out how it was built, test
+   results and model specifications. Link the guide instead. A link at the
+   very end of the text becomes a labeled button.
+
+> New in Image input: the Texture maker. Press **Texture** to choose one of
+> 24 seamless materials, blend two, or make a variation.
+
+Model news opens with its own label, which the panel shows small under the
+name: `New video model: Kling 4.5 Preview — …`, `Retired: …`, `Pricing: …`.
+
+The panel works out the group from the English text. When that is wrong, set
+`"kind"` on the entry: `feature` (nanoodle itself), `model`, `price`,
+`retired` or `example`. One entry is one kind; write two entries for a new
+node and the example that shows it off.
+
+```sh
+node scripts/add-update.mjs --kind feature "2026-12-23" "New in Image input: the Texture maker. Press Texture to …"
+```
+
+The script says which group the entry landed in and warns about a long
+headline or a missing "how". `scripts/check-updates.mjs` repeats the warnings
+but never blocks a commit for them. Both use the panel's own rules, through
+`scripts/lib/update-kind.mjs`.
 
 ### Usage clips on Updates entries
 
@@ -764,15 +800,15 @@ size for `w` and `h`:
 - **One clip per entry.** `media` has no language, so all six languages
   show the same clip.
 
-The editor initially shows 12 recent changes and three newest field notes in
-date order. Older entries remain in the expandable archive and full changelog;
-do not delete them just to shorten the feed. Bare HTTPS links are parsed and
-rendered as inert text or safe anchors.
+Older entries stay behind **Show more** in each group and in the full
+changelog; do not delete them just to shorten the list. A field note and the
+entry that announces it are one line, dated by the later of the two. Bare
+HTTPS links are parsed and rendered as inert text or safe anchors.
 
-The unseen badge deliberately counts only those 12 recent changes and three
-newest field notes. Older archive entries do not inflate it. The latest seen
-change is stored locally; field notes are marked seen only when rendered in an
-open panel, including older notes when the archive is opened.
+The unseen badge counts at most the 12 newest entries, plus any note on the
+first screen that no entry announces. The latest seen change is stored
+locally, and lines added since the last visit carry a dot. Field notes are
+marked seen only when rendered in an open panel.
 
 Load posters as they approach the viewport. **Play video** fetches only the
 chosen clip and starts it muted. The browser can seek through the local copy
