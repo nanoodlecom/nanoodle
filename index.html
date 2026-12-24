@@ -488,7 +488,7 @@
   .update-copy{ min-width:0; overflow-wrap:anywhere }
   .update-title{ font-size:.92rem; line-height:1.35rem; font-weight:600 }
   .update-group[data-group="models"] .update-title{ font-weight:500 }
-  .update-label{ display:block; font-size:.76rem; line-height:1.2rem; color:var(--dim) }
+  .update-label{ max-width:9.5rem; font-size:.76rem; line-height:1.35rem; color:var(--dim); text-align:right; overflow-wrap:anywhere }
   .update-label[data-kind="retired"]{ color:#f3b562 }
   .update-label[data-kind="price"]{ color:var(--cyan) }
   .update-new{ display:inline-block; width:.45rem; height:.45rem; margin-right:.4rem; border-radius:50%; background:var(--accent2); vertical-align:.1rem }
@@ -501,6 +501,7 @@
   details[open]>summary .update-thumb{ display:none }
   .update-body{ padding:0 1.5rem .8rem 4.3rem; font-size:.88rem; line-height:1.5; overflow-wrap:anywhere }
   .update-body p{ margin:0 }
+  .update-body .update-story{ margin-top:.5rem; color:var(--dim); font-size:.84rem }
   .update-body a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline; text-underline-offset:.15em }
   .update-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
   .update-actions a{ display:inline-flex; align-items:center; min-height:44px }
@@ -532,6 +533,7 @@
     .update-row, summary.update-row{ column-gap:.5rem }
     .update-row{ grid-template-columns:3.1rem minmax(0,1fr) auto }
     summary.update-row{ grid-template-columns:3.1rem minmax(0,1fr) auto .7rem }
+    .update-label{ grid-column:2; grid-row:2; max-width:none; line-height:1.2rem; text-align:left }
     .update-thumb{ width:60px; height:46px }
     .update-body{ padding:0 0 .8rem }
     .update-more{ padding-left:3.6rem }
@@ -28482,9 +28484,9 @@ function updItem(row, isNew){
     head.appendChild(dot);
   }
   head.appendChild(document.createTextNode(title)); copy.appendChild(head);
+  let tag = null;
   if(label){
-    const tag = document.createElement("span"); tag.className = "update-label"; tag.dataset.kind = kind; tag.textContent = label;
-    copy.appendChild(tag);
+    tag = document.createElement("div"); tag.className = "update-label"; tag.dataset.kind = kind; tag.textContent = label;
   }
   const modelNews = kind!=="feature" && kind!=="example";
   if(preview && !modelNews){
@@ -28496,7 +28498,7 @@ function updItem(row, isNew){
   const opens = !!(rest || media || actions);   // a line with nothing more to say is not a button
   const line = document.createElement(opens ? "summary" : "div"); line.className = "update-row";
   line.appendChild(updDate(date)); line.appendChild(copy);
-  if(thumb) line.appendChild(thumb);
+  if(tag || thumb) line.appendChild(tag || thumb);
   if(!opens){ li.appendChild(line); return li; }
   const details = document.createElement("details"); details.appendChild(line);
   let painted = false;
@@ -28505,9 +28507,13 @@ function updItem(row, isNew){
     if(painted) return;
     painted = true;
     const body = document.createElement("div"); body.className = "update-body";
-    if(rest){ const text = document.createElement("p"); appendUpdateText(text, rest); body.appendChild(text); }
+    const say = (words, cls)=>{ const p = document.createElement("p"); p.className = cls; appendUpdateText(p, words); body.appendChild(p); };
+    // Say what to do and where first. The story of one run comes after its clip.
+    const story = note && rest!==preview;
+    if(rest) say(story ? preview : rest, "");
     if(actions) body.appendChild(actions);
     for(const clip of updClips(row, title)) body.appendChild(clip);
+    if(story) say(rest, "update-story");
     details.appendChild(body);
   });
   li.appendChild(details);
