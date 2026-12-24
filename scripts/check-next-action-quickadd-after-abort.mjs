@@ -7,6 +7,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { LANGS, langMaps } from "./lib/editor-i18n.mjs";
 import { createSuggestionMemory } from "../vendor/next-action/suggestion-memory.mjs";
 import {
   pairCount,
@@ -503,10 +504,8 @@ const producerCands = [
   toy("query-keeps-typed-reason", reasonRows?.byType.image.reason === "Uses this text", "reason reaches Suggested row");
   const wireDropSource = index.slice(index.indexOf("function wireDropHintMap("), index.indexOf("function openQuickAdd("));
   toy("reduced-motion-keeps-static-ranking", !wireDropSource.includes("prefers-reduced-motion") && /\bptype\s*,/.test(wireDropSource), "static menu stays available");
-  for (const lang of ["es", "fr", "de", "pt", "ja"]) {
-    const start = index.indexOf("  " + lang + ":{");
-    const map = index.slice(start, index.indexOf("\n  },", start));
-    toy("localized-reasons-" + lang, [REASON_OUT, REASON_IN, "Uses this text", "Uses this image", "Uses this video", "Uses this audio", "Uses this 3D model", "Provides text", "Provides an image", "Provides video", "Provides audio", "Provides a 3D model"].every(reason => map.includes(JSON.stringify(reason) + ":")), "all payload reasons translated");
+  for (const lang of LANGS) {
+    toy("localized-reasons-" + lang, [REASON_OUT, REASON_IN, "Uses this text", "Uses this image", "Uses this video", "Uses this audio", "Uses this 3D model", "Provides text", "Provides an image", "Provides video", "Provides audio", "Provides a 3D model"].every(reason => langMaps[lang].get(reason)), "all payload reasons translated");
   }
 }
 

@@ -309,7 +309,9 @@ async function graphHash(graph) { return "#g=" + bytesToB64url(await gzipBytes(J
 /* -------------------------------------------------------------------------- */
 
 const PLAY_SRC = prepare(extractMainScript(readFileSync(join(ROOT, "play.html"), "utf8"), /function boot\s*\(/), "play");
-const INDEX_SRC = prepare(extractMainScript(readFileSync(join(ROOT, "index.html"), "utf8"), /handleRedirect/), "index");
+const INDEX_HTML = readFileSync(join(ROOT, "index.html"), "utf8");
+// The page picks its language in a script of its own, before this one.
+const INDEX_SRC = extractMainScript(INDEX_HTML, /const I18N_LANGS/) + "\n" + prepare(extractMainScript(INDEX_HTML, /handleRedirect/), "index");
 
 const MARK_ID = "usermark1";
 const MARK_TEXT = "hello world unique-marker-42";

@@ -10,6 +10,7 @@ import { editorSource as SRC, editorVM } from "./lib/editor-vm.mjs";
 import { buildBranch, createBranchEngine, readState, validateBranch } from "../vendor/next-action/branch.mjs";
 import data from "../vendor/next-action/branch-data.mjs";
 import { template } from "./bake-branch-data.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ branch-menus: " + m); } };
@@ -206,7 +207,7 @@ const SONG = { nodes: [["p", "text", 0, 0, { text: "a harbour" }], ["u", "upload
   ok(e.env.undoStack.length === 1 && e.env.undoStack[0].s === before && e.env.notices.at(-1).includes("Brief + Lyrics"), "with one Undo");
   const jobs = SRC.slice(SRC.indexOf("const BRANCH_LYRICS"), SRC.indexOf("// Where a new LLM's text goes"));
   const strings = [...jobs.matchAll(/(?:name|task):("[^"]+")/g)].map((m) => m[1]);
-  ok(strings.length > 30 && strings.every((s) => SRC.split("    " + s + ":").length === 6), "every job and task is in five languages: " + strings.filter((s) => SRC.split("    " + s + ":").length !== 6));
+  ok(strings.length > 30 && strings.every((s) => inAllLanguages(JSON.parse(s))), "every job and task is in five languages: " + strings.filter((s) => !inAllLanguages(JSON.parse(s))));
 }
 
 // ---- rows that read apart ----------------------------------------------------------------
@@ -496,10 +497,10 @@ for (const [name, plain, query] of [["forward", { ...PHOTO, rows: SPIN }, { mode
 {
   const { env, api, port, pages } = editor({ ...PHOTO, na: false }); api.prepareBranches(api.wireBranchQuery(port("i", "image", "out"))); api.openQuickAdd(500, 50, port("i", "image", "out"), true);
   ok(!pages.quickadd.querySelector("button[data-branch]") && pages.quickadd.items().length > 3 && env.graph.nodes.length === 1, "switched off, the menus are as before");
-  for (const s of ["Continue with", "Connect through", "uses {names}", "on the left", "on the right", "at the top", "at the bottom", "in the middle", "no. {n} from the left", "no. {n} from the top", "{name} as mesh", "from {name}", "replaces your text", "for {name}", "Added: {name}. About ${cost} more per run.", "Delete selection", "Connect {from} to {to} through {steps}", "Added: {name}", "Couldn’t add those nodes. Your workflow is unchanged."]) ok(SRC.split(`    ${JSON.stringify(s)}:"`).length === 6, `"${s}" is in all five language maps`);
+  for (const s of ["Continue with", "Connect through", "uses {names}", "on the left", "on the right", "at the top", "at the bottom", "in the middle", "no. {n} from the left", "no. {n} from the top", "{name} as mesh", "from {name}", "replaces your text", "for {name}", "Added: {name}. About ${cost} more per run.", "Delete selection", "Connect {from} to {to} through {steps}", "Added: {name}", "Couldn’t add those nodes. Your workflow is unchanged."]) ok(inAllLanguages(s), `"${s}" is in all five language maps`);
   ok(!/ParticleGAN/.test(SRC.slice(SRC.indexOf("/* Branches: one menu row"), SRC.indexOf("// pan (one finger / drag)"))), "the branch rows are not a ParticleGAN");
-  for (const table of ["BRANCH_FILLS", "BRANCH_AS"]) for (const [, s] of line(table).matchAll(/:"([^"]+)"/g)) ok(SRC.split(`    ${JSON.stringify(s)}:"`).length === 6, `"${s}" is in all five language maps`);
-  ok(SRC.split(`    "into {name}":"`).length === 6, `"into {name}" is in all five language maps`);
+  for (const table of ["BRANCH_FILLS", "BRANCH_AS"]) for (const [, s] of line(table).matchAll(/:"([^"]+)"/g)) ok(inAllLanguages(s), `"${s}" is in all five language maps`);
+  ok(inAllLanguages("into {name}"), `"into {name}" is in all five language maps`);
   ok(/closest\("[^"]*\bimg, \.rtext\b[^"]*"\)\) return;/.test(SRC.slice(SRC.indexOf("let cardHold = 0;"), SRC.indexOf('$("seldelete").onclick'))), "holding a result picture or text on touch is left to the browser");
   ok(/Continue with/.test(readFileSync(new URL("../CONTRIBUTING.md", import.meta.url), "utf8")), "CONTRIBUTING.md describes the rows");
 }

@@ -161,8 +161,6 @@ const MARKED = [
   // both files — the prompt-cap table written into BOTH by scripts/probe-prompt-caps.mjs. It is
   // generated identically into the two surfaces, so a one-sided edit is not reachable by hand.
   { name: "PROMPT-CAPS table", re: /\/\* === PROMPT-CAPS-BEGIN === \*\/[\s\S]*?\/\* === PROMPT-CAPS-END === \*\//g },
-  // index.html — generated i18n maps (scripts/translate-updates.mjs + gen-lang-pages.mjs feed them).
-  { name: "I18N-MAPS", re: /\/\* === I18N-MAPS-BEGIN[\s\S]*?\/\* === I18N-MAPS-END === \*\//g },
   // index.html — the Runware AIR table written by scripts/update-runware-airs.mjs.
   { name: "RUNWARE-AIRS", re: /\/\* === RUNWARE-AIRS-BEGIN === \*\/[\s\S]*?\/\* === RUNWARE-AIRS-END === \*\//g },
 ];
