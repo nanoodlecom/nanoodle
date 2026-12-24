@@ -276,6 +276,8 @@ function checkIndex(root, fail) {
     { tag: "OAuth-redirect resume",       snippet: "applyGraphData(JSON.parse(rs))" },
     { tag: "copilot selectVersion",       snippet: "applyGraphData(clone(v.graph), {carryResults:true})" },
     { tag: "copilot submit",              snippet: "applyGraphData(appliedInternal, {carryResults:true})" },
+    { tag: "copilot submit, nothing changed", snippet: "applyGraphData(current, {carryResults:true})" },
+    { tag: "copilot undoChange",          snippet: "applyGraphData(g, {carryResults:true})" },
     { tag: "workspace rollback restore",  snippet: "applyGraphData(rolled, stash ? {resultStash:stash} : undefined)" },
     { tag: "import rollback restore",     snippet: "applyGraphData(JSON.parse(canvasJson), liveStash ? {resultStash:liveStash} : undefined)" },
   ];
