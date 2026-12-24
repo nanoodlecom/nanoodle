@@ -13577,7 +13577,9 @@ const PLAY_I18N_B = {
   "The app is running. Stop it first, or do that again to change the app and lose the run.":{es:"La app se está ejecutando. Detenla primero o repite la acción para cambiar la app y perder la ejecución.",fr:"L’app est en cours d’exécution. Arrêtez-la d’abord, ou refaites cette action pour modifier l’app et perdre l’exécution.",de:"Die App läuft gerade. Stoppe sie zuerst oder wiederhole die Aktion, um die App zu ändern und den Durchlauf zu verlieren.",pt:"O app está em execução. Pare-o primeiro ou repita a ação para alterar o app e perder a execução.",ja:"アプリは実行中です。先に停止するか、同じ操作をもう一度行うと、実行結果を失ってアプリを変更します。"},
   "Choose your picture again. This version couldn't keep it.":{es:"Vuelve a elegir la imagen. Esta versión no pudo conservarla.",fr:"Choisissez à nouveau votre image. Cette version n’a pas pu la conserver.",de:"Wähle dein Bild erneut aus. Diese Version konnte es nicht übernehmen.",pt:"Escolha sua imagem de novo. Esta versão não conseguiu mantê-la.",ja:"画像をもう一度選んでください。このバージョンに引き継げませんでした。"},
   "Choose your file again. This version couldn't keep it.":{es:"Vuelve a elegir el archivo. Esta versión no pudo conservarlo.",fr:"Choisissez à nouveau votre fichier. Cette version n’a pas pu le conserver.",de:"Wähle deine Datei erneut aus. Diese Version konnte sie nicht übernehmen.",pt:"Escolha seu arquivo de novo. Esta versão não conseguiu mantê-lo.",ja:"ファイルをもう一度選んでください。このバージョンに引き継げませんでした。"},
-  "The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.":{es:"Una recarga interrumpió el último cambio. Es posible que se haya cobrado igualmente. Tu petición vuelve a estar en el cuadro.",fr:"Un rechargement a interrompu la dernière modification. Elle a peut-être quand même été facturée. Votre demande est de nouveau dans le champ.",de:"Die letzte Änderung wurde durch ein Neuladen unterbrochen. Sie wurde möglicherweise trotzdem berechnet. Deine Anfrage steht wieder im Feld.",pt:"A última alteração foi interrompida por um recarregamento. Ela ainda pode ter sido cobrada. Seu pedido está de volta na caixa.",ja:"前回の変更は再読み込みで中断されました。料金が発生している場合があります。依頼内容は入力欄に戻しました。"},
+  "The last edit was interrupted by a reload. It may still have been charged.":{es:"Una recarga interrumpió el último cambio. Es posible que se haya cobrado igualmente.",fr:"Un rechargement a interrompu la dernière modification. Elle a peut-être quand même été facturée.",de:"Die letzte Änderung wurde durch ein Neuladen unterbrochen. Sie wurde möglicherweise trotzdem berechnet.",pt:"A última alteração foi interrompida por um recarregamento. Ela ainda pode ter sido cobrada.",ja:"前回の変更は再読み込みで中断されました。料金が発生している場合があります。"},
+  "Your request is back in the box.":{es:"Tu petición vuelve a estar en el cuadro.",fr:"Votre demande est de nouveau dans le champ.",de:"Deine Anfrage steht wieder im Feld.",pt:"Seu pedido está de volta na caixa.",ja:"依頼内容は入力欄に戻しました。"},
+  "The app is running. Change it now and lose the run?":{es:"La app se está ejecutando. ¿Cambiarla ahora y perder la ejecución?",fr:"L’app est en cours d’exécution. La modifier maintenant et perdre l’exécution ?",de:"Die App läuft gerade. Jetzt ändern und den Durchlauf verlieren?",pt:"O app está em execução. Alterá-lo agora e perder a execução?",ja:"アプリは実行中です。実行結果を失って今すぐ変更しますか？"},
   "Generating changes":{es:"Generando cambios",fr:"Génération des modifications",de:"Änderungen werden erstellt",pt:"Gerando alterações",ja:"変更を作成しています"},
   "Applying changes":{es:"Aplicando cambios",fr:"Application des modifications",de:"Änderungen werden angewendet",pt:"Aplicando alterações",ja:"変更を適用しています"},
   "Porting app to the new workflow":{es:"Adaptando la app al nuevo flujo",fr:"Adaptation de l’app au nouveau workflow",de:"App wird an den neuen Workflow angepasst",pt:"Adaptando o app ao novo fluxo",ja:"アプリを新しいワークフローに合わせています"},
@@ -20206,9 +20208,10 @@ const PROMPT_CAPS = {
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
     fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
-      if(f){ it.node.fields.mask=fileEl.__mask||null; fileEl.__mask=null; }   // a mask belongs to the picture it was painted on
       checkDirty(); if(!f) return;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; loadSource(url); checkDirty(); });
+      const mask=fileEl.__mask||null; fileEl.__mask=null;
+      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
+      loadSource(url); checkDirty(); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
@@ -22975,7 +22978,7 @@ function setAppRunning(on, failed){
   if(on) postToApp({ type:"__lastpass__" });
   else showHeldEdit(failed);
 }
-// Undo, a version chip or a rename would remount the app and drop the run. Only the frame says that it
+// Undo, a version chip, a rename or another app would remount the app and drop the run. Only the frame says that it
 // runs, and its code may be a stranger's, so asking again while the warning is fresh goes ahead.
 function appRunBlocks(){
   if(!appRunning) return false;
@@ -22985,6 +22988,8 @@ function appRunBlocks(){
   toast(tB("The app is running. Stop it first, or do that again to change the app and lose the run."));
   return true;
 }
+// The same for an action sent by the workflow editor, which waits for an answer.
+function mayDropRun(){ return !appRunning || confirm(tB("The app is running. Change it now and lose the run?")); }
 // A finished edit is saved at once, but showing it waits for a run in progress, which may already be
 // charged. "Keep generating" would never end, so the passes in flight are the last. False when the
 // app was replaced meanwhile.
@@ -23819,7 +23824,7 @@ function previewHealth(known){
 // Shared patchling loop: generate a diff for `goal` against the current index.html +
 // app.css, smart-apply it, push the result as a new version, and persist. Both the
 // Customize composer and the workflow Port reuse this — only the goal/labels differ.
-// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal, typed, again, known }
+// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal, typed (the request as it stands in the box), again, known }
 async function runDiffPass(goal, opts){
   opts = opts || {};
   if($("empty")?.hidden===false) return false;   // no app open: nothing to edit, never bill for it
@@ -23831,6 +23836,7 @@ async function runDiffPass(goal, opts){
   const key = getKey();
   if(!goal || !goal.trim()) return false;
   if(busy) return false; busy = true;
+  markEdit({ id:goalId(), goal:opts.typed || "" });   // also a Fix it, Try the rest or Port, which nobody typed
   const target = APP_STATE;
   const before = { "index.html":target.files["index.html"], "app.css":target.files["app.css"] };
   const targetGraph = target.graph, history = target.versions;
@@ -23927,7 +23933,7 @@ async function runDiffPass(goal, opts){
     const saved = commit();
     CUST_RUN.took = performance.now() - CUST_RUN.since;   // a wait for the run is not the edit's time
     $("apply").classList.remove("stop"); $("apply").textContent = "✦ Apply"; $("apply").disabled = true;   // the edit is done: nothing to stop
-    if(saved) opts.onSaved?.(); else showUncommittedChanges();
+    if(saved){ markEdit(null); opts.onSaved?.(); } else showUncommittedChanges();
     const shows = await waitForAppRun();
     if(target.versions!==history || $("empty")?.hidden===false) return saved;   // another app is open, or this one was deleted
     if(shows) renderApp();
@@ -23972,7 +23978,7 @@ async function runDiffPass(goal, opts){
     else custFailure(e, opts.again);
     return false;
   }finally{
-    busy = false; custAbort = null; setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;
+    busy = false; custAbort = null; markEdit(null); setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;
     // the editor handed a new graph over while we were generating — apply it now that the run settled
     if(pendingHandoff){ const p = pendingHandoff; pendingHandoff = null; dispatchAppHandoff(p); }
   }
@@ -23991,7 +23997,7 @@ async function applyCustomize(){
       if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
     }
   };
-  finish(await runDiffPass(goal, { typed:true, onSaved:()=> finish(true) }));
+  finish(await runDiffPass(goal, { typed:draft, onSaved:()=> finish(true) }));
 }
 
 // PORT — re-fit the app's UI to a workflow whose shape changed. Always uses patchling
@@ -24135,7 +24141,8 @@ function setAppTitle(raw){
   const name = (raw||"").replace(/\s+/g," ").trim();
   const html = APP_STATE.files && APP_STATE.files["index.html"];
   if(!name || !html) return false;
-  if(name === titleFromFiles(APP_STATE.files) || appRunBlocks()) return false;   // no-op
+  if(name === titleFromFiles(APP_STATE.files)) return false;   // no-op
+  if(appRunBlocks()) return null;   // asked to do it again
   APP_STATE.files = { ...APP_STATE.files, "index.html": withName(html, name) };
   const cv = APP_STATE.versions[APP_STATE.curVer];
   if(cv && cv.files && cv.files["index.html"]) cv.files["index.html"] = withName(cv.files["index.html"], name);
@@ -24151,10 +24158,12 @@ function wireTitle(){
   span.tabIndex = 0; span.setAttribute("role","textbox");
   span.setAttribute("aria-label", tB("App title"));
   let before = null;                                  // set while editing
+  let asked = null;                                   // a name that a run held up, for the second try
   const begin = ()=>{
     if(!$("empty").hidden || before != null) return; // nothing loaded / already editing
     before = span.textContent;
     span.title = "";
+    if(asked?.of===APP_STATE.versions) span.textContent = asked.name;
     span.contentEditable = "plaintext-only";
     span.focus();
     const r = document.createRange(); r.selectNodeContents(span);
@@ -24165,7 +24174,9 @@ function wireTitle(){
     const val = span.textContent, orig = before; before = null;
     span.contentEditable = "false";
     span.title = "Click to rename this app";
-    if(!(save && setAppTitle(val))){ span.textContent = orig; document.title = orig + " · nanoodle app"; }
+    const done = save && setAppTitle(val);
+    asked = done===null ? { of:APP_STATE.versions, name:val } : null;
+    if(!done){ span.textContent = orig; document.title = orig + " · nanoodle app"; }
   };
   span.title = "Click to rename this app";
   span.addEventListener("click", begin);
@@ -24276,9 +24287,9 @@ async function enforceOutCap(db, keepApp, cap){
     for(const r of all) if(r.app===app){ st.delete(r.k); total -= (r.bytes||0); }
   }
 }
-const outsOnTheWay = new Set();   // records whose bytes are still being fetched, for a remount in the meantime
+const outsOnTheWay = new Set();   // records not in the database: still being fetched, or it can't take them. A remount shows them from here
 async function persistNodeOut(appId, d){
-  let rec = null;
+  let rec = null, stored = false;
   try{
     const ports = d.ports || {};
     // Unique key per result → every run APPENDS to the node's history instead of replacing it
@@ -24310,11 +24321,16 @@ async function persistNodeOut(appId, d){
       await enforceOutCap(db, appId, ODB_CAP / 2);
       await oreq(otx(db, "readwrite").put(rec));
     }
+    stored = true;
     askPersistOnce();
     await trimOuts(db, appId);
     await enforceOutCap(db, appId, ODB_CAP);
   }catch(_){ /* persistence is a bonus — never let it break or slow a run */ }
-  finally{ outsOnTheWay.delete(rec); }
+  finally{
+    if(stored) outsOnTheWay.delete(rec);
+    let bytes = 0;
+    for(const r of [...outsOnTheWay].reverse()) if((bytes += r.bytes||0) > ODB_APP_CAP && r!==rec) outsOnTheWay.delete(r);   // the oldest go first
+  }
 }
 // Bound one app's history: newest result per node ALWAYS survives (never worse than the old
 // latest-only behavior); beyond that, history rolls off per node by count and per app by bytes.
@@ -24334,8 +24350,7 @@ async function pushOutputsToApp(resume){
   if(!CUR_ID) return;
   const appId = CUR_ID, mount = previewMount;
   try{
-    const db = await odb();
-    const recs = await oreq(otx(db, "readonly").index("app").getAll(appId));
+    const recs = await odb().then(db=> oreq(otx(db, "readonly").index("app").getAll(appId))).catch(()=> []);
     for(const r of outsOnTheWay) if(r.app===appId && !recs.some(x=> x.k===r.k)) recs.push(r);
     if(recs && recs.length && CUR_ID===appId && previewMount===mount){
       postToApp({ type:"__restore__", outs: recs });
@@ -24349,6 +24364,7 @@ async function pushOutputsToApp(resume){
   }catch(_){ /* no stored outputs is a perfectly fine boot */ }
 }
 async function dropOuts(appId){
+  for(const r of outsOnTheWay) if(r.app===appId) outsOnTheWay.delete(r);
   try{
     const db = await odb();
     const keys = await oreq(otx(db, "readonly").index("app").getAllKeys(appId));
@@ -24430,19 +24446,16 @@ function forgetGoal(id){ if(id===goalId()){ clearTimeout(goalTimer); goalTimer =
 function keepRequest(draft){
   const id = goalId();
   clearTimeout(goalTimer); goalTimer = null; saveGoal(id, draft);
-  try{ sessionStorage.setItem(EDIT_KEY, JSON.stringify({ id, goal:draft })); }catch(_){}
-  return (applied)=>{
-    try{ sessionStorage.removeItem(EDIT_KEY); }catch(_){}
-    if(applied && loadGoals()[id]===draft) saveGoal(id, "");
-  };
+  return (applied)=>{ if(applied && loadGoals()[id]===draft) saveGoal(id, ""); };
 }
+function markEdit(edit){ try{ edit ? sessionStorage.setItem(EDIT_KEY, JSON.stringify(edit)) : sessionStorage.removeItem(EDIT_KEY); }catch(_){} }
 function showSavedGoal(){
   const cut = cutOffEdit && cutOffEdit.id===goalId() ? cutOffEdit : null, typed = loadGoals()[goalId()] || "";
-  $("goal").value = cut && typed!==cut.goal ? cut.goal + (typed ? "\n" + typed : "") : typed;   // the next request may have been started meanwhile
+  $("goal").value = cut && !typed.startsWith(cut.goal.trim()) ? cut.goal + (typed ? "\n" + typed : "") : typed;   // the next request may have been started meanwhile
   syncSuggest();
   if(!cut) return;
   cutOffEdit = null; saveGoal(goalId(), $("goal").value);
-  $("cust-status").textContent = tB("The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.");
+  $("cust-status").textContent = tB("The last edit was interrupted by a reload. It may still have been charged.") + (cut.goal ? " " + tB("Your request is back in the box.") : "");
   document.body.classList.add("cust-open"); $("custtoggle").setAttribute("aria-expanded", "true");
 }
 
@@ -24585,6 +24598,7 @@ function updateAppWorkflow(appId, newGraph, fromEditor){
    means "update that app" (same path as the #ga= boot); null means "mint a brand-new
    app" (same as the #g= boot — installApp commits fresh apps, so Create creates). */
 function applyHandoff(d){
+  if(!mayDropRun()) return;
   const graph = d.graph || { nodes:[], links:[] };
   try{
     if(d.appId) updateAppWorkflow(d.appId, graph, true);
@@ -24669,14 +24683,18 @@ function applyEditorAppAction(request){
       // Opening is a read. Reuse a matching preview, including its live inputs.
       if((CUR_ID!==appId || JSON.stringify(APP_STATE.graph)!==JSON.stringify(target.graph)
           || JSON.stringify(APP_STATE.files)!==JSON.stringify(target.files)
-          || APP_STATE.curVer!==target.curVer) && !openApp(appId)){
-        replyToEditorAppAction(request, false, "failed");
-        return;
+          || APP_STATE.curVer!==target.curVer)){
+        const allowed = mayDropRun();
+        if(!allowed || !openApp(appId)){
+          replyToEditorAppAction(request, false, allowed ? "failed" : "cancelled");
+          return;
+        }
       }
       setAppTransition("");
       replyToEditorAppAction(request, true);
       return;
     }
+    if(!mayDropRun()){ replyToEditorAppAction(request, false, "cancelled"); return; }
     const saved = kind==="update" ? updateAppWorkflow(appId, graph, false)
       : installApp({ graph, files:defaultFiles(graph, request.name), fresh:true });
     finishEditorAppSave(request, saved);
@@ -24786,6 +24804,8 @@ function renderAppsMenu(){
       + '</button>'
       + '<button class="am-del" title="'+tB("Delete this app")+'">🗑</button>';
     row.querySelector(".am-main").onclick = ()=>{
+      if(a.id===CUR_ID){ closeAppsMenu(); return; }   // already open, with what was typed in it
+      if(appRunBlocks()) return;
       if((failedEditorAction || uncommittedChanges) && !confirm(tB("Leave the unsaved app preview? You can retry saving or export it first."))) return;
       openApp(a.id);
     };
@@ -24842,6 +24862,7 @@ function deleteApp(id){
 }
 // start a fresh default app off the SAME workflow graph (a new sibling in the library)
 function newAppFromGraph(){
+  if(appRunBlocks()) return;
   if((failedEditorAction || uncommittedChanges) && !confirm(tB("Leave the unsaved app preview? You can retry saving or export it first."))) return;
   closeAppsMenu();
   installApp({ graph:APP_STATE.graph, files:defaultFiles(APP_STATE.graph), fresh:true });

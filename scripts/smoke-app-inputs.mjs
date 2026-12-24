@@ -163,6 +163,12 @@ await test("a mask goes with its picture: not onto the next one, and not onto on
   await m.app.locator("[data-ip-src]").setInputFiles(other("early.png")); await canvas.waitFor(); release(); await m.until("keptMount === previewMount"); await m.page.waitForTimeout(200); assert.equal(await painted(), false);
   await m.shown(() => m.peek("renderApp()")); await canvas.waitFor(); await m.page.waitForTimeout(200); assert.equal(await painted(), false); await m.close();
 });
+await test("a picture that can't be read leaves the one before and its mask in place", async () => {
+  const m = await open([saved("app_bad", { v:1, nodes:[node("p", "inpaint", { model:"offline/paint" })], links:[] })]), canvas = m.app.locator(".maskwrap2 canvas"), source = m.app.locator("[data-ip-src]"), status = m.app.locator("#app-status");
+  await source.setInputFiles({ name:"room.png", mimeType:"image/png", buffer:png }); await m.app.locator(".brushrow").waitFor(); await canvas.scrollIntoViewIfNeeded(); const b = await canvas.boundingBox();
+  await m.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await m.page.mouse.down(); await m.page.mouse.up(); await source.setInputFiles({ name:"bad.heic", mimeType:"image/heic", buffer:Buffer.from("no picture") }); await eventually(async () => m.errors.length, 1);
+  await m.app.locator("#app-run").click(); await m.app.locator(".err-toggle").click(); assert.match(await status.innerText(), /no prompt/); assert.doesNotMatch(await status.innerText(), /no mask/); await m.close();
+});
 await test("only what the person entered is kept, not what the app's script fills in later", async () => {
   const m = await open([saved("app_fill", plain)]), fill = (text, when) => `<script>(()=>{ const go = ()=>{ const t = document.querySelector("#app-inputs textarea"); t.value = "${text}"; t.dispatchEvent(new Event("input", { bubbles:true })); }; window.filled = 0; ${when}(()=>{ go(); filled = 1; }, 100); })();</script>`, text = () => m.field("in_0").inputValue();
   const swap = (a, b) => f => { f["index.html"] = f["index.html"].replace(a, b); }, A = fill("example A", "setTimeout"), B = fill("example B", "setTimeout");
@@ -204,7 +210,7 @@ await test("Undo, a version chip and a new name ask to stop the run first", asyn
   for (const act of [() => r.page.click("#undo"), () => r.page.click('#versions [data-ver="0"]'), async () => { await r.page.click("#bar-title"); await r.page.keyboard.type("Other"); await r.page.keyboard.press("Enter"); }]) {
     await r.peek("runWarnedAt = -Infinity"); await r.hush(); await act(); await eventually(r.toast, WARNED); assert.equal(await r.mount(), was);
   }
-  assert.equal(await r.page.textContent("#bar-title"), title);
+  assert.equal(await r.page.textContent("#bar-title"), title); await r.page.click("#bar-title"); assert.equal(await r.page.textContent("#bar-title"), "Other", "the second try starts from the name typed first"); await r.page.keyboard.press("Escape"); assert.equal(await r.page.textContent("#bar-title"), title);
   run.answer({ text:"second story" }); await eventually(() => r.peek("appRunning"), false); await r.hush(); await r.shown(() => r.page.click("#undo")); assert.equal(await css(), false);
 });
 await test("Stop, Show now and a failed run each show the edit", async () => {
@@ -218,6 +224,32 @@ await test("a result whose file is still being saved is on screen after the edit
   await r.shown(() => r.peek("renderApp()")); await r.app.getByText("still saving").first().waitFor({ timeout:5000 });
 });
 assert.deepEqual(r.errors, []); await r.close();
+await test("a paid result is still there after an edit when the browser can't store it", async () => {
+  for (const broken of ['IDBObjectStore.prototype.put = () => { throw new DOMException("full", "QuotaExceededError"); }', '_odbp = Promise.reject(new Error("blocked")), _odbp.catch(() => {})']) {
+    const d = await open([saved("app_quota", plain)]); await d.peek("(" + broken + ", 1)"); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1);
+    await d.ask("orange", restyle); await eventually(d.held, HELD); await d.shown(async () => d.runs[0].answer({ text:"the paid story" })); await d.app.getByText("the paid story").first().waitFor({ timeout:5000 });
+    await d.shown(() => d.page.click("#undo")); await d.app.getByText("the paid story").first().waitFor({ timeout:5000 }); await d.peek('deleteApp("app_quota")'); assert.equal(await d.peek("outsOnTheWay.size"), 0); assert.deepEqual(d.errors, []); await d.close();
+  }
+});
+await test("My apps asks before another app drops a run, and a tap on the open app only closes the list", async () => {
+  const d = await open([saved("app_open", plain), saved("app_next", plain)]), pick = async name => { if (await d.page.isHidden("#appsmenu")) await d.page.click("#myapps"); await d.page.locator(".am-main", { hasText:name }).click(); };
+  await d.field("in_0").fill("my own words"); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); const was = await d.mount();
+  await pick("app_open"); assert.equal(await d.page.isHidden("#appsmenu"), true); assert.equal(await d.toast(), "");
+  await pick("app_next"); await eventually(d.toast, WARNED); assert.equal(await d.mount(), was); assert.equal(await d.field("in_0").inputValue(), "my own words");
+  await d.page.waitForTimeout(800); await d.shown(() => pick("app_next")); assert.equal(await d.peek("CUR_ID"), "app_next"); assert.deepEqual(d.errors, []); await d.close();
+});
+await test("an Update from the workflow editor asks before it drops a run", async () => {
+  const d = await open([saved("app_flow", plain)]), other = { ...plain, nodes:[node("n1", "text", { text:"a blue fox" }), plain.nodes[1]] };
+  const update = () => d.page.evaluate(graph => new Promise(done => { addEventListener("message", e => { if (e.data?.type === "__appactionresult__") done([e.data.ok, e.data.error]); }); window.__graph = graph; window.__peek('dispatchAppHandoff({ type:"__appaction__", serial:1, kind:"update", appId:"app_flow", graph:window.__graph })'); }), other);
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); const was = await d.mount(), asked = []; d.page.on("dialog", x => asked.push(x.message()));
+  assert.deepEqual(await update(), [false, "cancelled"]); assert.equal(await d.mount(), was); assert.equal(await d.peek("appRunning"), true); assert.deepEqual(asked, ["The app is running. Change it now and lose the run?"]);
+  d.page.removeAllListeners("dialog"); d.page.on("dialog", x => x.accept()); await d.shown(async () => assert.deepEqual(await update(), [true, null])); assert.equal(await d.field("in_0").inputValue(), "a blue fox"); await d.close();
+});
+await test("signing in or out while an edit waits does not offer an Apply that can't work", async () => {
+  const d = await open([saved("app_auth", plain)]); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.held, HELD);
+  await d.page.fill("#goal", "next"); await d.peek("finishSignIn()"); assert.equal(await d.page.isDisabled("#apply"), true); await d.page.click("#signout"); assert.equal(await d.page.isDisabled("#apply"), true);
+  await d.shown(() => d.page.click("#cust-status button")); await eventually(() => d.peek("busy"), false); assert.equal(await d.page.isDisabled("#apply"), false); await d.close();
+});
 
 await test("deleting the app while an edit waits does not bring it back", async () => {
   const d = await open([saved("app_gone", plain), saved("app_stays", plain)]);
@@ -329,6 +361,12 @@ await test("a reload during an edit says so and puts the request back, once", as
   await g.page.waitForTimeout(400); await g.page.reload(); await eventually(goal, "make it orange\nthen make it wide");
   assert.equal(await g.status(), "The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.");
   await g.page.reload(); await eventually(goal, "make it orange\nthen make it wide"); assert.equal(await g.status(), "");
+});
+await test("a reload during an edit nobody typed says no more than that, and a request made longer meanwhile is not doubled", async () => {
+  await g.page.fill("#goal", ""); await g.app.locator("#app-run").waitFor(); await g.shown(() => g.ask("break it", f => { f["index.html"] = f["index.html"].replace("</body>", "<script>nothingLikeThis.start()</script></body>"); })); await g.says(/stopped with an error/); g.errors.length = 0;
+  g.edits.push(new Promise(() => {})); await g.page.getByRole("button", { name:"Fix it" }).click(); await g.until("busy"); await g.page.reload(); await g.app.locator("#app-run").waitFor();
+  assert.equal(await g.status(), "The last edit was interrupted by a reload. It may still have been charged."); assert.equal(await goal(), ""); g.errors.length = 0; await g.shown(() => g.page.click("#undo"));
+  g.edits.push(new Promise(() => {})); await g.page.fill("#goal", "make it orange"); await g.page.click("#apply"); await g.until("busy"); await g.page.fill("#goal", "make it orange and wide"); await g.page.waitForTimeout(400); await g.page.reload(); await eventually(goal, "make it orange and wide");
 });
 await test("an applied request does not come back", async () => {
   await g.app.locator("#app-run").waitFor(); await g.shown(() => g.ask("orange", restyle)); await eventually(goal, ""); await g.page.reload(); await g.app.locator("#app-run").waitFor(); assert.equal(await goal(), ""); assert.equal(await g.status(), "");
