@@ -861,6 +861,8 @@ try {
             IDBFactory.prototype.open = open;
             const request = {};
             setTimeout(() => {
+              // Note the missed deadline now. On a busy runner the automatic retry can finish before the test looks.
+              window.__slowOpenError = workspacePersistence().restoreError;
               const native = open.call(this, name, version);
               native.onupgradeneeded = e => { request.result=native.result; request.onupgradeneeded?.(e); };
               native.onsuccess = e => { request.result=native.result; request.onsuccess?.(e); };
@@ -1011,7 +1013,8 @@ try {
           const tabsBefore = await tabPage.evaluate(() => readWorkspaces().tabs.map(t => t.name));
           await tabPage.evaluate(() => { sessionStorage.setItem("workspace-test-slow-open", "1"); });
           await reloadWorkspace(tabPage);
-          assert.equal(await tabPage.evaluate(() => workspacePersistence().restoreError), "BrowserStorageTimeout", "the slow open really missed the first-paint deadline");
+          await tabPage.waitForFunction(() => window.__slowOpenError !== undefined);
+          assert.equal(await tabPage.evaluate(() => window.__slowOpenError), "BrowserStorageTimeout", "the slow open really missed the first-paint deadline");
           await tabPage.waitForFunction(() => !wsInitFlight && wsRecoveryRetryT === null && !wsRestoreFailed);
           assert.equal((await settle()).mode, "browser");
           assert.equal(await tabPage.evaluate(() => graph.nodes.find(n => n.id === "n1").fields.text), "EVEN NEWER SONG IDEA", "recovery never overwrites newer edits with an old backup");
