@@ -13570,6 +13570,8 @@ const PLAY_I18N_B = {
   "Set up Chromium for Render 3D":{es:"Configura Chromium para Render 3D",fr:"Configurer Chromium pour Render 3D",de:"Chromium für Render 3D einrichten",pt:"Configure o Chromium para Render 3D",ja:"Render 3D 用に Chromium を設定する"},
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
+  "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
+  "Couldn’t draw the texture for the export. Check your connection, then try Export again.":{es:"No se pudo dibujar la textura para exportar. Revisa tu conexión y vuelve a exportar.",fr:"Impossible de dessiner la texture pour l’export. Vérifiez votre connexion, puis réessayez l’export.",de:"Die Textur für den Export konnte nicht gezeichnet werden. Prüfe deine Verbindung und exportiere erneut.",pt:"Não foi possível desenhar a textura para a exportação. Verifique sua conexão e tente exportar de novo.",ja:"書き出し用のテクスチャを描画できませんでした。接続を確認して、もう一度書き出してください。"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
   "Your edit is ready. It will show when this run finishes.":{es:"Tu cambio está listo. Se mostrará cuando termine esta ejecución.",fr:"Votre modification est prête. Elle s’affichera à la fin de cette exécution.",de:"Deine Änderung ist fertig. Sie erscheint, sobald dieser Durchlauf endet.",pt:"Sua alteração está pronta. Ela aparecerá quando esta execução terminar.",ja:"変更の準備ができました。この実行が終わると表示されます。"},
   "Show now and stop the run":{es:"Mostrar ahora y detener la ejecución",fr:"Afficher maintenant et arrêter l’exécution",de:"Jetzt anzeigen und Durchlauf stoppen",pt:"Mostrar agora e parar a execução",ja:"実行を停止して今すぐ表示"},
@@ -13995,6 +13997,8 @@ window.NoodleApp = (function () {
   "Start (s)":{es:"inicio (seg)",fr:"début (s)",de:"Start (Sek.)",pt:"início (seg)",ja:"開始 (秒)"},
   "Length (s)":{es:"longitud (seg)",fr:"durée (s)",de:"Länge (Sek.)",pt:"duração (seg)",ja:"長さ (秒)"},
   "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
+  "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
+  "Couldn’t draw the texture. Press Run to try again, or choose an image.":{es:"No se pudo dibujar la textura. Pulsa Ejecutar para volver a intentarlo o elige una imagen.",fr:"Impossible de dessiner la texture. Appuyez sur Exécuter pour réessayer ou choisissez une image.",de:"Die Textur konnte nicht gezeichnet werden. Drücke Ausführen, um es erneut zu versuchen, oder wähle ein Bild.",pt:"Não foi possível desenhar a textura. Pressione Executar para tentar de novo ou escolha uma imagem.",ja:"テクスチャを描画できませんでした。「実行」でもう一度試すか、画像を選択してください。"},
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
   "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
   "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
@@ -18607,6 +18611,7 @@ const PROMPT_CAPS = {
         let resultForWaiters = null, p = null;
         let nodeCost = 0, nodeKnown = false, didGen = false;
         try{
+          if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
           // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
           // trimmed before nodeSig so the signature matches the request sent to the provider.
           const fitted = await withFittedPrompt(rn, n); rn = fitted.rn;
@@ -19912,7 +19917,7 @@ const PROMPT_CAPS = {
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
            + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
@@ -21268,6 +21273,48 @@ const PROMPT_CAPS = {
     fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost();
   }
 
+  /* ---------- Texture maker inputs (via the parent) ----------
+     A picture from the editor's Texture maker is shared as its recipe (fields.texture). This frame can't load the
+     module that draws it, so it asks the builder at mount, and again on a Run after a failure. An export has the
+     pictures inside and asks nobody. */
+  const TEXTURES = new Map();   // node id → { picture, done } while the builder draws
+  function needsTexture(n){ return n.type==="upload" && !!n.fields.texture && !n.fields.image && window.NOODLE_PREVIEW_MOUNT!=null; }
+  function showTexture(id, html){
+    const it = STATE.inputs.find(x=> x.nodeId===id && x.kind==="image"), el = it && inputControl(it);
+    const prev = el && document.querySelector('#app-inputs [data-prev="'+el.id+'"]');
+    if(prev && !it.node.fields.image && !el.files?.length) prev.innerHTML = html;   // never over the visitor's own picture
+  }
+  const textureNote = (s)=> '<span class="muted" role="status">'+esc(t(s))+'</span>';
+  const TEXTURE_FAILED = "Couldn’t draw the texture. Press Run to try again, or choose an image.";
+  function askTexture(id){
+    let wait = TEXTURES.get(id);
+    if(!wait){
+      TEXTURES.set(id, wait = {});
+      wait.picture = new Promise(r=>{ wait.done = r; });
+      showTexture(id, textureNote("Drawing the texture…"));
+      toBuilder({ type:"__texture__", nodeId:id });
+    }
+    return wait.picture;
+  }
+  function putTexture(m){
+    const wait = TEXTURES.get(m.nodeId), n = STATE.graph.byId(m.nodeId); if(!wait || !n) return;
+    TEXTURES.delete(m.nodeId);
+    const url = typeof m.url==="string" ? m.url : "", it = STATE.inputs.find(x=> x.node===n);
+    showTexture(m.nodeId, url ? '<img src="'+esc(url)+'" alt="">' : textureNote(TEXTURE_FAILED));
+    if(url && !n.fields.image && !(it && inputControl(it)?.files?.length)){ n.fields.image = url; if(it) it.__base = url; }   // the app's own default, not an edit
+    wait.done(url);
+  }
+  // Stop ends the wait; the drawing carries on for the next Run.
+  async function textureForRun(n){
+    const sig = ABORT && ABORT.signal;
+    const url = await Promise.race([askTexture(n.id), new Promise((_, no)=>{
+      if(sig?.aborted) no(abortError()); else sig?.addEventListener("abort", ()=> no(abortError()), { once:true });
+    })]);
+    const now = STATE.graph.byId(n.id).fields.image || url;   // the visitor may have chosen a picture meanwhile
+    if(!now) throw new Error(t(TEXTURE_FAILED));
+    return now;
+  }
+
   /* ---------- playback continuity (via the parent) ----------
      Applying a customize / switching versions rebuilds this whole iframe document,
      which used to cut off whatever track was playing mid-listen. The document can't
@@ -22172,6 +22219,7 @@ const PROMPT_CAPS = {
       const fromBuilder = window.NOODLE_PREVIEW_MOUNT!=null && e.source===window.parent;   // an export's parent could be any page
       if(m.type==="__lastpass__" && fromBuilder) LAST_PASS = true;
       if(m.type==="__inputs__" && fromBuilder && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
+      if(m.type==="__texture__" && fromBuilder) putTexture(m);
       if(m && m.type==="__resume__" && m.node!=null){ try{ resumeMedia(m); }catch(_){ /* continuity is a bonus */ } }
       // Parent is packing a Share link and wants the latest portable sample of what this app makes.
       if(m && m.type==="__getsamples__"){
@@ -22248,6 +22296,7 @@ const PROMPT_CAPS = {
     restoreRunInputs();   // bring back anything typed before a sign-in redirect, before the first paint
     renderInputs();
     buildDirtyTrack();   // snapshot AFTER renderInputs (and the restore) so restored values read as the baseline, not as edits
+    graph.nodes.filter(needsTexture).forEach(n=> askTexture(n.id));
     renderCount();
     renderLoop();
     ensureCostMeter();   // place the (hidden) "spent on this app" meter now → stable layout
@@ -22745,8 +22794,10 @@ const ENGINE = {
     return engTag + localTag + "<script>\n" + RUNTIME_JS.replace(/<\/script/gi, "<\\/script") + "\n<\/script>";
   },
   mount:   '<script>NoodleApp.mount();<\/script>',
-  graph:   ()=> {
-    const json = JSON.stringify(shareableGraph(APP_STATE.graph))
+  graph:   (pictures)=> {
+    const g = shareableGraph(APP_STATE.graph);
+    if(pictures) g.nodes = g.nodes.map(n=> pictures.has(n?.id) ? {...n, fields:{...n.fields, image:pictures.get(n.id)}} : n);
+    const json = JSON.stringify(g)
       .replace(/</g, "\\u003c").replace(/>/g, "\\u003e")
       .replace(/[\u2028\u2029]/g, m => m === "\u2028" ? "\\u2028" : "\\u2029");
     return "<script>window.NOODLE_GRAPH = " + json + ";<\/script>";
@@ -22806,7 +22857,14 @@ function packRotoscopePlayer(graph){
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
 
-function bundle(files, localMediaScript){
+// A picture from the editor's Texture maker travels as its recipe and is drawn here again. Resolves to a data URL, or to
+// null for a recipe that is no good. Rejects when it can't be drawn now.
+function texturePicture(recipe){
+  const file = "./vendor/texture/recipe.mjs";
+  return import(file).catch(()=> import(file+"?retry="+Date.now())).then(m=> m.recipePicture(recipe));   // some browsers remember a failed download
+}
+
+function bundle(files, localMediaScript, pictures){
   let html = files["index.html"];
   if(html == null)
     return '<!doctype html><meta charset=utf-8><body style="font:14px system-ui;color:#888;padding:2rem">No <code>index.html</code> — reopen this app from the editor.</body>';
@@ -22823,7 +22881,7 @@ function bundle(files, localMediaScript){
   });
 
   // <!-- include-config: graph.json --> -> window.NOODLE_GRAPH = <json>
-  html = html.replace(/<!--\s*include-config:\s*([^>]+?)\s*-->/g, () => { graphDone = true; return ENGINE.graph(); });
+  html = html.replace(/<!--\s*include-config:\s*([^>]+?)\s*-->/g, () => { graphDone = true; return ENGINE.graph(pictures); });
 
   // inline LOCAL script src; DROP external/remote ones (no external scripts — enforced, not prompted).
   // Parse src quote-agnostically (quoted OR bare) and tolerate a non-empty body — a remote
@@ -22861,7 +22919,7 @@ function bundle(files, localMediaScript){
   // 2) data + engine go in <head> so they're ready before any in-body mount call,
   //    no matter where (or whether) the marker survived.
   if(!cssDone)     html = injectInHead(html, ENGINE.css());
-  if(!graphDone)   html = injectInHead(html, ENGINE.graph());
+  if(!graphDone)   html = injectInHead(html, ENGINE.graph(pictures));
   // Samples ride next to the graph so mount() can paint them before the first Run. Always
   // re-inject (not marker-driven): a customize that dropped a prior script must not keep a
   // stale sample, and a share that just packed fresh samples must land in the preview.
@@ -23360,6 +23418,11 @@ addEventListener("message", async (e) => {
   if(d && d.type === "__health__"){ if(d.mount===previewMount) noteHealth(d); return; }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
   if(d && d.type === "__inputs__"){ keepInputs(d); return; }
+  if(d && d.type === "__texture__"){
+    const mount = previewMount, n = APP_STATE.graph.nodes.find(n=> n?.type==="upload" && String(n.id)===d.nodeId);
+    if(d.mount===mount) texturePicture(n?.fields?.texture).catch(err=> console.warn("Shared texture:", err)).then(url=>{ if(mount===previewMount) postToApp({ type:"__texture__", nodeId:d.nodeId, url }); });
+    return;
+  }
   if(d && d.type === "__run__"){ if(d.mount===previewMount) setAppRunning(d.on===true, d.failed===true); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
@@ -25589,9 +25652,18 @@ async function doExport(){
     if(CUR_ID === _id) toast("Could not download the local media tools. Reopen the app online and try Export again.", "err");
     return;
   }
+  // The file may be opened anywhere, offline too, so it holds the pictures and not only their recipes. They are drawn
+  // again, so a picture that was stored beside a recipe never gets out.
+  const pictures = new Map(), textured = APP_STATE.graph.nodes.filter(n=> n?.type==="upload" && n.fields?.texture);
+  if(textured.length) toast(tB("Drawing the texture…"));
+  try{ for(const n of textured) pictures.set(n.id, await texturePicture(n.fields.texture) || ""); }
+  catch(_){
+    if(CUR_ID === _id) toast(tB("Couldn’t draw the texture for the export. Check your connection, then try Export again."), "err");
+    return;
+  }
   if(CUR_ID !== _id){ toast("app changed while packing the export — press Export again", "err"); return; }
   const safe = ($("bar-title").textContent || "nanoodle-app").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "nanoodle-app";
-  const blob = new Blob([bundle(APP_STATE.files, localMediaScript)], { type:"text/html" });
+  const blob = new Blob([bundle(APP_STATE.files, localMediaScript, pictures)], { type:"text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = safe + ".html";
   document.body.appendChild(a); a.click(); a.remove();
