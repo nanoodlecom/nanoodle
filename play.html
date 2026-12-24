@@ -13571,6 +13571,15 @@ const PLAY_I18N_B = {
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
+  "Your edit is ready. It will show when this run finishes.":{es:"Tu cambio está listo. Se mostrará cuando termine esta ejecución.",fr:"Votre modification est prête. Elle s’affichera à la fin de cette exécution.",de:"Deine Änderung ist fertig. Sie erscheint, sobald dieser Durchlauf endet.",pt:"Sua alteração está pronta. Ela aparecerá quando esta execução terminar.",ja:"変更の準備ができました。この実行が終わると表示されます。"},
+  "Show now and stop the run":{es:"Mostrar ahora y detener la ejecución",fr:"Afficher maintenant et arrêter l’exécution",de:"Jetzt anzeigen und Durchlauf stoppen",pt:"Mostrar agora e parar a execução",ja:"実行を停止して今すぐ表示"},
+  "The run ended with an error before your edit was shown. Press Run to try again.":{es:"La ejecución terminó con un error antes de mostrar tu cambio. Pulsa Ejecutar para volver a intentarlo.",fr:"L’exécution s’est terminée par une erreur avant l’affichage de votre modification. Appuyez sur Exécuter pour réessayer.",de:"Der Durchlauf endete mit einem Fehler, bevor deine Änderung angezeigt wurde. Starte ihn erneut.",pt:"A execução terminou com erro antes de mostrar sua alteração. Pressione Executar para tentar de novo.",ja:"変更を表示する前に、実行がエラーで終了しました。もう一度実行してください。"},
+  "The app is running. Stop it first, or do that again to change the app and lose the run.":{es:"La app se está ejecutando. Detenla primero o repite la acción para cambiar la app y perder la ejecución.",fr:"L’app est en cours d’exécution. Arrêtez-la d’abord, ou refaites cette action pour modifier l’app et perdre l’exécution.",de:"Die App läuft gerade. Stoppe sie zuerst oder wiederhole die Aktion, um die App zu ändern und den Durchlauf zu verlieren.",pt:"O app está em execução. Pare-o primeiro ou repita a ação para alterar o app e perder a execução.",ja:"アプリは実行中です。先に停止するか、同じ操作をもう一度行うと、実行結果を失ってアプリを変更します。"},
+  "Choose your picture again. This version couldn't keep it.":{es:"Vuelve a elegir la imagen. Esta versión no pudo conservarla.",fr:"Choisissez à nouveau votre image. Cette version n’a pas pu la conserver.",de:"Wähle dein Bild erneut aus. Diese Version konnte es nicht übernehmen.",pt:"Escolha sua imagem de novo. Esta versão não conseguiu mantê-la.",ja:"画像をもう一度選んでください。このバージョンに引き継げませんでした。"},
+  "Choose your file again. This version couldn't keep it.":{es:"Vuelve a elegir el archivo. Esta versión no pudo conservarlo.",fr:"Choisissez à nouveau votre fichier. Cette version n’a pas pu le conserver.",de:"Wähle deine Datei erneut aus. Diese Version konnte sie nicht übernehmen.",pt:"Escolha seu arquivo de novo. Esta versão não conseguiu mantê-lo.",ja:"ファイルをもう一度選んでください。このバージョンに引き継げませんでした。"},
+  "The last edit was interrupted by a reload. It may still have been charged.":{es:"Una recarga interrumpió el último cambio. Es posible que se haya cobrado igualmente.",fr:"Un rechargement a interrompu la dernière modification. Elle a peut-être quand même été facturée.",de:"Die letzte Änderung wurde durch ein Neuladen unterbrochen. Sie wurde möglicherweise trotzdem berechnet.",pt:"A última alteração foi interrompida por um recarregamento. Ela ainda pode ter sido cobrada.",ja:"前回の変更は再読み込みで中断されました。料金が発生している場合があります。"},
+  "Your request is back in the box.":{es:"Tu petición vuelve a estar en el cuadro.",fr:"Votre demande est de nouveau dans le champ.",de:"Deine Anfrage steht wieder im Feld.",pt:"Seu pedido está de volta na caixa.",ja:"依頼内容は入力欄に戻しました。"},
+  "The app is running. Change it now and lose the run?":{es:"La app se está ejecutando. ¿Cambiarla ahora y perder la ejecución?",fr:"L’app est en cours d’exécution. La modifier maintenant et perdre l’exécution ?",de:"Die App läuft gerade. Jetzt ändern und den Durchlauf verlieren?",pt:"O app está em execução. Alterá-lo agora e perder a execução?",ja:"アプリは実行中です。実行結果を失って今すぐ変更しますか？"},
   "Generating changes":{es:"Generando cambios",fr:"Génération des modifications",de:"Änderungen werden erstellt",pt:"Gerando alterações",ja:"変更を作成しています"},
   "Applying changes":{es:"Aplicando cambios",fr:"Application des modifications",de:"Änderungen werden angewendet",pt:"Aplicando alterações",ja:"変更を適用しています"},
   "Porting app to the new workflow":{es:"Adaptando la app al nuevo flujo",fr:"Adaptation de l’app au nouveau workflow",de:"App wird an den neuen Workflow angepasst",pt:"Adaptando o app ao novo fluxo",ja:"アプリを新しいワークフローに合わせています"},
@@ -19770,10 +19779,12 @@ const PROMPT_CAPS = {
     const media = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
     function watch(it, setting){
       it.__base = fieldStr(it.node, it.field);
+      it.__media = !!media[it.kind];
+      it.__sent = it.__media ? null : it.node.fields[it.field];
       it.__model = it.node.fields.model;
       if(!media[it.kind] && (setting || it.__base!=="")) DIRTY_TRACK.push(it);
       else USAGE_TRACK.push(it);
-      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask")});
+      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask"), __sent:it.node.fields.mask});
     }
     (STATE.settings || []).forEach(it=>watch(it, true));
     (STATE.inputs || []).forEach(it=>watch(it, false));
@@ -19784,11 +19795,12 @@ const PROMPT_CAPS = {
     // for the unchanged field on its original model. Taking a fresh snapshot
     // of the whole form here would forget edits made while the list loaded.
     if(automatic && automatic.node.fields.model===automatic.__model && automatic.__base===String(previous ?? ""))
-      automatic.__base = fieldStr(automatic.node, automatic.field);
+      { automatic.__base = fieldStr(automatic.node, automatic.field); automatic.__sent = automatic.node.fields[automatic.field]; }
+    reportInputs();
     const changed = it=>fieldStr(it.node, it.field) !== it.__base;
     const dirty = DIRTY_TRACK.some(changed);
     // Protect a file as soon as it is selected, even while the reader is
-    // still decoding it. Only flags cross the iframe boundary.
+    // still decoding it. This message carries only flags.
     const usage = USAGE_TRACK.some(changed) ||
       Array.from(document.querySelectorAll('#app-inputs input[type="file"]')).some(el=>el.files?.length);
     if(dirty===LAST_DIRTY && usage===LAST_USAGE) return;
@@ -19827,7 +19839,7 @@ const PROMPT_CAPS = {
     return new Promise((res, rej)=>{
       const img = new Image();
       img.onload = ()=>{ try{ res(scaledDataUrl(img, img.naturalWidth, img.naturalHeight)); }catch(e){ rej(e); } };
-      img.onerror = ()=> rej(new Error("read failed"));
+      img.onerror = ()=> rej(new DOMException("read failed", "NotSupportedError"));   // the picture's fault, not a script's
       const fr = new FileReader(); fr.onload = ()=> img.src = fr.result; fr.onerror = ()=> rej(new Error("read failed")); fr.readAsDataURL(file);
     });
   }
@@ -20092,6 +20104,7 @@ const PROMPT_CAPS = {
       }
     });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
+    box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
     fillLangLists();  // swap the Transcribe language box for a <select> when the model lists supported languages
@@ -20194,8 +20207,11 @@ const PROMPT_CAPS = {
         else bind();
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
-    fileEl?.addEventListener('change', async ()=>{ checkDirty(); const f=fileEl.files&&fileEl.files[0]; if(!f) return;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=null; loadSource(url); });
+    fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
+      checkDirty(); if(!f) return;
+      const mask=fileEl.__mask||null; fileEl.__mask=null;
+      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=mask;   // a mask belongs to the picture it was painted on: one that can't be read leaves both
+      loadSource(url); checkDirty(); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
@@ -20412,6 +20428,7 @@ const PROMPT_CAPS = {
   const RUN_CHOICES = [1,2,4,8];
   let RUNS_N = 1;
   let KEEP = false;   // keep-generating: keep all N lanes busy until Stop / unchecked
+  let LAST_PASS = false;   // the builder holds a finished edit, so the passes in flight are the last ones
   function renderCount(){
     const box = $("app-count"); if(!box) return;
     box.innerHTML = '<span class="count-lbl">'+t("Runs")+'</span>'
@@ -21074,11 +21091,12 @@ const PROMPT_CAPS = {
     }
     return ports;
   }
+  let PACKING = [];   // results of the current run still on their way to the parent
   function persistOut(n){
     if(!EMBEDDED) return;
-    packOut(n.out || {}).then(function(ports){
+    PACKING.push(packOut(n.out || {}).then(function(ports){
       try{ window.parent.postMessage({ type:"__persist__", node:n.id, ntype:n.type, ports:ports }, "*"); }catch(_){}
-    }).catch(function(_){ /* best-effort — a result that can't be packed just isn't kept */ });
+    }).catch(function(_){ /* best-effort — a result that can't be packed just isn't kept */ }));
   }
   function unpackVal(s){
     if(!s) return null;
@@ -21120,6 +21138,87 @@ const PROMPT_CAPS = {
     // was replaced, so no stored node/type matches), the samples — or the empty-state
     // placeholder — must stay, or the output area goes blank with no way back.
     if(restored){ clearShareSamples(); clearOutputPlaceholder(); layoutRecede(); }
+  }
+
+  /* ---------- form continuity (via the parent) ----------
+     The same remount would empty the form. Only the builder's own preview reports what
+     the person entered (NOODLE_PREVIEW_MOUNT is never in an export, whose parent could be
+     any page). The parent keeps it in RAM for this app and hands it to the next mount.
+     Fields are matched by node id + field, since an edit may move them. Files travel as
+     File objects, so their bytes are not copied, and go through the normal change handler.
+     A value counts as the person's when it changes while one of their own events is being
+     handled: typing, a paste, a menu pick, an example button. What the app's script fills in
+     by itself is not kept, so an edit can change it. */
+  let OPT_SENT = false, HAND = null;
+  let EARLY = new Map();   // entered before this page had loaded: sent once the builder has handed back the rest
+  const byHand = ()=> !!HAND && HAND.eventPhase!==0;   // 0 once the event has been handled
+  const inputKey = (nodeId, field)=> JSON.stringify([nodeId, field]);
+  const inputControl = (it)=>{ const s = STATE.settings.indexOf(it); return s>=0 ? $("set_"+s) : $("in_"+STATE.inputs.indexOf(it)); };
+  const optDetails = ()=> document.querySelector("#app-inputs details.opt");
+  function toBuilder(m){ try{ window.parent.postMessage(Object.assign({ mount:window.NOODLE_PREVIEW_MOUNT }, m), "*"); }catch(_){} }
+  function reportInputs(){
+    if(window.NOODLE_PREVIEW_MOUNT==null) return;
+    const set = [], open = !!optDetails()?.open;
+    DIRTY_TRACK.concat(USAGE_TRACK).forEach(it=>{
+      const id = { nodeId:it.node.id, field:it.field }, value = it.node.fields[it.field];
+      let now = null;
+      if(it.__media){
+        const file = inputControl(it)?.files?.[0];
+        if(file ? file!==it.__sent : it.__sent && !value) now = file ? { file } : { value:"" };
+        if(file || !value) it.__sent = file || null;
+      }else if(value!==it.__sent){ it.__sent = value; if(byHand()) now = { value:value==null ? "" : value }; }
+      if(now && EARLY) EARLY.set(inputKey(id.nodeId, id.field), Object.assign(id, now));
+      else if(now) set.push(Object.assign(id, now));
+    });
+    if(EARLY) return;
+    if(set.length || open!==OPT_SENT) toBuilder({ type:"__inputs__", set, open });
+    OPT_SENT = open;
+  }
+  // The person did this before, in the last version. What the app's listeners make of it now is not how it started:
+  // 2 while they run, 1 for the promises they leave behind.
+  function refill(el, evs){
+    window.NOODLE_REFILL = 2;
+    evs.forEach(ev=> el.dispatchEvent(new Event(ev, { bubbles:true })));
+    window.NOODLE_REFILL = 1; setTimeout(()=>{ window.NOODLE_REFILL = 0; }, 50);
+  }
+  function putInputsBack(m){
+    const tracked = DIRTY_TRACK.concat(USAGE_TRACK), found = [], early = EARLY || new Map();
+    const newer = (nodeId, field)=> early.has(inputKey(nodeId, field));   // already entered in the new version
+    EARLY = null;
+    if(early.size) toBuilder({ type:"__inputs__", set:Array.from(early.values()) });
+    if(!m.set.length && typeof m.open!=="boolean"){ reportInputs(); return; }
+    m.set.forEach(v=>{
+      const it = tracked.find(x=> x.node.id===v.nodeId && x.field===v.field);
+      if(!it || newer(v.nodeId, v.field)) return;
+      const el = it.field==="mask" && !it.kind ? null : inputControl(it);
+      if(!el && newer(v.nodeId, "image")) return;   // the mask of the picture before
+      if(!v.file) it.node.fields[it.field] = v.value;   // all values first: the events below read each other's fields
+      found.push({ it, el, v });
+    });
+    found.forEach(x=>{
+      const it = x.it, el = x.el, v = x.v;
+      if(!el || it.__media && !v.file) return;
+      if(v.file){
+        const mask = it.kind==="inpaint" && found.find(y=> y.it.node===it.node && !y.el);
+        v.file.slice(0, 1).arrayBuffer().then(()=>{   // a file that changed or moved on disk can't be read any more
+          const dt = new DataTransfer(); dt.items.add(v.file); el.files = dt.files;
+          el.__mask = mask ? mask.v.value : null; it.__sent = el.files[0];
+          refill(el, ["change"]);
+        }).catch(()=>{
+          if(it.kind==="inpaint"){ it.node.fields.mask = null; checkDirty(); }   // never on whatever picture comes next
+          toBuilder({ type:"__inputs__", lost:{ nodeId:v.nodeId, field:v.field } });
+        });
+        return;
+      }
+      if(el.type==="checkbox") el.checked = !!v.value;
+      else{
+        if(el.tagName==="SELECT" && !Array.from(el.options).some(o=> o.value===String(v.value))) el.add(new Option(v.value, v.value));   // the model's own list may still be loading
+        el.value = v.value;
+      }
+      if(!el.classList.contains("modelsel")) refill(el, ["input","change"]);   // a model box opens its menu on input
+    });
+    const opt = optDetails(); if(opt && typeof m.open==="boolean") opt.open = m.open;
+    fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost();
   }
 
   /* ---------- playback continuity (via the parent) ----------
@@ -21536,7 +21635,9 @@ const PROMPT_CAPS = {
     }
     localRun("start");
     const N = RUNS_N;
-    running = true;
+    let anyFailed = false, anyResult = false;
+    running = true; PACKING = []; LAST_PASS = false;
+    runState(true);
     ABORT = new AbortController();
     setRunBtn(true);
     const cbox = $("app-count"); if(cbox) cbox.classList.add("busy");
@@ -21579,12 +21680,12 @@ const PROMPT_CAPS = {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg)=> laneStep(i, id, kind, msg),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
+            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
           // of hot-looping on a persistent bad-input/auth error.
-          if(res && res.nodeErrors>0) failed = true;
+          if(res && res.nodeErrors>0) failed = anyFailed = true;
           else if(produced && !runAborted()) localRun("result");
           // A fully-cached pass (every gen node was a fixed-seed reuse) has nothing new to make.
           nothingNew = !!(res && res.generated===0 && !failed);
@@ -21603,7 +21704,7 @@ const PROMPT_CAPS = {
             paintRuns();
             break;
           }
-          failed = true;
+          failed = anyFailed = true;
           statusLine("__run_"+i+"__","error", (N>1?(runLabel(i+1)+": "):"") + friendlyRunError(err));
         }
         if(RUN && RUN.lanes[i]) RUN.lanes[i].endAt = Date.now();
@@ -21614,17 +21715,21 @@ const PROMPT_CAPS = {
         if(nothingNew) break;
         // Back off after a failure in keep mode so a fast, persistent error
         // (bad input, auth) can't spin into a hot retry loop. Abort wakes it.
-        if(failed && KEEP && running){ try { await sleep(1200); } catch(e){ break; } }
-      } while(KEEP && running && !runAborted() && (!paidGraph || runCredential===currentCredential()));
+        if(failed && KEEP && !LAST_PASS && running){ try { await sleep(1200); } catch(e){ break; } }
+      } while(KEEP && !LAST_PASS && running && !runAborted() && (!paidGraph || runCredential===currentCredential()));
     }
     await Promise.all(Array.from({ length:N }, (_, i)=> worker(i)));
     localRun("end");
+    if(anyResult || runAborted()) anyFailed = false;   // a result shows, or you pressed Stop: nothing to explain
     running = false;
     ABORT = null;
     setRunBtn(false);
     if(cbox) cbox.classList.remove("busy");
     stopRun();
+    Promise.all(PACKING).then(()=>{ if(!running) runState(false, anyFailed); });   // the last result reaches the parent first
   }
+  // The builder holds a finished edit while this app runs. Remounting would drop the run.
+  function runState(on, failed){ if(window.NOODLE_PREVIEW_MOUNT!=null) toBuilder({ type:"__run__", on, failed:!!failed }); }
 
   /* =====================================================================
      AUTH UI (#app-auth) — OAuth PKCE + paste key, verbatim flow from
@@ -22017,6 +22122,9 @@ const PROMPT_CAPS = {
         else if(typeof m.balance==="number" && isFinite(m.balance)){ COST.balance = m.balance; COST.balStale = false; paintCost(); }
       }
       if(m && m.type==="__restore__" && m.outs){ try{ restoreOutputs(m.outs); }catch(_){ /* stored results are a bonus, never a boot blocker */ } }
+      const fromBuilder = window.NOODLE_PREVIEW_MOUNT!=null && e.source===window.parent;   // an export's parent could be any page
+      if(m.type==="__lastpass__" && fromBuilder) LAST_PASS = true;
+      if(m.type==="__inputs__" && fromBuilder && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
       if(m && m.type==="__resume__" && m.node!=null){ try{ resumeMedia(m); }catch(_){ /* continuity is a bonus */ } }
       // Parent is packing a Share link and wants the latest portable sample of what this app makes.
       if(m && m.type==="__getsamples__"){
@@ -22027,6 +22135,9 @@ const PROMPT_CAPS = {
         });
       }
     });
+    if(window.NOODLE_PREVIEW_MOUNT!=null)
+      ["input","change","click","keydown","keyup","paste","drop","pointerdown","pointermove","pointerup","pointerleave","mousedown","mousemove","mouseup","touchmove","touchend"].forEach(ev=>
+        window.addEventListener(ev, (e)=>{ if(e.isTrusted) HAND = e; }, { capture:true, passive:true }));
     document.addEventListener("keydown", (e)=>{
       if(e.key==="Escape"){ try{ parent.postMessage({type:"__escape__"}, "*"); }catch(_){} }
     });
@@ -22743,17 +22854,20 @@ const PREVIEW_SHIMS =
   'addEventListener("keydown",function(e){if(e.key==="Escape"){parent.postMessage("__esc__","*");}});' +
   // How this version started, for the line that says an edit was applied. Anything after Run is pressed is the run's own
   // affair, and a resize loop, a lost request or refused playback is no broken script. Slow entrances get 4.5 s, and a
-  // Run that shows up later still corrects the line. A frame nobody can see has no layout to judge.
+  // Run that shows up later still corrects the line. A frame nobody can see has no layout to judge. The look comes after
+  // the form is filled again (__inputs__, or 5 s when something keeps the page loading), and filling it is no error of the app.
   '(function(){var told=[],ran=0,up=parent;function say(p,d){up.postMessage({type:"__health__",mount:window.NOODLE_PREVIEW_MOUNT,problem:p,detail:d||""},"*");}' +
   'function err(m){m=String(m).slice(0,200);if(!ran&&told.length<9&&told.indexOf(m)<0){told.push(m);say("error",m);}}' +
-  'addEventListener("error",function(e){if(e.error&&!/^ResizeObserver/.test(e.message))err(e.message);});' +
-  'addEventListener("unhandledrejection",function(e){var r=e.reason;if(r instanceof Error&&!/^(Abort|NotAllowed|NotSupported|Network)Error$/.test(r.name)&&!/fetch|network|load failed/i.test(r.message))err("Uncaught (in promise) "+r);});' +
+  'addEventListener("error",function(e){if(e.error&&window.NOODLE_REFILL!==2&&!/^ResizeObserver/.test(e.message))err(e.message);});' +
+  'addEventListener("unhandledrejection",function(e){var r=e.reason;if(r instanceof Error&&!window.NOODLE_REFILL&&!/^(Abort|NotAllowed|NotSupported|Network)Error$/.test(r.name)&&!/fetch|network|load failed/i.test(r.message))err("Uncaught (in promise) "+r);});' +
   'addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#app-run"))ran=1;},true);' +
   'addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))ran=1;},true);' +
   'function shown(r){var b=r.getBoundingClientRect();return b.width>0&&b.height>0&&b.right+scrollX>0&&b.bottom+scrollY>0&&' +
   '(!r.checkVisibility||r.checkVisibility({checkVisibilityCSS:true,checkOpacity:b.top<innerHeight&&b.bottom>0}));}' +
   'function look(n){var r=document.getElementById("app-run");if(ran||!innerWidth||!innerHeight||r&&shown(r))return say("");if(n===6)say(r?"hidden":"missing");if(n<30)setTimeout(look,700,n+1);}' +
-  'addEventListener("DOMContentLoaded",function(){setTimeout(look,300,0);});})();<\/script>';
+  'function start(){if(!on){on=1;setTimeout(look,300,0);}}var on=0;' +
+  'addEventListener("message",function(e){if(e.source===up&&e.data&&e.data.type==="__inputs__")start();});' +
+  'addEventListener("DOMContentLoaded",function(){setTimeout(start,5000);});})();<\/script>';
 const PREVIEW_PREAMBLE = PREVIEW_CSP + PREVIEW_SHIMS;
 
 // The editor's UI language (persisted at our real origin) or the browser's, limited to
@@ -22803,6 +22917,7 @@ function withPreamble(html, mount){
 // reveal edits. Flag this both beside Share and in the dialog.
 let appDirty = false, appHasInput = false;
 let previewMount = 0;
+let appRunning = false, showHeldEdit = null, runWarnedAt = -Infinity;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
@@ -22814,12 +22929,90 @@ function setShareDirty(on, usage){
   if(shareTitleDefault == null) shareTitleDefault = b.title;
   b.title = appDirty ? tB(SHARE_TITLE_DIRTY) : shareTitleDefault;
 }
+// What the person entered in the open app: RAM only, dropped with the app (installApp), so it
+// never reaches a save, a share link, an export or another app. The frame may run a stranger's
+// code, so only the mounted preview can report, and only these shapes and sizes are held.
+const KEPT_FIELDS = 1000, KEPT_TEXT = 16e6, KEPT_FILES = 256 * 1024 * 1024;
+let KEPT = null, keptMount = 0;
+function keepInputs(d){
+  if(d.mount!==previewMount || d.mount!==keptMount) return;   // before the hand-back, a new version only knows its own defaults
+  KEPT = KEPT || { vals:new Map(), open:null };
+  if(typeof d.open==="boolean") KEPT.open = d.open;
+  const text = (s)=> typeof s==="string" && s.length<=200;
+  if(d.lost && text(d.lost.nodeId) && text(d.lost.field) && KEPT.vals.has(keptKey(d.lost))){
+    loseKeptFile(KEPT.vals.get(keptKey(d.lost)));
+  }
+  for(const v of Array.isArray(d.set) ? d.set.slice(0, KEPT_FIELDS) : []){
+    if(!v || !text(v.nodeId) || !text(v.field)) continue;
+    const rec = { nodeId:v.nodeId, field:v.field }, size = (r)=> r.file ? r.file.size : typeof r.value==="string" ? r.value.length : 0;
+    if(v.file instanceof File){ rec.file = v.file; KEPT.vals.delete(maskKey(v)); }   // a mask painted on this one follows it
+    else if(typeof v.value==="string" || typeof v.value==="boolean" || Number.isFinite(v.value)) rec.value = v.value;
+    else continue;
+    KEPT.vals.delete(keptKey(v));
+    if(KEPT.vals.size>=KEPT_FIELDS) continue;
+    let used = size(rec); for(const r of KEPT.vals.values()) if(!r.file===!rec.file) used += size(r);
+    if(used <= (rec.file ? KEPT_FILES : KEPT_TEXT)) KEPT.vals.set(keptKey(v), rec);
+    else if(rec.file) KEPT.vals.set(keptKey(v), { nodeId:v.nodeId, field:v.field, tooBig:true, image:/^image\//.test(rec.file.type) });
+  }
+}
+const keptKey = (v)=> JSON.stringify([v.nodeId, v.field]);
+const maskKey = (v)=> keptKey({ nodeId:v.nodeId, field:"mask" });
+function loseKeptFile(rec){
+  KEPT.vals.delete(keptKey(rec));
+  KEPT.vals.delete(maskKey(rec));   // painted on the picture that is gone
+  toast(tB(rec.image || /^image\//.test(rec.file?.type) ? "Choose your picture again. This version couldn't keep it." : "Choose your file again. This version couldn't keep it."), "err");
+}
+function pushInputsToApp(mount){
+  if(keptMount===mount){   // a second load: the frame reloaded, or went to some other page, by itself
+    setAppRunning(false);   // the run went with the page
+    postToApp({ type:"__inputs__", set:[] });
+    return;
+  }
+  keptMount = mount;
+  if(KEPT) [...KEPT.vals.values()].filter(r=> r.tooBig).forEach(loseKeptFile);
+  postToApp({ type:"__inputs__", set:KEPT ? [...KEPT.vals.values()] : [], open:KEPT ? KEPT.open : null });
+}
+function setAppRunning(on, failed){
+  appRunning = on;
+  if(!showHeldEdit) return;
+  if(on) postToApp({ type:"__lastpass__" });
+  else showHeldEdit(failed);
+}
+// Undo, a version chip, a rename or another app would remount the app and drop the run. Only the frame says that it
+// runs, and its code may be a stranger's, so asking again while the warning is fresh goes ahead.
+function appRunBlocks(){
+  if(!appRunning) return false;
+  const since = performance.now() - runWarnedAt;
+  if(since > 700 && since < 10000) return false;   // sooner is a double click
+  if(since >= 10000) runWarnedAt = performance.now();
+  toast(tB("The app is running. Stop it first, or do that again to change the app and lose the run."));
+  return true;
+}
+// The same for an action sent by the workflow editor, which waits for an answer.
+function mayDropRun(){ return !appRunning || confirm(tB("The app is running. Change it now and lose the run?")); }
+// A finished edit is saved at once, but showing it waits for a run in progress, which may already be
+// charged. "Keep generating" would never end, so the passes in flight are the last. False when the
+// app was replaced meanwhile.
+async function waitForAppRun(){
+  if(!appRunning) return true;
+  const mount = previewMount;
+  postToApp({ type:"__lastpass__" });
+  const failed = await new Promise(done=>{
+    showHeldEdit = done;
+    custLine("part", tB("Your edit is ready. It will show when this run finishes."), [[tB("Show now and stop the run"), ()=> done(false)]]);
+  });
+  showHeldEdit = null;
+  if(failed) toast(tB("The run ended with an error before your edit was shown. Press Run to try again."), "err");
+  return mount===previewMount;
+}
 function renderApp(){
   let frame = $("appframe");
   const loading = $("local-tools-status");
   if(loading) loading.hidden=true;
   pendingLocalRun = null;
   const mount = ++previewMount;   // the iframe's WindowProxy survives a new srcdoc
+  setAppRunning(false); runWarnedAt = -Infinity;
+  showsVersion(APP_STATE.versions[APP_STATE.curVer]);
   previewCredentialIds.clear();
   // Playback continuity: snapshot the listening session BEFORE the teardown below. If the outgoing
   // document was mid-track (a customize apply / version switch used to just cut the song off), the
@@ -22834,7 +23027,7 @@ function renderApp(){
     frame.onload = () => {
       if(mount!==previewMount) return;
       if(loading) loading.hidden=true;
-      pushAuthToApp(); pushOutputsToApp(resume);   // auth state + last visit's stored results
+      pushAuthToApp(); pushInputsToApp(mount); pushOutputsToApp(resume);   // auth state, what was typed + last visit's stored results
     };
     frame.srcdoc = withPreamble(bundle(APP_STATE.files, localMediaScript), mount);
   };
@@ -23101,6 +23294,8 @@ addEventListener("message", async (e) => {
   }
   if(d && d.type === "__health__"){ if(d.mount===previewMount) noteHealth(d); return; }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
+  if(d && d.type === "__inputs__"){ keepInputs(d); return; }
+  if(d && d.type === "__run__"){ if(d.mount===previewMount) setAppRunning(d.on===true, d.failed===true); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
   // does) starts the OAuth popup. finishSignIn() then pushes __auth__ back to the app.
@@ -23375,7 +23570,7 @@ trying to accomplish, then make their requested change in a way that genuinely s
    exact figures + USD replace the estimate from x_nanogpt_pricing when it lands.
    A leading ~ means the cost is still an estimate (no exact pricing yet). */
 const USAGE = { inTok:0, outTok:0, cost:0, exact:true };
-const CUST_RUN = { since:0, swapped:"" };   // when it started, and the model that stepped in for a busy pick
+const CUST_RUN = { since:0, took:0, swapped:"" };   // when it started, how long a finished edit took, and the model that stepped in for a busy pick
 const estTok = (s)=> Math.ceil((s ? String(s).length : 0) / 4);
 const estMsgs = (msgs)=> (msgs||[]).reduce((n,m)=> n + estTok(typeof m.content==="string" ? m.content : JSON.stringify(m.content)), 0);
 const fmtTok = (n)=> n>=1000 ? (n/1000).toFixed(n>=10000?0:1)+"k" : String(Math.round(n));
@@ -23385,9 +23580,9 @@ function usageMeter(live){
   const cost = USAGE.cost   + (live ? (live.cost||0) : 0);
   const approx = !USAGE.exact || !!(live && live.cost);   // estimate in play → show ~
   return '<span class="meter">↑ ' + fmtTok(inT) + ' in · ↓ ' + fmtTok(outT) + ' out · '
-       + (approx ? '~' : '') + '$' + cost.toFixed(4) + '</span>';
+       + (approx ? '~' : '') + '$' + cost.toFixed(4) + (CUST_RUN.took ? ' · ' + (CUST_RUN.took/1000).toFixed(1) + ' s' : '') + '</span>';
 }
-function resetUsage(){ USAGE.inTok = USAGE.outTok = USAGE.cost = 0; USAGE.exact = true; CUST_RUN.since = performance.now(); CUST_RUN.swapped = ""; }
+function resetUsage(){ USAGE.inTok = USAGE.outTok = USAGE.cost = 0; USAGE.exact = true; CUST_RUN.since = performance.now(); CUST_RUN.took = 0; CUST_RUN.swapped = ""; }
 const shortModel = (id)=> String(id).split("/").pop();
 
 function streamingCallLlm(phase, { effort=false }={}){
@@ -23598,25 +23793,29 @@ function editsText(page, style){
 // it likes there: only these fixed words are shown, and its error text goes nowhere but into a Fix it request.
 const HEALTH = { hidden:"the Run button is hidden.", missing:"the Run button is missing.", error:"a script in it stopped with an error.", silent:"it didn’t finish loading." };
 const healthSeen = new WeakMap();   // version → what its preview reported, so the next edit is not blamed for it
-let healthWatch = null;
+let healthWatch = null, shownVersion = null;   // an edit that waits for a run is current before it is shown
+function showsVersion(version){
+  shownVersion = version;
+  const h = healthWatch; if(!h || h.version===version) return;
+  clearTimeout(h.timer); healthWatch = null; h.done(null);   // another version or app is showing
+}
 function noteHealth({ problem, detail }){
   if(typeof problem!=="string" || typeof detail!=="string" || problem && !Object.hasOwn(HEALTH, problem)) return;
   detail = problem==="error" ? detail.slice(0,200) : "";
-  const version = APP_STATE.versions[APP_STATE.curVer], key = problem + " " + detail, h = healthWatch;
+  const version = shownVersion, key = problem + " " + detail, h = healthWatch;
   if(version){
     const seen = healthSeen.get(version) || new Set(); healthSeen.set(version, seen);
     if(!problem){ seen.delete("hidden "); seen.delete("missing "); }
     else if(problem!=="silent" && seen.size<20) seen.add(key);
   }
   if(!h) return;
-  if(version!==h.version || !$("empty").hidden){ clearTimeout(h.timer); healthWatch = null; return h.done(null); }   // another version or app is showing
   if(h.known?.has(key)){ if(problem==="error") return; problem = ""; }   // it was like that before the edit
   clearTimeout(h.timer);
   h.done({ problem, detail }); h.late && h.late({ problem, detail });
 }
 function previewHealth(known){
   return new Promise(done=>{
-    const h = healthWatch = { version:APP_STATE.versions[APP_STATE.curVer], known, done, late:null, timer:0 };
+    const h = healthWatch = { version:shownVersion, known, done, late:null, timer:0 };
     const wait = (n)=>{ h.timer = setTimeout(()=> document.hidden && n<5 ? wait(n+1) : noteHealth({ problem:"silent", detail:"" }), 12000); };   // a hidden tab runs its frames late
     wait(0);
   });
@@ -23625,7 +23824,7 @@ function previewHealth(known){
 // Shared patchling loop: generate a diff for `goal` against the current index.html +
 // app.css, smart-apply it, push the result as a new version, and persist. Both the
 // Customize composer and the workflow Port reuse this — only the goal/labels differ.
-// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal, typed, again, known }
+// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal, typed (the request as it stands in the box), again, known }
 async function runDiffPass(goal, opts){
   opts = opts || {};
   if($("empty")?.hidden===false) return false;   // no app open: nothing to edit, never bill for it
@@ -23637,6 +23836,7 @@ async function runDiffPass(goal, opts){
   const key = getKey();
   if(!goal || !goal.trim()) return false;
   if(busy) return false; busy = true;
+  markEdit({ id:goalId(), goal:opts.typed || "" });   // also a Fix it, Try the rest or Port, which nobody typed
   const target = APP_STATE;
   const before = { "index.html":target.files["index.html"], "app.css":target.files["app.css"] };
   const targetGraph = target.graph, history = target.versions;
@@ -23728,13 +23928,19 @@ async function runDiffPass(goal, opts){
     pushVersion(APP_STATE.files, asked);
     exitFirstRun();                 // first generate done → drop the composer back to the bottom
     syncTitleFromFiles();           // keep the bar title in step with any <title>/#app-title rewrite
-    renderApp();
+    // Saved before it shows: leaving, reloading or opening another app during a run can't lose a paid edit.
+    // Share, Export and the workflow editor use the saved version. Undo and the version chips wait with it.
     const saved = commit();
+    CUST_RUN.took = performance.now() - CUST_RUN.since;   // a wait for the run is not the edit's time
+    $("apply").classList.remove("stop"); $("apply").textContent = "✦ Apply"; $("apply").disabled = true;   // the edit is done: nothing to stop
+    if(saved){ markEdit(null); opts.onSaved?.(); } else showUncommittedChanges();
+    const shows = await waitForAppRun();
+    if(target.versions!==history || $("empty")?.hidden===false) return saved;   // another app is open, or this one was deleted
+    if(shows) renderApp();
     if(!saved){
-      showUncommittedChanges();
+      $("cust-status").textContent = "";
       return true;   // preview changed, so the composer can leave the applied prompt behind
     }
-    $("apply").disabled = true;     // nothing left to stop
     $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(tB("Checking the new version")) + '… ' + usageMeter();
     const health = await previewHealth(known);
     if(!health) return true;
@@ -23772,7 +23978,7 @@ async function runDiffPass(goal, opts){
     else custFailure(e, opts.again);
     return false;
   }finally{
-    busy = false; custAbort = null; setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;
+    busy = false; custAbort = null; markEdit(null); setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;
     // the editor handed a new graph over while we were generating — apply it now that the run settled
     if(pendingHandoff){ const p = pendingHandoff; pendingHandoff = null; dispatchAppHandoff(p); }
   }
@@ -23781,11 +23987,17 @@ async function applyCustomize(){
   const input = $("goal"), draft = input.value;
   const goal = draft.trim();
   if(!goal){ $("goal").focus(); return; }
-  const ok = await runDiffPass(goal, { typed:true });
-  if(ok){
-    if(input.value===draft) input.value = "";
-    if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
-  }
+  const settle = keepRequest(draft);
+  let done = false;
+  const finish = (ok)=>{
+    if(done) return;
+    done = true; settle(ok);
+    if(ok){
+      if(input.value===draft) input.value = "";
+      if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
+    }
+  };
+  finish(await runDiffPass(goal, { typed:draft, onSaved:()=> finish(true) }));
 }
 
 // PORT — re-fit the app's UI to a workflow whose shape changed. Always uses patchling
@@ -23857,18 +24069,14 @@ function renderVersions(){
 function selectVersion(i){
   if(busy) return;
   const vs = APP_STATE.versions;
-  if(i<0 || i>=vs.length || i===APP_STATE.curVer) return;
-  // Live in-app edits (model swaps, prompt tweaks) are ephemeral runtime state in the running
-  // frame, not part of the file-based versions — there's nothing to snapshot them into, and the
-  // sharehint already flags them as unsaved. So don't interrupt with a prompt: switch, and drop a
-  // non-blocking heads-up only when there were such edits, so the reset is never a silent surprise.
-  const hadEdits = appDirty;
+  if(i<0 || i>=vs.length || i===APP_STATE.curVer || appRunBlocks()) return;
+  // Live in-app edits (model swaps, prompt tweaks) are not part of the file-based versions.
+  // renderApp carries them into the version being shown.
   APP_STATE.curVer = i;
   { const cs = $("cust-status"); if(cs) cs.innerHTML = ""; }   // a prior customize's result line doesn't describe this version
   APP_STATE.files = { ...APP_STATE.files, ...vs[i].files };   // flip the editable files to that version
   syncTitleFromFiles(); renderVersions(); renderApp(); persist();
   $("undo").disabled = APP_STATE.curVer <= 0;
-  if(hadEdits) toast("switched to v"+i+" — your in-app edits (model/prompt) were reset", "info");
 }
 function pushVersion(files, goal){
   // Append-only history. Editing off an older version used to truncate everything after
@@ -23934,6 +24142,7 @@ function setAppTitle(raw){
   const html = APP_STATE.files && APP_STATE.files["index.html"];
   if(!name || !html) return false;
   if(name === titleFromFiles(APP_STATE.files)) return false;   // no-op
+  if(appRunBlocks()) return null;   // asked to do it again
   APP_STATE.files = { ...APP_STATE.files, "index.html": withName(html, name) };
   const cv = APP_STATE.versions[APP_STATE.curVer];
   if(cv && cv.files && cv.files["index.html"]) cv.files["index.html"] = withName(cv.files["index.html"], name);
@@ -23949,10 +24158,12 @@ function wireTitle(){
   span.tabIndex = 0; span.setAttribute("role","textbox");
   span.setAttribute("aria-label", tB("App title"));
   let before = null;                                  // set while editing
+  let asked = null;                                   // a name that a run held up, for the second try
   const begin = ()=>{
     if(!$("empty").hidden || before != null) return; // nothing loaded / already editing
     before = span.textContent;
     span.title = "";
+    if(asked?.of===APP_STATE.versions) span.textContent = asked.name;
     span.contentEditable = "plaintext-only";
     span.focus();
     const r = document.createRange(); r.selectNodeContents(span);
@@ -23963,7 +24174,9 @@ function wireTitle(){
     const val = span.textContent, orig = before; before = null;
     span.contentEditable = "false";
     span.title = "Click to rename this app";
-    if(!(save && setAppTitle(val))){ span.textContent = orig; document.title = orig + " · nanoodle app"; }
+    const done = save && setAppTitle(val);
+    asked = done===null ? { of:APP_STATE.versions, name:val } : null;
+    if(!done){ span.textContent = orig; document.title = orig + " · nanoodle app"; }
   };
   span.title = "Click to rename this app";
   span.addEventListener("click", begin);
@@ -24074,9 +24287,17 @@ async function enforceOutCap(db, keepApp, cap){
     for(const r of all) if(r.app===app){ st.delete(r.k); total -= (r.bytes||0); }
   }
 }
+const outsOnTheWay = new Set();   // records not in the database: still being fetched, or it can't take them. A remount shows them from here
 async function persistNodeOut(appId, d){
+  let rec = null, stored = false;
   try{
     const ports = d.ports || {};
+    // Unique key per result → every run APPENDS to the node's history instead of replacing it
+    // (pre-history records keyed appId|node still load and restore as ordinary history entries).
+    const now = Date.now();
+    rec = { k: appId + "|" + d.node + "|" + now.toString(36) + Math.random().toString(36).slice(2, 7),
+            app: appId, node: d.node, ntype: d.ntype, ports, updated: now };
+    outsOnTheWay.add(rec);
     // Best-effort upgrade: remote CDN URLs (video/music results) expire server-side, so a stored
     // URL is a future 404. Fetch the bytes while they exist — needs /play's connect-src https:
     // AND the CDN sending CORS headers; when either says no, keep the URL (it plays while it lives).
@@ -24092,11 +24313,6 @@ async function persistNodeOut(appId, d){
         }
       }
     }
-    // Unique key per result → every run APPENDS to the node's history instead of replacing it
-    // (pre-history records keyed appId|node still load and restore as ordinary history entries).
-    const now = Date.now();
-    const rec = { k: appId + "|" + d.node + "|" + now.toString(36) + Math.random().toString(36).slice(2, 7),
-                  app: appId, node: d.node, ntype: d.ntype, ports, updated: now };
     rec.bytes = recBytes(rec);
     if(rec.bytes > ODB_REC_MAX) return;
     const db = await odb();
@@ -24105,10 +24321,16 @@ async function persistNodeOut(appId, d){
       await enforceOutCap(db, appId, ODB_CAP / 2);
       await oreq(otx(db, "readwrite").put(rec));
     }
+    stored = true;
     askPersistOnce();
     await trimOuts(db, appId);
     await enforceOutCap(db, appId, ODB_CAP);
   }catch(_){ /* persistence is a bonus — never let it break or slow a run */ }
+  finally{
+    if(stored) outsOnTheWay.delete(rec);
+    let bytes = 0;
+    for(const r of [...outsOnTheWay].reverse()) if((bytes += r.bytes||0) > ODB_APP_CAP && r!==rec) outsOnTheWay.delete(r);   // the oldest go first
+  }
 }
 // Bound one app's history: newest result per node ALWAYS survives (never worse than the old
 // latest-only behavior); beyond that, history rolls off per node by count and per app by bytes.
@@ -24128,8 +24350,8 @@ async function pushOutputsToApp(resume){
   if(!CUR_ID) return;
   const appId = CUR_ID, mount = previewMount;
   try{
-    const db = await odb();
-    const recs = await oreq(otx(db, "readonly").index("app").getAll(appId));
+    const recs = await odb().then(db=> oreq(otx(db, "readonly").index("app").getAll(appId))).catch(()=> []);
+    for(const r of outsOnTheWay) if(r.app===appId && !recs.some(x=> x.k===r.k)) recs.push(r);
     if(recs && recs.length && CUR_ID===appId && previewMount===mount){
       postToApp({ type:"__restore__", outs: recs });
       // the pre-remount document was mid-track on this app → hand the session back. The song
@@ -24142,6 +24364,7 @@ async function pushOutputsToApp(resume){
   }catch(_){ /* no stored outputs is a perfectly fine boot */ }
 }
 async function dropOuts(appId){
+  for(const r of outsOnTheWay) if(r.app===appId) outsOnTheWay.delete(r);
   try{
     const db = await odb();
     const keys = await oreq(otx(db, "readonly").index("app").getAllKeys(appId));
@@ -24204,12 +24427,45 @@ function stashResume(){
   }catch(_){}
 }
 
+// The typed request, kept per app outside the library entry, so typing never saves an app that
+// is only being viewed and the request never travels with a share link or an export.
+const GOALS_KEY = "noodle_app_goals";
+const EDIT_KEY = "noodle_app_edit";   // sessionStorage: the edit in flight, still there only when a reload cut it off
+let goalTimer = null, cutOffEdit = null;
+try{ cutOffEdit = JSON.parse(sessionStorage.getItem(EDIT_KEY)); sessionStorage.removeItem(EDIT_KEY); }catch(_){}
+function loadGoals(){ try{ const g = JSON.parse(localStorage.getItem(GOALS_KEY)); return g && typeof g==="object" ? g : {}; }catch(_){ return {}; } }
+function saveGoal(id, text){
+  const g = loadGoals(); if((g[id] || "")===text) return;
+  if(text.trim()) g[id] = text; else delete g[id];
+  try{ localStorage.setItem(GOALS_KEY, JSON.stringify(g)); }catch(_){ /* full: the box still holds it */ }
+}
+const goalId = ()=> CUR_ID || "draft";
+function saveGoalSoon(){ clearTimeout(goalTimer); goalTimer = setTimeout(flushGoal, 300); }
+function flushGoal(){ if(goalTimer===null) return; clearTimeout(goalTimer); goalTimer = null; saveGoal(goalId(), $("goal").value); }
+function forgetGoal(id){ if(id===goalId()){ clearTimeout(goalTimer); goalTimer = null; } saveGoal(id, ""); }
+function keepRequest(draft){
+  const id = goalId();
+  clearTimeout(goalTimer); goalTimer = null; saveGoal(id, draft);
+  return (applied)=>{ if(applied && loadGoals()[id]===draft) saveGoal(id, ""); };
+}
+function markEdit(edit){ try{ edit ? sessionStorage.setItem(EDIT_KEY, JSON.stringify(edit)) : sessionStorage.removeItem(EDIT_KEY); }catch(_){} }
+function showSavedGoal(){
+  const cut = cutOffEdit && cutOffEdit.id===goalId() ? cutOffEdit : null, typed = loadGoals()[goalId()] || "";
+  $("goal").value = cut && !typed.startsWith(cut.goal.trim()) ? cut.goal + (typed ? "\n" + typed : "") : typed;   // the next request may have been started meanwhile
+  syncSuggest();
+  if(!cut) return;
+  cutOffEdit = null; saveGoal(goalId(), $("goal").value);
+  $("cust-status").textContent = tB("The last edit was interrupted by a reload. It may still have been charged.") + (cut.goal ? " " + tB("Your request is back in the box.") : "");
+  document.body.classList.add("cust-open"); $("custtoggle").setAttribute("aria-expanded", "true");
+}
+
 // install a freshly-loaded {graph, files} into the builder (used by every load path)
 function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly, noSave }){
   // A previously saved app can still be opened for inspection. Imports must
   // reject ambiguous identities before changing the preview or writing storage.
   assertGraphNodes(graph, openOnly);
   clearTimeout(persistTimer);
+  flushGoal(); KEPT = null;
   abandonAppSave();
   setAppTransition("");
   if($("portbar")){ $("portbar").hidden = true; setPortMode(false); }   // any (re)load clears a stale "port?" offer
@@ -24261,7 +24517,6 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
     ? versions
     : [{ files:{ "index.html":APP_STATE.files["index.html"], "app.css":APP_STATE.files["app.css"] }, goal:null }];
   APP_STATE.curVer = (curVer!=null && curVer<APP_STATE.versions.length) ? curVer : APP_STATE.versions.length-1;
-  noteHealth({});   // an edit still being checked was another app's
   $("empty").hidden = true; $("appframe").style.display = ""; document.body.classList.remove("empty");
   syncTitleFromFiles(); renderVersions(); renderApp();
   // "Create app" creates for real: a fresh graph handoff lands in "My apps" immediately
@@ -24277,9 +24532,10 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   $("undo").disabled = APP_STATE.curVer <= 0;
   // a brand-new app (straight from the editor, never customized) leads with the prompt
   if(fresh && APP_STATE.versions.length <= 1) enterFirstRun(); else exitFirstRun();
+  showSavedGoal();
   return saved;
 }
-function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
+function showEmpty(){ previewMount++; setAppRunning(false); showsVersion(null); const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
 
 /* ---------- one-time welcome strip for share-link recipients ----------
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
@@ -24342,6 +24598,7 @@ function updateAppWorkflow(appId, newGraph, fromEditor){
    means "update that app" (same path as the #ga= boot); null means "mint a brand-new
    app" (same as the #g= boot — installApp commits fresh apps, so Create creates). */
 function applyHandoff(d){
+  if(!mayDropRun()) return;
   const graph = d.graph || { nodes:[], links:[] };
   try{
     if(d.appId) updateAppWorkflow(d.appId, graph, true);
@@ -24426,14 +24683,18 @@ function applyEditorAppAction(request){
       // Opening is a read. Reuse a matching preview, including its live inputs.
       if((CUR_ID!==appId || JSON.stringify(APP_STATE.graph)!==JSON.stringify(target.graph)
           || JSON.stringify(APP_STATE.files)!==JSON.stringify(target.files)
-          || APP_STATE.curVer!==target.curVer) && !openApp(appId)){
-        replyToEditorAppAction(request, false, "failed");
-        return;
+          || APP_STATE.curVer!==target.curVer)){
+        const allowed = mayDropRun();
+        if(!allowed || !openApp(appId)){
+          replyToEditorAppAction(request, false, allowed ? "failed" : "cancelled");
+          return;
+        }
       }
       setAppTransition("");
       replyToEditorAppAction(request, true);
       return;
     }
+    if(!mayDropRun()){ replyToEditorAppAction(request, false, "cancelled"); return; }
     const saved = kind==="update" ? updateAppWorkflow(appId, graph, false)
       : installApp({ graph, files:defaultFiles(graph, request.name), fresh:true });
     finishEditorAppSave(request, saved);
@@ -24543,6 +24804,8 @@ function renderAppsMenu(){
       + '</button>'
       + '<button class="am-del" title="'+tB("Delete this app")+'">🗑</button>';
     row.querySelector(".am-main").onclick = ()=>{
+      if(a.id===CUR_ID){ closeAppsMenu(); return; }   // already open, with what was typed in it
+      if(appRunBlocks()) return;
       if((failedEditorAction || uncommittedChanges) && !confirm(tB("Leave the unsaved app preview? You can retry saving or export it first."))) return;
       openApp(a.id);
     };
@@ -24586,6 +24849,7 @@ function openApp(id){
 function deleteApp(id){
   if(!saveApps(loadApps().filter(a=>a.id!==id))) return;
   dropOuts(id);                      // deleting the app deletes its stored outputs too
+  forgetGoal(id);
   if(CUR_ID===id){
     clearTimeout(persistTimer);
     abandonAppSave();
@@ -24598,6 +24862,7 @@ function deleteApp(id){
 }
 // start a fresh default app off the SAME workflow graph (a new sibling in the library)
 function newAppFromGraph(){
+  if(appRunBlocks()) return;
   if((failedEditorAction || uncommittedChanges) && !confirm(tB("Leave the unsaved app preview? You can retry saving or export it first."))) return;
   closeAppsMenu();
   installApp({ graph:APP_STATE.graph, files:defaultFiles(APP_STATE.graph), fresh:true });
@@ -25786,7 +26051,7 @@ function renderSuggestion(){
   b.type = "button"; b.className = "sugg"; b.textContent = label; b.title = goal;
   b.onclick = ()=>{ const g = $("goal"); g.value = goal; g.focus();
     try{ g.setSelectionRange(g.value.length, g.value.length); }catch(_){}
-    syncSuggest(); };
+    syncSuggest(); saveGoalSoon(); };
   wrap.appendChild(b);
   const sh = document.createElement("button");
   sh.type = "button"; sh.className = "sugg-shuffle"; sh.textContent = "↻"; sh.title = tB("Another idea");
@@ -25800,7 +26065,8 @@ function syncApply(){
   const fee = $("cust-fee"); if(fee) fee.hidden = empty;
 }
 function syncSuggest(){ const wrap = $("cust-suggest"); if(wrap) wrap.hidden = !!$("goal").value.trim(); syncApply(); }
-$("goal").addEventListener("input", syncSuggest);
+$("goal").addEventListener("input", ()=>{ syncSuggest(); saveGoalSoon(); });
+addEventListener("pagehide", flushGoal);
 newSuggestion(); syncSuggest();
 
 // model picker wiring

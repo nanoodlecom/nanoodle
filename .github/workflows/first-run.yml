@@ -197,6 +197,11 @@ jobs:
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-patchling.mjs
+      - name: Check that described edits keep the app's inputs, runs and requests
+        if: matrix.journey == 'first-run'
+        env:
+          NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
+        run: node scripts/smoke-app-inputs.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
