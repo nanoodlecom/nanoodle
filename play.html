@@ -417,7 +417,7 @@
   @media (pointer:coarse){
     #bar button, button.primary, button.ghost, .ver, .am-row, .am-new, .cnt{ min-height:44px; }
     input, #goal{ font-size:16px; }        /* ≥16px stops iOS auto-zooming the field on focus */
-    #signin, #key button.link{ min-height:44px; display:inline-flex; align-items:center; padding:.4rem .6rem; }   /* sign-in <a> + save-key link escape #bar button rule */
+    #signin, #key button.link, #cust-status button.link{ min-height:44px; display:inline-flex; align-items:center; padding:.4rem .6rem; }   /* sign-in <a> + save-key link escape #bar button rule */
     #appsmenu{ width:min(380px,94vw); }
     /* share popover: buttons + copy to touch size, url field to 16px (class beats input{16px} + kills iOS zoom) */
     .sm-svc button, .sm-social a, .sm-copy{ min-height:44px; }
@@ -13563,6 +13563,14 @@ const PLAY_I18N_B = {
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
+  "Your edit is ready. It will show when this run finishes.":{es:"Tu cambio está listo. Se mostrará cuando termine esta ejecución.",fr:"Votre modification est prête. Elle s’affichera à la fin de cette exécution.",de:"Deine Änderung ist fertig. Sie erscheint, sobald dieser Durchlauf endet.",pt:"Sua alteração está pronta. Ela aparecerá quando esta execução terminar.",ja:"変更の準備ができました。この実行が終わると表示されます。"},
+  "Show now":{es:"Mostrar ahora",fr:"Afficher maintenant",de:"Jetzt anzeigen",pt:"Mostrar agora",ja:"今すぐ表示"},
+  "Showing it now stops the run":{es:"Si lo muestras ahora, se detiene la ejecución",fr:"L’afficher maintenant arrête l’exécution",de:"Wenn du sie jetzt anzeigst, stoppt der Durchlauf",pt:"Mostrar agora interrompe a execução",ja:"今すぐ表示すると実行が停止します"},
+  "The run ended with an error before your edit was shown. Press Run to try again.":{es:"La ejecución terminó con un error antes de mostrar tu cambio. Pulsa Ejecutar para volver a intentarlo.",fr:"L’exécution s’est terminée par une erreur avant l’affichage de votre modification. Appuyez sur Exécuter pour réessayer.",de:"Der Durchlauf endete mit einem Fehler, bevor deine Änderung angezeigt wurde. Starte ihn erneut.",pt:"A execução terminou com erro antes de mostrar sua alteração. Pressione Executar para tentar de novo.",ja:"変更を表示する前に、実行がエラーで終了しました。もう一度実行してください。"},
+  "can’t change the app while it’s running — Stop first":{es:"no se puede cambiar la aplicación mientras se ejecuta — detén primero",fr:"impossible de modifier l’application pendant l’exécution — arrêtez d’abord",de:"App kann während der Ausführung nicht geändert werden — zuerst stoppen",pt:"não é possível alterar o aplicativo durante a execução — pare primeiro",ja:"実行中はアプリを変更できません — 先に停止してください"},
+  "Choose your picture again. This version couldn't keep it.":{es:"Vuelve a elegir la imagen. Esta versión no pudo conservarla.",fr:"Choisissez à nouveau votre image. Cette version n’a pas pu la conserver.",de:"Wähle dein Bild erneut aus. Diese Version konnte es nicht übernehmen.",pt:"Escolha sua imagem de novo. Esta versão não conseguiu mantê-la.",ja:"画像をもう一度選んでください。このバージョンに引き継げませんでした。"},
+  "Choose your file again. This version couldn't keep it.":{es:"Vuelve a elegir el archivo. Esta versión no pudo conservarlo.",fr:"Choisissez à nouveau votre fichier. Cette version n’a pas pu le conserver.",de:"Wähle deine Datei erneut aus. Diese Version konnte sie nicht übernehmen.",pt:"Escolha seu arquivo de novo. Esta versão não conseguiu mantê-lo.",ja:"ファイルをもう一度選んでください。このバージョンに引き継げませんでした。"},
+  "The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.":{es:"Una recarga interrumpió el último cambio. Es posible que se haya cobrado igualmente. Tu petición vuelve a estar en el cuadro.",fr:"Un rechargement a interrompu la dernière modification. Elle a peut-être quand même été facturée. Votre demande est de nouveau dans le champ.",de:"Die letzte Änderung wurde durch ein Neuladen unterbrochen. Sie wurde möglicherweise trotzdem berechnet. Deine Anfrage steht wieder im Feld.",pt:"A última alteração foi interrompida por um recarregamento. Ela ainda pode ter sido cobrada. Seu pedido está de volta na caixa.",ja:"前回の変更は再読み込みで中断されました。料金が発生している場合があります。依頼内容は入力欄に戻しました。"},
   "The proposed edit could not be applied safely. Try a smaller change.":{es:"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",fr:"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",de:"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",pt:"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",ja:"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。"},
   "Create app for this workflow":{es:"Crear app para este flujo",fr:"Créer une app pour ce workflow",de:"App für diesen Workflow erstellen",pt:"Criar app para este fluxo",ja:"このワークフローのアプリを作成"},
   "The current edit is still running. The requested app action will follow.":{es:"La edición actual sigue en curso. Después se aplicará la acción de la app.",fr:"La modification est en cours. L’action sur l’app suivra.",de:"Die aktuelle Bearbeitung läuft noch. Danach folgt die App-Aktion.",pt:"A edição atual ainda está em andamento. A ação do app será realizada em seguida.",ja:"編集中です。完了後にアプリの操作を実行します。"},
@@ -19716,10 +19724,12 @@ const PROMPT_CAPS = {
     const media = { image:1, audio:1, video:1, inpaint:1, model3d:1 };
     function watch(it, setting){
       it.__base = fieldStr(it.node, it.field);
+      it.__media = !!media[it.kind];
+      it.__sent = it.__media ? null : it.node.fields[it.field];
       it.__model = it.node.fields.model;
       if(!media[it.kind] && (setting || it.__base!=="")) DIRTY_TRACK.push(it);
       else USAGE_TRACK.push(it);
-      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask")});
+      if(it.kind==="inpaint") USAGE_TRACK.push({node:it.node, field:"mask", __base:fieldStr(it.node,"mask"), __sent:it.node.fields.mask});
     }
     (STATE.settings || []).forEach(it=>watch(it, true));
     (STATE.inputs || []).forEach(it=>watch(it, false));
@@ -19730,11 +19740,12 @@ const PROMPT_CAPS = {
     // for the unchanged field on its original model. Taking a fresh snapshot
     // of the whole form here would forget edits made while the list loaded.
     if(automatic && automatic.node.fields.model===automatic.__model && automatic.__base===String(previous ?? ""))
-      automatic.__base = fieldStr(automatic.node, automatic.field);
+      { automatic.__base = fieldStr(automatic.node, automatic.field); automatic.__sent = automatic.node.fields[automatic.field]; }
+    reportInputs();
     const changed = it=>fieldStr(it.node, it.field) !== it.__base;
     const dirty = DIRTY_TRACK.some(changed);
     // Protect a file as soon as it is selected, even while the reader is
-    // still decoding it. Only flags cross the iframe boundary.
+    // still decoding it. This message carries only flags.
     const usage = USAGE_TRACK.some(changed) ||
       Array.from(document.querySelectorAll('#app-inputs input[type="file"]')).some(el=>el.files?.length);
     if(dirty===LAST_DIRTY && usage===LAST_USAGE) return;
@@ -20038,6 +20049,7 @@ const PROMPT_CAPS = {
       }
     });
     box.querySelectorAll("[data-slice-output]").forEach(wireSliceOutput);
+    box.querySelector("details.opt")?.addEventListener("toggle", reportInputs);
     fillModelLists();
     fillDimLists();   // rewrite size/resolution/aspect/duration options from each model's live catalog
     fillLangLists();  // swap the Transcribe language box for a <select> when the model lists supported languages
@@ -20141,7 +20153,7 @@ const PROMPT_CAPS = {
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
     fileEl?.addEventListener('change', async ()=>{ checkDirty(); const f=fileEl.files&&fileEl.files[0]; if(!f) return;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=null; loadSource(url); });
+      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=fileEl.__mask||null; fileEl.__mask=null; loadSource(url); checkDirty(); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
@@ -21020,11 +21032,12 @@ const PROMPT_CAPS = {
     }
     return ports;
   }
+  let PACKING = [];   // results of the current run still on their way to the parent
   function persistOut(n){
     if(!EMBEDDED) return;
-    packOut(n.out || {}).then(function(ports){
+    PACKING.push(packOut(n.out || {}).then(function(ports){
       try{ window.parent.postMessage({ type:"__persist__", node:n.id, ntype:n.type, ports:ports }, "*"); }catch(_){}
-    }).catch(function(_){ /* best-effort — a result that can't be packed just isn't kept */ });
+    }).catch(function(_){ /* best-effort — a result that can't be packed just isn't kept */ }));
   }
   function unpackVal(s){
     if(!s) return null;
@@ -21066,6 +21079,63 @@ const PROMPT_CAPS = {
     // was replaced, so no stored node/type matches), the samples — or the empty-state
     // placeholder — must stay, or the output area goes blank with no way back.
     if(restored){ clearShareSamples(); clearOutputPlaceholder(); layoutRecede(); }
+  }
+
+  /* ---------- form continuity (via the parent) ----------
+     The same remount would empty the form. Only the builder's own preview reports what
+     the person entered (NOODLE_PREVIEW_MOUNT is never in an export, whose parent could be
+     any page). The parent keeps it in RAM for this app and hands it to the next mount.
+     Fields are matched by node id + field, since an edit may move them. Files travel as
+     File objects, so their bytes are not copied, and go through the normal change handler. */
+  let OPT_SENT = false;
+  const inputControl = (it)=>{ const s = STATE.settings.indexOf(it); return s>=0 ? $("set_"+s) : $("in_"+STATE.inputs.indexOf(it)); };
+  const optDetails = ()=> document.querySelector("#app-inputs details.opt");
+  function toBuilder(m){ try{ window.parent.postMessage(Object.assign({ mount:window.NOODLE_PREVIEW_MOUNT }, m), "*"); }catch(_){} }
+  function reportInputs(){
+    if(window.NOODLE_PREVIEW_MOUNT==null) return;
+    const set = [], open = !!optDetails()?.open;
+    DIRTY_TRACK.concat(USAGE_TRACK).forEach(it=>{
+      const id = { nodeId:it.node.id, field:it.field }, value = it.node.fields[it.field];
+      if(it.__media){
+        const file = inputControl(it)?.files?.[0];
+        if(file ? file!==it.__sent : it.__sent && !value) set.push(Object.assign(id, file ? { file } : { value:"" }));
+        if(file || !value) it.__sent = file || null;
+      }else if(value!==it.__sent){ it.__sent = value; set.push(Object.assign(id, { value:value==null ? "" : value })); }
+    });
+    if(set.length || open!==OPT_SENT) toBuilder({ type:"__inputs__", set, open });
+    OPT_SENT = open;
+  }
+  function putInputsBack(m){
+    const tracked = DIRTY_TRACK.concat(USAGE_TRACK), found = [];
+    m.set.forEach(v=>{
+      const it = tracked.find(x=> x.node.id===v.nodeId && x.field===v.field);
+      if(!it) return;
+      const el = it.field==="mask" && !it.kind ? null : inputControl(it);
+      if(el && el===document.activeElement && fieldStr(it.node, it.field)!==it.__base) return;   // already typing in the new version
+      if(!v.file) it.node.fields[it.field] = v.value;   // all values first: the events below read each other's fields
+      found.push({ it, el, v });
+    });
+    found.forEach(x=>{
+      const it = x.it, el = x.el, v = x.v;
+      if(!el || it.__media && !v.file) return;
+      if(v.file){
+        const mask = it.kind==="inpaint" && found.find(y=> y.it.node===it.node && !y.el);
+        el.__mask = mask ? mask.v.value : null;
+        v.file.slice(0, 1).arrayBuffer().then(()=>{   // a file that changed or moved on disk can't be read any more
+          const dt = new DataTransfer(); dt.items.add(v.file); el.files = dt.files;
+          el.dispatchEvent(new Event("change", { bubbles:true }));
+        }).catch(()=> toBuilder({ type:"__inputs__", lost:{ nodeId:v.nodeId, field:v.field } }));
+        return;
+      }
+      if(el.type==="checkbox") el.checked = !!v.value;
+      else{
+        if(el.tagName==="SELECT" && !Array.from(el.options).some(o=> o.value===String(v.value))) el.add(new Option(v.value, v.value));   // the model's own list may still be loading
+        el.value = v.value;
+      }
+      if(!el.classList.contains("modelsel")) ["input","change"].forEach(ev=> el.dispatchEvent(new Event(ev, { bubbles:true })));   // a model box opens its menu on input
+    });
+    const opt = optDetails(); if(opt && typeof m.open==="boolean") opt.open = m.open;
+    fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost();
   }
 
   /* ---------- playback continuity (via the parent) ----------
@@ -21482,7 +21552,9 @@ const PROMPT_CAPS = {
     }
     localRun("start");
     const N = RUNS_N;
-    running = true;
+    let anyFailed = false;
+    running = true; PACKING = [];
+    runState(true);
     ABORT = new AbortController();
     setRunBtn(true);
     const cbox = $("app-count"); if(cbox) cbox.classList.add("busy");
@@ -21530,7 +21602,7 @@ const PROMPT_CAPS = {
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
           // of hot-looping on a persistent bad-input/auth error.
-          if(res && res.nodeErrors>0) failed = true;
+          if(res && res.nodeErrors>0) failed = anyFailed = true;
           else if(produced && !runAborted()) localRun("result");
           // A fully-cached pass (every gen node was a fixed-seed reuse) has nothing new to make.
           nothingNew = !!(res && res.generated===0 && !failed);
@@ -21549,7 +21621,7 @@ const PROMPT_CAPS = {
             paintRuns();
             break;
           }
-          failed = true;
+          failed = anyFailed = true;
           statusLine("__run_"+i+"__","error", (N>1?(runLabel(i+1)+": "):"") + friendlyRunError(err));
         }
         if(RUN && RUN.lanes[i]) RUN.lanes[i].endAt = Date.now();
@@ -21565,12 +21637,16 @@ const PROMPT_CAPS = {
     }
     await Promise.all(Array.from({ length:N }, (_, i)=> worker(i)));
     localRun("end");
+    if(runAborted()) anyFailed = false;   // you pressed Stop, so there is nothing to explain
     running = false;
     ABORT = null;
     setRunBtn(false);
     if(cbox) cbox.classList.remove("busy");
     stopRun();
+    Promise.all(PACKING).then(()=>{ if(!running) runState(false, anyFailed); });   // the last result reaches the parent first
   }
+  // The builder holds a finished edit while this app runs. Remounting would drop the run.
+  function runState(on, failed){ if(window.NOODLE_PREVIEW_MOUNT!=null) toBuilder({ type:"__run__", on, failed:!!failed }); }
 
   /* =====================================================================
      AUTH UI (#app-auth) — OAuth PKCE + paste key, verbatim flow from
@@ -21963,6 +22039,7 @@ const PROMPT_CAPS = {
         else if(typeof m.balance==="number" && isFinite(m.balance)){ COST.balance = m.balance; COST.balStale = false; paintCost(); }
       }
       if(m && m.type==="__restore__" && m.outs){ try{ restoreOutputs(m.outs); }catch(_){ /* stored results are a bonus, never a boot blocker */ } }
+      if(m && m.type==="__inputs__" && e.source===window.parent && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
       if(m && m.type==="__resume__" && m.node!=null){ try{ resumeMedia(m); }catch(_){ /* continuity is a bonus */ } }
       // Parent is packing a Share link and wants the latest portable sample of what this app makes.
       if(m && m.type==="__getsamples__"){
@@ -22736,6 +22813,7 @@ function withPreamble(html, mount){
 // reveal edits. Flag this both beside Share and in the dialog.
 let appDirty = false, appHasInput = false;
 let previewMount = 0;
+let appRunning = false, showHeldEdit = null;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
@@ -22747,12 +22825,75 @@ function setShareDirty(on, usage){
   if(shareTitleDefault == null) shareTitleDefault = b.title;
   b.title = appDirty ? tB(SHARE_TITLE_DIRTY) : shareTitleDefault;
 }
+// What the person entered in the open app: RAM only, dropped with the app (installApp), so it
+// never reaches a save, a share link, an export or another app. The frame may run a stranger's
+// code, so only the mounted preview can report, and only these shapes and sizes are held.
+const KEPT_FIELDS = 1000, KEPT_TEXT = 16e6, KEPT_FILES = 256 * 1024 * 1024;
+let KEPT = null, keptMount = 0;
+function keepInputs(d){
+  if(d.mount!==previewMount || d.mount!==keptMount) return;   // before the hand-back, a new version only knows its own defaults
+  KEPT = KEPT || { vals:new Map(), open:null };
+  if(typeof d.open==="boolean") KEPT.open = d.open;
+  const text = (s)=> typeof s==="string" && s.length<=200;
+  const key = (v)=> JSON.stringify([v.nodeId, v.field]);
+  if(d.lost && text(d.lost.nodeId) && text(d.lost.field) && KEPT.vals.has(key(d.lost))){
+    const rec = KEPT.vals.get(key(d.lost)); KEPT.vals.delete(key(d.lost));
+    sayFileLost(rec);
+  }
+  for(const v of Array.isArray(d.set) ? d.set.slice(0, KEPT_FIELDS) : []){
+    if(!v || !text(v.nodeId) || !text(v.field)) continue;
+    const rec = { nodeId:v.nodeId, field:v.field }, size = (r)=> r.file ? r.file.size : typeof r.value==="string" ? r.value.length : 0;
+    if(v.file instanceof File) rec.file = v.file;
+    else if(typeof v.value==="string" || typeof v.value==="boolean" || Number.isFinite(v.value)) rec.value = v.value;
+    else continue;
+    KEPT.vals.delete(key(v));
+    if(KEPT.vals.size>=KEPT_FIELDS) continue;
+    let used = size(rec); for(const r of KEPT.vals.values()) if(!r.file===!rec.file) used += size(r);
+    if(used <= (rec.file ? KEPT_FILES : KEPT_TEXT)) KEPT.vals.set(key(v), rec);
+    else if(rec.file) KEPT.vals.set(key(v), { nodeId:v.nodeId, field:v.field, tooBig:true, image:/^image\//.test(rec.file.type) });
+  }
+}
+function sayFileLost(rec){
+  toast(tB(rec.image || /^image\//.test(rec.file?.type) ? "Choose your picture again. This version couldn't keep it." : "Choose your file again. This version couldn't keep it."), "err");
+}
+function pushInputsToApp(mount){
+  if(keptMount===mount) return;   // a second load means the frame went to some other page by itself
+  keptMount = mount;
+  if(!KEPT) return;
+  const recs = [...KEPT.vals.values()], big = recs.find(r=> r.tooBig);
+  postToApp({ type:"__inputs__", set:recs.filter(r=> !r.tooBig), open:KEPT.open });
+  if(big){ sayFileLost(big); for(const [k, r] of KEPT.vals) if(r.tooBig) KEPT.vals.delete(k); }
+}
+function setAppRunning(on, failed){
+  appRunning = on;
+  if(!on && showHeldEdit) showHeldEdit(failed);
+}
+// Undo, a version chip or a rename would remount the app and drop the run.
+function appRunBlocks(){
+  if(appRunning) toast(tB("can’t change the app while it’s running — Stop first"));
+  return appRunning;
+}
+// A finished edit waits for a run in progress, which may already be charged. Returns the wait in ms.
+async function waitForAppRun(){
+  if(!appRunning) return 0;
+  const since = performance.now();
+  const status = $("cust-status"), show = document.createElement("button"), apply = $("apply");
+  status.textContent = tB("Your edit is ready. It will show when this run finishes.") + " ";
+  show.className = "link"; show.type = "button"; show.textContent = tB("Show now"); show.title = tB("Showing it now stops the run");
+  status.appendChild(show);
+  apply.classList.remove("stop"); apply.textContent = "✦ Apply"; apply.disabled = true;   // Stop here would throw the finished edit away
+  const failed = await new Promise(done=>{ showHeldEdit = done; show.onclick = ()=> done(false); });
+  showHeldEdit = null;
+  if(failed) toast(tB("The run ended with an error before your edit was shown. Press Run to try again."), "err");
+  return performance.now() - since;
+}
 function renderApp(){
   let frame = $("appframe");
   const loading = $("local-tools-status");
   if(loading) loading.hidden=true;
   pendingLocalRun = null;
   const mount = ++previewMount;   // the iframe's WindowProxy survives a new srcdoc
+  setAppRunning(false);
   previewCredentialIds.clear();
   // Playback continuity: snapshot the listening session BEFORE the teardown below. If the outgoing
   // document was mid-track (a customize apply / version switch used to just cut the song off), the
@@ -22767,7 +22908,7 @@ function renderApp(){
     frame.onload = () => {
       if(mount!==previewMount) return;
       if(loading) loading.hidden=true;
-      pushAuthToApp(); pushOutputsToApp(resume);   // auth state + last visit's stored results
+      pushAuthToApp(); pushInputsToApp(mount); pushOutputsToApp(resume);   // auth state, what was typed + last visit's stored results
     };
     frame.srcdoc = withPreamble(bundle(APP_STATE.files, localMediaScript), mount);
   };
@@ -23033,6 +23174,8 @@ addEventListener("message", async (e) => {
     return;
   }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
+  if(d && d.type === "__inputs__"){ keepInputs(d); return; }
+  if(d && d.type === "__run__"){ if(d.mount===previewMount) setAppRunning(d.on===true, d.failed===true); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
   // does) starts the OAuth popup. finishSignIn() then pushes __auth__ back to the app.
@@ -23475,7 +23618,7 @@ async function runDiffPass(goal, opts){
   };
   custAbort = new AbortController();
   setCustBusy(true); $("undo").disabled = true;
-  const t0 = performance.now();
+  let t0 = performance.now();
   resetUsage();
   try{
     const [{ buildEnvironment, generateDiff, smartapply, callLlmForApply }] =
@@ -23505,6 +23648,8 @@ async function runDiffPass(goal, opts){
     if(!stillCurrent()) return false;
     if(updated["index.html"]===before["index.html"] && updated["app.css"]===before["app.css"]) return noChange();
 
+    t0 += await waitForAppRun();
+    if($("empty")?.hidden===false || !stillCurrent()) return false;   // deleted or replaced while the edit waited
     // merge edited files back; runtime.js/graph.json are never in the map so they survive untouched
     APP_STATE.files = { ...APP_STATE.files, "index.html":updated["index.html"], "app.css":updated["app.css"] };
     // the UI was just (re)written against the current graph — a customize keeps the same
@@ -23539,7 +23684,9 @@ async function applyCustomize(){
   const input = $("goal"), draft = input.value;
   const goal = draft.trim();
   if(!goal){ $("goal").focus(); return; }
+  const settle = keepRequest(draft);
   const ok = await runDiffPass(goal);
+  settle(ok);
   if(ok){
     if(input.value===draft) input.value = "";
     if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
@@ -23610,18 +23757,14 @@ function renderVersions(){
 function selectVersion(i){
   if(busy) return;
   const vs = APP_STATE.versions;
-  if(i<0 || i>=vs.length || i===APP_STATE.curVer) return;
-  // Live in-app edits (model swaps, prompt tweaks) are ephemeral runtime state in the running
-  // frame, not part of the file-based versions — there's nothing to snapshot them into, and the
-  // sharehint already flags them as unsaved. So don't interrupt with a prompt: switch, and drop a
-  // non-blocking heads-up only when there were such edits, so the reset is never a silent surprise.
-  const hadEdits = appDirty;
+  if(i<0 || i>=vs.length || i===APP_STATE.curVer || appRunBlocks()) return;
+  // Live in-app edits (model swaps, prompt tweaks) are not part of the file-based versions.
+  // renderApp carries them into the version being shown.
   APP_STATE.curVer = i;
   { const cs = $("cust-status"); if(cs) cs.innerHTML = ""; }   // a prior customize's result line doesn't describe this version
   APP_STATE.files = { ...APP_STATE.files, ...vs[i].files };   // flip the editable files to that version
   syncTitleFromFiles(); renderVersions(); renderApp(); persist();
   $("undo").disabled = APP_STATE.curVer <= 0;
-  if(hadEdits) toast("switched to v"+i+" — your in-app edits (model/prompt) were reset", "info");
 }
 function pushVersion(files, goal){
   // Append-only history. Editing off an older version used to truncate everything after
@@ -23680,7 +23823,7 @@ function setAppTitle(raw){
   const name = (raw||"").replace(/\s+/g," ").trim();
   const html = APP_STATE.files && APP_STATE.files["index.html"];
   if(!name || !html) return false;
-  if(name === titleFromFiles(APP_STATE.files)) return false;   // no-op
+  if(name === titleFromFiles(APP_STATE.files) || appRunBlocks()) return false;   // no-op
   APP_STATE.files = { ...APP_STATE.files, "index.html": withName(html, name) };
   const cv = APP_STATE.versions[APP_STATE.curVer];
   if(cv && cv.files && cv.files["index.html"]) cv.files["index.html"] = withName(cv.files["index.html"], name);
@@ -23821,9 +23964,17 @@ async function enforceOutCap(db, keepApp, cap){
     for(const r of all) if(r.app===app){ st.delete(r.k); total -= (r.bytes||0); }
   }
 }
+const outsOnTheWay = new Set();   // records whose bytes are still being fetched, for a remount in the meantime
 async function persistNodeOut(appId, d){
+  let rec = null;
   try{
     const ports = d.ports || {};
+    // Unique key per result → every run APPENDS to the node's history instead of replacing it
+    // (pre-history records keyed appId|node still load and restore as ordinary history entries).
+    const now = Date.now();
+    rec = { k: appId + "|" + d.node + "|" + now.toString(36) + Math.random().toString(36).slice(2, 7),
+            app: appId, node: d.node, ntype: d.ntype, ports, updated: now };
+    outsOnTheWay.add(rec);
     // Best-effort upgrade: remote CDN URLs (video/music results) expire server-side, so a stored
     // URL is a future 404. Fetch the bytes while they exist — needs /play's connect-src https:
     // AND the CDN sending CORS headers; when either says no, keep the URL (it plays while it lives).
@@ -23839,11 +23990,6 @@ async function persistNodeOut(appId, d){
         }
       }
     }
-    // Unique key per result → every run APPENDS to the node's history instead of replacing it
-    // (pre-history records keyed appId|node still load and restore as ordinary history entries).
-    const now = Date.now();
-    const rec = { k: appId + "|" + d.node + "|" + now.toString(36) + Math.random().toString(36).slice(2, 7),
-                  app: appId, node: d.node, ntype: d.ntype, ports, updated: now };
     rec.bytes = recBytes(rec);
     if(rec.bytes > ODB_REC_MAX) return;
     const db = await odb();
@@ -23856,6 +24002,7 @@ async function persistNodeOut(appId, d){
     await trimOuts(db, appId);
     await enforceOutCap(db, appId, ODB_CAP);
   }catch(_){ /* persistence is a bonus — never let it break or slow a run */ }
+  finally{ outsOnTheWay.delete(rec); }
 }
 // Bound one app's history: newest result per node ALWAYS survives (never worse than the old
 // latest-only behavior); beyond that, history rolls off per node by count and per app by bytes.
@@ -23877,6 +24024,7 @@ async function pushOutputsToApp(resume){
   try{
     const db = await odb();
     const recs = await oreq(otx(db, "readonly").index("app").getAll(appId));
+    for(const r of outsOnTheWay) if(r.app===appId && !recs.some(x=> x.k===r.k)) recs.push(r);
     if(recs && recs.length && CUR_ID===appId && previewMount===mount){
       postToApp({ type:"__restore__", outs: recs });
       // the pre-remount document was mid-track on this app → hand the session back. The song
@@ -23951,12 +24099,48 @@ function stashResume(){
   }catch(_){}
 }
 
+// The typed request, kept per app outside the library entry, so typing never saves an app that
+// is only being viewed and the request never travels with a share link or an export.
+const GOALS_KEY = "noodle_app_goals";
+const EDIT_KEY = "noodle_app_edit";   // sessionStorage: the edit in flight, still there only when a reload cut it off
+let goalTimer = null, cutOffEdit = null;
+try{ cutOffEdit = JSON.parse(sessionStorage.getItem(EDIT_KEY)); sessionStorage.removeItem(EDIT_KEY); }catch(_){}
+function loadGoals(){ try{ const g = JSON.parse(localStorage.getItem(GOALS_KEY)); return g && typeof g==="object" ? g : {}; }catch(_){ return {}; } }
+function saveGoal(id, text){
+  const g = loadGoals(); if((g[id] || "")===text) return;
+  if(text.trim()) g[id] = text; else delete g[id];
+  try{ localStorage.setItem(GOALS_KEY, JSON.stringify(g)); }catch(_){ /* full: the box still holds it */ }
+}
+const goalId = ()=> CUR_ID || "draft";
+function saveGoalSoon(){ clearTimeout(goalTimer); goalTimer = setTimeout(flushGoal, 300); }
+function flushGoal(){ if(goalTimer===null) return; clearTimeout(goalTimer); goalTimer = null; saveGoal(goalId(), $("goal").value); }
+function forgetGoal(id){ if(id===goalId()){ clearTimeout(goalTimer); goalTimer = null; } saveGoal(id, ""); }
+function keepRequest(draft){
+  const id = goalId();
+  clearTimeout(goalTimer); goalTimer = null; saveGoal(id, draft);
+  try{ sessionStorage.setItem(EDIT_KEY, JSON.stringify({ id, goal:draft })); }catch(_){}
+  return (applied)=>{
+    try{ sessionStorage.removeItem(EDIT_KEY); }catch(_){}
+    if(applied && loadGoals()[id]===draft) saveGoal(id, "");
+  };
+}
+function showSavedGoal(){
+  const cut = cutOffEdit && cutOffEdit.id===goalId() ? cutOffEdit : null, typed = loadGoals()[goalId()] || "";
+  $("goal").value = cut && typed!==cut.goal ? cut.goal + (typed ? "\n" + typed : "") : typed;   // the next request may have been started meanwhile
+  syncSuggest();
+  if(!cut) return;
+  cutOffEdit = null; saveGoal(goalId(), $("goal").value);
+  $("cust-status").textContent = tB("The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.");
+  document.body.classList.add("cust-open"); $("custtoggle").setAttribute("aria-expanded", "true");
+}
+
 // install a freshly-loaded {graph, files} into the builder (used by every load path)
 function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig, fromEditor, lang, ranOnce, armed, samples, openOnly, noSave }){
   // A previously saved app can still be opened for inspection. Imports must
   // reject ambiguous identities before changing the preview or writing storage.
   assertGraphNodes(graph, openOnly);
   clearTimeout(persistTimer);
+  flushGoal(); KEPT = null;
   abandonAppSave();
   setAppTransition("");
   if($("portbar")){ $("portbar").hidden = true; setPortMode(false); }   // any (re)load clears a stale "port?" offer
@@ -24023,9 +24207,10 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
   $("undo").disabled = APP_STATE.curVer <= 0;
   // a brand-new app (straight from the editor, never customized) leads with the prompt
   if(fresh && APP_STATE.versions.length <= 1) enterFirstRun(); else exitFirstRun();
+  showSavedGoal();
   return saved;
 }
-function showEmpty(){ previewMount++; const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
+function showEmpty(){ previewMount++; setAppRunning(false); const loading=$("local-tools-status"); if(loading) loading.hidden=true; exitFirstRun(); document.body.classList.remove("recipient"); document.body.classList.remove("prerun"); document.body.classList.add("empty"); { const rw=$("recwelcome"); if(rw) rw.hidden=true; } setAppTransition(""); $("empty").hidden = false; $("appframe").style.display="none"; $("bar-title").textContent="My nanoodle app"; renderAppsBtn(); }
 
 /* ---------- one-time welcome strip for share-link recipients ----------
    Shown once per browser (global flag, not per app — a returning visitor who opens a second
@@ -24332,6 +24517,7 @@ function openApp(id){
 function deleteApp(id){
   if(!saveApps(loadApps().filter(a=>a.id!==id))) return;
   dropOuts(id);                      // deleting the app deletes its stored outputs too
+  forgetGoal(id);
   if(CUR_ID===id){
     clearTimeout(persistTimer);
     abandonAppSave();
@@ -25532,7 +25718,7 @@ function renderSuggestion(){
   b.type = "button"; b.className = "sugg"; b.textContent = label; b.title = goal;
   b.onclick = ()=>{ const g = $("goal"); g.value = goal; g.focus();
     try{ g.setSelectionRange(g.value.length, g.value.length); }catch(_){}
-    syncSuggest(); };
+    syncSuggest(); saveGoalSoon(); };
   wrap.appendChild(b);
   const sh = document.createElement("button");
   sh.type = "button"; sh.className = "sugg-shuffle"; sh.textContent = "↻"; sh.title = tB("Another idea");
@@ -25546,7 +25732,8 @@ function syncApply(){
   const fee = $("cust-fee"); if(fee) fee.hidden = empty;
 }
 function syncSuggest(){ const wrap = $("cust-suggest"); if(wrap) wrap.hidden = !!$("goal").value.trim(); syncApply(); }
-$("goal").addEventListener("input", syncSuggest);
+$("goal").addEventListener("input", ()=>{ syncSuggest(); saveGoalSoon(); });
+addEventListener("pagehide", flushGoal);
 newSuggestion(); syncSuggest();
 
 // model picker wiring
