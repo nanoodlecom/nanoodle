@@ -24,7 +24,7 @@ const T = await import("../vendor/texture/texture.mjs");
 const source = read("texture.mjs").toString(), text = read("texture-net.json"), file = JSON.parse(text), sources = JSON.parse(read("SOURCES.json"));
 
 // ---- files
-ok(fs.readdirSync(DIR).every(f => /^(texture\.mjs|texture-net\.json|SOURCES\.json|README\.md|[\w-]+\.webp)$/.test(f)), "vendor/texture holds only the module, the text weights, the licence list, the README and pictures (no .bin, checkpoint or stray copy)");
+ok(fs.readdirSync(DIR).every(f => /^(texture\.mjs|recipe\.mjs|texture-net\.json|SOURCES\.json|README\.md|[\w-]+\.webp)$/.test(f)), "vendor/texture holds only the modules, the text weights, the licence list, the README and pictures (no .bin, checkpoint or stray copy)");
 ok(text.length <= 900_000, `weights are ${text.length} bytes (limit 900000)`);
 ok(!text.some(b => b > 126 || (b < 32 && b !== 10)), "weights are plain text");
 ok(!/from\s*["']|import\s*\(|\brequire\s*\(|node:/.test(source.replace(/^\s*\/\/.*$/gm, "")), "the module imports nothing");
