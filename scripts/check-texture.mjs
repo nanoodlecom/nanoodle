@@ -1,7 +1,8 @@
 // Offline checks for vendor/texture: file sizes, checksum, licence list, PyTorch match, wrap-around, repeatability,
-// refused input, and that large pictures keep their shape without repeating themselves every 128 px.
-// Runs the plain JavaScript path in Node. The worker, the WebGL2 path and the pictures inside shelf.webp need a browser:
-// check-texture-card.mjs covers those.
+// refused input, that large pictures keep their shape without repeating themselves every 128 px, that old choices still
+// draw the same pixels, and two-way mixes, wear, codes, relatives and dragging.
+// Runs the plain JavaScript path in Node, the worker too. A real Worker, the WebGL2 path and the pictures inside
+// shelf.webp need a browser: check-texture-card.mjs covers those.
 //   node scripts/check-texture.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -21,6 +22,8 @@ const PYTORCH = [
 ];
 
 const T = await import("../vendor/texture/texture.mjs");
+// Relative 0 of row 50 at seed 3.
+const FIRST_CHILD = "EuD_7ATuBPrt-_H39eMTAu4M9fvxHvYc-R_8-iPl-PI";
 const source = read("texture.mjs").toString(), text = read("texture-net.json"), file = JSON.parse(text), sources = JSON.parse(read("SOURCES.json"));
 
 // ---- files
@@ -121,6 +124,117 @@ for (const [H, W] of [[24, 32], [40, 40]]) {
 for (const [what, bad] of [["a row past the table", { particle: 5000 }], ["a row below it", { particle: -1 }], ["no row", {}], ["a size off the 16 px steps", { particle: 1, size: 500 }],
   ["a size over the limit", { particle: 1, size: 1040 }], ["a blend without its amount", { blend: [1, 2, 3] }], ["a blend of a row that is not there", { blend: [1, 1024, .5] }], ["half a seed", { particle: 1, seed: 1.5 }]])
   await assert.rejects(T.render(bad), RangeError).then(() => ok(true, `render() refuses ${what}`), () => ok(false, `render() refuses ${what}`));
+
+// ---- codes, two-way mixes, wear and relatives, through the page functions and the real worker, both in this process
+// The worker is a second copy of the module; messages go through timers, in order, as between a page and its worker.
+const posted = [], finished = [];
+{
+  globalThis.onmessage = null;   // a worker has this name; a module cannot make it up
+  globalThis.WorkerGlobalScope = class { static [Symbol.hasInstance]() { return true; } };
+  Object.defineProperty(globalThis, "self", { value: { name: "nanoodle-texture" }, configurable: true, writable: true });
+  await import("../vendor/texture/texture.mjs?worker");
+  delete globalThis.WorkerGlobalScope;
+  const inbox = globalThis.onmessage; let page;
+  globalThis.Worker = class { constructor() { page = this; } postMessage(m) { posted.push(m); setTimeout(inbox, 0, { data: structuredClone(m) }); } terminate() {} };
+  globalThis.postMessage = m => { if (m.pixels) finished.push(m.id); setTimeout(() => page.onmessage({ data: m }), 0); };
+  globalThis.fetch = async () => ({ ok: true, json: async () => file });
+  globalThis.ImageData = class { constructor(data) { this.data = data; } };
+  globalThis.document = { createElement: () => { const c = { getContext: () => ({ putImageData: d => c.data = d.data }) }; return c; } };
+}
+const pixels = async o => (await T.render(o)).data;
+const hash = d => createHash("sha256").update(d).digest("hex");
+const apart = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / (a.length * .75);
+
+// Old recipes are sacred: these are the pictures of the module before mixes and wear, to the pixel.
+const BEFORE = [[{ particle: 50, seed: 5, size: 64 }, "b8da77a23a6d16cdf40cdcc88808917768564873336da4cf1afa47db8dd96054"],
+  [{ blend: [50, 906, .4], seed: 7, size: 144 }, "eff60d002f882023d480b889d4a77c570a8fb5d0e1a033930507aecf4158899d"],
+  [{ particle: 961, seed: 1, size: 144 }, "b5e1a1728d8633f8457f77b268d479cae525ede97bac0572fc76e2e09d946640"]];
+for (const [o, want] of BEFORE) ok(hash(await pixels(o)) === want, `${JSON.stringify(o)} is drawn as before, to the pixel`);
+const blended = { seed: 7, size: 144 }, ends = { a: 50, b: 906 };
+ok(hash(await pixels({ mix: { ...ends, pattern: .4, surface: .4 }, ...blended })) === BEFORE[1][1], "a mix with equal pattern and surface is the blend, to the pixel");
+ok(hash(await pixels({ mix: { a: 50 }, seed: 5, size: 64 })) === BEFORE[0][1] && hash(await pixels({ mix: { a: 50, b: -1 }, seed: 5, size: 64 })) === BEFORE[0][1], "a mix with no second end is the material");
+ok(hash(await pixels({ mix: { a: 50 }, wear: 1, seed: 5, size: 64 })) === BEFORE[0][1] && hash(await pixels({ particle: 961, wear: 1, seed: 1, size: 144 })) === BEFORE[2][1], "wear 1 is no wear, to the pixel");
+{
+  const at = (pattern, surface) => pixels({ mix: { ...ends, pattern, surface }, ...blended }), low = await at(0, 0), high = await at(1, 1), shape = await at(1, 0), skin = await at(0, 1);
+  ok([shape, skin].every(d => apart(d, low) > 4 && apart(d, high) > 4) && apart(shape, skin) > 4, "pattern and surface move separately");
+  const worn = await Promise.all([0, 1, 3].map(wear => pixels({ mix: { a: 50 }, wear, seed: 5, size: 64 })));
+  ok(apart(worn[0], worn[1]) > 1 && apart(worn[1], worn[2]) > 3, `wear changes the picture (0 is ${apart(worn[0], worn[1]).toFixed(1)} from 1, 3 is ${apart(worn[2], worn[1]).toFixed(1)})`);
+}
+
+// A code made from a row. relatives() at amount 0 gives the code of its parent.
+const codeOf = async end => (await T.relatives(end, { amount: 0, count: 1 }))[0];
+for (const row of [50, 417, 961]) {
+  const c = await codeOf(row), d = apart(await pixels({ mix: { a: c }, seed: 1, size: 144 }), await pixels({ particle: row, seed: 1, size: 144 }));
+  ok(/^[\w-]{43}$/.test(c) && T.isEnd(c) && d < 1.5, `the code of row ${row} draws a near identical picture (mean difference ${d.toFixed(2)} of 255)`);
+  ok(await codeOf(c) === c, `the code of row ${row} stays itself`);
+}
+{
+  const one = await T.relatives(50, { seed: 3 }), again = await T.relatives(50, { seed: 3 }), other = await T.relatives(50, { seed: 4 });
+  ok(one.length === 8 && one.every(T.isEnd) && JSON.stringify(one) === JSON.stringify(again), "relatives are the same on every call");
+  ok(new Set([...one, ...other, await codeOf(50)]).size === 17, "relatives all differ, from each other, from the parent and between seeds");
+  // Written down, so that no device or later change breeds other relatives from the same choice.
+  ok(one[0] === FIRST_CHILD, `relative 0 of row 50 at seed 3 is ${one[0]}`);
+  const parent = long(T.code(w, { particle: 50 })), lengths = one.map(c => long(T.code(w, { particle: c })));
+  ok(lengths.every(l => Math.abs(l - parent) < parent * .02), "relatives keep the strength of their parent");
+  const next = await T.relatives(one[0], { seed: 3, amount: .2, count: 3 });
+  ok(next.length === 3 && next.every(c => T.isEnd(c) && c.length === 43), "a relative can be a parent, and its relatives are no longer");
+  const picture = await pixels({ mix: { a: one[0], b: one[1], pattern: .2, surface: .9 }, wear: 2, seed: 2, size: 64 });
+  ok(picture.length === 64 * 64 * 4, "codes mix like rows do");
+}
+
+// ---- a mix fused into one end keeps its pattern and its surface
+{
+  const mix = { ...ends, pattern: 1, surface: .2 }, two = await T.fuse(mix), whole = await pixels({ mix, ...blended }), d = apart(await pixels({ mix: { a: two }, ...blended }), whole);
+  ok(two.length === 86 && T.isEnd(two) && d < 1.5, `a fused mix draws as the mix did (mean difference ${d.toFixed(2)} of 255)`);
+  ok(apart(await pixels({ mix: { a: two, b: 300, pattern: 0, surface: 0 }, ...blended }), whole) === apart(await pixels({ mix: { a: two }, ...blended }), whole), "and is the same as one end of a blend at 0");
+  const children = await T.relatives(two, { seed: 2 });
+  ok(children.every(c => T.isEnd(c) && c.length === 86) && new Set(children).size === 8, "its relatives are two codes too, and no longer");
+  ok(await T.fuse({ ...ends, pattern: 0, surface: 0 }) === 50 && await T.fuse({ ...ends, pattern: 1, surface: 1 }) === 906 && await T.fuse({ a: two }) === two, "with nothing to mix the end itself comes back");
+  ok((await T.fuse({ ...ends, pattern: .5, surface: .5 })).length === 43, "equal amounts make a short code");
+}
+
+// ---- bad ends
+const good = "A".repeat(43);
+ok(T.isEnd(good + good) && !T.isEnd(good + "A".repeat(42) + "B") && !T.isEnd(good.repeat(3)), "isEnd() takes two codes written as one, checked like one");
+ok(T.isEnd(0) && T.isEnd(1023) && T.isEnd(good), "isEnd() takes rows and codes");
+const BAD = [-1, 1024, 1.5, NaN, null, undefined, true, "50", "", "A".repeat(42), "A".repeat(44), "A".repeat(42) + "B", "A".repeat(42) + "=", "+" + "A".repeat(42), "A".repeat(42) + "A\n", [good], { length: 43 }];
+ok(BAD.every(v => !T.isEnd(v)), "isEnd() refuses everything else");
+const refused = p => p.then(() => false, e => e instanceof RangeError);
+for (const [what, bad] of [["a bad first end", { mix: { a: "x" } }], ["a bad second end", { mix: { a: 1, b: 1024, pattern: 0, surface: 0 } }], ["-1 as the first end", { mix: { a: -1 } }],
+  ["a second end without amounts", { mix: { a: 1, b: 2 } }], ["an amount over 1", { mix: { a: 1, b: 2, pattern: 1.1, surface: 0 } }], ["an amount that is text", { mix: { a: 1, b: 2, pattern: .5, surface: "0.5" } }],
+  ["wear over 3", { mix: { a: 1 }, wear: 3.1 }], ["wear below 0", { particle: 1, wear: -.1 }], ["wear that is text", { particle: 1, wear: "1" }], ["a code where a row is asked for", { particle: good }]])
+  ok(await refused(T.render({ size: 32, ...bad })), `render() refuses ${what}`);
+ok((await Promise.all([[1024], [-1], ["x"], [1, { seed: 1.5 }], [1, { count: 0 }], [1, { count: 65 }], [1, { amount: -1 }], [1, { amount: NaN }]].map(a => refused(T.relatives(...a))))).every(Boolean), "relatives() refuses bad ends and settings");
+
+// ---- dragging: only the newest request matters
+const outcome = p => p.then(() => "drawn", e => e.name);
+const live = (row, signal) => outcome(T.render({ particle: row, size: 32, live: true, signal }));
+const sentFrom = n => posted.slice(n).filter(m => "size" in m).map(m => m.particle);
+const until = async what => { for (let i = 0; !what(); i++) { if (i > 2000) throw new Error("waited too long"); await new Promise(r => setTimeout(r, 1)); } };
+{
+  let n = posted.length;
+  const burst = await Promise.all(Array.from({ length: 20 }, (_, i) => live(i)));
+  ok(burst.every((r, i) => r === (i < 19 ? "AbortError" : "drawn")) && JSON.stringify(sentFrom(n)) === "[19]", "of many quick requests only the newest is drawn");
+  n = posted.length;
+  const first = live(100); await until(() => posted.length > n);
+  const rest = await Promise.all([101, 102, 103, 104].map(i => live(i)));
+  ok(await first === "drawn" && rest.join() === "AbortError,AbortError,AbortError,drawn" && JSON.stringify(sentFrom(n)) === "[100,104]", "one already on its way is finished, then only the newest follows");
+  n = posted.length;
+  const cards = [200, 201, 202].map(i => T.render({ particle: i, size: 64 }));
+  await until(() => posted.length >= n + 3);
+  const before = finished.length, hand = live(203);
+  await Promise.all([...cards, hand]);
+  const order = finished.slice(before), mine = posted.slice(n).find(m => m.particle === 203).id;
+  ok(order.indexOf(mine) >= 0 && order.indexOf(mine) < order.length - 1, "a dragged picture does not wait behind the other pictures");
+  const stop = new AbortController(), halted = live(300, stop.signal), stop2 = new AbortController(); stop.abort();
+  ok(await halted === "AbortError" && await live(301) === "drawn", "a stopped one leaves the way clear");
+  n = posted.length;
+  const going = live(302, stop2.signal); await until(() => posted.length > n); stop2.abort();
+  ok(await going === "AbortError" && await live(303) === "drawn", "so does one stopped while it is drawn");
+  const left = [live(304), live(305)]; await until(() => finished.length); T.dispose();
+  ok((await Promise.all(left)).every(r => r === "AbortError" || r === "drawn") && await live(306) === "drawn", "after dispose() dragging works again");
+  T.dispose();
+}
 
 // ---- shelf
 ok(T.shelf.length === 24 && new Set(T.shelf.map(s => s.particle)).size === 24 && T.shelf.every(s => s.name && s.particle >= 0 && s.particle < T.PARTICLES), "24 different named materials on the shelf");

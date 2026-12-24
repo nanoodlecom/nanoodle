@@ -30,6 +30,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
+<!-- The starter graph is awaited before a signed-out canvas is ready: fetch it while the script below is still arriving. -->
+<link rel="preload" as="fetch" href="/noodle-graph.json" crossorigin />
+<!-- app-shell.css only imports these two. Asking here saves a round trip before the first paint. -->
+<link rel="preload" as="style" href="/brand/nanoodle-v1.0.0/tokens/tokens.css" />
+<link rel="preload" as="style" href="/brand/nanoodle-v1.0.0/fonts/fonts.css" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/app-shell.css" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.2.0/identity.css" />
 <meta name="theme-color" content="#0b0d12" />
@@ -273,7 +278,8 @@
   #texstudio:focus{ outline:none }
   #texstudio.tx-drop{ outline:2px dashed var(--accent); outline-offset:-6px }
   #texstudio p{ margin:0 }
-  #texstudio .tx-head{ padding:.7rem 1rem; border-bottom:1px solid var(--line) }
+  #texstudio .tx-head{ display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.7rem 1rem; border-bottom:1px solid var(--line) }
+  #texstudio .tx-head button{ flex:none; margin:-.55rem 0; font-size:.86rem }
   #texstudio h2{ margin:0; font:400 1.2rem/1.3 var(--nano-font-display,"Righteous"),sans-serif }
   #texstudio .tx-body{ display:grid; grid-template-columns:var(--tx-view) minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:1.1rem; padding:1rem; min-height:0 }
   #texstudio .tx-stage{ display:flex; flex-direction:column; gap:.6rem; min-width:0 }
@@ -288,14 +294,14 @@
   #texstudio .txghost.soft{ background-size:600% 400%; filter:blur(14px); transform:scale(1.1) }
   @keyframes txin{ from{ opacity:.35 } }
   #texstudio .txbusy{ position:absolute; inset:auto 0 0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.4rem .7rem; padding:.6rem .7rem; background:#10131aeb; font-size:.84rem }
-  #texstudio [hidden]{ display:none }
+  #texstudio [hidden]{ display:none !important }
   #texstudio .txbusy span{ grid-column:1; line-height:1.4 }
   #texstudio progress{ grid-column:1; width:100%; height:.4rem; accent-color:var(--accent) }
   #texstudio .txbusy button{ grid-column:2; grid-row:1 / span 2 }
   #texstudio .txnote{ position:absolute; inset:0 0 auto; padding:.6rem .7rem; background:#10131aeb; font-size:.84rem; text-align:center }
   #texstudio .tx-caption{ display:flex; align-items:center; gap:.4rem; min-height:3.75rem }   /* room for a name on two lines, so nothing jumps */
   #texstudio .tx-caption > div{ flex:1; min-width:0 }
-  #texstudio .txname{ font-weight:700; font-size:1rem; line-height:1.3; overflow-wrap:anywhere }
+  #texstudio .txname{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-weight:700; font-size:1rem; line-height:1.3; overflow-wrap:anywhere }
   #texstudio .tx-px{ color:var(--dim); font-size:.74rem; font-variant-numeric:tabular-nums }
   #texstudio button[aria-pressed=true]{ border-color:var(--accent); background:#7c8cff2b }
   #texstudio .tx-caption button{ flex:none; font-size:.82rem }
@@ -327,6 +333,60 @@
   #texstudio .tx-scale span{ flex:1; display:flex; align-items:center; justify-content:center; text-align:center; padding:.4rem .3rem; min-height:2.1rem; border-radius:.45rem; border:1px solid transparent; font-size:.86rem; color:var(--dim); pointer-events:none }
   #texstudio .tx-scale input:checked + span{ background:#7c8cff2b; border-color:var(--accent); color:var(--ink); font-weight:700 }
   #texstudio .tx-scale input:focus-visible + span{ outline:2px solid var(--ink) }
+  /* Depth. Nothing of it shows until a choice has been made (.txdeep), so the first view is the plain one. */
+  #texstudio:not(.txdeep) :is([data-tx=keep], .txdepth){ display:none }
+  #texstudio [data-tx=keep]{ min-width:2.75rem; font-size:1.05rem }
+  #texstudio [data-tx=keep][aria-pressed=true]{ color:var(--accent) }
+  #texstudio [data-tx=keep][aria-disabled=true]{ opacity:.45; cursor:default }
+  #texstudio .txdepth{ display:flex; align-items:center; gap:.8rem }
+  #texstudio .txdepth button{ flex:none; font-size:.86rem }
+  /* Relatives, the pad and the finds stand where the materials are, at the same size, so nothing below them moves. */
+  #texstudio .txbox{ position:relative }
+  #texstudio .txbox.alt{ min-height:14rem }
+  #texstudio .txbox.alt .txshelf{ visibility:hidden }
+  #texstudio .txalt{ position:absolute; inset:0; container-type:size }
+  #texstudio .txrel{ display:flex; justify-content:center; gap:.5rem }
+  #texstudio .txpad{ display:grid; grid-template:"a down field b" auto ". . across ." auto / 3rem auto auto 3rem; justify-content:center; align-content:start; column-gap:.4rem; row-gap:.2rem }
+  #texstudio .txfam{ flex:none; display:grid; grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr)); gap:.3rem; width:min(100cqh, 100cqw - 6.5rem); aspect-ratio:1 }
+  #texstudio .txfam > *{ min-width:0; min-height:0; padding:0; border:0; border-radius:.45rem; background:var(--panel2) center/cover }
+  @media (hover:hover){ #texstudio .txfam button:not([aria-disabled]):hover{ outline:2px solid var(--ink) } }
+  #texstudio .txfam button[aria-disabled]{ cursor:default }
+  #texstudio .txfam button:focus-visible, #texstudio .txfound button:focus-visible{ outline:3px solid var(--ink); outline-offset:1px }
+  #texstudio .txself{ box-shadow:0 0 0 3px var(--accent); transform:scale(.94) }
+  #texstudio .txready{ animation:txin .25s ease-out }
+  #texstudio .txacts{ flex:1; min-width:0; max-width:7rem; display:flex; flex-direction:column; justify-content:space-between; gap:.4rem }
+  #texstudio .txacts button{ padding:.45rem .3rem; font-size:.8rem; overflow-wrap:anywhere }
+  #texstudio .txend{ grid-area:a; width:3rem; height:3rem; padding:0; border:2px solid var(--accent); border-radius:.6rem; overflow:hidden; background:var(--panel2); align-self:flex-start }
+  #texstudio .txend[data-tx=padB]{ grid-area:b; border-color:var(--accent2); align-self:end }
+  #texstudio .txfield{ grid-area:field; position:relative; width:min(100cqh - 1.2rem, 100cqw - 8.6rem); aspect-ratio:1; border-radius:.6rem; overflow:hidden; background:var(--panel2); touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none }
+  #texstudio .txmap{ position:absolute; inset:0; display:grid; grid-template:1fr 2fr 1fr/1fr 2fr 1fr; gap:1px }
+  #texstudio .txmap i{ background:center/cover }
+  #texstudio .txaxis{ color:var(--dim); font-size:.68rem; font-weight:700; letter-spacing:.07em; line-height:1rem; text-transform:uppercase; white-space:nowrap; text-align:center }
+  #texstudio .txacross{ grid-area:across }
+  #texstudio .txdown{ grid-area:down; align-self:center; writing-mode:vertical-rl }
+  #texstudio .txdot{ position:absolute; width:1.75rem; height:1.75rem; margin:-.875rem; border:3px solid var(--ink); border-radius:50%; box-shadow:0 0 0 2px var(--bg), inset 0 0 0 2px var(--bg); pointer-events:none }
+  #texstudio .txfield:has(input:focus-visible) .txdot{ outline:3px solid var(--accent); outline-offset:3px }
+  #texstudio .txpad:has([data-tx=pattern]:focus-visible) .txacross, #texstudio .txpad:has([data-tx=surface]:focus-visible) .txdown{ color:var(--ink); text-decoration:underline }
+  #texstudio .txfound{ display:grid; grid-auto-rows:max-content; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:4px; margin:-4px; container-type:normal }
+  #texstudio .txfound button{ aspect-ratio:1; min-width:0; min-height:0; padding:0; border:0; border-radius:.5rem; background:var(--panel2) center/cover }
+  #texstudio .txfound [data-tx=shelf]{ grid-column:1 / -1; justify-self:start; aspect-ratio:auto; padding:.35rem .7rem; border:1px solid var(--line); background:var(--panel2); font-size:.8rem }
+  #texstudio .txfound [aria-pressed=true]{ outline:3px solid var(--accent); outline-offset:1px }
+  #texstudio .txfound :is(.txgone, :disabled){ opacity:.3 }
+  #texstudio .tx-label > span:last-child:not(:first-child){ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.35rem }
+  #texstudio .txends .txsplit{ flex:1; width:auto; min-width:0; font-size:.82rem; color:var(--ink); border-style:solid; border-width:1px; border-color:var(--line) }
+  #texstudio .tx-wear{ flex:1; min-width:0; display:flex; align-items:center; gap:.6rem; margin:0 }
+  #texstudio .tx-wear .tx-label{ flex:none; margin:0 }
+  #texstudio .txtrack{ flex:1; display:flex; position:relative }
+  #texstudio .txtrack::before{ content:""; position:absolute; left:calc(25% + 4px); top:50%; width:2px; height:1rem; margin:-.5rem 0 0 -1px; background:var(--dim); pointer-events:none }
+  #texstudio .tx-wear input{ position:relative; touch-action:pan-y }
+  /* Beside the picture, the choices take its height and scroll, so the dialog never grows or shifts under the hand. */
+  @media (min-width:701px) and (min-height:501px){
+    #texstudio .tx-side{ contain:size }
+    /* With a blend on there is one thing more: closer together, so Scale stays in sight. */
+    #texstudio.txdeep.txblending .tx-side{ gap:.45rem }
+    #texstudio.txdeep.txblending .tx-label{ margin-bottom:.2rem }
+    #texstudio.txdeep.txblending .txvalue{ margin:0; line-height:1.3 }
+  }
   #texstudio .tx-foot{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; padding:.7rem 1rem; border-top:1px solid var(--line) }
   #texstudio .tx-foot button{ min-height:44px; min-width:7rem; padding:.45rem 1rem }
   #texstudio .tx-foot [data-tx=close]{ margin-right:auto }
@@ -341,21 +401,52 @@
     #texstudio .tx-stage{ flex:none; gap:.4rem }
     #texstudio .tx-frame{ width:var(--tx-view); margin:0 auto }
     #texstudio .tx-caption{ min-height:0 }
+    /* Once there is a star, the name is smaller: two lines of it take the height of the buttons, so nothing below moves. */
+    #texstudio.txdeep .tx-caption{ min-height:2.75rem; gap:.3rem }
+    #texstudio.txdeep :is(.txname, .tx-px){ line-height:1.2 }
+    #texstudio.txdeep .txname{ font-size:.82rem }
+    #texstudio.txdeep .tx-caption button{ padding-inline:.5rem }
     #texstudio .tx-side{ flex:1; padding:6px 6px .75rem; margin:0 -6px; gap:.65rem; scroll-padding-block:6px }
     #texstudio .tx-blending{ order:-1 }   /* the slider comes up under the picture, the shelf to choose from below it */
     /* One row for all four, a long word taking a second line, so Scale is in sight too. */
     #texstudio .tx-row{ flex-wrap:nowrap; gap:.35rem }
     #texstudio .tx-row > *{ min-width:0; padding:.2rem .3rem; font-size:.8rem; line-height:1.2 }
     #texstudio [data-tx=blend]{ flex-basis:auto }
+    #texstudio.txdeep .tx-scale legend{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }   /* its three names say it */
+    #texstudio.txdeep :is(.txdepth, .tx-scale){ margin-top:-.25rem }   /* so that Scale stays in sight */
+    #texstudio .txdepth{ gap:.6rem }
+    #texstudio .tx-head button{ margin:-.8rem -.5rem -.8rem 0; border-color:transparent; background:none }
+    #texstudio .tx-head button[aria-pressed=true]{ color:var(--accent) }
     #texstudio .tx-foot{ padding:.6rem .75rem; padding-bottom:max(.6rem, env(safe-area-inset-bottom)) }
     #texstudio .tx-foot button{ flex:1 1 auto; min-width:0; padding:.4rem .6rem }
     #texstudio .tx-foot [data-tx=close]{ margin:0 }
     #texstudio .tx-foot button.primary{ min-width:0 }
   }
   @media (max-width:700px) and (min-height:501px) and (max-height:640px){ #texstudio{ --tx-view:min(100vw - 1.5rem, 27dvh) } }
+  /* The narrowest phones: the size gives its line to a third line of the name. */
+  @media (max-width:380px) and (min-height:501px){
+    #texstudio.txdeep .txname{ -webkit-line-clamp:3 }
+    #texstudio.txdeep .tx-px{ display:none }
+  }
+  /* A tall phone has room for Relatives and Wear to stay with the blend slider; a short one keeps it for the pad. */
+  @media (max-width:700px) and (min-height:701px){
+    #texstudio.txblending .txdepth{ order:-1 }
+    #texstudio:has([data-tx=mix]:disabled) .txdepth{ display:none }   /* the whole shelf, while the partner is picked */
+  }
+  @media (max-width:700px) and (min-height:501px) and (max-height:700px){ #texstudio .txbox.alt{ height:10rem; min-height:0; overflow:hidden } }
   @media (max-height:500px) and (min-width:560px){   /* a phone on its side: every line of height goes to the picture */
     #texstudio{ max-height:calc(100dvh - .5rem); --tx-view:min(100dvh - 8.25rem, 40vw) }
-    #texstudio .tx-head{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); padding:0 }
+    #texstudio .txalt{ max-height:calc(100dvh - 7.5rem) }   /* the whole view in sight, however tall the shelf */
+    #texstudio .tx-head{ display:contents }
+    #texstudio h2{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+    /* Finds stands as a star and a count in the corner of the foot; Keep lies on the picture, so the name keeps its width. */
+    #texstudio .tx-head button{ position:absolute; z-index:2; left:.5rem; bottom:.45rem; margin:0; min-width:3.5rem; min-height:44px; padding-inline:.3rem }
+    #texstudio .tx-head .txword{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+    #texstudio:has([data-tx=finds]:not([hidden])) .tx-foot{ padding-left:4.6rem }
+    #texstudio .tx-foot button{ min-width:0 }
+    #texstudio .tx-stage{ position:relative }
+    #texstudio .tx-caption [data-tx=keep]{ position:absolute; top:.3rem; right:.3rem; background:#10131aeb }
+    #texstudio .txname{ -webkit-line-clamp:4 }
     #texstudio .tx-body{ padding:.6rem .7rem; gap:.8rem }
     #texstudio .tx-stage{ gap:.35rem }
     #texstudio .txname{ font-size:.82rem }
@@ -364,7 +455,7 @@
     #texstudio .tx-foot{ padding:.45rem .7rem }
   }
   @media (pointer:coarse){ #texstudio :is(button, input[type=range]), #texstudio .tx-scale span{ min-height:44px } #texstudio button{ min-width:44px } }
-  @media (prefers-reduced-motion:reduce){ #texstudio .txshelf button:hover{ transform:none } }
+  @media (prefers-reduced-motion:reduce){ #texstudio .txshelf button:hover{ transform:none } #texstudio .txready{ animation:none } }
   /* updates — a tiny changelog (static updates.json, newest first). The 📣 button
      opens it; an unseen-count badge nudges return visits. No server, no tracking. */
   #updatesmodal[hidden],#updatesmodal:not([open]){ display:none }
@@ -3441,6 +3532,20 @@ const I18N = {
     "Couldn’t draw the shared texture. Press Texture to draw it.":"No se pudo dibujar la textura compartida. Pulsa Textura para dibujarla.",
     "New variation":"Otra variante",
     "Go back":"Volver atrás",
+    "Keep":"Guardar",
+    "Kept":"Guardada",
+    "Relatives":"Parientes",
+    "Relative {i} of {n}":"Pariente {i} de {n}",
+    "Own material":"Material propio",
+    "More":"Más",
+    "Finds":"Hallazgos",
+    "Pattern / surface":"Dibujo / superficie",
+    "Pattern":"Dibujo",
+    "Surface":"Superficie",
+    "Pattern {p}% · Surface {s}%":"Dibujo {p} % · Superficie {s} %",
+    "Wear":"Desgaste",
+    "Couldn’t keep this one.":"No se pudo guardar.",
+    "Finds are full. Remove one first.":"No caben más hallazgos. Quita uno primero.",
     "Getting the texture maker…":"Descargando el creador de texturas…",
     "Drawing…":"Dibujando…",
     "Couldn’t get the texture maker. Check your connection, then try again.":"No se pudo descargar el creador de texturas. Revisa tu conexión e inténtalo de nuevo.",
@@ -4625,6 +4730,20 @@ const I18N = {
     "Couldn’t draw the shared texture. Press Texture to draw it.":"Impossible de dessiner la texture partagée. Appuyez sur Texture pour la dessiner.",
     "New variation":"Nouvelle variante",
     "Go back":"Revenir",
+    "Keep":"Garder",
+    "Kept":"Gardée",
+    "Relatives":"Cousins",
+    "Relative {i} of {n}":"Cousin {i} sur {n}",
+    "Own material":"Matière à vous",
+    "More":"D’autres",
+    "Finds":"Trouvailles",
+    "Pattern / surface":"Motif / surface",
+    "Pattern":"Motif",
+    "Surface":"Surface",
+    "Pattern {p}% · Surface {s}%":"Motif {p} % · Surface {s} %",
+    "Wear":"Usure",
+    "Couldn’t keep this one.":"Impossible de la garder.",
+    "Finds are full. Remove one first.":"Plus de place dans les trouvailles. Retirez-en une.",
     "Getting the texture maker…":"Téléchargement du créateur de textures…",
     "Drawing…":"Dessin en cours…",
     "Couldn’t get the texture maker. Check your connection, then try again.":"Impossible de télécharger le créateur de textures. Vérifiez votre connexion, puis réessayez.",
@@ -5809,6 +5928,20 @@ const I18N = {
     "Couldn’t draw the shared texture. Press Texture to draw it.":"Die geteilte Textur konnte nicht gezeichnet werden. Drücke „Textur“, um sie zu zeichnen.",
     "New variation":"Neue Variante",
     "Go back":"Zurück",
+    "Keep":"Behalten",
+    "Kept":"Behalten",
+    "Relatives":"Verwandte",
+    "Relative {i} of {n}":"Verwandte {i} von {n}",
+    "Own material":"Eigenes Material",
+    "More":"Weitere",
+    "Finds":"Funde",
+    "Pattern / surface":"Muster / Oberfläche",
+    "Pattern":"Muster",
+    "Surface":"Oberfläche",
+    "Pattern {p}% · Surface {s}%":"Muster {p} % · Oberfläche {s} %",
+    "Wear":"Abnutzung",
+    "Couldn’t keep this one.":"Konnte nicht behalten werden.",
+    "Finds are full. Remove one first.":"Die Funde sind voll. Entferne zuerst einen.",
     "Getting the texture maker…":"Textur-Werkstatt wird geladen…",
     "Drawing…":"Wird gezeichnet…",
     "Couldn’t get the texture maker. Check your connection, then try again.":"Die Textur-Werkstatt konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
@@ -6993,6 +7126,20 @@ const I18N = {
     "Couldn’t draw the shared texture. Press Texture to draw it.":"Não foi possível desenhar a textura compartilhada. Toque em Textura para desenhá-la.",
     "New variation":"Nova variação",
     "Go back":"Voltar",
+    "Keep":"Guardar",
+    "Kept":"Guardada",
+    "Relatives":"Parentes",
+    "Relative {i} of {n}":"Parente {i} de {n}",
+    "Own material":"Material próprio",
+    "More":"Mais",
+    "Finds":"Achados",
+    "Pattern / surface":"Padrão / superfície",
+    "Pattern":"Padrão",
+    "Surface":"Superfície",
+    "Pattern {p}% · Surface {s}%":"Padrão {p}% · Superfície {s}%",
+    "Wear":"Desgaste",
+    "Couldn’t keep this one.":"Não foi possível guardar.",
+    "Finds are full. Remove one first.":"Os achados estão cheios. Remova um primeiro.",
     "Getting the texture maker…":"Baixando o criador de texturas…",
     "Drawing…":"Desenhando…",
     "Couldn’t get the texture maker. Check your connection, then try again.":"Não foi possível baixar o criador de texturas. Verifique sua conexão e tente de novo.",
@@ -8177,6 +8324,20 @@ const I18N = {
     "Couldn’t draw the shared texture. Press Texture to draw it.":"共有されたテクスチャを描画できませんでした。「テクスチャ」を押すと描画できます。",
     "New variation":"別バージョン",
     "Go back":"ひとつ戻る",
+    "Keep":"保存",
+    "Kept":"保存しました",
+    "Relatives":"仲間",
+    "Relative {i} of {n}":"仲間 {i}/{n}",
+    "Own material":"オリジナル素材",
+    "More":"ほかの候補",
+    "Finds":"コレクション",
+    "Pattern / surface":"模様 / 質感",
+    "Pattern":"模様",
+    "Surface":"質感",
+    "Pattern {p}% · Surface {s}%":"模様 {p}% · 質感 {s}%",
+    "Wear":"傷み",
+    "Couldn’t keep this one.":"保存できませんでした。",
+    "Finds are full. Remove one first.":"コレクションがいっぱいです。先に1つ削除してください。",
     "Getting the texture maker…":"テクスチャ作成を読み込み中…",
     "Drawing…":"描画中…",
     "Couldn’t get the texture maker. Check your connection, then try again.":"テクスチャ作成を読み込めませんでした。接続を確認して、もう一度お試しください。",
@@ -15284,22 +15445,76 @@ let textureMaker = null;                                   // { n, close } while
 let textureChoice = null;                                  // last choice made, so another card continues from it
 let textureRedraws = 0;                                    // recipes being drawn for cards, which share the worker
 const textureDrawings = new Map();                         // by recipe: cards with the same one share a drawing
-const textureThumbs = [];                                  // small pictures of surprises in a blend, by row
+const textureThumbs = [];                                  // small pictures of materials off the shelf, by row or code
+const textureOrigins = new Map();                          // a bred material's code -> the row it descends from, for its name
 const TEXTURE_SCALES = [[256,"Close-up"], [512,"Medium"], [1024,"Wide"]];
+const TEXTURE_FINDS = "noodle_texture_finds", TEXTURE_FIND_CAP = 60;
 const textureCanvas = (s)=> Object.assign(document.createElement("canvas"), { width:s, height:s });
 function closeTextureMaker(){ textureMaker?.close(); }
-// A recipe can arrive in a shared link or a file, so only its six known values are believed.
+// A recipe can arrive in a shared link or a file, so only its known values are believed. A material ("end") is a row of
+// the network's table, or a code of 43 or 86 characters, the same test as isEnd() in vendor/texture.
 function textureRecipe(r){
-  const row = (i)=> Number.isInteger(i) && i>=0 && i<1024;
-  if(!r || r.v!==1 || !row(r.a) || !(r.b===-1 || row(r.b)) || !(typeof r.mix==="number" && r.mix>=0 && r.mix<=1)
+  const row = (i)=> Number.isInteger(i) && i>=0 && i<1024, end = (e)=> row(e) || typeof e==="string" && /^(?:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]){1,2}$/.test(e);
+  const part = (v, max=1)=> typeof v==="number" && v>=0 && v<=max, old = r?.v===1;
+  if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : r.v===2 && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
     || !(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0xFFFFFFFF) || ![256,512,1024].includes(r.size)) return null;
-  return { v:1, a:r.a, b:r.b===r.a ? -1 : r.b, mix:r.mix, seed:r.seed, size:r.size };   // never blended with itself
+  const b = r.b===r.a ? -1 : r.b;                          // never blended with itself
+  return old ? { v:1, a:r.a, b, mix:r.mix, seed:r.seed, size:r.size } : { v:2, a:r.a, b, pattern:r.pattern, surface:r.surface, wear:r.wear, seed:r.seed, size:r.size };
 }
-async function loadTextureModule(){
+// The studio works with one shape. What it saves is v:1 whenever nothing newer is used, so older pages can draw it.
+function textureChosen(r){
+  const old = r.v===1;
+  return { a:r.a, b:r.b, pattern:old ? r.mix : r.pattern, surface:old ? r.mix : r.surface, wear:old ? 1 : r.wear, seed:r.seed, size:r.size, round:0 };
+}
+function textureRecipeOf({ a, b, pattern, surface, wear, seed, size }){
+  return typeof a==="number" && typeof b==="number" && (b<0 || pattern===surface) && wear===1
+    ? { v:1, a, b, mix:pattern, seed, size } : { v:2, a, b, pattern, surface, wear, seed, size };
+}
+// The part of a recipe the network is asked for, apart from seed and size.
+const textureJob = (r)=> r.v===2 ? { mix:{ a:r.a, b:r.b, pattern:r.pattern, surface:r.surface }, wear:r.wear }
+  : r.b<0 ? { particle:r.a } : { blend:[r.a, r.b, r.mix] };
+// Two recipes of the same texture, whatever the scale.
+function textureSame(r){
+  const k = { ...r, size:0 };
+  if(k.b===-1) delete k.mix, delete k.pattern, delete k.surface;
+  return JSON.stringify(k);
+}
+// What was kept, newest first. Storage may be blocked, full or hold anything at all: only checked entries are believed.
+function textureFinds(){
+  try{
+    const list = JSON.parse(localStorage.getItem(TEXTURE_FINDS)), seen = new Set();
+    return (Array.isArray(list) ? list : []).flatMap(f=>{
+      const r = textureRecipe(f?.r), pic = f?.t;
+      if(!r || typeof pic!=="string" || pic.length>40000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(pic) || seen.has(textureSame(r))) return [];
+      seen.add(textureSame(r));
+      const of = [0,1].map(i=> Number.isInteger(f.of?.[i]) && f.of[i]>=0 && f.of[i]<1024 ? f.of[i] : null);
+      [r.a, r.b].forEach((e, i)=>{ if(typeof e==="string" && of[i]!==null) textureOrigins.set(e, of[i]); });
+      return [{ r, t:pic, of }];
+    }).slice(0, TEXTURE_FIND_CAP);
+  }catch{ return []; }
+}
+function storeTextureFinds(list){
+  try{ localStorage.setItem(TEXTURE_FINDS, JSON.stringify(list)); return true; }catch{ return false; }
+}
+// Scaled down by halves, so fine detail does not turn into stripes.
+function textureHalved(src, to){
+  while(src.width >= to*2){ const half = textureCanvas(src.width>>1); half.getContext("2d").drawImage(src, 0, 0, half.width, half.width); src = half; }
+  return src;
+}
+let textureWeights;   // asked for beside the module, until one caller hands them over (then null)
+async function loadTextureModule(shelf){
   const url = "./vendor/texture/texture.mjs";
+  // The first time, ask for the weights beside the module instead of after it, and hand them over.
+  if(textureWeights===undefined && window.DecompressionStream){
+    const stop = new AbortController();
+    if(shelf) new Image().src = "./vendor/texture/shelf.webp";   // the studio shows it first, so it is asked for first
+    textureWeights = { stop, bytes:fetch("./vendor/texture/texture-net.json", { signal:stop.signal, priority:"low" }).then(r=> r.ok ? r.arrayBuffer() : null).catch(()=> null) };
+  }
   // Some browsers remember a failed module download until the page reloads. A new address asks again.
   const sw = navigator.serviceWorker, early = sw && !sw.controller;
   const T = await import(url).catch(()=> import(url+"?retry="+Date.now()));
+  // Whichever caller gets here first, before any of them calls load(). An older module, still in a cache, has no expect().
+  if(textureWeights){ T.expect?.(textureWeights.bytes, textureWeights.stop); textureWeights = null; }
   // Opened before the first visit's service worker was ready: pass the files through it once, for offline use.
   if(early) editorPreload.then(()=>{ if(sw.controller) for(const f of ["texture.mjs","texture-net.json","shelf.webp"]) fetch("./vendor/texture/"+f).then(r=>r.blob()).catch(()=>{}); });   // unread, the request never ends
   return T;
@@ -15316,7 +15531,7 @@ function textureEnlarge(c){
 }
 // The picture a recipe stands for, as it is stored.
 async function drawTexture(T, r, options){
-  const c = await T.render({ ...(r.b<0 ? {particle:r.a} : {blend:[r.a, r.b, r.mix]}), seed:r.seed, size:r.size, ...options });
+  const c = await T.render({ ...textureJob(r), seed:r.seed, size:r.size, ...options });
   return r.size===256 ? textureEnlarge(c) : c;
 }
 // A shared or imported workflow carries the recipe but not the picture. Draw it on the card after the load, without
@@ -15362,13 +15577,16 @@ function openTextureMaker(n, toggle, useImage){
   closeTextureMaker();
   const dialog = $("texstudio"), life = new AbortController(), listen = { signal:life.signal }, past = [];
   const own = textureRecipe(n.fields.texture);
-  let want = {...(own || textureChoice || {v:1, a:50, b:-1, mix:.5, seed:1, size:256})};
+  let want = own ? textureChosen(own) : {...(textureChoice || textureChosen({v:1, a:50, b:-1, mix:.5, seed:1, size:256}))};
   // `shown` is the finished picture and the history that led to it. `slot` is the end of a blend that the shelf changes,
   // the second one on a blend, as it was when the partner was picked. `early` marks a close-up standing in for a larger picture.
-  let T = null, shown = null, job = null, slot = want.b<0 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
+  let T = null, shown = null, job = null, slot = want.b===-1 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
+  // `box` is what stands in the materials' place. `drag` lasts while a hand is on the pad or a slider.
+  let box = "shelf", aimed = false, drag = null, finds = textureFinds(), famKey = "", mapKey = "", tiles = null, held = null, kids = [];
   const live = ()=> !life.signal.aborted && byId(n.id)===n;   // this opening of the studio, its card still there
+  const range = (k, label)=> `<input type="range" class="vh" min="0" max="100" data-tx="${k}" aria-label="${esc(t(label))}"/>`;
   dialog.innerHTML = `
-    <div class="tx-head"><h2 id="textitle">${esc(t("Texture maker"))}</h2></div>
+    <div class="tx-head"><h2 id="textitle">${esc(t("Texture maker"))}</h2><button type="button" data-tx="finds" aria-pressed="false" hidden><span aria-hidden="true">★ </span><span class="txword">${esc(t("Finds"))} </span><span class="txcount"></span></button></div>
     <div class="tx-body">
       <div class="tx-stage">
         <div class="tx-frame">
@@ -15378,17 +15596,34 @@ function openTextureMaker(n, toggle, useImage){
           <p class="txnote" hidden></p>
         </div>
         <div class="tx-caption"><div><p class="txname"></p><p class="tx-px" data-tx="px"></p></div>
+          <button type="button" data-tx="keep" aria-pressed="false" aria-label="${esc(t("Keep"))}" title="${esc(t("Keep"))}" aria-disabled="true">☆</button>
           <button type="button" data-tx="repeat" aria-pressed="false">${esc(t("Repeat"))}</button>
           <button type="button" data-tx="zoom" aria-pressed="false" aria-label="${esc(t("Full size"))}" title="${esc(t("Full size"))}">1:1</button></div>
       </div>
       <div class="tx-side">
-        <div class="txshelf" role="radiogroup" aria-label="${esc(t("Materials"))}"></div>
+        <div class="txbox">
+          <div class="txshelf" role="radiogroup" aria-label="${esc(t("Materials"))}"></div>
+          <div class="txalt txrel" role="group" aria-label="${esc(t("Relatives"))}" hidden>
+            <div class="txfam">${[0,1,2,3,4,5,6,7,8].map(i=> i===4 ? `<span class="txself" aria-hidden="true"></span>`
+              : `<button type="button" data-kid="${i<4 ? i : i-1}" tabindex="${i ? -1 : 0}" aria-label="${esc(t("Relative {i} of {n}").replace("{i}", i<4 ? i+1 : i).replace("{n}", 8))}"></button>`).join("")}</div>
+            <div class="txacts"><button type="button" data-tx="shelf"><span aria-hidden="true">‹ </span>${esc(t("Materials"))}</button><button type="button" data-tx="more">${esc(t("More"))}</button></div>
+          </div>
+          <div class="txalt txpad" role="group" aria-label="${esc(t("Pattern / surface"))}" hidden>
+            <button type="button" class="txend" data-tx="padA"><span class="txpic"></span></button>
+            <div class="txfield"><div class="txmap" aria-hidden="true">${"<i></i>".repeat(9)}</div>
+              <span class="txdot" aria-hidden="true"></span>${range("pattern", "Pattern")}${range("surface", "Surface")}</div>
+            <button type="button" class="txend" data-tx="padB"><span class="txpic"></span></button>
+            <span class="txaxis txdown" aria-hidden="true">${esc(t("Surface"))} →</span><span class="txaxis txacross" aria-hidden="true">${esc(t("Pattern"))} →</span>
+          </div>
+          <div class="txalt txfound" role="group" aria-label="${esc(t("Finds"))}" hidden></div>
+        </div>
         <div class="tx-row"><button type="button" data-tx="surprise">🎲 ${esc(t("Surprise me"))}</button><button type="button" data-tx="vary">${esc(t("New variation"))}</button><button type="button" data-tx="back" disabled>${esc(t("Go back"))}</button><button type="button" data-tx="blend">${esc(t("Blend"))}</button></div>
         <div class="tx-blending" data-tx="mixrow" role="group" aria-label="${esc(t("Blend"))}" hidden>
-          <div class="tx-label"><span>${esc(t("Blend"))}</span><button type="button" data-tx="unblend">${esc(t("Turn off"))}</button></div>
-          <div class="txends"><button type="button" data-tx="slotA"><span class="txpic"></span></button><input type="range" min="0" max="100" data-tx="mix" aria-label="${esc(t("Blend"))}"/><button type="button" data-tx="slotB"><span class="txpic"></span></button></div>
+          <div class="tx-label"><span>${esc(t("Blend"))}</span><span><button type="button" data-tx="padopen" aria-pressed="false">${esc(t("Pattern / surface"))}</button><button type="button" data-tx="unblend">${esc(t("Turn off"))}</button></span></div>
+          <div class="txends"><button type="button" data-tx="slotA"><span class="txpic"></span></button><input type="range" min="0" max="100" data-tx="mix" aria-label="${esc(t("Blend"))}"/><button type="button" class="txsplit" data-tx="split" hidden></button><button type="button" data-tx="slotB"><span class="txpic"></span></button></div>
           <p class="txvalue"></p>
         </div>
+        <div class="txdepth"><button type="button" data-tx="rel" aria-pressed="false" disabled>${esc(t("Relatives"))}</button><label class="tx-wear"><span class="tx-label">${esc(t("Wear"))}</span><span class="txtrack"><input type="range" min="0" max="100" data-tx="wear"/></span></label></div>
         <fieldset class="tx-scale"><legend class="tx-label">${esc(t("Scale"))}</legend><div>${TEXTURE_SCALES.map(([v,l])=>`<label><input type="radio" name="txscale" data-tx="scale" value="${v}"/><span>${esc(t(l))}</span></label>`).join("")}</div></fieldset>
       </div>
     </div>
@@ -15396,22 +15631,44 @@ function openTextureMaker(n, toggle, useImage){
     <p class="vh" role="status" data-tx="say"></p>`;
   const at = (k)=> dialog.querySelector('[data-tx="'+k+'"]'), one = (sel)=> dialog.querySelector(sel);
   const view = one(".txview"), canvas = view.firstElementChild, ghost = one(".txghost"), busy = one(".txbusy"), bar = busy.querySelector("progress");
-  const shelfBox = one(".txshelf"), mix = at("mix"), halt = at("halt"), use = at("use"), png = at("png");
+  const shelfBox = one(".txshelf"), mix = at("mix"), halt = at("halt"), use = at("use"), png = at("png"), keep = at("keep"), wear = at("wear");
+  const relBox = one(".txrel"), padBox = one(".txpad"), foundBox = one(".txfound"), field = one(".txfield"), tileOf = [...relBox.querySelectorAll("[data-kid]")];
   const say = (text)=>{ if(at("say").textContent!==text) at("say").textContent = text; };
-  const nameOf = (row)=>{ const s = T.shelf.find(s=> s.particle===row); return s ? t(s.name) : t("Surprise #{n}").replace("{n}", row); };
-  const caption = (w)=> nameOf(w.a) + (w.b<0 ? "" : " + "+nameOf(w.b));
-  // A shelf material is a cell of the shelf sprite. A surprise gets a small picture of its own, drawn when first shown.
-  function picture(el, row){
-    const i = T.shelf.findIndex(s=> s.particle===row), src = i<0 ? textureThumbs[row] : T.shelfPicture;
-    if(i<0 && row>=0 && src===undefined){
-      textureThumbs[row] = "";
-      T.render({particle:row, seed:1, size:96, later:true})
-        .then(c=>{ textureThumbs[row] = c.toDataURL(); if(live()) sync(); }, ()=>{ delete textureThumbs[row]; });
+  const tell = (text)=>{                                   // a short word over the preview
+    const note = one(".txnote");
+    note.textContent = text; note.hidden = false; say(text);
+    clearTimeout(noted); noted = setTimeout(()=>{ note.hidden = true; }, 4000);
+  };
+  const originOf = (e)=> typeof e==="number" ? e : textureOrigins.get(e);
+  const nameOf = (end)=>{
+    if(typeof end==="string"){ const row = textureOrigins.get(end); return row===undefined ? t("Own material") : "≈ "+nameOf(row); }   // bred from it
+    const s = T.shelf.find(s=> s.particle===end); return s ? t(s.name) : t("Surprise #{n}").replace("{n}", end);
+  };
+  const caption = (w)=> [...new Set((w.b===-1 ? [w.a] : [w.a, w.b]).map(nameOf))].join(" + ");   // two relatives of one are named once
+  const percent = (v)=> Math.round(v*100);
+  const split = (w)=> w.b!==-1 && w.pattern!==w.surface;
+  const amounts = (w)=> t("Pattern {p}% · Surface {s}%").replace("{p}", percent(w.pattern)).replace("{s}", percent(w.surface));
+  // Wear is 0 to 3 and 1 is the material as it is. Below 1 looks much alike, so it gets the first quarter of the slider.
+  const wearAt = (w)=> w<=1 ? w*25 : 25+(w-1)*37.5, wearOf = (v)=> Math.round((v<=25 ? v/25 : 1+(v-25)/37.5)*100)/100;
+  const sameRecipe = (x, y)=> JSON.stringify(textureRecipeOf(x))===JSON.stringify(textureRecipeOf(y));
+  const kept = (w=want)=> finds.find(f=> !f.gone && textureSame(f.r)===textureSame(textureRecipeOf(w)));
+  // Keep is only marked: a disabled button would drop the focus out of the studio in the middle of a Ctrl+Z.
+  const ready = (on)=>{
+    if(!on && [use, png].includes(document.activeElement)) at("vary").focus({preventScroll:true});
+    use.disabled = png.disabled = !on; keep.setAttribute("aria-disabled", !on);
+  };
+  // A shelf material is a cell of the shelf sprite. Another one gets a small picture of its own, drawn when first shown.
+  function picture(el, end){
+    const i = T.shelf.findIndex(s=> s.particle===end), src = i<0 ? textureThumbs[end] : T.shelfPicture;
+    if(i<0 && end!==-1 && src===undefined){
+      textureThumbs[end] = "";
+      T.render({...(typeof end==="string" ? {mix:{a:end}} : {particle:end}), seed:1, size:96, later:true})
+        .then(c=>{ textureThumbs[end] = c.toDataURL(); if(live()) sync(); }, ()=>{ delete textureThumbs[end]; });
     }
     el.style.backgroundImage = src ? `url("${src}")` : "";
     el.style.backgroundPosition = i<0 ? "" : `${i%6*20}% ${(i/6|0)*100/3}%`;
     el.style.backgroundSize = i<0 ? "cover" : "";
-    el.textContent = src ? "" : row<0 ? "+" : "…";
+    el.textContent = src ? "" : end===-1 ? "+" : "…";
   }
 
   function sync(){                                         // every control shows `want`
@@ -15419,11 +15676,20 @@ function openTextureMaker(n, toggle, useImage){
     at("px").textContent = `${px} × ${px} px`;
     for(const r of dialog.querySelectorAll('[data-tx="scale"]')) r.checked = +r.value===want.size;
     at("back").disabled = !past.length;
-    textureChoice = {...want};
+    wear.value = wearAt(want.wear); wear.setAttribute("aria-valuetext", percent(want.wear)+"%");
+    const isKept = !!kept();
+    keep.textContent = isKept ? "★" : "☆"; keep.setAttribute("aria-pressed", isKept);
+    const count = finds.filter(f=> !f.gone).length;
+    at("finds").hidden = !count && box!=="finds"; at("finds").setAttribute("aria-pressed", box==="finds");
+    one(".txcount").textContent = count;
+    textureChoice = {...want, round:0};
     if(!T) return;
+    at("rel").disabled = false;
     one(".txname").textContent = caption(want);
-    const blending = picking || want.b>=0;
+    const blending = picking || want.b!==-1;
+    dialog.classList.toggle("txblending", blending);
     if(!blending) slot = "a";
+    if(box==="pad" && want.b===-1) return show("shelf");
     const on = slot==="b" ? want.b : want.a, taken = !blending ? null : slot==="b" ? want.a : want.b;
     const radios = [...shelfBox.children];
     for(const b of radios){
@@ -15435,30 +15701,157 @@ function openTextureMaker(n, toggle, useImage){
     for(const b of radios) b.tabIndex = b===first ? 0 : -1;
     shelfBox.setAttribute("aria-label", slot==="b" ? t("Second material") : t("Materials"));
     at("blend").hidden = blending; at("mixrow").hidden = !blending;
+    at("rel").setAttribute("aria-pressed", box==="rel");
+    if(box==="rel") family();
+    if(box==="finds") found();
     if(!blending) return;
-    for(const [k, row] of [["a", want.a], ["b", want.b]]){
-      const end = at("slot"+k.toUpperCase());
-      picture(end.firstElementChild, row);
-      end.setAttribute("aria-pressed", slot===k);
-      end.title = row<0 ? t("Second material") : t("Change {name}").replace("{name}", ()=> nameOf(row));
-      end.setAttribute("aria-label", end.title);
+    const value = want.b===-1 ? t("Now pick the second material.") : box==="pad" || split(want) ? amounts(want)
+      : t("{n}% {name}").replace("{n}", percent(want.pattern)).replace("{name}", ()=> nameOf(want.b));
+    for(const [k, end] of [["A", want.a], ["B", want.b]]){
+      for(const el of [at("slot"+k), at("pad"+k)]){
+        picture(el.firstElementChild, end);
+        el.title = end===-1 ? t("Second material") : t("Change {name}").replace("{name}", ()=> nameOf(end));
+        el.setAttribute("aria-label", el.title);
+      }
+      at("slot"+k).setAttribute("aria-pressed", slot===k.toLowerCase() && (box!=="finds" || placing()));   // marked: the next pick goes here
     }
-    mix.disabled = want.b<0; mix.value = Math.round(want.mix*100);
-    const value = want.b<0 ? t("Now pick the second material.") : t("{n}% {name}").replace("{n}", mix.value).replace("{name}", ()=> nameOf(want.b));
-    one(".txvalue").textContent = value; mix.setAttribute("aria-valuetext", value);
+    one(".txends").hidden = box==="pad";
+    at("padopen").hidden = want.b===-1; at("padopen").setAttribute("aria-pressed", box==="pad");
+    mix.hidden = split(want); at("split").hidden = !split(want); at("split").textContent = amounts(want);
+    mix.disabled = want.b===-1; mix.value = percent(want.pattern);
+    mix.setAttribute("aria-valuetext", value);
+    one(".txvalue").textContent = split(want) && box!=="pad" ? "" : value;
+    if(box==="pad") pad();
   }
-  // The whole of `shown`, scaled down by halves so fine detail does not turn into stripes; as a 2 × 2 floor; or 1:1.
-  function paint(){
-    if(!shown) return;
-    const s = shown.canvas.width, n = tiled ? 2 : 1, box = Math.round(view.clientWidth*devicePixelRatio) || s;
-    const each = full ? s : Math.floor(Math.min(s*n, box)/n);
-    let src = shown.canvas;
-    while(src.width >= each*2){ const half = textureCanvas(src.width>>1); half.getContext("2d").drawImage(src, 0, 0, half.width, half.width); src = half; }
-    canvas.width = canvas.height = each*n;
+  function show(name){                                     // one of the four views in the materials' place
+    if(box==="finds" && name!=="finds") finds = finds.filter(f=> !f.gone);
+    tiles?.abort(); famKey = mapKey = "";
+    box = name; aimed = false;
+    for(const [k, el] of [["rel", relBox], ["pad", padBox], ["finds", foundBox]]) el.hidden = k!==name;
+    one(".txbox").classList.toggle("alt", name!=="shelf");
+    foundBox.replaceChildren();
+    sync();
+    if(name!=="shelf" && box===name){ one(".tx-side").scrollTop = 0; one(".txbox").scrollIntoView({block:"nearest"}); }   // all of it in sight
+  }
+  function dismiss(){                                      // Escape and Android's Back: the view first, then the studio
+    if(box==="shelf") return closeTextureMaker();
+    const opener = at({rel:"rel", pad:"padopen", finds:"finds"}[box]);
+    show("shelf");
+    (opener.offsetParent ? opener : at("surprise")).focus({preventScroll:true});
+  }
+  // Small pictures for the family and the pad, one at a time, so that the big picture is never far behind.
+  async function fill(els, recipes){
+    const { signal } = tiles, size = T.activePath()==="js" ? 96 : 128;
+    for(const [i, el] of els.entries()){
+      const r = recipes[i];
+      const c = await T.render({...textureJob(r), seed:r.seed, size, later:true, signal});
+      el.style.backgroundImage = `url("${c.toDataURL()}")`; el.classList.add("txready"); el.removeAttribute("aria-disabled");
+    }
+  }
+  const failed = (e)=>{ if(e.name!=="AbortError"){ console.warn("Texture maker:", e); famKey = mapKey = ""; } };
+  // Eight relatives round the material. In a blend both ends take the same step, so the children keep the mix.
+  async function family(){
+    if(drag || !T.activePath() && job) return;             // drawn once the hand is off, and the network is there
+    const w = {...want}, key = JSON.stringify([w.a, w.b, w.pattern, w.surface, w.wear, w.seed, w.round]);
+    if(key===famKey) return;
+    famKey = key; tiles?.abort(); tiles = new AbortController(); const { signal } = tiles;
+    kids = [];
+    const self = relBox.querySelector(".txself");
+    for(const el of tileOf){ el.style.backgroundImage = ""; el.classList.remove("txready"); el.setAttribute("aria-disabled", "true"); }
+    // The seed comes from the parents, so going back to one finds the same children.
+    let seed = w.round; for(const c of String(w.a)+"|"+w.b) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
+    try{
+      const [A, B] = await Promise.all([w.a, w.b].map(e=> e===-1 ? null : T.relatives(e, {seed, signal})));
+      kids = A.map((a, i)=>({ a, b:B ? B[i] : -1 }));
+      for(const k of kids) for(const [e, parent] of [[k.a, w.a], [k.b, w.b]]) if(e!==-1 && originOf(parent)!==undefined) textureOrigins.set(e, originOf(parent));
+      await fill([self, ...tileOf], [w, ...kids.map(k=>({...w, ...k}))].map(textureRecipeOf));
+    }catch(e){ failed(e); }
+  }
+  // The pad's ground is the pair itself: nine small pictures, each where the dot would give it.
+  async function pad(){
+    const dot = one(".txdot");
+    for(const [side, v] of [["left", want.pattern], ["top", want.surface]]) dot.style[side] = `calc(.875rem + (100% - 1.75rem) * ${v})`;
+    for(const k of ["pattern","surface"]){ at(k).value = percent(want[k]); at(k).setAttribute("aria-valuetext", percent(want[k])+"%"); }
+    if(drag || !T.activePath() && job) return;
+    const w = {...want}, key = JSON.stringify([w.a, w.b, w.wear, w.seed]);
+    if(key===mapKey) return;
+    mapKey = key; tiles?.abort(); tiles = new AbortController();
+    const cells = [...one(".txmap").children];
+    for(const el of cells){ el.style.backgroundImage = ""; el.classList.remove("txready"); }
+    try{ await fill(cells, cells.map((_, i)=> textureRecipeOf({...w, pattern:i%3/2, surface:(i/3|0)/2}))); }
+    catch(e){ failed(e); }
+  }
+  function found(){                                        // the kept ones, newest first, after the way back
+    const byKey = textureSame(textureRecipeOf(want)), had = foundBox.contains(document.activeElement) ? document.activeElement.dataset.find : null;
+    if(foundBox.children.length!==finds.length+1){
+      const back = document.createElement("button");
+      back.type = "button"; back.dataset.tx = "shelf"; back.innerHTML = `<span aria-hidden="true">‹ </span>${esc(t("Materials"))}`;
+      back.onclick = dismiss;
+      foundBox.replaceChildren(back, ...finds.map((f, i)=>{
+        const tile = document.createElement("button");
+        tile.type = "button"; tile.dataset.find = i; tile.style.backgroundImage = `url("${f.t}")`;
+        tile.onclick = ()=> take(f);
+        return tile;
+      }));
+    }
+    finds.forEach((f, i)=>{
+      const b = foundBox.children[i+1], w = textureChosen(f.r);
+      // Ancestors are kept with a find, so its name is right after a reload too.
+      b.title = [caption(w), split(w) && amounts(w), w.wear!==1 && `${t("Wear")} ${percent(w.wear)}%`].filter(Boolean).join(" · "); b.setAttribute("aria-label", b.title);
+      b.disabled = placing() && w.b===-1 && w.a===(slot==="b" ? want.a : want.b);   // the other end, as on the shelf
+      b.classList.toggle("txgone", !!f.gone); b.setAttribute("aria-pressed", textureSame(f.r)===byKey);
+    });
+    if(had!=null) foundBox.querySelector(`[data-find="${had}"]`)?.focus({preventScroll:true});
+  }
+  // A find comes back whole. Only while an end is being chosen (the second material, or an end pressed beside the finds)
+  // does it go into that end, fused into one material.
+  const placing = ()=> aimed || picking && want.b===-1;
+  async function take(f){
+    if(!T) return;
+    const w = textureChosen(f.r);
+    if(!placing()){ picking = false; slot = w.b===-1 ? "a" : "b"; return change(w); }
+    const end = slot, choice = await T.fuse(w).catch(()=> null);
+    if(choice===null || !live() || slot!==end || choice===(end==="b" ? want.a : want.b)) return;
+    const origin = originOf(w.b!==-1 && w.pattern>=.5 ? w.b : w.a);
+    if(typeof choice==="string" && !textureOrigins.has(choice) && origin!==undefined) textureOrigins.set(choice, origin);
+    change({[end]:choice});
+  }
+  function toggleKeep(){
+    if(keep.getAttribute("aria-disabled")==="true") return;
+    const mine = kept(), key = textureSame(textureRecipeOf(want));
+    const stored = textureFinds();
+    if(mine){
+      if(!storeTextureFinds(stored.filter(f=> textureSame(f.r)!==key))) return tell(t("Couldn’t keep this one."));
+      mine.gone = true;
+      if(box!=="finds") finds = finds.filter(f=> !f.gone);
+    }else{
+      if(stored.length>=TEXTURE_FIND_CAP) return tell(t("Finds are full. Remove one first."));
+      if(!shown || !sameRecipe(shown.want, want)) return;
+      // A find's tile shows as much as a close-up, or a wide one would be too fine to tell from the next.
+      const part = textureCanvas(shown.canvas.width*Math.min(1, 256/want.size)), thumb = textureCanvas(96), g = thumb.getContext("2d");
+      part.getContext("2d").drawImage(shown.canvas, 0, 0);
+      g.imageSmoothingQuality = "high"; g.drawImage(textureHalved(part, 96), 0, 0, 96, 96);
+      const made = { r:textureRecipeOf(want), t:thumb.toDataURL("image/jpeg", .82), of:[want.a, want.b].map(e=> e===-1 ? null : originOf(e) ?? null) };
+      if(!storeTextureFinds([made, ...stored])) return tell(t("Couldn’t keep this one."));
+      const removed = finds.findIndex(f=> f.gone && textureSame(f.r)===key);
+      if(removed<0) finds.unshift(made); else finds[removed] = made;
+      foundBox.replaceChildren();
+    }
+    dialog.classList.add("txdeep");
+    clearTimeout(noted); one(".txnote").hidden = true;     // an earlier failure is past
+    say(mine ? "" : t("Kept")); sync();
+  }
+  // The whole of a picture, as a 2 × 2 floor, or 1:1. A picture drawn small while dragging is laid `reps` times each way.
+  function paint(src=shown?.canvas, reps=1){
+    if(!src) return;
+    const s = reps===1 ? src.width : want.size===256 ? 512 : want.size, n = tiled ? 2 : 1, box = Math.round(view.clientWidth*devicePixelRatio) || s;
+    const each = Math.max(1, Math.floor((full ? s*n : Math.min(s*n, box))/(n*reps)));
+    src = textureHalved(src, each);
+    canvas.width = canvas.height = each*n*reps;
     const g = canvas.getContext("2d");
     g.imageSmoothingQuality = "high";
-    for(let x=0; x<n; x++) for(let y=0; y<n; y++) g.drawImage(src, x*each, y*each, each, each);
-    canvas.setAttribute("aria-label", caption(shown.want));
+    for(let x=0; x<n*reps; x++) for(let y=0; y<n*reps; y++) g.drawImage(src, x*each, y*each, each, each);
+    if(shown) canvas.setAttribute("aria-label", caption(shown.want));
     ghost.hidden = true;
   }
   function zoom(on, x=.5, y=.5){                           // 1:1, centred on the point that was pressed
@@ -15474,22 +15867,22 @@ function openTextureMaker(n, toggle, useImage){
     bar.hidden = !progress; if(progress==="load") bar.removeAttribute("value"); else bar.value = 0;
     if(held && (!text || !button)) (use.disabled ? at("vary") : use).focus({preventScroll:true});
   }
-  function settle(){                                       // Use this and Download always mean the chosen picture
+  function settle(){                                       // Use this, Download and Keep always mean the chosen picture
     job = null; view.removeAttribute("aria-busy");
-    use.disabled = png.disabled = !(shown && JSON.stringify(shown.want)===JSON.stringify(want));
+    ready(shown && sameRecipe(shown.want, want));
   }
   async function draw(wait=0){
     job?.abort();
     const mine = job = new AbortController(), signal = mine.signal;
     const gone = new Promise((_,no)=> signal.addEventListener("abort", ()=> no(signal.reason), {once:true}));
     gone.catch(()=>{});
-    use.disabled = png.disabled = true; view.setAttribute("aria-busy", "true");
+    ready(false); view.setAttribute("aria-busy", "true");
     let step = "load", slow = 0;
     early = false;
     try{
       if(wait) await Promise.race([gone, new Promise(r=> setTimeout(r, wait))]);
       if(!T?.activePath()) panel("Getting the texture maker…", "Stop", "load");
-      if(!T){ T = await Promise.race([gone, loadTextureModule()]); fillShelf(); }   // the pictures come first
+      if(!T){ T = await Promise.race([gone, loadTextureModule(true)]); fillShelf(); }   // the pictures come first
       await Promise.race([gone, T.load()]);
       step = "draw";
       const js = T.activePath()==="js", w = {...want}, options = { signal, onProgress:v=>{ if(job===mine) bar.value = v; } };
@@ -15498,13 +15891,13 @@ function openTextureMaker(n, toggle, useImage){
       if(shown) slow = setTimeout(progress, 250); else progress();   // quick pictures change without a flash
       const done = (canvas, w)=>{ shown = {canvas, want:w, past:past.slice()}; paint(); };
       // Without a graphics card a large picture takes a while. Show a close-up of a new choice first.
-      if(js && w.size>256 && !(shown && ["a","b","mix","seed"].every(k=> shown.want[k]===w[k]))){
-        const quick = await drawTexture(T, {...w, size:256}, options);
+      if(js && w.size>256 && !(shown && ["a","b","pattern","surface","wear","seed"].every(k=> shown.want[k]===w[k]))){
+        const quick = await drawTexture(T, textureRecipeOf({...w, size:256}), options);
         if(job!==mine) return;
         done(quick, {...w, size:256});
         early = true; clearTimeout(slow); text = "Here is a close-up first. Drawing the full picture…"; progress();
       }
-      const drawn = await drawTexture(T, w, options);
+      const drawn = await drawTexture(T, textureRecipeOf(w), options);
       if(job!==mine) return;
       if(!live()) return closeTextureMaker();             // the card is gone
       clearTimeout(slow); done(drawn, w); settle(); sync(); panel(); say(caption(w));
@@ -15521,7 +15914,7 @@ function openTextureMaker(n, toggle, useImage){
       panel(why, old ? "" : "Try again"); say(why);
       if(old){                                             // nothing will ever draw here, so no choice pretends to
         if(side.contains(document.activeElement)) at("close").focus();
-        side.inert = true;
+        side.inert = at("finds").inert = true;
       }
     }
   }
@@ -15538,22 +15931,56 @@ function openTextureMaker(n, toggle, useImage){
     }else panel("Stopped", "Try again");
     say(t("Stopped")); settle();
   }
-  function change(patch, wait=0, walk=""){
-    if(Object.keys(patch).every(k=> patch[k]===want[k])) return;
-    // One step back undoes a whole visit to the slider, or a walk along the shelf, not each step of it.
-    if(!walk || walk!==walking){ past.push({...want}); if(past.length>30) past.shift(); }
+  function step(patch, walk=""){                           // takes a new choice into the history; false if it is none
+    if(Object.keys(patch).every(k=> patch[k]===want[k])) return false;
+    // One step back undoes a whole visit to a slider, or a walk along the shelf, not each step of it.
+    if(!walk || walk!==walking){ past.push({...want}); if(past.length>100) past.shift(); }
     walking = walk;
-    want = {...want, ...patch};
+    const fresh = ("a" in patch && patch.a!==want.a) || ("b" in patch && patch.b!==want.b);
+    want = {...want, ...patch, ...(fresh ? {round:0} : {})};
     if(JSON.stringify(past.at(-1))===JSON.stringify(want)){ past.pop(); walking = ""; }   // came back to where it began
+    dialog.classList.add("txdeep");                        // the rest of the studio shows once something is tried
+    return true;
+  }
+  function change(patch, wait=0, walk=""){
+    drag?.abort(); drag = null;
+    if(!step(patch, walk)) return;
     sync(); draw(wait);
+  }
+  // While a hand is on the pad or a slider the picture follows it, drawn small; the full one comes on release.
+  function nudge(patch, walk){
+    if(!step(patch, walk)) return;
+    drag ||= new AbortController();
+    job?.abort(); job = null; panel(); ready(false); sync();
+    if(!T?.activePath()) return;
+    const { signal } = drag, w = {...want}, size = T.activePath()==="js" ? 128 : 256;
+    T.render({...textureJob(textureRecipeOf(w)), seed:w.seed, size, live:true, signal})
+      .then(c=>{ if(drag?.signal===signal) paint(c, (w.size===256 ? 256 : w.size)/size); }, ()=>{});   // a newer one took its place
+  }
+  function release(){
+    if(!drag) return;
+    drag.abort(); drag = null;
+    draw(T?.activePath()==="webgl" ? 80 : 450); sync();
   }
   function choose(row, wait=0, walk=""){                   // from the shelf or a surprise, into the end being chosen
     if(slot==="b"){
-      const first = want.b<0;
+      const first = want.b===-1;
+      if(row===want.a) return;
       change({b:row}, wait, walk);
       if(first){ one(".tx-side").scrollTop = 0; at("mixrow").scrollIntoView({block:"nearest"}); }
     }
-    else if(row!==want.a) change({a:row, seed:1}, wait, walk);
+    // A new material starts unworn; in a blend the wear belongs to the pair and stays.
+    else if(row!==want.a && row!==want.b) change({a:row, seed:1, ...(want.b===-1 ? {wear:1} : {})}, wait, walk);
+  }
+  function back(){
+    if(!past.length) return;
+    drag?.abort(); drag = null;
+    const was = want;                                      // away from Relatives, a step that only dealt more of them is passed
+    do want = past.pop(); while(box!=="rel" && past.length && sameRecipe(want, was));
+    picking = false; walking = ""; sync();
+    if(shown && sameRecipe(shown.want, want)){ job?.abort(); job = null; panel(); settle(); }   // only the family had moved on
+    else draw();
+    if(!past.length) at("surprise").focus({preventScroll:true});
   }
   function fillShelf(){
     shelfBox.append(...T.shelf.map((s)=>{
@@ -15571,24 +15998,40 @@ function openTextureMaker(n, toggle, useImage){
     if(document.activeElement===dialog) shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true});
   }
 
+  const ARROWS = {ArrowRight:[1,0], ArrowLeft:[-1,0], ArrowDown:[0,1], ArrowUp:[0,-1]};
   dialog.addEventListener("keydown", e=>{
     e.stopPropagation();                                   // no canvas shortcut acts behind the studio
-    if(e.key==="Escape"){ e.preventDefault(); closeTextureMaker(); return; }
+    if(e.key==="Escape"){ e.preventDefault(); dismiss(); return; }
+    if((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase()==="z"){ e.preventDefault(); back(); return; }
+    const arrow = ARROWS[e.key], kid = e.target.dataset?.kid, find = e.target.dataset?.find;
+    if(arrow && kid!==undefined){                          // round the parent in the middle
+      e.preventDefault();
+      const cell = +kid<4 ? +kid : +kid+1;
+      let x = cell%3, y = cell/3|0;
+      do{ x = (x+arrow[0]+3)%3; y = (y+arrow[1]+3)%3; }while(x===1 && y===1);
+      const i = y*3+x, next = tileOf[i<4 ? i : i-1];
+      for(const el of tileOf) el.tabIndex = el===next ? 0 : -1;
+      next.focus({preventScroll:true});
+      return;
+    }
+    if(find!==undefined){
+      if(e.key==="Delete" || e.key==="Backspace"){ e.preventDefault(); const f = finds[find]; if(!f.gone && textureSame(f.r)===textureSame(textureRecipeOf(want))) toggleKeep(); return; }
+    }
     const radios = [...shelfBox.children], i = radios.indexOf(e.target);
     if(i<0) return;
     const row = radios.filter(b=> b.offsetTop===radios[0].offsetTop).length;
-    const step = {ArrowRight:1, ArrowDown:row, ArrowLeft:-1, ArrowUp:-row, Home:-i, End:radios.length-1-i}[e.key];
-    if(step===undefined) return;
+    const move = {ArrowRight:1, ArrowDown:row, ArrowLeft:-1, ArrowUp:-row, Home:-i, End:radios.length-1-i}[e.key];
+    if(move===undefined) return;
     e.preventDefault();
     const wrap = (k)=> radios[(k+radios.length)%radios.length];
-    let next = wrap(i+step);
+    let next = wrap(i+move);
     // The material at the other end of a blend is passed over, on towards where the key was going.
-    if(next.disabled) next = wrap(radios.indexOf(next) + (e.key==="Home" ? 1 : e.key==="End" ? -1 : step));
+    if(next.disabled) next = wrap(radios.indexOf(next) + (e.key==="Home" ? 1 : e.key==="End" ? -1 : move));
     choose(+next.dataset.row, 200, "shelf");
     next.focus({preventScroll:true}); next.scrollIntoView({block:"nearest"});
   }, listen);
   shelfBox.addEventListener("focusout", e=>{ if(!shelfBox.contains(e.relatedTarget)) walking = ""; });
-  dialog.addEventListener("cancel", e=>{ e.preventDefault(); closeTextureMaker(); }, listen);   // Android's Back
+  dialog.addEventListener("cancel", e=>{ e.preventDefault(); dismiss(); }, listen);   // Android's Back
   dialog.addEventListener("change", e=>{ if(e.target.name==="txscale") change({size:+e.target.value}); }, listen);
   // A picture file dropped anywhere on the studio is used as it is.
   const files = (e)=> [...(e.dataTransfer?.types||[])].includes("Files");
@@ -15599,9 +16042,7 @@ function openTextureMaker(n, toggle, useImage){
     e.preventDefault(); e.stopPropagation(); dialog.classList.remove("tx-drop");
     const image = [...e.dataTransfer.files].find(f=> droppedFileKind(f)==="image");
     if(image) return fileToDataURL(image, url=>{ if(live()){ pushUndo(); useImage(url); } });
-    const note = one(".txnote");
-    note.textContent = t("That file isn’t a picture."); note.hidden = false; say(note.textContent);
-    clearTimeout(noted); noted = setTimeout(()=>{ note.hidden = true; }, 4000);
+    tell(t("That file isn’t a picture."));
   }, listen);
   canvas.onclick = (e)=> zoom(!full, e.offsetX/canvas.clientWidth, e.offsetY/canvas.clientHeight);
   at("zoom").onclick = ()=> zoom(!full);
@@ -15612,37 +16053,95 @@ function openTextureMaker(n, toggle, useImage){
     choose(row);
   };
   at("vary").onclick = ()=> change({seed:1+Math.floor(Math.random()*1e9)});
-  at("back").onclick = ()=>{
-    want = past.pop(); picking = false; walking = ""; sync(); draw();
-    if(!past.length) at("surprise").focus({preventScroll:true});
-  };
+  at("back").onclick = back;
   at("blend").onclick = ()=>{
     if(!T) return;
-    picking = true; slot = "b"; sync(); say(one(".txvalue").textContent);
+    picking = true; slot = "b";
+    if(box==="shelf") sync(); else show("shelf");
+    say(one(".txvalue").textContent);
     one(".tx-side").scrollTop = 0; shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true});
   };
-  at("unblend").onclick = ()=>{ picking = false; slot = "a"; if(want.b<0) sync(); else change({b:-1}); at("blend").focus(); };
-  for(const k of ["a","b"]) at("slot"+k.toUpperCase()).onclick = ()=>{ slot = k; sync(); };
-  mix.oninput = ()=> change({mix:mix.value/100}, T?.activePath()==="webgl" ? 80 : 450, "mix");
-  mix.onblur = ()=>{ walking = ""; };
+  at("unblend").onclick = ()=>{
+    picking = aimed = false; slot = "a";
+    const even = Math.round((want.pattern+want.surface)*50)/100;
+    if(box==="pad") show("shelf");
+    if(want.b===-1) sync(); else change({b:-1, pattern:even, surface:even});
+    at("blend").focus();
+  };
+  for(const k of ["a","b"]) at("slot"+k.toUpperCase()).onclick = ()=>{ slot = k; if(box==="pad") show("shelf"); else{ aimed = box==="finds"; sync(); } };
+  for(const k of ["a","b"]) at("pad"+k.toUpperCase()).onclick = ()=>{ slot = k; show("shelf"); shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true}); };
+  at("padopen").onclick = at("split").onclick = (e)=>{
+    show(box==="pad" ? "shelf" : "pad");
+    (box==="pad" && !e.detail ? at("pattern") : at("padopen")).focus({preventScroll:true});   // no detail: the keyboard
+  };
+  at("rel").onclick = ()=> show(box==="rel" ? "shelf" : "rel");
+  relBox.querySelector('[data-tx="shelf"]').onclick = dismiss;
+  at("more").onclick = ()=>{ if(T) { past.push({...want}); walking = ""; want = {...want, round:want.round+1}; sync(); } };
+  for(const [i, el] of tileOf.entries()) el.onclick = ()=>{
+    const kid = kids[i];
+    for(const o of tileOf) o.tabIndex = o===el ? 0 : -1;
+    if(!kid || el.hasAttribute("aria-disabled")) return;
+    const picked = el.style.backgroundImage;
+    walking = "";
+    change({a:kid.a, b:kid.b});
+    relBox.querySelector(".txself").style.backgroundImage = picked;   // it moves to the middle at once
+  };
+  at("finds").onclick = ()=>{ show(box==="finds" ? "shelf" : "finds"); };
+  keep.onclick = toggleKeep;
+  mix.oninput = ()=> nudge({pattern:mix.value/100, surface:mix.value/100}, "mix");
+  wear.oninput = ()=>{
+    let v = +wear.value;
+    if(held!==null && Math.abs(v-25)<3) v = 25;            // under a hand, the material as it is has a little grip
+    nudge({wear:wearOf(v)}, "wear");
+  };
+  for(const el of [mix, wear]){
+    el.onchange = release;
+    el.onblur = ()=>{ walking = ""; };
+    el.onpointerdown = e=>{ walking = ""; held = e.pointerId; };
+    el.onpointerup = el.onpointercancel = ()=>{ held = null; walking = ""; release(); };
+  }
+  // The pad: the point goes where the hand is. It holds to the edges and to the diagonal, where it is a plain blend.
+  const point = (e)=>{
+    const r = field.getBoundingClientRect();
+    const edge = one(".txdot").offsetWidth/2;   // the dot stays inside
+    let [p, s] = [(e.clientX-r.left-edge)/(r.width-2*edge), (e.clientY-r.top-edge)/(r.height-2*edge)].map(v=> v<.03 ? 0 : v>.97 ? 1 : v);
+    if(Math.abs(p-s)<.05) p = s = (p+s)/2;
+    nudge({pattern:Math.round(p*100)/100, surface:Math.round(s*100)/100}, "pad");
+  };
+  field.onpointerdown = e=>{
+    if(e.button) return;
+    e.preventDefault(); held = e.pointerId; walking = "";
+    field.setPointerCapture(e.pointerId); point(e);
+  };
+  field.onpointermove = e=>{ if(e.pointerId===held) point(e); };
+  field.onpointerup = field.onpointercancel = field.onlostpointercapture = e=>{ if(e.pointerId===held){ held = null; walking = ""; release(); } };
+  for(const k of ["pattern","surface"]){
+    at(k).oninput = ()=> change({[k]:at(k).value/100}, T?.activePath()==="webgl" ? 80 : 450, "padkey");
+    at(k).onblur = ()=>{ walking = ""; };
+  }
   halt.onclick = ()=> job ? stop() : draw();
   at("close").onclick = closeTextureMaker;
   png.onclick = ()=>{
-    const w = shown.want, part = (row)=> (T.shelf.find(s=> s.particle===row)?.name || "surprise "+row).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const stem = part(w.a) + (w.b<0 ? "" : "-"+Math.round(w.mix*100)+"-"+part(w.b));
+    const w = shown.want, part = (end)=>{
+      const row = originOf(end), name = row===undefined ? "own material" : T.shelf.find(s=> s.particle===row)?.name || "surprise "+row;
+      return ((typeof end==="string" && row!==undefined ? "relative of " : "")+name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    };
+    const stem = part(w.a) + (w.b===-1 ? "" : "-"+(split(w) ? "p"+percent(w.pattern)+"-s"+percent(w.surface) : percent(w.pattern))+"-"+part(w.b)) + (w.wear===1 ? "" : "-wear"+percent(w.wear));
     downloadUrl(shown.canvas.toDataURL("image/png"), stem+"-seed"+w.seed+".png");
   };
   use.onclick = ()=>{
-    if(!shown || job || !live()) return;
+    if(!shown || job || drag || !live()) return;
     pushUndo();                                            // one Undo brings back the earlier picture, or the empty card
-    useImage(scaledDataURL(shown.canvas, shown.canvas.width, shown.canvas.height), {...shown.want});
+    useImage(scaledDataURL(shown.canvas, shown.canvas.width, shown.canvas.height), textureRecipeOf(shown.want));
   };
   textureMaker = { n, close(){
-    textureMaker = null; life.abort(); job?.abort(); job = null; clearTimeout(noted);
+    textureMaker = null; life.abort(); job?.abort(); job = null; drag?.abort(); tiles?.abort(); clearTimeout(noted);
     if(!textureRedraws) T?.dispose();
-    dialog.close(); dialog.innerHTML = ""; dialog.classList.remove("tx-drop");
+    dialog.close(); dialog.innerHTML = ""; dialog.classList.remove("tx-drop", "txdeep", "txblending");
     if(toggle.isConnected) toggle.focus({preventScroll:true});
   } };
+  // Someone with finds, or on a texture that used them, has the whole studio from the start.
+  dialog.classList.toggle("txdeep", !!finds.length || textureRecipeOf(want).v===2);
   if(own && n.fields.image){ ghost.style.backgroundImage = `url("${n.fields.image}")`; ghost.hidden = false; }   // the card's own picture, at once
   dialog.showModal(); dialog.focus({preventScroll:true});
   sync(); draw();
@@ -16646,6 +17145,8 @@ let _dualBridgeGhost = null; // Product · 37: { from:{node,port}, to:{node,port
 let dropAutoWirePreview = null;
 let draggingLinkId = null; // a link being grab-moved: hidden while dragging but kept in graph.links until the drag commits (so an aborted gesture never silently drops it)
 function redraw(){
+  // While cards are being built, each pass would lay the page out again for wires the caller draws once at the end.
+  if(buildingPorts) return;
   let html = "";
   const curve = wireCurve();
   // Say what the gesture actually is (handleWireTap): a mouse click snips at once; a touch
@@ -23395,7 +23896,7 @@ function load(){
 let _starterData = null;   // the shipped starter graph (noodle-graph.json), fetched once and reused as the demo baseline
 async function starterGraphData(){   // the shipped starter's data, or null on file:// where the fetch is blocked (caller falls back to the built-in seed)
   if(_starterData) return _starterData;
-  try{ const r = await fetch("noodle-graph.json", {cache:"no-store"}); if(r.ok) _starterData = await r.json(); }catch(_){}
+  try{ const r = await fetch("noodle-graph.json", {cache:"no-cache"}); if(r.ok) _starterData = await r.json(); }catch(_){}
   return _starterData;
 }
 async function loadDefault(){   // noodle-graph.json shipped alongside the page = the starting point
@@ -27125,7 +27626,7 @@ function captureExampleOutline(){
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return null;
   return {copy:g.copy, ids:g.ids, expanded:[...g.expanded], open:g.open,
-    current:g.current?.id, zoom:g.zoom?.id, frame:g.frame, scroll:$("egbody").scrollTop};
+    current:g.current?.id, zoom:g.zoom?.id, frame:g.frame, framed:!!stillFramed(g), scroll:$("egbody").scrollTop};
 }
 function restoreExampleOutline(state){
   if(!state || (state.copy.starter && !inDemoRun())) return;
@@ -27711,7 +28212,8 @@ function startExampleGuide(copy,fresh=true,resume=null){
   }else if(resume){
     g.frame=resume.frame;
     if(resume.current && byId(resume.current)) traceExample(byId(resume.current));
-    if(stillFramed(g)){
+    // Undo brings back the camera of that moment. A view nobody had moved stays a fitted one.
+    if(resume.framed || stillFramed(g)){
       g.zoom=resume.zoom && byId(resume.zoom);
       frameExample(g);
     }
@@ -27752,9 +28254,10 @@ const ART_SEEN_KEY = "noodle_seen_articles";
 const ARTICLE_SLOTS = 3;
 const UPD_RECENT_LIMIT = 12;
 let updatesCache = null, articlesCache = null;
+// "no-cache" asks the server every time, and an unchanged file answers 304 with nothing to download.
 async function fetchUpdates(){
   if(updatesCache) return updatesCache;
-  try{ const r = await fetch("updates.json", {cache:"no-store"}); updatesCache = r.ok ? await r.json() : []; }
+  try{ const r = await fetch("updates.json", {cache:"no-cache"}); updatesCache = r.ok ? await r.json() : []; }
   catch{ updatesCache = []; }
   if(!Array.isArray(updatesCache)) updatesCache = [];
   return updatesCache;
@@ -27773,7 +28276,7 @@ const articleOk = (a)=> !!(a && typeof a.title==="string" && a.title.trim() && t
 async function fetchArticles(){
   if(articlesCache) return articlesCache;
   try{
-    const r = await fetch("articles.json", {cache:"no-store"});
+    const r = await fetch("articles.json", {cache:"no-cache"});
     if(!r.ok) return [];
     const data = await r.json();
     if(!Array.isArray(data)) return [];
@@ -29787,7 +30290,7 @@ $("signout").onclick = ()=> setKey(null);
   // visitors), and revalidate in the background — the reflow below reconciles any changes and
   // fills in a brand-new visitor's cards the moment the first catalog arrives. No await = no blank.
   primeCatalogsFromCache();
-  const catalogReady = Promise.all(CATALOG_KINDS.map(k=>refreshCatalog(k).catch(()=>false)));
+  const catalogLoads = CATALOG_KINDS.map(k=>refreshCatalog(k).catch(()=>false)), catalogReady = Promise.all(catalogLoads);
   startCatalogStaleWatch();
   let restored = false;
   // Show the first-run orientation banner BEFORE we frame the graph, so the fit calls below can
@@ -29866,14 +30369,20 @@ $("signout").onclick = ()=> setKey(null);
   editor.addEventListener("pointerdown", ()=>{ starterViewTouched = true; }, true);
   editor.addEventListener("wheel", ()=>{ starterViewTouched = true; }, {capture:true, passive:true});
   const refitFreshStarter = ()=>{ if(graph===starterCanvas && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
-  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
+  // One slow list must not hold back the others: each one that lands after boot fills in its cards, at most once a frame.
+  let booted = false, listDue = 0;
+  for(const list of catalogLoads) list.then(ok=>{
+    if(ok && booted && !listDue) listDue = requestAnimationFrame(()=>{ listDue = 0; refreshAllPrices(); refitFreshStarter(); });
+  });
+  catalogReady.then(res=>{ cancelAnimationFrame(listDue); listDue = 0; if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
   setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
   if(!resumed) maybeShowConnectHint();
   // Brand-new visitors land straight on a simple working flow (the default graph).
   renderAuth();   // paint the signed-out chrome first: a handleRedirect() failure below must not be overwritten by this
   try{ await handleRedirect(); }catch(e){ signInErr(e); }   // success re-renders via setKey; failure now stays visible (status + toast) instead of being wiped to "not signed in"
   restoreCachedBalance(); refreshBalance();   // already-signed-in visitor: show cached bal immediately, then refresh if CORS permits
-  refreshAllPrices();              // sync the estimate/auth chrome with the (cached-or-fresh) catalog; catalogReady.then reconciles again if the network reply arrives later
+  booted = true;
+  refreshAllPrices();              // sync the estimate/auth chrome with the (cached-or-fresh) catalog; each list that arrives later reconciles again
 })();
 
 /* ===================== 🧩 UX auto-layout — layered engine + projection =====================
