@@ -22,12 +22,14 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined, args:process.getuid?.() === 0 ? ["--no-sandbox"] : [] });
 
-// A reply is { text } streamed whole. cut: the connection closes with no finish. bare: only "[DONE]" and no last line break. hang: never ends.
+// A reply is { text } streamed whole, or a function of the request that returns one. cut: the connection closes with no finish. bare: only "[DONE]" and no last line break. hang: never ends.
+const VIDEO = { id:"offline/clip", name:"Offline Clip", capabilities:{ image_to_video:true, text_to_video:true }, supported_parameters:{ parameters:{ duration:{ type:"select", default:"5", options:["5", "10", "12"].map(v => ({ value:v, label:v })) } } } };
 async function open(path, { key = "offline-key", seed } = {}) {
   const context = await browser.newContext({ viewport:{ width:1440, height:900 }, serviceWorkers:"block" });
   const replies = [], asked = [], loaded = [], errors = [];
   await context.route(url => url.origin !== origin, r => r.request().method() === "GET" && /-models$/.test(new URL(r.request().url()).pathname) ? r.fulfill({ json:{ data:[] } }) : r.abort());
-  await context.exposeBinding("__reply", (_s, body) => { asked.push(body); return replies.shift() || { status:500 }; });
+  await context.route(url => /\/video-models$/.test(url.pathname), r => r.fulfill({ json:{ data:[VIDEO] } }));
+  await context.exposeBinding("__reply", (_s, body) => { asked.push(body); const x = replies.shift() || { status:500 }; return typeof x === "function" ? x(body) : x; });
   await context.addInitScript(({ key, seed }) => {
     if (window.top !== window) return;
     if (!sessionStorage.seeded) { sessionStorage.seeded = 1; if (key) localStorage.ngpt_key = key; for (const k in seed || {}) localStorage[k] = seed[k]; }
@@ -65,11 +67,20 @@ const e = await open("/");
 await e.page.waitForFunction(() => typeof readWorkspaces === "function" && !wsRestorePending && window.describeChangeBusy);
 const graphNow = () => e.page.evaluate(() => { const g = serializeGraph(); return { nodes:g.nodes.map(n => [n.id, n.type, n.fields.text ?? n.fields.size ?? ""].join(" ")), links:g.links.map(l => l.from.node + ">" + l.to.node + "." + l.to.port) }; });
 const status = () => e.page.textContent("#describestatus");
-async function describe(...replies) {
-  await e.page.evaluate(g => { claimInitialCanvas(); applyGraphData(structuredClone(g)); resetDescribeVersions(); }, START);
-  e.asked.length = e.replies.length = 0; e.replies.push(...replies);
-  await e.page.fill("#describegoal", "a change"); await e.page.click("#describego");
+async function load(g) {
+  await e.page.evaluate(g => { claimInitialCanvas(); applyGraphData(structuredClone(g)); resetDescribeVersions(); undoStack.length = redoStack.length = 0; }, g);
+  e.asked.length = e.replies.length = 0;
 }
+async function ask(...replies) { e.asked.length = 0; e.replies.push(...replies); await e.page.fill("#describegoal", "a change"); await e.page.click("#describego"); }
+async function describe(...replies) { await load(START); await ask(...replies); }
+const fileIn = body => { const text = body.messages[1].content, at = text.indexOf("{", text.indexOf("Content:")); return text.slice(at, text.indexOf("\n}", at) + 2); };
+// The whole file with an edit made to it.
+const plan = edit => body => { const old = fileIn(body), g = JSON.parse(old), next = JSON.stringify(edit(g) || g, null, 2), a = old.split("\n"), b = next.split("\n");
+  return { text:fence(`${head}@@ -1,${a.length} +1,${b.length} @@\n${a.map(l => "-" + l).join("\n")}\n${b.map(l => "+" + l).join("\n")}`) }; };
+const field = (id, k, v) => plan(g => { g.nodes.find(n => n.id === id).fields[k] = v; });
+const buttons = () => e.page.locator("#describestatus button").allTextContents();
+const fields = id => e.page.evaluate(id => ({ ...byId(id).fields }), id);
+const said1 = async () => (await e.page.locator("#describestatus .done").textContent()).trim();
 const idle = () => e.page.waitForFunction(() => !describeChangeBusy());
 const head = "--- a/noodle-graph.json\n+++ b/noodle-graph.json\n";
 const swap = `${head}@@ -5,5 +5,5 @@\n       "type": "text",\n       "fields": {\n-        "text": "a red fox in the snow"\n+        "text": "a blue fox in the snow"\n       }\n     },`;
@@ -79,25 +90,98 @@ const BEFORE = await graphNow();
 
 await test("Describe: an edit lands without a second request, and Undo and Redo take it back and return it", async () => {
   await describe({ text:fence(swap + `\n@@ -24,5 +24,18 @@\n         "text": "unrelated"\n       }\n-    }\n+    },\n+    {\n+      "id": "n100",\n+      "type": "ivideo",\n+      "fields": {\n+        "prompt": "slow pan"\n+      }\n+    }\n   ],\n   "links": [\n     {\n       "from": "n1.text",\n       "to": "n2.prompt"\n-    }\n+    },\n+    {\n+      "from": "n2.image",\n+      "to": "n100.image"\n+    }\n   ]\n }`) });
-  await idle(); assert.match(await status(), /Done/); assert.equal(e.asked.length, 1);
+  await idle(); assert.equal(await said1(), "✓ Added Image→Video · Text: “a red fox in the snow” → “a blue fox in the snow”"); assert.equal(e.asked.length, 1);
   const after = await graphNow();
   assert.deepEqual(after.nodes.map(n => n.split(" ").slice(0, 2).join(" ")), ["n1 text", "n2 image", "n3 text", "n100 ivideo"]); assert.match(after.nodes[0], /blue fox/); assert.deepEqual(after.links, ["n1>n2.prompt", "n2>n100.image"]);
   await e.page.evaluate(() => undo()); assert.deepEqual(await graphNow(), BEFORE);
   await e.page.evaluate(() => redo()); assert.deepEqual(await graphNow(), after);
 });
 await test("Describe: a reply that ends with [DONE] and no line break is complete", async () => {
-  await describe({ text:fence(swap), bare:true }); await idle(); assert.match(await status(), /Done/); assert.match((await graphNow()).nodes[0], /blue fox/);
+  await describe({ text:fence(swap), bare:true }); await idle(); assert.match(await status(), /✓ Text: /); assert.match((await graphNow()).nodes[0], /blue fox/);
 });
 await test("Describe: half a reply is not applied as a whole one", async () => {
   await describe({ text:fence(swap), cut:true }); await idle(); assert.equal(e.asked.length, 1); await kept(/cut off/);
 });
-await test("Describe: a patch Patchling will not read is refused before a repair is paid for", async () => {
-  await describe({ text:fence("diff --git a/noodle-graph.json b/graph.json\nsimilarity index 90%\nrename from noodle-graph.json\nrename to graph.json\n" + swap.replace("+++ b/noodle-graph.json", "+++ b/graph.json")) });
-  await idle(); assert.equal(e.asked.length, 1); await kept(/could not be applied safely/);
+const failed = /Couldn’t make that change\. Nothing was changed, and your request is still here\./;
+await test("Describe: a patch that can't be used gets one more try with the reason, and never a third request or a repair model", async () => {
+  const renamed = fence("diff --git a/noodle-graph.json b/graph.json\nsimilarity index 90%\nrename from noodle-graph.json\nrename to graph.json\n" + swap.replace("+++ b/noodle-graph.json", "+++ b/graph.json"));
+  const stale = fence(swap.replace('-        "text": "a red fox in the snow"', '-        "text": "an entirely different sentence"'));
+  await describe({ text:renamed }, { text:stale }, { text:fence(swap) }); await idle(); assert.equal(e.asked.length, 2); await kept(failed);
+  assert.equal(e.asked[1].model, e.asked[0].model); assert.deepEqual(e.asked[1].messages.slice(0, 2), e.asked[0].messages);
+  assert.deepEqual(e.asked[1].messages.slice(2).map(m => m.role), ["assistant", "user"]); assert.equal(e.asked[1].messages[2].content, renamed); assert.match(e.asked[1].messages[3].content, /could not be used/);
+  assert.match(await status(), /\$0\.0040/, "both replies are in the cost");
+  assert.deepEqual(await buttons(), ["Details"]); await e.page.click("#dbwhy");
+  const detail = await e.page.textContent("#describedetail"); assert.match(detail, /similarity index 90%/); assert.match(detail, /an entirely different sentence/); assert.match(detail, /not in the file/);
 });
-await test("Describe: a repair that rewrites something else is refused", async () => {
-  const stale = swap.replace('-        "text": "a red fox in the snow"', '-        "text": "an entirely different sentence"');
-  await describe({ text:fence(stale) }, { text:'{ "nodes": [], "links": [] }' }); await idle(); assert.equal(e.asked.length, 2); await kept(/could not be applied safely/);
+await test("Describe: the second try can still land", async () => {
+  await describe({ text:"I would make the fox blue." }, { text:fence(swap) }); await idle();
+  assert.equal(e.asked.length, 2); assert.match(await status(), /✓ Text: .*\$0\.0040/); assert.match((await graphNow()).nodes[0], /blue fox/);
+});
+await test("Describe: Stop and an HTTP error end the second try", async () => {
+  await describe({ text:"prose" }, { text:"thinking", hang:true }); await e.page.waitForFunction(() => /The first plan didn’t fit your workflow\. Fixing it…/.test(document.querySelector("#describestatus").textContent));
+  await e.page.click("#describego"); await idle(); await kept(/Stopped/);
+  await describe({ text:"prose" }, { status:500 }); await idle(); assert.equal(e.asked.length, 2); await kept(/⚠ (?!Couldn’t)/);
+  await describe({ status:500 }, { text:fence(swap) }); await idle(); assert.equal(e.asked.length, 1); e.replies.length = 0;
+});
+await test("Describe: a missing comma is mended without a second request", async () => {
+  await describe(body => ({ text:plan(g => { g.nodes[0].fields.text = "a blue fox"; })(body).text.replace(/^\+    \},$/m, "+    }") })); await idle();
+  assert.equal(e.asked.length, 1); assert.match((await graphNow()).nodes[0], /a blue fox/);
+});
+const pair = (name = "Painted") => ({ v:1, nodes:[{ ...card("n1", "image", { model:"offline/image", size:"3:2" }, 0), name }, { ...card("n2", "image", { model:"offline/image", size:"3:2" }, 400), name:"Second" }], links:[] });
+const size = `@@\n         "model": "offline/image",\n-        "size": "3:2"\n+        "size": "1:1"`;
+await test("Describe: an edit that fits two cards is not put on the first one", async () => {
+  await load(pair()); await ask({ text:fence(head + size) }, { text:fence(head + size.replace("@@\n", '@@\n       "id": "n2",\n       "type": "image",\n       "fields": {\n')) }); await idle();
+  assert.equal(e.asked.length, 2); assert.match(e.asked[1].messages[3].content, /n1, n2/); assert.equal(await said1(), "✓ Second: size 3:2 → 1:1"); assert.equal((await fields("n1")).size, "3:2");
+  await load(pair()); await ask({ text:fence(head + size) }, { text:fence(head + size) }); await idle(); assert.match(await status(), failed); assert.match(await status(), /more than one card: Painted or Second\./);
+});
+await test("Describe: Undo beside the result takes back the change, Redo returns it, and the line follows the canvas", async () => {
+  await load(pair()); await ask(field("n1", "size", "1:1")); await idle();
+  assert.equal(await said1(), "✓ Painted: size 3:2 → 1:1"); assert.deepEqual(await buttons(), ["Undo"]);
+  await e.page.click("#dbundo"); assert.equal(await said1(), "Undone."); assert.deepEqual(await buttons(), ["Redo"]); assert.equal((await fields("n1")).size, "3:2");
+  assert.equal(await e.page.evaluate(() => document.activeElement.id), "dbredo");
+  await e.page.click("#dbredo"); assert.equal(await said1(), "✓ Painted: size 3:2 → 1:1"); assert.equal((await fields("n1")).size, "1:1");
+  await e.page.evaluate(() => document.activeElement.blur()); await e.page.keyboard.press("Control+z"); assert.equal(await said1(), "Undone."); assert.equal((await fields("n1")).size, "3:2");
+  await e.page.keyboard.press("Control+y"); assert.deepEqual(await buttons(), ["Undo"]);
+  await e.page.evaluate(() => document.querySelector("#undo").click()); assert.equal(await said1(), "Undone.");
+});
+await test("Describe: a card moved since then stays where it was put, and an edit made since then is never reverted", async () => {
+  await load(pair()); await ask(field("n1", "size", "1:1")); await idle();
+  await e.page.evaluate(() => { pushUndo(); byId("n2").x = 700; byId("n2").el.style.left = "700px"; save(); });
+  await e.page.waitForTimeout(350); assert.deepEqual(await buttons(), ["Undo"], "moving a card is not an edit");
+  await e.page.click("#dbundo"); assert.equal((await fields("n1")).size, "3:2"); assert.equal(await e.page.evaluate(() => byId("n2").x), 700);
+  await e.page.click("#dbredo"); assert.equal((await fields("n1")).size, "1:1"); assert.equal(await e.page.evaluate(() => byId("n2").x), 700); assert.deepEqual(await buttons(), ["Undo"]);
+  await e.page.locator('.node textarea[data-f="prompt"]').first().fill("mine");
+  await e.page.waitForFunction(() => !document.querySelector("#dbundo")); assert.match(await status(), /✓ Painted: size/); assert.equal((await fields("n1")).prompt, "mine");
+  await load(START); await ask(plan(g => { g.nodes.push({ id:"n9", type:"text", fields:{ text:"new" } }); })); await idle(); assert.equal(await said1(), "✓ Added Text");
+  await e.page.evaluate(() => { pushUndo(); graph.nodes.find(n => n.id === "n9").el.remove(); graph.nodes = graph.nodes.filter(n => n.id !== "n9"); save(); });
+  await e.page.waitForFunction(() => !document.querySelector("#describestatus").textContent); await e.page.evaluate(() => undo()); await e.page.evaluate(() => undo()); assert.equal((await graphNow()).nodes.length, 3);
+});
+await test("Describe: names come from the cards and are never markup", async () => {
+  await load(pair("<img src=x>")); await ask(field("n1", "prompt", "<b>pan</b>")); await idle();
+  assert.equal(await said1(), "✓ <img src=x>: prompt “<b>pan</b>”"); assert.equal(await e.page.locator("#describestatus img, #describestatus b").count(), 0);
+  await ask(plan(g => { g.nodes.splice(1, 1); g.nodes[0].fields.prompt = "a much longer prompt than fits on one line"; })); await idle(); assert.equal(await said1(), "✓ Removed Second · <img src=x>: prompt rewritten");
+});
+const CLIP = { v:1, nodes:[card("n1", "image", { model:"offline/image", size:"3:2" }, 0), { ...card("n2", "ivideo", { model:"offline/clip", duration:"5" }, 400), name:"It moves" }, card("n3", "image", { model:"offline/image", size:"3:2" }, 0), card("n4", "tts", { prompt:"hello" }, 0)],
+  links:[{ id:"l1", from:{ node:"n1", port:"image" }, to:{ node:"n2", port:"image" } }] };
+await test("Describe: a length the model doesn't offer goes to the nearest one, and says so", async () => {
+  await load(CLIP); await ask(field("n2", "duration", "60")); await idle();
+  assert.equal(await said1(), "✓ It moves: duration set to 12, the longest this model offers"); assert.equal((await fields("n2")).duration, "12");
+  await ask(field("n2", "duration", "60")); await idle(); assert.match(await status(), /^Nothing changed\. It moves: duration stays 12, the longest this model offers/); assert.equal(await e.page.locator("#describeversions button").count(), 2);
+  await ask(field("n2", "duration", "forever")); await idle(); assert.match(await status(), /duration stays 12, this model doesn’t offer forever/);
+});
+await test("Describe: a wire joins ports of one type and replaces the wire that was there", async () => {
+  await load(CLIP); const audio = plan(g => { g.links.push({ from:"n4.audio", to:"n2.image" }); }); await ask(audio, audio); await idle();
+  assert.equal(e.asked.length, 2); assert.match(e.asked[1].messages[3].content, /carries audio/); assert.match(await status(), failed); assert.doesNotMatch(await status(), /n2/); assert.deepEqual((await graphNow()).links, ["n1>n2.image"]);
+  await load(CLIP); await ask(plan(g => { g.links.push({ from:"n3.image", to:"n2.image" }); })); await idle();
+  assert.deepEqual((await graphNow()).links, ["n3>n2.image"]); assert.equal(await said1(), "✓ Connected Image to It moves · Disconnected Image from It moves");
+});
+await test("Describe: after Enter the field keeps the focus, and Ctrl+Z there takes back the change before the words", async () => {
+  await load(pair()); e.replies.push(field("n1", "size", "1:1")); await e.page.fill("#describegoal", "a change"); await e.page.press("#describegoal", "Enter"); await idle();
+  assert.equal(await e.page.evaluate(() => document.activeElement.id), "describegoal"); await e.page.keyboard.press("Control+z");
+  assert.equal(await said1(), "Undone."); assert.equal(await e.page.inputValue("#describegoal"), "a change"); await e.page.keyboard.press("Control+Shift+z"); assert.equal((await fields("n1")).size, "1:1");
+});
+await test("Describe: a plan that takes a while shows for how long", async () => {
+  await describe({ text:"```diff\n", hang:true }); await e.page.waitForFunction(() => / [5-9] s /.test(document.querySelector("#describestatus").textContent), null, { timeout:9000 }); await e.page.click("#describego"); await idle();
 });
 await test("Describe: Stop ends a plan that never finishes", async () => {
   await describe({ text:"```diff\n" + head, hang:true }); await e.page.waitForFunction(() => /↓ [1-9]/.test(document.querySelector("#describestatus").textContent));
