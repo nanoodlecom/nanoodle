@@ -947,7 +947,10 @@ async function exercise(browser, width) {
     let unblockAudio;
     audioGate = new Promise(resolve => { unblockAudio = resolve; });
     try {
-      await fresh(song.href);
+      // The language models arrive after the cards, the audio models later still. The first list must not wait for the last.
+      await fresh(song.href, new Promise(r => setTimeout(r, 2000)));
+      await page.waitForFunction(() => graph.nodes.filter(n => n.type === 'llm')
+        .every(n => n.el.querySelector('[data-mp]').textContent), null, { timeout: 5000 });
       assert.equal(await page.locator('[data-pf="instrumental"]').count(), 0);
       await checkLyrics();
       const lyrics = page.locator('[data-pf="lyrics"]');
@@ -955,7 +958,15 @@ async function exercise(browser, width) {
       assert.ok(await lyrics.isHidden(), 'connected field must collapse to a chip');
       await page.evaluate(() => removeLink(graph.links.find(l => l.to.port === 'lyrics').id));
       assert.ok(await lyrics.isVisible(), 'disconnecting exposes the editable words');
-      await page.evaluate(() => undo());
+      // A card grows and the view is fitted again before the undo. It must still count as fitted afterwards.
+      assert.ok(await page.evaluate(async () => {
+        const before = scale;
+        graph.nodes.find(n => n.type === 'llm').el.style.minHeight = '20000px';
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const refitted = scale !== before;
+        undo();
+        return refitted && stillFramed(exampleGuide);
+      }), 'undo lost the fitted view');
       await checkLyrics();
     } finally {
       unblockAudio();

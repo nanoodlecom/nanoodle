@@ -27579,7 +27579,7 @@ function captureExampleOutline(){
   const g=exampleGuide;
   if(!g || g.canvas!==graph) return null;
   return {copy:g.copy, ids:g.ids, expanded:[...g.expanded], open:g.open,
-    current:g.current?.id, zoom:g.zoom?.id, frame:g.frame, scroll:$("egbody").scrollTop};
+    current:g.current?.id, zoom:g.zoom?.id, frame:g.frame, framed:!!stillFramed(g), scroll:$("egbody").scrollTop};
 }
 function restoreExampleOutline(state){
   if(!state || (state.copy.starter && !inDemoRun())) return;
@@ -28165,7 +28165,8 @@ function startExampleGuide(copy,fresh=true,resume=null){
   }else if(resume){
     g.frame=resume.frame;
     if(resume.current && byId(resume.current)) traceExample(byId(resume.current));
-    if(stillFramed(g)){
+    // Undo brings back the camera of that moment. A view nobody had moved stays a fitted one.
+    if(resume.framed || stillFramed(g)){
       g.zoom=resume.zoom && byId(resume.zoom);
       frameExample(g);
     }
@@ -30242,7 +30243,7 @@ $("signout").onclick = ()=> setKey(null);
   // visitors), and revalidate in the background — the reflow below reconciles any changes and
   // fills in a brand-new visitor's cards the moment the first catalog arrives. No await = no blank.
   primeCatalogsFromCache();
-  const catalogReady = Promise.all(CATALOG_KINDS.map(k=>refreshCatalog(k).catch(()=>false)));
+  const catalogLoads = CATALOG_KINDS.map(k=>refreshCatalog(k).catch(()=>false)), catalogReady = Promise.all(catalogLoads);
   startCatalogStaleWatch();
   let restored = false;
   // Show the first-run orientation banner BEFORE we frame the graph, so the fit calls below can
@@ -30321,14 +30322,20 @@ $("signout").onclick = ()=> setKey(null);
   editor.addEventListener("pointerdown", ()=>{ starterViewTouched = true; }, true);
   editor.addEventListener("wheel", ()=>{ starterViewTouched = true; }, {capture:true, passive:true});
   const refitFreshStarter = ()=>{ if(graph===starterCanvas && !starterViewTouched && !graphFitsViewport(8)) fitView(hintPad()); };
-  catalogReady.then(res=>{ if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
+  // One slow list must not hold back the others: each one that lands after boot fills in its cards, at most once a frame.
+  let booted = false, listDue = 0;
+  for(const list of catalogLoads) list.then(ok=>{
+    if(ok && booted && !listDue) listDue = requestAnimationFrame(()=>{ listDue = 0; refreshAllPrices(); refitFreshStarter(); });
+  });
+  catalogReady.then(res=>{ cancelAnimationFrame(listDue); listDue = 0; if(res.some(Boolean)){ refreshAllPrices(); } refitFreshStarter(); });
   setTimeout(refitFreshStarter, 1200);   // the demo ghost + webfonts also land after the first fit
   if(!resumed) maybeShowConnectHint();
   // Brand-new visitors land straight on a simple working flow (the default graph).
   renderAuth();   // paint the signed-out chrome first: a handleRedirect() failure below must not be overwritten by this
   try{ await handleRedirect(); }catch(e){ signInErr(e); }   // success re-renders via setKey; failure now stays visible (status + toast) instead of being wiped to "not signed in"
   restoreCachedBalance(); refreshBalance();   // already-signed-in visitor: show cached bal immediately, then refresh if CORS permits
-  refreshAllPrices();              // sync the estimate/auth chrome with the (cached-or-fresh) catalog; catalogReady.then reconciles again if the network reply arrives later
+  booted = true;
+  refreshAllPrices();              // sync the estimate/auth chrome with the (cached-or-fresh) catalog; each list that arrives later reconciles again
 })();
 
 /* ===================== 🧩 UX auto-layout — layered engine + projection =====================
