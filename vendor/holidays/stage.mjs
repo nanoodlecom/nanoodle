@@ -68,7 +68,7 @@ const SHAPES = {
 
 function makeSky(root, shapes){
   const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently:true });
-  if(!g) return { fall(){}, burst(){}, clear(){} };
+  if(!g) return { fall(){}, burst(){}, launch(){}, hold(){}, clear(){}, wake(){} };
   canvas.className = "hd-sky";
   root.append(canvas);
   const paths = { ...SHAPES, ...shapes }, parts = [], falls = [];
@@ -119,13 +119,14 @@ function makeSky(root, shapes){
       g.beginPath(); paths[p.shape](g); g.fill();
       g.restore();
     }
-    if(parts.length || falls.length) frame = requestAnimationFrame(step);
+    // A rocket that opened just now has already asked for the next frame.
+    if(parts.length || falls.length) frame ||= requestAnimationFrame(step);
     else g.clearRect(0, 0, w, h);
   }
   function wake(){ if(!frame && !tired && !document.hidden){ last = performance.now(); frame = requestAnimationFrame(step); } }
   function add(p){ parts.push({ x:0, y:0, vx:0, vy:0, pull:0, drag:0, sway:0, beat:1, turn:between(0, 6), spin:0, face:0, size:4, alpha:1,
     life:30, fade:.6, age:0, shape:"dot", color:"#fff", ...p }); }
-  function clear(){ parts.length = falls.length = 0; if(frame) cancelAnimationFrame(frame); frame = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
+  function clear(){ parts.length = falls.length = 0; held = false; if(frame) cancelAnimationFrame(frame); frame = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
   return {
     // make() describes one falling thing. rate is how many a second across a laptop screen.
     fall(make, { rate = 6, ms = LIVE } = {}){ if(moving() && !tired){ falls.push({ make, rate, owed:0, until:performance.now()+ms }); wake(); } },
@@ -180,6 +181,7 @@ export function dress(spec, page){
   function rest(){
     clearTimeout(still); still = 0;
     draw(wires.querySelectorAll("path.wire"));
+    clearTimeout(counting); count();                    // before it shows, so nothing hangs where a wire was
     root.classList.remove("hd-busy");
     s.sky.hold(false);
   }

@@ -53,8 +53,8 @@ const eve = {
 #holidays .hd-clock{ font:600 27px var(--nano-font-mono,ui-monospace,monospace); letter-spacing:1px }
 #holidays .hd-last{ position:absolute; inset:0; display:grid; place-items:center; font:400 min(62cqh,46cqw)/1 var(--nano-font-display,"Righteous",system-ui,sans-serif); color:transparent;
   background:linear-gradient(100deg,var(--ice),#a5b4ff 45%,var(--rose)); -webkit-background-clip:text; background-clip:text; opacity:.34 }
-#holidays .hd-ball{ transition:transform 1s linear }
 @media (prefers-reduced-motion:no-preference){
+  #holidays .hd:not(.hd-still) .hd-ball{ transition:transform 1s linear }
   #editor[data-day="new-years-eve"] .node.sel::before{ animation:hd-hop .5s ease-in }
   #holidays .hd-last.beat{ animation:hd-beat 1s ease-out }
   @keyframes hd-hop{ from{ opacity:1; translate:0 0 } 40%{ opacity:1; translate:4px -16px } to{ opacity:0; translate:10px 10px; rotate:50deg } }

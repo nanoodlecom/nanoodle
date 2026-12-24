@@ -316,6 +316,22 @@ async function movement() {
     await page.waitForTimeout(400);
     assert.equal(await page.evaluate(()=>drawn),from,'nothing moves with reduced motion');
     assert.equal(await page.locator('.hd.hd-live').count(),0);
+    // Rockets open in the middle of a frame. The sky is still drawn once a frame, and not at all once it is hidden.
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(origin+'/?holiday=new-years-day');
+    await page.locator('.hd.hd-live').waitFor();
+    await page.evaluate(()=>{ window.skies=window.frames_=0; const clear=CanvasRenderingContext2D.prototype.clearRect;
+      CanvasRenderingContext2D.prototype.clearRect=function(...a){ if(this.canvas.className==='hd-sky') skies++; return clear.apply(this,a); };
+      (function count(){ frames_++; requestAnimationFrame(count); })(); });
+    await finish('done');
+    await page.waitForTimeout(4000);
+    const sky=await page.evaluate(()=>[skies,frames_]);
+    assert.ok(sky[0]>5 && sky[0]<=sky[1]+3,'one drawing a frame after the rockets: '+sky);
+    await page.locator('#morebtn').click();
+    await page.locator('#morepop #holidaytoggle').click();
+    const hidden=await page.evaluate(()=>skies);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(()=>skies),hidden,'hiding the scene stops the sky');
     assert.deepEqual(errors,[]);
     console.log(engine,'Moving scenes start, celebrate a finished run, and stop for reduced motion');
   } finally { await close(); }
