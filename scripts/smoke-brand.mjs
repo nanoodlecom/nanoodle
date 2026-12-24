@@ -111,6 +111,7 @@ async function holidayOff(width,height) {
     await ready();
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await off.getAttribute('aria-label'),width>1100?'Hide holiday decorations':'Masquer les décorations de fête');
+    assert.equal(await off.evaluate(el=>el.textContent.trim()),'','just the symbol');
     const covered=await off.evaluate(el=>{
       // The list of running nodes opens just above this corner, and the
       // estimate and the view buttons reach toward it from the right.
@@ -134,7 +135,7 @@ async function holidayOff(width,height) {
     assert.ok(await art.isHidden());
     assert.equal(await art.locator('.hd').count(),0);
     assert.equal(await page.evaluate(()=>document.activeElement.id),'examples');
-    assert.match(await page.locator('#toast').textContent(),await inMenu() ? /menu ⋯/ : /button at the top/);
+    assert.match(await page.locator('#toast').textContent(),await inMenu() ? /⋯/ : /at the top/);
     assert.equal(await page.evaluate(()=>JSON.stringify([serializeGraph(),panX,panY,scale])),before);
     await page.reload();
     await ready();

@@ -632,9 +632,8 @@
              border:1px solid var(--line); border-radius:2rem; font:inherit; font-size:.84rem; font-weight:600;
              color:var(--dim); background:var(--panel); box-shadow:0 4px 14px #0005; text-decoration:none }
   #examples:hover, #githublink:hover, #holidayoff:hover{ color:var(--ink); border-color:var(--accent) }
-  #holidayoff{ align-self:stretch }
+  #cornerpills > #holidayoff:not([hidden]){ align-self:stretch; padding-inline:.65rem }
   #holidayoff svg{ width:17px; height:17px; flex:none }
-  #holidayoff i{ display:none; font-style:normal; line-height:1 }
 
   /* Hosted MCP in the editor toolbar */
   #agentmenu{ position:relative }
@@ -1104,35 +1103,25 @@
     #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
     #sitelinks > span{ display:none }
   }
-  @media (max-width:960px){                /* the estimate and the links on the right leave room for a symbol and a cross */
-    #holidayoff span{ display:none } #holidayoff i{ display:block }
-  }
-  @media (max-width:1240px){               /* the open outline takes the left side */
-    body:has(#egpanel:not([hidden])) #holidayoff span{ display:none }
-    body:has(#egpanel:not([hidden])) #holidayoff i{ display:block }
-  }
   @media (max-width:960px){ body:has(#egpanel:not([hidden])) #holidayoff{ display:none } }
   @media (max-width:415px){
     #cornerpills{ left:.5rem; gap:.3rem }
     #examples, #githublink, #holidayoff{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
-    #cornerpills > :not(#holidayoff) [aria-hidden]{ display:none }
+    #cornerpills > :not(#holidayoff) > [aria-hidden]{ display:none }
     #sitelinks{ font-size:.73rem }
   }
   /* Three buttons need the small size on a wider phone too. */
-  @media (max-width:540px){
+  @media (max-width:480px){
     #cornerpills:has(#holidayoff:not([hidden])){ left:.5rem; gap:.3rem }
     #cornerpills:has(#holidayoff:not([hidden])) > *{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
-    #cornerpills:has(#holidayoff:not([hidden])) > :not(#holidayoff) [aria-hidden]{ display:none }
+    #cornerpills:has(#holidayoff:not([hidden])) > :not(#holidayoff) > [aria-hidden]{ display:none }
   }
   /* On the narrowest, GitHub is its star while the third one is there. */
-  @media (max-width:389px){
-    #cornerpills:has(#holidayoff:not([hidden])){ gap:.2rem }
-    #cornerpills:has(#holidayoff:not([hidden])) > #githublink{ font-size:0; gap:0; padding-inline:.45rem }
-    #cornerpills:has(#holidayoff:not([hidden])) > #githublink [aria-hidden]{ display:block }
-    #cornerpills > #holidayoff:not([hidden]){ font-size:.62rem; gap:.12rem; padding-inline:.35rem }
-    #holidayoff svg{ width:14px; height:14px }
+  @media (max-width:359px){
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink{ font-size:0; gap:0 }
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink > [aria-hidden]{ display:block }
+    body:has(#holidayoff:not([hidden])) #sitelinks{ font-size:.67rem }
   }
-  @media (max-width:339px){ body:has(#holidayoff:not([hidden])) #sitelinks{ font-size:.67rem } }
   @media (max-width:480px){
     /* fill the width so the orientation line flows across the screen instead of into a narrow column,
        and compact it hard: on a phone the full sentence was ~5 lines eating the top third of the
@@ -2298,7 +2287,7 @@
 <button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg></span> <span>Examples</span></button>
 <a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true"><svg data-action-symbol="star" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 2L15 8.5L22 9.5L17 14.5L18 21L12 18L6 21L7 14.5L2 9.5L9 8.5Z"/></svg></span> <span data-no-i18n>GitHub</span></a>
 <!-- only while holiday decorations are showing -->
-<button id="holidayoff" type="button" hidden aria-label="Hide holiday decorations" title="Hide holiday decorations" aria-controls="holidays"><span>Hide holiday decorations</span><i aria-hidden="true">✕</i></button>
+<button id="holidayoff" type="button" hidden aria-label="Hide holiday decorations" title="Hide holiday decorations" aria-controls="holidays"></button>
 </div>
 
 <!-- ⛽ Refuel — opens when a run just failed for lack of credit, or from a click on the balance
@@ -3315,8 +3304,8 @@ const I18N = {
     "Holiday decorations":"Decoración festiva",
     "Hide holiday decorations":"Ocultar la decoración festiva",
     "Show holiday decorations":"Mostrar la decoración festiva",
-    "Decorations hidden. The ⋯ menu brings them back.":"Decoración oculta. Vuelve a mostrarla desde el menú ⋯.",
-    "Decorations hidden. The button at the top brings them back.":"Decoración oculta. Vuelve a mostrarla con el botón de arriba.",
+    "Hidden. Show again from ⋯":"Oculta. Vuelve a mostrarla en ⋯",
+    "Hidden. Show again at the top":"Oculta. Vuelve a mostrarla arriba",
     "Merry Christmas":"¡Feliz Navidad!",
     "Happy New Year":"¡Feliz Año Nuevo!",
     "Happy Valentine’s Day":"¡Feliz San Valentín!",
@@ -4513,8 +4502,8 @@ const I18N = {
     "Holiday decorations":"Décorations de fête",
     "Hide holiday decorations":"Masquer les décorations de fête",
     "Show holiday decorations":"Afficher les décorations de fête",
-    "Decorations hidden. The ⋯ menu brings them back.":"Décorations masquées. Le menu ⋯ les fait revenir.",
-    "Decorations hidden. The button at the top brings them back.":"Décorations masquées. Le bouton en haut les fait revenir.",
+    "Hidden. Show again from ⋯":"Masquées. Réafficher depuis ⋯",
+    "Hidden. Show again at the top":"Masquées. Réafficher en haut",
     "Merry Christmas":"Joyeux Noël",
     "Happy New Year":"Bonne année",
     "Happy Valentine’s Day":"Joyeuse Saint-Valentin",
@@ -5711,8 +5700,8 @@ const I18N = {
     "Holiday decorations":"Festtagsdeko",
     "Hide holiday decorations":"Festtagsdeko ausblenden",
     "Show holiday decorations":"Festtagsdeko einblenden",
-    "Decorations hidden. The ⋯ menu brings them back.":"Deko ausgeblendet. Über das Menü ⋯ kommt sie zurück.",
-    "Decorations hidden. The button at the top brings them back.":"Deko ausgeblendet. Über den Knopf oben kommt sie zurück.",
+    "Hidden. Show again from ⋯":"Ausgeblendet. Wieder einblenden über ⋯",
+    "Hidden. Show again at the top":"Ausgeblendet. Oben wieder einblenden",
     "Merry Christmas":"Frohe Weihnachten",
     "Happy New Year":"Frohes neues Jahr",
     "Happy Valentine’s Day":"Alles Liebe zum Valentinstag",
@@ -6909,8 +6898,8 @@ const I18N = {
     "Holiday decorations":"Decorações festivas",
     "Hide holiday decorations":"Ocultar decorações festivas",
     "Show holiday decorations":"Mostrar decorações festivas",
-    "Decorations hidden. The ⋯ menu brings them back.":"Decorações ocultas. O menu ⋯ as traz de volta.",
-    "Decorations hidden. The button at the top brings them back.":"Decorações ocultas. O botão no topo as traz de volta.",
+    "Hidden. Show again from ⋯":"Ocultas. Mostrar de novo em ⋯",
+    "Hidden. Show again at the top":"Ocultas. Mostrar de novo no topo",
     "Merry Christmas":"Feliz Natal",
     "Happy New Year":"Feliz Ano Novo",
     "Happy Valentine’s Day":"Feliz Dia de São Valentim",
@@ -8107,8 +8096,8 @@ const I18N = {
     "Holiday decorations":"季節の飾り",
     "Hide holiday decorations":"季節の飾りを隠す",
     "Show holiday decorations":"季節の飾りを表示",
-    "Decorations hidden. The ⋯ menu brings them back.":"飾りを隠しました。⋯メニューから元に戻せます。",
-    "Decorations hidden. The button at the top brings them back.":"飾りを隠しました。上のボタンで元に戻せます。",
+    "Hidden. Show again from ⋯":"非表示にしました。⋯から再表示",
+    "Hidden. Show again at the top":"非表示にしました。上部から再表示",
     "Merry Christmas":"メリークリスマス",
     "Happy New Year":"あけましておめでとう",
     "Happy Valentine’s Day":"ハッピーバレンタイン",
@@ -23488,7 +23477,7 @@ let holidayScene = null;                               // the special day on sho
     const focused = document.activeElement === off;
     mute(true);
     if(focused) $("examples").focus({ preventScroll:true });
-    toast(toggle.closest("#morepop") ? "Decorations hidden. The ⋯ menu brings them back." : "Decorations hidden. The button at the top brings them back.");
+    toast(toggle.closest("#morepop") ? "Hidden. Show again from ⋯" : "Hidden. Show again at the top");
   };
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) render(); });
   window.addEventListener("pageshow", render);
