@@ -292,6 +292,51 @@ async function slowScene() {
   } finally { release(); await close(); }
 }
 
+// Count down in an open tab, let the year arrive at the visitor's own midnight, and finish on January 2.
+async function newYear(width,timezoneId,offset) {
+  const {page,errors,close}=await fixture(width,false,{timezoneId,reducedMotion:'no-preference'});
+  const art=page.locator('#holidays');
+  const scene=id=>page.waitForFunction(id=>holidayScene?.day===id && document.querySelectorAll('#holidays .hd').length===1,id);
+  try {
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } }; });
+    await page.clock.install({time:new Date('2027-12-31T21:14:30'+offset)});
+    await page.goto(origin+'/?lang=pt');
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await scene('new-years-eve');
+    assert.match(await page.locator('.hd-clock').textContent(),/^2:45:\d\d$/);
+    assert.equal(await page.locator('.hd .fest-year').textContent(),'2028');
+    assert.ok(await page.locator('.hd-last').isHidden());
+    const ball=()=>page.locator('.hd-ball').evaluate(el=>parseFloat(el.style.transform.slice(11)));
+    assert.equal(await ball(),0);
+    await page.clock.setSystemTime(new Date('2027-12-31T23:59:50.500'+offset));
+    await page.clock.runFor(1500);
+    assert.ok(await ball()>100,'the ball is nearly down');
+    assert.ok(await page.locator('.hd-last').isVisible());
+    assert.ok(Number(await page.locator('.hd-last').textContent())<=10);
+    await page.evaluate(()=>dispatchEvent(new Event('pageshow')));   // the clock was set by hand, so look at it again
+    await page.clock.runFor(10000);
+    await scene('new-years-day');
+    assert.equal(await page.locator('.hd .fest-year').textContent(),'2028');
+    assert.equal(await page.locator('.hd-greeting').textContent(),'Feliz Ano Novo');
+    assert.ok(await page.locator('.hd-dawn svg').isHidden(),'still dark just after midnight');
+    await page.clock.setSystemTime(new Date('2028-01-01T08:00:00'+offset));
+    await page.clock.runFor(1500);
+    assert.ok(await page.locator('.hd-dawn svg').isVisible());
+    await page.clock.setSystemTime(new Date('2028-01-02T00:00:30'+offset));
+    await page.clock.runFor(61000);
+    assert.equal(await page.locator('#holidays .hd').count(),0);
+    assert.ok(await art.locator('.fest-ny .fest-right').isVisible());
+    assert.equal(await page.locator('#holidayyear').textContent(),'2028');
+    await page.goto(origin+'/?holiday=midnight');
+    await scene('new-years-eve');
+    assert.equal(new URL(await page.evaluate(()=>buildShareUrl('graph'))).search,'');
+    await page.clock.runFor(16000);
+    await scene('new-years-day');
+    assert.deepEqual(errors,[]);
+    console.log(engine,width,timezoneId,'New Year countdown, midnight, morning and the day after');
+  } finally { await close(); }
+}
+
 async function savedApps(width) {
   const {page,close,errors}=await fixture(width);
   try {
@@ -500,6 +545,8 @@ try {
   await specialDays('Pacific/Kiritimati','+14:00');
   await specialDays('Pacific/Pago_Pago','-11:00');
   await slowScene();
+  await newYear(1366,'Pacific/Kiritimati','+14:00');
+  await newYear(390,'America/Los_Angeles','-08:00');
   await editor(1366);
   await editor(390);
   await savedApps(1366);
