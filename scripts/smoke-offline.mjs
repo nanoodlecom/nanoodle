@@ -54,7 +54,13 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const context = await browser.newContext({ viewport:{ width, height:860 }, reducedMotion:'reduce', hasTouch:width < 600, locale:language || 'en-US' });
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  // WebKit also logs a request the worker could not answer, and Playwright hands that line over as a page error although
+  // the editor handled it. Only the offline language switch below makes one. An unhandled error is marked as such.
+  let refused = false;
+  page.on('pageerror', e => {
+    if (refused && e.message === 'Response served by service worker is an error' && !/Unhandled/.test(e.name + e.stack)) return;
+    errors.push(e.message);
+  });
   await context.route(url => url.origin !== origin, route => route.abort());
   const ready = () => page.waitForFunction(n => appWorkspaceReady && !wsRestorePending &&
     document.querySelectorAll('#wires .wire').length === n, graph.links.length);
@@ -174,6 +180,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     assert.deepEqual(await translated(), spoken);
     if (language) {
       // Another language cannot be fetched now. The editor must stay as it is rather than reload into English.
+      refused = engine === 'webkit';
       await page.evaluate(() => $('langpop').querySelector('[data-lang=de]').click());
       await page.locator('#toast.show').filter({ hasText:await page.evaluate(() => t('The download failed. Check your connection and try again.')) }).waitFor();
       assert.deepEqual(await translated(), spoken);
