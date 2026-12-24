@@ -13890,12 +13890,12 @@ const NODE_TYPES = {
     outputs:[{name:"image", type:"image"}], preview:"image",
     // data-stitch names the port that takes over from a control. See refreshStitchCards.
     body:(n)=>`
-      <div data-stitch="image"><label for="stitch-text-${esc(n.id)}">Words or a link</label><textarea id="stitch-text-${esc(n.id)}" data-f="text" style="min-height:56px" placeholder="Corner Café or https://example.com">${esc(n.fields.text||"")}</textarea>
+      <div data-stitch="image"><label>Words or a link</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café or https://example.com">${esc(n.fields.text||"")}</textarea>
         <div class="fhint">A link becomes a QR code. Other text becomes lettering.</div></div>
-      <div><label for="stitch-finish-${esc(n.id)}">Finish</label><select id="stitch-finish-${esc(n.id)}" data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
+      <div><label>Finish</label><select data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
       <div class="two">
-        <div data-stitch="cloth"><label for="stitch-cloth-${esc(n.id)}">Cloth color</label><input type="color" id="stitch-cloth-${esc(n.id)}" data-f="clothColor" value="${esc(n.fields.clothColor||"#efe6d2")}"/></div>
-        <div data-stitch="background"><label for="stitch-back-${esc(n.id)}">Background color</label><input type="color" id="stitch-back-${esc(n.id)}" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
+        <div data-stitch="cloth"><label>Cloth color</label><input type="color" data-f="clothColor" value="${esc(n.fields.clothColor||"#efe6d2")}"/></div>
+        <div data-stitch="background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
       </div>`,
     async run(n, inp){
       const url = "./vendor/stitch/stitch.mjs", S = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Stitch. Check your connection and run it again."); });
