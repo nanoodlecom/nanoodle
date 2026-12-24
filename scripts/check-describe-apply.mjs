@@ -261,6 +261,8 @@ function runInvariants(mod) {
       ["the exact number", severalPlaces(file, hunk(`@@ -${at},1 +${at},1 @@`)), null],
       ["the card's id as context", severalPlaces(file, hunk("@@", ...node("n2"))), null],
       ["shifted indentation", severalPlaces(file, hunk("@@").replaceAll('        "', '  "')), ["n1", "n2", "n3"]],
+      ["a whole card between two others", severalPlaces(file, `@@\n       }\n     },\n${JSON.stringify({ id: "n100", type: "text", fields: { text: "new" } }, null, 2).replace(/^/gm, "+    ")},\n     {`), null],
+      ["a card in the list of nodes or of wires", severalPlaces(file, '@@\n     },\n+    {"id": "n100", "type": "text", "fields": {}},\n     {')?.length > 1, true],
       ["a repeated wire end", severalPlaces(file, '@@\n-      "from": "n1.image",\n+      "from": "n2.image",'), []],
       ["old lines that are not in the file", severalPlaces(file, '@@\n-nothing\n+x'), null],
     ]) if (JSON.stringify(got) !== JSON.stringify(want)) F.push(`NEVER A GUESS: ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);

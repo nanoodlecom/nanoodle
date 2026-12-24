@@ -4,7 +4,7 @@
 // Offline: every model reply is written here and streamed inside the page. No key, no network, no spending.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { applyLinesDiff, toLines } from "../vendor/describe/graph-lines.mjs";
@@ -17,7 +17,8 @@ const server = createServer((req, res) => {
     const p = decodeURIComponent(new URL(req.url, "http://x").pathname), file = resolve(ROOT, "." + ({ "/":"/index.html", "/app":"/index.html", "/play":"/play.html" }[p] || p));
     if (!file.startsWith(ROOT + sep)) throw Error("path");
     let body = readFileSync(file);
-    if (file.endsWith("index.html")) body = body.toString().replace(/(const DESCRIBE_FORMAT = )"\w+"/, `$1"${p === "/app" ? "json" : "lines"}"`);
+    if (file.endsWith("index.html")) body = body.toString().replace(/(const DESCRIBE_FORMAT = )"\w+"/, `$1"${p === "/app" ? "json" : "lines"}"`)
+      .replace("  // ---- semantic diff", "  window.__validate = g => validate(toSimple(g)).errs;\n$&");   // for the port test
     res.writeHead(200, { "Content-Type":mime[extname(file)] || "application/octet-stream" }); res.end(body);
   } catch { res.writeHead(404); res.end(); }
 });
@@ -25,8 +26,8 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://localhost:${server.address().port}`;
 const browser = await chromium.launch({ executablePath:process.env.NANOODLE_CHROMIUM || undefined, args:process.getuid?.() === 0 ? ["--no-sandbox"] : [] });
 
-// A reply is { text } streamed whole, or a function of the request that returns one. cut: the connection closes with no finish. bare: only "[DONE]" and no last line break. hang: never ends.
-const VIDEO = { id:"offline/clip", name:"Offline Clip", capabilities:{ image_to_video:true, text_to_video:true }, supported_parameters:{ parameters:{ duration:{ type:"select", default:"5", options:["5", "10", "12"].map(v => ({ value:v, label:v })) } } } };
+// A reply is { text } streamed whole, or a function of the request that returns one. cut: the connection closes with no finish. bare: only "[DONE]" and no last line break. hang: never ends. finish: the finish_reason. error: the stream ends in an error.
+const VIDEO = { id:"offline/clip", name:"Offline Clip", capabilities:{ image_to_video:true, text_to_video:true }, supported_parameters:{ parameters:{ duration:{ type:"select", default:"5", options:["5", "10", "12"].map(v => ({ value:v, label:v })) }, resolution:{ type:"select", default:"720p", options:["720p", "1080p", "4k"].map(v => ({ value:v, label:v })) } } } };
 async function open(path, { key = "offline-key", seed } = {}) {
   const context = await browser.newContext({ viewport:{ width:1440, height:900 }, serviceWorkers:"block" });
   const replies = [], asked = [], loaded = [], errors = [];
@@ -43,10 +44,11 @@ async function open(path, { key = "offline-key", seed } = {}) {
       if (x.status) return new Response("{}", { status:x.status });
       return new Response(new ReadableStream({ start(c) {
         opt.signal?.addEventListener("abort", () => { try { c.error(opt.signal.reason); } catch {} });
-        for (const part of x.text.match(/[^]{1,60}/g)) c.enqueue(data({ choices:[{ delta:{ content:part } }] }));
+        for (const part of (x.text || "").match(/[^]{1,60}/g) || []) c.enqueue(data({ choices:[{ delta:{ content:part } }] }));
         if (x.hang) return;
-        if (x.bare) c.enqueue(enc("data: [DONE]"));
-        else if (!x.cut) c.enqueue(data({ choices:[{ delta:{}, finish_reason:"stop" }], x_nanogpt_pricing:{ costUsd:.002, inputTokens:3000, outputTokens:400 } }));
+        if (x.error) c.enqueue(data({ error:{ message:"upstream timeout" }, choices:[{ delta:{}, finish_reason:"error" }] }));
+        else if (x.bare) c.enqueue(enc("data: [DONE]"));
+        else if (!x.cut) c.enqueue(data({ choices:[{ delta:{}, finish_reason:x.finish || "stop" }], x_nanogpt_pricing:{ costUsd:.002, inputTokens:3000, outputTokens:400 } }));
         c.close();
       } }), { headers:{ "Content-Type":"text/event-stream" } });
     };
@@ -126,6 +128,7 @@ await test("Describe: a reply that ends with [DONE] and no line break is complet
 });
 await test("Describe: half a reply is not applied as a whole one", async () => {
   await describe({ text:fence(swapLines), cut:true }); await idle(); assert.equal(e.asked.length, 1); await kept(/cut off/);
+  await describe({ text:fence(swapLines), finish:"content_filter" }); await idle(); assert.equal(e.asked.length, 1); await kept(/stopped by a content filter/);
 });
 const failed = /Couldn’t make that change\. Nothing was changed, and your request is still here\./;
 await test("Describe: a reply that can't be used gets one more try with the reason, in the same format, and never a third request", async () => {
@@ -154,6 +157,36 @@ await test("Describe: Stop and an HTTP error end the second try", async () => {
   await e.page.click("#describego"); await idle(); await kept(/Stopped/);
   await describe({ text:"prose" }, { status:500 }); await idle(); assert.equal(e.asked.length, 2); await kept(/⚠ (?!Couldn’t)/);
   await describe({ status:500 }, { text:fence(swapLines) }); await idle(); assert.equal(e.asked.length, 1); e.replies.length = 0;
+});
+await test("Describe: one press sends two requests at most, whatever goes wrong with them", async () => {
+  const empty = { error:true }, prose = { text:"prose" };
+  for (const replies of [[empty, prose, empty, prose], [prose, empty, prose], [empty, empty, prose]]) { await describe(...replies); await idle(); assert.equal(e.asked.length, 2); await kept(/⚠/); }
+  await describe(empty, { text:fence(swapLines) }); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), /✓ Text: /);
+});
+await test("Describe: a fault the workflow already had does not stand in the way of a change", async () => {
+  await load({ ...START, nodes:[...START.nodes, card("n9", "future-thing", { a:1 }, 1200)], links:[...START.links, { id:"l9", from:{ node:"n1", port:"text" }, to:{ node:"n77", port:"prompt" } }] });
+  await ask(field("n3", "text", "new")); await idle(); assert.equal(e.asked.length, 1); assert.equal(await said1(), "✓ Text: “unrelated” → “new”");
+  const now = await graphNow(); assert.deepEqual(now.links, ["n1>n2.prompt", "n1>n77.prompt"]); assert.equal(now.nodes[3], "n9 future-thing ");
+  const wrong = plan(g => { g.nodes.push({ id:"n100", type:"future-thing", fields:{} }); }); await ask(wrong, wrong); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), failed);
+});
+await test("Describe: every port takes what its socket on the card takes, and every example passes", async () => {
+  const bad = await e.page.evaluate(() => {
+    const out = [], from = { text:["text", "text"], image:["upload", "image"], audio:["aupload", "audio"], video:["vupload", "video"], model3d:["mupload", "model"] };
+    for (const [type, model] of [...Object.keys(NODE_TYPES).map(k => [k]), ["model3d", "hyper3d/rigging"]]) {
+      applyGraphData({ v:1, nodes:[{ id:"n1", type, x:0, y:0, fields:model ? { model } : {} }], links:[] });
+      for (const { dataset:{ port, ptype } } of byId("n1").el.querySelectorAll('.port[data-dir="in"]')) {
+        const errs = __validate({ nodes:[{ id:"a", type:from[ptype][0], fields:{} }, { id:"n1", type, fields:{} }], links:[{ from:{ node:"a", port:from[ptype][1] }, to:{ node:"n1", port } }] });
+        if (errs.length) out.push(`${type}.${port}: ${errs}`);
+      }
+    }
+    return out;
+  });
+  assert.deepEqual(bad, []);
+  const at = p => resolve(ROOT, "examples", p), examples = [...readdirSync(at("gallery")).map(d => at(`gallery/${d}/workflow.json`)), ...readdirSync(at("library")).map(f => at("library/" + f))].filter(f => /\.json$/.test(f) && existsSync(f));
+  let checked = 0;
+  for (const file of examples) { const x = JSON.parse(readFileSync(file, "utf8")), g = x.graph || x; if (!g.nodes) continue; checked++; assert.deepEqual(await e.page.evaluate(g => __validate(g), g), [], file); }
+  assert(checked > 150);
+  await load(JSON.parse(readFileSync(at("gallery/mesh-diet/workflow.json"), "utf8"))); await ask(field("survey", "q", "new")); await idle(); assert.equal(e.asked.length, 1); assert.match(await status(), /✓ Survey the object: question/);
 });
 await test("Describe (json): a missing comma is mended without a second request", inJson(async () => {
   await describe(body => ({ text:plan(g => { g.nodes[0].fields.text = "a blue fox"; })(body).text.replace(/^\+    \},$/m, "+    }") })); await idle();
@@ -193,6 +226,8 @@ await test("Describe: a card moved since then stays where it was put, and an edi
   await e.page.waitForTimeout(350); assert.deepEqual(await buttons(), ["Undo"], "moving a card is not an edit");
   await e.page.click("#dbundo"); assert.equal((await fields("n1")).size, "3:2"); assert.equal(await e.page.evaluate(() => byId("n2").x), 700);
   await e.page.click("#dbredo"); assert.equal((await fields("n1")).size, "1:1"); assert.equal(await e.page.evaluate(() => byId("n2").x), 700); assert.deepEqual(await buttons(), ["Undo"]);
+  await e.page.evaluate(() => { byId("n2").w = 333; byId("n2").sizes = { prompt:200 }; save(); }); await e.page.click("#dbundo");
+  assert.deepEqual(await e.page.evaluate(() => { const n = byId("n2"); return [n.w, n.sizes.prompt, n.el.style.width, n.el.querySelector('[data-f="prompt"]').style.height]; }), [333, 200, "333px", "200px"]); await e.page.click("#dbredo");
   await e.page.locator('.node textarea[data-f="prompt"]').first().fill("mine");
   await e.page.waitForFunction(() => !document.querySelector("#dbundo")); assert.match(await status(), /✓ Painted: size/); assert.equal((await fields("n1")).prompt, "mine");
   await load(START); await ask(plan(g => { g.nodes.push({ id:"n9", type:"text", fields:{ text:"new" } }); })); await idle(); assert.equal(await said1(), "✓ Added Text");
@@ -212,16 +247,40 @@ await test("Describe: a length the model doesn't offer goes to the nearest one, 
   await ask(field("n2", "duration", "60")); await idle(); assert.match(await status(), /^Nothing changed\. It moves: duration stays 12, the longest this model offers/); assert.equal(await e.page.locator("#describeversions button").count(), 2);
   await ask(field("n2", "duration", "forever")); await idle(); assert.match(await status(), /duration stays 12, this model doesn’t offer forever/);
 });
+await test("Describe: a value the model offers is taken however it is written", async () => {
+  for (const [k, asked, got, line] of [["resolution", "4K", "4k", "resolution 720p → 4k"], ["resolution", "1080P", "1080p", "resolution 720p → 1080p"], ["duration", "10s", "10", "duration 5 → 10"]]) {
+    await load(CLIP); await e.page.evaluate(() => { byId("n2").fields.resolution = "720p"; }); await ask(field("n2", k, asked)); await idle(); assert.equal((await fields("n2"))[k], got); assert.equal(await said1(), "✓ It moves: " + line);
+  }
+});
+await test("Describe: a plan that comes to nothing on the card leaves no version and no Undo", async () => {
+  await load(CLIP); await e.page.evaluate(() => { pushUndo(); byId("n4").fields.prompt = "bye"; }); const was = await e.page.evaluate(() => JSON.stringify([undoStack.length, graph.links]));
+  await ask(plan(g => { delete g.nodes[1].fields.duration; })); await idle(); assert.match(await status(), /no change was needed/); assert.deepEqual(await buttons(), []); assert.equal(await e.page.locator("#describeversions button").count(), 0);
+  assert.equal(await e.page.evaluate(() => JSON.stringify([undoStack.length, graph.links])), was); assert.equal((await fields("n2")).duration, "5");
+  const frames = { v:1, nodes:[card("n1", "vframes", { frames:1 }, 0), card("n2", "text", { text:"a" }, 400)], links:[] };
+  await load(frames); await ask(field("n2", "text", "b")); await idle(); assert.equal(await said1(), "✓ Text: “a” → “b”"); assert.equal((await fields("n1")).frames, 1);
+});
 await test("Describe: a wire joins ports of one type and replaces the wire that was there", async () => {
   await load(CLIP); const audio = plan(g => { g.links.push({ from:"n4.audio", to:"n2.image" }); }); await ask(audio, audio); await idle();
   assert.equal(e.asked.length, 2); assert.match(e.asked[1].messages[3].content, /carries audio/); assert.match(await status(), failed); assert.doesNotMatch(await status(), /n2/); assert.deepEqual((await graphNow()).links, ["n1>n2.image"]);
   await load(CLIP); await ask(plan(g => { g.links.push({ from:"n3.image", to:"n2.image" }); })); await idle();
   assert.deepEqual((await graphNow()).links, ["n3>n2.image"]); assert.equal(await said1(), "✓ Connected Image to It moves · Disconnected Image from It moves");
+  await load(CLIP); await ask(plan(g => { g.nodes.push({ id:"n100", type:"image", fields:{ prompt:"a cat" } }); g.links.push({ from:"n100.image", to:"n2.image" }); })); await idle();
+  assert.deepEqual((await graphNow()).links, ["n100>n2.image"]); assert.equal(await said1(), "✓ Added Image · Disconnected Image from It moves");
 });
 await test("Describe: after Enter the field keeps the focus, and Ctrl+Z there takes back the change before the words", async () => {
   await load(pair()); e.replies.push(field("n1", "size", "1:1")); await e.page.fill("#describegoal", "a change"); await e.page.press("#describegoal", "Enter"); await idle();
   assert.equal(await e.page.evaluate(() => document.activeElement.id), "describegoal"); await e.page.keyboard.press("Control+z");
   assert.equal(await said1(), "Undone."); assert.equal(await e.page.inputValue("#describegoal"), "a change"); await e.page.keyboard.press("Control+Shift+z"); assert.equal((await fields("n1")).size, "1:1");
+  // A held key gives back the words that were sent, and stops there.
+  await e.page.keyboard.press("End"); await e.page.keyboard.type(" more"); await e.page.keyboard.down("Control"); for (let i = 0; i < 5; i++) await e.page.keyboard.down("z"); await e.page.keyboard.up("z"); await e.page.keyboard.up("Control");
+  assert.equal(await e.page.inputValue("#describegoal"), "a change"); assert.equal((await fields("n1")).size, "1:1");
+});
+await test("Describe: Redo beside the result leaves the other tabs alone", async () => {
+  await load(pair()); const mine = await e.page.evaluate(() => readWorkspaces().active), tabs = () => e.page.evaluate(() => readWorkspaces().tabs.length);
+  const other = await e.page.evaluate(async mine => { await openWorkspaceWithGraph({ v:1, nodes:[{ id:"n1", type:"text", x:0, y:0, fields:{ text:"other" } }], links:[] }, "Other", {}); const id = readWorkspaces().active; await switchWorkspace(mine); return id; }, mine);
+  await ask(field("n1", "size", "1:1")); await idle(); await e.page.click("#dbundo"); await e.page.waitForTimeout(350);
+  await e.page.evaluate(async id => { await closeWorkspace(id); }, other); assert.equal(await tabs(), 1); await e.page.evaluate(() => undo()); assert.equal(await tabs(), 2); assert.equal(await said1(), "Undone.");
+  await e.page.click("#dbredo"); assert.equal(await tabs(), 2); assert.equal((await fields("n1")).size, "1:1");
 });
 await test("Describe: a plan that takes a while shows for how long", async () => {
   await describe({ text:"```diff\n", hang:true }); await e.page.waitForFunction(() => / [5-9] s /.test(document.querySelector("#describestatus").textContent), null, { timeout:9000 }); await e.page.click("#describego"); await idle();
