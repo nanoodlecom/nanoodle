@@ -28,7 +28,7 @@ for (let year = 2026; year <= 2040; year++) {
   const expected = { ...fixed, ["05-" + pad(mothers[year])]:"mothers-day", ["06-" + pad(fathers[year])]:"fathers-day" };
   const [m, d] = easter[year].split("-").map(Number);
   for (let n = 0; n < 3; n++) expected[keyOf(new Date(year, m - 1, d - n))] = "easter";
-  for (let n = 0; n < 4; n++) expected[keyOf(new Date(year, 10, thanks[year] + n))] = "thanksgiving";
+  for (let n = 0; n < 4 && thanks[year] + n <= 30; n++) expected[keyOf(new Date(year, 10, thanks[year] + n))] = "thanksgiving";   // December belongs to Christmas
   for (let at = new Date(year, 0, 1); at.getFullYear() === year; at = new Date(year, at.getMonth(), at.getDate() + 1)) {
     const key = keyOf(at), last = new Date(year, at.getMonth(), at.getDate(), 23, 59, 59, 999), want = expected[key] || "";
     for (const when of [at, last]) {
