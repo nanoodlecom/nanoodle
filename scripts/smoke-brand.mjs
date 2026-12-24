@@ -119,14 +119,16 @@ async function holidays() {
     await page.evaluate(()=>document.fonts.ready);
     const before=await snapshot();
     assert.equal(await art.getAttribute('data-season'),'christmas');
-    assert.ok(await art.locator('.fest-xmas .fest-left').isVisible());
+    await page.locator('#holidays .hd').waitFor();
+    assert.equal(await art.getAttribute('data-day'),'christmas-day');
     assert.equal(await art.getAttribute('aria-hidden'),'true');
     assert.equal(await art.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
     assert.equal(await art.evaluate(el=>el.getAnimations({subtree:true}).length),0,'reduced motion');
 
     await page.clock.fastForward(61000);
     assert.equal(await art.getAttribute('data-season'),'new-year');
-    assert.ok(await art.locator('.fest-xmas .fest-left').isHidden());
+    assert.equal(await art.locator('.hd').count(),0,'Christmas Day is cleared away');
+    assert.ok(await art.locator('.fest-xmas').first().isHidden());
     assert.ok(await page.locator('#holidayyear').isVisible());
     assert.equal(await page.locator('#holidayyear').textContent(),'2027');
     await toggle.click();
@@ -177,6 +179,117 @@ async function holidays() {
     assert.deepEqual(errors,[]);
     console.log(engine,'Local holiday boundaries, reduced motion, mobile toggle and clean shares');
   } finally { await close(); }
+}
+
+// Special days bring a scene of their own from vendor/holidays. Cross midnight into and out of them in an open tab,
+// far east and far west of UTC, and check that the workflow never changes and nothing is left behind.
+async function specialDays(timezoneId,offset) {
+  const {page,errors,close}=await fixture(1366,false,{timezoneId,reducedMotion:'no-preference'});
+  const art=page.locator('#holidays'), scene=page.locator('#holidays .hd'), hat=page.locator('#top .hd-hat');
+  const graph=JSON.parse(await readFile(new URL('guide/greeting.json',root)));
+  const topping=()=>page.locator('#world .node').first().evaluate(el=>getComputedStyle(el,'::before').content);
+  const day=async id=>{
+    await page.waitForFunction(id=>holidayScene?.day===id,id);
+    assert.equal(await art.getAttribute('data-day'),id);
+    assert.equal(await scene.count(),1); assert.equal(await hat.count(),1);
+    assert.equal(await art.locator('.fest-xmas').first().isVisible(),false,'only one scene at a time');
+  };
+  try {
+    // Test machines have no graphics card, and the scenes hold still without one.
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } }; });
+    await page.clock.install({time:new Date('2026-12-23T23:58:30'+offset)});
+    await page.goto(urlFor(graph));
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    const before=await page.evaluate(()=>JSON.stringify(serializeGraph()));
+    assert.equal(await art.getAttribute('data-day'),null);
+    assert.ok(await art.locator('.fest-xmas .fest-left').isVisible());
+    await page.clock.fastForward(91000);
+    await day('christmas-eve');
+    // A computer that slept with the tab in view sends no event. The clock is looked at every minute.
+    await page.clock.setSystemTime(new Date('2026-12-25T07:30:00'+offset));
+    await page.clock.runFor(61000);
+    await day('christmas-day');
+    assert.notEqual(await topping(),'none','snow on the cards');
+    // The lights follow the wires, including while a card moves.
+    const lit=()=>page.evaluate(()=>[document.querySelector('.hd-wires path[style]').getAttribute('d'),
+      [...document.querySelectorAll('#wires path.wire')].map(p=>p.getAttribute('d')).join('')]);
+    let [lights,wires]=await lit();
+    assert.ok(wires); assert.equal(lights,wires);
+    await page.evaluate(()=>{ panX+=30; applyWorld(); redraw(); });
+    [lights,wires]=await lit();
+    assert.equal(lights,wires);
+    const gifts=()=>art.locator('.hd-gift:not([hidden])').count();
+    const few=await gifts();
+    await page.evaluate(()=>$('run').classList.add('running'));
+    await page.locator('.hd.hd-running').waitFor();
+    await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='done'; $('run').classList.remove('running'); });
+    await page.waitForFunction(n=>document.querySelectorAll('.hd-gift:not([hidden])').length>n,few);
+    await page.locator('#holidaytoggle').click();
+    assert.equal(await scene.count(),0); assert.equal(await hat.count(),0);
+    assert.equal(await topping(),'none'); assert.equal(await art.getAttribute('data-day'),null);
+    await page.locator('#holidaytoggle').click();
+    await day('christmas-day');
+    await page.clock.setSystemTime(new Date('2026-12-25T23:59:30'+offset));
+    await page.clock.runFor(61000);
+    assert.equal(await scene.count(),0); assert.equal(await hat.count(),0); assert.equal(await topping(),'none');
+    assert.equal(await art.getAttribute('data-season'),'new-year');
+    assert.equal(await page.evaluate(()=>JSON.stringify({...serializeGraph(),view:undefined,panX:undefined})),JSON.stringify({...JSON.parse(before),view:undefined,panX:undefined}));
+    // If the file cannot be loaded, the ordinary season stays.
+    await page.route('**/vendor/holidays/*',route=>route.abort());
+    await page.goto(origin+'/?holiday=christmas-day&lang=ja');
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await art.locator('.fest-xmas .fest-left').waitFor();
+    assert.equal(await art.getAttribute('data-day'),null);
+    assert.deepEqual(errors,[]);
+    console.log(engine,timezoneId,'Christmas Eve and Day in an open tab, after sleep, hidden, and without their file');
+  } finally { await close(); }
+}
+
+// A scene can still be downloading when its day ends or when someone hides the decorations.
+async function slowScene() {
+  const {page,errors,close}=await fixture(1366,false,{timezoneId:'America/Denver'});
+  const art=page.locator('#holidays'), scenes=page.locator('#holidays .hd'), hats=page.locator('#top .hd-hat');
+  let release, held=new Promise(done=>{release=done;});
+  const midnight=async date=>{ await page.clock.setSystemTime(new Date(date)); await page.evaluate(()=>dispatchEvent(new Event('pageshow'))); };
+  const settle=async()=>{ release(); await page.waitForTimeout(400); };
+  try {
+    await page.route('**/vendor/holidays/christmas.mjs',async route=>{ await held; await route.fallback(); });
+    await page.clock.install({time:new Date('2026-12-24T23:59:40-07:00')});
+    await page.goto(origin+'/');
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await midnight('2026-12-25T00:00:05-07:00');
+    await settle();
+    assert.equal(await art.getAttribute('data-day'),'christmas-day');
+    assert.equal(await scenes.count(),1); assert.equal(await hats.count(),1);
+    // Load again on Christmas night, hide it, and let the day end first.
+    held=new Promise(done=>{release=done;});
+    await midnight('2026-12-25T23:59:40-07:00');
+    await page.reload();
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    await page.locator('#holidaytoggle').click();
+    await midnight('2026-12-26T00:00:05-07:00');
+    await page.locator('#holidaytoggle').click();
+    await settle();
+    assert.equal(await scenes.count(),0); assert.equal(await hats.count(),0);
+    assert.equal(await art.getAttribute('data-day'),null);
+    assert.ok(await art.locator('.fest-ny .fest-right').isVisible(),'the ordinary season follows');
+    // Off and on again quickly still leaves one scene.
+    await midnight('2026-12-25T12:00:00-07:00');
+    await page.evaluate(()=>{ for(let i=0;i<8;i++) $('holidaytoggle').click(); });
+    await page.waitForFunction(()=>holidayScene?.day==='christmas-day');
+    assert.equal(await scenes.count(),1); assert.equal(await hats.count(),1);
+    // A large workflow moves first and is decorated when it is still. No lights stay behind on wires that have gone.
+    const wires=n=>page.evaluate(n=>{ const nodes=[],links=[]; for(let i=0;i<=n;i++){ nodes.push({id:'n'+(i+1),type:'llm',x:i*260,y:0,fields:{}}); if(i) links.push({id:'l'+i,from:{node:'n'+i,port:'text'},to:{node:'n'+(i+1),port:'prompt'}}); }
+      applyGraphData({v:1,nodes,links}); redraw(); },n);
+    await wires(30);
+    assert.ok(await page.locator('.hd.hd-busy').count());
+    await wires(5);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('.hd.hd-busy').count(),0);
+    assert.equal(await page.evaluate(()=>document.querySelector('.hd-wires path[style]').getAttribute('d').split('M').length-1),5);
+    assert.deepEqual(errors,[]);
+    console.log(engine,'A slow scene, a day that ends first, quick hiding and a large workflow');
+  } finally { release(); await close(); }
 }
 
 async function savedApps(width) {
@@ -384,6 +497,9 @@ try {
   await holidayLayout(480,766);
   await holidayLayout(570,945);
   await holidays();
+  await specialDays('Pacific/Kiritimati','+14:00');
+  await specialDays('Pacific/Pago_Pago','-11:00');
+  await slowScene();
   await editor(1366);
   await editor(390);
   await savedApps(1366);
