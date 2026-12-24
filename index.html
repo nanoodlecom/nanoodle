@@ -1534,6 +1534,8 @@
   #emptycanvas:not([hidden]) ~ #holidays .fest-dust{ opacity:.65 }
   #holidays[data-season="christmas"] .fest-ny, #holidays[data-season="new-year"] .fest-xmas,
   #holidaytoggle[data-season="christmas"] .fest-ny, #holidaytoggle[data-season="new-year"] .fest-xmas{ display:none }
+  /* A special day brings its own scene from vendor/holidays. */
+  #holidays[data-day] > .fest-night{ display:none }
   #holidaytoggle:not([hidden]){ display:flex; align-items:center; justify-content:center; gap:.55rem;
     min-width:44px; min-height:44px; padding:.4rem; background:none; border-color:transparent; color:var(--dim) }
   #holidaytoggle[aria-pressed="true"] svg{ color:var(--nano-color-wordmark-start,#67e8f9); filter:drop-shadow(0 0 5px #5ad1e669) }
@@ -3168,6 +3170,7 @@ const I18N = {
     "Holiday decorations":"Decoración festiva",
     "Hide holiday decorations":"Ocultar la decoración festiva",
     "Show holiday decorations":"Mostrar la decoración festiva",
+    "Merry Christmas":"¡Feliz Navidad!",
     "Close (Esc)":"Cerrar (Esc)",
     "sign in":"iniciar sesión",
     "paste key":"pegar clave",
@@ -4317,6 +4320,7 @@ const I18N = {
     "Holiday decorations":"Décorations de fête",
     "Hide holiday decorations":"Masquer les décorations de fête",
     "Show holiday decorations":"Afficher les décorations de fête",
+    "Merry Christmas":"Joyeux Noël",
     "Close (Esc)":"Fermer (Esc)",
     "sign in":"se connecter",
     "paste key":"coller la clé",
@@ -5466,6 +5470,7 @@ const I18N = {
     "Holiday decorations":"Festtagsdeko",
     "Hide holiday decorations":"Festtagsdeko ausblenden",
     "Show holiday decorations":"Festtagsdeko einblenden",
+    "Merry Christmas":"Frohe Weihnachten",
     "Close (Esc)":"Schließen (Esc)",
     "sign in":"anmelden",
     "paste key":"Schlüssel einfügen",
@@ -6615,6 +6620,7 @@ const I18N = {
     "Holiday decorations":"Decorações de fim de ano",
     "Hide holiday decorations":"Ocultar decorações de fim de ano",
     "Show holiday decorations":"Mostrar decorações de fim de ano",
+    "Merry Christmas":"Feliz Natal",
     "Close (Esc)":"Fechar (Esc)",
     "sign in":"entrar",
     "paste key":"colar chave",
@@ -7764,6 +7770,7 @@ const I18N = {
     "Holiday decorations":"季節の飾り",
     "Hide holiday decorations":"季節の飾りを隠す",
     "Show holiday decorations":"季節の飾りを表示",
+    "Merry Christmas":"メリークリスマス",
     "Close (Esc)":"閉じる (Esc)",
     "sign in":"サインイン",
     "paste key":"キーを貼り付け",
@@ -22635,14 +22642,66 @@ function holidaySeason(date){
   if(month === 11) return day <= 25 ? "christmas" : "new-year";
   return month === 0 && day <= 5 ? "new-year" : "";
 }
+// Days with a scene of their own: the season they belong to and the file that draws them.
+const HOLIDAY_DAYS = {
+  "christmas-eve": { season:"christmas", file:"christmas" },
+  "christmas-day": { season:"christmas", file:"christmas" },
+};
+function holidayDay(date){
+  const month = date.getMonth(), day = date.getDate();
+  if(month === 11 && day === 24) return "christmas-eve";
+  if(month === 11 && day === 25) return "christmas-day";
+  return "";
+}
+let holidayScene = null;                               // the special day on show, once its file has loaded
 (function setupHolidays(){
   const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
   const preview = new URLSearchParams(location.search).get("holiday");
-  let muted = false, timer;
+  let muted = false, timer, wanted = "", loading = "", failed = "";
   try{ muted = localStorage.getItem(key) === "1"; }catch{}
+  // The workflow comes first. Give up waiting after eight seconds, so a stalled start doesn't leave a bare canvas.
+  let ready;
+  const canvasReady = ()=> ready ||= new Promise(done=>{
+    let looks = 0;
+    const look = ()=> appWorkspaceReady || ++looks > 80 ? done() : setTimeout(look, 100);
+    setTimeout(look, 0);
+  });
+  // A file does nothing until it is asked to dress the canvas, so tomorrow's can be loaded early.
+  const files = {};
+  function holidayFile(day){
+    const file = HOLIDAY_DAYS[day].file, sw = navigator.serviceWorker, early = sw && !sw.controller;
+    return files[file] ||= canvasReady().then(()=> import("./vendor/holidays/"+file+".mjs")).then(m=>{
+      // First visit: pass the files through the new service worker once, for offline use.
+      if(early) editorPreload.then(()=>{ if(sw.controller) for(const f of ["stage",file]) fetch("./vendor/holidays/"+f+".mjs").then(r=>r.blob()).catch(()=>{}); });
+      return m;
+    }).catch(e=>{ delete files[file]; throw e; });
+  }
+  function undress(){
+    try{ holidayScene?.remove(); }catch{}
+    holidayScene = null;
+    delete art.dataset.day;
+  }
+  async function dress(day){
+    wanted = day;
+    if(holidayScene && holidayScene.day !== day) undress();
+    if(!day || holidayScene || loading === day) return;
+    loading = day;
+    if(failed !== day) art.dataset.day = day;          // don't show the season for a moment first
+    try{
+      const file = await holidayFile(day);
+      art.dataset.day = day;
+      if(wanted === day) holidayScene = { ...file.default(day, { art, t }), day };
+      failed = "";
+    }catch(_){ failed = day; if(wanted === day) undress(); }   // offline or blocked: the season's own art stays
+    loading = "";
+    if(wanted !== day) dress(wanted);
+    else if(!holidayScene) delete art.dataset.day;
+  }
   function render(){
-    const now = new Date();
-    const season = preview === "christmas" || preview === "new-year" ? preview : holidaySeason(now);
+    const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+    const known = preview === "christmas" || preview === "new-year" || Object.hasOwn(HOLIDAY_DAYS, preview || "");
+    const day = known ? (HOLIDAY_DAYS[preview] ? preview : "") : holidayDay(now);
+    const season = known ? HOLIDAY_DAYS[preview]?.season || preview : holidaySeason(now);
     const wasHidden = toggle.hidden;
     toggle.hidden = !season;
     art.hidden = !season || muted;
@@ -22654,9 +22713,12 @@ function holidaySeason(date){
       $("holidayyear").textContent = now.getFullYear() + (now.getMonth() === 0 ? 0 : 1);
     }
     if(wasHidden !== toggle.hidden) layoutBar();
+    dress(muted ? "" : day);
+    const next = known || muted ? "" : holidayDay(midnight);
+    if(next) holidayFile(next).catch(()=>{});
+    // Look again at midnight, and every minute in case the computer slept or changed time zone.
     clearTimeout(timer);
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
-    timer = setTimeout(render, midnight - now);
+    timer = setTimeout(render, Math.min(midnight - now, 60000));
   }
   toggle.onclick = ()=>{
     muted = !muted;
@@ -22671,6 +22733,7 @@ function holidaySeason(date){
 // Celebrate a hand-wired connection behind the port. No effects on restored graphs.
 function holidaySpark({x,y}){
   if($("holidays").hidden || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+  if(holidayScene) return holidayScene.spark(x, y);
   const spark = $("holidaypop");
   spark.style.left = x+"px";
   spark.style.top = y+"px";
