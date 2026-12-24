@@ -17,9 +17,11 @@
 //   2. DELETION RESPECTED (audit M4) — a *visible* field the planner omitted
 //      from a surviving node stays deleted, not resurrected from prev.
 //   3. SANITIZE — an out-of-range paid option (duration 60 on a 5/10s model, a
-//      bad inpaint size, an over-cap vframes count) is snapped back to a legal
-//      value before it can reach a run payload.
-//   4. VALIDATE — a hand-built cycle and a portless link are both rejected.
+//      bad inpaint size, an over-cap vframes count) is brought back to a legal
+//      value before it can reach a run payload: the nearest number, else the old
+//      value, else the default. What was asked for is noted for the result line.
+//   4. VALIDATE — a hand-built cycle, a portless link, a wire between different
+//      port types and two wires in one input are all rejected.
 //   5. PLACEMENT / LINK SHAPE — new nodes get numeric coordinates; links
 //      normalize to the internal string form (survivors keep their exact spot).
 
@@ -75,7 +77,7 @@ function extractFunction(src, name) {
 // Assemble a runnable module from the SHIPPED source pieces + stubbed dependencies.
 // The stubs stand in for the editor's live catalog/registry (NODE_TYPES, dimDefs,
 // SIZES, …) — they are NOT the logic under test; the extracted functions are.
-const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "validate", "diff", "normalizeLinks"];
+const COPILOT_FNS = ["strip", "toSimple", "placeNew", "fromSimple", "sanitizeFields", "validate", "diff", "normalizeLinks", "replaceWires", "severalPlaces", "mendCommas"];
 
 function buildModule(src) {
   const bodies = COPILOT_FNS.map((f) => extractFunction(src, f)).join("\n\n");
@@ -126,7 +128,7 @@ function buildModule(src) {
 
     ${bodies}
 
-    return { strip, toSimple, placeNew, fromSimple, sanitizeFields, validate, diff, normalizeLinks };
+    return { strip, toSimple, placeNew, fromSimple, sanitizeFields, validate, diff, normalizeLinks, replaceWires, severalPlaces, mendCommas };
   `;
   return new Function(program)();
 }
@@ -134,7 +136,7 @@ function buildModule(src) {
 // ---- the invariant checks: each returns a list of failure strings ----
 function runInvariants(mod) {
   const F = [];
-  const { fromSimple, sanitizeFields, validate, placeNew, normalizeLinks, diff } = mod;
+  const { fromSimple, sanitizeFields, validate, placeNew, normalizeLinks, diff, replaceWires, severalPlaces, mendCommas } = mod;
 
   // 1. MEDIA CARRY — a surviving node's uploaded media (stripped before the planner
   //    ever saw it) survives the described edit.
@@ -179,13 +181,23 @@ function runInvariants(mod) {
       F.push("DELETION RESPECTED: media should still be carried even while a visible field is deleted");
   }
 
-  // 3. SANITIZE — out-of-range paid options snap back to legal values.
+  // 3. SANITIZE — out-of-range paid options come back to legal values.
   {
-    // duration 60 on a 5/10s model → snapped to the model default
+    // duration 60 on a 5/10s model → the longest it offers
     const bad = { id: "n2", type: "tvideo", fields: { model: "m", duration: 60 } };
     sanitizeFields(bad);
-    if (String(bad.fields.duration) !== "5")
+    if (String(bad.fields.duration) !== "10")
       F.push(`SANITIZE: an illegal duration survived (duration=${JSON.stringify(bad.fields.duration)}) — an invalid paid option could reach a run payload`);
+    // …and the limit is noted, unless the value was there before the request
+    const noted = (type, fields, was) => { const notes = [], n = { id: "n9", type, fields: { ...fields } }; sanitizeFields(n, was && { fields: was }, notes); return JSON.stringify([n.fields, notes.map((x) => [x.key, x.asked, x.got, x.why, x.stays])]); };
+    for (const [what, got, want] of [
+      ["asked for more than the longest", noted("ivideo", { duration: "60" }, { duration: "5" }), [{ duration: "10" }, [["duration", "60", "10", "most", false]]]],
+      ["already at the longest", noted("ivideo", { duration: "60 s" }, { duration: "10" }), [{ duration: "10" }, [["duration", "60 s", "10", "most", true]]]],
+      ["between two offers", noted("ivideo", { duration: 8 }, { duration: "5" }), [{ duration: "10" }, [["duration", 8, "10", "closest", false]]]],
+      ["not a number: the old value stays", noted("image", { size: "poster" }, { size: "512x512" }), [{ size: "512x512" }, [["size", "poster", "512x512", "none", true]]]],
+      ["not a number on a new card: the default", noted("image", { size: "poster" }), [{ size: "1024x1024" }, [["size", "poster", "1024x1024", "none", false]]]],
+      ["left over from another model: no note", noted("ivideo", { duration: "8" }, { duration: "8" }), [{ duration: "10" }, []]],
+    ]) if (got !== JSON.stringify(want)) F.push(`SANITIZE: ${what}: got ${got}, want ${JSON.stringify(want)}`);
     // a legal value is left untouched
     const ok = { id: "n3", type: "tvideo", fields: { model: "m", duration: "10" } };
     sanitizeFields(ok);
@@ -229,6 +241,53 @@ function runInvariants(mod) {
     if (pr.ok) F.push("VALIDATE: a portless link (no nodeId.port) was accepted");
     else if (!pr.errs.some((e) => /port/.test(e)))
       F.push(`VALIDATE: a portless link was rejected but without a port-specific message (${pr.errs.join("; ")})`);
+  }
+
+  // 4b. WIRES — types match and an input holds one wire: a new wire replaces the old one, as by hand.
+  {
+    const nodes = [["n1", "text"], ["n2", "image"], ["n3", "edit"], ["n4", "tts"], ["n5", "image"], ["n6", "vframes"], ["n7", "tvideo"]].map(([id, type]) => ({ id, type, fields: {} }));
+    const L = (...w) => w.map((x) => { const [from, to] = x.split(">"); return { from, to }; }), errs = (...w) => validate({ nodes, links: L(...w) }).errs;
+    for (const w of ["n4.audio>n3.image", "n1.text>n3.image", "n2.image>n3.prompt", "n2.image>n6.video", "n4.audio>n7.ref1"])
+      if (!errs(w).some((e) => /which takes/.test(e))) F.push(`WIRES: ${w} joins two port types and was accepted`);
+    for (const w of ["n2.image>n3.image2", "n1.text>n3.model", "n7.video>n6.video", "n2.image>n7.ref1", "n1.text>n4.instructions"])
+      if (errs(w).length) F.push(`WIRES: ${w} was refused (${errs(w)})`);
+    if (!errs("n2.image>n3.image", "n5.image>n3.image").some((e) => /two wires/.test(e))) F.push("WIRES: two wires in one input were accepted");
+    const swap = (links, before) => replaceWires(L(...links), L(...before)).map((l) => l.from + ">" + l.to).join();
+    for (const [what, got, want] of [
+      ["a new wire after the old one", swap(["n2.image>n3.image", "n5.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
+      ["a new wire before the old one", swap(["n5.image>n3.image", "n2.image>n3.image"], ["n2.image>n3.image"]), "n5.image>n3.image"],
+      ["the same wire twice", swap(["n2.image>n3.image", "n2.image>n3.image"], []), "n2.image>n3.image"],
+      ["two new wires", swap(["n2.image>n3.image", "n5.image>n3.image"], []), "n2.image>n3.image,n5.image>n3.image"],
+    ]) if (got !== want) F.push(`WIRES: ${what}: ${got}, want ${want}`);
+  }
+
+  // 4c. NEVER A GUESS — a hunk that fits on several cards is refused unless its line number is exactly one of them.
+  {
+    const file = JSON.stringify({ nodes: ["n1", "n2", "n3"].map((id) => ({ id, type: "image", fields: { model: "m/a", size: "1024x1024" } })), links: [{ from: "n1.image", to: "n2.prompt" }, { from: "n1.image", to: "n3.prompt" }] }, null, 2);
+    const at = file.split("\n").findIndex((l, i, all) => l.includes('"size"') && all[i - 4]?.includes('"n3"')) + 1;
+    const hunk = (head, ...ctx) => `--- a/noodle-graph.json\n+++ b/noodle-graph.json\n${head}\n${ctx.map((l) => " " + l + "\n").join("")}-        "size": "1024x1024"\n+        "size": "512x512"`;
+    const node = (id) => [`      "id": "${id}",`, '      "type": "image",', '      "fields": {', '        "model": "m/a",'];
+    for (const [what, got, want] of [
+      ["no number", severalPlaces(file, hunk("@@")), ["n1", "n2", "n3"]],
+      ["a wrong number", severalPlaces(file, hunk("@@ -3,1 +3,1 @@")), ["n1", "n2", "n3"]],
+      ["the exact number", severalPlaces(file, hunk(`@@ -${at},1 +${at},1 @@`)), null],
+      ["the card's id as context", severalPlaces(file, hunk("@@", ...node("n2"))), null],
+      ["shifted indentation", severalPlaces(file, hunk("@@").replaceAll('        "', '  "')), ["n1", "n2", "n3"]],
+      ["a whole card between two others", severalPlaces(file, `@@\n       }\n     },\n${JSON.stringify({ id: "n100", type: "text", fields: { text: "new" } }, null, 2).replace(/^/gm, "+    ")},\n     {`), null],
+      ["a card in the list of nodes or of wires", severalPlaces(file, '@@\n     },\n+    {"id": "n100", "type": "text", "fields": {}},\n     {')?.length > 1, true],
+      ["a repeated wire end", severalPlaces(file, '@@\n-      "from": "n1.image",\n+      "from": "n2.image",'), []],
+      ["old lines that are not in the file", severalPlaces(file, '@@\n-nothing\n+x'), null],
+    ]) if (JSON.stringify(got) !== JSON.stringify(want)) F.push(`NEVER A GUESS: ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+  }
+
+  // 4d. COMMAS — one missing or left over between lines is mended, and nothing else changes.
+  {
+    const g = { nodes: [{ id: "n1", type: "text", fields: { text: "a, b [c] {d}:", n: 2 } }, { id: "n2", type: "llm", fields: {} }], links: [{ from: "n1.text", to: "n2.prompt" }] }, file = JSON.stringify(g, null, 2);
+    if (JSON.stringify(JSON.parse(mendCommas(file))) !== JSON.stringify(g)) F.push("COMMAS: a good file was changed");
+    for (const [from, to] of [['"n1",\n', '"n1"\n'], ["    },\n    {", "    }\n    {"], ['"n": 2\n', '"n": 2,\n'], ["  ],\n", "  ]\n"]]) {
+      let back = ""; try { back = JSON.stringify(JSON.parse(mendCommas(file.replace(from, to)))); } catch { /* reported below */ }
+      if (back !== JSON.stringify(g)) F.push(`COMMAS: ${JSON.stringify(to)} was not mended`);
+    }
   }
 
   // 5. PLACEMENT / LINK SHAPE — new nodes get numeric coords; survivors keep their
@@ -437,9 +496,17 @@ function selfTest() {
       from: "if(!(k in seen)) carried[k] = old.fields[k];",
       to:   "if(false) carried[k] = old.fields[k];" },
     { name: "sanitize-snap", need: /SANITIZE/,
-      // never snap an out-of-range dim value back to its default
-      from: "!d.options.some(o=> String(o[0])===String(cur))) f[d.f] = d.def;",
+      // never bring an out-of-range dim value back to what is offered
+      from: "!d.options.some(o=> String(o[0])===String(cur))) snap(d.f, d.options.map(o=>o[0]), d.def);",
       to:   "!d.options.some(o=> String(o[0])===String(cur))) void 0;" },
+    { name: "wire-types", need: /WIRES/,
+      // stop comparing the two ends of a wire
+      from: "out.type!==inPortType(toN.type, tp))",
+      to:   "false)" },
+    { name: "ambiguous-hunk", need: /NEVER A GUESS/,
+      // let a hunk that fits several cards through
+      from: "if(at.length<2 || at.includes(start-1)) continue;",
+      to:   "continue;" },
     { name: "validate-cycle", need: /VALIDATE: a cyclic graph was accepted/,
       // drop the cycle error
       from: 'if(cyclic) errs.push("that change would create a loop — workflows must flow one way");',

@@ -619,6 +619,7 @@
   #describestatus .ok{ color:var(--good) } #describestatus .err{ color:var(--bad) }
   #describestatus .meter{ font-family:var(--nano-font-mono,ui-monospace,monospace); color:var(--dim); opacity:.9; white-space:nowrap; margin-left:.35rem; }
   #describestatus .dd-toggle{ font:inherit; font-size:.74rem; background:transparent; border:1px solid var(--line); border-radius:.4rem; color:var(--dim); padding:.08rem .4rem; margin-left:.35rem; cursor:pointer; }
+  #describestatus #dbundo, #describestatus #dbredo{ color:var(--ink); }
   #describestatus .dd-toggle:hover{ color:var(--ink); border-color:var(--accent); }
   @media (pointer:coarse){ #describestatus .dd-toggle{ min-height:44px; min-width:44px; } }
   /* the ⚠ "show the model's reply" expander — raw reply + thinking behind a failed change */
@@ -2656,7 +2657,6 @@ const I18N = {
     "Try again":"Reintentar",
     "Trying again…":"Reintentando…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Abre los ejemplos gratis. Al ejecutar un modelo se envían tus datos al proveedor y se puede consumir saldo de NanoGPT.",
-    "The proposed edit could not be applied safely. Try a smaller change.":"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",
     "Undo":"Deshacer",
     "Closed “{name}”":"Se cerró «{name}»",
     "Deleted {name}":"Eliminado: {name}",
@@ -2798,6 +2798,30 @@ const I18N = {
     "Delete the selected node":"Eliminar el nodo seleccionado",
     "Tidy selection":"Ordenar la selección",
     "Tidy layout":"Ordenar diseño",
+    "Undone.":"Cambio deshecho.",
+    "Redo":"Rehacer",
+    "Added {cards}":"Se añadió {cards}",
+    "Removed {cards}":"Se quitó {cards}",
+    "Connected {from} to {to}":"{from} conectado a {to}",
+    "Disconnected {from} from {to}":"{from} desconectado de {to}",
+    "{setting} rewritten":"{setting}: texto reescrito",
+    "{setting} filled in":"{setting}: texto añadido",
+    "{setting} cleared":"{setting}: vaciado",
+    "{setting} changed":"{setting}: modificado",
+    "{setting} turned on":"{setting}: activado",
+    "{setting} turned off":"{setting}: desactivado",
+    "{setting} set to {value}, {why}":"{setting}: ahora {value}, {why}",
+    "{setting} stays {value}, {why}":"{setting}: sigue en {value}, {why}",
+    "{setting} not set, {why}":"{setting}: sin cambios, {why}",
+    "the longest this model offers":"lo más largo que ofrece este modelo",
+    "the shortest this model offers":"lo más corto que ofrece este modelo",
+    "the closest this model offers":"lo más cercano que ofrece este modelo",
+    "this model doesn’t offer {asked}":"este modelo no ofrece {asked}",
+    "the most this card allows":"el máximo que permite esta tarjeta",
+    "Nothing changed.":"No cambió nada.",
+    "The first plan didn’t fit your workflow. Fixing it…":"El primer plan no encajaba con tu flujo de trabajo. Corrigiéndolo…",
+    "Couldn’t make that change. Nothing was changed, and your request is still here.":"No se pudo hacer ese cambio. No se modificó nada y tu petición sigue aquí.",
+    "The plan fits more than one card: {cards}. Try naming the one you mean.":"El plan encaja con más de una tarjeta: {cards}. Prueba a nombrar la que quieres cambiar.",
     "The workflow changed while editing. Your current changes were kept.":"El flujo de trabajo cambió durante la edición. Se conservaron tus cambios actuales.",
     "Delete selection":"Eliminar la selección",
     "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"foto cámara textura patrón material ladrillo madera piedra azulejo",
@@ -3815,7 +3839,6 @@ const I18N = {
     "Try again":"Réessayer",
     "Trying again…":"Nouvel essai…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"L’exploration est gratuite. L’exécution d’un modèle envoie vos données au fournisseur et peut débiter votre solde NanoGPT.",
-    "The proposed edit could not be applied safely. Try a smaller change.":"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",
     "Undo":"Annuler",
     "Closed “{name}”":"« {name} » fermé",
     "Deleted {name}":"Supprimé : {name}",
@@ -3957,6 +3980,30 @@ const I18N = {
     "Delete the selected node":"Supprimer le nœud sélectionné",
     "Tidy selection":"Ranger la sélection",
     "Tidy layout":"Ranger la disposition",
+    "Undone.":"Modification annulée.",
+    "Redo":"Rétablir",
+    "Added {cards}":"Ajout : {cards}",
+    "Removed {cards}":"Suppression : {cards}",
+    "Connected {from} to {to}":"{from} relié à {to}",
+    "Disconnected {from} from {to}":"{from} détaché de {to}",
+    "{setting} rewritten":"{setting} : texte réécrit",
+    "{setting} filled in":"{setting} : texte ajouté",
+    "{setting} cleared":"{setting} : vidé",
+    "{setting} changed":"{setting} : modifié",
+    "{setting} turned on":"{setting} : activé",
+    "{setting} turned off":"{setting} : désactivé",
+    "{setting} set to {value}, {why}":"{setting} : maintenant {value}, {why}",
+    "{setting} stays {value}, {why}":"{setting} : reste à {value}, {why}",
+    "{setting} not set, {why}":"{setting} : non défini, {why}",
+    "the longest this model offers":"le plus long que propose ce modèle",
+    "the shortest this model offers":"le plus court que propose ce modèle",
+    "the closest this model offers":"le plus proche que propose ce modèle",
+    "this model doesn’t offer {asked}":"ce modèle ne propose pas {asked}",
+    "the most this card allows":"le maximum pour cette carte",
+    "Nothing changed.":"Rien n’a changé.",
+    "The first plan didn’t fit your workflow. Fixing it…":"Le premier plan ne convenait pas à votre flux de travail. Correction en cours…",
+    "Couldn’t make that change. Nothing was changed, and your request is still here.":"Impossible d’effectuer cette modification. Rien n’a été modifié et votre demande est toujours là.",
+    "The plan fits more than one card: {cards}. Try naming the one you mean.":"Le plan correspond à plusieurs cartes : {cards}. Essayez de nommer celle que vous voulez.",
     "The workflow changed while editing. Your current changes were kept.":"Le flux de travail a changé pendant la modification. Vos changements actuels ont été conservés.",
     "Delete selection":"Supprimer la sélection",
     "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"photo caméra texture motif matériau matière brique bois pierre carrelage",
@@ -4974,7 +5021,6 @@ const I18N = {
     "Try again":"Erneut versuchen",
     "Trying again…":"Neuer Versuch…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Das Öffnen ist kostenlos. Beim Ausführen eines Modells werden deine Eingaben an den Anbieter gesendet und es kann NanoGPT-Guthaben verbraucht werden.",
-    "The proposed edit could not be applied safely. Try a smaller change.":"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",
     "Undo":"Rückgängig",
     "Closed “{name}”":"„{name}“ geschlossen",
     "Deleted {name}":"{name} gelöscht",
@@ -5116,6 +5162,30 @@ const I18N = {
     "Delete the selected node":"Ausgewählten Knoten löschen",
     "Tidy selection":"Auswahl ordnen",
     "Tidy layout":"Layout ordnen",
+    "Undone.":"Rückgängig gemacht.",
+    "Redo":"Wiederholen",
+    "Added {cards}":"{cards} hinzugefügt",
+    "Removed {cards}":"{cards} entfernt",
+    "Connected {from} to {to}":"{from} mit {to} verbunden",
+    "Disconnected {from} from {to}":"{from} von {to} getrennt",
+    "{setting} rewritten":"{setting} neu geschrieben",
+    "{setting} filled in":"{setting} ausgefüllt",
+    "{setting} cleared":"{setting} geleert",
+    "{setting} changed":"{setting} geändert",
+    "{setting} turned on":"{setting} eingeschaltet",
+    "{setting} turned off":"{setting} ausgeschaltet",
+    "{setting} set to {value}, {why}":"{setting} auf {value} gesetzt, {why}",
+    "{setting} stays {value}, {why}":"{setting} bleibt {value}, {why}",
+    "{setting} not set, {why}":"{setting} nicht gesetzt, {why}",
+    "the longest this model offers":"das Längste, was dieses Modell bietet",
+    "the shortest this model offers":"das Kürzeste, was dieses Modell bietet",
+    "the closest this model offers":"das Nächstliegende, was dieses Modell bietet",
+    "this model doesn’t offer {asked}":"dieses Modell bietet {asked} nicht",
+    "the most this card allows":"das Maximum für diese Karte",
+    "Nothing changed.":"Es wurde nichts geändert.",
+    "The first plan didn’t fit your workflow. Fixing it…":"Der erste Plan passte nicht zu deinem Arbeitsablauf. Er wird korrigiert…",
+    "Couldn’t make that change. Nothing was changed, and your request is still here.":"Diese Änderung hat nicht geklappt. Es wurde nichts geändert und deine Anfrage steht noch hier.",
+    "The plan fits more than one card: {cards}. Try naming the one you mean.":"Der Plan passt zu mehreren Karten: {cards}. Nenne am besten die Karte, die du meinst.",
     "The workflow changed while editing. Your current changes were kept.":"Der Arbeitsablauf wurde während der Bearbeitung geändert. Deine aktuellen Änderungen wurden beibehalten.",
     "Delete selection":"Auswahl löschen",
     "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"foto kamera textur muster material ziegel holz stein fliesen",
@@ -6133,7 +6203,6 @@ const I18N = {
     "Try again":"Tentar novamente",
     "Trying again…":"Tentando de novo…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"Explore os exemplos gratuitamente. Executar um modelo envia seus dados ao provedor e pode consumir saldo do NanoGPT.",
-    "The proposed edit could not be applied safely. Try a smaller change.":"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",
     "Undo":"Desfazer",
     "Closed “{name}”":"«{name}» fechado",
     "Deleted {name}":"Excluído: {name}",
@@ -6275,6 +6344,30 @@ const I18N = {
     "Delete the selected node":"Excluir o nó selecionado",
     "Tidy selection":"Organizar a seleção",
     "Tidy layout":"Organizar o layout",
+    "Undone.":"Alteração desfeita.",
+    "Redo":"Refazer",
+    "Added {cards}":"Adicionado: {cards}",
+    "Removed {cards}":"Removido: {cards}",
+    "Connected {from} to {to}":"{from} conectado a {to}",
+    "Disconnected {from} from {to}":"{from} desconectado de {to}",
+    "{setting} rewritten":"{setting}: texto reescrito",
+    "{setting} filled in":"{setting}: texto adicionado",
+    "{setting} cleared":"{setting}: limpo",
+    "{setting} changed":"{setting}: alterado",
+    "{setting} turned on":"{setting}: ativado",
+    "{setting} turned off":"{setting}: desativado",
+    "{setting} set to {value}, {why}":"{setting}: agora {value}, {why}",
+    "{setting} stays {value}, {why}":"{setting}: continua em {value}, {why}",
+    "{setting} not set, {why}":"{setting}: não definido, {why}",
+    "the longest this model offers":"o mais longo que este modelo oferece",
+    "the shortest this model offers":"o mais curto que este modelo oferece",
+    "the closest this model offers":"o mais próximo que este modelo oferece",
+    "this model doesn’t offer {asked}":"este modelo não oferece {asked}",
+    "the most this card allows":"o máximo que este cartão permite",
+    "Nothing changed.":"Nada mudou.",
+    "The first plan didn’t fit your workflow. Fixing it…":"O primeiro plano não se encaixou no seu fluxo de trabalho. Corrigindo…",
+    "Couldn’t make that change. Nothing was changed, and your request is still here.":"Não foi possível fazer essa alteração. Nada foi alterado e seu pedido continua aqui.",
+    "The plan fits more than one card: {cards}. Try naming the one you mean.":"O plano serve para mais de um cartão: {cards}. Tente dizer o nome do cartão que você quer.",
     "The workflow changed while editing. Your current changes were kept.":"O fluxo de trabalho mudou durante a edição. Suas alterações atuais foram mantidas.",
     "Delete selection":"Excluir a seleção",
     "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"foto câmera textura padrão material tijolo madeira pedra azulejo",
@@ -7292,7 +7385,6 @@ const I18N = {
     "Try again":"再試行",
     "Trying again…":"再試行中…",
     "Open and explore for free. Running a model sends your inputs to the provider and can spend NanoGPT balance.":"閲覧は無料です。モデルを実行すると入力内容がプロバイダーに送られ、NanoGPTの残高が消費される場合があります。",
-    "The proposed edit could not be applied safely. Try a smaller change.":"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。",
     "Undo":"元に戻す",
     "Closed “{name}”":"「{name}」を閉じました",
     "Deleted {name}":"{name}を削除しました",
@@ -7434,6 +7526,30 @@ const I18N = {
     "Delete the selected node":"選択したノードを削除",
     "Tidy selection":"選択を整列",
     "Tidy layout":"配置を整える",
+    "Undone.":"元に戻しました。",
+    "Redo":"やり直す",
+    "Added {cards}":"{cards}を追加しました",
+    "Removed {cards}":"{cards}を削除しました",
+    "Connected {from} to {to}":"{from}を{to}に接続しました",
+    "Disconnected {from} from {to}":"{from}と{to}の接続を外しました",
+    "{setting} rewritten":"{setting}を書き直しました",
+    "{setting} filled in":"{setting}を入力しました",
+    "{setting} cleared":"{setting}を消去しました",
+    "{setting} changed":"{setting}を変更しました",
+    "{setting} turned on":"{setting}をオンにしました",
+    "{setting} turned off":"{setting}をオフにしました",
+    "{setting} set to {value}, {why}":"{setting}を{value}に設定しました（{why}）",
+    "{setting} stays {value}, {why}":"{setting}は{value}のままです（{why}）",
+    "{setting} not set, {why}":"{setting}は設定していません（{why}）",
+    "the longest this model offers":"このモデルで最長",
+    "the shortest this model offers":"このモデルで最短",
+    "the closest this model offers":"このモデルで最も近い値",
+    "this model doesn’t offer {asked}":"このモデルは{asked}に対応していません",
+    "the most this card allows":"このカードの上限",
+    "Nothing changed.":"変更はありません。",
+    "The first plan didn’t fit your workflow. Fixing it…":"最初の案はワークフローに合いませんでした。修正しています…",
+    "Couldn’t make that change. Nothing was changed, and your request is still here.":"その変更はできませんでした。何も変更されておらず、依頼の文はそのまま残っています。",
+    "The plan fits more than one card: {cards}. Try naming the one you mean.":"この案は複数のカードに当てはまります: {cards}。変更したいカードの名前を書いてみてください。",
     "The workflow changed while editing. Your current changes were kept.":"編集中にワークフローが変更されました。現在の変更はそのまま残しています。",
     "Delete selection":"選択を削除",
     "photo picture image camera webcam capture file drop png jpg selfie texture pattern material brick wood stone seamless tile":"写真 カメラ 質感 模様 素材 材質 レンガ 木 石 タイル",
@@ -23075,6 +23191,7 @@ function save(){
   // Its download may still be in flight when the previous canvas saves.
   const edit = saveT = { hash:location.hash, timer:null };
   edit.timer = setTimeout(()=>{
+    try{ window.describeSaved?.(); }catch(_){}
     try{ stashModel3dOuts(); }catch(_){}
     try{
       const json = JSON.stringify(serializeGraph());
@@ -30713,13 +30830,12 @@ $("signout").onclick = ()=> setKey(null);
   // reasoning_effort for the PLANNING call — sent only when the chat catalog lists "medium" for the
   // model (glm-5.2 offers none|high|max, kimi-k3 only max, plain chat models none at all: sending it
   // there 400s). Catalog miss → only the default, which is live-probed to accept it. Same gate in
-  // play.html's Customize. The diff-apply call never gets it (mechanical, rides DESCRIBE_APPLY_MODEL).
+  // play.html's Customize.
   const DESCRIBE_EFFORT = "medium";
   const describeEffort = (model)=>{
     const m = catItem("chat", model), list = m && m.reasoningEfforts;
     if(list) return list.includes(DESCRIBE_EFFORT) ? DESCRIBE_EFFORT : null;
     return model===DESCRIBE_DEFAULT_MODEL ? DESCRIBE_EFFORT : null; };
-  const DESCRIBE_APPLY_MODEL = "openai/gpt-5.4-mini";   // mechanical diff-apply fallback — same model play's apply phase rides (#253)
   // Output budgets are provider-managed; legacy app caps are ignored.
   const MEDIA_KEYS = new Set(["image","audio","video","mask","texture"]);   // texture: the recipe behind an upload's picture
 
@@ -30899,7 +31015,7 @@ $("signout").onclick = ()=> setKey(null);
     }
     return pos;
   }
-  function fromSimple(simple, prev){
+  function fromSimple(simple, prev, notes){
     const prevById = Object.fromEntries((prev.nodes||[]).map(n=>[n.id,n]));
     const num = s=> parseInt(String(s).replace(/\D/g,""),10) || 0;
     const pos = placeNew(simple, prev);
@@ -30909,7 +31025,7 @@ $("signout").onclick = ()=> setKey(null);
       // data:), so a key it leaves OUT is an intentional deletion only when that key was visible to
       // it. Carry back just the stripped-away keys (media/binary) — those absences aren't edits.
       const carried = {};
-      if(old){ const seen = strip(old.fields); for(const k of Object.keys(old.fields)) if(!(k in seen)) carried[k] = old.fields[k]; }
+      if(old){ const seen = strip(old.fields); for(const k of Object.keys(old.fields||{})) if(!(k in seen)) carried[k] = old.fields[k]; }
       const fields = { ...carried, ...(sn.fields||{}) };  // survivors' media kept, the planner's edits (incl. deletions) win
       if(NODE_TYPES[sn.type]?.modelKind && !fields.model) fields.model = defModelFor(sn.type);
       // A survivor keeps EVERY node-level property outside fields — its custom title (name), layout
@@ -30917,7 +31033,8 @@ $("signout").onclick = ()=> setKey(null);
       // property missing from its plan is never an edit. Rebuilding the node from {id,type,fields}
       // reset every custom title to its type on ANY model (Place→Text; "from Postcard prompt"→"from LLM").
       const node = old ? { ...old, id:sn.id, type:sn.type, fields } : { id:sn.id, type:sn.type, fields };
-      sanitizeFields(node);   // the model may set an option this node/model doesn't allow (e.g. duration 60) → snap to default
+      sanitizeFields(node, old, notes);   // the model may set an option this node/model doesn't allow (e.g. duration 60)
+      if(old) for(const [k,v] of Object.entries(old.fields||{})) if(typeof v!=="object" && String(v)===String(fields[k])) fields[k] = v;   // 1 and "1" are one setting, not an edit
 
       if(!old){ const p = pos[sn.id] || { x:0, y:0 }; node.x = p.x; node.y = p.y; }
       return node;
@@ -30934,15 +31051,42 @@ $("signout").onclick = ()=> setKey(null);
   // ---- field sanitizer: the model writes fields straight into the graph (no UI select to constrain
   // it), so an option this node/model doesn't actually offer can slip in (the user hit duration 60 on
   // a 5/10s video model). Validate each option-type field against the editor's OWN sources of truth
-  // (dimDefs / audioFields / SIZES) and snap anything invalid back to the model's default. Free-text
-  // fields (prompt/system/lyrics/text) are never touched. ----
-  function sanitizeFields(node){
-    const t = node.type, f = node.fields || {};
+  // (dimDefs / audioFields / SIZES). A number goes to the nearest one on offer; anything else keeps the
+  // card's old value while that is still offered, or takes the model's default. Free-text fields
+  // (prompt/system/lyrics/text) are never touched. notes collects what was asked for and not given. ----
+  function sanitizeFields(node, old, notes){
+    const t = node.type, f = node.fields || {}, was = old && old.fields;
+    const low = v=> String(v).trim().toLowerCase();
+    const num = v=>{ const x = low(v).replace(/([\d.])\s*(?:s|secs?|seconds?|p|fps)$/, "$1"); return x && isFinite(x) ? +x : null; };
+    const settle = (key, value, why)=>{
+      const asked = f[key];
+      if(value==null) delete f[key]; else f[key] = value;
+      if(was && String(was[key])===String(asked)) return;   // left over from another model, not asked for now
+      if(notes) notes.push({ id:node.id, key, asked, got:value, why, stays:!!was && String(was[key])===String(value) });
+    };
+    const snap = (key, offered, def)=>{
+      const x = num(f[key]), list = offered.map(String), same = list.find(v=> low(v)===low(f[key]) || (x!=null && num(v)===x));
+      if(same!=null){ f[key] = same; return; }   // on offer, only written differently: 4K for 4k, 10s for 10
+      const nums = x==null ? [] : list.filter(v=> num(v)!=null);
+      if(nums.length){
+        const all = nums.map(num);
+        settle(key, nums.reduce((a,v)=> Math.abs(num(v)-x) < Math.abs(num(a)-x) ? v : a), x>Math.max(...all) ? "most" : x<Math.min(...all) ? "least" : "closest");
+      } else settle(key, was && list.includes(String(was[key])) ? was[key] : def, "none");
+    };
+    const range = (key, min, max)=>{
+      const x = num(f[key]);
+      if(x==null) return settle(key, was && num(was[key])!=null ? was[key] : null, "none");
+      if(!isFinite(f[key])) f[key] = String(x);   // 60s
+      if(max!=null && x>max) settle(key, String(max), "most"); else if(min!=null && x<min) settle(key, String(min), "least");
+    };
     // size / resolution / aspect / duration — straight from the live catalog entry (image+edit+inpaint+video)
     if(typeof dimDefs==="function"){
-      for(const d of dimDefs(t, f.model)){
+      for(const d of dimDefs(t, f.model, f)){
         const cur = f[d.f];
-        if(cur!=null && cur!=="" && !d.options.some(o=> String(o[0])===String(cur))) f[d.f] = d.def;
+        if(cur==null || cur==="" || !d.known) continue;   // no list from the catalog to hold it to, as in applyDimFields
+        if(d.hidden){ const kept = was?.[d.f] ?? d.def; if(String(cur)!==String(kept)) settle(d.f, kept, "fixed"); }   // the card has no such control for this model
+        else if(d.type==="number") range(d.f, d.min, d.max);
+        else if(!d.options.some(o=> String(o[0])===String(cur))) snap(d.f, d.options.map(o=>o[0]), d.def);
       }
     }
     // audio params (music / tts / remix): selects must be in-set, numbers in-range, booleans real
@@ -30951,27 +31095,37 @@ $("signout").onclick = ()=> setKey(null);
       if(it) for(const af of audioFields(t, it)){
         const key = af.jsonKey || af.id, cur = f[key];
         if(cur==null || cur==="") continue;
-        if(af.type==="select"){ if(!(af.options||[]).map(String).includes(String(cur))) delete f[key]; }
-        else if(af.type==="number"){ const x=parseFloat(cur);
-          if(!isFinite(x) || (af.min!=null && x<af.min) || (af.max!=null && x>af.max)) delete f[key]; }
-        else if(af.type==="boolean" && typeof cur!=="boolean"){ f[key] = (cur==="true" || cur===true); }
+        if(af.type==="select"){ if(!(af.options||[]).map(String).includes(String(cur))) snap(key, af.options||[], af.default ?? (af.options||[])[0]); }
+        else if(af.type==="number") range(key, af.min, af.max);
+        else if(af.type==="boolean" && typeof cur!=="boolean" && cur!==was?.[key]) f[key] = low(cur)==="true";
       }
     }
     // inpaint size is catalog-driven via dimDefs above — never strip against the SIZES fallback list
     if(t==="vframes"){
       if(f.dir!=null && f.dir!=="end" && f.dir!=="start") delete f.dir;
       if(f.frames!=null){ const x=parseInt(f.frames,10); const cap = (typeof MAX_FRAMES!=="undefined"?MAX_FRAMES:8);
-        if(!isFinite(x) || x<1) delete f.frames; else f.frames = String(Math.min(x, cap)); }
+        if(!isFinite(x) || x<1) delete f.frames; else if(x>cap) settle("frames", String(cap), "card"); else f.frames = String(x); }
       if(f.gap!=null){ const x=parseFloat(f.gap); if(!isFinite(x) || x<0) delete f.gap; }
     }
     if(t==="transcribe" && f.language && f.language!=="auto"){
       const langs = (catItem("audio", f.model)||{}).langs;
-      if(Array.isArray(langs) && langs.length && !langs.includes(f.language)) f.language = "auto";
+      if(Array.isArray(langs) && langs.length && !langs.includes(f.language)) snap("language", ["auto", ...langs], "auto");
     }
     return node;
   }
 
-  // ---- validation: known types, unique ids, resolvable links, feed-forward (no cycles) ----
+  // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
+  function replaceWires(links, before){
+    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`), out = [];
+    for(const l of links){
+      const i = out.findIndex(o=> o.to===l.to);
+      if(i<0 || (fresh(l) && fresh(out[i]) && l.from!==out[i].from)) out.push(l);   // two new wires for one input: validate says so
+      else if(fresh(l) || !fresh(out[i])) out[i] = l;
+    }
+    return out;
+  }
+
+  // ---- validation: known types, unique ids, resolvable links of matching types, feed-forward (no cycles) ----
   function validate(simple){
     const errs = []; const ids = new Set();
     const byId = {};
@@ -30986,8 +31140,8 @@ $("signout").onclick = ()=> setKey(null);
     // connected but the run engine finds no such input/output and carries nothing). Output ports come
     // from the node's OWN outputs (frame ports depend on its `frames`); input ports are the static
     // ports + the dynamic image/clip/audio/end-frame/ref slots + every wirable <textarea> field port.
-    const outPortNames = node=>{ const o = NODE_TYPES[node.type].outputs;
-      return ((typeof o==="function" ? o(node) : o) || []).map(p=> p.name); };
+    const outPort = (node, port)=>{ const o = NODE_TYPES[node.type].outputs;
+      return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); };
     const textFieldPorts = type=>{
       if(type==="text" || type==="choice" || NODE_TYPES[type].note) return [];   // pure sources / notes take no wirable text override (mirrors addFieldPorts)
       const out=[];
@@ -31018,16 +31172,26 @@ $("signout").onclick = ()=> setKey(null);
       if(t.refInputs && REF_PORT_RE.test(port)) return true;
       return textFieldPorts(type).includes(port);
     };
+    // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
+    const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
+      || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
+        : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
+    const held = new Set();
     for(const l of simple.links||[]){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
+      if(held.has(l.to)) errs.push(`two wires end at “${l.to}”, and an input holds one`);
+      held.add(l.to);
       const fromN = byId[f], toN = byId[t];   // both ends resolved above; only port-check a node whose type we know
-      if(fromN && NODE_TYPES[fromN.type] && !outPortNames(fromN).includes(fp))
+      const out = fromN && NODE_TYPES[fromN.type] && outPort(fromN, fp);
+      if(fromN && NODE_TYPES[fromN.type] && !out)
         errs.push(`a wire starts at a port “${f}.${fp}” that a ${fromN.type} node doesn't have`);
       if(toN && NODE_TYPES[toN.type] && !inPortOk(toN.type, tp))
         errs.push(`a wire ends at a port “${t}.${tp}” that a ${toN.type} node doesn't have`);
+      else if(out && toN && NODE_TYPES[toN.type] && !inPortType(toN.type, tp).split(" or ").includes(out.type))
+        errs.push(`a wire carries ${out.type} from “${l.from}” into “${l.to}”, which takes ${inPortType(toN.type, tp)}`);
     }
     const adj = {}; (simple.links||[]).forEach(l=>{ const f=String(l.from).split(".")[0], t=String(l.to).split(".")[0]; (adj[f]||(adj[f]=[])).push(t); });
     const color = {}; let cyclic = false;
@@ -31061,8 +31225,8 @@ $("signout").onclick = ()=> setKey(null);
 
   // ---- patchling engine (the SAME vendored patchling that powers "Create app" / Customize) ----
   // We treat the workflow as a file (noodle-graph.json, simplified view) and run the real
-  // generateDiff → parseDiffPerFile → smartapply loop. smartapply's deterministic patch with an
-  // LLM-assisted fallback is what makes a JSON diff robust — the bit a naive patcher can't do.
+  // generateDiff → parseDiffPerFile → smartapply loop. A patch that smartapply can't place on its own
+  // goes back to the planner once, with the reason (see submit), not to a second model.
   const GRAPH_FILE = "noodle-graph.json";
   let _gd = null;
   async function lib(){ return _gd || (_gd = await import("./vendor/patchling/index.js")); }
@@ -31103,34 +31267,82 @@ RULES for the diff:
   function normalizeLinks(links){
     return (links||[]).map(l=> typeof l.from==="string" ? { from:l.from, to:l.to } : { from:`${l.from.node}.${l.from.port}`, to:`${l.to.node}.${l.to.port}` });
   }
-  // → { rawDiff, next }  (next = simplified graph). Throws with a friendly message on failure.
-  async function runGptdiff(prevSimple, instruction, model, clients){
+  // A reply that can't be used, with the reason written for the planner. submit() sends it back once.
+  const unusable = (why, cards)=> Object.assign(new Error(why), { name:"SmartApplyError", cards });
+  // JSON repeats lines, so a hunk can fit on several cards, and the engine would take the first. The @@ number settles
+  // it when it is exactly one of those places. It needs no settling when they all give the same workflow, like a whole
+  // card put between two others. Returns the ids of the cards the first undecided hunk fits, or null.
+  function severalPlaces(before, patch){
+    const lines = before.split("\n"), hunks = [];
+    let h = null;
+    for(const row of patch.split("\n")){
+      const at = /^@@(?: -(\d+))?/.exec(row);
+      if(at) hunks.push(h = { start:+at[1]||0, old:[], now:[], edit:-1 });
+      else if(/^(diff |--- |\+\+\+ )/.test(row)) h = null;
+      else if(h && /^[-+ ]/.test(row)){ if(row[0]!==" " && h.edit<0) h.edit = h.old.length; if(row[0]!=="+") h.old.push(row.slice(1)); if(row[0]!=="-") h.now.push(row.slice(1)); }
+    }
+    for(const { start, old, now, edit } of hunks){
+      const fits = same=>{ const at = []; for(let i=0; i+old.length<=lines.length; i++) if(old.every((row,k)=> same(lines[i+k], row))) at.push(i); return at; };
+      let at = fits((a,b)=> a===b);
+      if(!at.length) at = fits((a,b)=> a.trim()===b.trim());
+      if(at.length<2 || at.includes(start-1)) continue;
+      const put = i=>{ try{ const g = JSON.parse(mendCommas([...lines.slice(0,i), ...now, ...lines.slice(i+old.length)].join("\n")));
+        return JSON.stringify([g.nodes, g.links].map(list=> list.map(x=> JSON.stringify(x)).sort())); }catch(_){ return i; } };
+      const first = put(at[0]);
+      if(at.every(i=> i===at[0] || put(i)===first)) continue;
+      const links = lines.findIndex(l=> l.startsWith('  "links"'));
+      return [...new Set(at.map(i=>{
+        let k = i+Math.max(edit,0);
+        if(k>links) return "";
+        if(lines[k]==="    {") k++;
+        while(k>=0 && !lines[k].startsWith('      "id": ')) k--;
+        return k<0 ? "" : JSON.parse(lines[k].slice(12).replace(/,$/,""));
+      }))].filter(Boolean);
+    }
+    return null;
+  }
+  // The file holds one item per line, so a comma that is missing or left over can be mended line by line.
+  function mendCommas(text){
+    const lines = text.split("\n").filter(l=> l.trim());
+    return lines.map((l,i)=>{
+      const next = (lines[i+1]||"").trim();
+      if(/^[\]}]/.test(next)) return l.replace(/,\s*$/, "");
+      return next && !/[,{\[:]\s*$/.test(l) ? l+"," : l;
+    }).join("\n");
+  }
+  // → { rawDiff, next }  (next = simplified graph). again = the try before this one: its reply and why it couldn't be used.
+  async function runGptdiff(prevSimple, instruction, model, clients, again){
     const gd = await lib();
     const key = getKey();
     const before = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
     const env = gd.buildEnvironment(before);
-    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(), temperature:0, callLlm: clients && clients.gen });
+    const follow = again ? [{ role:"assistant", content:again.content||again.reasoning||"(empty reply)" }, { role:"user",
+      content:`That reply could not be used: ${again.why}. ${GRAPH_FILE} is still exactly as given above. Reply with one complete, corrected diff for the original request, with the exact existing lines as context.` }] : [];
+    const call = again ? clients.fix : clients.gen;
+    const rawDiff = await gd.generateDiff(env, instruction, { apiKey:key, model, prepend: await contract(), temperature:0, callLlm: async a=>{
+      const reply = await call({ ...a, messages:[...a.messages, ...follow] });
+      if(!reply.choices[0].message.content.trim()) throw unusable("it was empty");
+      return reply;
+    } });
     let parsed;
     try{ parsed = gd.parseDiffPerFile(rawDiff); }
-    catch(e){ e.name = "SmartApplyError"; throw e; }   // a patch it will not read, like a rename or mismatched paths
-    if(!rawDiff.trim() || !parsed.length){
-      // distinguish "the model said something, just not a change" from a genuinely empty reply —
-      // the ⚠ status offers the raw reply either way, so nothing is swallowed
-      const said = lastReply && String(lastReply.content||lastReply.reasoning||"").trim();
-      throw new Error(said ? "the model replied without a usable change" : "no applicable change — try rephrasing the request");
-    }
-    // smartapply: deterministic patch first, LLM-assisted apply (metered) if it doesn't land cleanly.
-    // Pin the same mechanical apply model as Customize, independently of upstream defaults.
-    const applyLlm = clients && clients.apply;
-    const updated = await gd.smartapply(rawDiff, before, { apiKey:key, model: DESCRIBE_APPLY_MODEL,
-      callLlmForApply: applyLlm ? (pa,or,fd,mo,op)=> gd.callLlmForApply(pa,or,fd,mo,{ ...op, callLlm: applyLlm }) : undefined });
+    catch(e){ throw unusable(e.message); }   // a patch it will not read, like a rename or mismatched paths
+    if(!parsed.some(([path])=> path===GRAPH_FILE)) throw unusable(`it held no diff for ${GRAPH_FILE}`);
+    const cards = severalPlaces(before[GRAPH_FILE], rawDiff);
+    if(cards) throw unusable(`the old lines of a hunk fit several places${cards.length ? ` (nodes ${cards.join(", ")})` : ""} and its @@ line number is not exactly one of them. Include the "id" line of the node, or both lines of the link, as context`, cards);
+    const updated = await gd.smartapply(rawDiff, before, { apiKey:key, model,
+      callLlmForApply: async ()=>{ throw unusable("the old lines of a hunk are not in the file"); } });
     const outText = updated[GRAPH_FILE];
-    if(outText==null) throw new Error("the diff didn’t touch the workflow");
+    if(outText==null) throw unusable("it deletes the whole file");
     let next;
     try{ next = JSON.parse(outText); }
-    catch(_){ throw new Error("the edited graph came back as invalid JSON — try again, or pick a different model"); }
-    if(!next || !Array.isArray(next.nodes)) throw new Error("the edited file wasn’t a graph");
-    return { rawDiff, next:{ nodes:(next.nodes||[]).map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:normalizeLinks(next.links) } };
+    catch(_){
+      try{ next = JSON.parse(mendCommas(outText)); }
+      catch(e){ throw unusable("the edited file is not valid JSON: "+e.message); }
+    }
+    if(!next || !Array.isArray(next.nodes)) throw unusable("the edited file has no list of nodes");
+    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links) } }; }
+    catch(_){ throw unusable("a node or link in the edited file has the wrong shape"); }
   }
 
   // ---- UI: docked bottom composer (same shape/placement as the app builder's Customize bar) ----
@@ -31142,6 +31354,9 @@ RULES for the diff:
   let busy = false;
   let dbAbort = null;          // AbortController for the in-flight run; the ■ Stop button aborts it (mirrors the main Run/Stop)
   let lastReply = null;        // { model, phase, content, reasoning } — the raw reply behind the latest LLM call, for the ⚠ expander
+  let tries = [];              // replies to this request that couldn't be used, each with why
+  let result = null;           // the applied change the status line is about (see paintResult)
+  let planStart = 0, repaint = null;
   const esc = s=> String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const clone = o=> JSON.parse(JSON.stringify(o));   // immutable version snapshots (later edits can't mutate history)
 
@@ -31168,6 +31383,12 @@ RULES for the diff:
   };
 
   input.addEventListener("keydown", e=>{
+    // The words are as they were sent, so Ctrl+Z here means the change they made.
+    if((e.ctrlKey||e.metaKey) && !e.altKey && !e.isComposing && /^[zy]$/i.test(e.key) && result?.text===input.value){
+      const again = e.shiftKey || /y/i.test(e.key);
+      if(e.repeat && result.state!=="edited"){ e.preventDefault(); return; }   // one press takes back typing or the change, not one after the other
+      if(result.state===(again ? "undone" : "done")){ e.preventDefault(); (again ? redoChange : undoChange)(); return; }
+    }
     if(e.key!=="Enter" || e.defaultPrevented || e.isComposing || e.keyCode===229 || e.repeat) return;
     e.preventDefault(); e.stopPropagation(); submit();
   });
@@ -31261,19 +31482,22 @@ RULES for the diff:
     bar.classList.toggle("db-busy", on);
     if(on) bar.classList.remove("db-done");
   }
-  function setStatus(html, cls){ statusEl.innerHTML = html ? `<span class="${cls||""}">${html}</span>` : ""; }
-  // ⚠ expander: a failed change offers "show the model's reply" — the raw content + thinking behind
-  // the failure, in a scrollable panel. Nothing the model sent is ever silently discarded again.
+  function setStatus(html, cls, own){ if(!own) result = null; statusEl.innerHTML = html ? `<span class="${cls||""}">${html}</span>` : ""; }
+  // ⚠ expander: a failed change offers the raw content + thinking of every reply behind the failure,
+  // and why it couldn't be used, in a scrollable panel. Nothing the model sent is ever silently discarded again.
   function hideDetail(){ if(detailEl){ detailEl.hidden = true; detailEl.innerHTML = ""; } }
   function toggleDetail(){
     if(!detailEl) return;
     if(!detailEl.hidden){ hideDetail(); return; }
-    if(!lastReply) return;
-    const parts = [`<div class="dd-h">${esc(lastReply.model)} — ${esc(lastReply.phase)}</div>`];
-    if(String(lastReply.content||"").trim())   parts.push(`<pre>${esc(lastReply.content)}</pre>`);
-    if(String(lastReply.reasoning||"").trim()) parts.push(`<div class="dd-h">thinking</div><pre>${esc(lastReply.reasoning)}</pre>`);
-    if(parts.length===1) parts.push(`<pre>(the model sent nothing back)</pre>`);
-    detailEl.innerHTML = parts.join("");
+    const replies = !lastReply || tries.some(x=> x.reply===lastReply) ? tries : [...tries, { reply:lastReply }];
+    if(!replies.length) return;
+    detailEl.innerHTML = replies.map(({ reply, why }, i)=>{
+      const parts = [`<div class="dd-h">${replies.length>1 ? `${i+1}. ` : ""}${esc(reply?.model||descModel)}${why ? ` — ${esc(why)}` : ""}</div>`];
+      if(String(reply?.content||"").trim())   parts.push(`<pre>${esc(reply.content)}</pre>`);
+      if(String(reply?.reasoning||"").trim()) parts.push(`<div class="dd-h">thinking</div><pre>${esc(reply.reasoning)}</pre>`);
+      if(parts.length===1) parts.push(`<pre>(the model sent nothing back)</pre>`);
+      return parts.join("");
+    }).join("");
     detailEl.hidden = false;
   }
   statusEl.addEventListener("click", e=>{ const b = e.target && e.target.closest && e.target.closest("#dbwhy"); if(b) toggleDetail(); });
@@ -31294,7 +31518,8 @@ RULES for the diff:
   // reply, repaints the meter live, then commits exact tokens + cost from x_nanogpt_pricing and bumps
   // the editor's top-bar spend via accrue(). Uses the editor's own key/endpoint (no new origin).
   // Ownership controls progress UI; content also gates each new dispatch.
-  function meteredCallLlm(phaseLabel, { effort=false, isCurrent=()=>true, canStart=isCurrent }={}){
+  // budget counts the requests one press may still send.
+  function meteredCallLlm(phaseLabel, { effort=false, isCurrent=()=>true, canStart=isCurrent, budget={ left:2 } }={}){
     return async ({ model, messages, temperature=1.0 })=>{
       const re = effort ? describeEffort(model) : null;   // planning call only, catalog-gated
       const inEst = (messages||[]).reduce((n,m)=> n+estTok(typeof m.content==="string"?m.content:JSON.stringify(m.content)), 0);
@@ -31305,9 +31530,11 @@ RULES for the diff:
       // this an empty reply reads as "nothing to change".
       for(let attempt=0; attempt<2; attempt++){
         if(!canStart()) throw new DOMException("The workflow changed while editing", "WorkflowChanged");
+        budget.left--;
         let outTok = 0;
-        const paint = ()=>{ if(isCurrent()) setStatus(`<span class="db-spin"></span>${esc(phaseLabel)}… ${usageMeter({inTok:inEst,outTok,cost:0,live:true})}`); };
-        paint();
+        const paint = ()=>{ if(!isCurrent()) return; const secs = Math.round((Date.now()-planStart)/1000);
+          setStatus(`<span class="db-spin"></span>${esc(phaseLabel)} ${secs>=5 ? `<span class="meter">${secs} s</span> ` : ""}${usageMeter({inTok:inEst,outTok,cost:0,live:true})}`); };
+        repaint = paint; paint();
         const body = { model, messages, ...(model!=="google/gemini-4-carbon"?{temperature}:{}), stream:true, ...(model!=="google/gemini-4-carbon" && re?{reasoning_effort:re}:{}) };
         const headers = authHeaders();
         const r = await fetch(CHAT_ENDPOINT, { method:"POST", headers, body:JSON.stringify(body), signal: dbAbort?.signal });
@@ -31341,7 +31568,7 @@ RULES for the diff:
         // the stream died before producing anything → nothing was (or will be) charged, so don't
         // commit usage; retry once, then throw a real error instead of surfacing an empty reply
         if(streamErr && !content.trim()){
-          if(attempt===0){ if(isCurrent()) setStatus(`<span class="db-spin"></span>${esc(model)} timed out — retrying…`); continue; }
+          if(attempt===0 && budget.left>0){ if(isCurrent()) setStatus(`<span class="db-spin"></span>${esc(model)} timed out — retrying…`); continue; }
           throw new Error(model + " didn't answer (" + streamErr + ") — try again or pick a different model");
         }
         USAGE.inTok  += (pricing && pricing.inputTokens!=null)  ? pricing.inputTokens  : inEst;
@@ -31351,7 +31578,7 @@ RULES for the diff:
         if(exactCost!=null) USAGE.cost += Number(exactCost); else USAGE.exact = false;
         if(pricing){ try{ accrue({ x_nanogpt_pricing: pricing }); }catch(_){} }   // editor top-bar spend
         // Keep the recorded usage/cost above even if its workflow was replaced. It must
-        // not paint the new composer or start a follow-up apply call.
+        // not paint the new composer or start a second try.
         if(!canStart()) throw new DOMException("The workflow changed while editing", "WorkflowChanged");
         // died mid-generation with partial output → a truncated reply must not half-apply to the graph
         if(streamErr) throw new Error(model + "'s reply was cut off mid-stream (" + streamErr + ") — try again");
@@ -31361,6 +31588,7 @@ RULES for the diff:
         if(finish==="length") throw new Error(content.trim()
           ? model + "'s reply hit its output limit and was cut off — try again"
           : model + " spent its whole output budget thinking and never answered — try again or pick a different model");
+        if(finish==="content_filter") throw new Error(model + "'s reply was stopped by a content filter — try again or pick a different model");
         return { choices:[{ message:{ content: content.trim() ? content : reasoning } }] };
       }
     };
@@ -31372,17 +31600,115 @@ RULES for the diff:
       if(n && n.el){ n.el.classList.remove("db-pulse"); void n.el.offsetWidth; n.el.classList.add("db-pulse"); }
     }
   }
-  // one-line, plain-English recap of the RESULT (never diff syntax)
-  function summarize(d){
-    const bits = [], titles = list=> [...new Set(list.map(n=> t(NODE_TYPES[n.type]?.title || n.type)))].join(", ");
-    if(d.added.length)   bits.push(`added ${titles(d.added)}`);
-    if(d.removed.length) bits.push(`removed ${titles(d.removed)}`);
-    const fc = d.changed.reduce((n,c)=> n + (c.retyped?1:0) + c.fields.length, 0);
-    if(fc)               bits.push(`updated ${fc} setting${fc>1?"s":""}`);
-    const wires = d.linksAdded.length + d.linksRemoved.length;
-    if(wires)            bits.push(`wired ${wires} connection${wires>1?"s":""}`);
-    return bits.length ? bits.join(", ") : "updated the workflow";
+  // ---- the recap of a change: which cards and settings, in the words on the cards (never diff syntax) ----
+  // Plain text. Names and values are the user's or the model's own words, so it is escaped where it is shown.
+  const say = (s, v={})=> t(s).replace(/\{(\w+)\}/g, (m,k)=> k in v ? v[k] : m);
+  const clip = s=>{ const c = [...String(s)]; return c.length>32 ? c.slice(0,31).join("").trimEnd()+"…" : c.join(""); };
+  const listed = (names, type="conjunction")=>{ try{ return new Intl.ListFormat(LANG, { type }).format(names); }catch(_){ return names.join(", "); } };
+  const typeName = type=> t(NODE_TYPES[type==="decide-branch" ? "decide" : type]?.title || type);
+  const cardName = n=> clip((n.name||"").trim() || typeName(n.type));
+  const control = (id, key)=> byId(id)?.el?.querySelector(["f","df","pf","of"].map(a=> `[data-${a}="${CSS.escape(key)}"]`).join());
+  function settingName(id, key){
+    const label = control(id, key)?.labels?.[0]?.cloneNode(true);
+    label?.querySelectorAll(".dim,.fhint").forEach(el=>el.remove());
+    return (label?.textContent||"").split(/ [—·] /)[0].replace(/\s*\([^)]*\)\s*$/,"").trim() || t(key.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/_/g," ").toLowerCase());
   }
+  function valueName(id, key, v){
+    if(key==="model") return catItem(NODE_TYPES[byId(id)?.type]?.modelKind, v)?.name || String(v);
+    return [...(control(id, key)?.options||[])].find(o=> o.value===String(v))?.textContent.trim() || String(v);
+  }
+  function settingText(id, { key, from, to }, brief){
+    const setting = settingName(id, key), none = v=> v==null || v==="", show = v=> valueName(id, key, v);
+    if(typeof to==="boolean") return say(to ? "{setting} turned on" : "{setting} turned off", { setting });
+    if(none(to)) return say("{setting} cleared", { setting });
+    if(typeof to==="object") return say("{setting} changed", { setting });
+    if([from,to].some(v=> !none(v) && (/\n/.test(v) || show(v).length>32))) return say(none(from) ? "{setting} filled in" : "{setting} rewritten", { setting });
+    if(brief) return setting;
+    const name = key==="text" ? "" : setting+" ";   // a Text card is its text
+    const quoted = v=> control(id, key)?.tagName==="TEXTAREA" ? `“${v}”` : show(v);
+    return `${name}${none(from) ? "" : quoted(from)+" → "}${quoted(to)}`;
+  }
+  function noteText({ id, key, asked, got, why, stays }){
+    const reason = why==="card" ? "the most this card allows" : why==="none" || why==="fixed" ? "this model doesn’t offer {asked}"
+      : key==="duration" && why==="most" ? "the longest this model offers" : key==="duration" && why==="least" ? "the shortest this model offers" : "the closest this model offers";
+    if(why==="fixed") got = null;
+    return say(got==null ? "{setting} not set, {why}" : stays ? "{setting} stays {value}, {why}" : "{setting} set to {value}, {why}",
+      { setting:settingName(id, key), value:got==null ? "" : clip(valueName(id, key, got)), why:say(reason, { asked:clip(asked) }) });
+  }
+  function resultLine(d, notes, was, now){
+    const old = new Map(was.nodes.map(n=>[n.id,n])), cur = new Map(now.nodes.map(n=>[n.id,n]));
+    const few = (list, n)=> list.length>n ? [...list.slice(0,n), "+"+(list.length-n)] : list;
+    const names = (list, from)=>{ const times = new Map(); for(const n of list){ const s = cardName(from.get(n.id)); times.set(s, (times.get(s)||0)+1); }
+      return listed(few([...times].map(([s,n])=> n>1 ? `${s} ×${n}` : s), 5)); };
+    const noted = new Set(notes.map(n=> n.id+" "+n.key)), bits = [];
+    if(d.added.length)   bits.push(say("Added {cards}", { cards:names(d.added, cur) }));
+    if(d.removed.length) bits.push(say("Removed {cards}", { cards:names(d.removed, old) }));
+    const changed = d.changed.map(c=>({ ...c, fields:c.fields.flatMap(f=> f.key!=="modelOpts" ? f
+      : [...new Set([...Object.keys(f.from||{}), ...Object.keys(f.to||{})])].map(key=>({ key, from:f.from?.[key], to:f.to?.[key] })).filter(o=> JSON.stringify(o.from)!==JSON.stringify(o.to)))
+      .filter(f=> !noted.has(c.id+" "+f.key)) }));
+    const brief = changed.reduce((n,c)=> n+c.fields.length, 0)>2;
+    bits.push(...few(changed.filter(c=> c.retyped || c.fields.length).map(c=> cardName(cur.get(c.id))+": "+
+      (c.retyped ? `${typeName(c.retyped)} → ${typeName(c.type)}` : few(c.fields.map(f=> settingText(c.id, f, brief)), 3).join(", "))), 3));
+    // The wires of a card that came or went go without saying. One that was lost between two cards that stayed is always named.
+    const wires = (list, key)=> list.map(l=> [l.from, l.to].map(end=> end.split(".")[0])).filter(ends=> ends.every(id=> old.has(id) && cur.has(id)))
+      .map(([from, to])=> say(key, { from:cardName(cur.get(from)), to:cardName(cur.get(to)) }));
+    bits.push(...few([...(d.added.length || d.removed.length ? [] : wires(d.linksAdded, "Connected {from} to {to}")), ...wires(d.linksRemoved, "Disconnected {from} from {to}")], 3));
+    bits.push(...notes.filter(n=> cur.has(n.id)).map(n=> cardName(cur.get(n.id))+": "+noteText(n)));
+    return bits.join(" · ") || t("Nothing changed.");
+  }
+  // The line follows the canvas, whichever way it was changed: "done" with Undo while the change is the last edit,
+  // "edited" without it once the user has gone on, "undone" with Redo, and nothing when it is no longer true.
+  function paintResult(){
+    const { state, line, offer, redo, meter } = result;
+    const button = (id, label)=> ` <button id="${id}" class="dd-toggle" type="button">${esc(t(label))}</button>`;
+    if(state==="undone") setStatus(`<span class="done">${esc(t("Undone."))}</span>${redo ? button("dbredo","Redo") : ""} ${meter}`, "", true);
+    else setStatus(`<span class="done">✓ ${esc(line)}</span>${state==="done" ? button("dbundo","Undo") : ""}${offer ? button("dbtidy","Tidy layout") : ""} ${meter}`, "ok", true);
+  }
+  function stillTrue(){
+    const now = toSimple(serializeGraph()), { dif } = result, cards = new Map(now.nodes.map(n=>[n.id,n])), wires = new Set(now.links.map(l=> l.from+"→"+l.to));
+    return dif.added.every(n=> cards.has(n.id)) && !dif.removed.some(n=> cards.has(n.id))
+      && dif.changed.every(c=> cards.has(c.id) && c.fields.every(f=> JSON.stringify(cards.get(c.id).fields[f.key])===JSON.stringify(f.to)))
+      && dif.linksAdded.every(l=> wires.has(l.from+"→"+l.to)) && !dif.linksRemoved.some(l=> wires.has(l.from+"→"+l.to));
+  }
+  const contentIn = entry=> entry && contentOf(JSON.parse(entry.s));
+  function syncResult(){
+    if(!result) return;
+    const now = contentOf(serializeGraph()), { state, redo } = result, top = undoStack[undoStack.length-1];
+    // Redo files the change under a new entry.
+    if(now===result.after && !undoStack.includes(result.entry) && contentIn(top)===result.before) result.entry = top;
+    result.redo = now===result.before && redoStack.length>0;
+    result.state = now===result.after && undoStack.includes(result.entry) ? "done" : now===result.before ? "undone" : stillTrue() ? "edited" : state==="undone" ? state : "";
+    if(!result.state) setStatus("");
+    else if(result.state!==state || result.redo!==redo) paintResult();
+  }
+  window.describeSaved = syncResult;
+  // Takes back this change and nothing else: cards moved or resized since then stay as they were put.
+  function undoChange(){
+    syncResult();   // an edit made a moment ago
+    if(result?.state!=="done" || (typeof wsMutationBlocked==="function" && wsMutationBlocked())) return;
+    const { entry, version } = result, left = new Map(version.graph.nodes.map(n=>[n.id,n])), here = new Map(clone(serializeGraph()).nodes.map(n=>[n.id,n]));
+    hideWorkspaceCloseNotice();   // undo() would reopen the closed tab instead
+    while(undoStack.includes(entry)){ const steps = undoStack.length; undo(); if(undoStack.length>=steps) return; }
+    const g = clone(serializeGraph()), place = ({ x, y, w, sizes })=>({ x, y, w, sizes });
+    let moved = false;
+    for(const n of g.nodes){
+      const a = here.get(n.id), b = left.get(n.id);
+      if(a && b && JSON.stringify(place(a))!==JSON.stringify(place(b))){ Object.assign(n, place(a)); moved = true; }
+    }
+    if(moved) applyGraphData(g, {carryResults:true});
+    save();
+  }
+  function redoChange(){
+    if(result?.state!=="undone" || (typeof wsMutationBlocked==="function" && wsMutationBlocked())) return;
+    invalidateWorkspaceCloseHistory();   // redo() would close the reopened tab again instead
+    do{ const steps = redoStack.length; redo(); if(redoStack.length>=steps) return; }
+    while(result?.state==="done" && contentIn(redoStack[redoStack.length-1])===result.after);   // moves made after the change
+  }
+  statusEl.addEventListener("click", e=>{
+    const b = e.target.closest?.("#dbundo,#dbredo"); if(!b) return;
+    (b.id==="dbundo" ? undoChange : redoChange)();
+    if(!b.isConnected) ($("dbundo") || $("dbredo") || goBtn).focus({preventScroll:true});
+  });
 
   // ---- where the cards end up: the user keeps their place ----
   // The canvas above the composer, and whether cards are all inside it.
@@ -31439,14 +31765,15 @@ RULES for the diff:
     const version = versions[curVer], unedited = version && contentOf(version.graph)===contentOf(serializeGraph());
     pushUndo();
     arrange(graph, undefined, was);
-    button.remove();
+    button.remove(); if(result) result.offer = false;
     if(focused) goBtn.focus({preventScroll:true});
     settle(was, fitted, []);
     if(unedited) version.graph = clone(serializeGraph());
   }
   // Undo and Redo leave no Tidy layout to offer, and the version strip follows the canvas.
   window.describeRestored = ()=>{
-    $("dbtidy")?.remove();
+    $("dbtidy")?.remove(); if(result) result.offer = false;
+    syncResult();
     if(!versions.length) return;
     const now = contentOf(serializeGraph());
     if(versions[curVer] && contentOf(versions[curVer].graph)===now) return;
@@ -31479,24 +31806,44 @@ RULES for the diff:
     const canStartCall = ()=>ownsTarget() && contentOf(serializeGraph())===beforeContent;
     let committing = false;
     dbAbort = new AbortController();
-    lastReply = null; hideDetail();
+    lastReply = null; tries = []; hideDetail();
+    const typing = document.activeElement===input;
+    planStart = Date.now();
+    const clock = setInterval(()=> repaint?.(), 1000);   // a model that hides its thinking sends nothing for a while
     setBusy(true); resetUsage(); setStatus(`<span class="db-spin"></span>✏️ planning edits to your workflow…`);
     // Fetched alongside the plan, so applying rarely has to wait for it.
     const layout = Promise.resolve(window.loadUxLayout?.()).catch(()=>null);
     const changed = ()=> setStatus(esc(t("The workflow changed while editing. Your current changes were kept.")));
-    const clients = { gen: meteredCallLlm("✏️ planning edits to your workflow", { effort:true, isCurrent:ownsTarget, canStart:canStartCall }), apply: meteredCallLlm("✏️ applying edits to your workflow", { isCurrent:ownsTarget, canStart:canStartCall }) };
+    const budget = { left:2 };   // the most one press may send, whatever goes wrong: each request may be paid for
+    const planner = label=> meteredCallLlm(label, { effort:true, isCurrent:ownsTarget, canStart:canStartCall, budget });
+    const clients = { gen: planner("✏️ planning edits to your workflow…"), fix: planner(t("The first plan didn’t fit your workflow. Fixing it…")) };
     try{
-      const { next } = await runGptdiff(prevSimple, text, descModel, clients);
-      if(!ownsTarget()) return;
-      if(contentOf(serializeGraph())!==beforeContent){ changed(); return; }
-      const valid = validate(next);
-      if(!valid.ok) throw new Error(valid.errs[0]);
+      const faults = validate(prevSimple).errs;   // the workflow had these before, so no plan is refused for them
+      let next;
+      // A reply that can't be used goes back to the planner once, with the reason.
+      while(!next){
+        try{
+          const plan = await runGptdiff(prevSimple, text, descModel, clients, tries[0] && { ...tries[0].reply, why:tries[0].why });
+          if(!ownsTarget()) return;
+          if(contentOf(serializeGraph())!==beforeContent){ changed(); return; }
+          const known = faults.slice(), errs = validate(plan.next).errs.filter(e=>{ const i = known.indexOf(e); if(i>=0) known.splice(i,1); return i<0; });
+          if(errs.length) throw unusable(errs.join("; "));
+          next = plan.next;
+        }catch(e){
+          if(e?.name!=="SmartApplyError") throw e;
+          tries.push({ why:e.message, reply:lastReply });
+          if(tries.length>1 || budget.left<1) throw e;
+          dbAbort.signal.throwIfAborted();
+        }
+      }
       // Diff against the graph we'll ACTUALLY apply, not the raw model output: fromSimple→sanitizeFields
-      // snaps out-of-range options back to default (e.g. "make it 60s" on a 5/10s model), so a request
-      // that nets to nothing must read as a no-op — not "✓ updated 1 setting" + a duplicate version.
-      const appliedInternal = fromSimple(next, prevInternal);   // pure → safe to compute once and reuse
+      // brings out-of-range options back to what is offered (e.g. "make it 60s" on a 5/10s model), so a request
+      // that nets to nothing must read as a no-op, with the limit it met — not a green ✓ + a duplicate version.
+      const notes = [], appliedInternal = fromSimple(next, prevInternal, notes);   // pure → safe to compute once and reuse
       const dif = diff(prevSimple, toSimple(appliedInternal));
-      if(dif.count===0){ setStatus(`<span class="done">✓ Done — no change was needed.</span> Try being more specific. ${usageMeter()}`); return; }
+      const unchanged = d=> setStatus(notes.length ? `<span class="done">${esc(t("Nothing changed."))}</span> ${esc(resultLine(d, notes, prevInternal, prevInternal))} ${usageMeter()}`
+        : `<span class="done">✓ Done — no change was needed.</span> Try being more specific. ${usageMeter()}`);
+      if(dif.count===0){ unchanged(dif); return; }
       // An edit that only changes settings never rearranges anything.
       const rewired = dif.added.length+dif.removed.length+dif.linksAdded.length+dif.linksRemoved.length>0 || dif.changed.some(c=>c.retyped);
       let arrange = null;
@@ -31519,25 +31866,34 @@ RULES for the diff:
       delete appliedInternal.view;
       const heights = new Map(graph.nodes.map(n=>[n.id+" "+n.type, n.el?.offsetHeight]));
       const was = window.uxBoxes(graph), fitted = inView(graph.nodes);
+      const past = [undoStack, redoStack].map(stack=>({ stack, entries:stack.slice() }));
       pushChangeUndo();
+      const entry = undoStack[undoStack.length-1];
       applyGraphData(appliedInternal, {carryResults:true});
+      const none = diff(prevSimple, toSimple(serializeGraph()));
+      if(none.count===0){   // the cards put back what the plan took out, like a setting the model always has
+        for(const { stack, entries } of past) stack.splice(0, stack.length, ...entries);
+        applyGraphData(current, {carryResults:true}); syncUndoBtn(); unchanged(none); return;
+      }
       const added = dif.added.map(n=>n.id), wired = dif.linksAdded.map(l=>[l.from.split(".")[0], l.to.split(".")[0]]);
       // A tidy canvas and a small change keep every card in place; otherwise the whole workflow is arranged.
       const kept = !rewired || window.uxKeepsPlaces(was, graph, added, wired);
       if(kept) window.uxKeepPlaces(graph, was, heights, wired);
       else arrange?.(graph, heights, was);
-      const offer = kept && rewired ? ` <button id="dbtidy" class="dd-toggle" type="button">${esc(t("Tidy layout"))}</button>` : "";
       // The done moment must be unmissable: headline the recap, bring the new cards into view, pulse
       // EVERY node the edit touched (changed too, not just added) and flash the bar green. Only new
       // cards move the camera: anything else leaves the user where they were.
-      setStatus(`<span class="done">✓ Done — ${esc(summarize(dif))}.</span>${offer} ${usageMeter()}`, "ok");
+      const applied = clone(serializeGraph()), real = diff(prevSimple, toSimple(applied));   // what the cards hold now, not what was planned
+      result = { state:"done", dif:real, line:resultLine(real, notes, prevInternal, applied), offer:kept && rewired, redo:false, meter:usageMeter(),
+        text:input.value, entry, before:beforeContent, after:contentOf(applied) };
+      paintResult();
       const touchedIds = [...new Set([...added, ...dif.changed.map(c=>c.id)])];
       // record versions: seed v0 from the pre-change graph on the first change. Append-only —
       // a change applied from an older version lands at the END and becomes current; we never
       // truncate the versions after it (that silently destroyed work you could still want back).
       if(versions.length===0){ versions.push({ graph: current, goal:"start" }); curVer = 0; }
-      versions.push({ graph: clone(serializeGraph()), goal: text });
-      curVer = versions.length-1;
+      versions.push({ graph: applied, goal: text });
+      curVer = versions.length-1; result.version = versions[curVer];
       renderVersions();
       syncHeight();   // the camera has to clear the composer as it is now, with its new lines
       settle(was, fitted, added);
@@ -31550,12 +31906,19 @@ RULES for the diff:
       else if(e?.name==="WorkflowChanged") changed();
       else{
         try{ console.warn("[describe] change failed:", e, lastReply); }catch(_){}
-        const more = lastReply && String(lastReply.content||lastReply.reasoning||"").trim()
-          ? ` <button id="dbwhy" class="dd-toggle" type="button">show the model’s reply</button>` : "";
-        const message = e?.name === "SmartApplyError" ? t("The proposed edit could not be applied safely. Try a smaller change.") : friendlyRunError(e);
+        const more = tries.length || (lastReply && String(lastReply.content||lastReply.reasoning||"").trim())
+          ? ` <button id="dbwhy" class="dd-toggle" type="button">${esc(tries.length ? t("Details") : "show the model’s reply")}</button>` : "";
+        let message = e?.name === "SmartApplyError" ? t("Couldn’t make that change. Nothing was changed, and your request is still here.") : friendlyRunError(e);
+        if(e?.cards?.length>1 && e.cards.length<5) message += " "+say("The plan fits more than one card: {cards}. Try naming the one you mean.", { cards:listed(e.cards.map(id=> cardName(prevInternal.nodes.find(n=>n.id===id))), "disjunction") });
         setStatus(`⚠ ${esc(message)}${more} ${usageMeter()}`, "err");   // same translation as run errors (reachability/key)
       }
-    }finally{ setBusy(false); dbAbort = null; }
+    }finally{
+      clearInterval(clock); repaint = null;
+      setBusy(false); dbAbort = null;
+      // Enter was pressed in the field, which was disabled since: the next request can be typed straight away.
+      // Not on a touch screen, where the keyboard would come back up over the result.
+      if(typing && (committing || ownsTarget()) && (!document.activeElement || document.activeElement===document.body) && !matchMedia("(pointer:coarse)").matches) input.focus({preventScroll:true});
+    }
   }
 })();
 /* Product · 36 — move-align snap guides: faint H/V lines while dragging one

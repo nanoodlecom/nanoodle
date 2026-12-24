@@ -129,7 +129,7 @@ try {
     undo(); undo(); out.earlier = byId("n3").y;
     return out;
   }, append);
-  ok(/Done/.test(r.status) && r.moved === "" && r.right && !r.overlaps && !r.back, "adding a step to a tidy canvas moves no card and seats the new one clear, to the right", r);
+  ok(/^✓ /.test(r.status) && r.moved === "" && r.right && !r.overlaps && !r.back, "adding a step to a tidy canvas moves no card and seats the new one clear, to the right", r);
   ok(r.tidy, "a change that keeps the cards in place offers Tidy layout", r);
   ok(r.undone && r.gone && r.redone && r.earlier === 0, "one Undo returns every position and leaves the step before it", r);
 
@@ -281,7 +281,7 @@ try {
     await T.chain(); T.start(edit); await T.sleep(150); byId("n1").fields.text = "a dog";
     out.refused = await T.done(); out.left = graph.nodes.length; __plan.delay = 0; return out;
   }, append);
-  ok(/Done/.test(r.status) && r.cards === 5 && r.y === 300, "moving a card while the model plans keeps the plan and the new place", r);
+  ok(/^✓ /.test(r.status) && r.cards === 5 && r.y === 300, "moving a card while the model plans keeps the plan and the new place", r);
   ok(r.view.join() === "-40,111,0.35", "pan and zoom done while waiting are kept", r);
   ok(/changed while editing/.test(r.refused) && !/Stopped/.test(r.refused) && r.left === 4, "a real edit while the model plans says why nothing was applied", r);
 
@@ -347,7 +347,7 @@ try {
     const wired = graph.links.length, status = await T.change((g) => { g.nodes.find((n) => n.id === "n1").fields.text = "a kettle"; return g; });
     return { status, wired, links: graph.links.map((l) => l.from.port).join(), branch: byId("n2").fields.branch, text: byId("n1").fields.text };
   });
-  ok(/Done/.test(r.status) && r.text === "a kettle" && r.branch === true && r.links === "text,yes", "a change on a branching workflow applies and keeps the branch", r);
+  ok(/^✓ /.test(r.status) && r.text === "a kettle" && r.branch === true && r.links === "text,yes", "a change on a branching workflow applies and keeps the branch", r);
 
   // A shared texture drawn while the model plans is not an edit, and the picture stays.
   r = await run(async (edit) => {
@@ -357,7 +357,7 @@ try {
     byId("n1").fields.image = picture;
     const status = await T.done(); __plan.delay = 0; return { status, kept: byId("n1").fields.image === picture, cards: graph.nodes.length };
   });
-  ok(/Done/.test(r.status) && r.kept && r.cards === 3, "a texture drawn while the model plans neither refuses the change nor is lost", r);
+  ok(/^✓ /.test(r.status) && r.kept && r.cards === 3, "a texture drawn while the model plans neither refuses the change nor is lost", r);
 
   // A change that arrives during a drag waits for the card to be let go.
   r = await run(async (edit) => {
@@ -369,7 +369,7 @@ try {
     point("pointermove", window, 100); point("pointerup", window, 100);
     const status = await T.done(); __plan.delay = 0; return { status, early, cards: graph.nodes.length, x: byId("n1").x };
   }, append);
-  ok(/Done/.test(r.status) && r.early === 4 && r.cards === 5 && r.x > 180, "a drag under way when the reply lands finishes first", r);
+  ok(/^✓ /.test(r.status) && r.early === 4 && r.cards === 5 && r.x > 180, "a drag under way when the reply lands finishes first", r);
 
   // In another language the button reads as before afterwards, and the recap names cards by the titles on them.
   r = await run(async () => {
@@ -380,7 +380,7 @@ try {
     LANG = "en"; return added;
   });
   ok(r.button === "✦ Anwenden", "Apply stays translated after a change", r.button);
-  ok(r.status.includes("added Sprache") && r.removed.includes("removed Bildeingabe"), "the recap names cards by their titles", r);
+  ok(r.status.startsWith("✓ Sprache hinzugefügt") && r.removed.startsWith("✓ Bildeingabe entfernt"), "the recap names cards by their titles", r);
 
   ok(!problems.length, "page errors", problems);
 } finally {
