@@ -6,10 +6,17 @@
   <subtitle>Updates from nanoodle - wire AI models into workflows in your browser, then turn one into a shareable app. No server, no accounts, no analytics.</subtitle>
   <link rel="self" type="application/atom+xml" href="https://nanoodle.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog"/>
-  <updated>2026-12-23T00:00:00Z</updated>
+  <updated>2026-12-24T00:00:00Z</updated>
   <author><name>nanoodle</name><uri>https://nanoodle.com/</uri></author>
   <icon>https://nanoodle.com/icon-192.png</icon>
   <logo>https://nanoodle.com/og-card.png</logo>
+  <entry>
+    <id>tag:nanoodle.com,2026-12-24:changelog/2026-12-24-ee8905c8e8f4</id>
+    <title type="text">🪡 New step: Stitch. Type a name or a link, or connect a logo, and it is sewn from two cloths. Any picture can be a cloth, and the Texture maker’s work best. A link becomes a QR code that is checked before you get it. Choose Patch, Thread or Inlay. It runs free on your device, no key needed. Connect Edit after it to put the piece on a bag, a cushion or a shop sign.</title>
+    <link rel="alternate" type="text/html" href="https://nanoodle.com/changelog#u-2026-12-24-ee8905c8e8f4"/>
+    <updated>2026-12-24T00:00:00Z</updated>
+    <content type="text">🪡 New step: Stitch. Type a name or a link, or connect a logo, and it is sewn from two cloths. Any picture can be a cloth, and the Texture maker’s work best. A link becomes a QR code that is checked before you get it. Choose Patch, Thread or Inlay. It runs free on your device, no key needed. Connect Edit after it to put the piece on a bag, a cushion or a shop sign.</content>
+  </entry>
   <entry>
     <id>tag:nanoodle.com,2026-12-23:changelog/2026-12-23-2d9e9c4cafdd</id>
     <title type="text">🎄 New in Image input: the Texture maker. Press Texture to choose one of 24 seamless materials, blend two, or make a variation. A small network trained with ParticleGAN draws it in your browser. The first example turns two of those cloths into a Christmas card for Grandma Ines, then shows the same coop a week later for New Year: the hens asleep in party hats, the snowman in a puddle. The saved pair cost $0.08. One flaw to spot: the second card added a comma nobody asked for. https://nanoodle.com/guide/examples/stitched-holiday-cards</title>

@@ -202,6 +202,13 @@ jobs:
         env:
           NANOODLE_PLAYWRIGHT: ${{ runner.temp }}/nanoodle-browser/node_modules/playwright/index.mjs
         run: node scripts/smoke-app-inputs.mjs
+      - name: Keep the pictures the Stitch card drew
+        if: ${{ !cancelled() && matrix.journey == 'first-run' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: stitch-pictures
+          path: ${{ runner.temp }}/nanoodle-smoke-artifacts/stitch
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

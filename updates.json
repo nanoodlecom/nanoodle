@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-12-24",
+    "text": "🪡 New step: Stitch. Type a name or a link, or connect a logo, and it is sewn from two cloths. Any picture can be a cloth, and the Texture maker’s work best. A link becomes a QR code that is checked before you get it. Choose Patch, Thread or Inlay. It runs free on your device, no key needed. Connect Edit after it to put the piece on a bag, a cushion or a shop sign.",
+    "i18n": {
+      "es": "🪡 Paso nuevo: Stitch. Escribe un nombre o un enlace, o conecta un logotipo, y se cose con dos telas. Cualquier imagen sirve de tela, y las del creador de texturas quedan mejor. Un enlace se convierte en un código QR que se comprueba antes de dártelo. Elige Parche, Hilo o Incrustación. Funciona gratis en tu dispositivo, sin clave. Conecta Edit después para poner la pieza en un bolso, un cojín o el cartel de una tienda.",
+      "fr": "🪡 Nouvelle étape : Stitch. Saisissez un nom ou un lien, ou connectez un logo, et il est cousu avec deux tissus. Toute image peut servir de tissu, et celles du créateur de textures rendent le mieux. Un lien devient un code QR, vérifié avant de vous être remis. Choisissez Pièce cousue, Fil brodé ou Incrustation. Tout se fait gratuitement sur votre appareil, sans clé. Connectez ensuite Edit pour poser la pièce sur un sac, un coussin ou une enseigne.",
+      "de": "🪡 Neuer Schritt: Stitch. Gib einen Namen oder einen Link ein oder verbinde ein Logo, und es wird aus zwei Stoffen genäht. Jedes Bild kann ein Stoff sein, am schönsten wirken die aus der Textur-Werkstatt. Aus einem Link wird ein QR-Code, der geprüft wird, bevor du ihn bekommst. Wähle Aufnäher, Garn oder Einlage. Das läuft kostenlos auf deinem Gerät, ohne Schlüssel. Verbinde danach Edit, um das Stück auf eine Tasche, ein Kissen oder ein Ladenschild zu bringen.",
+      "pt": "🪡 Nova etapa: Stitch. Digite um nome ou um link, ou conecte um logotipo, e ele é costurado com dois tecidos. Qualquer imagem serve de tecido, e as do criador de texturas ficam melhores. Um link vira um código QR, conferido antes de chegar a você. Escolha Remendo, Linha ou Incrustação. Roda de graça no seu dispositivo, sem chave. Conecte o Edit em seguida para colocar a peça em uma bolsa, uma almofada ou a placa de uma loja.",
+      "ja": "🪡 新しいステップ「Stitch」。名前やリンクを入力するか、ロゴをつなぐと、2枚の布で縫い上げます。どんな画像も布にでき、「テクスチャ作成」の素材が特によく合います。リンクはQRコードになり、読み取れることを確認してからお渡しします。アップリケ、刺しゅう、はめ込みから選べます。端末上で無料で動き、キーは不要です。続けてEditをつなぐと、バッグやクッション、お店の看板に付けられます。"
+    }
+  },
+  {
     "date": "2026-12-23",
     "text": "🎄 New in Image input: the Texture maker. Press Texture to choose one of 24 seamless materials, blend two, or make a variation. A small network trained with ParticleGAN draws it in your browser. The first example turns two of those cloths into a Christmas card for Grandma Ines, then shows the same coop a week later for New Year: the hens asleep in party hats, the snowman in a puddle. The saved pair cost $0.08. One flaw to spot: the second card added a comma nobody asked for. https://nanoodle.com/guide/examples/stitched-holiday-cards",
     "media": {
