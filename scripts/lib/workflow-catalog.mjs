@@ -41,7 +41,10 @@ export const libraryWorkflows = entries(library, "library", "library");
 // A game credit can link to a reviewed graph before its story has a permalink.
 // Keep the editor and replay checks available without listing an unpublished article.
 const fields = entries(fieldNotes, "field", "field-notes");
-export const articles = fields.filter(a => a.copy.workflowOnly !== true);
+export const articles = fields.filter(a => a.copy.workflowOnly !== true && a.copy.postOnly !== true);
+// Posts about Nano or Subnano with no workflow to open. Updates and the changelog list
+// them beside the others, so every Nano Maxi article is there; the guide leaves them out.
+export const posts = fields.filter(a => a.copy.postOnly === true);
 export const fieldWorkflows = fields.filter(a => a.file);
 export const alternates = samples.flatMap(s => (s.alternates || []).map(a => {
   const file = "gallery/" + a.workflow;

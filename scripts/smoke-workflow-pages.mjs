@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { samples, articles, libraryWorkflows, beforeRunning } from './lib/workflow-catalog.mjs';
+import { samples, articles, posts, libraryWorkflows, beforeRunning } from './lib/workflow-catalog.mjs';
 
 import { base, site, serveExamples } from './lib/static-example-page.mjs';
 import { PAGES } from './gen-lang-pages.mjs';
@@ -506,7 +506,7 @@ async function browse(width, scripts) {
       const box = el.getBoundingClientRect();
       return box.bottom > 0 && box.top < innerHeight;
     }), 'The article list should be reachable above a long changelog');
-    assert.equal(await visible('.fn-card'), articles.length);
+    assert.equal(await visible('.fn-card'), articles.length + posts.length);
     const clipped = await page.locator('.fn-card :is(.fn-chip, h3, p, .fn-read)').evaluateAll(nodes =>
       nodes.filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
         .map(el => el.textContent));

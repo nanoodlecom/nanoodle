@@ -215,6 +215,7 @@ for (const entry of sorted) {
   entry.note = byPost.get(match?.[1].replace("https://subnano.me/", "https://subnano.ai/"));
 }
 function noteGuide(note, base = "") {
+  if (note.post) return "";   // no workflow, so the guide has no card for it
   return `<a href="${base}/guide/field-notes/#${note.key}">Workflow guide</a>`;
 }
 function trailerHtml(e) {

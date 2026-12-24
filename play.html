@@ -13570,6 +13570,8 @@ const PLAY_I18N_B = {
   "Set up Chromium for Render 3D":{es:"Configura Chromium para Render 3D",fr:"Configurer Chromium pour Render 3D",de:"Chromium für Render 3D einrichten",pt:"Configure o Chromium para Render 3D",ja:"Render 3D 用に Chromium を設定する"},
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
+  "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
+  "Couldn’t draw the texture for the export. Check your connection, then try Export again.":{es:"No se pudo dibujar la textura para exportar. Revisa tu conexión y vuelve a exportar.",fr:"Impossible de dessiner la texture pour l’export. Vérifiez votre connexion, puis réessayez l’export.",de:"Die Textur für den Export konnte nicht gezeichnet werden. Prüfe deine Verbindung und exportiere erneut.",pt:"Não foi possível desenhar a textura para a exportação. Verifique sua conexão e tente exportar de novo.",ja:"書き出し用のテクスチャを描画できませんでした。接続を確認して、もう一度書き出してください。"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
   "Your edit is ready. It will show when this run finishes.":{es:"Tu cambio está listo. Se mostrará cuando termine esta ejecución.",fr:"Votre modification est prête. Elle s’affichera à la fin de cette exécution.",de:"Deine Änderung ist fertig. Sie erscheint, sobald dieser Durchlauf endet.",pt:"Sua alteração está pronta. Ela aparecerá quando esta execução terminar.",ja:"変更の準備ができました。この実行が終わると表示されます。"},
   "Show now and stop the run":{es:"Mostrar ahora y detener la ejecución",fr:"Afficher maintenant et arrêter l’exécution",de:"Jetzt anzeigen und Durchlauf stoppen",pt:"Mostrar agora e parar a execução",ja:"実行を停止して今すぐ表示"},
@@ -13957,6 +13959,29 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Material":{es:"Material",fr:"Matière",de:"Material",pt:"Material",ja:"素材"},
+  "Background":{es:"Fondo",fr:"Fond",de:"Hintergrund",pt:"Fundo",ja:"背景"},
+  "Words":{es:"Palabras",fr:"Mots",de:"Wörter",pt:"Palavras",ja:"言葉"},
+  "Font":{es:"Fuente",fr:"Police",de:"Schrift",pt:"Fonte",ja:"フォント"},
+  "Rounded":{es:"Redondeada",fr:"Arrondie",de:"Rund",pt:"Arredondada",ja:"丸文字"},
+  "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
+  "Slab":{es:"Egipcia",fr:"Égyptienne",de:"Serifenbetont",pt:"Egípcia",ja:"スラブ"},
+  "Serif":{es:"Con serifa",fr:"À empattements",de:"Mit Serifen",pt:"Com serifa",ja:"セリフ"},
+  "Script":{es:"Manuscrita",fr:"Manuscrite",de:"Schreibschrift",pt:"Manuscrita",ja:"筆記体"},
+  "Western":{es:"Del Oeste",fr:"Western",de:"Western",pt:"Faroeste",ja:"ウエスタン"},
+  "Blackletter":{es:"Gótica",fr:"Gothique",de:"Fraktur",pt:"Gótica",ja:"ブラックレター"},
+  "Retro":{es:"Retro",fr:"Rétro",de:"Retro",pt:"Retrô",ja:"レトロ"},
+  "Finish":{es:"Acabado",fr:"Finition",de:"Machart",pt:"Acabamento",ja:"仕上げ"},
+  "Patch":{es:"Parche",fr:"Pièce cousue",de:"Aufnäher",pt:"Remendo",ja:"アップリケ"},
+  "Thread":{es:"Hilo",fr:"Fil brodé",de:"Garn",pt:"Linha",ja:"刺しゅう"},
+  "Inlay":{es:"Incrustación",fr:"Incrustation",de:"Einlage",pt:"Incrustação",ja:"はめ込み"},
+  "Letter color":{es:"Color de las letras",fr:"Couleur des lettres",de:"Buchstabenfarbe",pt:"Cor das letras",ja:"文字の色"},
+  "Background color":{es:"Color del fondo",fr:"Couleur du fond",de:"Hintergrundfarbe",pt:"Cor do fundo",ja:"背景の色"},
+  "Type some words first.":{es:"Primero escribe unas palabras.",fr:"Saisissez d’abord des mots.",de:"Gib zuerst Wörter ein.",pt:"Digite algumas palavras primeiro.",ja:"先に言葉を入力してください。"},
+  "That’s too many letters. Use up to 120 on at most 6 lines.":{es:"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",fr:"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",de:"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",pt:"São letras demais. Use até 120 em no máximo 6 linhas.",ja:"文字が多すぎます。120文字以内、6行以内にしてください。"},
+  "Couldn’t load the font. Check your connection and run it again.":{es:"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger la police. Vérifiez votre connexion et relancez.",de:"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",ja:"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
+  "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
@@ -13972,6 +13997,8 @@ window.NoodleApp = (function () {
   "Start (s)":{es:"inicio (seg)",fr:"début (s)",de:"Start (Sek.)",pt:"início (seg)",ja:"開始 (秒)"},
   "Length (s)":{es:"longitud (seg)",fr:"durée (s)",de:"Länge (Sek.)",pt:"duração (seg)",ja:"長さ (秒)"},
   "Choose a 3D file up to 32 MB.":{es:"Elige un archivo 3D de hasta 32 MB.",fr:"Choisissez un fichier 3D de 32 Mo maximum.",de:"Wähle eine 3D-Datei mit maximal 32 MB.",pt:"Escolha um arquivo 3D de até 32 MB.",ja:"32 MB 以下の 3D ファイルを選択してください。"},
+  "Drawing the texture…":{es:"Dibujando la textura…",fr:"Dessin de la texture…",de:"Die Textur wird gezeichnet …",pt:"Desenhando a textura…",ja:"テクスチャを描画中…"},
+  "Couldn’t draw the texture. Press Run to try again, or choose an image.":{es:"No se pudo dibujar la textura. Pulsa Ejecutar para volver a intentarlo o elige una imagen.",fr:"Impossible de dessiner la texture. Appuyez sur Exécuter pour réessayer ou choisissez une image.",de:"Die Textur konnte nicht gezeichnet werden. Drücke Ausführen, um es erneut zu versuchen, oder wähle ein Bild.",pt:"Não foi possível desenhar a textura. Pressione Executar para tentar de novo ou escolha uma imagem.",ja:"テクスチャを描画できませんでした。「実行」でもう一度試すか、画像を選択してください。"},
   "Choose an image.":{es:"Elige una imagen.",fr:"Choisissez une image.",de:"Wähle ein Bild.",pt:"Escolha uma imagem.",ja:"画像を選択してください。"},
   "Separator between the two texts":{es:"Separador entre los dos textos",fr:"Séparateur entre les deux textes",de:"Trennzeichen zwischen den beiden Texten",pt:"Separador entre os dois textos",ja:"2つのテキストの区切り文字"},
   "No separator":{es:"Sin separador",fr:"Aucun séparateur",de:"Kein Trennzeichen",pt:"Sem separador",ja:"区切りなし"},
@@ -17271,6 +17298,12 @@ return "image/png";
     return rotoscopeModule;
   }
 
+  // The builder packs vendor/lettering into an app that uses it. See packLettering.
+  function loadLettering(){
+    return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
+      : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+  }
+
   function sampleInput(value, kind){
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
@@ -17292,6 +17325,7 @@ const STEP_SYMBOLS = {
   "edit":["image","M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"],
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
   "slice-3d":["image","M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"],
@@ -17530,6 +17564,14 @@ const STEP_SYMBOLS = {
         if(out.length > MEDIA_INLINE_MAX)
           throw new Error("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
         return { image: out };
+      }
+    },
+    lettering: {
+      em:"🪡", title:"Lettering",
+      inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const L = await loadLettering();
+        return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     vision: {
@@ -18281,7 +18323,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", resize:"mode width height",
+    vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -18569,6 +18611,7 @@ const PROMPT_CAPS = {
         let resultForWaiters = null, p = null;
         let nodeCost = 0, nodeKnown = false, didGen = false;
         try{
+          if(needsTexture(n)){ onStatus && onStatus(id, "run", "Drawing the texture…"); rn.fields.image = await textureForRun(n); }
           // Prompt-length caps (see the PROMPT LENGTH CAPS block): a prompt over this model's cap is
           // trimmed before nodeSig so the signature matches the request sent to the provider.
           const fitted = await withFittedPrompt(rn, n); rn = fitted.rn;
@@ -18702,6 +18745,7 @@ const PROMPT_CAPS = {
     remix:  [{ f:"prompt", label:"Style / direction", kind:"textarea" }],
     tts:    [{ f:"prompt", label:"Text to speak",  kind:"textarea" }],
     endpoint:[{ f:"prompt", label:"Prompt",         kind:"textarea" }],
+    lettering: [{ f:"text", label:"Words", kind:"textarea" }],
   };
   // A bare upload node that feeds a single role-bearing image port (an ivideo end
   // frame, a tvideo reference slot, or an edit multi-reference slot beyond the first)
@@ -18717,6 +18761,7 @@ const PROMPT_CAPS = {
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
+    if(p==="material") return "Material";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -18886,6 +18931,10 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
+    lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
+              { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
+              { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
+              { f:"backgroundColor", label:"Background color", kind:"color", def:"#27456b", unless:"background" }],
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
     join:    [{ f:"sep", label:"Separator (use \\n for a line break)", kind:"text", def:" " }],
@@ -18926,7 +18975,7 @@ const PROMPT_CAPS = {
       for(const s of specs){
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
-        if(graph.links.some(l=> l.to.node===n.id && l.to.port===s.f)) continue;
+        if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || l.to.port===s.unless))) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
         const min = (n.type==="vframes" && s.f==="frames")
@@ -19685,6 +19734,7 @@ const PROMPT_CAPS = {
     decide: "answers one typed question about its inputs — picks the best image, a label, a score, or yes/no (a gate can stop the rest)",
     tvideo: "generates a video from a text prompt",
     vframes:"pulls still frames out of a video",
+    lettering: "makes words out of cloth, thread or another material",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
@@ -19867,7 +19917,7 @@ const PROMPT_CAPS = {
       ctrl = '<div class="imgin"><input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" id="'+id+'" '+di+'></div>';
     else if(it.kind==="image")
       ctrl = '<div class="imgin">'
-           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
+           + '<div class="file-prev" data-prev="'+id+'">'+(cur ? '<img src="'+esc(cur)+'" alt="">' : needsTexture(it.node) ? textureNote("Drawing the texture…") : '<span class="muted">'+t("Choose an image.")+'</span>')+'</div>'
            + '<input type="file" accept="image/*" id="'+id+'" '+di+'>'
            + '</div>';
     else if(it.kind==="audio" || it.kind==="video")
@@ -19902,7 +19952,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(it.node.type==="vframes" ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|lettering)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -19913,6 +19963,8 @@ const PROMPT_CAPS = {
       const a=(it.min!=null?' min="'+esc(it.min)+'"':""), b=(it.max!=null?' max="'+esc(it.max)+'"':""), s=(it.step!=null?' step="'+esc(it.step)+'"':"");
       ctrl = '<input type="number" id="'+id+'" '+di+a+b+s+' value="'+esc(cur==null?"":cur)+'" placeholder="'+esc(t(it.label))+'">';
     }
+    else if(it.kind==="color")
+      ctrl = '<input type="color" id="'+id+'" '+di+' value="'+esc(cur||"")+'">';
     else if(it.kind==="model"){
       // A free-text input over a small custom dropdown (setupModelCombo): focus shows
       // the full catalog, typing filters it like the editor's picker, and any id can
@@ -20334,7 +20386,7 @@ const PROMPT_CAPS = {
     if(!id) return "";
     const msg = String((L.state[id] && L.state[id].msg) || "").trim();
     if(!msg) return "";
-    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(msg) + '</div>';
+    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(t(msg)) + '</div>';
   }
   // Clickable "N errors" toggle + (when open) one line per failed step with its
   // message. Default OPEN so a first-run miss (no image, raw JSON, video fail)
@@ -20346,7 +20398,7 @@ const PROMPT_CAPS = {
              + '" aria-expanded="' + open + '">' + t(open ? "Hide errors" : "Show errors") + " (" + st.errs + ")</button>";
     if(open){
       const lines = (L.order||[]).filter(id=>{ const s=L.state[id]; return s && s.kind==="error"; })
-        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(L.state[id].msg || "failed") + '</span></div>')
+        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(t(L.state[id].msg || "failed")) + '</span></div>')
         .join("");
       html += '<div class="err-detail">' + lines + "</div>";
     }
@@ -21219,6 +21271,48 @@ const PROMPT_CAPS = {
     });
     const opt = optDetails(); if(opt && typeof m.open==="boolean") opt.open = m.open;
     fillDimLists(); fillLangLists(); fillReasonEffortLists(); refreshTempRows(); checkDirty(); refreshRunCost();
+  }
+
+  /* ---------- Texture maker inputs (via the parent) ----------
+     A picture from the editor's Texture maker is shared as its recipe (fields.texture). This frame can't load the
+     module that draws it, so it asks the builder at mount, and again on a Run after a failure. An export has the
+     pictures inside and asks nobody. */
+  const TEXTURES = new Map();   // node id → { picture, done } while the builder draws
+  function needsTexture(n){ return n.type==="upload" && !!n.fields.texture && !n.fields.image && window.NOODLE_PREVIEW_MOUNT!=null; }
+  function showTexture(id, html){
+    const it = STATE.inputs.find(x=> x.nodeId===id && x.kind==="image"), el = it && inputControl(it);
+    const prev = el && document.querySelector('#app-inputs [data-prev="'+el.id+'"]');
+    if(prev && !it.node.fields.image && !el.files?.length) prev.innerHTML = html;   // never over the visitor's own picture
+  }
+  const textureNote = (s)=> '<span class="muted" role="status">'+esc(t(s))+'</span>';
+  const TEXTURE_FAILED = "Couldn’t draw the texture. Press Run to try again, or choose an image.";
+  function askTexture(id){
+    let wait = TEXTURES.get(id);
+    if(!wait){
+      TEXTURES.set(id, wait = {});
+      wait.picture = new Promise(r=>{ wait.done = r; });
+      showTexture(id, textureNote("Drawing the texture…"));
+      toBuilder({ type:"__texture__", nodeId:id });
+    }
+    return wait.picture;
+  }
+  function putTexture(m){
+    const wait = TEXTURES.get(m.nodeId), n = STATE.graph.byId(m.nodeId); if(!wait || !n) return;
+    TEXTURES.delete(m.nodeId);
+    const url = typeof m.url==="string" ? m.url : "", it = STATE.inputs.find(x=> x.node===n);
+    showTexture(m.nodeId, url ? '<img src="'+esc(url)+'" alt="">' : textureNote(TEXTURE_FAILED));
+    if(url && !n.fields.image && !(it && inputControl(it)?.files?.length)){ n.fields.image = url; if(it) it.__base = url; }   // the app's own default, not an edit
+    wait.done(url);
+  }
+  // Stop ends the wait; the drawing carries on for the next Run.
+  async function textureForRun(n){
+    const sig = ABORT && ABORT.signal;
+    const url = await Promise.race([askTexture(n.id), new Promise((_, no)=>{
+      if(sig?.aborted) no(abortError()); else sig?.addEventListener("abort", ()=> no(abortError()), { once:true });
+    })]);
+    const now = STATE.graph.byId(n.id).fields.image || url;   // the visitor may have chosen a picture meanwhile
+    if(!now) throw new Error(t(TEXTURE_FAILED));
+    return now;
   }
 
   /* ---------- playback continuity (via the parent) ----------
@@ -22125,6 +22219,7 @@ const PROMPT_CAPS = {
       const fromBuilder = window.NOODLE_PREVIEW_MOUNT!=null && e.source===window.parent;   // an export's parent could be any page
       if(m.type==="__lastpass__" && fromBuilder) LAST_PASS = true;
       if(m.type==="__inputs__" && fromBuilder && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
+      if(m.type==="__texture__" && fromBuilder) putTexture(m);
       if(m && m.type==="__resume__" && m.node!=null){ try{ resumeMedia(m); }catch(_){ /* continuity is a bonus */ } }
       // Parent is packing a Share link and wants the latest portable sample of what this app makes.
       if(m && m.type==="__getsamples__"){
@@ -22201,6 +22296,7 @@ const PROMPT_CAPS = {
     restoreRunInputs();   // bring back anything typed before a sign-in redirect, before the first paint
     renderInputs();
     buildDirtyTrack();   // snapshot AFTER renderInputs (and the restore) so restored values read as the baseline, not as edits
+    graph.nodes.filter(needsTexture).forEach(n=> askTexture(n.id));
     renderCount();
     renderLoop();
     ensureCostMeter();   // place the (hidden) "spent on this app" meter now → stable layout
@@ -22698,8 +22794,10 @@ const ENGINE = {
     return engTag + localTag + "<script>\n" + RUNTIME_JS.replace(/<\/script/gi, "<\\/script") + "\n<\/script>";
   },
   mount:   '<script>NoodleApp.mount();<\/script>',
-  graph:   ()=> {
-    const json = JSON.stringify(shareableGraph(APP_STATE.graph))
+  graph:   (pictures)=> {
+    const g = shareableGraph(APP_STATE.graph);
+    if(pictures) g.nodes = g.nodes.map(n=> pictures.has(n?.id) ? {...n, fields:{...n.fields, image:pictures.get(n.id)}} : n);
+    const json = JSON.stringify(g)
       .replace(/</g, "\\u003c").replace(/>/g, "\\u003e")
       .replace(/[\u2028\u2029]/g, m => m === "\u2028" ? "\\u2028" : "\\u2029");
     return "<script>window.NOODLE_GRAPH = " + json + ";<\/script>";
@@ -22732,16 +22830,41 @@ function loadRotoscopePlayerScript(path){
   }
   return rotoscopePlayerScripts.get(path);
 }
+// vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
+// downloaded app can hold, with the fonts inside it.
+function packLettering(source, fonts){
+  return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
+    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
+}
+async function loadLetteringPack(){
+  const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
+  const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
+  await Promise.all(files.map(async file=>{
+    const r = await fetch("./vendor/lettering/" + file);
+    if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
+    fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+  }));
+  return packLettering(source, fonts);
+}
 function packRotoscopePlayer(graph){
   const nodes = graph?.nodes || [];
   const render3d = nodes.some(n=>n?.type==="render3d");
-  if(!render3d && !nodes.some(n=>n?.type==="vframes")) return null;
-  const parts = [loadRotoscopePlayerScript("./vendor/rotoscope-player.js")];
+  const parts = [];
+  if(render3d || nodes.some(n=>n?.type==="vframes")) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player.js"));
   if(render3d) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player-scene.js"));
+  if(nodes.some(n=>n?.type==="lettering")) parts.push(loadLetteringPack());
+  if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
 
-function bundle(files, localMediaScript){
+// A picture from the editor's Texture maker travels as its recipe and is drawn here again. Resolves to a data URL, or to
+// null for a recipe that is no good. Rejects when it can't be drawn now.
+function texturePicture(recipe){
+  const file = "./vendor/texture/recipe.mjs";
+  return import(file).catch(()=> import(file+"?retry="+Date.now())).then(m=> m.recipePicture(recipe));   // some browsers remember a failed download
+}
+
+function bundle(files, localMediaScript, pictures){
   let html = files["index.html"];
   if(html == null)
     return '<!doctype html><meta charset=utf-8><body style="font:14px system-ui;color:#888;padding:2rem">No <code>index.html</code> — reopen this app from the editor.</body>';
@@ -22758,7 +22881,7 @@ function bundle(files, localMediaScript){
   });
 
   // <!-- include-config: graph.json --> -> window.NOODLE_GRAPH = <json>
-  html = html.replace(/<!--\s*include-config:\s*([^>]+?)\s*-->/g, () => { graphDone = true; return ENGINE.graph(); });
+  html = html.replace(/<!--\s*include-config:\s*([^>]+?)\s*-->/g, () => { graphDone = true; return ENGINE.graph(pictures); });
 
   // inline LOCAL script src; DROP external/remote ones (no external scripts — enforced, not prompted).
   // Parse src quote-agnostically (quoted OR bare) and tolerate a non-empty body — a remote
@@ -22796,7 +22919,7 @@ function bundle(files, localMediaScript){
   // 2) data + engine go in <head> so they're ready before any in-body mount call,
   //    no matter where (or whether) the marker survived.
   if(!cssDone)     html = injectInHead(html, ENGINE.css());
-  if(!graphDone)   html = injectInHead(html, ENGINE.graph());
+  if(!graphDone)   html = injectInHead(html, ENGINE.graph(pictures));
   // Samples ride next to the graph so mount() can paint them before the first Run. Always
   // re-inject (not marker-driven): a customize that dropped a prior script must not keep a
   // stale sample, and a share that just packed fresh samples must land in the preview.
@@ -23295,6 +23418,11 @@ addEventListener("message", async (e) => {
   if(d && d.type === "__health__"){ if(d.mount===previewMount) noteHealth(d); return; }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
   if(d && d.type === "__inputs__"){ keepInputs(d); return; }
+  if(d && d.type === "__texture__"){
+    const mount = previewMount, n = APP_STATE.graph.nodes.find(n=> n?.type==="upload" && String(n.id)===d.nodeId);
+    if(d.mount===mount) texturePicture(n?.fields?.texture).catch(err=> console.warn("Shared texture:", err)).then(url=>{ if(mount===previewMount) postToApp({ type:"__texture__", nodeId:d.nodeId, url }); });
+    return;
+  }
   if(d && d.type === "__run__"){ if(d.mount===previewMount) setAppRunning(d.on===true, d.failed===true); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
@@ -24549,7 +24677,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked;
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>n?.type==="lettering");   // the terminal runners don't know Lettering
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
@@ -25524,9 +25652,18 @@ async function doExport(){
     if(CUR_ID === _id) toast("Could not download the local media tools. Reopen the app online and try Export again.", "err");
     return;
   }
+  // The file may be opened anywhere, offline too, so it holds the pictures and not only their recipes. They are drawn
+  // again, so a picture that was stored beside a recipe never gets out.
+  const pictures = new Map(), textured = APP_STATE.graph.nodes.filter(n=> n?.type==="upload" && n.fields?.texture);
+  if(textured.length) toast(tB("Drawing the texture…"));
+  try{ for(const n of textured) pictures.set(n.id, await texturePicture(n.fields.texture) || ""); }
+  catch(_){
+    if(CUR_ID === _id) toast(tB("Couldn’t draw the texture for the export. Check your connection, then try Export again."), "err");
+    return;
+  }
   if(CUR_ID !== _id){ toast("app changed while packing the export — press Export again", "err"); return; }
   const safe = ($("bar-title").textContent || "nanoodle-app").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "nanoodle-app";
-  const blob = new Blob([bundle(APP_STATE.files, localMediaScript)], { type:"text/html" });
+  const blob = new Blob([bundle(APP_STATE.files, localMediaScript, pictures)], { type:"text/html" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = safe + ".html";
   document.body.appendChild(a); a.click(); a.remove();

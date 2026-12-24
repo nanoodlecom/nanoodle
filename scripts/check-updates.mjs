@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Validate updates.json: a newest-first array of
-//   { date:"YYYY-MM-DD", text:"one line", i18n?:{ es,fr,de,pt,ja:"one line" },
+//   { date:"YYYY-MM-DD", kind?:"feature"|"model"|"price"|"retired"|"example",
+//     text:"one line", i18n?:{ es,fr,de,pt,ja:"one line" },
 //     media?:{ src:"updates-media/x.mp4", poster:"updates-media/x.webp", w, h,
 //              audio?:true, captions?:{ en:"updates-media/x.en.vtt", … }, burned?:"en" },
 //     examples?:[{ id:"gallery-slug" | "gallery-slug--alternate-id", title:"Gallery title" }],
@@ -19,6 +20,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { KINDS, entryAdvice } from "./lib/update-kind.mjs";
 
 // Editor UI languages that an entry's i18n object must cover, in full, when set.
 // Keep in sync with index.html's I18N_LANGS (es/fr/de/pt/ja).
@@ -50,6 +52,9 @@ if (!Array.isArray(list)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date || "")) errs.push(`#${i}: date must be YYYY-MM-DD`);
     if (typeof e.text !== "string" || !e.text.trim()) errs.push(`#${i}: text must be a non-empty string`);
     else if (/[\r\n]/.test(e.text)) errs.push(`#${i}: text must be a single line`);
+
+    // Optional: which group of the panel the entry belongs to, when its text does not say.
+    if (e.kind !== undefined && !KINDS.includes(e.kind)) errs.push(`#${i}: kind must be one of ${KINDS.join(", ")}`);
 
     if (e.trailer !== undefined) {
       if (typeof e.trailer !== "string" || !/^https:\/\/media\.nanoodle\.com\/subnano\/[a-z0-9-]+\/[a-z0-9-]+\.mp4$/.test(e.trailer))
@@ -126,6 +131,10 @@ if (errs.length) {
   console.error("updates.json:\n  " + errs.join("\n  "));
   process.exit(1);
 }
+
+// Non-fatal: entries written since the panel became one line per change should fit one.
+for (const e of list.filter(e => e.date > "2026-12-24").slice(0, 12))
+  for (const note of entryAdvice(e)) console.warn(`updates.json: ${e.date} "${e.text.slice(0, 40)}…": ${note}`);
 
 // Non-fatal: nudge toward backfilling translations, but let the commit through so
 // English-only entries (and the post-commit auto-append) always ship.

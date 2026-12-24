@@ -48,7 +48,7 @@ function loadSw() {
   vm.createContext(ctx);
   new vm.Script(code, { filename: "sw.js" }).runInContext(ctx);
   if (typeof listeners.fetch !== "function") throw new Error("sw.js registered no fetch handler");
-  return { ctx, fetchHandler: listeners.fetch };
+  return { ctx, listeners, fetchHandler: listeners.fetch };
 }
 
 // Drive the fetch handler for one request; returns the served Response's tag.
@@ -108,6 +108,23 @@ const checks = [
   // Online: network-first wins.
   { name: "online /play navigation -> network response", url: `${ORIGIN}/play`, offline: false, expect: "NET:" + `${ORIGIN}/play` },
 ];
+
+// A new release empties the old cache. The visitor's language file has to come along, or the editor
+// would be in English offline. Nothing else is taken over: the rest is in the new release's own list.
+for (const broken of [false, true]) {
+  const { ctx, listeners } = loadSw();
+  const kept = ["/", "/i18n/es.js", "/i18n/ja.js", "/i18n/es.js.map", "/vendor/x.mjs"].map((path) => ({ url: ORIGIN + path }));
+  const added = [];
+  ctx.caches.keys = async () => ["nanoodle-old"];
+  ctx.caches.open = async (name) => name === "nanoodle-old" ? { keys: async () => kept }
+    : { addAll: async (list) => { added.push([...list]); if (broken) throw new Error("offline"); } };
+  let done;
+  listeners.install({ waitUntil(p) { done = p; } });
+  await done;
+  assert.equal(added.length, 2);
+  assert.ok(added.some((list) => list.includes("/")));
+  assert.deepEqual(added.find((list) => !list.includes("/")), [ORIGIN + "/i18n/es.js", ORIGIN + "/i18n/ja.js"]);
+}
 
 const failures = [];
 for (const c of checks) {

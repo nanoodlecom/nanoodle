@@ -51,7 +51,7 @@ async function fixture(width,stall=false,options={}) {
       }
     }
     if (host!==origin || req.method()!=='GET' || path.includes('..') ||
-        !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+)?$/.test(path)) return route.abort();
+        !/^\/(?:[\w.-]+|(?:brand|vendor|i18n)\/[\w./-]+)?$/.test(path)) return route.abort();
     const file=new URL(({'/':'index.html','/play':'play.html'})[path] || path.slice(1),root);
     if (path==='/share-card.mjs') {
       fetches.push(path);
