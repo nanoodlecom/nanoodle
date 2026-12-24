@@ -2,7 +2,7 @@
 // and cards, and a small particle sky. index.html picks the file for the visitor's date and calls its default export.
 //
 // Nothing here writes to the graph, the camera, storage or an export. Everything sits below the wires, ignores the
-// pointer, and is taken away by remove(). With reduced motion the scene is a still picture.
+// pointer, and is taken away by remove(). With reduced motion or no graphics card the scene is a still picture.
 
 const NS = "http://www.w3.org/2000/svg";
 const MAX_WIRES = 160;              // past this a workflow is busy enough already
@@ -11,7 +11,20 @@ const LIVE = 45000, REST = 120000;  // the scene moves for a while, then rests, 
 const byId = id => document.getElementById(id);
 const between = (a, b) => a + Math.random()*(b-a);
 const pick = list => list[Math.random()*list.length|0];
-export const moving = () => matchMedia("(prefers-reduced-motion: no-preference)").matches;
+// Without a graphics card the browser redraws the whole window in software for every frame, and the editor stalls.
+// Those visitors get the still picture, like visitors who ask for less motion.
+let card;
+function graphicsCard(){
+  if(card != null) return card;
+  try{
+    const gl = new OffscreenCanvas(1, 1).getContext("webgl", { failIfMajorPerformanceCaveat:true, powerPreference:"low-power" });
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    card = !!gl && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }catch(_){ card = false; }
+  return card;
+}
+export const moving = () => matchMedia("(prefers-reduced-motion: no-preference)").matches && graphicsCard();
 export const svgUrl = svg => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/^<svg /, `<svg xmlns="${NS}" `))}")`;
 
 const BASE = `
@@ -44,7 +57,7 @@ const SHAPES = {
 };
 
 function makeSky(root, shapes){
-  const canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+  const canvas = document.createElement("canvas"), g = canvas.getContext("2d", { willReadFrequently:true });
   if(!g) return { fall(){}, burst(){}, clear(){} };
   canvas.className = "hd-sky";
   root.append(canvas);
@@ -189,7 +202,7 @@ export function dress(spec, { art, t }){
     if(now && run.disabled) spoiled = true;             // the button is off while a stopped run winds down
     if(now === running) return;
     running = now;
-    root.classList.toggle("hd-running", now);
+    root.classList.toggle("hd-running", now && moving());
     if(now){ made = 0; spoiled = false; seeCards.observe(byId("world"), { subtree:true, attributes:true, attributeFilter:["data-status"] }); return; }
     // The last card can finish in the same moment as the run.
     setTimeout(()=>{
@@ -205,12 +218,13 @@ export function dress(spec, { art, t }){
   let turn = 0;
   function live(){
     clearTimeout(turn);
-    if(document.hidden) return;
+    root.classList.toggle("hd-still", !moving());
+    if(document.hidden || !moving()) return;
     root.classList.add("hd-live");
     spec.live?.(s, LIVE);
     turn = setTimeout(()=>{ root.classList.remove("hd-live"); turn = setTimeout(live, REST); }, LIVE);
   }
-  matchMedia("(prefers-reduced-motion: no-preference)").addEventListener("change", ()=>{ s.sky.clear(); for(const a of root.getAnimations({ subtree:true })) if(!a.animationName) a.cancel(); }, on);
+  matchMedia("(prefers-reduced-motion: no-preference)").addEventListener("change", ()=>{ s.sky.clear(); live(); for(const a of root.getAnimations({ subtree:true })) if(!a.animationName) a.cancel(); }, on);
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ clearTimeout(turn); s.sky.clear(); } else live(); }, on);
 
   // Something for the logo to wear. The toolbar clips the logo on phones, so the hat is placed over it.

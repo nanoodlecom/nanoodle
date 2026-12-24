@@ -195,6 +195,8 @@ async function specialDays(timezoneId,offset) {
     assert.equal(await art.locator('.fest-xmas').first().isVisible(),false,'only one scene at a time');
   };
   try {
+    // Test machines have no graphics card, and the scenes hold still without one.
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } }; });
     await page.clock.install({time:new Date('2026-12-23T23:58:30'+offset)});
     await page.goto(urlFor(graph));
     await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
