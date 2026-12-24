@@ -1,4 +1,4 @@
-// The Stitch card: typed words are sewn from two cloths, signed out, in the editor, an app and a download.
+// The Lettering card: typed words are sewn from two cloths, signed out, in the editor, an app and a download.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -24,10 +24,10 @@ async function sewn(img, [letters, ground]){ // letters of one cloth in the midd
   assert.ok(inside > 1500 && inside < 40000 && edge < 150, "the word is sewn on the ground: " + JSON.stringify({ inside, edge }));
 }
 
-export async function verifyStitch(browser, { origin }){
+export async function verifyLettering(browser, { origin }){
   const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } });
   const offline = await browser.newContext({ locale:"en-US", offline:true });
-  const dir = await mkdtemp(join(tmpdir(), "nanoodle-stitch-")), shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "stitch");
+  const dir = await mkdtemp(join(tmpdir(), "nanoodle-lettering-")), shots = process.env.NANOODLE_SMOKE_ARTIFACTS && resolve(process.env.NANOODLE_SMOKE_ARTIFACTS, "lettering");
   const errors = [];
   if(shots) await mkdir(shots, { recursive:true });
   const shot = (what, name)=> shots ? what.screenshot({ path:join(shots, name + ".png") }) : null;
@@ -48,37 +48,40 @@ export async function verifyStitch(browser, { origin }){
     // The add menu finds it by what it does.
     await page.locator("#addbtn").click();
     await page.locator("#addsearch").fill("embroider");
-    await page.locator('#addlist button[data-type="stitch"]').click();
-    const id = await page.evaluate(()=> graph.nodes.find(n=>n.type==="stitch").id), card = page.locator(`.node[data-id="${id}"]`);
+    await page.locator('#addlist button[data-type="lettering"]').click();
+    const id = await page.evaluate(()=> graph.nodes.find(n=>n.type==="lettering").id), card = page.locator(`.node[data-id="${id}"]`);
     // Hold the card still in the upper middle, whatever the canvas did to show it.
     await page.evaluate((id)=>{ const n = byId(id); scale = 1; panX = 500 - n.x; panY = 40 - n.y; applyWorld(); redraw(); }, id);
     const run = ()=> card.locator('header [data-act="run"]').click(), result = card.locator(".result img").first(), done = ()=> page.waitForFunction(id=> !["running","idle"].includes(byId(id).el.dataset.status), id);
     // Nothing to sew yet
     await run(); await done();
-    await card.getByText("Type some words, or connect a picture for the shape.").waitFor();
-    await card.getByLabel("Words to sew").fill(WORD);
+    await card.getByText("Type some words first.").waitFor();
+    await card.getByLabel("Words", { exact:true }).fill(WORD);
     await run(); await result.waitFor(); await done();
     await sewn(result, FELT);
     await shot(card, "editor-felt");
     // Two cloths, wired in. Their color controls go away.
     const cloths = await page.evaluate((id)=>{
       const cloth = (a, b)=>{ const c = Object.assign(document.createElement("canvas"), { width:256, height:256 }), g = c.getContext("2d"); for(let y=0; y<256; y+=4) for(let x=0; x<256; x+=4){ g.fillStyle = (x/4 + y/4) % 2 ? a : b; g.fillRect(x, y, 4, 4); } return c.toDataURL(); };
-      for(const [port, y, a, b] of [["cloth", 60, "#a33a3a", "#8c2f35"], ["background", 420, "#d9c9a3", "#cbb98f"]]) connect(addNode("upload", -380, y, { image:cloth(a, b) }).id, "image", id, port);
-      return ["cloth", "background"].map(port=> byId(graph.links.find(l=>l.to.port===port).from.node).fields.image);
+      for(const [port, y, a, b] of [["material", 60, "#a33a3a", "#8c2f35"], ["background", 420, "#d9c9a3", "#cbb98f"]]) connect(addNode("upload", -380, y, { image:cloth(a, b) }).id, "image", id, port);
+      return ["material", "background"].map(port=> byId(graph.links.find(l=>l.to.port===port).from.node).fields.image);
     }, id);
-    assert.equal(await card.getByLabel("Cloth color").isVisible(), false);
+    assert.equal(await card.getByLabel("Letter color").isVisible(), false);
     assert.equal(await card.getByLabel("Background color").isVisible(), false);
     const plain = await result.getAttribute("src");
     await run(); await page.waitForFunction(([id, was])=> byId(id).out?.image && byId(id).out.image!==was && byId(id).el.dataset.status==="done", [id, plain]);
     await sewn(result, CLOTHS);
     await shot(card, "editor-cloths");
-    // Lettering: words, an emoji and another script all leave a mark, and other finishes differ.
-    const pictures = await page.evaluate(async (id)=>{
-      const n = byId(id), out = [];
-      for(const [text, finish] of [["Corner Café", "patch"], ["Maya ❤️", "thread"], ["مرحبا", "inlay"], ["ありがとう", "patch"]]){ Object.assign(n.fields, { text, finish }); await runGroup([id]); out.push(n.out?.image || n.el.querySelector(".err")?.textContent); }
+    // Every font draws the same word its own way, from its own file. Accents, an emoji and other scripts leave a mark too.
+    const FONTS = ["rounded", "varsity", "slab", "serif", "script", "western", "blackletter", "retro"];
+    const pictures = await page.evaluate(async ([id, fonts])=>{
+      const n = byId(id), out = [], all = [...fonts.map(font=> ["Zoë & Łukasz", "patch", font]), ["Maya ❤️", "thread", "script"], ["مرحبا", "inlay", "rounded"], ["ありがとう", "patch", "slab"], ["Grandma\nPeggy", "thread", "blackletter"]];
+      for(const [text, finish, font] of all){ Object.assign(n.fields, { text, finish, font }); await runGroup([id]); out.push(n.out?.image || n.el.querySelector(".err, .result")?.innerText || "nothing"); }
       return out;
-    }, id);
-    assert.equal(new Set(pictures).size, 4); assert.ok(pictures.every(p=>/^data:image\/jpeg/.test(p)), pictures.map(p=>String(p).slice(0, 80)).join("\n"));
+    }, [id, FONTS]);
+    assert.equal(new Set(pictures).size, pictures.length); assert.ok(pictures.every(p=>/^data:image\/jpeg/.test(p)), pictures.map(p=>String(p).slice(0, 80)).join("\n"));
+    const loaded = await page.evaluate(()=> [...document.fonts].filter(f=>/Lettering/.test(f.family)).map(f=>f.status));
+    assert.ok(loaded.length===15 && loaded.every(s=>s==="loaded"), "each font came from its own files: " + loaded);
     for(const [i, src] of pictures.entries()) if(shots){ const view = await context.newPage(); await view.setViewportSize({ width:1024, height:1024 }); await view.setContent(`<style>body{margin:0}</style><img src="${src}">`); await shot(view, "letters-" + (i+1)); await view.close(); }
     // The announcement's own steps: open its workflow, type a name over the sample, press Run.
     const news = JSON.parse(await readFile(new URL("../updates.json", import.meta.url), "utf8")).find(e=>e.media?.src==="updates-media/sew-your-name.mp4");
@@ -90,31 +93,32 @@ export async function verifyStitch(browser, { origin }){
       await name.fill("Rosie");
       await first.locator("#run").click();
       await sewn.locator(".result img").first().waitFor();
-      assert.match(await sewn.locator(".wire-chip").first().innerText(), /"Rosie"/, "the Stitch card quotes the name just typed");
+      assert.match(await sewn.locator(".wire-chip").first().innerText(), /"Rosie"/, "the Lettering card quotes the name just typed");
       await shot(first, "announcement");
       await first.close();
     }
     // The app: the box is an input, the finish a setting, and each cloth is asked for by its part. The preview and a downloaded copy sew the same word.
-    const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.finish = "patch"; return serializeGraph(); }, id);
+    const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; Object.assign(byId(id).fields, { finish:"patch", font:"varsity" }); return serializeGraph(); }, id);
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
     await app.locator("#app-run").waitFor();
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-    const file = join(dir, "stitch.html"); await download.saveAs(file);
+    const file = join(dir, "lettering.html"); await download.saveAs(file);
     const copy = await offline.newPage(); await copy.setViewportSize({ width:390, height:844 }); await copy.goto(pathToFileURL(file).href);
     for(const [name, view] of [["app", app], ["download", copy]]){
-      await view.getByLabel("Words to sew").fill(WORD);
-      for(const [i, part] of ["Cloth", "Background"].entries())
+      await view.getByLabel("Words", { exact:true }).fill(WORD);
+      for(const [i, part] of ["Material", "Background"].entries())
         await view.getByLabel(part, { exact:true }).setInputFiles({ name:part + ".png", mimeType:"image/png", buffer:Buffer.from(cloths[i].split(",")[1], "base64") });
       await view.locator(".file-prev img").nth(1).waitFor();
       await view.locator("#app-run").click();
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
       await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
       await sewn(picture, CLOTHS);
+      assert.deepEqual(await picture.evaluate(()=> [...document.fonts].filter(f=>f.family.includes("Lettering varsity")).map(f=>f.status)), ["loaded"], name + " carries the font");
       await shot(name==="app" ? page : copy, name);
     }
     assert.deepEqual(errors, []);
-    console.log("✓ Stitch: a word sewn signed out in the editor, the app and a download, and four other letterings");
+    console.log("✓ Lettering: a word sewn signed out in the editor, the app and a download, in eight fonts");
   } catch(error) {
     if(shots) for(const [i, p] of context.pages().entries()) await p.screenshot({ path:join(shots, `failed-${i}.png`) }).catch(()=>{});
     throw error;

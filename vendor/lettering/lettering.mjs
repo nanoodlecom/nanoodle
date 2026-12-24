@@ -1,5 +1,5 @@
-// Stitch: words or a logo, sewn (or inlaid) in one cloth on top of another. No imports.
-//   sew({ shape, text, cloth, background, clothColor, backgroundColor, finish }) -> a picture's data URL
+// Lettering: words cut from one material and sewn (or inlaid) on another. No imports.
+//   letter({ text, font, finish, material, background, color, backgroundColor }) -> a picture's data URL
 // engine() holds all the drawing. It needs no page, so its source also runs as a worker, and play.html packs this
 // file into exported apps. For that, keep each "export" at the start of a line, and add no import.
 export const SIZE = 1024;
@@ -145,9 +145,9 @@ function embroider(img, cloth, D, w, h, o) {
   const dAt = reader(D, w, h);
   // Which stitch goes where: 1 satin (edge to edge), 2 fill (rows, in the wide parts), 3 a single line of back stitches (hairlines).
   const kind = new Uint8Array(n), wide = satin / 2, border = min(wide * .55, 3.4 * tw), thin = .95 * tw, inside = p => d[p] > 0;
-  // One letter gets one style. Where its strokes are wide on the whole, their narrower parts are filled too, and the other way round.
-  const whole = pieces(inside, W, H), rims = new Float32Array(whole.size.length); for (let p = 0; p < n; p++) if (inside(p) && d[p] < 2) rims[whole.id[p]]++;
-  const deep = Float32Array.from(rims, (v, i) => whole.size[i] / (v || 1) * 2 > wide * .75 ? max(wide * .62, border * 1.05) : i && wide * 1.3), core = p => deep[whole.id[p]];
+  // One picture gets one style. Where the strokes are wide on the whole, the narrower ones are filled too, and the other way round.
+  let full = 0, edge = 0; for (let p = 0; p < n; p++) if (inside(p)) { full++; if (d[p] < 2) edge++; }
+  const deep = full / (edge || 1) * 2 > wide * .75 ? max(wide * .62, border * 1.05) : wide * 1.3, core = p => inside(p) ? deep : 0;
   const { id, size } = pieces(p => d[p] > core(p), W, H), toCore = near(p => id[p] && size[id[p]] > (wide * .35) ** 2, W, H), body = pieces(p => d[p] > thin, W, H), toBody = near(p => body.id[p] && body.size[body.id[p]] > thin * thin * .25, W, H);
   for (let p = 0; p < n; p++) if (inside(p)) kind[p] = toBody[p] * 2 > 3.2 * thin ? 3 : toCore[p] * 2 < core(p) - border ? 2 : 1;
   // Direction: straight across the stroke. Trust the middle line, where the two edges face each other; ends, corners and
@@ -369,7 +369,7 @@ function draw(options) {
   return { data, width: w, height: h };
 }
 
-// ---------------------------------------------------------------- a logo becomes a shape
+// ---------------------------------------------------------------- letters become a shape
 // Words drawn in black on nothing. An emoji among them keeps its face: what differs much from its main colour is cut out.
 function maskFromWords(d, w, h) {
   const n = w * h, mask = new Float32Array(n); for (let p = 0; p < n; p++) mask[p] = d[p * 4 + 3] / 255;
@@ -379,40 +379,17 @@ function maskFromWords(d, w, h) {
   if (main.some(Boolean)) for (let p = 0, q = 0; p < n; p++, q += 4) { const c = main[id[p]]; if (c && hypot(d[q] - c[0], d[q + 1] - c[1], d[q + 2] - c[2]) > 150) mask[p] = 0; }
   return { data: mask, width: w, height: h };
 }
-// Uses see-through parts if there are any, else a plain background. Says so when it cannot tell shape from background.
-function maskFromPicture(d, w, h) {
-  const n = w * h, mask = new Float32Array(n), t = max(1, round(min(w, h) * .012)), rim = []; let see = p => d[p * 4 + 3] >= 128, solid = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
-  for (let p = 0; p < n; p++) if (see(p)) { const x = p % w, y = p / w | 0; solid++; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); }
-  const done = (how, more) => { let sum = 0; for (let p = 0; p < n; p++) sum += mask[p]; const part = sum / n; return part < .002 ? { ok: false, why: "empty", how } : part > .985 ? { ok: false, why: "full", how } : { ok: true, mask: { data: mask, width: w, height: h }, how, part, ...more }; };
-  const clear = solid < n * .99, whole = () => { for (let p = 0; p < n; p++) mask[p] = d[p * 4 + 3] / 255; return done("transparent"); };
-  if (clear && solid < (x1 - x0 + 1) * (y1 - y0 + 1) * .72) return whole(); // else a full tile, such as an app icon: look for a figure on it
-  // A tile's most common colour, away from its border, is the background. For other pictures it is the rim's, if most of the rim agrees.
-  if (clear) { const out = near(p => !see(p) || p < w || p >= n - w || p % w === 0 || p % w === w - 1, w, h), into = min(x1 - x0, y1 - y0) * .04; see = p => out[p] > into; for (let p = 0; p < n; p += 3) if (see(p)) rim.push(p * 4); }
-  else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < t || y < t || x >= w - t || y >= h - t) rim.push((y * w + x) * 4);
-  if (!rim.length) return { ok: false, why: "empty" };
-  const bg = [0, 1, 2].map(c => { const v = rim.map(p => d[p + c]).sort((a, b) => a - b); return v[v.length >> 1]; }), off = p => hypot((d[p] - bg[0]) * .9, (d[p + 1] - bg[1]) * 1.2, (d[p + 2] - bg[2]) * .8);
-  const agree = rim.filter(p => off(p) < 26).length / rim.length; if (agree < (clear ? .5 : .8)) return clear ? whole() : { ok: false, why: "photo", agree };
-  const ink = []; for (let p = 0; p < n; p += max(1, n / 40000 | 0)) if (see(p)) { const v = off(p * 4); if (v > 40) ink.push(v); }
-  if (!ink.length) return clear ? whole() : { ok: false, why: "empty" };
-  ink.sort((a, b) => a - b); const edge = min(ink[ink.length >> 1] * .5, 70), soft = edge * .45; let unsure = 0, sum = 0;
-  for (let p = 0; p < n; p++) if (see(p)) { const v = mask[p] = clamp((off(p * 4) - edge + soft) / (2 * soft)); sum += v; if (v > .1 && v < .9) unsure++; }
-  if (clear) return sum > solid * .04 && sum < solid * .6 && unsure < solid * .1 ? done("tile", { background: bg }) : whole();
-  // A photo leaves many half-way pixels and specks; a logo or drawing has them only along its edges.
-  const specks = pieces(p => mask[p] > .5, w, h).size.filter(v => v && v < n * 5e-5).length;
-  return unsure > n * .12 || specks > 400 ? { ok: false, why: "photo", agree } : done("background", { background: bg });
+return { draw, maskFromWords, FINISHES };
 }
 
-return { draw, maskFromPicture, maskFromWords, FINISHES };
-}
-
-// ---------------------------------------------------------------- what to sew
+// ---------------------------------------------------------------- the words
 // Lines for the lettering: the writer's own if there are any, else whichever split fills the square best.
 // wide(line) is a line's width and tall a line's height, in the same unit.
 export function linesFor(text, wide, tall) {
   const own = String(text ?? "").normalize("NFC").replace(/[\p{Cc}\u2028\u2029]/gu, c => /[\n\u2028\u2029]/.test(c) ? "\n" : " ").split("\n").map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
   const letters = own.join("").length;
-  if (!letters) throw new Error("Type some words, or connect a picture for the shape.");
-  if (letters > 120 || own.length > 6) throw new Error("That’s too much to sew. Use up to 120 letters on at most 6 lines.");
+  if (!letters) throw new Error("Type some words first.");
+  if (letters > 120 || own.length > 6) throw new Error("That’s too many letters. Use up to 120 on at most 6 lines.");
   if (own.length > 1) return own;
   const spaced = own[0].includes(" "), parts = spaced ? own[0].split(" ") : typeof Intl !== "undefined" && Intl.Segmenter && /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}]/u.test(own[0]) ? Array.from(new Intl.Segmenter(undefined, { granularity: "word" }).segment(own[0]), s => s.segment) : own;
   const join = (a, b) => parts.slice(a, b).join(spaced ? " " : ""), n = parts.length, w = parts.map((_, a) => parts.map((_, b) => b < a ? 0 : wide(join(a, b + 1))));
@@ -427,33 +404,53 @@ export function linesFor(text, wide, tall) {
 }
 
 // ---------------------------------------------------------------- in a page
-const ROUND = '800 100px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, "Noto Sans", sans-serif';
-const canvas = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); return [c, c.getContext("2d", { willReadFrequently: true })]; };
-function letters(text) {
-  const [, probe] = canvas(8, 8), tall = 116; probe.font = ROUND;
-  const lines = linesFor(text, s => probe.measureText(s).width, tall), wide = Math.max(1, ...lines.map(s => probe.measureText(s).width));
-  const k = Math.min(SIZE * .8 / wide, SIZE * .8 / (lines.length * tall), 6), w = Math.ceil((wide + 120) * k), h = Math.ceil((lines.length * tall + 80) * k), [, g] = canvas(w, h); // room for swashes and accents
-  g.font = ROUND.replace("100px", 100 * k + "px"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000";
-  g.direction = /^[^\p{L}]*[\p{sc=Arabic}\p{sc=Hebrew}\p{sc=Syriac}\p{sc=Thaana}\p{sc=Nko}]/u.test(text) ? "rtl" : "ltr";
-  lines.forEach((s, i) => g.fillText(s, w / 2, (40 + tall * (i + .5)) * k));
-  return { words: g.getImageData(0, 0, w, h), swell: Math.min(9, Math.max(1, 1.6 * k)) };
+// Each font: how much heavier to draw it, its file for Western European letters, and its file for the rest of Latin.
+const FONTS = {
+  rounded: [.6, "fonts/fredoka-latin.woff2", "fonts/fredoka-latin-ext.woff2"],
+  varsity: [1.4, "fonts/graduate-latin.woff2"],
+  slab: [.4, "fonts/alfa-slab-one-latin.woff2", "fonts/alfa-slab-one-latin-ext.woff2"],
+  serif: [1, "fonts/abril-fatface-latin.woff2", "fonts/abril-fatface-latin-ext.woff2"],
+  script: [1, "fonts/pacifico-latin.woff2", "fonts/pacifico-latin-ext.woff2"],
+  western: [.8, "fonts/rye-latin.woff2", "fonts/rye-latin-ext.woff2"],
+  blackletter: [.8, "fonts/pirata-one-latin.woff2", "fonts/pirata-one-latin-ext.woff2"],
+  retro: [1, "../righteous/righteous-latin.woff2", "../righteous/righteous-latin-ext.woff2"],
+};
+const RANGES = ["U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+  "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"];
+// Letters that a font lacks, such as Greek or Japanese, come from the device.
+const OTHERS = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, "Noto Sans", sans-serif';
+const packed = {}, added = new Map(); // packed: font files as data URLs, filled in by an app that carries them
+async function loadFont(name, text) { // fetches only the files these words need
+  const family = "Lettering " + name, face = `800 100px "${family}"`;
+  if (!added.has(name)) added.set(name, FONTS[name].slice(1).map((file, i) => { const f = new FontFace(family, `url("${packed[file] || new URL(file, import.meta.url)}")`, { weight: "800", unicodeRange: RANGES[i] }); document.fonts.add(f); return f; }));
+  try { await document.fonts.load(face, text); } catch {
+    for (const f of added.get(name)) document.fonts.delete(f); added.delete(name); // so that the next run tries again
+    throw new Error("Couldn’t load the font. Check your connection and run it again.");
+  }
+  return `${face}, ${OTHERS}`;
 }
-async function pixels(url, most, what) { // a picture's own pixels, no larger than most on its longer side
+const canvas = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); return [c, c.getContext("2d", { willReadFrequently: true })]; };
+async function letters(text, name) {
+  linesFor(text, () => 1, 1); // says what is wrong with the words before any font is fetched
+  const font = await loadFont(name, text), [, probe] = canvas(8, 8), tall = 116; probe.font = font; probe.textBaseline = "alphabetic";
+  const lines = linesFor(text, s => probe.measureText(s).width, tall), size = lines.map(s => probe.measureText(s)), wide = Math.max(1, ...size.map(m => m.width));
+  const up = m => m.actualBoundingBoxAscent, down = m => m.actualBoundingBoxDescent; // letters of one line stay clear of the next
+  const at = [up(size[0])]; for (let i = 1; i < size.length; i++) at.push(at[i - 1] + Math.max(100, down(size[i - 1]) + up(size[i]) + 14));
+  const high = Math.max(1, at.at(-1) + down(size.at(-1))), k = Math.min(SIZE * .8 / wide, SIZE * .8 / high, 6), w = Math.ceil((wide + 160) * k), h = Math.ceil((high + 80) * k), [, g] = canvas(w, h); // room for swashes
+  g.font = font.replace("100px", 100 * k + "px"); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = "#000";
+  g.direction = /^[^\p{L}]*[\p{sc=Arabic}\p{sc=Hebrew}\p{sc=Syriac}\p{sc=Thaana}\p{sc=Nko}]/u.test(text) ? "rtl" : "ltr";
+  lines.forEach((s, i) => g.fillText(s, w / 2, (40 + at[i]) * k));
+  return { words: g.getImageData(0, 0, w, h), swell: Math.min(9, Math.max(1, 1.6 * k)) * FONTS[name][0] };
+}
+async function pixels(url, most) { // a picture's own pixels, no larger than most on its longer side
   const img = new Image();
-  try { img.src = url; await img.decode(); } catch { throw new Error(what === "shape" ? "Couldn’t read the picture for the shape." : "Couldn’t read the picture for the cloth."); }
+  try { img.src = url; await img.decode(); } catch { throw new Error("Couldn’t read a connected picture. Try another one."); }
   const a = img.naturalWidth || most, b = img.naturalHeight || most, k = Math.min(1, most / Math.max(a, b)), w = Math.max(1, Math.round(a * k)), h = Math.max(1, Math.round(b * k)), [, g] = canvas(w, h);
   g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h); return g.getImageData(0, 0, w, h);
 }
-const WHY = {
-  photo: "Couldn’t tell the shape from its background. Use a logo or drawing on a plain or see-through background.",
-  empty: "The picture for the shape looks empty. Use a logo or drawing that stands out from its background.",
-  full: "The picture for the shape has no background to cut away. Use a logo or drawing on a plain or see-through background.",
-};
 // Runs in the worker, or in the page where a worker can't start.
-export function job(S, { shape, words, ...o }) {
-  if (shape) { const m = S.maskFromPicture(shape.data, shape.width, shape.height); if (!m.ok) return { why: m.why }; o.mask = m.mask; }
-  else if (words) o.mask = S.maskFromWords(words.data, words.width, words.height);
-  return { data: S.draw(o).data };
+export function job(S, { words, ...o }) {
+  return { data: S.draw({ ...o, mask: S.maskFromWords(words.data, words.width, words.height) }).data };
 }
 function inWorker(o, signal) {
   return new Promise((yes, no) => {
@@ -464,11 +461,10 @@ function inWorker(o, signal) {
     try { w = new Worker(url); w.onmessage = e => e.data.error ? end(no, new Error(e.data.error)) : end(yes, e.data); w.onerror = e => { e.preventDefault(); here(); }; w.postMessage(o); } catch { here(); }
   });
 }
-export async function sew({ shape, text, cloth, background, clothColor, backgroundColor, finish, signal, toData = u => u }) {
-  const o = { width: SIZE, height: SIZE, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor, backgroundColor };
-  if (shape) o.shape = await pixels(await toData(shape), SIZE, "shape"); else Object.assign(o, letters(text));
-  [o.cloth, o.background] = await Promise.all([cloth, background].map(async u => u ? pixels(await toData(u), SIZE) : null));
+export async function letter({ text, font, finish, material, background, color, backgroundColor, signal, toData = u => u }) {
+  const o = { width: SIZE, height: SIZE, seed: 1, finish: /^(thread|inlay)$/.test(finish) ? finish : "patch", clothColor: color, backgroundColor };
+  Object.assign(o, await letters(text, Object.hasOwn(FONTS, font) ? font : "rounded"));
+  [o.cloth, o.background] = await Promise.all([material, background].map(async u => u ? pixels(await toData(u), SIZE) : null));
   const r = await inWorker(o, signal);
-  if (r.why) throw new Error(WHY[r.why]);
   const [c, g] = canvas(SIZE, SIZE); g.putImageData(new ImageData(r.data, SIZE, SIZE), 0, 0); return c.toDataURL("image/jpeg", .92);
 }

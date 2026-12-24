@@ -13957,24 +13957,29 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
-  "Shape":{es:"Forma",fr:"Forme",de:"Form",pt:"Forma",ja:"形"},
-  "Cloth":{es:"Tela",fr:"Tissu",de:"Stoff",pt:"Tecido",ja:"布"},
+  "Material":{es:"Material",fr:"Matière",de:"Material",pt:"Material",ja:"素材"},
   "Background":{es:"Fondo",fr:"Fond",de:"Hintergrund",pt:"Fundo",ja:"背景"},
-  "Words to sew":{es:"Palabras para coser",fr:"Mots à coudre",de:"Wörter zum Nähen",pt:"Palavras para costurar",ja:"縫う言葉"},
+  "Words":{es:"Palabras",fr:"Mots",de:"Wörter",pt:"Palavras",ja:"言葉"},
+  "Font":{es:"Fuente",fr:"Police",de:"Schrift",pt:"Fonte",ja:"フォント"},
+  "Rounded":{es:"Redondeada",fr:"Arrondie",de:"Rund",pt:"Arredondada",ja:"丸文字"},
+  "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
+  "Slab":{es:"Egipcia",fr:"Égyptienne",de:"Serifenbetont",pt:"Egípcia",ja:"スラブ"},
+  "Serif":{es:"Con serifa",fr:"À empattements",de:"Mit Serifen",pt:"Com serifa",ja:"セリフ"},
+  "Script":{es:"Manuscrita",fr:"Manuscrite",de:"Schreibschrift",pt:"Manuscrita",ja:"筆記体"},
+  "Western":{es:"Del Oeste",fr:"Western",de:"Western",pt:"Faroeste",ja:"ウエスタン"},
+  "Blackletter":{es:"Gótica",fr:"Gothique",de:"Fraktur",pt:"Gótica",ja:"ブラックレター"},
+  "Retro":{es:"Retro",fr:"Rétro",de:"Retro",pt:"Retrô",ja:"レトロ"},
   "Finish":{es:"Acabado",fr:"Finition",de:"Machart",pt:"Acabamento",ja:"仕上げ"},
   "Patch":{es:"Parche",fr:"Pièce cousue",de:"Aufnäher",pt:"Remendo",ja:"アップリケ"},
   "Thread":{es:"Hilo",fr:"Fil brodé",de:"Garn",pt:"Linha",ja:"刺しゅう"},
   "Inlay":{es:"Incrustación",fr:"Incrustation",de:"Einlage",pt:"Incrustação",ja:"はめ込み"},
-  "Cloth color":{es:"Color de la tela",fr:"Couleur du tissu",de:"Stofffarbe",pt:"Cor do tecido",ja:"布の色"},
+  "Letter color":{es:"Color de las letras",fr:"Couleur des lettres",de:"Buchstabenfarbe",pt:"Cor das letras",ja:"文字の色"},
   "Background color":{es:"Color del fondo",fr:"Couleur du fond",de:"Hintergrundfarbe",pt:"Cor do fundo",ja:"背景の色"},
-  "Type some words, or connect a picture for the shape.":{es:"Escribe unas palabras o conecta una imagen para la forma.",fr:"Saisissez des mots ou connectez une image pour la forme.",de:"Gib Wörter ein oder verbinde ein Bild für die Form.",pt:"Digite algumas palavras ou conecte uma imagem para a forma.",ja:"言葉を入力するか、形にする画像をつないでください。"},
-  "That’s too much to sew. Use up to 120 letters on at most 6 lines.":{es:"Es demasiado para coser. Usa hasta 120 letras en un máximo de 6 líneas.",fr:"C’est trop long à coudre. Utilisez 120 lettres au plus, sur 6 lignes maximum.",de:"Das ist zu viel zum Nähen. Nimm höchstens 120 Buchstaben in höchstens 6 Zeilen.",pt:"É muito para costurar. Use até 120 letras em no máximo 6 linhas.",ja:"縫うには長すぎます。120文字以内、6行以内にしてください。"},
-  "Couldn’t read the picture for the shape.":{es:"No se pudo leer la imagen de la forma.",fr:"Impossible de lire l’image de la forme.",de:"Das Bild für die Form konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem da forma.",ja:"形の画像を読み込めませんでした。"},
-  "Couldn’t read the picture for the cloth.":{es:"No se pudo leer la imagen de la tela.",fr:"Impossible de lire l’image du tissu.",de:"Das Bild für den Stoff konnte nicht gelesen werden.",pt:"Não foi possível ler a imagem do tecido.",ja:"布の画像を読み込めませんでした。"},
-  "Couldn’t tell the shape from its background. Use a logo or drawing on a plain or see-through background.":{es:"No se pudo separar la forma del fondo. Usa un logotipo o dibujo sobre un fondo liso o transparente.",fr:"Impossible de séparer la forme de son fond. Utilisez un logo ou un dessin sur un fond uni ou transparent.",de:"Die Form ließ sich nicht vom Hintergrund trennen. Nimm ein Logo oder eine Zeichnung auf einfarbigem oder durchsichtigem Hintergrund.",pt:"Não foi possível separar a forma do fundo. Use um logotipo ou desenho sobre fundo liso ou transparente.",ja:"形と背景を見分けられませんでした。無地か透明な背景のロゴやイラストを使ってください。"},
-  "The picture for the shape looks empty. Use a logo or drawing that stands out from its background.":{es:"La imagen de la forma parece vacía. Usa un logotipo o dibujo que destaque sobre el fondo.",fr:"L’image de la forme semble vide. Utilisez un logo ou un dessin qui ressort sur son fond.",de:"Das Bild für die Form wirkt leer. Nimm ein Logo oder eine Zeichnung, die sich vom Hintergrund abhebt.",pt:"A imagem da forma parece vazia. Use um logotipo ou desenho que se destaque do fundo.",ja:"形の画像が空のようです。背景からはっきり見えるロゴやイラストを使ってください。"},
-  "The picture for the shape has no background to cut away. Use a logo or drawing on a plain or see-through background.":{es:"La imagen de la forma no tiene fondo que recortar. Usa un logotipo o dibujo sobre un fondo liso o transparente.",fr:"L’image de la forme n’a pas de fond à retirer. Utilisez un logo ou un dessin sur un fond uni ou transparent.",de:"Das Bild für die Form hat keinen Hintergrund zum Wegschneiden. Nimm ein Logo oder eine Zeichnung auf einfarbigem oder durchsichtigem Hintergrund.",pt:"A imagem da forma não tem fundo para recortar. Use um logotipo ou desenho sobre fundo liso ou transparente.",ja:"形の画像に切り抜ける背景がありません。無地か透明な背景のロゴやイラストを使ってください。"},
-  "Couldn’t load Stitch. Check your connection and run it again.":{es:"No se pudo cargar Stitch. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Stitch. Vérifiez votre connexion et relancez-le.",de:"Stitch konnte nicht geladen werden. Prüfe deine Verbindung und starte es erneut.",pt:"Não foi possível carregar o Stitch. Verifique sua conexão e execute de novo.",ja:"Stitchを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "Type some words first.":{es:"Primero escribe unas palabras.",fr:"Saisissez d’abord des mots.",de:"Gib zuerst Wörter ein.",pt:"Digite algumas palavras primeiro.",ja:"先に言葉を入力してください。"},
+  "That’s too many letters. Use up to 120 on at most 6 lines.":{es:"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",fr:"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",de:"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",pt:"São letras demais. Use até 120 em no máximo 6 linhas.",ja:"文字が多すぎます。120文字以内、6行以内にしてください。"},
+  "Couldn’t load the font. Check your connection and run it again.":{es:"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger la police. Vérifiez votre connexion et relancez.",de:"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",ja:"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
+  "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
@@ -17289,10 +17294,10 @@ return "image/png";
     return rotoscopeModule;
   }
 
-  // The builder packs vendor/stitch into an app that uses it. See packStitch.
-  function loadStitch(){
-    return window.NoodleStitch ? Promise.resolve(window.NoodleStitch)
-      : import("./vendor/stitch/stitch.mjs").catch(()=>{ throw new Error("Couldn’t load Stitch. Check your connection and run it again."); });
+  // The builder packs vendor/lettering into an app that uses it. See packLettering.
+  function loadLettering(){
+    return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
+      : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
   }
 
   function sampleInput(value, kind){
@@ -17316,7 +17321,7 @@ const STEP_SYMBOLS = {
   "edit":["image","M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"],
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
-  "stitch":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
+  "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
   "slice-3d":["image","M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"],
@@ -17557,12 +17562,12 @@ const STEP_SYMBOLS = {
         return { image: out };
       }
     },
-    stitch: {
-      em:"🪡", title:"Stitch",
-      inputs:[{name:"image", type:"image"}, {name:"cloth", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
+    lettering: {
+      em:"🪡", title:"Lettering",
+      inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
       async run(n, inp){
-        const S = await loadStitch();
-        return { image: await S.sew({ ...n.fields, shape:inp.image, cloth:inp.cloth, background:inp.background, toData:urlToDataUrl, signal:ABORT?.signal }) };
+        const L = await loadLettering();
+        return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     vision: {
@@ -18314,7 +18319,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", resize:"mode width height", stitch:"text finish clothColor backgroundColor",
+    vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -18735,7 +18740,7 @@ const PROMPT_CAPS = {
     remix:  [{ f:"prompt", label:"Style / direction", kind:"textarea" }],
     tts:    [{ f:"prompt", label:"Text to speak",  kind:"textarea" }],
     endpoint:[{ f:"prompt", label:"Prompt",         kind:"textarea" }],
-    stitch: [{ f:"text",   label:"Words to sew", kind:"textarea" }],
+    lettering: [{ f:"text", label:"Words", kind:"textarea" }],
   };
   // A bare upload node that feeds a single role-bearing image port (an ivideo end
   // frame, a tvideo reference slot, or an edit multi-reference slot beyond the first)
@@ -18751,8 +18756,7 @@ const PROMPT_CAPS = {
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
-    if(p==="cloth") return "Cloth";
-    if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="stitch"; })) return "Shape";
+    if(p==="material") return "Material";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -18812,7 +18816,7 @@ const PROMPT_CAPS = {
       const specs = INPUT_SPECS[n.type]; if(!specs) continue;     // not a knob-bearing source
       for(const s of specs){
         // satisfied if a link feeds this field (fieldOverrides) → hide the control
-        const fed = graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (n.type==="stitch" && l.to.port==="image")));   // a connected shape is sewn instead of the words
+        const fed = graph.links.some(l=> l.to.node===n.id && l.to.port===s.f);
         if(fed) continue;
         const role = (s.f==="image") ? uploadRoleLabel(graph, n) : joinRoleLabel(graph, n);
         out.push({ nodeId:n.id, field:s.f, label:role || s.label, kind:s.kind, optional:!!s.optional || optNode(n), def:s.def, example:s.example,
@@ -18922,8 +18926,9 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
-    stitch:  [{ f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
-              { f:"clothColor", label:"Cloth color", kind:"color", def:"#efe6d2", unless:"cloth" },
+    lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
+              { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
+              { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
               { f:"backgroundColor", label:"Background color", kind:"color", def:"#27456b", unless:"background" }],
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
@@ -19724,7 +19729,7 @@ const PROMPT_CAPS = {
     decide: "answers one typed question about its inputs — picks the best image, a label, a score, or yes/no (a gate can stop the rest)",
     tvideo: "generates a video from a text prompt",
     vframes:"pulls still frames out of a video",
-    stitch: "sews words or a logo in one cloth on another",
+    lettering: "makes words out of cloth, thread or another material",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
@@ -19942,7 +19947,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|stitch)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|lettering)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -22774,10 +22779,21 @@ function loadRotoscopePlayerScript(path){
   }
   return rotoscopePlayerScripts.get(path);
 }
-// vendor/stitch is one module without imports. Dropping its export words makes it a script that a sandboxed or
-// downloaded app can hold.
-function packStitch(source){
-  return "window.NoodleStitch = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { sew };\n})();";
+// vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
+// downloaded app can hold, with the fonts inside it.
+function packLettering(source, fonts){
+  return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
+    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
+}
+async function loadLetteringPack(){
+  const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
+  const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
+  await Promise.all(files.map(async file=>{
+    const r = await fetch("./vendor/lettering/" + file);
+    if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
+    fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+  }));
+  return packLettering(source, fonts);
 }
 function packRotoscopePlayer(graph){
   const nodes = graph?.nodes || [];
@@ -22785,7 +22801,7 @@ function packRotoscopePlayer(graph){
   const parts = [];
   if(render3d || nodes.some(n=>n?.type==="vframes")) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player.js"));
   if(render3d) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player-scene.js"));
-  if(nodes.some(n=>n?.type==="stitch")) parts.push(loadRotoscopePlayerScript("./vendor/stitch/stitch.mjs").then(packStitch));
+  if(nodes.some(n=>n?.type==="lettering")) parts.push(loadLetteringPack());
   if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
@@ -24598,7 +24614,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>n?.type==="stitch");   // the terminal runners don't know Stitch
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>n?.type==="lettering");   // the terminal runners don't know Lettering
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))
