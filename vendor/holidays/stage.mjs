@@ -38,7 +38,7 @@ export function lettering(words, y){
 const BASE = `
 #holidays .hd{ position:absolute; inset:0 }
 #holidays .hd-sky, #holidays .hd-wires{ position:absolute; inset:0; width:100%; height:100% }
-#holidays .hd-wires path{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:0 calc(var(--hd-gap)*var(--hd-n));
+#holidays .hd-wires path[style]{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:0 calc(var(--hd-gap)*var(--hd-n));
   stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n)*2 - var(--i))) }
 #holidays .hd-tip[hidden], #holidays .hd-busy .hd-wires, #holidays .hd-busy .hd-sky{ display:none }
 #holidays .hd-ground{ left:0; bottom:0; width:100%; opacity:.55 }
@@ -49,8 +49,8 @@ const BASE = `
 #editor[data-day] .node::before{ pointer-events:none }
 @media (prefers-reduced-motion:no-preference){
   #holidays .hd{ animation:fadeIn .8s ease-out }
-  #holidays .hd-live .hd-wires path{ animation:hd-twinkle 3s steps(2) calc(var(--i)*-1s) infinite alternate }
-  #holidays .hd-running .hd-wires path{ animation:hd-chase calc(var(--hd-n)*.28s) steps(var(--hd-n)) infinite }
+  #holidays .hd-live .hd-wires path[style]{ animation:hd-twinkle 3s steps(2) calc(var(--i)*-1s) infinite alternate }
+  #holidays .hd-running .hd-wires path[style]{ animation:hd-chase calc(var(--hd-n)*.28s) steps(var(--hd-n)) infinite }
   @keyframes hd-twinkle{ to{ opacity:.3 } }
   @keyframes hd-chase{ to{ stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n) - var(--i))) } }
 }
@@ -204,6 +204,7 @@ export function dress(spec, page){
   }
   const seeWires = new MutationObserver(follow);
   seeWires.observe(wires, { childList:true });
+  seeWires.observe(byId("world"), { childList:true });   // a card with no wires yet still counts
 
   // The Run button already shows whether anything is running. Count each result as it arrives, and celebrate a run
   // that made something, not one that failed or was stopped.

@@ -380,6 +380,57 @@ async function newYear(width,timezoneId,offset) {
   } finally { await close(); }
 }
 
+// The rest of the year in one open tab: every scene comes at midnight, speaks the visitor's language, and leaves
+// nothing behind the day after. American days stay in American time zones.
+async function restOfYear(width,timezoneId,lang,american) {
+  const {page,errors,close}=await fixture(width,false,{timezoneId,reducedMotion:'no-preference'});
+  const graph=JSON.parse(await readFile(new URL('guide/greeting.json',root)));
+  // Local times, first and last day. The browser reads them in its own time zone.
+  const days=[['valentines-day','2027-02-14','2027-02-14'],['st-patricks-day','2027-03-17','2027-03-17'],['easter','2027-03-26','2027-03-28'],
+    ['mothers-day','2027-05-09','2027-05-09',true],['fathers-day','2027-06-20','2027-06-20',true],['independence-day','2027-07-04','2027-07-04',true],
+    ['halloween','2027-10-25','2027-10-31'],['thanksgiving','2027-11-25','2027-11-28',true]];
+  const at=async(date,time)=>{ await page.clock.setSystemTime(await page.evaluate(s=>+new Date(s),date+'T'+time)); await page.evaluate(()=>dispatchEvent(new Event('pageshow'))); };
+  const state=()=>page.evaluate(()=>({ scenes:document.querySelectorAll('#holidays .hd').length, hats:document.querySelectorAll('#top .hd-hat').length,
+    topping:getComputedStyle(document.querySelector('#world .node'),'::before').content, day:$('holidays').dataset.day||'', hidden:$('holidaytoggle').hidden, off:$('holidays').hidden,
+    words:document.querySelector('.hd-greeting')?.textContent||'', moving:document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations===Infinity).length }));
+  try {
+    await page.clock.install({time:new Date('2027-02-10T12:00:00Z')});
+    await page.goto(urlFor(graph).replace('/#','/?lang='+lang+'#'));
+    await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+    const before=await page.evaluate(()=>JSON.stringify(serializeGraph())), bare=await state();
+    assert.deepEqual([bare.scenes,bare.hidden,bare.off],[0,true,true]);
+    const said=new Set();
+    for (const [id,first,last,us] of days) {
+      await at(first,'00:00:01');
+      if (us && !american) {
+        await page.waitForTimeout(50);
+        assert.deepEqual(await state(),bare,id+' stays in the United States');
+        continue;
+      }
+      await page.waitForFunction(id=>holidayScene?.day===id,id);
+      const on=await state();
+      assert.deepEqual([on.scenes,on.hats,on.day,on.hidden,on.off],[1,1,id,false,false],id);
+      assert.notEqual(on.topping,'none',id+' decorates the cards');
+      assert.equal(on.moving,0,id+' holds still without a graphics card');
+      assert.ok(on.words && !said.has(on.words),id); said.add(on.words);
+      assert.equal(lang==='en',on.words.startsWith('Happy '),id+' is translated: '+on.words);
+      assert.ok(await page.evaluate(()=>$('top').scrollWidth<=innerWidth+1),id+' hat fits the toolbar');
+      // Results, a card with no wires and a run change the picture, never the graph.
+      await page.evaluate(()=>{ $('run').classList.add('running'); });
+      await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='done'; $('run').classList.remove('running'); });
+      await page.clock.runFor(400);
+      await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='idle'; });
+      await at(last,'23:59:58');
+      assert.equal((await state()).day,id);
+      await page.clock.runFor(3000);
+      assert.deepEqual(await state(),bare,id+' leaves nothing behind');
+    }
+    assert.equal(await page.evaluate(()=>JSON.stringify(serializeGraph())),before);
+    assert.deepEqual(errors,[]);
+    console.log(engine,width,timezoneId,lang,said.size,'holidays through the year in one tab');
+  } finally { await close(); }
+}
+
 async function savedApps(width) {
   const {page,close,errors}=await fixture(width);
   try {
@@ -599,6 +650,10 @@ try {
   if (wants('new-year')) {
     await newYear(1366,'Pacific/Kiritimati','+14:00');
     await newYear(390,'America/Los_Angeles','-08:00');
+  }
+  if (wants('year')) {
+    await restOfYear(1366,'America/Denver','en',true);
+    await restOfYear(390,'Europe/Berlin','de',false);
   }
   if (wants('studio')) {
     await editor(1366);

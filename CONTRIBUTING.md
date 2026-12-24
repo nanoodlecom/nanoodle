@@ -480,6 +480,7 @@ call. They read what is on the canvas and send nothing anywhere.
 | --- | --- | --- |
 | `vendor/next-action/` | Suggests the next node, and rows that add a few wired nodes | One small autoregressive network plus count tables, in `branch-data.mjs`. Not a GAN |
 | `vendor/texture/` | Draws seamless materials | A small GAN trained with ParticleGAN's published recipe, in `texture-net.json` |
+| `vendor/holidays/` | Draws the canvas scenes for Christmas, New Year and the other holidays | Our own drawings. `stage.mjs` holds the shared parts. The dates are in `holidayDay` in `index.html`; preview one with `/?holiday=halloween` |
 | `vendor/layout/` | Untangles wires after Describe changes | None. It is a geometry search |
 | `vendor/smallnet/` | A plain runtime for later helpers | None ships, and the editor does not call it. `check-smallnet.mjs` keeps its catalog empty |
 
