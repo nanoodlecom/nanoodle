@@ -30847,6 +30847,7 @@ $("signout").onclick = ()=> setKey(null);
     for(const [k,v] of Object.entries(fields||{})){
       if(v==="" || v==null) continue;
       if(MEDIA_KEYS.has(k)) continue;                                  // don't ship the user's photo/song to the planner
+      if(k==="auth") continue;                                         // a Custom endpoint's own key is for that host alone
       if(typeof v==="string" && v.startsWith("data:")) continue;       // any inline media
       o[k] = v;
     }
