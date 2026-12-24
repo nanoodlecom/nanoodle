@@ -329,10 +329,12 @@
   #texstudio .tx-scale input:checked + span{ background:#7c8cff2b; border-color:var(--accent); color:var(--ink); font-weight:700 }
   #texstudio .tx-scale input:focus-visible + span{ outline:2px solid var(--ink) }
   /* Depth. Nothing of it shows until a choice has been made (.txdeep), so the first view is the plain one. */
-  #texstudio:not(.txdeep) :is([data-tx=keep], [data-tx=rel], .tx-wear), #texstudio .txicon{ display:none }
+  #texstudio:not(.txdeep) :is([data-tx=keep], .txdepth){ display:none }
   #texstudio [data-tx=keep]{ min-width:2.75rem; font-size:1.05rem }
   #texstudio [data-tx=keep][aria-pressed=true]{ color:var(--accent) }
-  #texstudio.txdeep :is([data-tx=blend], [data-tx=rel]){ flex:1 1 40% }
+  #texstudio [data-tx=keep][aria-disabled=true]{ opacity:.45; cursor:default }
+  #texstudio .txdepth{ display:flex; align-items:center; gap:.8rem }
+  #texstudio .txdepth button{ flex:none; font-size:.86rem }
   /* Relatives, the pad and the finds stand where the materials are, at the same size, so nothing below them moves. */
   #texstudio .txbox{ position:relative }
   #texstudio .txbox.alt{ min-height:14rem }
@@ -342,7 +344,7 @@
   #texstudio .txpad{ display:grid; grid-template:"a down field b" auto ". . across ." auto / 3rem auto auto 3rem; justify-content:center; align-content:start; column-gap:.4rem; row-gap:.2rem }
   #texstudio .txfam{ flex:none; display:grid; grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr)); gap:.3rem; width:min(100cqh, 100cqw - 6.5rem); aspect-ratio:1 }
   #texstudio .txfam > *{ min-width:0; min-height:0; padding:0; border:0; border-radius:.45rem; background:var(--panel2) center/cover }
-  #texstudio .txfam button:not([aria-disabled]):hover{ outline:2px solid var(--ink) }
+  @media (hover:hover){ #texstudio .txfam button:not([aria-disabled]):hover{ outline:2px solid var(--ink) } }
   #texstudio .txfam button[aria-disabled]{ cursor:default }
   #texstudio .txfam button:focus-visible, #texstudio .txfound button:focus-visible{ outline:3px solid var(--ink); outline-offset:1px }
   #texstudio .txself{ box-shadow:0 0 0 3px var(--accent); transform:scale(.94) }
@@ -352,33 +354,40 @@
   #texstudio .txend{ grid-area:a; width:3rem; height:3rem; padding:0; border:2px solid var(--accent); border-radius:.6rem; overflow:hidden; background:var(--panel2); align-self:flex-start }
   #texstudio .txend[data-tx=padB]{ grid-area:b; border-color:var(--accent2); align-self:end }
   #texstudio .txfield{ grid-area:field; position:relative; width:min(100cqh - 1.2rem, 100cqw - 8.6rem); aspect-ratio:1; border-radius:.6rem; overflow:hidden; background:var(--panel2); touch-action:none; cursor:crosshair; user-select:none; -webkit-user-select:none }
-  #texstudio .txmap{ position:absolute; inset:0; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); gap:1px }
+  #texstudio .txmap{ position:absolute; inset:0; display:grid; grid-template:1fr 2fr 1fr/1fr 2fr 1fr; gap:1px }
   #texstudio .txmap i{ background:center/cover }
   #texstudio .txaxis{ color:var(--dim); font-size:.68rem; font-weight:700; letter-spacing:.07em; line-height:1rem; text-transform:uppercase; white-space:nowrap; text-align:center }
   #texstudio .txacross{ grid-area:across }
   #texstudio .txdown{ grid-area:down; align-self:center; writing-mode:vertical-rl }
   #texstudio .txdot{ position:absolute; width:1.75rem; height:1.75rem; margin:-.875rem; border:3px solid var(--ink); border-radius:50%; box-shadow:0 0 0 2px var(--bg), inset 0 0 0 2px var(--bg); pointer-events:none }
   #texstudio .txfield:has(input:focus-visible) .txdot{ outline:3px solid var(--accent); outline-offset:3px }
-  #texstudio .txfound{ display:grid; grid-auto-rows:max-content; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.45rem; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:4px; margin:-4px; container-type:normal }
+  #texstudio .txpad:has([data-tx=pattern]:focus-visible) .txacross, #texstudio .txpad:has([data-tx=surface]:focus-visible) .txdown{ color:var(--ink); text-decoration:underline }
+  #texstudio .txfound{ display:grid; grid-auto-rows:max-content; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:4px; margin:-4px; container-type:normal }
   #texstudio .txfound button{ aspect-ratio:1; min-width:0; min-height:0; padding:0; border:0; border-radius:.5rem; background:var(--panel2) center/cover }
-  #texstudio .txfound [data-tx=shelf]{ border:1px solid var(--line); font-size:1.4rem; color:var(--dim) }
+  #texstudio .txfound [data-tx=shelf]{ grid-column:1 / -1; justify-self:start; aspect-ratio:auto; padding:.35rem .7rem; border:1px solid var(--line); background:var(--panel2); font-size:.8rem }
   #texstudio .txfound [aria-pressed=true]{ outline:3px solid var(--accent); outline-offset:1px }
-  #texstudio .txfound .txgone{ opacity:.3 }
+  #texstudio .txfound :is(.txgone, :disabled){ opacity:.3 }
   #texstudio .tx-label > span:last-child:not(:first-child){ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.35rem }
   #texstudio .txends .txsplit{ flex:1; width:auto; min-width:0; font-size:.82rem; color:var(--ink); border-style:solid; border-width:1px; border-color:var(--line) }
-  #texstudio .tx-wear{ display:flex; align-items:center; gap:.8rem; margin:0 }
+  #texstudio .tx-wear{ flex:1; min-width:0; display:flex; align-items:center; gap:.6rem; margin:0 }
   #texstudio .tx-wear .tx-label{ flex:none; margin:0 }
   #texstudio .txtrack{ flex:1; display:flex; position:relative }
   #texstudio .txtrack::before{ content:""; position:absolute; left:calc(25% + 4px); top:50%; width:2px; height:1rem; margin:-.5rem 0 0 -1px; background:var(--dim); pointer-events:none }
   #texstudio .tx-wear input{ position:relative; touch-action:pan-y }
   /* Beside the picture, the choices take its height and scroll, so the dialog never grows or shifts under the hand. */
-  @media (min-width:701px) and (min-height:501px){ #texstudio .tx-side{ contain:size } #texstudio.txdeep .tx-side{ gap:.65rem } }
+  @media (min-width:701px) and (min-height:501px){
+    #texstudio .tx-side{ contain:size }
+    /* With a blend on there is one thing more: closer together, so Scale stays in sight. */
+    #texstudio.txdeep.txblending .tx-side{ gap:.45rem }
+    #texstudio.txdeep.txblending .tx-label{ margin-bottom:.2rem }
+    #texstudio.txdeep.txblending .txvalue{ margin:0; line-height:1.3 }
+  }
   #texstudio .tx-foot{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; padding:.7rem 1rem; border-top:1px solid var(--line) }
   #texstudio .tx-foot button{ min-height:44px; min-width:7rem; padding:.45rem 1rem }
   #texstudio .tx-foot [data-tx=close]{ margin-right:auto }
   #texstudio .tx-foot button.primary{ min-width:11rem }
   /* A short desktop window: smaller tiles in three rows, so Scale stays in sight with a blend on. Mouse only, they get under 44 px. */
-  @media (min-width:920px) and (min-height:501px) and (max-height:690px) and (pointer:fine){ #texstudio :is(.txshelf, .txfound){ grid-template-columns:repeat(8,minmax(0,1fr)) } }
+  @media (min-width:920px) and (min-height:501px) and (max-height:690px) and (pointer:fine){ #texstudio .txshelf{ grid-template-columns:repeat(8,minmax(0,1fr)) } }
   @media (max-width:700px) and (min-height:501px), (max-width:559px){
     #texstudio{ width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; border-radius:0; --tx-view:min(100vw - 1.5rem, 31dvh) }
     #texstudio .tx-head{ padding:.45rem .75rem }
@@ -387,17 +396,21 @@
     #texstudio .tx-stage{ flex:none; gap:.4rem }
     #texstudio .tx-frame{ width:var(--tx-view); margin:0 auto }
     #texstudio .tx-caption{ min-height:0 }
+    /* Once there is a star, the name is smaller: two lines of it take the height of the buttons, so nothing below moves. */
+    #texstudio.txdeep .tx-caption{ min-height:2.75rem; gap:.3rem }
+    #texstudio.txdeep :is(.txname, .tx-px){ line-height:1.2 }
+    #texstudio.txdeep .txname{ font-size:.82rem }
+    #texstudio.txdeep .tx-caption button{ padding-inline:.5rem }
     #texstudio .tx-side{ flex:1; padding:6px 6px .75rem; margin:0 -6px; gap:.65rem; scroll-padding-block:6px }
     #texstudio .tx-blending{ order:-1 }   /* the slider comes up under the picture, the shelf to choose from below it */
     /* One row for all four, a long word taking a second line, so Scale is in sight too. */
     #texstudio .tx-row{ flex-wrap:nowrap; gap:.35rem }
     #texstudio .tx-row > *{ min-width:0; padding:.2rem .3rem; font-size:.8rem; line-height:1.2 }
-    #texstudio [data-tx=blend], #texstudio.txdeep :is([data-tx=blend], [data-tx=rel]){ flex:1 1 auto }
-    #texstudio.txdeep .tx-row > *{ padding:.2rem .15rem; font-size:.76rem }   /* five of them */
-    #texstudio.txdeep .txword{ display:none }
-    #texstudio.txdeep .txicon{ display:inline; font-size:1.25rem }
-    #texstudio.txdeep [data-tx=back]{ flex:0 0 2.75rem }
-    #texstudio .tx-head button{ margin:-.7rem -.5rem -.7rem 0; border-color:transparent; background:none }
+    #texstudio [data-tx=blend]{ flex-basis:auto }
+    #texstudio.txdeep .tx-scale legend{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }   /* its three names say it */
+    #texstudio.txdeep :is(.txdepth, .tx-scale){ margin-top:-.25rem }   /* so that Scale stays in sight */
+    #texstudio .txdepth{ gap:.6rem }
+    #texstudio .tx-head button{ margin:-.8rem -.5rem -.8rem 0; border-color:transparent; background:none }
     #texstudio .tx-head button[aria-pressed=true]{ color:var(--accent) }
     #texstudio .tx-foot{ padding:.6rem .75rem; padding-bottom:max(.6rem, env(safe-area-inset-bottom)) }
     #texstudio .tx-foot button{ flex:1 1 auto; min-width:0; padding:.4rem .6rem }
@@ -405,12 +418,30 @@
     #texstudio .tx-foot button.primary{ min-width:0 }
   }
   @media (max-width:700px) and (min-height:501px) and (max-height:640px){ #texstudio{ --tx-view:min(100vw - 1.5rem, 27dvh) } }
+  /* The narrowest phones: the size gives its line to a third line of the name. */
+  @media (max-width:380px) and (min-height:501px){
+    #texstudio.txdeep .txname{ -webkit-line-clamp:3 }
+    #texstudio.txdeep .tx-px{ display:none }
+  }
+  /* A tall phone has room for Relatives and Wear to stay with the blend slider; a short one keeps it for the pad. */
+  @media (max-width:700px) and (min-height:701px){
+    #texstudio.txblending .txdepth{ order:-1 }
+    #texstudio:has([data-tx=mix]:disabled) .txdepth{ display:none }   /* the whole shelf, while the partner is picked */
+  }
+  @media (max-width:700px) and (min-height:501px) and (max-height:700px){ #texstudio .txbox.alt{ height:10rem; min-height:0; overflow:hidden } }
   @media (max-height:500px) and (min-width:560px){   /* a phone on its side: every line of height goes to the picture */
     #texstudio{ max-height:calc(100dvh - .5rem); --tx-view:min(100dvh - 8.25rem, 40vw) }
     #texstudio .txalt{ max-height:calc(100dvh - 7.5rem) }   /* the whole view in sight, however tall the shelf */
     #texstudio .tx-head{ display:contents }
     #texstudio h2{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
-    #texstudio .tx-head button{ position:absolute; z-index:2; left:8.5rem; bottom:.45rem; margin:0; min-height:44px }
+    /* Finds stands as a star and a count in the corner of the foot; Keep lies on the picture, so the name keeps its width. */
+    #texstudio .tx-head button{ position:absolute; z-index:2; left:.5rem; bottom:.45rem; margin:0; min-width:3.5rem; min-height:44px; padding-inline:.3rem }
+    #texstudio .tx-head .txword{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0) }
+    #texstudio:has([data-tx=finds]:not([hidden])) .tx-foot{ padding-left:4.6rem }
+    #texstudio .tx-foot button{ min-width:0 }
+    #texstudio .tx-stage{ position:relative }
+    #texstudio .tx-caption [data-tx=keep]{ position:absolute; top:.3rem; right:.3rem; background:#10131aeb }
+    #texstudio .txname{ -webkit-line-clamp:4 }
     #texstudio .tx-body{ padding:.6rem .7rem; gap:.8rem }
     #texstudio .tx-stage{ gap:.35rem }
     #texstudio .txname{ font-size:.82rem }
@@ -3432,7 +3463,6 @@ const I18N = {
     "Kept":"Guardada",
     "Relatives":"Parientes",
     "Relative {i} of {n}":"Pariente {i} de {n}",
-    "Relative of {name}":"Pariente de {name}",
     "Own material":"Material propio",
     "More":"Más",
     "Finds":"Hallazgos",
@@ -4596,7 +4626,6 @@ const I18N = {
     "Kept":"Gardée",
     "Relatives":"Cousins",
     "Relative {i} of {n}":"Cousin {i} sur {n}",
-    "Relative of {name}":"Cousin de {name}",
     "Own material":"Matière à vous",
     "More":"D’autres",
     "Finds":"Trouvailles",
@@ -5760,7 +5789,6 @@ const I18N = {
     "Kept":"Behalten",
     "Relatives":"Verwandte",
     "Relative {i} of {n}":"Verwandte {i} von {n}",
-    "Relative of {name}":"Verwandt: {name}",
     "Own material":"Eigenes Material",
     "More":"Weitere",
     "Finds":"Funde",
@@ -6924,7 +6952,6 @@ const I18N = {
     "Kept":"Guardada",
     "Relatives":"Parentes",
     "Relative {i} of {n}":"Parente {i} de {n}",
-    "Relative of {name}":"Parente de {name}",
     "Own material":"Material próprio",
     "More":"Mais",
     "Finds":"Achados",
@@ -8088,7 +8115,6 @@ const I18N = {
     "Kept":"保存しました",
     "Relatives":"仲間",
     "Relative {i} of {n}":"仲間 {i}/{n}",
-    "Relative of {name}":"{name}の仲間",
     "Own material":"オリジナル素材",
     "More":"ほかの候補",
     "Finds":"コレクション",
@@ -15213,9 +15239,9 @@ const TEXTURE_FINDS = "noodle_texture_finds", TEXTURE_FIND_CAP = 60;
 const textureCanvas = (s)=> Object.assign(document.createElement("canvas"), { width:s, height:s });
 function closeTextureMaker(){ textureMaker?.close(); }
 // A recipe can arrive in a shared link or a file, so only its known values are believed. A material ("end") is a row of
-// the network's table, or a code of 43 characters, the same test as isEnd() in vendor/texture.
+// the network's table, or a code of 43 or 86 characters, the same test as isEnd() in vendor/texture.
 function textureRecipe(r){
-  const row = (i)=> Number.isInteger(i) && i>=0 && i<1024, end = (e)=> row(e) || typeof e==="string" && /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(e);
+  const row = (i)=> Number.isInteger(i) && i>=0 && i<1024, end = (e)=> row(e) || typeof e==="string" && /^(?:[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]){1,2}$/.test(e);
   const part = (v, max=1)=> typeof v==="number" && v>=0 && v<=max, old = r?.v===1;
   if(!r || !(old ? row(r.a) && (r.b===-1 || row(r.b)) && part(r.mix) : r.v===2 && end(r.a) && (r.b===-1 || end(r.b)) && part(r.pattern) && part(r.surface) && part(r.wear, 3))
     || !(Number.isInteger(r.seed) && r.seed>=0 && r.seed<=0xFFFFFFFF) || ![256,512,1024].includes(r.size)) return null;
@@ -15334,11 +15360,11 @@ function openTextureMaker(n, toggle, useImage){
   // the second one on a blend, as it was when the partner was picked. `early` marks a close-up standing in for a larger picture.
   let T = null, shown = null, job = null, slot = want.b===-1 ? "a" : "b", picking = false, tiled = false, full = false, early = false, walking = "", noted = 0;
   // `box` is what stands in the materials' place. `drag` lasts while a hand is on the pad or a slider.
-  let box = "shelf", drag = null, finds = textureFinds(), famKey = "", mapKey = "", tiles = null, held = null, kids = [];
+  let box = "shelf", aimed = false, drag = null, finds = textureFinds(), famKey = "", mapKey = "", tiles = null, held = null, kids = [];
   const live = ()=> !life.signal.aborted && byId(n.id)===n;   // this opening of the studio, its card still there
   const range = (k, label)=> `<input type="range" class="vh" min="0" max="100" data-tx="${k}" aria-label="${esc(t(label))}"/>`;
   dialog.innerHTML = `
-    <div class="tx-head"><h2 id="textitle">${esc(t("Texture maker"))}</h2><button type="button" data-tx="finds" aria-pressed="false" hidden><span aria-hidden="true">★ </span>${esc(t("Finds"))} <span class="txcount"></span></button></div>
+    <div class="tx-head"><h2 id="textitle">${esc(t("Texture maker"))}</h2><button type="button" data-tx="finds" aria-pressed="false" hidden><span aria-hidden="true">★ </span><span class="txword">${esc(t("Finds"))} </span><span class="txcount"></span></button></div>
     <div class="tx-body">
       <div class="tx-stage">
         <div class="tx-frame">
@@ -15348,7 +15374,7 @@ function openTextureMaker(n, toggle, useImage){
           <p class="txnote" hidden></p>
         </div>
         <div class="tx-caption"><div><p class="txname"></p><p class="tx-px" data-tx="px"></p></div>
-          <button type="button" data-tx="keep" aria-pressed="false" aria-label="${esc(t("Keep"))}" title="${esc(t("Keep"))}" disabled>☆</button>
+          <button type="button" data-tx="keep" aria-pressed="false" aria-label="${esc(t("Keep"))}" title="${esc(t("Keep"))}" aria-disabled="true">☆</button>
           <button type="button" data-tx="repeat" aria-pressed="false">${esc(t("Repeat"))}</button>
           <button type="button" data-tx="zoom" aria-pressed="false" aria-label="${esc(t("Full size"))}" title="${esc(t("Full size"))}">1:1</button></div>
       </div>
@@ -15369,14 +15395,14 @@ function openTextureMaker(n, toggle, useImage){
           </div>
           <div class="txalt txfound" role="group" aria-label="${esc(t("Finds"))}" hidden></div>
         </div>
-        <div class="tx-row"><button type="button" data-tx="surprise">🎲 ${esc(t("Surprise me"))}</button><button type="button" data-tx="vary">${esc(t("New variation"))}</button><button type="button" data-tx="back" aria-label="${esc(t("Go back"))}" title="${esc(t("Go back"))}" disabled><span class="txword">${esc(t("Go back"))}</span><span class="txicon" aria-hidden="true">↶</span></button><button type="button" data-tx="blend">${esc(t("Blend"))}</button><button type="button" data-tx="rel" aria-pressed="false" disabled>${esc(t("Relatives"))}</button></div>
+        <div class="tx-row"><button type="button" data-tx="surprise">🎲 ${esc(t("Surprise me"))}</button><button type="button" data-tx="vary">${esc(t("New variation"))}</button><button type="button" data-tx="back" disabled>${esc(t("Go back"))}</button><button type="button" data-tx="blend">${esc(t("Blend"))}</button></div>
         <div class="tx-blending" data-tx="mixrow" role="group" aria-label="${esc(t("Blend"))}" hidden>
           <div class="tx-label"><span>${esc(t("Blend"))}</span><span><button type="button" data-tx="padopen" aria-pressed="false">${esc(t("Pattern / surface"))}</button><button type="button" data-tx="unblend">${esc(t("Turn off"))}</button></span></div>
           <div class="txends"><button type="button" data-tx="slotA"><span class="txpic"></span></button><input type="range" min="0" max="100" data-tx="mix" aria-label="${esc(t("Blend"))}"/><button type="button" class="txsplit" data-tx="split" hidden></button><button type="button" data-tx="slotB"><span class="txpic"></span></button></div>
           <p class="txvalue"></p>
         </div>
+        <div class="txdepth"><button type="button" data-tx="rel" aria-pressed="false" disabled>${esc(t("Relatives"))}</button><label class="tx-wear"><span class="tx-label">${esc(t("Wear"))}</span><span class="txtrack"><input type="range" min="0" max="100" data-tx="wear"/></span></label></div>
         <fieldset class="tx-scale"><legend class="tx-label">${esc(t("Scale"))}</legend><div>${TEXTURE_SCALES.map(([v,l])=>`<label><input type="radio" name="txscale" data-tx="scale" value="${v}"/><span>${esc(t(l))}</span></label>`).join("")}</div></fieldset>
-        <label class="tx-wear"><span class="tx-label">${esc(t("Wear"))}</span><span class="txtrack"><input type="range" min="0" max="100" data-tx="wear"/></span></label>
       </div>
     </div>
     <div class="tx-foot"><button type="button" data-tx="close">${esc(t("Cancel"))}</button><button type="button" data-tx="png" disabled>${esc(t("Download PNG"))}</button><button type="button" class="primary" data-tx="use" disabled>${esc(t("Use this"))}</button></div>
@@ -15393,7 +15419,7 @@ function openTextureMaker(n, toggle, useImage){
   };
   const originOf = (e)=> typeof e==="number" ? e : textureOrigins.get(e);
   const nameOf = (end)=>{
-    if(typeof end==="string"){ const row = textureOrigins.get(end); return row===undefined ? t("Own material") : t("Relative of {name}").replace("{name}", ()=> nameOf(row)); }
+    if(typeof end==="string"){ const row = textureOrigins.get(end); return row===undefined ? t("Own material") : "≈ "+nameOf(row); }   // bred from it
     const s = T.shelf.find(s=> s.particle===end); return s ? t(s.name) : t("Surprise #{n}").replace("{n}", end);
   };
   const caption = (w)=> [...new Set((w.b===-1 ? [w.a] : [w.a, w.b]).map(nameOf))].join(" + ");   // two relatives of one are named once
@@ -15404,7 +15430,11 @@ function openTextureMaker(n, toggle, useImage){
   const wearAt = (w)=> w<=1 ? w*25 : 25+(w-1)*37.5, wearOf = (v)=> Math.round((v<=25 ? v/25 : 1+(v-25)/37.5)*100)/100;
   const sameRecipe = (x, y)=> JSON.stringify(textureRecipeOf(x))===JSON.stringify(textureRecipeOf(y));
   const kept = (w=want)=> finds.find(f=> !f.gone && textureSame(f.r)===textureSame(textureRecipeOf(w)));
-  const ready = (on)=>{ use.disabled = png.disabled = keep.disabled = !on; };
+  // Keep is only marked: a disabled button would drop the focus out of the studio in the middle of a Ctrl+Z.
+  const ready = (on)=>{
+    if(!on && [use, png].includes(document.activeElement)) at("vary").focus({preventScroll:true});
+    use.disabled = png.disabled = !on; keep.setAttribute("aria-disabled", !on);
+  };
   // A shelf material is a cell of the shelf sprite. Another one gets a small picture of its own, drawn when first shown.
   function picture(el, end){
     const i = T.shelf.findIndex(s=> s.particle===end), src = i<0 ? textureThumbs[end] : T.shelfPicture;
@@ -15461,7 +15491,7 @@ function openTextureMaker(n, toggle, useImage){
         el.title = end===-1 ? t("Second material") : t("Change {name}").replace("{name}", ()=> nameOf(end));
         el.setAttribute("aria-label", el.title);
       }
-      at("slot"+k).setAttribute("aria-pressed", slot===k.toLowerCase());
+      at("slot"+k).setAttribute("aria-pressed", slot===k.toLowerCase() && (box!=="finds" || placing()));   // marked: the next pick goes here
     }
     one(".txends").hidden = box==="pad";
     at("padopen").hidden = want.b===-1; at("padopen").setAttribute("aria-pressed", box==="pad");
@@ -15474,7 +15504,7 @@ function openTextureMaker(n, toggle, useImage){
   function show(name){                                     // one of the four views in the materials' place
     if(box==="finds" && name!=="finds") finds = finds.filter(f=> !f.gone);
     tiles?.abort(); famKey = mapKey = "";
-    box = name;
+    box = name; aimed = false;
     for(const [k, el] of [["rel", relBox], ["pad", padBox], ["finds", foundBox]]) el.hidden = k!==name;
     one(".txbox").classList.toggle("alt", name!=="shelf");
     foundBox.replaceChildren();
@@ -15518,7 +15548,7 @@ function openTextureMaker(n, toggle, useImage){
   // The pad's ground is the pair itself: nine small pictures, each where the dot would give it.
   async function pad(){
     const dot = one(".txdot");
-    dot.style.left = `${(1+4*want.pattern)/6*100}%`; dot.style.top = `${(1+4*want.surface)/6*100}%`;
+    for(const [side, v] of [["left", want.pattern], ["top", want.surface]]) dot.style[side] = `calc(.875rem + (100% - 1.75rem) * ${v})`;
     for(const k of ["pattern","surface"]){ at(k).value = percent(want[k]); at(k).setAttribute("aria-valuetext", percent(want[k])+"%"); }
     if(drag || !T.activePath() && job) return;
     const w = {...want}, key = JSON.stringify([w.a, w.b, w.wear, w.seed]);
@@ -15533,7 +15563,7 @@ function openTextureMaker(n, toggle, useImage){
     const byKey = textureSame(textureRecipeOf(want)), had = foundBox.contains(document.activeElement) ? document.activeElement.dataset.find : null;
     if(foundBox.children.length!==finds.length+1){
       const back = document.createElement("button");
-      back.type = "button"; back.dataset.tx = "shelf"; back.textContent = "‹"; back.title = t("Materials"); back.setAttribute("aria-label", back.title);
+      back.type = "button"; back.dataset.tx = "shelf"; back.innerHTML = `<span aria-hidden="true">‹ </span>${esc(t("Materials"))}`;
       back.onclick = dismiss;
       foundBox.replaceChildren(back, ...finds.map((f, i)=>{
         const tile = document.createElement("button");
@@ -15545,35 +15575,27 @@ function openTextureMaker(n, toggle, useImage){
     finds.forEach((f, i)=>{
       const b = foundBox.children[i+1], w = textureChosen(f.r);
       // Ancestors are kept with a find, so its name is right after a reload too.
-      b.title = caption(w) + (w.wear===1 ? "" : ` · ${t("Wear")} ${percent(w.wear)}%`); b.setAttribute("aria-label", b.title);
+      b.title = [caption(w), split(w) && amounts(w), w.wear!==1 && `${t("Wear")} ${percent(w.wear)}%`].filter(Boolean).join(" · "); b.setAttribute("aria-label", b.title);
+      b.disabled = placing() && w.b===-1 && w.a===(slot==="b" ? want.a : want.b);   // the other end, as on the shelf
       b.classList.toggle("txgone", !!f.gone); b.setAttribute("aria-pressed", textureSame(f.r)===byKey);
     });
     if(had!=null) foundBox.querySelector(`[data-find="${had}"]`)?.focus({preventScroll:true});
   }
-  // A kept blend is made into one material, its two amounts met halfway, to go into another blend.
-  async function material(r){
-    const w = textureChosen(r), at = (w.pattern+w.surface)/2;
-    if(w.b===-1 || at<=0) return w.a;
-    if(at>=1) return w.b;
-    const [A, B] = await Promise.all([w.a, w.b].map(async e=> typeof e==="string" ? e : (await T.relatives(e, {amount:0, count:1}))[0]));
-    const z = T.code(null, {blend:[A, B, at]});            // the engine's own blend, written as a code
-    const code = btoa(String.fromCharCode(...Array.from(z, v=> Math.max(-127, Math.min(127, Math.round(v/4.5*127))) & 255))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 43);
-    const origin = originOf(at<.5 ? w.a : w.b);
-    if(origin!==undefined) textureOrigins.set(code, origin);
-    return code;
-  }
-  // A find comes back whole. While a blend is being made it goes into the marked end instead, like a shelf material.
+  // A find comes back whole. Only while an end is being chosen (the second material, or an end pressed beside the finds)
+  // does it go into that end, fused into one material.
+  const placing = ()=> aimed || picking && want.b===-1;
   async function take(f){
     if(!T) return;
-    if(!picking && want.b===-1 || want.b!==-1 && kept()){
-      picking = false; const w = textureChosen(f.r); slot = w.b===-1 ? "a" : "b";
-      return change(w);
-    }
-    const end = slot, choice = await material(f.r).catch(()=> null);
+    const w = textureChosen(f.r);
+    if(!placing()){ picking = false; slot = w.b===-1 ? "a" : "b"; return change(w); }
+    const end = slot, choice = await T.fuse(w).catch(()=> null);
     if(choice===null || !live() || slot!==end || choice===(end==="b" ? want.a : want.b)) return;
+    const origin = originOf(w.b!==-1 && w.pattern>=.5 ? w.b : w.a);
+    if(typeof choice==="string" && !textureOrigins.has(choice) && origin!==undefined) textureOrigins.set(choice, origin);
     change({[end]:choice});
   }
   function toggleKeep(){
+    if(keep.getAttribute("aria-disabled")==="true") return;
     const mine = kept(), key = textureSame(textureRecipeOf(want));
     const stored = textureFinds();
     if(mine){
@@ -15594,6 +15616,7 @@ function openTextureMaker(n, toggle, useImage){
       foundBox.replaceChildren();
     }
     dialog.classList.add("txdeep");
+    clearTimeout(noted); one(".txnote").hidden = true;     // an earlier failure is past
     say(mine ? "" : t("Kept")); sync();
   }
   // The whole of a picture, as a 2 × 2 floor, or 1:1. A picture drawn small while dragging is laid `reps` times each way.
@@ -15724,12 +15747,15 @@ function openTextureMaker(n, toggle, useImage){
       change({b:row}, wait, walk);
       if(first){ one(".tx-side").scrollTop = 0; at("mixrow").scrollIntoView({block:"nearest"}); }
     }
-    else if(row!==want.a && row!==want.b) change({a:row, seed:1}, wait, walk);
+    // A new material starts unworn; in a blend the wear belongs to the pair and stays.
+    else if(row!==want.a && row!==want.b) change({a:row, seed:1, ...(want.b===-1 ? {wear:1} : {})}, wait, walk);
   }
   function back(){
     if(!past.length) return;
     drag?.abort(); drag = null;
-    want = past.pop(); picking = false; walking = ""; sync();
+    const was = want;                                      // away from Relatives, a step that only dealt more of them is passed
+    do want = past.pop(); while(box!=="rel" && past.length && sameRecipe(want, was));
+    picking = false; walking = ""; sync();
     if(shown && sameRecipe(shown.want, want)){ job?.abort(); job = null; panel(); settle(); }   // only the family had moved on
     else draw();
     if(!past.length) at("surprise").focus({preventScroll:true});
@@ -15756,12 +15782,6 @@ function openTextureMaker(n, toggle, useImage){
     if(e.key==="Escape"){ e.preventDefault(); dismiss(); return; }
     if((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase()==="z"){ e.preventDefault(); back(); return; }
     const arrow = ARROWS[e.key], kid = e.target.dataset?.kid, find = e.target.dataset?.find;
-    if(arrow && (e.target===at("pattern") || e.target===at("surface"))){   // any arrow, the way the dot would go
-      e.preventDefault();
-      const by = e.shiftKey ? .1 : .01, to = (v, d)=> Math.max(0, Math.min(1, Math.round((v+d*by)*100)/100));
-      change({pattern:to(want.pattern, arrow[0]), surface:to(want.surface, arrow[1])}, T?.activePath()==="webgl" ? 80 : 450, "padkey");
-      return;
-    }
     if(arrow && kid!==undefined){                          // round the parent in the middle
       e.preventDefault();
       const cell = +kid<4 ? +kid : +kid+1;
@@ -15820,13 +15840,13 @@ function openTextureMaker(n, toggle, useImage){
     one(".tx-side").scrollTop = 0; shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true});
   };
   at("unblend").onclick = ()=>{
-    picking = false; slot = "a";
+    picking = aimed = false; slot = "a";
     const even = Math.round((want.pattern+want.surface)*50)/100;
     if(box==="pad") show("shelf");
     if(want.b===-1) sync(); else change({b:-1, pattern:even, surface:even});
     at("blend").focus();
   };
-  for(const k of ["a","b"]) at("slot"+k.toUpperCase()).onclick = ()=>{ slot = k; if(box==="pad") show("shelf"); else sync(); };
+  for(const k of ["a","b"]) at("slot"+k.toUpperCase()).onclick = ()=>{ slot = k; if(box==="pad") show("shelf"); else{ aimed = box==="finds"; sync(); } };
   for(const k of ["a","b"]) at("pad"+k.toUpperCase()).onclick = ()=>{ slot = k; show("shelf"); shelfBox.querySelector('[tabindex="0"]').focus({preventScroll:true}); };
   at("padopen").onclick = at("split").onclick = (e)=>{
     show(box==="pad" ? "shelf" : "pad");
@@ -15861,8 +15881,8 @@ function openTextureMaker(n, toggle, useImage){
   // The pad: the point goes where the hand is. It holds to the edges and to the diagonal, where it is a plain blend.
   const point = (e)=>{
     const r = field.getBoundingClientRect();
-    let [p, s] = [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height].map(v=> Math.max(0, Math.min(1, v*1.5-.25)));
-    [p, s] = [p, s].map(v=> v<.04 ? 0 : v>.96 ? 1 : v);
+    const edge = one(".txdot").offsetWidth/2;   // the dot stays inside
+    let [p, s] = [(e.clientX-r.left-edge)/(r.width-2*edge), (e.clientY-r.top-edge)/(r.height-2*edge)].map(v=> v<.03 ? 0 : v>.97 ? 1 : v);
     if(Math.abs(p-s)<.05) p = s = (p+s)/2;
     nudge({pattern:Math.round(p*100)/100, surface:Math.round(s*100)/100}, "pad");
   };

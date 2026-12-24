@@ -10,7 +10,8 @@
 //   const codes = await texture.relatives(50, { seed: 1 });    // eight materials near row 50, as codes
 //
 // Also: isEnd(), shelf (24 named materials), shelfPicture (their pictures, ready made) and anotherParticle().
-// An "end" is a material: a row of the table, 0 to 1023, or a code, its 32 numbers written as 43 characters.
+// An "end" is a material: a row of the table, 0 to 1023, or a code, its 32 numbers written as 43 characters. A code of
+// 86 characters is two of those, for the pattern and for the surface: what fuse() makes of a mix that had two amounts.
 //
 // The network was trained with ParticleGAN 0.19.1's published recipe (unified_v21): 200,000 steps on 3,804 materials,
 // seed 0. Each material is one of its learned particles, a row of 32 numbers. README.md says how.
@@ -71,14 +72,14 @@ export async function decodeWeights(file) {
 // A code is 32 signed bytes in base64url, a byte of 127 standing for 4.5. No row of the table reaches that far.
 // The last character carries only four bits, so sixteen characters can end a code.
 const SPAN = 4.5, CODE_TEXT = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
-export const isEnd = v => typeof v === "string" ? CODE_TEXT.test(v) : Number.isInteger(v) && v >= 0 && v < PARTICLES;
+export const isEnd = v => typeof v === "string" ? (v.length === 86 ? CODE_TEXT.test(v.slice(0, 43)) && CODE_TEXT.test(v.slice(43)) : CODE_TEXT.test(v)) : Number.isInteger(v) && v >= 0 && v < PARTICLES;
 const toText = z => btoa(String.fromCharCode(...Array.from(z, v => Math.max(-127, Math.min(127, Math.round(v / SPAN * 127))) & 255))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 43);
 const fromText = s => Float32Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => (c.charCodeAt(0) << 24 >> 24) / 127 * SPAN);
 const long = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
 
-// The 32 numbers the network draws from: one end, or a mix of two.
-export function code(w, { particle, blend }) {
-  const row = i => typeof i === "string" ? fromText(i) : w.table.slice(i * CODE, i * CODE + CODE);
+// The 32 numbers the network draws from: one end, or a mix of two. half picks the surface numbers (1) of a long code.
+export function code(w, { particle, blend }, half = 0) {
+  const row = i => typeof i === "string" ? fromText(i.length > 43 ? i.slice(half * 43, half * 43 + 43) : i) : w.table.slice(i * CODE, i * CODE + CODE);
   if (!blend) return row(particle);
   // The straight line between two rows runs closer to the middle of the table, where pictures are dull and grey.
   // Keep the length the two ends have, so blends stay clear.
@@ -90,20 +91,24 @@ export function code(w, { particle, blend }) {
 // Every layer takes the code separately, so a mix can give two: z for the pattern (the input and blocks 0 to 3)
 // and surface for the rest (blocks 4 to 8 and the overall colour). Equal amounts are a plain blend.
 function codes(w, { particle, blend, mix }) {
-  if (!mix) { const z = code(w, { particle, blend }); return [z, z]; }
-  const { a, b, pattern, surface } = mix;
-  return [pattern, surface].map(t => code(w, b === -1 ? { particle: a } : { blend: [a, b, t] }));
+  const of = half => code(w, !mix ? { particle, blend } : mix.b === -1 ? { particle: mix.a } : { blend: [mix.a, mix.b, half ? mix.surface : mix.pattern] }, half);
+  return [of(0), of(1)];
 }
+// Pattern and surface numbers written as one end, short when the two are the same.
+const joined = halves => { const [p, s] = halves.map(toText); return p === s ? p : p + s; };
 
 // New materials near one end: a step in a random direction, 'amount' times as long as the parent's code, then back
 // to the parent's strength. The directions come from sums and square roots only (twelve even numbers make a near
 // enough normal one), which give the same bits on every device. Math.log and Math.cos need not.
 function breed(w, { end, seed, amount, count }) {
-  const z = code(w, { particle: end }), strength = long(z), u = random(seed ^ 0xBEED);
+  const halves = [0, 1].map(half => code(w, { particle: end }, half)), u = random(seed ^ 0xBEED);
   return Array.from({ length: count }, () => {
-    const way = Array.from({ length: CODE }, () => { let s = -6; for (let i = 0; i < 12; i++) s += u(); return s; }), step = amount * strength / long(way);
-    const child = Array.from(z, (v, i) => v + way[i] * step), back = strength / Math.max(long(child), 1e-6);
-    return toText(child.map(v => v * back));
+    const way = Array.from({ length: CODE }, () => { let s = -6; for (let i = 0; i < 12; i++) s += u(); return s; });
+    return joined(halves.map(z => {
+      const strength = long(z), step = amount * strength / long(way);
+      const child = Array.from(z, (v, i) => v + way[i] * step), back = strength / Math.max(long(child), 1e-6);
+      return child.map(v => v * back);
+    }));
   });
 }
 
@@ -412,9 +417,9 @@ async function runJS(w, z, seed, H, W, stop, progress, surface, wear) {
 }
 
 // Messages in: { load, path }, { id, later, live, particle, blend or mix, wear, seed, size } for one picture,
-// { id, end, amount, count, seed } for relatives, { cancel: id }.
+// { id, end, amount, count, seed } for relatives, { id, fuse: mix } for one end, { cancel: id }.
 // Messages out: { ready, path, renderer } or { failed, name }, then for each picture { id, progress } along the way
-// and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives. A stopped picture that had not
+// and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives and fuse. A stopped picture that had not
 // started gets no answer.
 function startWorker() {
   let w, gl = null, losses = 0, failures = 0, want = "auto", running = null, pumping = false;
@@ -480,6 +485,7 @@ function startWorker() {
         postMessage({ ready: true, path: gl ? "webgl" : "js", renderer: gl?.renderer || "" });
       } catch (e) { postMessage({ failed: e.message, name: e.name }); }
     } else if (m.end !== undefined) postMessage({ id: m.id, codes: breed(w, m) }); // a moment's work, no queue
+    else if (m.fuse) postMessage({ id: m.id, codes: joined(codes(w, { mix: m.fuse })) });
     else if (m.cancel) { if (running?.id === m.cancel || jobs.some(j => j.id === m.cancel)) cancelled.add(m.cancel); }
     else { jobs.push(m); pump(); }
   };
@@ -610,6 +616,13 @@ export async function relatives(end, { seed = 1, amount = .45, count = 8, signal
   wholeSeed(seed);
   if (!within(amount, 2) || !Number.isInteger(count) || count < 1 || count > 64) throw new RangeError("Amount must be from 0 to 2, and count from 1 to 64");
   return (await ask({ end, seed, amount, count }, { signal })).codes;
+}
+
+// A mix of two amounts as one end, to mix or breed again. It draws as the mix did, to within a code's rounding.
+export async function fuse({ a, b = -1, pattern, surface }, { signal } = {}) {
+  const mix = checked({ mix: { a, b, pattern, surface } }).mix;
+  if (b === -1 || pattern === surface && (pattern === 0 || pattern === 1)) return b !== -1 && pattern ? b : a;
+  return (await ask({ fuse: mix }, { signal })).codes;
 }
 
 // A random material. Every row was looked at when the 1,024 were chosen (scripts/texture/rows.json), so any row will do.

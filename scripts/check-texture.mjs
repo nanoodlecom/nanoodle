@@ -182,8 +182,20 @@ for (const row of [50, 417, 961]) {
   ok(picture.length === 64 * 64 * 4, "codes mix like rows do");
 }
 
+// ---- a mix fused into one end keeps its pattern and its surface
+{
+  const mix = { ...ends, pattern: 1, surface: .2 }, two = await T.fuse(mix), whole = await pixels({ mix, ...blended }), d = apart(await pixels({ mix: { a: two }, ...blended }), whole);
+  ok(two.length === 86 && T.isEnd(two) && d < 1.5, `a fused mix draws as the mix did (mean difference ${d.toFixed(2)} of 255)`);
+  ok(apart(await pixels({ mix: { a: two, b: 300, pattern: 0, surface: 0 }, ...blended }), whole) === apart(await pixels({ mix: { a: two }, ...blended }), whole), "and is the same as one end of a blend at 0");
+  const children = await T.relatives(two, { seed: 2 });
+  ok(children.every(c => T.isEnd(c) && c.length === 86) && new Set(children).size === 8, "its relatives are two codes too, and no longer");
+  ok(await T.fuse({ ...ends, pattern: 0, surface: 0 }) === 50 && await T.fuse({ ...ends, pattern: 1, surface: 1 }) === 906 && await T.fuse({ a: two }) === two, "with nothing to mix the end itself comes back");
+  ok((await T.fuse({ ...ends, pattern: .5, surface: .5 })).length === 43, "equal amounts make a short code");
+}
+
 // ---- bad ends
 const good = "A".repeat(43);
+ok(T.isEnd(good + good) && !T.isEnd(good + "A".repeat(42) + "B") && !T.isEnd(good.repeat(3)), "isEnd() takes two codes written as one, checked like one");
 ok(T.isEnd(0) && T.isEnd(1023) && T.isEnd(good), "isEnd() takes rows and codes");
 const BAD = [-1, 1024, 1.5, NaN, null, undefined, true, "50", "", "A".repeat(42), "A".repeat(44), "A".repeat(42) + "B", "A".repeat(42) + "=", "+" + "A".repeat(42), "A".repeat(42) + "A\n", [good], { length: 43 }];
 ok(BAD.every(v => !T.isEnd(v)), "isEnd() refuses everything else");

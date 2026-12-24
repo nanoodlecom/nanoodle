@@ -43,7 +43,10 @@ const codes = await texture.relatives(50, { seed: 1 });      // eight codes; any
 ```
 
 - An **end** is a row, 0 to 1023, or a **code**: its 32 numbers as signed bytes (each value / 4.5 x 127) in 43 base64url
-  characters. `isEnd()` checks one. `relatives(end, { amount: 0, count: 1 })` gives the code of an end.
+  characters. `isEnd()` checks one. `relatives(end, { amount: 0, count: 1 })` gives the code of an end. A code of 86
+  characters is two of them, for the pattern and for the surface.
+- `fuse({ a, b, pattern, surface })`: a mix as one end, to mix or breed again. It draws as the mix did, to within the
+  rounding of a code (wear and seed are not part of an end).
 - `mix`: `pattern` is the amount of `b` in the input and blocks 0 to 3, `surface` in blocks 4 to 8 and the overall
   colour, both 0 to 1. Equal amounts are exactly `blend`. Without `b` (or `b: -1`) it is `a` alone.
 - `wear`, 0 to 3, multiplies every block's noise amount. 1, the default, is the material as learned.
