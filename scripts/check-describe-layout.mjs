@@ -383,7 +383,9 @@ try {
 
   // In another language the button reads as before afterwards, and the recap names cards by the titles on them.
   r = await run(async () => {
-    await T.load([["n1", "upload", 0, 0], ["n2", "vision", 420, 0]], []); LANG = "de";
+    await T.load([["n1", "upload", 0, 0], ["n2", "vision", 420, 0]], []);
+    await new Promise((done, stop) => document.head.append(Object.assign(document.createElement("script"), { src: i18nFile("de"), onload: done, onerror: stop })));
+    LANG = "de";
     const status = await T.change((g) => { g.nodes.push({ id: "n9", type: "tts", fields: {} }); g.links.push({ from: "n2.text", to: "n9.prompt" }); return g; });
     const added = { status, button: document.getElementById("describego").textContent };
     added.removed = await T.change((g) => { g.nodes = g.nodes.filter((n) => n.id !== "n1"); return g; });

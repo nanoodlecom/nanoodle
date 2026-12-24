@@ -98,7 +98,7 @@ export default (id, page) => dress({
   @keyframes hd-gust{ from{ opacity:1; translate:0 0 } to{ opacity:0; translate:8px -14px; rotate:-3deg } }
   @keyframes hd-toot{ from{ rotate:-3deg } to{ rotate:4deg } }
 }`,
-  wires:{ colors:trio, gap:17, size:7, drop:0 },
+  wires:{ colors:trio, gap:22, size:4, drop:5, aside:-4, long:5, glow:.8 },
   tip:`<circle r="22" fill="#ffe9bf" opacity=".14"/><use href="#hd-sparkler"/>`,
   scene:t => `<div class="fest-night hd-scene"><svg class="fest-left" viewBox="0 0 320 214"><defs><linearGradient id="hd-flagink"><stop stop-color="${RED}"/><stop offset=".3" stop-color="#ff9fb4"/><stop offset=".5" stop-color="${WHITE}"/><stop offset=".72" stop-color="#9dbcff"/><stop offset="1" stop-color="${BLUE}"/></linearGradient><g id="hd-sparkler" stroke-linecap="round" fill="none">${Array.from({ length:14 }, (_, i)=> `<path transform="rotate(${i*25.700})" d="M0-5V${i%2 ? -12 : -18}" stroke="${trio[i%3]}" stroke-width="2"/>`).join("")}<circle r="4" fill="#fff6dd"/></g></defs>
       <g class="fest-ornaments"><path d="M-6 6C40 36 112 54 169 8C214 28 266 30 312 6" fill="none" stroke="${STEEL}" stroke-width="2.200"/>${flags.map((f, i)=> pennant(...f, i)).join("")}<use href="#fest-bead" x="169" y="9" color="${BRASS}"/><use href="#fest-bead" x="312" y="6" color="var(--ice)"/></g>${lettering(t(GREETING), 99)}</svg>

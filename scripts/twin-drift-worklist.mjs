@@ -38,7 +38,6 @@ const hash = (s) => createHash("sha256").update(s, "utf8").digest("hex").slice(0
 const NJS_BLOCK = /<script id="njs-engine" data-hash="([0-9a-f]{16})">\n([\s\S]*?)\n<\/script>/g;
 const MARKED = [
   /\/\* === PROMPT-CAPS-BEGIN === \*\/[\s\S]*?\/\* === PROMPT-CAPS-END === \*\//g,
-  /\/\* === I18N-MAPS-BEGIN[\s\S]*?\/\* === I18N-MAPS-END === \*\//g,
   /\/\* === RUNWARE-AIRS-BEGIN === \*\/[\s\S]*?\/\* === RUNWARE-AIRS-END === \*\//g,
 ];
 const blanks = (m) => "\n".repeat((m.match(/\n/g) || []).length);

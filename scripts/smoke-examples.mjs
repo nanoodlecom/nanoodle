@@ -472,17 +472,24 @@ async function exercise(browser, width) {
     await page.locator('#updateslist .field-note').first().waitFor();
     assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
     assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
-    const archive = page.locator('.updates-archive');
-    assert.equal(await archive.locator('video').count(), 0, 'Wait for the archive to open');
-    await archive.locator(':scope > summary').press('Enter');
+    // Each group newest first, and nothing heavier than a picture until a line opens.
+    assert.deepEqual(await page.locator('.update-group').evaluateAll(els => els.map(el => el.dataset.group)),
+      ['nanoodle', 'articles', 'models', 'examples']);
+    assert.equal(await page.locator('#updateslist h3').count(), 3, 'The news needs no heading');
+    for (const group of await page.locator('.update-group').all()) {
+      const dates = await group.locator('.update-date').evaluateAll(els => els.map(el => el.dateTime));
+      assert.deepEqual(dates, [...dates].sort().reverse(), 'Newest first');
+    }
+    assert.equal(await page.locator('#updateslist video').count(), 0, 'Wait for a line to open');
+    const older = page.locator('.update-group[data-group="articles"] .update-more');
+    while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
       json('../articles.json').length);
     assert(await page.locator('#updatespanel').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-    const glass = page.locator('.field-note').filter({
-      has: page.locator('a[href="guide/field-notes/#slow-mo-glass"]'),
-    });
+    const glass = page.locator('.field-note').filter({ hasText: json('../articles.json').find(a => a.key === 'slow-mo-glass').title });
     await glass.locator('summary').press('Enter');
-    assert.match(await glass.locator('details a').getAttribute('href'), /^https:\/\/subnano\.ai\/@nano_maxi\//);
+    await glass.locator('a[href="guide/field-notes/#slow-mo-glass"]').waitFor();
+    assert.equal(await glass.locator('a[href^="https://subnano.ai/@nano_maxi/"]').count(), 1);
     assert.equal(await page.locator('#updateslist a[href*="subnano.me/"]').count(), 0);
     const source = 'updates-media/slow-mo-glass.mp4';
     assert.equal(await page.locator(`#updateslist video[data-src="${source}"]`).count(), 1);
@@ -947,7 +954,10 @@ async function exercise(browser, width) {
     let unblockAudio;
     audioGate = new Promise(resolve => { unblockAudio = resolve; });
     try {
-      await fresh(song.href);
+      // The language models arrive after the cards, the audio models later still. The first list must not wait for the last.
+      await fresh(song.href, new Promise(r => setTimeout(r, 2000)));
+      await page.waitForFunction(() => graph.nodes.filter(n => n.type === 'llm')
+        .every(n => n.el.querySelector('[data-mp]').textContent), null, { timeout: 5000 });
       assert.equal(await page.locator('[data-pf="instrumental"]').count(), 0);
       await checkLyrics();
       const lyrics = page.locator('[data-pf="lyrics"]');
@@ -955,7 +965,15 @@ async function exercise(browser, width) {
       assert.ok(await lyrics.isHidden(), 'connected field must collapse to a chip');
       await page.evaluate(() => removeLink(graph.links.find(l => l.to.port === 'lyrics').id));
       assert.ok(await lyrics.isVisible(), 'disconnecting exposes the editable words');
-      await page.evaluate(() => undo());
+      // A card grows and the view is fitted again before the undo. It must still count as fitted afterwards.
+      assert.ok(await page.evaluate(async () => {
+        const before = scale;
+        graph.nodes.find(n => n.type === 'llm').el.style.minHeight = '20000px';
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const refitted = scale !== before;
+        undo();
+        return refitted && stillFramed(exampleGuide);
+      }), 'undo lost the fitted view');
       await checkLyrics();
     } finally {
       unblockAudio();

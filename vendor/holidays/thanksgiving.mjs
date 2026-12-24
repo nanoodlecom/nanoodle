@@ -128,7 +128,7 @@ const thanksgiving = {
   id:"thanksgiving", css, shapes,
   hat:{ w:27, h:23, x:-9, y:-13, svg:`<svg viewBox="-17 -15 34 29">${leaf(-6, 3, 2, -58, .75, 1)}${leaf(9, 5, 1, 62, .72, 3)}${leaf(1, 0, 0, -8, .98, 0)}${vein(1, 0, -8, .98)}<circle cx="-3" cy="10" r="3" fill="#d8404f"/><circle cx="4" cy="11" r="3" fill="#ff7a7a"/></svg>` },
   // Cranberries and popcorn on a string
-  wires:{ colors:["#d8404f", "#fff0cf", "#d8404f", "#ffb454"], gap:19, size:7, drop:4.5 },
+  wires:{ colors:["#d8404f", "#fff0cf", "#d8404f", "#ffb454"], gap:22, size:4, drop:5, aside:-4, long:5, glow:.8 },
   tip:`<use href="#hd-loose"/>`,
   scene:t => `<div class="fest-night hd-scene">
     <svg class="fest-left" viewBox="0 0 320 214"><defs><linearGradient id="hd-amber"><stop stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9a4d"/><stop offset="1" stop-color="#e8584c"/></linearGradient><g id="hd-loose">${leaf(0, 4, 0, 24, 1.4, 0)}${vein(0, 4, 24, 1.4)}</g></defs>${lettering(t(GREETING), 98)}<g class="fest-ornaments">${garland}${acorn(62, 142, .8, 24)}${leaf(168, 142, 1, 60, .95, 1)}${leaf(258, 136, 0, -24, .95, 2)}</g></svg>

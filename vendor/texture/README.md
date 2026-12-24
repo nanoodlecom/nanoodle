@@ -8,11 +8,12 @@ It learned 20,000 of them, and 1,024 ship, one material and 32 numbers each.
 | File | What it is |
 | --- | --- |
 | `texture.mjs` | The page module and its worker, in one file |
+| `recipe.mjs` | Draws the picture of a recipe (`fields.texture` of an Image input) for the app player and its exports |
 | `shelf.webp` | Ready-made pictures of the 24 named materials, so the shelf shows before the weights arrive |
 | `texture-net.json` | The weights, as text: 898,579 bytes (the check allows 900,000) |
 | `SOURCES.json` | Every material image used, with licence, hash, family and how it was made |
 | [`scripts/texture/`](../../scripts/texture) | `build-data.py`, `train.py`, `choose-rows.py`, `export.py` and the networks (`nets.py`) |
-| [`scripts/check-texture.mjs`](../../scripts/check-texture.mjs) | Checks the JavaScript path against PyTorch, offline |
+| [`scripts/check-texture.mjs`](../../scripts/check-texture.mjs) | Checks the JavaScript path against PyTorch, and mixes, wear, relatives and dragging, offline |
 
 ## Use
 
@@ -32,8 +33,32 @@ texture.dispose();                                           // ends the worker 
   `render()` with `later: true` waits for the ones without it.
 - `anotherParticle()` picks a random row.
 - `load()` resolves to `{ path: "webgl" | "js", renderer }`. WebGL2 is used on a real GPU, plain JavaScript otherwise.
+- `load()` fetches the weights on the page while the worker starts. A page can ask for `texture-net.json` before this
+  module has arrived and pass the promise of its `ArrayBuffer` to `expect()`, as the editor does.
 
 The same particle, seed and size give the same picture on the same path. The two paths may differ by one level of 255.
+
+## Mixes, wear and relatives
+
+```js
+await texture.render({ mix: { a: 50, b: 906, pattern: 0.2, surface: 0.9 }, wear: 2, seed: 1, size: 256 });
+const codes = await texture.relatives(50, { seed: 1 });      // eight codes; any of them is an end, and a parent
+```
+
+- An **end** is a row, 0 to 1023, or a **code**: its 32 numbers as signed bytes (each value / 4.5 x 127) in 43 base64url
+  characters. `isEnd()` checks one. `relatives(end, { amount: 0, count: 1 })` gives the code of an end. A code of 86
+  characters is two of them, for the pattern and for the surface.
+- `fuse({ a, b, pattern, surface })`: a mix as one end, to mix or breed again. It draws as the mix did, to within the
+  rounding of a code (wear and seed are not part of an end).
+- `mix`: `pattern` is the amount of `b` in the input and blocks 0 to 3, `surface` in blocks 4 to 8 and the overall
+  colour, both 0 to 1. Equal amounts are exactly `blend`. Without `b` (or `b: -1`) it is `a` alone.
+- `wear`, 0 to 3, multiplies every block's noise amount. 1, the default, is the material as learned.
+- `relatives(end, { seed, amount = 0.45, count = 8 })`: a random step of `amount` times the code's length, brought back
+  to that length. The same input gives the same codes on every device. A new seed gives new ones; the same seed steps
+  in the same directions from any parent, so pass a new one for each generation.
+- `render({ ..., live: true })` is for dragging. One live picture is drawn at a time and only the newest waits; an older
+  waiting one rejects with `AbortError`. It goes ahead of other pictures. One already started is finished, so abort it
+  with `signal` if its picture must not arrive.
 
 ## Network
 
@@ -95,9 +120,10 @@ small check by eye, not proof.
 - It learned from 128 px crops. A larger picture covers more area; it does not add detail.
 - Large pictures repeat. In brick, tiles and weaves that is natural; in wood floor, dry stone and cobbles the same
   patches can be seen again every 128 px.
-- Some blends pass through a dull or odd middle.
+- Some blends and mixes pass through a dull or odd middle, and some pattern and surface pairs give a nearly plain one.
 - Some of the 1,024 materials are nearly plain, and a few are stranger than real ones.
-- Without a GPU, a 256 px picture takes about 3 seconds and 512 px about 10.
+- Without a GPU, a desktop processor takes about 1 second for a 256 px picture and 2 to 5 for 512 px, depending on
+  what else it is doing, so a drag there has to draw small. Phones are slower.
 - Not tested: phones, integrated GPUs, Safari.
 
 ## Retrain it
