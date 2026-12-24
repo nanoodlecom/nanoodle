@@ -537,10 +537,13 @@
   /* bottom-left corner pills — the quiet 📚 Examples entry lives here */
   #cornerpills{ position:fixed; left:1rem; bottom:1rem; z-index:120; display:flex; align-items:flex-end; gap:.5rem; flex-wrap:wrap; pointer-events:none }
   #cornerpills > *{ pointer-events:auto }
-  #examples, #githublink{ display:flex; align-items:center; gap:.4rem; cursor:pointer; padding:.55rem .85rem;
+  #examples, #githublink, #holidayoff:not([hidden]){ display:flex; align-items:center; gap:.4rem; cursor:pointer; padding:.55rem .85rem;
              border:1px solid var(--line); border-radius:2rem; font:inherit; font-size:.84rem; font-weight:600;
              color:var(--dim); background:var(--panel); box-shadow:0 4px 14px #0005; text-decoration:none }
-  #examples:hover, #githublink:hover{ color:var(--ink); border-color:var(--accent) }
+  #examples:hover, #githublink:hover, #holidayoff:hover{ color:var(--ink); border-color:var(--accent) }
+  #holidayoff{ align-self:stretch }
+  #holidayoff svg{ width:17px; height:17px; flex:none }
+  #holidayoff i{ display:none; font-style:normal; line-height:1 }
 
   /* Hosted MCP in the editor toolbar */
   #agentmenu{ position:relative }
@@ -1010,11 +1013,22 @@
     #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
     #sitelinks > span{ display:none }
   }
+  @media (max-width:780px){                /* the links on the right leave room for a symbol and a cross */
+    #holidayoff span{ display:none } #holidayoff i{ display:block }
+  }
+  @media (max-width:1024px){               /* the open outline takes the left side */
+    body:has(#egpanel:not([hidden])) #holidayoff span{ display:none }
+    body:has(#egpanel:not([hidden])) #holidayoff i{ display:block }
+  }
   @media (max-width:415px){
     #cornerpills{ left:.5rem; gap:.3rem }
-    #examples, #githublink{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
-    #cornerpills [aria-hidden]{ display:none }
+    #examples, #githublink, #holidayoff{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
+    #cornerpills > :not(#holidayoff) [aria-hidden]{ display:none }
     #sitelinks{ font-size:.73rem }
+  }
+  @media (max-width:389px){                /* and on the narrowest phones, only a row of its own fits */
+    #cornerpills{ flex-wrap:wrap-reverse; max-width:10rem }
+    body:has(#holidayoff:not([hidden])) #runlive{ bottom:calc(var(--db-h,3rem) + 6.9rem) }
   }
   @media (max-width:480px){
     /* fill the width so the orientation line flows across the screen instead of into a narrow column,
@@ -1533,9 +1547,9 @@
   #emptycanvas:not([hidden]) ~ #holidays .fest-night{ opacity:.92 }
   #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .fest-dust,
   #emptycanvas:not([hidden]) ~ #holidays .fest-dust{ opacity:.65 }
-  :is(#holidays,#holidaytoggle):not([data-season="christmas"]) .fest-xmas,
-  :is(#holidays,#holidaytoggle):not([data-season="new-year"]) .fest-ny,
-  :is(#holidays,#holidaytoggle):is([data-season="christmas"],[data-season="new-year"]) .fest-any{ display:none }
+  :is(#holidays,#holidaytoggle,#holidayoff):not([data-season="christmas"]) .fest-xmas,
+  :is(#holidays,#holidaytoggle,#holidayoff):not([data-season="new-year"]) .fest-ny,
+  :is(#holidays,#holidaytoggle,#holidayoff):is([data-season="christmas"],[data-season="new-year"]) .fest-any{ display:none }
   /* A special day brings its own scene from vendor/holidays. */
   #holidays[data-day] > .fest-night{ display:none }
   #holidaytoggle:not([hidden]){ display:flex; align-items:center; justify-content:center; gap:.55rem;
@@ -1568,7 +1582,7 @@
     @keyframes fest-fall{ from{ transform:translate(-8px,-52px); opacity:0 } 28%{ opacity:1 } 65%{ transform:translate(5px,-14px) } }
     @keyframes fest-pop{ 0%{ transform:scale(.15); opacity:0 } 58%{ transform:scale(1.04); opacity:1 } }
   }
-  @media (forced-colors:active), print{ #holidays, #holidaytoggle:not([hidden]){ display:none } }
+  @media (forced-colors:active), print{ #holidays, #holidaytoggle:not([hidden]), #holidayoff:not([hidden]){ display:none } }
 
   /* ---------- Narrow-toolbar overflow ---------- */
   #moremenu{ position:relative; display:none }
@@ -2180,6 +2194,8 @@
 <div id="cornerpills" role="navigation" aria-label="Examples">
 <button id="examples" title="Load a ready-made example workflow"><span aria-hidden="true"><svg data-action-symbol="examples" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 5Q3 4 4 4H9Q10 4 10 5V10H3ZM14 4H20Q21 4 21 5V10H14ZM3 14H10V20H4Q3 20 3 19ZM14 14H21V19Q21 20 20 20H14Z"/></svg></span> <span>Examples</span></button>
 <a id="githublink" href="https://github.com/nanoodlecom/nanoodle" target="_blank" rel="noopener" title="Star nanoodle on GitHub — this whole site is one MIT-licensed repo"><span aria-hidden="true"><svg data-action-symbol="star" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 2L15 8.5L22 9.5L17 14.5L18 21L12 18L6 21L7 14.5L2 9.5L9 8.5Z"/></svg></span> <span data-no-i18n>GitHub</span></a>
+<!-- only while holiday decorations are showing -->
+<button id="holidayoff" type="button" hidden aria-label="Hide holiday decorations" title="Hide holiday decorations" aria-controls="holidays"><span>Hide holiday decorations</span><i aria-hidden="true">✕</i></button>
 </div>
 
 <!-- ⛽ Refuel — opens when a run just failed for lack of credit, or from a click on the balance
@@ -3196,6 +3212,8 @@ const I18N = {
     "Holiday decorations":"Decoración festiva",
     "Hide holiday decorations":"Ocultar la decoración festiva",
     "Show holiday decorations":"Mostrar la decoración festiva",
+    "Decorations hidden. The ⋯ menu brings them back.":"Decoración oculta. Vuelve a mostrarla desde el menú ⋯.",
+    "Decorations hidden. The button at the top brings them back.":"Decoración oculta. Vuelve a mostrarla con el botón de arriba.",
     "Merry Christmas":"¡Feliz Navidad!",
     "Happy New Year":"¡Feliz Año Nuevo!",
     "Happy Valentine’s Day":"¡Feliz San Valentín!",
@@ -4378,6 +4396,8 @@ const I18N = {
     "Holiday decorations":"Décorations de fête",
     "Hide holiday decorations":"Masquer les décorations de fête",
     "Show holiday decorations":"Afficher les décorations de fête",
+    "Decorations hidden. The ⋯ menu brings them back.":"Décorations masquées. Le menu ⋯ les fait revenir.",
+    "Decorations hidden. The button at the top brings them back.":"Décorations masquées. Le bouton en haut les fait revenir.",
     "Merry Christmas":"Joyeux Noël",
     "Happy New Year":"Bonne année",
     "Happy Valentine’s Day":"Joyeuse Saint-Valentin",
@@ -5560,6 +5580,8 @@ const I18N = {
     "Holiday decorations":"Festtagsdeko",
     "Hide holiday decorations":"Festtagsdeko ausblenden",
     "Show holiday decorations":"Festtagsdeko einblenden",
+    "Decorations hidden. The ⋯ menu brings them back.":"Deko ausgeblendet. Über das Menü ⋯ kommt sie zurück.",
+    "Decorations hidden. The button at the top brings them back.":"Deko ausgeblendet. Über den Knopf oben kommt sie zurück.",
     "Merry Christmas":"Frohe Weihnachten",
     "Happy New Year":"Frohes neues Jahr",
     "Happy Valentine’s Day":"Alles Liebe zum Valentinstag",
@@ -6742,6 +6764,8 @@ const I18N = {
     "Holiday decorations":"Decorações festivas",
     "Hide holiday decorations":"Ocultar decorações festivas",
     "Show holiday decorations":"Mostrar decorações festivas",
+    "Decorations hidden. The ⋯ menu brings them back.":"Decorações ocultas. O menu ⋯ as traz de volta.",
+    "Decorations hidden. The button at the top brings them back.":"Decorações ocultas. O botão no topo as traz de volta.",
     "Merry Christmas":"Feliz Natal",
     "Happy New Year":"Feliz Ano Novo",
     "Happy Valentine’s Day":"Feliz Dia de São Valentim",
@@ -7924,6 +7948,8 @@ const I18N = {
     "Holiday decorations":"季節の飾り",
     "Hide holiday decorations":"季節の飾りを隠す",
     "Show holiday decorations":"季節の飾りを表示",
+    "Decorations hidden. The ⋯ menu brings them back.":"飾りを隠しました。⋯メニューから元に戻せます。",
+    "Decorations hidden. The button at the top brings them back.":"飾りを隠しました。上のボタンで元に戻せます。",
     "Merry Christmas":"メリークリスマス",
     "Happy New Year":"あけましておめでとう",
     "Happy Valentine’s Day":"ハッピーバレンタイン",
@@ -22861,7 +22887,8 @@ function holidayDay(date, us = inUnitedStates()){
 }
 let holidayScene = null;                               // the special day on show, once its file has loaded
 (function setupHolidays(){
-  const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
+  const art = $("holidays"), toggle = $("holidaytoggle"), off = $("holidayoff"), key = "noodle_hide_holidays";
+  off.prepend(toggle.querySelector("svg").cloneNode(true));
   const preview = new URLSearchParams(location.search).get("holiday");
   // ?holiday=midnight starts fifteen seconds before the new year and lets it arrive.
   const shift = preview === "midnight" ? new Date(new Date().getFullYear(), 11, 31, 23, 59, 45) - Date.now() : 0;
@@ -22922,9 +22949,9 @@ let holidayScene = null;                               // the special day on sho
     const season = HOLIDAY_DAYS[day] ? HOLIDAY_DAYS[day].season || "day" : known ? preview : holidaySeason(now);
     const wasHidden = toggle.hidden;
     toggle.hidden = !season;
-    art.hidden = !season || muted;
+    art.hidden = off.hidden = !season || muted;
     if(season){
-      toggle.dataset.season = art.dataset.season = season;
+      toggle.dataset.season = off.dataset.season = art.dataset.season = season;
       toggle.setAttribute("aria-pressed", String(!muted));
       toggle.title = muted ? t("Show holiday decorations") : t("Hide holiday decorations");
       $("holidayyear").textContent = newYear();
@@ -22937,10 +22964,18 @@ let holidayScene = null;                               // the special day on sho
     clearTimeout(timer);
     timer = setTimeout(render, Math.min(midnight - now, 60000));
   }
-  toggle.onclick = ()=>{
-    muted = !muted;
+  function mute(on){
+    muted = on;
     try{ if(muted) localStorage.setItem(key, "1"); else localStorage.removeItem(key); }catch{}
     render();
+  }
+  toggle.onclick = ()=> mute(!muted);
+  // The button in the corner goes away with the decorations, so say where they come back.
+  off.onclick = ()=>{
+    const focused = document.activeElement === off;
+    mute(true);
+    if(focused) $("examples").focus({ preventScroll:true });
+    toast(toggle.closest("#morepop") ? "Decorations hidden. The ⋯ menu brings them back." : "Decorations hidden. The button at the top brings them back.");
   };
   document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) render(); });
   window.addEventListener("pageshow", render);

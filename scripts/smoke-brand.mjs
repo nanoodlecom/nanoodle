@@ -99,6 +99,50 @@ async function holidayLayout(width,height) {
   } finally { await close(); }
 }
 
+// The corner button is there only while decorations are. It never covers its
+// neighbours, and it says where the decorations can be brought back.
+async function holidayOff(width,height) {
+  const {page,errors,close}=await fixture(width,false,{viewport:{width,height}});
+  const art=page.locator('#holidays'), off=page.locator('#holidayoff');
+  const ready=()=>page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
+  const inMenu=()=>page.evaluate(()=>!!$('holidaytoggle').closest('#morepop'));
+  try {
+    await page.goto(origin+'/?holiday=christmas-eve&lang='+(width>1100?'en':'fr'));
+    await ready();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await off.getAttribute('aria-label'),width>1100?'Hide holiday decorations':'Masquer les décorations de fête');
+    const covered=await off.evaluate(el=>{
+      // The list of running nodes opens just above this corner.
+      const node=graph.nodes[0];
+      node.el.dataset.status='run'; paintRunLive();
+      const a=el.getBoundingClientRect(), hits=['examples','githublink','sitelinks','runlive','describebar'].filter(id=>{
+        const b=$(id).getBoundingClientRect();
+        return !b.width || a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
+      });
+      delete node.el.dataset.status; paintRunLive();
+      return hits;
+    });
+    assert.deepEqual(covered,[],'corner button overlaps at '+width);
+    const before=await page.evaluate(()=>JSON.stringify([serializeGraph(),panX,panY,scale]));
+    await off.focus();
+    await page.keyboard.press('Enter');
+    assert.ok(await off.isHidden());
+    assert.ok(await art.isHidden());
+    assert.equal(await art.locator('.hd').count(),0);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'examples');
+    assert.match(await page.locator('#toast').textContent(),await inMenu() ? /menu ⋯/ : /button at the top/);
+    assert.equal(await page.evaluate(()=>JSON.stringify([serializeGraph(),panX,panY,scale])),before);
+    await page.reload();
+    await ready();
+    assert.ok(await off.isHidden(),'still off on reload');
+    if(await inMenu()) await page.locator('#morebtn').click();
+    await page.locator('#holidaytoggle').click();
+    assert.ok(await art.isVisible());
+    assert.ok(await off.evaluate(el=>!el.hidden));
+    assert.deepEqual(errors,[]);
+  } finally { await close(); }
+}
+
 // Visit in the evening west of UTC, when the UTC calendar is already a day ahead.
 // The real midnight timer, a sleeping tab and the user's local preference must
 // all work without changing the graph, its camera or its share link.
@@ -669,6 +713,7 @@ try {
   if (wants('seasons')) {
     await holidayLayout(480,766);
     await holidayLayout(570,945);
+    await Promise.all([[1440,900],[700,900],[390,844],[320,568],[844,390]].map(size=>holidayOff(...size)));
     await holidays();
     await slowScene();
     await movement();
