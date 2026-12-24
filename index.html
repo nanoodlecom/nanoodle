@@ -2817,6 +2817,7 @@ const I18N = {
     "Nothing changed.":"No cambió nada.",
     "The first plan didn’t fit your workflow. Fixing it…":"El primer plan no encajaba con tu flujo de trabajo. Corrigiéndolo…",
     "Couldn’t make that change. Nothing was changed, and your request is still here.":"No se pudo hacer ese cambio. No se modificó nada y tu petición sigue aquí.",
+    "Part of the editor couldn’t load. Check your connection and try again.":"No se pudo cargar una parte del editor. Comprueba tu conexión e inténtalo de nuevo.",
     "The plan fits more than one card: {cards}. Try naming the one you mean.":"El plan encaja con más de una tarjeta: {cards}. Prueba a nombrar la que quieres cambiar.",
     "The workflow changed while editing. Your current changes were kept.":"El flujo de trabajo cambió durante la edición. Se conservaron tus cambios actuales.",
     "Delete selection":"Eliminar la selección",
@@ -3989,6 +3990,7 @@ const I18N = {
     "Nothing changed.":"Rien n’a changé.",
     "The first plan didn’t fit your workflow. Fixing it…":"Le premier plan ne convenait pas à votre flux de travail. Correction en cours…",
     "Couldn’t make that change. Nothing was changed, and your request is still here.":"Impossible d’effectuer cette modification. Rien n’a été modifié et votre demande est toujours là.",
+    "Part of the editor couldn’t load. Check your connection and try again.":"Une partie de l’éditeur n’a pas pu être chargée. Vérifiez votre connexion et réessayez.",
     "The plan fits more than one card: {cards}. Try naming the one you mean.":"Le plan correspond à plusieurs cartes : {cards}. Essayez de nommer celle que vous voulez.",
     "The workflow changed while editing. Your current changes were kept.":"Le flux de travail a changé pendant la modification. Vos changements actuels ont été conservés.",
     "Delete selection":"Supprimer la sélection",
@@ -5161,6 +5163,7 @@ const I18N = {
     "Nothing changed.":"Es wurde nichts geändert.",
     "The first plan didn’t fit your workflow. Fixing it…":"Der erste Plan passte nicht zu deinem Arbeitsablauf. Er wird korrigiert…",
     "Couldn’t make that change. Nothing was changed, and your request is still here.":"Diese Änderung hat nicht geklappt. Es wurde nichts geändert und deine Anfrage steht noch hier.",
+    "Part of the editor couldn’t load. Check your connection and try again.":"Ein Teil des Editors konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "The plan fits more than one card: {cards}. Try naming the one you mean.":"Der Plan passt zu mehreren Karten: {cards}. Nenne am besten die Karte, die du meinst.",
     "The workflow changed while editing. Your current changes were kept.":"Der Arbeitsablauf wurde während der Bearbeitung geändert. Deine aktuellen Änderungen wurden beibehalten.",
     "Delete selection":"Auswahl löschen",
@@ -6333,6 +6336,7 @@ const I18N = {
     "Nothing changed.":"Nada mudou.",
     "The first plan didn’t fit your workflow. Fixing it…":"O primeiro plano não se encaixou no seu fluxo de trabalho. Corrigindo…",
     "Couldn’t make that change. Nothing was changed, and your request is still here.":"Não foi possível fazer essa alteração. Nada foi alterado e seu pedido continua aqui.",
+    "Part of the editor couldn’t load. Check your connection and try again.":"Não foi possível carregar uma parte do editor. Verifique sua conexão e tente novamente.",
     "The plan fits more than one card: {cards}. Try naming the one you mean.":"O plano serve para mais de um cartão: {cards}. Tente dizer o nome do cartão que você quer.",
     "The workflow changed while editing. Your current changes were kept.":"O fluxo de trabalho mudou durante a edição. Suas alterações atuais foram mantidas.",
     "Delete selection":"Excluir a seleção",
@@ -7505,6 +7509,7 @@ const I18N = {
     "Nothing changed.":"変更はありません。",
     "The first plan didn’t fit your workflow. Fixing it…":"最初の案はワークフローに合いませんでした。修正しています…",
     "Couldn’t make that change. Nothing was changed, and your request is still here.":"その変更はできませんでした。何も変更されておらず、依頼の文はそのまま残っています。",
+    "Part of the editor couldn’t load. Check your connection and try again.":"エディターの一部を読み込めませんでした。接続を確認して、もう一度お試しください。",
     "The plan fits more than one card: {cards}. Try naming the one you mean.":"この案は複数のカードに当てはまります: {cards}。変更したいカードの名前を書いてみてください。",
     "The workflow changed while editing. Your current changes were kept.":"編集中にワークフローが変更されました。現在の変更はそのまま残しています。",
     "Delete selection":"選択を削除",
@@ -30961,6 +30966,9 @@ $("signout").onclick = ()=> setKey(null);
     return out;
   }
 
+  // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
+  function outPort(node, port){ const o = NODE_TYPES[node.type]?.outputs;
+    return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); }
   // ---- validation: known types, unique ids, resolvable links of matching types, feed-forward (no cycles) ----
   function validate(simple){
     const errs = []; const ids = new Set();
@@ -30974,10 +30982,8 @@ $("signout").onclick = ()=> setKey(null);
     // A node's REAL port set, derived the SAME way the editor builds ports — so we reject a wire the
     // planner aimed at a port that doesn't exist (which serializes to a phantom wire: it renders as
     // connected but the run engine finds no such input/output and carries nothing). Output ports come
-    // from the node's OWN outputs (frame ports depend on its `frames`); input ports are the static
-    // ports + the dynamic image/clip/audio/end-frame/ref slots + every wirable <textarea> field port.
-    const outPort = (node, port)=>{ const o = NODE_TYPES[node.type].outputs;
-      return ((typeof o==="function" ? o(node) : o) || []).find(p=> p.name===port); };
+    // from outPort above; input ports are the static ports + the dynamic image/clip/audio/end-frame/ref
+    // slots + every wirable <textarea> field port.
     const textFieldPorts = type=>{
       if(type==="text" || type==="choice" || NODE_TYPES[type].note) return [];   // pure sources / notes take no wirable text override (mirrors addFieldPorts)
       const out=[];
@@ -31035,6 +31041,23 @@ $("signout").onclick = ()=> setKey(null);
     for(const id of ids){ if(!color[id]) dfs(id); }
     if(cyclic) errs.push("that change would create a loop — workflows must flow one way");
     return { ok: errs.length===0, errs };
+  }
+
+  // Settings a plan writes that cannot do what it says: a file in place of the user's own, the name of a port where a
+  // wire was meant, or a value a run never reads because the wire into the same port wins.
+  function settingFaults(prev, next){
+    const was = new Map(prev.nodes.map(n=>[n.id,n])), now = new Map(next.nodes.map(n=>[n.id,n])), errs = [];
+    const source = end=>{ const i = String(end).lastIndexOf("."), n = now.get(String(end).slice(0,i)); return n && outPort(n, String(end).slice(i+1)); };
+    for(const n of next.nodes) for(const [k,v] of Object.entries(n.fields||{})){
+      const old = was.get(n.id), end = `${n.id}.${k}`, wire = next.links.find(l=> l.to===end);
+      if(old && JSON.stringify(old.fields[k])===JSON.stringify(v)) continue;
+      if(MEDIA_KEYS.has(k)) errs.push(`${end} holds media, which is the user's own and is not set as a field. It can only come in through a wire`);
+      else if(typeof v==="string" && source(v)) errs.push(`${end} is set to the text "${v}", which is the name of a port. To connect that port, write a wire`);
+      // A URL wire can carry a path that is joined to the typed host, and a 3D model is no model id.
+      else if(old && wire && !(v==="" || v==null) && source(wire.from)?.type==="text" && !(n.type==="endpoint" && k==="url"))
+        errs.push(`${end} gets its value from the wire ${wire.from} → ${end}, which wins over the field, so the new value does nothing. Change node ${wire.from.replace(/\.[^.]*$/, "")} instead, or remove that wire as well`);
+    }
+    return errs;
   }
 
   // ---- semantic diff (what the user reviews before applying) ----
@@ -31148,7 +31171,8 @@ RULES for the diff:
   }
   // → { rawDiff, next }  (next = simplified graph). again = the try before this one: its reply and why it couldn't be used.
   async function runGptdiff(prevSimple, instruction, model, clients, again){
-    const [gd, lines] = await Promise.all([lib(), DESCRIBE_FORMAT==="lines" && import("./vendor/describe/graph-lines.mjs")]);
+    const [gd, lines] = await Promise.all([lib(), DESCRIBE_FORMAT==="lines" && import("./vendor/describe/graph-lines.mjs")])
+      .catch(e=>{ console.warn("[describe]", e); throw new Error(t("Part of the editor couldn’t load. Check your connection and try again.")); });
     const key = getKey(), json = { [GRAPH_FILE]: JSON.stringify(prevSimple, null, 2) };   // pretty → line-granular diff
     const before = lines ? { [GRAPH_FILE]: lines.toLines(prevSimple) } : json;
     const env = gd.buildEnvironment(before);
@@ -31168,7 +31192,8 @@ RULES for the diff:
       if(!lines.isJson(rawDiff)) throw unusable(e.message);
     }
     // The planner answered in JSON all the same. That is fine where it can only mean one place.
-    try{ return await applyJson(gd, rawDiff.replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), json, prevSimple, key, model); }
+    // It never saw the JSON, so its line numbers say nothing about which place that is.
+    try{ return await applyJson(gd, rawDiff.replace(/^@@.*/gm, "@@").replace(/^(?:diff --git|---|\+\+\+) .*/gm, row=> row.replaceAll("noodle-graph.json", GRAPH_FILE)), json, prevSimple, key, model); }
     catch(e){ throw e.name==="SmartApplyError" ? unusable("it is written as JSON, but the file has one statement per line", e.cards) : e; }
   }
   async function applyJson(gd, rawDiff, before, prevSimple, key, model){
@@ -31675,6 +31700,7 @@ RULES for the diff:
           if(!ownsTarget()) return;
           if(contentOf(serializeGraph())!==beforeContent){ changed(); return; }
           const known = faults.slice(), errs = validate(plan.next).errs.filter(e=>{ const i = known.indexOf(e); if(i>=0) known.splice(i,1); return i<0; });
+          errs.push(...settingFaults(prevSimple, plan.next));
           if(errs.length) throw unusable(errs.join("; "));
           next = plan.next;
         }catch(e){

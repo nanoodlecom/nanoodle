@@ -135,7 +135,7 @@ await test("Describe: a reply that can't be used gets one more try with the reas
   const cutOff = fence(headLines + '@@\n-n1.text = "a red fox in the snow"\n+n1.text = "a blue fox in'), unknown = fence(headLines + '@@\n-n9.size = "3:2"\n+n9.size = "1:1"');
   await describe({ text:cutOff }, { text:unknown }, { text:fence(swapLines) }); await idle(); assert.equal(e.asked.length, 2); await kept(failed);
   assert.equal(e.asked[1].model, e.asked[0].model); assert.deepEqual(e.asked[1].messages.slice(0, 2), e.asked[0].messages); assert.equal(e.asked[1].messages[2].content, cutOff);
-  assert.match(e.asked[1].messages[3].content, /could not be used: the new value of n1\.text is cut off\. noodle-graph\.txt is still .* one-statement-per-line format/);
+  assert.match(e.asked[1].messages[3].content, /could not be used: the new value of n1\.text is cut off, .* noodle-graph\.txt is still .* one-statement-per-line format/);
   await e.page.click("#dbwhy"); assert.match(await e.page.textContent("#describedetail"), /cut off[^]*there is no node n9/);
 });
 await test("Describe (json): a patch that can't be used gets one more try with the reason, and never a third request or a repair model", inJson(async () => {
@@ -204,6 +204,24 @@ await test("Describe: a reply in JSON lands where it fits one place, and is aske
   await describe({ text:fence(swap) }); await idle(); assert.equal(e.asked.length, 1); assert.match(await status(), /✓ Text: /); assert.match((await graphNow()).nodes[0], /blue fox/);
   await load(pair()); await ask({ text:fence((head + size).replaceAll(".json", ".txt")) }, { text:fence(headLines + '@@\n-n2.size = "3:2"\n+n2.size = "1:1"') }); await idle();
   assert.equal(e.asked.length, 2); assert.match(e.asked[1].messages[3].content, /written as JSON, but the file has one statement per line/); assert.equal((await fields("n1")).size, "3:2"); assert.equal(await said1(), "✓ Second: size 3:2 → 1:1");
+  // It was never shown the JSON, so a line number that happens to be one of the places settles nothing.
+  const at = await e.page.evaluate(g => JSON.stringify(g, null, 2).split("\n").findIndex(l => l.includes('"size"')), { nodes:pair().nodes.map(({ id, type, fields }) => ({ id, type, fields })), links:[] });
+  const numbered = { text:fence(`${head}@@ -${at} +${at} @@` + size.slice(2)) }; await load(pair()); await ask(numbered, numbered); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), failed); assert.equal((await fields("n1")).size, "3:2");
+});
+await test("Describe: a plan cannot empty an uploaded picture, or change a field that a wire overrides", async () => {
+  const picture = "data:image/gif;base64,R0lGODlhAQABAAAAACw=", g = { v:1, nodes:[card("n1", "text", { text:"a fox" }, 0), card("n2", "upload", { image:picture }, 400), card("n3", "image", { model:"offline/image", size:"3:2", prompt:"old" }, 800)], links:[{ id:"l1", from:{ node:"n1", port:"text" }, to:{ node:"n3", port:"prompt" } }] };
+  for (const [row, why] of [['+n2.image = "n3.image"', /n2\.image holds media/], ["+n2.image = n3.image", /a port “n2\.image” that a upload node doesn't have/], ['+n3.prompt = "a cat"', /from the wire n1\.text → n3\.prompt, which wins/]]) {
+    await load(g); await ask({ text:fence(headLines + "@@\n" + row) }, { text:fence(headLines + '@@\n+n1.text = "a cat"') }); await idle();
+    assert.match(e.asked[1].messages[3].content, why); assert.equal(await said1(), "✓ Text: “a fox” → “a cat”"); assert.equal((await fields("n2")).image, picture); assert.equal((await fields("n3")).prompt, "old");
+  }
+});
+await test("Describe (json): a plan cannot empty an uploaded picture", inJson(async () => {
+  await load({ v:1, nodes:[card("n1", "upload", { image:"data:image/gif;base64,R0lGODlhAQABAAAAACw=" }, 0)], links:[] }); const bad = field("n1", "image", "x"); await ask(bad, bad); await idle(); assert.equal(e.asked.length, 2); assert.match(await status(), failed); assert.match((await fields("n1")).image, /^data:/);
+}));
+await test("Describe: when its own files can't load, it says so and sends nothing", async () => {
+  const o = await open("/"); await o.page.waitForFunction(() => window.describeChangeBusy && typeof readWorkspaces === "function" && !wsRestorePending);
+  await o.page.route("**/vendor/describe/*", r => r.abort()); await o.page.fill("#describegoal", "a change"); await o.page.click("#describego"); await o.page.waitForFunction(() => /⚠/.test(document.querySelector("#describestatus").textContent));
+  assert.match(await o.page.textContent("#describestatus"), /Part of the editor couldn’t load\. Check your connection and try again\./); assert.equal(o.asked.length, 0); assert.equal(await o.page.inputValue("#describegoal"), "a change"); await o.close();
 });
 await test("Describe (json): an edit that fits two cards is not put on the first one", inJson(async () => {
   await load(pair()); await ask({ text:fence(head + size) }, { text:fence(head + size.replace("@@\n", '@@\n       "id": "n2",\n       "type": "image",\n       "fields": {\n')) }); await idle();
