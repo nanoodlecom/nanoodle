@@ -394,6 +394,8 @@ async function restOfYear(width,timezoneId,lang,american) {
     topping:getComputedStyle(document.querySelector('#world .node'),'::before').content, day:$('holidays').dataset.day||'', hidden:$('holidaytoggle').hidden, off:$('holidays').hidden,
     words:document.querySelector('.hd-greeting')?.textContent||'', moving:document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations===Infinity).length }));
   try {
+    // WebKit names a graphics card on every machine. Say there is none, so that every engine draws the still scenes.
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return null; } }; });
     await page.clock.install({time:new Date('2027-02-10T12:00:00Z')});
     await page.goto(urlFor(graph).replace('/#','/?lang='+lang+'#'));
     await page.waitForFunction(()=>appWorkspaceReady && !wsRestorePending);
@@ -428,6 +430,32 @@ async function restOfYear(width,timezoneId,lang,american) {
     assert.equal(await page.evaluate(()=>JSON.stringify(serializeGraph())),before);
     assert.deepEqual(errors,[]);
     console.log(engine,width,timezoneId,lang,said.size,'holidays through the year in one tab');
+  } finally { await close(); }
+}
+
+// With a graphics card every scene moves: at rest, while a wire is pulled, during a run, and after a good one.
+async function yearMoves() {
+  const {page,errors,close}=await fixture(480,false,{viewport:{width:480,height:520},reducedMotion:'no-preference'});
+  try {
+    await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } };
+      window.drawn=0; const fill=CanvasRenderingContext2D.prototype.fill; CanvasRenderingContext2D.prototype.fill=function(...a){ if(this.canvas.className==='hd-sky') drawn++; return fill.apply(this,a); }; });
+    for (const id of ['valentines-day','st-patricks-day','easter','mothers-day','fathers-day','independence-day','halloween','thanksgiving']) {
+      await page.goto(origin+'/?holiday='+id);
+      await page.locator('.hd.hd-live').waitFor();
+      await page.evaluate(()=>{ const loose=document.createElementNS('http://www.w3.org/2000/svg','path'); loose.setAttribute('class','temp'); loose.setAttribute('d','M10 10C40 10 80 90 120 90'); $('wires').append(loose); });
+      await page.waitForFunction(()=>document.querySelector('.hd-tip:not([hidden])'));
+      await page.evaluate(()=>{ document.querySelector('#wires .temp').remove(); $('run').classList.add('running'); });
+      await page.locator('.hd.hd-running').waitFor();
+      const from=await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='done'; $('run').classList.remove('running'); return drawn; });
+      await page.waitForFunction(from=>drawn>from+20,from);
+      assert.ok(await page.evaluate(()=>document.getAnimations().some(a=>a.effect?.getComputedTiming().iterations===Infinity)),id+' moves');
+      await page.locator('#morebtn').click();
+      await page.locator('#morepop #holidaytoggle').click();
+      assert.equal(await page.locator('.hd, .hd-hat').count(),0,id+' hides');
+      await page.evaluate(()=>localStorage.removeItem('noodle_hide_holidays'));
+      assert.deepEqual(errors,[],id);
+    }
+    console.log(engine,'Every holiday scene moves with a graphics card');
   } finally { await close(); }
 }
 
@@ -654,6 +682,7 @@ try {
   if (wants('year')) {
     await restOfYear(1366,'America/Denver','en',true);
     await restOfYear(390,'Europe/Berlin','de',false);
+    await yearMoves();
   }
   if (wants('studio')) {
     await editor(1366);
