@@ -22659,11 +22659,12 @@ let holidayScene = null;                               // the special day on sho
   const preview = new URLSearchParams(location.search).get("holiday");
   let muted = false, timer, wanted = "", loading = false, failed = "", turns = 0;
   try{ muted = localStorage.getItem(key) === "1"; }catch{}
-  // The workflow comes first. Give up waiting after eight seconds, so a stalled start doesn't leave a bare canvas.
+  // The workflow and the page's own files come first: Firefox holds the load event back for an early import.
+  // Give up waiting after eight seconds, so a stalled start doesn't leave a bare canvas.
   let ready;
   const canvasReady = ()=> ready ||= new Promise(done=>{
     let looks = 0;
-    const look = ()=> appWorkspaceReady || ++looks > 80 ? done() : setTimeout(look, 100);
+    const look = ()=> (appWorkspaceReady && document.readyState === "complete") || ++looks > 80 ? done() : setTimeout(look, 100);
     setTimeout(look, 0);
   });
   // A file does nothing until it is asked to dress the canvas, so tomorrow's can be loaded early.
