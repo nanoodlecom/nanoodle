@@ -85,7 +85,7 @@ export function colorCodeDiff(diffText) {
  * @param {string} fullResponse
  * @returns {[string, string]} tuple of [finalContent, reasoning]
  */
-export function swallowReasoning(fullResponse) {
+export function swallowReasoning(fullResponse, preserveWhitespace = false) {
   const pattern = />\s*Reasoning[\s\S]*?Reasoned[\s\S]*?seconds/g;
   const reasoningList = [];
 
@@ -99,7 +99,7 @@ export function swallowReasoning(fullResponse) {
     return '';
   });
 
-  return [finalContent.trim(), reasoningList.join('\n')];
+  return [preserveWhitespace ? finalContent : finalContent.trim(), reasoningList.join('\n')];
 }
 
 /**
@@ -142,15 +142,27 @@ export function stripBadOutput(updated, original) {
   }
   if (closeIdx === null) return updated;
 
+  const source = splitLines(original);
+  if (openIdx > 0) {
+    // A Markdown document can contain its own example. Do not replace
+    // the whole document with that example when the model returned raw text.
+    const fence = (line) => line.trimStart().startsWith('```');
+    const existing = new Set(source);
+    if (source.filter(fence).length >= lines.filter(fence).length ||
+        lines.slice(0, openIdx).some(line => line.trim() && existing.has(line.replace(/[\r\n]+$/, '')))) {
+      return updated;
+    }
+  }
   let inner = lines.slice(openIdx + 1, closeIdx).join('');
 
-  // If the opener was a bare ``` and the model put the language on the next
-  // line instead (e.g. "```\npython\n..."), drop that stray language tag.
+  // Only discard a misplaced language label when the next line really
+  // starts the original file. A single word or an opening brace is data.
   if (lines[openIdx].trim() === '```') {
     const innerLines = splitLinesKeepEnds(inner);
     if (innerLines.length > 1) {
       const firstInner = innerLines[0].trim();
-      if (firstInner && !firstInner.includes(' ') && firstInner.toLowerCase() !== 'diff') {
+      if (/^(?:python|py|javascript|js|typescript|ts|jsx|tsx|html|css|json|yaml|rust|go|bash|sh|ruby|java|cpp|c|markdown|md)$/i.test(firstInner)
+          && firstInner !== source[0]?.trim() && source[0]?.trim() && innerLines[1].replace(/[\r\n]+$/, '') === source[0]) {
         inner = innerLines.slice(1).join('');
       }
     }
@@ -168,8 +180,11 @@ export function stripBadOutput(updated, original) {
  */
 export function extractDiffBlocks(text) {
   const blocks = [];
-  const lines = text.split(/\r\n|\r|\n/);
+  // A CR on a payload row can be literal data in an LF-framed Git patch.
+  const literalCR = text.includes('\r') && /^(?:diff --git |--- |@@)[^\r\n]*\n/m.test(text);
+  const lines = literalCR ? text.split('\n') : text.split(/\r\n|\r|\n/);
   let inBlock = false;
+  let indent = '';
   let current = [];
   const flush = () => {
     // Mirror the Markdown tool parser: the captured block body keeps the
@@ -183,11 +198,13 @@ export function extractDiffBlocks(text) {
       // matching the Python source (which routes solely the "diff" tool).
       if (stripped.startsWith('```') && stripped.slice(3).trim() === 'diff') {
         inBlock = true;
+        indent = line.slice(0, line.indexOf('```'));
         current = [];
       }
       continue;
     }
-    if (stripped.startsWith('```')) {
+    // A space-prefixed Markdown fence inside a hunk is source context.
+    if (line.trimEnd() === '```' || line.trimEnd() === indent + '```') {
       flush();
       inBlock = false;
       current = [];
@@ -207,12 +224,26 @@ export function extractDiffBlocks(text) {
  * @param {string} response
  * @returns {string}
  */
-export function stripThinkTags(response) {
-  const [withoutReasoning] = swallowReasoning(response);
+export function stripThinkTags(response, preserveWhitespace = false) {
+  const [withoutReasoning] = swallowReasoning(response, preserveWhitespace);
   let withoutThink = withoutReasoning.replace(/<think>[\s\S]*?<\/think>/g, '');
   // Force-close a dangling, unterminated <think> tag (mirrors the XML parser,
   // which swallows everything after an unclosed tag) so chain-of-thought is not
   // written into the file.
   withoutThink = withoutThink.replace(/<think>[\s\S]*$/, '');
+  if (preserveWhitespace) {
+    // The parsers leave the whitespace between successive wrappers.
+    // Remove it and just one final separator before the source text.
+    const wrapper = /(\s*)(?:<think>.*?<\/think>|>\s*Reasoning.*?Reasoned.*?seconds)/sy;
+    let pos = 0;
+    let wrapped = false;
+    let match;
+    while ((match = wrapper.exec(response))) {
+      wrapped = true;
+      pos += match[1].length;
+    }
+    if (!wrapped) return withoutThink;
+    return withoutThink.slice(pos).replace(/^(?:\r\n|[\r\n])/, '');
+  }
   return withoutThink.trim();
 }

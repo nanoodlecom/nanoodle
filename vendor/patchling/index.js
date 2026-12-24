@@ -5,9 +5,12 @@
  * smartapply and their building blocks.
  */
 
-export { generateDiff, smartapply, buildEnvironment, callLlmForDiff, callLlmForApply, callLlmForApplyWithThink, SmartApplyError } from './gptdiff.js';
+export { generateDiff, smartapply, smartapplyDetailed, buildEnvironment, callLlmForDiff, callLlmForApply, callLlmForApplyWithThink, SmartApplyError } from './gptdiff.js';
+export { transform } from './transform.js';
 export {
   filterRelevant,
+  planSourceFilter,
+  selectSources,
   RelevanceCache,
   createMemoryCache,
   parseRelevanceAnswer,
@@ -28,11 +31,15 @@ export {
 } from './filter.js';
 
 /**
+ * @typedef {import('./gptdiff.js').SmartApplyDetailedResult} SmartApplyDetailedResult
+ * @typedef {import('./gptdiff.js').SmartApplyFileResult} SmartApplyFileResult
+ * @typedef {import('./applydiff.js').AnchoredPlan} AnchoredPlan
+ * @typedef {import('./anchored.js').HunkDecision} HunkDecision
  * @typedef {import('./filter.js').RelevanceDecision} RelevanceDecision
  * @typedef {import('./filter.js').FilterRelevantResult} FilterRelevantResult
  */
-export { parseDiffPerFile, applyDiff, applyPatchToFile } from './applydiff.js';
+export { parseDiffPerFile, applyDiff, applyAnchored, planAnchored, applyPatchToFile } from './applydiff.js';
 export { colorCodeDiff, swallowReasoning, stripBadOutput, extractDiffBlocks, stripThinkTags } from './text.js';
-export { callLlm, resolveApiKey, resolveBaseUrl } from './llm.js';
+export { callLlm, openAIOptions, resolveApiKey, resolveBaseUrl } from './llm.js';
 export { getEnv, setEnv, DEFAULT_MODEL, DEFAULT_BASE_URL } from './env.js';
 export * as oauth from './oauth.js';
