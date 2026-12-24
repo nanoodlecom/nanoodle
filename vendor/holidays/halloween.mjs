@@ -173,7 +173,7 @@ function cross(s, n){
 const halloween = {
   id:"halloween", css, shapes,
   hat:{ w:29, h:24.5, x:-7, y:-14, svg:`<svg viewBox="0 0 38 32"><g transform="rotate(-10 19 25)" fill="#2c1f55" stroke="#9a7fe6" stroke-width="1.6"><path d="M10 25C12 16 15 8 25 2C24 6 25 8 29 9C25 9 26 18 28 25Z"/><path d="M11 20Q19 24 27 20L28 25H10Z" fill="#ff9a3d" stroke="none"/><path d="M2 26Q19 20 36 26Q19 33 2 26Z"/><circle cx="19" cy="22.5" r="2" fill="#ffe08a" stroke="none"/></g></svg>` },
-  wires:{ colors:glow, gap:21, size:6.5, drop:4.5 },
+  wires:{ colors:glow, gap:22, size:4, drop:5, aside:-4, long:5, glow:.8 },
   tip:`<use href="#hd-ghost" y="14"/>`,
   scene:t => `${Array.from({ length:12 }, pair).join("")}<div class="fest-night hd-scene">
     <svg class="fest-left" viewBox="0 0 320 214">${defs}${lettering(t(GREETING), 96)}<g class="fest-ornaments">${web}<g transform="translate(262 -6) scale(1.25)"><use href="#hd-spider"/></g>${bat(96, 138, .7, -10)}${bat(232, 136, .85, 10)}

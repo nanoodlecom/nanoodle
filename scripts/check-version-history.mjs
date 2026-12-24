@@ -105,6 +105,8 @@ function checkPlay(root, fail) {
       renderVersions: () => {},
       renderApp: () => {},
       persist: () => {},
+      appRunBlocks: () => ctx.appRunning,
+      appRunning: false,
       console,
       _toasts: toasts,
     };
@@ -132,9 +134,9 @@ function checkPlay(root, fail) {
     if (ctx.APP_STATE.curVer !== 3) fail(`play.html: new version is not current (curVer=${ctx.APP_STATE.curVer}, expected 3)`);
   }
 
-  // A2 — H1 heads-up: switching versions with unsaved in-app edits (appDirty) must NOT be
-  // silent — a non-blocking toast tells you your model/prompt tweaks were reset — and it
-  // must NOT mutate the versions array (switching is a read, never a truncate).
+  // A2 — switching versions carries unsaved in-app edits across (smoke-app-inputs.mjs), so it
+  // must NOT claim they were reset, must NOT mutate the versions array (switching is a read,
+  // never a truncate), and must NOT move at all while the app is running.
   {
     const ctx = makeCtx();
     const v0 = mkVer("v0"), v1 = mkVer("v1");
@@ -143,7 +145,10 @@ function checkPlay(root, fail) {
     vm.runInContext("selectVersion(0);", ctx);
     if (ctx.APP_STATE.versions.length !== 2) fail(`play.html: selectVersion mutated the versions array (length=${ctx.APP_STATE.versions.length}, expected 2)`);
     if (ctx.APP_STATE.curVer !== 0) fail(`play.html: selectVersion(0) did not switch (curVer=${ctx.APP_STATE.curVer})`);
-    if (!ctx._toasts.length) fail("play.html: switching versions with unsaved in-app edits gave NO heads-up toast — the reset is a silent surprise (audit H1)");
+    if (ctx._toasts.length) fail("play.html: switching versions says something about in-app edits, which are kept: " + ctx._toasts[0].msg);
+    ctx.appRunning = true;
+    vm.runInContext("selectVersion(1);", ctx);
+    if (ctx.APP_STATE.curVer !== 0) fail("play.html: selectVersion remounted the app during a run, which drops a result that may be paid for");
   }
 }
 
@@ -271,6 +276,8 @@ function checkIndex(root, fail) {
     { tag: "OAuth-redirect resume",       snippet: "applyGraphData(JSON.parse(rs))" },
     { tag: "copilot selectVersion",       snippet: "applyGraphData(clone(v.graph), {carryResults:true})" },
     { tag: "copilot submit",              snippet: "applyGraphData(appliedInternal, {carryResults:true})" },
+    { tag: "copilot submit, nothing changed", snippet: "applyGraphData(current, {carryResults:true})" },
+    { tag: "copilot undoChange",          snippet: "applyGraphData(g, {carryResults:true})" },
     { tag: "workspace rollback restore",  snippet: "applyGraphData(rolled, stash ? {resultStash:stash} : undefined)" },
     { tag: "import rollback restore",     snippet: "applyGraphData(JSON.parse(canvasJson), liveStash ? {resultStash:liveStash} : undefined)" },
   ];

@@ -38,8 +38,8 @@ export function lettering(words, y){
 const BASE = `
 #holidays .hd{ position:absolute; inset:0 }
 #holidays .hd-sky, #holidays .hd-wires{ position:absolute; inset:0; width:100%; height:100% }
-#holidays .hd-wires path[style]{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:0 calc(var(--hd-gap)*var(--hd-n));
-  stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n)*2 - var(--i))) }
+#holidays .hd-wires path[style]{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:var(--hd-long) calc(var(--hd-gap)*var(--hd-n) - var(--hd-long));
+  stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n)*2 - var(--i) - .6)) }   /* the first one keeps clear of the port */
 #holidays .hd-tip[hidden], #holidays .hd-busy .hd-wires, #holidays .hd-busy .hd-sky{ display:none }
 #holidays .hd-ground{ left:0; bottom:0; width:100%; opacity:.55 }
 #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .hd-ground, #emptycanvas:not([hidden]) ~ #holidays .hd-ground{ opacity:1 }
@@ -52,7 +52,7 @@ const BASE = `
   #holidays .hd-live .hd-wires path[style]{ animation:hd-twinkle 3s steps(2) calc(var(--i)*-1s) infinite alternate }
   #holidays .hd-running .hd-wires path[style]{ animation:hd-chase calc(var(--hd-n)*.28s) steps(var(--hd-n)) infinite }
   @keyframes hd-twinkle{ to{ opacity:.3 } }
-  @keyframes hd-chase{ to{ stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n) - var(--i))) } }
+  @keyframes hd-chase{ to{ stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n) - var(--i) - .6)) } }
 }
 @media (forced-colors:active), print{ #top .hd-hat, #editor[data-day] .node::before{ display:none } }
 `;
@@ -147,7 +147,7 @@ function makeSky(root, shapes){
 
 // ---------------------------------------------------------------- one day
 
-// spec: id, css, scene(t) markup, hat {svg,w,h,x,y}, wires {colors,gap,size,drop}, tip markup for a wire being dragged,
+// spec: id, css, scene(t) markup, hat {svg,w,h,x,y}, wires {colors,gap,size,drop,aside,long,glow}, tip markup for a wire being dragged,
 // shapes, live(s) when the scene starts to move, spark(s,x,y) for a wire made by hand, done(s) after a run with results,
 // drag(s,x,y) while a wire is pulled, count(s,{nodes,links,results}) when the workflow changes, tick(s,date) every second.
 // page: the #holidays element, the editor's t(), now() for the visitor's date, and the year being celebrated.
@@ -158,7 +158,7 @@ export function dress(spec, page){
   const root = document.createElement("div"), colors = spec.wires?.colors || [];
   root.className = "hd";
   root.innerHTML = `<style>${BASE}${spec.css||""}</style>${spec.scene?.(t, page) || ""}<svg class="hd-wires" style="--hd-n:${colors.length||1}">
-    <g transform="translate(0 ${spec.wires?.drop||0})">${colors.map((c, i)=> `<path style="--i:${i}" stroke="${c}"/>`).join("")}</g>
+    <g transform="translate(${spec.wires?.aside||0} ${spec.wires?.drop||0})" opacity="${spec.wires?.glow||1}">${colors.map((c, i)=> `<path style="--i:${i}" stroke="${c}"/>`).join("")}</g>
     <g class="hd-tip" hidden>${spec.tip||""}</g></svg>`;
   art.append(root);
   editor.dataset.day = spec.id;
@@ -191,6 +191,7 @@ export function dress(spec, page){
     const zoom = typeof scale==="number" ? Math.min(1.2, Math.max(.45, scale**.7)) : 1;
     layer.style.setProperty("--hd-gap", (spec.wires?.gap||26)*zoom+"px");
     layer.style.setProperty("--hd-size", (spec.wires?.size||6)*zoom+"px");
+    layer.style.setProperty("--hd-long", (spec.wires?.long||0)*zoom+"px");
     if(d !== shown){ shown = d; for(const p of strands) p.setAttribute("d", d); }
     const loose = spec.tip && wires.querySelector("path.temp"), end = loose && loose.getAttribute("d").match(/([-\d.e]+) ([-\d.e]+)$/);
     tip.toggleAttribute("hidden", !end);

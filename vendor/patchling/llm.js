@@ -1,12 +1,29 @@
 /**
- * LLM completion client for gptdiff-js.
+ * LLM completion client for Patchling.
  *
  * Speaks the OpenAI-compatible chat-completions protocol (used by NanoGPT)
  * over `fetch`, so it runs unchanged in the browser and in Node 18+. An
  * Anthropic branch is included for parity with the Python implementation.
  */
 
+import { throwIfAborted, waitForRetry, withSignal } from './async.js';
 import { getEnv, DEFAULT_BASE_URL } from './env.js';
+
+/**
+ * Opt into direct OpenAI for one operation. Keep the returned secret on the server.
+ * @param {object} [opts]
+ * @param {string} [opts.apiKey] Defaults to OPENAI_API_KEY
+ * @param {string} [opts.model] Defaults to gpt-6-luna
+ * @param {string} [opts.reasoningEffort] Independent effort for this operation
+ */
+export function openAIOptions({ apiKey = getEnv('OPENAI_API_KEY'), model = 'gpt-6-luna', reasoningEffort } = {}) {
+  if (!apiKey?.trim()) throw new Error('Set OPENAI_API_KEY or pass apiKey for direct OpenAI requests.');
+  if (!model.trim()) throw new Error('Expected an OpenAI model ID.');
+  return {
+    apiKey: apiKey.trim(), baseUrl: 'https://api.openai.com/v1', model: model.trim(),
+    ...(reasoningEffort != null ? { reasoningEffort } : {}),
+  };
+}
 
 /**
  * Normalize a base URL so it has no trailing slash, then append `path`.
@@ -14,6 +31,23 @@ import { getEnv, DEFAULT_BASE_URL } from './env.js';
 function joinUrl(baseUrl, path) {
   const base = baseUrl.replace(/\/+$/, '');
   return `${base}${path}`;
+}
+
+/** Recognize the direct endpoint without rerouting proxy paths or other hosts.
+ * @param {string} baseUrl
+ */
+export function usesAnthropicMessages(baseUrl) {
+  return hasOrigin(baseUrl, 'https://api.anthropic.com');
+}
+
+/** @param {string} baseUrl @param {string} origin */
+function hasOrigin(baseUrl, origin) {
+  try {
+    return new URL(baseUrl).origin === origin;
+  } catch {
+    // Relative OpenAI-compatible URLs are resolved by the browser.
+    return false;
+  }
 }
 
 /**
@@ -68,9 +102,10 @@ function convertOpenAiMessageToAnthropic(message) {
  *
  * @param {Response} resp
  * @param {(text: string) => void} onToken
+ * @param {AbortSignal} [signal]
  * @returns {Promise<{choices: Array<{message: {content: string}}>, usage: object}>}
  */
-async function consumeSseStream(resp, onToken) {
+async function consumeSseStream(resp, onToken, signal) {
   if (!resp.body || typeof resp.body.getReader !== 'function') {
     throw new Error('Streaming requested but the response body is not a readable stream.');
   }
@@ -78,8 +113,10 @@ async function consumeSseStream(resp, onToken) {
   const decoder = new TextDecoder();
   let buffer = '';
   let content = '';
+  let sawText = false;
   let usage = null;
   let dataLines = [];
+  let endedWithCR = false;
   let finishReason = null;
 
   // Dispatch one SSE event; returns true when the [DONE] sentinel is seen.
@@ -92,28 +129,31 @@ async function consumeSseStream(resp, onToken) {
     try {
       json = JSON.parse(payload);
     } catch {
-      return false; // ignore keep-alives / unparseable fragments
+      if (!payload.trim()) return false;
+      throw incompleteCompletion('Invalid JSON data in LLM stream.');
     }
     if (json.error) {
       throw new Error(`LLM API error (stream): ${JSON.stringify(json.error)}`);
     }
     const reason = json.choices?.[0]?.finish_reason;
-    if (reason != null) {
-      rejectIncompleteReason(reason);
-      finishReason = reason;
-    }
-    const text = json.choices?.[0]?.delta?.content;
+    const delta = json.choices?.[0]?.delta;
+    rejectIncompleteReason(reason, delta);
+    const text = delta?.content;
+    if (typeof text === 'string') sawText = true;
+    if (text != null && typeof text !== 'string') throw incompleteCompletion('Invalid text in LLM stream.');
+    if (finishReason != null && text) throw incompleteCompletion('Received content after the final choice.');
+    if (reason != null) finishReason = reason;
     if (typeof text === 'string' && text.length) {
       content += text;
       onToken(text);
+      throwIfAborted(signal);
     }
     if (json.usage) usage = json.usage;
     return false;
   };
 
   // Process one line; returns true when the stream is logically finished.
-  const handleLine = (rawLine) => {
-    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+  const handleLine = (line) => {
     if (line === '') return dispatch(); // blank line terminates an event
     if (line.startsWith('data:')) {
       dataLines.push(line.startsWith('data: ') ? line.slice(6) : line.slice(5));
@@ -122,12 +162,30 @@ async function consumeSseStream(resp, onToken) {
     return false;
   };
 
+  let closed = false;
+  const closeReader = () => {
+    if (closed) return;
+    closed = true;
+    // Also clean up after [DONE], a provider error, an abort, or a throwing
+    // onToken callback. Transport cancellation must not delay the result/error.
+    try { if (typeof reader.cancel === 'function') Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* preserve the original result/error */ }
+    try { if (typeof reader.releaseLock === 'function') reader.releaseLock(); } catch { /* already released */ }
+  };
+  signal?.addEventListener('abort', closeReader, { once: true });
+
   let finished = false;
   try {
+    throwIfAborted(signal);
     while (!finished) {
       const { value, done } = await reader.read();
+      throwIfAborted(signal);
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      let chunk = decoder.decode(value, { stream: true });
+      if (!chunk) continue;
+      // A CR ends the line immediately. Consume its optional LF even across reads.
+      if (endedWithCR && chunk.startsWith('\n')) chunk = chunk.slice(1);
+      endedWithCR = chunk.endsWith('\r');
+      buffer += chunk.replace(/\r\n?/g, '\n');
       let idx;
       while ((idx = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, idx);
@@ -143,15 +201,17 @@ async function consumeSseStream(resp, onToken) {
     buffer += decoder.decode();
     if (!finished && buffer) finished = handleLine(buffer);
     if (!finished) finished = dispatch();
-    if (!finished && !['stop', 'tool_calls', 'function_call'].includes(finishReason)) {
+    if (!finished && finishReason !== 'stop') {
       throw incompleteCompletion('LLM stream ended before a terminal completion event.');
     }
+    if (!sawText) throw incompleteCompletion('The model stream returned no assistant text.');
     return { choices: [{ message: { content } }], usage };
+  } catch (err) {
+    throwIfAborted(signal);
+    throw err;
   } finally {
-    // Also clean up after [DONE], a provider error, an abort, or a throwing
-    // onToken callback. Transport cancellation must not delay the result/error.
-    try { if (typeof reader.cancel === 'function') Promise.resolve(reader.cancel()).catch(() => {}); } catch { /* preserve the original result/error */ }
-    try { if (typeof reader.releaseLock === 'function') reader.releaseLock(); } catch { /* already released */ }
+    signal?.removeEventListener('abort', closeReader);
+    closeReader();
   }
 }
 
@@ -161,8 +221,18 @@ function incompleteCompletion(message) {
   return error;
 }
 
-function rejectIncompleteReason(reason) {
-  if (reason === 'length' || reason === 'content_filter') {
+/**
+ * @param {unknown} reason
+ * @param {{ tool_calls?: unknown[], function_call?: unknown, refusal?: unknown }} [part]
+ */
+export function rejectIncompleteReason(reason, part) {
+  if (part?.tool_calls?.length || part?.function_call || part?.refusal) {
+    throw incompleteCompletion('The model returned a tool call or refusal instead of a complete text response.');
+  }
+  if (reason === 'length' || reason === 'max_tokens') {
+    throw incompleteCompletion(`The reply hit the output limit (${reason}). Try a smaller edit or increase the token limit.`);
+  }
+  if (typeof reason === 'string' && ['content_filter', 'refusal', 'error', 'cancelled', 'canceled', 'tool_calls', 'function_call'].includes(reason)) {
     throw incompleteCompletion(`LLM completion was incomplete (finish_reason: ${reason}).`);
   }
 }
@@ -179,12 +249,13 @@ function rejectIncompleteReason(reason) {
  * @param {number} [opts.temperature]
  * @param {number} [opts.budgetTokens] Anthropic extended-thinking budget
  * @param {string | null} [opts.reasoningEffort] OpenAI-compatible `reasoning_effort`
- *   (`low`, `medium`, `high`). Omitted when empty.
+ *   (for example `none`, `low` or `xhigh`, depending on the model). Omitted when empty.
  * @param {(text: string) => void} [opts.onToken] when provided, the request is
  *   made with `stream: true` and this is called once per content delta as
  *   tokens arrive. The resolved value keeps the exact non-streaming shape
  *   (`{ choices: [{ message: { content } }], usage }`), so callers work
  *   unchanged. Ignored on the Anthropic branch (which stays non-streaming).
+ * @param {AbortSignal} [opts.signal] cancels the request, stream, and retry waits
  * @param {typeof fetch} [opts.fetchImpl] override for testing
  * @param {number} [opts.maxRetries] retries on transient 429/5xx (default 3)
  * @param {number} [opts.retryBaseMs] base backoff in ms (default 1500, exponential, capped 30s)
@@ -200,17 +271,38 @@ export async function callLlm({
   budgetTokens = null,
   reasoningEffort = null,
   onToken = null,
+  signal,
   fetchImpl,
   maxRetries = 3,
   retryBaseMs = 1500,
 }) {
+  throwIfAborted(signal);
+  apiKey = apiKey?.trim();
+  if (!apiKey && !fetchImpl) {
+    throw new Error('Set PATCHLING_LLM_API_KEY or pass apiKey before sending a model request.');
+  }
   const doFetch = fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
   if (!doFetch) {
     throw new Error('No fetch implementation available. Pass opts.fetchImpl in this environment.');
   }
   const url = baseUrl || DEFAULT_BASE_URL;
 
-  if (url.includes('api.anthropic.com')) {
+  async function post(endpoint, headers, body) {
+    for (let attempt = 0; ; attempt++) {
+      const resp = await withSignal(signal, () => doFetch(endpoint, { method: 'POST', signal, headers, body }));
+      const transient = resp.status === 429 || (resp.status >= 500 && resp.status < 600);
+      if (resp.ok || !transient || attempt >= maxRetries) return resp;
+      // Release the previous response before scheduling the next attempt.
+      // A slow transport cancellation must not hold the retry or an abort.
+      resp.body?.cancel?.()?.catch(() => {});
+      const retryAfter = resp.headers.get?.('retry-after');
+      const seconds = retryAfter?.trim() ? Number(retryAfter) : NaN;
+      const waitMs = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : retryBaseMs * 2 ** attempt;
+      await waitForRetry(Math.min(waitMs, 30_000), signal);
+    }
+  }
+
+  if (usesAnthropicMessages(url)) {
     const anthropicUrl = 'https://api.anthropic.com/v1/messages';
     let systemMessage = null;
     const filtered = [];
@@ -226,28 +318,33 @@ export async function callLlm({
       data.temperature = 1;
       data.thinking = { budget_tokens: budgetTokens, type: 'enabled' };
     }
-    const resp = await doFetch(anthropicUrl, {
-      method: 'POST',
-      headers: {
-        'x-api-key': apiKey,
-        'Content-Type': 'application/json',
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify(data),
-    });
-    const responseData = await resp.json();
+    const resp = await post(anthropicUrl, {
+      ...(apiKey ? { 'x-api-key': apiKey } : {}),
+      'Content-Type': 'application/json',
+      'anthropic-version': '2023-06-01',
+    }, JSON.stringify(data));
+    if (!resp.ok) {
+      const body = await withSignal(signal, () => resp.text().catch(() => ''));
+      throw Object.assign(new Error(`Anthropic request failed (${resp.status}): ${body}`), { status: resp.status });
+    }
+    const responseData = await withSignal(signal, () => resp.json());
     if (responseData.error) {
       throw new Error(`Error from Anthropic API: ${JSON.stringify(responseData)}`);
     }
+    const reason = responseData.stop_reason;
+    if (['max_tokens', 'model_context_window_exceeded', 'pause_turn', 'refusal', 'tool_use'].includes(reason)) {
+      throw incompleteCompletion(`LLM completion was incomplete (stop_reason: ${reason}).`);
+    }
+    if (!Array.isArray(responseData.content)) throw new Error('Anthropic returned no content blocks.');
     const thinkingItems = responseData.content.filter((c) => c.type === 'thinking').map((c) => c.thinking);
     const textItems = responseData.content.filter((c) => c.type === 'text').map((c) => c.text);
     if (!textItems.length) throw new Error("No 'text' type found in response content");
-    let messageContent = textItems[0];
+    let messageContent = textItems.join('');
     if (thinkingItems.length) {
-      messageContent = `<think>${thinkingItems[0]}</think>\n${messageContent}`;
+      messageContent = `<think>${thinkingItems.join('')}</think>\n${messageContent}`;
     }
-    const inputTokens = responseData.usage.input_tokens;
-    const outputTokens = responseData.usage.output_tokens;
+    const inputTokens = responseData.usage?.input_tokens ?? 0;
+    const outputTokens = responseData.usage?.output_tokens ?? 0;
     return {
       choices: [{ message: { content: messageContent } }],
       usage: {
@@ -260,49 +357,40 @@ export async function callLlm({
 
   // OpenAI-compatible (NanoGPT) path, with backoff on transient errors.
   const endpoint = joinUrl(url, '/chat/completions');
-  // Only send max_tokens when explicitly capped; otherwise let the model emit its full output.
+  // GPT-6 on OpenAI's own endpoint takes a completion budget including
+  // reasoning. Proxies keep their existing OpenAI-compatible parameters.
+  const gpt6 = /^gpt-6(?:[.-]|$)/.test(model) && hasOrigin(url, 'https://api.openai.com');
+  if (reasoningEffort != null && typeof reasoningEffort !== 'string') {
+    throw new TypeError('reasoningEffort must be a string or null');
+  }
+  const cap = gpt6 ? 'max_completion_tokens' : 'max_tokens';
   const requestBody = JSON.stringify({
     model,
     messages,
-    temperature,
-    ...(maxTokens ? { max_tokens: maxTokens } : {}),
+    ...(!gpt6 ? { temperature } : {}),
+    ...(maxTokens ? { [cap]: maxTokens } : {}),
     ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
     // Streaming: ask for SSE deltas plus a final usage chunk.
     ...(onToken ? { stream: true, stream_options: { include_usage: true } } : {}),
   });
-  let resp;
-  for (let attempt = 0; ; attempt++) {
-    resp = await doFetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: requestBody,
-    });
-    // Retry transient overload / rate-limit / server errors with backoff.
-    const transient = resp.status === 429 || resp.status >= 500;
-    if (resp.ok || !transient || attempt >= maxRetries) break;
-    const retryAfter = parseFloat(resp.headers.get?.('retry-after'));
-    const waitMs = Number.isFinite(retryAfter)
-      ? Math.min(retryAfter * 1000, 30000)
-      : Math.min(retryBaseMs * 2 ** attempt, 30000);
-    await new Promise((r) => setTimeout(r, waitMs));
-  }
+  const resp = await post(endpoint, {
+    ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    'Content-Type': 'application/json',
+  }, requestBody);
   if (!resp.ok) {
-    const body = await resp.text().catch(() => '');
-    throw new Error(`LLM request failed (${resp.status}) from ${domainForUrl(url)}: ${body}`);
+    const body = await withSignal(signal, () => resp.text().catch(() => ''));
+    throw Object.assign(new Error(`LLM request failed (${resp.status}) from ${domainForUrl(url)}: ${body}`), { status: resp.status });
   }
   if (onToken) {
     // Retry/backoff above covered the initial request; an error mid-stream
     // (after tokens have flowed) simply propagates to the caller.
-    return consumeSseStream(resp, onToken);
+    return consumeSseStream(resp, onToken, signal);
   }
-  const json = await resp.json();
+  const json = await withSignal(signal, () => resp.json());
   if (json.error) {
     throw new Error(`LLM API error from ${domainForUrl(url)}: ${JSON.stringify(json.error)}`);
   }
-  rejectIncompleteReason(json.choices?.[0]?.finish_reason);
+  rejectIncompleteReason(json.choices?.[0]?.finish_reason, json.choices?.[0]?.message);
   return json;
 }
 
@@ -313,7 +401,7 @@ export async function callLlm({
  * @returns {string | undefined}
  */
 export function resolveApiKey(apiKey) {
-  return apiKey || getEnv('PATCHLING_LLM_API_KEY');
+  return apiKey ?? getEnv('PATCHLING_LLM_API_KEY');
 }
 
 /**

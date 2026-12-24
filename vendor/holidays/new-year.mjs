@@ -60,7 +60,7 @@ const eve = {
   @keyframes hd-hop{ from{ opacity:1; translate:0 0 } 40%{ opacity:1; translate:4px -16px } to{ opacity:0; translate:10px 10px; rotate:50deg } }
   @keyframes hd-beat{ from{ transform:scale(1.18); opacity:.6 } 30%{ transform:none; opacity:.42 } }
 }`,
-  wires:{ colors:["#ffcf7d", "#fff4dc", "#ffb454", "#a5b4ff"], gap:15, size:6.5, drop:0 },
+  wires:{ colors:["#ffcf7d", "#fff4dc", "#ffb454", "#a5b4ff"], gap:22, size:3.5, drop:5, aside:-4, long:4.5, glow:.8 },
   tip:`<circle r="20" fill="#ffcf7d" opacity=".16"/><use href="#fest-firework" transform="scale(.42)" color="#ffcf7d"/>`,
   scene:(t, page) => `<div class="hd-last" hidden></div><div class="fest-night hd-scene">
     <svg class="fest-left" viewBox="0 0 320 183">
@@ -106,7 +106,7 @@ const day = {
   #holidays .hd-sun{ animation:hd-rise 6s cubic-bezier(.2,.7,.2,1) }
   @keyframes hd-rise{ from{ transform:translateY(90px) } }
 }`,
-  wires:{ colors:inks, gap:24, size:8, drop:0 },
+  wires:{ colors:["#ffcf7d", "#fff4dc", "#ffb454"], gap:24, size:3.5, drop:5, aside:-4, long:4.5, glow:.8 },
   tip:`<g transform="translate(0 -26)"><path d="M0 11Q4 18 0 26" fill="none" stroke="#9aabcc" stroke-width="1.500"/><ellipse rx="10" ry="12" fill="#ff79c6"/><path d="M-4-5Q-3-8 0-8" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round"/></g>`,
   scene:(t, page) => `<div class="fest-night hd-scene"><svg class="fest-left" viewBox="0 0 320 183">${lettering(t(GREETING), 72)}
       <g class="fest-ornaments"><path d="M44 96Q38 118 48 134M58 98Q66 116 56 138M262 92Q256 112 266 128" fill="none" stroke="#50627e" stroke-width="1.500"/><use href="#fest-star" x="150" y="116" color="var(--rose)"/><use href="#fest-star" x="214" y="122" color="var(--gold)"/><use href="#fest-star" x="96" y="124" color="var(--mint)"/>

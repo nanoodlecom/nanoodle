@@ -33,11 +33,6 @@ function extractScript(html) {
 
 // ---- 2. make it runnable under node:vm ------------------------------------
 function prepare(code) {
-  // Drop the patchling import (only used inside event handlers) and stub the names.
-  code = code.replace(
-    /import\s*\{[^}]*\}\s*from\s*["'][^"']*patchling[^"']*["'];?/,
-    "const buildEnvironment=()=>({}),generateDiff=()=>{},smartapply=()=>{},parseDiffPerFile=()=>{},callLlmForApply=()=>{},setEnv=()=>{};",
-  );
   // Inject the hook after shareableGraph()'s definition — by then NoodleApp,
   // ioSignature and workflowCompatible all exist — then throw to halt before
   // the editor's DOM wiring (mirrors scripts/check-export.mjs).

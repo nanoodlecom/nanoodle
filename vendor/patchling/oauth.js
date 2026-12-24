@@ -14,7 +14,7 @@
  * rest of gptdiff-js can use it transparently.
  */
 
-import { setEnv } from './env.js';
+import { getEnv, keyRevision, setEnv } from './env.js';
 
 export const NANOGPT_ORIGIN = 'https://nano-gpt.com';
 export const REGISTER_URL = `${NANOGPT_ORIGIN}/oauth/register`;
@@ -23,6 +23,7 @@ export const TOKEN_URL = `${NANOGPT_ORIGIN}/oauth/token`;
 export const DEFAULT_SCOPE = 'api.use models.read';
 
 const STORAGE_KEY = 'gptdiff_oauth_pkce';
+let signInAttempt = 0;
 
 function getCrypto() {
   const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
@@ -101,10 +102,13 @@ export async function registerClient({ clientName, redirectUri, fetchImpl } = {}
     }),
   });
   if (!resp.ok) {
-    const body = await resp.text().catch(() => '');
-    throw new Error(`Client registration failed (${resp.status}): ${body}`);
+    throw new Error(`Client registration failed (HTTP ${resp.status}). Try again or paste a key.`);
   }
-  return resp.json();
+  const registration = await resp.json();
+  if (typeof registration?.client_id !== 'string' || !registration.client_id.trim()) {
+    throw new Error('NanoGPT returned no client ID. Try registering again.');
+  }
+  return registration;
 }
 
 /**
@@ -167,8 +171,7 @@ export async function exchangeCodeForToken({
     body: body.toString(),
   });
   if (!resp.ok) {
-    const text = await resp.text().catch(() => '');
-    throw new Error(`Token exchange failed (${resp.status}): ${text}`);
+    throw new Error(`Token exchange failed (HTTP ${resp.status}). Start sign-in again.`);
   }
   return resp.json();
 }
@@ -178,10 +181,12 @@ export async function exchangeCodeForToken({
 /* -------------------------------------------------------------------------- */
 
 function requireBrowser() {
-  if (typeof window === 'undefined' || !window.location || !window.sessionStorage) {
+  if (typeof window === 'undefined' || !window.location) {
     throw new Error('beginSignIn/completeSignIn require a browser environment.');
   }
 }
+
+const storageHelp = 'Browser sign-in needs session storage. Allow it or paste a key for this tab.';
 
 /**
  * Start the sign-in redirect. Stores the PKCE verifier, state, client_id and
@@ -202,13 +207,17 @@ export async function beginSignIn({
 } = {}) {
   requireBrowser();
   if (!clientId) throw new Error('beginSignIn requires a clientId.');
+  const attempt = ++signInAttempt;
   const finalRedirect = redirectUri || window.location.origin + window.location.pathname;
   const { verifier, challenge } = await generatePkce();
+  if (attempt !== signInAttempt) throw new Error('A newer sign-in has started.');
   const state = generateState();
-  window.sessionStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ verifier, state, clientId, redirectUri: finalRedirect }),
-  );
+  try {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ verifier, state, clientId, redirectUri: finalRedirect, hash: window.location.hash }),
+    );
+  } catch { throw new Error(storageHelp); }
   const authUrl = buildAuthorizeUrl({
     clientId,
     redirectUri: finalRedirect,
@@ -223,7 +232,8 @@ export async function beginSignIn({
 /**
  * Complete the sign-in after NanoGPT redirects back with `?code=...&state=...`.
  * Validates state, exchanges the code, registers the access token as the
- * PATCHLING_LLM_API_KEY override, and clears the URL query string.
+ * PATCHLING_LLM_API_KEY override, and removes callback parameters from the URL.
+ * Declined, expired or incomplete callbacks throw and preserve any existing key.
  *
  * @param {object} [opts]
  * @param {string} [opts.search] query string to parse (defaults to window.location.search)
@@ -234,17 +244,33 @@ export async function completeSignIn({ search, fetchImpl } = {}) {
   requireBrowser();
   const params = new URLSearchParams(search ?? window.location.search);
   const code = params.get('code');
-  if (!code) return null;
+  const error = params.get('error');
+  if (!params.has('code') && !params.has('error')) return null;
 
-  const raw = window.sessionStorage.getItem(STORAGE_KEY);
-  if (!raw) throw new Error('No stored PKCE state; cannot complete sign-in.');
-  const stored = JSON.parse(raw);
-
-  const returnedState = params.get('state');
-  if (returnedState !== stored.state) {
-    throw new Error('OAuth state mismatch — possible CSRF, aborting.');
+  let stored;
+  let storageBlocked = false;
+  try {
+    const raw = window.sessionStorage.getItem(STORAGE_KEY);
+    try { stored = raw && JSON.parse(raw); } catch { window.sessionStorage.removeItem(STORAGE_KEY); }
+  } catch { storageBlocked = true; }
+  const matches = !!stored?.state && params.get('state') === stored.state;
+  if (window.history?.replaceState) {
+    for (const name of ['code', 'error', 'error_description', 'error_uri', 'state']) params.delete(name);
+    const query = params.toString();
+    const hash = window.location.hash || (matches && stored.hash) || '';
+    window.history.replaceState(window.history.state, '', window.location.origin + window.location.pathname +
+      (query ? '?' + query : '') + hash);
   }
+  if (storageBlocked) throw new Error(storageHelp);
+  if (!matches) throw new Error('Sign-in state mismatch or expired session. Start sign-in again.');
+  // Consume before awaiting the provider so a second callback cannot reuse it.
+  try { window.sessionStorage.removeItem(STORAGE_KEY); } catch { throw new Error(storageHelp); }
+  const attempt = ++signInAttempt;
+  if (error === 'access_denied') throw new Error('Sign-in canceled.');
+  if (error !== null || !code) throw new Error('Sign-in did not return a valid code. Try again.');
 
+  const previousKey = getEnv('PATCHLING_LLM_API_KEY');
+  const revision = keyRevision;
   const tokenResponse = await exchangeCodeForToken({
     clientId: stored.clientId,
     redirectUri: stored.redirectUri,
@@ -253,14 +279,13 @@ export async function completeSignIn({ search, fetchImpl } = {}) {
     fetchImpl,
   });
 
-  window.sessionStorage.removeItem(STORAGE_KEY);
-  setEnv('PATCHLING_LLM_API_KEY', tokenResponse.access_token);
-
-  // Clean the code/state out of the URL.
-  const cleanUrl = window.location.origin + window.location.pathname;
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState({}, document.title, cleanUrl);
+  if (attempt !== signInAttempt) throw new Error('A newer sign-in has started.');
+  if (revision !== keyRevision || getEnv('PATCHLING_LLM_API_KEY') !== previousKey) {
+    throw new Error('The account changed during sign-in. Kept the newer setting.');
   }
-
+  if (typeof tokenResponse?.access_token !== 'string' || !tokenResponse.access_token.trim()) {
+    throw new Error('NanoGPT returned no access token. Start sign-in again.');
+  }
+  setEnv('PATCHLING_LLM_API_KEY', tokenResponse.access_token);
   return tokenResponse.access_token;
 }

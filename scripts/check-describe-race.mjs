@@ -25,13 +25,14 @@ function fn(name){
 const graph=text=>({v:1,nodes:[{id:'n1',type:'text',fields:{text}}],links:[]});
 const clone=x=>JSON.parse(JSON.stringify(x));
 function fixture(){
- const changes=[],charges=[],undoSteps=[];const c={console,AbortController,t:s=>s,pushChangeUndo(){undoSteps.push(JSON.stringify(c.graph));},inView:()=>true,settle(){},syncHeight(){},panX:0,panY:0,scale:1,
+ const changes=[],charges=[],undoSteps=[];const c={console,AbortController,document:{},undoStack:[],redoStack:[],syncUndoBtn(){},setInterval:()=>0,clearInterval(){},Date,tries:[],result:null,repaint:null,planStart:0,resultLine:()=>'changed',
+ t:s=>s,pushChangeUndo(){undoSteps.push(JSON.stringify(c.graph));},inView:()=>true,settle(){},syncHeight(){},panX:0,panY:0,scale:1,
  window:{loadUxLayout:async()=>null,uxBoxes:()=>[],uxKeepsPlaces:()=>false,uxKeepPlaces(){}},DOMException,TextDecoder,Response,performance:{now:()=>200},graph:graph('start'),workspace:'A',input:{value:'change A',disabled:false},busy:false,dbAbort:null,lastReply:null,versions:[],curVer:-1,descModel:'offline',USAGE:{inTok:0,outTok:0,cost:0,exact:true},bar:{classList:{add(){},remove(){}},offsetWidth:1},
  clone,serializeGraph(){return c.graph;},readWorkspaces(){return {active:c.workspace};},toSimple:clone,wsMutationBlocked:()=>false,ensureAuth:()=>true,hideDetail(){},
  setBusy(on){c.busy=on;c.input.disabled=on;},setStatus(html){c.status=html;changes.push(html);},usageMeter:()=>'',esc:String,estTok:s=>Math.ceil(String(s||'').length/4),describeEffort:()=>null,CHAT_ENDPOINT:'https://provider.invalid/offline-fixture',authHeaders:()=>({}),
- accrue(value){charges.push(value);},validate:()=>({ok:true}),fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
- applyGraphData(g){c.graph=g;},save(){},renderVersions(){},revealNodes(){},pulse(){},summarize:()=> 'changed',friendlyRunError:e=>e.message};
- vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('submit'),c);return {c,changes,charges,undoSteps};
+ accrue(value){charges.push(value);},validate:()=>({ok:true,errs:[]}),fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
+ applyGraphData(g){c.graph=g;},save(){},renderVersions(){},revealNodes(){},pulse(){},friendlyRunError:e=>e.message};
+ vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('paintResult')+'\n'+fn('submit')+"\nconst unusable=why=>Object.assign(new Error(why),{name:'SmartApplyError'});",c);return {c,changes,charges,undoSteps};
 }
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 async function until(fn){for(let n=0;n<60&&!fn();n++)await Promise.resolve();assert(fn(),'deferred stage not reached');}
@@ -40,7 +41,7 @@ let failures=0;
 async function test(name,fn){try{await fn();console.log('✓ '+name);}catch(e){failures++;console.error('✗ '+name+': '+e.message);}}
 await test('Describe clean completion applies once and retains a newly typed next draft',async()=>{
  const {c,undoSteps}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const pending=c.submit();c.input.value='next request';d.resolve({next:graph('applied')});await pending;
- assert.deepEqual(undoSteps,[JSON.stringify(graph('start'))],'one undo step, taken before the change');assert.equal(c.graph.nodes[0].fields.text,'applied');assert.equal(c.versions.length,2);assert.equal(c.input.value,'next request');assert.equal(c.busy,false);assert.match(c.status,/✓ Done/,'nothing failed after the apply: '+c.status);
+ assert.deepEqual(undoSteps,[JSON.stringify(graph('start'))],'one undo step, taken before the change');assert.equal(c.graph.nodes[0].fields.text,'applied');assert.equal(c.versions.length,2);assert.equal(c.input.value,'next request');assert.equal(c.busy,false);assert.match(c.status,/✓ changed/,'nothing failed after the apply: '+c.status);
 });
 await test('Describe keeps the exact editable prompt for consecutive changes and respects clearing it',async()=>{
  const {c}=fixture(),prompts=[];
@@ -59,16 +60,28 @@ await test('Describe cancellation leaves the prompt available to retry',async()=
  assert.equal(c.input.value,'change A');assert.equal(c.graph.nodes[0].fields.text,'start');
  assert.equal(c.versions.length,0);assert.equal(c.busy,false);assert.match(c.status,/Stopped/);
 });
-await test('Describe explains a refused rewrite and keeps the graph, versions and draft', async()=>{
- const {c}=fixture();
+await test('Describe gives a refused plan one more try, says so when that fails too, and keeps the graph, versions and draft', async()=>{
+ const {c}=fixture(),asked=[];
  const before=clone(c.graph);
- c.runGptdiff=async()=>{throw new SmartApplyError('refused');};
+ c.runGptdiff=async(_p,_t,_m,_c,again)=>{asked.push(again?.why);throw new SmartApplyError('refused '+asked.length);};
  await c.submit();
- assert.match(c.status,/could not be applied safely/);
+ assert.deepEqual(asked,[undefined,'refused 1'],'one more try, with the reason');
+ assert.match(c.status,/Couldn’t make that change\. Nothing was changed/);assert.match(c.status,/dbwhy/);
  assert.deepEqual(c.graph,before);
  assert.equal(c.versions.length,0);
  assert.equal(c.input.value,'change A');
  assert.equal(c.busy,false);
+});
+await test('a plan that fails validation is tried once more and then applied',async()=>{
+ const {c,undoSteps}=fixture();let calls=0;c.validate=()=>calls===1?{ok:false,errs:['a loop','a bad port']}:{ok:true,errs:[]};
+ c.runGptdiff=async(_p,_t,_m,_c,again)=>{calls++;if(again)assert.equal(again.why,'a loop; a bad port');return {next:graph('try '+calls)};};
+ await c.submit();assert.equal(calls,2);assert.equal(c.graph.nodes[0].fields.text,'try 2');assert.equal(undoSteps.length,1);
+});
+for(const [reason,stop] of [['Stop',c=>c.dbAbort.abort()],['an edit',c=>{c.graph.nodes[0].fields.text='mine';}],['a switched tab',c=>{c.workspace='B';c.graph=graph('B');c.status='B status';}]])await test('no second try after '+reason,async()=>{
+ const {c}=fixture();let requests=0;c.fetch=async()=>{requests++;return new Response('');};
+ c.runGptdiff=async(_p,_t,_m,clients,again)=>{if(again)await clients.fix({model:'offline',messages:[]});stop(c);throw new SmartApplyError('refused');};
+ await c.submit();assert.equal(requests,0);assert.equal(c.busy,false);assert.equal(c.versions.length,0);
+ assert.match(c.status,reason==='Stop'?/Stopped/:reason==='an edit'?/current changes were kept/:/B status/);
 });
 for(const scenario of ['workspace switch','switch away and back','same-workspace graph replacement','identical graph replacement','late failure'])await test('Describe rejects '+scenario,async()=>{
  const {c,undoSteps}=fixture(),d=deferred();c.runGptdiff=()=>d.promise;const original=clone(c.graph),pending=c.submit();
@@ -137,7 +150,7 @@ await test('stale metered SSE settles exactly once without painting the replacem
  const payload={choices:[{delta:{content:'offline diff'}}],x_nanogpt_pricing:{costUsd:0.012,inputTokens:7,outputTokens:3}};
  const frame='data: '+JSON.stringify(payload)+'\n\ndata: [DONE]\n\n';
  c.fetch=async()=>{requests++;return requests===1 ? new Response(new ReadableStream({start(value){controller=value;}})) : new Response(frame);};
- c.runGptdiff=async(_prev,_text,_model,clients)=>{await clients.gen({model:'offline',messages:[{content:'fixture'}]});applyCalls++;await clients.apply({model:'offline',messages:[]});return {next:graph('STALE')};};
+ c.runGptdiff=async(_prev,_text,_model,clients)=>{await clients.gen({model:'offline',messages:[{content:'fixture'}]});applyCalls++;await clients.fix({model:'offline',messages:[]});return {next:graph('STALE')};};
  const pending=c.submit();await until(()=>controller);c.workspace='B';c.graph=graph('B');c.input.value='B draft';c.versions=[];c.status='B status';const before=snapshot(c),paintCount=changes.length;
  controller.enqueue(new TextEncoder().encode(frame));controller.close();await pending;
  assert.equal(charges.length,1);assert.equal(charges[0].x_nanogpt_pricing.costUsd,0.012);assert.equal(c.USAGE.cost,0.012);assert.equal(c.USAGE.inTok,7);assert.equal(c.USAGE.outTok,3);
@@ -146,7 +159,7 @@ await test('stale metered SSE settles exactly once without painting the replacem
 const meteredFrame='data: '+JSON.stringify({choices:[{delta:{content:'offline diff'}}],x_nanogpt_pricing:{costUsd:0.012,inputTokens:7,outputTokens:3}})+'\n\ndata: [DONE]\n\n';
 const paidPair=async(_prev,_text,_model,clients)=>{
  await clients.gen({model:'offline',messages:[]});
- await clients.apply({model:'offline',messages:[]});
+ await clients.fix({model:'offline',messages:[]});
  return {next:graph('applied')};
 };
 for(const edit of ['field','link'])await test('in-place '+edit+' edit during generation cannot start paid fallback',async()=>{
@@ -165,7 +178,7 @@ await test('content edit between generation and apply is checked before dispatch
  const {c,charges}=fixture();let requests=0;c.fetch=async()=>{requests++;return new Response(meteredFrame);};
  c.runGptdiff=async(_p,_t,_m,clients)=>{
   await clients.gen({model:'offline',messages:[]});c.graph.nodes[0].fields.text='edited between phases';
-  await clients.apply({model:'offline',messages:[]});return {next:graph('STALE')};
+  await clients.fix({model:'offline',messages:[]});return {next:graph('STALE')};
  };
  await c.submit();assert.equal(requests,1);assert.equal(charges.length,1);assert.equal(c.graph.nodes[0].fields.text,'edited between phases');assert.equal(c.versions.length,0);assert.equal(c.input.value,'change A');
 });

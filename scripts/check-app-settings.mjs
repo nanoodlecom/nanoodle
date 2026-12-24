@@ -41,10 +41,6 @@ function extractScript(html) {
 
 // ---- 2. make it runnable under node:vm ------------------------------------
 function prepare(code) {
-  code = code.replace(
-    /import\s*\{[^}]*\}\s*from\s*["'][^"']*patchling[^"']*["'];?/,
-    "const buildEnvironment=()=>({}),generateDiff=()=>{},smartapply=()=>{},parseDiffPerFile=()=>{},callLlmForApply=()=>{},setEnv=()=>{};",
-  );
   const anchor = "// SHARE: pack";
   const at = code.indexOf(anchor);
   if (at === -1)
