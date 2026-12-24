@@ -442,9 +442,11 @@ async function yearMoves() {
     for (const id of ['valentines-day','st-patricks-day','easter','mothers-day','fathers-day','independence-day','halloween','thanksgiving']) {
       await page.goto(origin+'/?holiday='+id);
       await page.locator('.hd.hd-live').waitFor();
-      await page.evaluate(()=>{ const loose=document.createElementNS('http://www.w3.org/2000/svg','path'); loose.setAttribute('class','temp'); loose.setAttribute('d','M10 10C40 10 80 90 120 90'); $('wires').append(loose); });
-      await page.waitForFunction(()=>document.querySelector('.hd-tip:not([hidden])'));
-      await page.evaluate(()=>{ document.querySelector('#wires .temp').remove(); $('run').classList.add('running'); });
+      // The editor may still be drawing its wires, which takes the loose one away. Pull it again until the scene has seen it.
+      await page.waitForFunction(()=>{ const wires=$('wires'), seen=document.querySelector('.hd-tip:not([hidden])');
+        if(!wires.querySelector('.temp')){ const loose=document.createElementNS('http://www.w3.org/2000/svg','path'); loose.setAttribute('class','temp'); loose.setAttribute('d','M10 10C40 10 80 90 120 90'); wires.append(loose); }
+        return !!seen; });
+      await page.evaluate(()=>{ document.querySelector('#wires .temp')?.remove(); $('run').classList.add('running'); });
       await page.locator('.hd.hd-running').waitFor();
       const from=await page.evaluate(()=>{ for(const n of graph.nodes) n.el.dataset.status='done'; $('run').classList.remove('running'); return drawn; });
       await page.waitForFunction(from=>drawn>from+20,from);
