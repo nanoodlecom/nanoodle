@@ -8,7 +8,7 @@
    "y": 40,
    "w": 320,
    "fields": {
-    "text": "Build your name in stone\n\nType a name. See it as walls on a real hillside, then film the walls building themselves.\n\nStart with Your name. Read every letter in the photo and in the last frame. Then look at the empty hillside. Is the shore still in the same place?",
+    "text": "Build your name in stone\n\nType a name. See it as walls on a real hillside, then film the walls building themselves.\n\nStart with Your name. Read every letter in the photo and in the last frame.",
     "color": "yellow"
    },
    "name": "Start here"
@@ -92,7 +92,7 @@
     "modelOpts": {
      "aspect_ratio": "1:1"
     },
-    "prompt": "The place: a grassy headland in western Scotland, an hour before sunset. A strip of pebble beach and shallow blue water runs along the bottom edge. Five sheep graze near the stones and a black and white dog lies watching them.\n\nImage 1 is a flat plan. Turn it into a real photograph of that place, taken by a drone looking straight down. The letters become real walls, knee high and solid, built from the same material as in the plan. The ground around them becomes real ground of the kind in the plan, with bumps, a worn path and a few wild flowers.\n\nKeep every letter where it is in the plan, with the same shape, thickness, size and spacing. Do not add, drop or mend a letter, and write no other words. Low sun throws long soft shadows to one side of the walls and the animals. Natural colors, fine detail, no border."
+    "prompt": "The place: a grassy headland in western Scotland, an hour before sunset. Shallow blue water runs along the bottom edge. Five sheep graze near the stones and a black and white dog lies watching them.\n\nImage 1 is a flat plan. Turn it into a real photograph of that place, taken by a drone looking straight down. The letters become real walls, knee high and solid, built from the same material as in the plan. The ground around them becomes real ground of the kind in the plan, with bumps, a worn path and a few wild flowers.\n\nKeep every letter where it is in the plan, with the same shape, thickness, size and spacing. Do not add, drop or mend a letter, and write no other words. Low sun throws long soft shadows to one side of the walls and the animals. No border."
    }
   },
   {
@@ -112,7 +112,7 @@
     "modelOpts": {
      "aspect_ratio": "1:1"
     },
-    "prompt": "Show this same place long before anyone built here. Take away every wall and every loose stone, and let the ground grow back over the spot so that no mark or outline is left.\n\nKeep the camera, the frame, the shore, the path, the light and the animals exactly as they are. Write no words."
+    "prompt": "Show this same place long before anyone built here. Take away every wall and every loose stone, and let the ground grow back so that no mark is left.\n\nKeep the camera, the frame, the shore, the path, the light and the animals exactly as they are. Write no words."
    }
   },
   {
