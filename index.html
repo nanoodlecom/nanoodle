@@ -30,6 +30,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
+<!-- The starter graph is awaited before a signed-out canvas is ready: fetch it while the script below is still arriving. -->
+<link rel="preload" as="fetch" href="/noodle-graph.json" crossorigin />
+<!-- app-shell.css only imports these two. Asking here saves a round trip before the first paint. -->
+<link rel="preload" as="style" href="/brand/nanoodle-v1.0.0/tokens/tokens.css" />
+<link rel="preload" as="style" href="/brand/nanoodle-v1.0.0/fonts/fonts.css" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.0.0/app-shell.css" />
 <link rel="stylesheet" href="/brand/nanoodle-v1.2.0/identity.css" />
 <meta name="theme-color" content="#0b0d12" />
@@ -15288,11 +15293,20 @@ function textureHalved(src, to){
   while(src.width >= to*2){ const half = textureCanvas(src.width>>1); half.getContext("2d").drawImage(src, 0, 0, half.width, half.width); src = half; }
   return src;
 }
-async function loadTextureModule(){
+let textureWeights;   // asked for beside the module, until one caller hands them over (then null)
+async function loadTextureModule(shelf){
   const url = "./vendor/texture/texture.mjs";
+  // The first time, ask for the weights beside the module instead of after it, and hand them over.
+  if(textureWeights===undefined && window.DecompressionStream){
+    const stop = new AbortController();
+    if(shelf) new Image().src = "./vendor/texture/shelf.webp";   // the studio shows it first, so it is asked for first
+    textureWeights = { stop, bytes:fetch("./vendor/texture/texture-net.json", { signal:stop.signal, priority:"low" }).then(r=> r.ok ? r.arrayBuffer() : null).catch(()=> null) };
+  }
   // Some browsers remember a failed module download until the page reloads. A new address asks again.
   const sw = navigator.serviceWorker, early = sw && !sw.controller;
   const T = await import(url).catch(()=> import(url+"?retry="+Date.now()));
+  // Whichever caller gets here first, before any of them calls load(). An older module, still in a cache, has no expect().
+  if(textureWeights){ T.expect?.(textureWeights.bytes, textureWeights.stop); textureWeights = null; }
   // Opened before the first visit's service worker was ready: pass the files through it once, for offline use.
   if(early) editorPreload.then(()=>{ if(sw.controller) for(const f of ["texture.mjs","texture-net.json","shelf.webp"]) fetch("./vendor/texture/"+f).then(r=>r.blob()).catch(()=>{}); });   // unread, the request never ends
   return T;
@@ -15660,7 +15674,7 @@ function openTextureMaker(n, toggle, useImage){
     try{
       if(wait) await Promise.race([gone, new Promise(r=> setTimeout(r, wait))]);
       if(!T?.activePath()) panel("Getting the texture maker…", "Stop", "load");
-      if(!T){ T = await Promise.race([gone, loadTextureModule()]); fillShelf(); }   // the pictures come first
+      if(!T){ T = await Promise.race([gone, loadTextureModule(true)]); fillShelf(); }   // the pictures come first
       await Promise.race([gone, T.load()]);
       step = "draw";
       const js = T.activePath()==="js", w = {...want}, options = { signal, onProgress:v=>{ if(job===mine) bar.value = v; } };
@@ -16923,6 +16937,8 @@ let _dualBridgeGhost = null; // Product · 37: { from:{node,port}, to:{node,port
 let dropAutoWirePreview = null;
 let draggingLinkId = null; // a link being grab-moved: hidden while dragging but kept in graph.links until the drag commits (so an aborted gesture never silently drops it)
 function redraw(){
+  // While cards are being built, each pass would lay the page out again for wires the caller draws once at the end.
+  if(buildingPorts) return;
   let html = "";
   const curve = wireCurve();
   // Say what the gesture actually is (handleWireTap): a mouse click snips at once; a touch
@@ -23552,7 +23568,7 @@ function load(){
 let _starterData = null;   // the shipped starter graph (noodle-graph.json), fetched once and reused as the demo baseline
 async function starterGraphData(){   // the shipped starter's data, or null on file:// where the fetch is blocked (caller falls back to the built-in seed)
   if(_starterData) return _starterData;
-  try{ const r = await fetch("noodle-graph.json", {cache:"no-store"}); if(r.ok) _starterData = await r.json(); }catch(_){}
+  try{ const r = await fetch("noodle-graph.json", {cache:"no-cache"}); if(r.ok) _starterData = await r.json(); }catch(_){}
   return _starterData;
 }
 async function loadDefault(){   // noodle-graph.json shipped alongside the page = the starting point
@@ -27909,9 +27925,10 @@ const ART_SEEN_KEY = "noodle_seen_articles";
 const ARTICLE_SLOTS = 3;
 const UPD_RECENT_LIMIT = 12;
 let updatesCache = null, articlesCache = null;
+// "no-cache" asks the server every time, and an unchanged file answers 304 with nothing to download.
 async function fetchUpdates(){
   if(updatesCache) return updatesCache;
-  try{ const r = await fetch("updates.json", {cache:"no-store"}); updatesCache = r.ok ? await r.json() : []; }
+  try{ const r = await fetch("updates.json", {cache:"no-cache"}); updatesCache = r.ok ? await r.json() : []; }
   catch{ updatesCache = []; }
   if(!Array.isArray(updatesCache)) updatesCache = [];
   return updatesCache;
@@ -27930,7 +27947,7 @@ const articleOk = (a)=> !!(a && typeof a.title==="string" && a.title.trim() && t
 async function fetchArticles(){
   if(articlesCache) return articlesCache;
   try{
-    const r = await fetch("articles.json", {cache:"no-store"});
+    const r = await fetch("articles.json", {cache:"no-cache"});
     if(!r.ok) return [];
     const data = await r.json();
     if(!Array.isArray(data)) return [];

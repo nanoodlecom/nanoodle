@@ -32,6 +32,8 @@ texture.dispose();                                           // ends the worker 
   `render()` with `later: true` waits for the ones without it.
 - `anotherParticle()` picks a random row.
 - `load()` resolves to `{ path: "webgl" | "js", renderer }`. WebGL2 is used on a real GPU, plain JavaScript otherwise.
+- `load()` fetches the weights on the page while the worker starts. A page can ask for `texture-net.json` before this
+  module has arrived and pass the promise of its `ArrayBuffer` to `expect()`, as the editor does.
 
 The same particle, seed and size give the same picture on the same path. The two paths may differ by one level of 255.
 
@@ -119,7 +121,8 @@ small check by eye, not proof.
   patches can be seen again every 128 px.
 - Some blends and mixes pass through a dull or odd middle, and some pattern and surface pairs give a nearly plain one.
 - Some of the 1,024 materials are nearly plain, and a few are stranger than real ones.
-- Without a GPU, a 256 px picture takes about 3 seconds and 512 px about 10, so a drag there has to draw small.
+- Without a GPU, a desktop processor takes about 1 second for a 256 px picture and 2 to 5 for 512 px, depending on
+  what else it is doing, so a drag there has to draw small. Phones are slower.
 - Not tested: phones, integrated GPUs, Safari.
 
 ## Retrain it

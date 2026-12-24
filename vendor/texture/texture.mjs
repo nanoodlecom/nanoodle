@@ -50,7 +50,8 @@ const doubles = i => i > 0 && i % 2 === 0;
 
 export async function decodeWeights(file) {
   if (file.format !== "nanoodle-texture-net-v1" || file.sha256 !== WEIGHTS_SHA256) throw new Error("The texture weights do not match this version");
-  const packed = Uint8Array.from(atob(file.data), c => c.charCodeAt(0));
+  const text = atob(file.data), packed = new Uint8Array(text.length); // a loop: Uint8Array.from() takes 25 times as long
+  for (let i = 0; i < text.length; i++) packed[i] = text.charCodeAt(i);
   const buf = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
   if (buf.byteLength !== file.bytes) throw new Error("The texture weights are incomplete");
   if (globalThis.crypto?.subtle) { // missing on plain http pages
@@ -199,49 +200,84 @@ function wrapPad(x, ci, H, W) {
   return pad;
 }
 
-// Both filters take two input channels per sweep and hand control back after every output channel.
+// Both filters fill four output channels in one sweep, which share the pixels read: reading is much of the cost. Each
+// output still adds two input channels at a time, in order, so the bytes are those of one output at a time.
+// The sweeps take BAND rows and then hand control back. Every channel count here is a multiple of four.
+const BAND = 64;
+
 function* conv(x, ci, H, W, w, name) {
   const m = w[name + ".weight"], b = w[name + ".bias"], co = b.length, A = H * W, P = W + 2, S = (H + 2) * P, pad = wrapPad(x, ci, H, W), o = new Float32Array(co * A);
-  for (let k = 0; k < co; k++) {
-    const O = k * A; o.fill(b[k], O, O + A);
-    for (let c = 0; c < ci; c += 2) {
-      const q = (k * ci + c) * 9, a0 = m[q], a1 = m[q + 1], a2 = m[q + 2], a3 = m[q + 3], a4 = m[q + 4], a5 = m[q + 5], a6 = m[q + 6], a7 = m[q + 7], a8 = m[q + 8],
-        b0 = m[q + 9], b1 = m[q + 10], b2 = m[q + 11], b3 = m[q + 12], b4 = m[q + 13], b5 = m[q + 14], b6 = m[q + 15], b7 = m[q + 16], b8 = m[q + 17];
-      for (let y = 0; y < H; y++) {
-        let p = c * S + y * P, t = O + y * W;
-        for (const e = t + W; t < e; t++, p++) {
-          const r = p + P, s = r + P, p2 = p + S, r2 = r + S, s2 = s + S;
-          o[t] += a0 * pad[p] + a1 * pad[p + 1] + a2 * pad[p + 2] + a3 * pad[r] + a4 * pad[r + 1] + a5 * pad[r + 2] + a6 * pad[s] + a7 * pad[s + 1] + a8 * pad[s + 2]
-            + b0 * pad[p2] + b1 * pad[p2 + 1] + b2 * pad[p2 + 2] + b3 * pad[r2] + b4 * pad[r2 + 1] + b5 * pad[r2 + 2] + b6 * pad[s2] + b7 * pad[s2 + 1] + b8 * pad[s2 + 2];
-        }
-      }
-    }
-    yield ci * A * 9;
+  for (let k = 0; k < co; k++) o.fill(b[k], k * A, k * A + A);
+  for (let k = 0; k < co; k += 4) for (let y0 = 0, y1; y0 < H; y0 = y1) {
+    y1 = Math.min(H, y0 + BAND);
+    for (let c = 0; c < ci; c += 2) sweep(o, k * A, A, pad, c * S, S, P, W, y0, y1, m, (k * ci + c) * 9, ci * 9);
+    yield 4 * ci * (y1 - y0) * W * 9;
   }
   return o;
 }
 
-function* doublingConv(x, ci, h, w2, w, name) {
-  const m = w["merged:" + name] ||= mergedFilters(w, name), b = w[name + ".bias"], co = b.length, A = h * w2, P = w2 + 2, S = (h + 2) * P, pad = wrapPad(x, ci, h, w2), W = w2 * 2, o = new Float32Array(co * A * 4), part = new Float32Array(A);
-  for (let k = 0; k < co; k++) {
-    for (let pos = 0; pos < 4; pos++) {
-      const py = pos >> 1, px = pos & 1; part.fill(b[k]);
-      for (let c = 0; c < ci; c += 2) {
-        const q = (k * ci + c) * 16 + pos * 4, a0 = m[q], a1 = m[q + 1], a2 = m[q + 2], a3 = m[q + 3], b0 = m[q + 16], b1 = m[q + 17], b2 = m[q + 18], b3 = m[q + 19];
-        for (let y = 0; y < h; y++) {
-          let p = c * S + (y + py) * P + px, t = y * w2;
-          for (const e = t + w2; t < e; t++, p++) {
-            const r = p + P, p2 = p + S, r2 = r + S;
-            part[t] += a0 * pad[p] + a1 * pad[p + 1] + a2 * pad[r] + a3 * pad[r + 1] + b0 * pad[p2] + b1 * pad[p2 + 1] + b2 * pad[r2] + b3 * pad[r2 + 1];
-          }
-        }
-      }
-      const O = k * A * 4;
-      for (let y = 0; y < h; y++) for (let i = 0, s = y * w2, t = O + (y * 2 + py) * W + px; i < w2; i++, s++, t += 2) o[t] = part[s];
+function sweep(o, O, A, x, X, S, P, W, y0, y1, m, q, step) {
+  const a0 = m[q], a1 = m[q + 1], a2 = m[q + 2], a3 = m[q + 3], a4 = m[q + 4], a5 = m[q + 5], a6 = m[q + 6], a7 = m[q + 7], a8 = m[q + 8], a9 = m[q + 9], a10 = m[q + 10], a11 = m[q + 11], a12 = m[q + 12], a13 = m[q + 13], a14 = m[q + 14], a15 = m[q + 15], a16 = m[q + 16], a17 = m[q + 17];
+  const b0 = m[q + step], b1 = m[q + step + 1], b2 = m[q + step + 2], b3 = m[q + step + 3], b4 = m[q + step + 4], b5 = m[q + step + 5], b6 = m[q + step + 6], b7 = m[q + step + 7], b8 = m[q + step + 8], b9 = m[q + step + 9], b10 = m[q + step + 10], b11 = m[q + step + 11], b12 = m[q + step + 12], b13 = m[q + step + 13], b14 = m[q + step + 14], b15 = m[q + step + 15], b16 = m[q + step + 16], b17 = m[q + step + 17];
+  const c0 = m[q + 2 * step], c1 = m[q + 2 * step + 1], c2 = m[q + 2 * step + 2], c3 = m[q + 2 * step + 3], c4 = m[q + 2 * step + 4], c5 = m[q + 2 * step + 5], c6 = m[q + 2 * step + 6], c7 = m[q + 2 * step + 7], c8 = m[q + 2 * step + 8], c9 = m[q + 2 * step + 9], c10 = m[q + 2 * step + 10], c11 = m[q + 2 * step + 11], c12 = m[q + 2 * step + 12], c13 = m[q + 2 * step + 13], c14 = m[q + 2 * step + 14], c15 = m[q + 2 * step + 15], c16 = m[q + 2 * step + 16], c17 = m[q + 2 * step + 17];
+  const d0 = m[q + 3 * step], d1 = m[q + 3 * step + 1], d2 = m[q + 3 * step + 2], d3 = m[q + 3 * step + 3], d4 = m[q + 3 * step + 4], d5 = m[q + 3 * step + 5], d6 = m[q + 3 * step + 6], d7 = m[q + 3 * step + 7], d8 = m[q + 3 * step + 8], d9 = m[q + 3 * step + 9], d10 = m[q + 3 * step + 10], d11 = m[q + 3 * step + 11], d12 = m[q + 3 * step + 12], d13 = m[q + 3 * step + 13], d14 = m[q + 3 * step + 14], d15 = m[q + 3 * step + 15], d16 = m[q + 3 * step + 16], d17 = m[q + 3 * step + 17];
+  for (let y = y0; y < y1; y++) {
+    let p = X + y * P, t = O + y * W;
+    let u0 = x[p], u1 = x[p + 1], u3 = x[p + P], u4 = x[p + P + 1], u6 = x[p + 2 * P], u7 = x[p + 2 * P + 1];
+    let v0 = x[S + p], v1 = x[S + p + 1], v3 = x[S + p + P], v4 = x[S + p + P + 1], v6 = x[S + p + 2 * P], v7 = x[S + p + 2 * P + 1];
+    for (const e = t + W; t < e; t++, p++) {
+      const u2 = x[p + 2], u5 = x[p + P + 2], u8 = x[p + 2 * P + 2];
+      const v2 = x[S + p + 2], v5 = x[S + p + P + 2], v8 = x[S + p + 2 * P + 2];
+      o[t] += a0 * u0 + a1 * u1 + a2 * u2 + a3 * u3 + a4 * u4 + a5 * u5 + a6 * u6 + a7 * u7 + a8 * u8
+        + a9 * v0 + a10 * v1 + a11 * v2 + a12 * v3 + a13 * v4 + a14 * v5 + a15 * v6 + a16 * v7 + a17 * v8;
+      o[t + A] += b0 * u0 + b1 * u1 + b2 * u2 + b3 * u3 + b4 * u4 + b5 * u5 + b6 * u6 + b7 * u7 + b8 * u8
+        + b9 * v0 + b10 * v1 + b11 * v2 + b12 * v3 + b13 * v4 + b14 * v5 + b15 * v6 + b16 * v7 + b17 * v8;
+      o[t + 2 * A] += c0 * u0 + c1 * u1 + c2 * u2 + c3 * u3 + c4 * u4 + c5 * u5 + c6 * u6 + c7 * u7 + c8 * u8
+        + c9 * v0 + c10 * v1 + c11 * v2 + c12 * v3 + c13 * v4 + c14 * v5 + c15 * v6 + c16 * v7 + c17 * v8;
+      o[t + 3 * A] += d0 * u0 + d1 * u1 + d2 * u2 + d3 * u3 + d4 * u4 + d5 * u5 + d6 * u6 + d7 * u7 + d8 * u8
+        + d9 * v0 + d10 * v1 + d11 * v2 + d12 * v3 + d13 * v4 + d14 * v5 + d15 * v6 + d16 * v7 + d17 * v8;
+      u0 = u1; u1 = u2; u3 = u4; u4 = u5; u6 = u7; u7 = u8;
+      v0 = v1; v1 = v2; v3 = v4; v4 = v5; v6 = v7; v7 = v8;
     }
-    yield ci * A * 16;
+  }
+}
+
+function* doublingConv(x, ci, h, w2, w, name) {
+  const m = w["merged:" + name] ||= mergedFilters(w, name), b = w[name + ".bias"], co = b.length, A = h * w2, P = w2 + 2, S = (h + 2) * P, pad = wrapPad(x, ci, h, w2), o = new Float32Array(co * A * 4);
+  for (let k = 0; k < co; k++) o.fill(b[k], k * A * 4, (k + 1) * A * 4);
+  for (let k = 0; k < co; k += 4) for (let y0 = 0, y1; y0 < h; y0 = y1) {
+    y1 = Math.min(h, y0 + BAND);
+    for (let py = 0; py < 2; py++) for (let c = 0; c < ci; c += 2) sweepDoubling(o, k * A * 4, A * 4, pad, c * S, S, P, w2 * 2, y0, y1, py, m, (k * ci + c) * 16 + py * 8, ci * 16);
+    yield 4 * ci * (y1 - y0) * w2 * 16;
   }
   return o;
+}
+
+// The 2x one: each input pixel gives two pixels side by side in each of two rows, here row py of the two.
+function sweepDoubling(o, O, A, x, X, S, P, W, y0, y1, py, m, q, step) {
+  const a0 = m[q], a1 = m[q + 1], a2 = m[q + 2], a3 = m[q + 3], a4 = m[q + 16], a5 = m[q + 17], a6 = m[q + 18], a7 = m[q + 19], a8 = m[q + 4], a9 = m[q + 5], a10 = m[q + 6], a11 = m[q + 7], a12 = m[q + 20], a13 = m[q + 21], a14 = m[q + 22], a15 = m[q + 23];
+  const b0 = m[q + step], b1 = m[q + step + 1], b2 = m[q + step + 2], b3 = m[q + step + 3], b4 = m[q + step + 16], b5 = m[q + step + 17], b6 = m[q + step + 18], b7 = m[q + step + 19], b8 = m[q + step + 4], b9 = m[q + step + 5], b10 = m[q + step + 6], b11 = m[q + step + 7], b12 = m[q + step + 20], b13 = m[q + step + 21], b14 = m[q + step + 22], b15 = m[q + step + 23];
+  const c0 = m[q + 2 * step], c1 = m[q + 2 * step + 1], c2 = m[q + 2 * step + 2], c3 = m[q + 2 * step + 3], c4 = m[q + 2 * step + 16], c5 = m[q + 2 * step + 17], c6 = m[q + 2 * step + 18], c7 = m[q + 2 * step + 19], c8 = m[q + 2 * step + 4], c9 = m[q + 2 * step + 5], c10 = m[q + 2 * step + 6], c11 = m[q + 2 * step + 7], c12 = m[q + 2 * step + 20], c13 = m[q + 2 * step + 21], c14 = m[q + 2 * step + 22], c15 = m[q + 2 * step + 23];
+  const d0 = m[q + 3 * step], d1 = m[q + 3 * step + 1], d2 = m[q + 3 * step + 2], d3 = m[q + 3 * step + 3], d4 = m[q + 3 * step + 16], d5 = m[q + 3 * step + 17], d6 = m[q + 3 * step + 18], d7 = m[q + 3 * step + 19], d8 = m[q + 3 * step + 4], d9 = m[q + 3 * step + 5], d10 = m[q + 3 * step + 6], d11 = m[q + 3 * step + 7], d12 = m[q + 3 * step + 20], d13 = m[q + 3 * step + 21], d14 = m[q + 3 * step + 22], d15 = m[q + 3 * step + 23];
+  for (let y = y0; y < y1; y++) {
+    let p = X + (y + py) * P, t = O + (y * 2 + py) * W;
+    let u0 = x[p], u1 = x[p + 1], u3 = x[p + P], u4 = x[p + P + 1];
+    let v0 = x[S + p], v1 = x[S + p + 1], v3 = x[S + p + P], v4 = x[S + p + P + 1];
+    for (const e = t + W; t < e; t += 2, p++) {
+      const u2 = x[p + 2], u5 = x[p + P + 2];
+      const v2 = x[S + p + 2], v5 = x[S + p + P + 2];
+      o[t] += a0 * u0 + a1 * u1 + a2 * u3 + a3 * u4 + a4 * v0 + a5 * v1 + a6 * v3 + a7 * v4;
+      o[t + 1] += a8 * u1 + a9 * u2 + a10 * u4 + a11 * u5 + a12 * v1 + a13 * v2 + a14 * v4 + a15 * v5;
+      o[t + A] += b0 * u0 + b1 * u1 + b2 * u3 + b3 * u4 + b4 * v0 + b5 * v1 + b6 * v3 + b7 * v4;
+      o[t + A + 1] += b8 * u1 + b9 * u2 + b10 * u4 + b11 * u5 + b12 * v1 + b13 * v2 + b14 * v4 + b15 * v5;
+      o[t + 2 * A] += c0 * u0 + c1 * u1 + c2 * u3 + c3 * u4 + c4 * v0 + c5 * v1 + c6 * v3 + c7 * v4;
+      o[t + 2 * A + 1] += c8 * u1 + c9 * u2 + c10 * u4 + c11 * u5 + c12 * v1 + c13 * v2 + c14 * v4 + c15 * v5;
+      o[t + 3 * A] += d0 * u0 + d1 * u1 + d2 * u3 + d3 * u4 + d4 * v0 + d5 * v1 + d6 * v3 + d7 * v4;
+      o[t + 3 * A + 1] += d8 * u1 + d9 * u2 + d10 * u4 + d11 * u5 + d12 * v1 + d13 * v2 + d14 * v4 + d15 * v5;
+      u0 = u1; u1 = u2; u3 = u4; u4 = u5;
+      v0 = v1; v1 = v2; v3 = v4; v4 = v5;
+    }
+  }
 }
 
 export const workFor = (H, W) => { // multiplications, for the progress number
@@ -319,12 +355,13 @@ function createGL(w, allowSoftware) {
   if (typeof OffscreenCanvas === "undefined") return null;
   const canvas = new OffscreenCanvas(1, 1);
   const gl = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: !allowSoftware, antialias: false, depth: false, powerPreference: "high-performance" });
-  if (!gl) return null;
+  // No answer, perhaps not yet: a context can also arrive lost. false, further down, is a card that will not do.
+  if (!gl || gl.isContextLost()) return null;
   const info = gl.getExtension("WEBGL_debug_renderer_info"), renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const free = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
   // A software renderer is slower here than plain JavaScript.
-  if (!allowSoftware && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) { free(); return null; }
-  if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) { free(); return null; }
+  if (!allowSoftware && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) { free(); return false; }
+  if (!gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) { free(); return false; }
 
   const program = body => {
     const p = gl.createProgram();
@@ -374,7 +411,8 @@ function createGL(w, allowSoftware) {
     gl.deleteSync(f);
   }
 
-  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1) {
+  // meanwhile: give the worker back while the card draws, also for a small picture.
+  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1, meanwhile = false) {
     const total = workFor(H, W), big = H * W >= 1024;
     try {
       alive();
@@ -392,7 +430,7 @@ function createGL(w, allowSoftware) {
       const k = linear(w, "col", surface), m = new Float32Array((ci + 1) * 4);
       for (let c = 0; c < 3; c++) { for (let i = 0; i < ci; i++) m[i * 4 + c] = w["rgb.weight"][c * ci + i]; m[ci * 4 + c] = w["rgb.bias"][c] + k[c]; }
       pass("rgb", x, H, W, ci / 4, 1, [["W", flat(ci + 1, 1, m)]], undefined, true);
-      if (big) await settle(stop);
+      if (big || meanwhile) await settle(stop);
       const o = new Uint8ClampedArray(H * W * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(o.buffer));
       alive(); const e = gl.getError(); if (e) throw new Error("Graphics error " + e);
       return o;
@@ -416,7 +454,7 @@ async function runJS(w, z, seed, H, W, stop, progress, surface, wear) {
   }
 }
 
-// Messages in: { load, path }, { id, later, live, particle, blend or mix, wear, seed, size } for one picture,
+// Messages in: { load, path, bytes } (bytes: the weights file, if the page has it), { id, later, live, particle, blend or mix, wear, seed, size } for one picture,
 // { id, end, amount, count, seed } for relatives, { id, fuse: mix } for one end, { cancel: id }.
 // Messages out: { ready, path, renderer } or { failed, name }, then for each picture { id, progress } along the way
 // and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives and fuse. A stopped picture that had not
@@ -429,11 +467,12 @@ function startWorker() {
     gl = null; if (want === "js") return;
     try {
       // While the browser's graphics process is still starting, the first request can come back empty. Ask again.
-      for (let i = 0; i < 3 && !gl; i++) { if (i) await new Promise(r => setTimeout(r, 150)); gl = createGL(w, want === "webgl"); }
-      if (!gl) return;
-      // Some drivers return black or noise without an error. Compare one tiny picture with the JavaScript path.
-      const z = code(w, { particle: 50 });
-      if (difference(await gl.render(z, 1, 2, 2, idle, idle), await runJS(w, z, 1, 2, 2, idle, idle)) > 1) throw new Error("The graphics card gives wrong pictures");
+      for (let i = 0; i < 3 && gl === null; i++) { if (i) await new Promise(r => setTimeout(r, 150)); gl = createGL(w, want === "webgl"); }
+      if (!(gl ||= null)) return;
+      // Some drivers return black or noise without an error. Compare one tiny picture with the JavaScript path,
+      // worked out while the card compiles its shaders and draws the same.
+      const z = code(w, { particle: 50 }), [card, here] = await Promise.all([gl.render(z, 1, 2, 2, idle, idle, z, 1, true), runJS(w, z, 1, 2, 2, idle, idle)]);
+      if (difference(card, here) > 1) throw new Error("The graphics card gives wrong pictures");
     } catch (e) { console.warn("Textures use the JavaScript path:", e.message); gl?.free(); gl = null; }
   }
   async function make(job) {
@@ -479,7 +518,9 @@ function startWorker() {
       try {
         want = m.path;
         const get = async cache => { const r = await fetch(m.load, { cache }); if (!r.ok) throw new Error(`Could not load the texture weights (${r.status})`); return decodeWeights(await r.json()); };
-        w = await get("default").catch(() => get("reload")); // an old or cut-off copy in the browser cache
+        const handed = async () => decodeWeights(JSON.parse(new TextDecoder().decode(m.bytes)));
+        // An old or cut-off copy in the browser cache is asked for again. Without bytes from the page, fetch here.
+        w = await (m.bytes ? handed() : get("default")).catch(() => get("reload"));
         await openGL();
         if (want === "webgl" && !gl) throw new Error("WebGL2 is not available for textures");
         postMessage({ ready: true, path: gl ? "webgl" : "js", renderer: gl?.renderer || "" });
@@ -494,7 +535,12 @@ if (typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlob
 
 // ---------------------------------------------------------------- page
 
-let session = null, nextId = 1;
+let session = null, nextId = 1, expected = null;
+// The weights file as an ArrayBuffer, or null. It goes to the worker as it is.
+const download = signal => fetch(weightsUrl(), { signal }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+// For a page that asked for texture-net.json before this module had arrived: bytes is a promise of the same,
+// for the next load(), and stop ends that download if the load is given up.
+export function expect(bytes, stop) { expected = { bytes, stop }; }
 const stopped = () => new DOMException("Stopped", "AbortError");
 // The error the worker sent, under the name it had there.
 const failure = (message, name) => name === "AbortError" ? stopped() : Object.assign(new Error(message), name && { name });
@@ -507,7 +553,8 @@ export function load({ path = "auto" } = {}) {
   // Asked here and not in the worker: the oldest of them cannot even start a module worker.
   try { new DecompressionStream("deflate-raw"); } catch { return Promise.reject(failure("This browser is too old for the texture maker", "UnsupportedError")); }
   const s = session = { jobs: new Map(), path: null, hand: null, waiting: null };
-  const end = e => { s.waiting?.no(e); s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null; };
+  const early = expected, halt = early?.stop || new AbortController(); expected = null;
+  const end = e => { halt.abort(); s.waiting?.no(e); s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null; };
   s.ready = new Promise((ok, no) => {
     s.end = e => { no(e); end(e); };
     try { s.worker = new Worker(import.meta.url, { type: "module", name: WORKER_NAME }); } catch (e) { return s.end(e); }
@@ -520,7 +567,8 @@ export function load({ path = "auto" } = {}) {
       s.jobs.delete(m.id); if (m.pixels) s.path = m.path;
       if (m.pixels || m.codes) j.done(m); else j.fail(failure(m.error, m.name));
     };
-    s.worker.postMessage({ load: weightsUrl().href, path });
+    // The weights are fetched from here, beside the worker's own script, so that neither waits for the other.
+    (early?.bytes || download(halt.signal)).then(bytes => { if (session === s) s.worker.postMessage({ load: weightsUrl().href, path, bytes }, bytes ? [bytes] : []); });
   });
   s.ready.catch(() => {});
   return s.ready;
