@@ -155,6 +155,18 @@ function runInvariants(mod) {
     }
   }
 
+  // 1b. ENDPOINT KEY — the Authorization value of a Custom endpoint is for its own host. It never
+  //     goes to the planner, and it is still on the card after the edit.
+  {
+    const prev = { nodes: [{ id: "n1", type: "endpoint", x: 0, y: 0,
+      fields: { url: "http://127.0.0.1:8787/v1/chat/completions", auth: "Bearer secret-key", prompt: "hello" } }], links: [] };
+    const seen = mod.toSimple(prev);
+    if (JSON.stringify(seen).includes("secret-key")) F.push("ENDPOINT KEY: the Authorization value was sent to the planner");
+    seen.nodes[0].fields.prompt = "good evening";
+    const kept = fromSimple(seen, prev).nodes[0].fields;
+    if (kept.auth !== "Bearer secret-key" || kept.prompt !== "good evening") F.push(`ENDPOINT KEY: the card lost its key or the edit (${JSON.stringify(kept)})`);
+  }
+
   // 2. DELETION RESPECTED (audit M4) — a VISIBLE field the planner omitted stays
   //    gone; only the invisible media is carried back.
   {

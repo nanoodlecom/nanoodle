@@ -64,8 +64,10 @@ const files=n=>({'index.html':'<title>v'+n+'</title>','app.css':'/*v'+n+'*/'});
 function builder(){
  const d=dom(),ctx={...d,console,AbortController,performance,busy:false,custAbort:null,pendingHandoff:null,appDirty:false,CONTRACT:'offline',MODEL:'offline',FALLBACK_MODEL:'offline',
  APP_STATE:{files:{...files(1),'runtime.js':'keep-runtime'},graph:{nodes:[]},versions:[{files:files(0),goal:'start'},{files:files(1),goal:'one'}],curVer:1},
- getKey:()=> 'offline-test',loadChatCatalog:async()=>{},resetUsage(){},loadPatchling:async()=>ctx,buildEnvironment:x=>x,NoodleApp:{materialize:x=>x,describeGraph:()=> 'offline graph'},streamingCallLlm:()=>()=>{},ioSignature:()=> 'offline',exitFirstRun(){},syncTitleFromFiles(){},renderApp(){},commit(){return true;},persist(){},usageMeter:()=>'',esc:s=>s,friendlyRunError:e=>e.message,newSuggestion(){},syncSuggest(){},syncApply(){},toast(){}};
- vm.createContext(ctx);vm.runInContext(['renderVersions','selectVersion','pushVersion','stopCustomize','setCustBusy','runDiffPass','applyCustomize'].map(n=>fn(play,n)).join('\n'),ctx);ctx.renderVersions();return ctx;
+ getKey:()=> 'offline-test',loadChatCatalog:async()=>{},resetUsage(){},loadPatchling:async()=>ctx,buildEnvironment:x=>x,NoodleApp:{materialize:x=>x,describeGraph:()=> 'offline graph'},streamingCallLlm:()=>()=>{},ioSignature:()=> 'offline',exitFirstRun(){},syncTitleFromFiles(){},renderApp(){},commit(){return true;},persist(){},usageMeter:()=>'',esc:s=>s,friendlyRunError:e=>e.message,newSuggestion(){},syncSuggest(){},syncApply(){},toast(){},
+ tB:s=>s,healthWatch:null,CUST_RUN:{},previewHealth:async()=>null,healthSeen:new WeakMap,followUp:()=>[],parsePatchGroups:()=>[['index.html',['@@ offline']]],applyPatchToFile:()=>null,applyAdaptedIdentifiers:()=>null,applyChangesOnly:()=>null,planAnchored(){throw SyntaxError('offline');}};
+ Object.assign(ctx,{waitForAppRun:async()=>true,appRunBlocks:()=>false,keepRequest:()=>()=>{},goalId:()=>'offline',markEdit(){}});
+ vm.createContext(ctx);vm.runInContext(['renderVersions','selectVersion','pushVersion','stopCustomize','setCustBusy','custLine','fitEdits','escTitleTag','withTitle','withHeading','withName','runDiffPass','applyCustomize'].map(n=>fn(play,n)).join('\n'),ctx);ctx.renderVersions();return ctx;
 }
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
 async function until(predicate){for(let n=0;n<50&&!predicate();n++)await Promise.resolve();assert(predicate(),'deferred stage was not reached');}
@@ -88,12 +90,11 @@ await test('a replaced app rejects a stale deferred edit and keeps its draft',as
 await test('Customize explains a refused rewrite and keeps the app, versions and draft', async()=>{
  const c=builder();
  const before=JSON.stringify(c.APP_STATE);
- c.tB=s=>s;
  c.generateDiff=async()=>'offline diff';
  c.smartapply=async()=>{throw new SmartApplyError('refused');};
  c.$('goal').value='keep this draft';
  await c.applyCustomize();
- assert.match(c.$('cust-status').innerHTML,/could not be applied safely/);
+ assert.match(c.$('cust-status').innerHTML,/didn’t match your app, so nothing changed\. Your request is still here\./);
  assert.equal(JSON.stringify(c.APP_STATE),before);
  assert.equal(c.$('goal').value,'keep this draft');
  assert.equal(c.busy,false);

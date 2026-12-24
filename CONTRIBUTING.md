@@ -471,6 +471,20 @@ assets. The constraints are deliberate, not accidental:
   local video reader and 3D scene so an exported app can run offline.
 
 
+## Holiday scenes
+
+`vendor/holidays/` draws the canvas scenes for Christmas, New Year and eight
+other holidays. `holidayDay` in `index.html` decides the date, always in the
+visitor's own time zone. Mother's Day, Father's Day, the Fourth of July and
+Thanksgiving show only in US time zones. Preview a scene on any day with
+`/?holiday=halloween`, or watch the new year arrive with `/?holiday=midnight`.
+
+Each file holds one or two days, and `stage.mjs` holds the shared parts. A
+scene sits behind the wires, ignores the pointer and never changes the
+workflow. It must look complete when it holds still, because visitors who ask
+for less motion or have no graphics card see it that way. After a change, run
+`node scripts/check-holidays.mjs` and the `year` part of `smoke-brand.mjs`.
+
 ## Client helper networks
 
 A few **tiny** networks run in the browser, without a server, a CDN or a paid

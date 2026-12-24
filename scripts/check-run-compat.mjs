@@ -892,6 +892,7 @@ async function fillDimListsCheck(fail) {
     DIM_FIELDS: {}, SETTING_MODEL_KIND: { image: "image" },
     dimOptionsFromItem: () => ({}),
     rawCatItem: async (_kind, id) => CAT[id] || null,
+    reportInputs() {},
   };
   const CAT = {
     fix4model: { supported_parameters: { fixed_image_count: 4 } },
