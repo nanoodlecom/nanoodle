@@ -25,12 +25,12 @@ function fn(name){
 const graph=text=>({v:1,nodes:[{id:'n1',type:'text',fields:{text}}],links:[]});
 const clone=x=>JSON.parse(JSON.stringify(x));
 function fixture(){
- const changes=[],charges=[],undoSteps=[];const c={console,AbortController,document:{},undoStack:[],setInterval:()=>0,clearInterval(){},Date,tries:[],result:null,repaint:null,planStart:0,resultLine:()=>'changed',
+ const changes=[],charges=[],undoSteps=[];const c={console,AbortController,document:{},undoStack:[],redoStack:[],syncUndoBtn(){},setInterval:()=>0,clearInterval(){},Date,tries:[],result:null,repaint:null,planStart:0,resultLine:()=>'changed',
  t:s=>s,pushChangeUndo(){undoSteps.push(JSON.stringify(c.graph));},inView:()=>true,settle(){},syncHeight(){},panX:0,panY:0,scale:1,
  window:{loadUxLayout:async()=>null,uxBoxes:()=>[],uxKeepsPlaces:()=>false,uxKeepPlaces(){}},DOMException,TextDecoder,Response,performance:{now:()=>200},graph:graph('start'),workspace:'A',input:{value:'change A',disabled:false},busy:false,dbAbort:null,lastReply:null,versions:[],curVer:-1,descModel:'offline',USAGE:{inTok:0,outTok:0,cost:0,exact:true},bar:{classList:{add(){},remove(){}},offsetWidth:1},
  clone,serializeGraph(){return c.graph;},readWorkspaces(){return {active:c.workspace};},toSimple:clone,wsMutationBlocked:()=>false,ensureAuth:()=>true,hideDetail(){},
  setBusy(on){c.busy=on;c.input.disabled=on;},setStatus(html){c.status=html;changes.push(html);},usageMeter:()=>'',esc:String,estTok:s=>Math.ceil(String(s||'').length/4),describeEffort:()=>null,CHAT_ENDPOINT:'https://provider.invalid/offline-fixture',authHeaders:()=>({}),
- accrue(value){charges.push(value);},validate:()=>({ok:true}),fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
+ accrue(value){charges.push(value);},validate:()=>({ok:true,errs:[]}),fromSimple:clone,byId:id=>c.graph.nodes.find(n=>n.id===id),redraw(){},diff:()=>({count:1,added:[],removed:[],linksAdded:[{from:'n1.text',to:'n2.prompt'}],linksRemoved:[],changed:[{id:'n1',retyped:null,fields:['text']}]}),
  applyGraphData(g){c.graph=g;},save(){},renderVersions(){},revealNodes(){},pulse(){},friendlyRunError:e=>e.message};
  vm.createContext(c);vm.runInContext(fn('resetUsage')+'\n'+fn('meteredCallLlm')+'\n'+fn('contentOf')+'\n'+fn('paintResult')+'\n'+fn('submit')+"\nconst unusable=why=>Object.assign(new Error(why),{name:'SmartApplyError'});",c);return {c,changes,charges,undoSteps};
 }
@@ -73,7 +73,7 @@ await test('Describe gives a refused plan one more try, says so when that fails 
  assert.equal(c.busy,false);
 });
 await test('a plan that fails validation is tried once more and then applied',async()=>{
- const {c,undoSteps}=fixture();let calls=0;c.validate=()=>calls===1?{ok:false,errs:['a loop','a bad port']}:{ok:true};
+ const {c,undoSteps}=fixture();let calls=0;c.validate=()=>calls===1?{ok:false,errs:['a loop','a bad port']}:{ok:true,errs:[]};
  c.runGptdiff=async(_p,_t,_m,_c,again)=>{calls++;if(again)assert.equal(again.why,'a loop; a bad port');return {next:graph('try '+calls)};};
  await c.submit();assert.equal(calls,2);assert.equal(c.graph.nodes[0].fields.text,'try 2');assert.equal(undoSteps.length,1);
 });
