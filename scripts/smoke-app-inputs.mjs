@@ -98,7 +98,7 @@ await test("an edit that moves the form and fills it on load gives back the text
   await s.app.locator("details.opt > summary").click();
   await s.app.locator("#app-inputs .modelsel").last().fill("offline/other");
   await s.app.locator("#app-inputs input[type=number]").first().fill("1.4");
-  await s.app.locator("#app-inputs select").first().selectOption("JSON");
+  const reply = s.app.locator("#app-inputs select").first(); await reply.focus(); await s.page.keyboard.type("JSON"); assert.equal(await reply.inputValue(), "JSON");   // selectOption is a script's choice, not a person's
   await s.app.locator("#app-inputs input[type=checkbox]").first().check();
   await s.app.locator(".file-prev img").waitFor();
   typed = await form(); assert.equal(typed.open, true); assert.ok(Object.values(typed.label).includes("cat.png")); assert.ok(Object.values(typed.label).includes(LONG));
@@ -148,21 +148,60 @@ await test("sound, video and a painted mask come back", async () => {
   await m.shown(() => m.page.click("#undo")); await eventually(state, want); assert.equal(await m.toast(), ""); assert.deepEqual(m.errors, []); await m.close();
 });
 
+await test("a mask goes with its picture: not onto the next one, and not onto one chosen while the page loads", async () => {
+  const m = await open([saved("app_mask", { v:1, nodes:[node("p", "inpaint", { model:"offline/paint" })], links:[] })]), file = join(temp, "mask.png"); writeFileSync(file, png);
+  const canvas = m.app.locator(".maskwrap2 canvas"), other = name => ({ name, mimeType:"image/png", buffer:png });
+  const painted = () => m.app.locator("body").evaluate(() => { const c = document.querySelector(".maskwrap2 canvas"); return c ? c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(x => x) : null; });
+  const paint = async () => { await m.app.locator(".brushrow").waitFor(); await canvas.scrollIntoViewIfNeeded(); const b = await canvas.boundingBox(); await m.page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await m.page.mouse.down(); await m.page.mouse.up(); await eventually(painted, true); await eventually(() => m.peek('[...KEPT.vals.values()].some(r => r.field === "mask" && r.value)'), true); };
+  await m.app.locator("[data-ip-src]").setInputFiles(file); await paint();
+  writeFileSync(file, Buffer.concat([png, png])); await m.shown(() => m.peek("renderApp()")); await eventually(m.toast, "Choose your picture again. This version couldn't keep it.");
+  await m.app.locator("[data-ip-src]").setInputFiles(other("next.png")); await eventually(painted, false);
+  await paint(); await m.shown(() => m.peek("renderApp()")); await eventually(painted, true); await m.shown(() => m.peek("renderApp()")); await eventually(painted, true);
+  let release; const slow = new Promise(r => { release = r; }); await m.page.context().route("https://nano-gpt.com/slow.png", async r => { await slow; await r.abort(); });
+  await m.ask("a slow picture", f => { f["index.html"] = f["index.html"].replace("</body>", '<img id="slow" src="https://nano-gpt.com/slow.png"></body>'); }); await m.app.locator("#slow").waitFor({ state:"attached" });
+  await m.app.locator("[data-ip-src]").setInputFiles(other("early.png")); await canvas.waitFor(); release(); await m.until("keptMount === previewMount"); await m.page.waitForTimeout(200); assert.equal(await painted(), false);
+  await m.shown(() => m.peek("renderApp()")); await canvas.waitFor(); await m.page.waitForTimeout(200); assert.equal(await painted(), false); await m.close();
+});
+await test("only what the person entered is kept, not what the app's script fills in later", async () => {
+  const m = await open([saved("app_fill", plain)]), fill = (text, when) => `<script>(()=>{ const go = ()=>{ const t = document.querySelector("#app-inputs textarea"); t.value = "${text}"; t.dispatchEvent(new Event("input", { bubbles:true })); }; window.filled = 0; ${when}(()=>{ go(); filled = 1; }, 100); })();</script>`, text = () => m.field("in_0").inputValue();
+  const swap = (a, b) => f => { f["index.html"] = f["index.html"].replace(a, b); }, A = fill("example A", "setTimeout"), B = fill("example B", "setTimeout");
+  await m.shown(() => m.ask("start with example A", swap("</body>", A + "</body>"))); await eventually(text, "example A");
+  await m.shown(() => m.ask("use example B", swap(A, B))); await eventually(text, "example B");
+  const chip = '<button id="chip" type="button">Try it</button><script>chip.onclick = ()=>{ const t = document.querySelector("#app-inputs textarea"); t.value = "from the chip"; t.dispatchEvent(new Event("input", { bubbles:true })); };</script>';
+  await m.shown(() => m.ask("a chip instead", swap(B, chip))); await eventually(text, "a red fox");
+  await m.app.locator("#chip").click(); await m.shown(() => m.ask("orange", restyle)); await eventually(text, "from the chip");
+  await m.field("in_0").focus(); await m.page.keyboard.press("Control+A"); await m.page.keyboard.press("Control+X"); await m.page.keyboard.type("pasted "); await m.page.keyboard.press("Control+V");
+  await m.shown(() => m.page.click("#undo")); await eventually(text, "pasted from the chip"); await m.close();
+});
+await test("text typed before the page has loaded is kept", async () => {
+  const m = await open([saved("app_slow", plain)]); let release; const slow = new Promise(r => { release = r; }); await m.page.context().route("https://nano-gpt.com/slow.png", async r => { await slow; await r.abort(); });
+  await m.field("in_0").fill("from before"); await m.ask("a slow picture", f => { f["index.html"] = f["index.html"].replace("</body>", '<img id="slow" src="https://nano-gpt.com/slow.png"></body>'); }); await m.app.locator("#slow").waitFor({ state:"attached" });
+  await m.field("in_0").fill("typed early"); release(); await m.until("keptMount === previewMount"); assert.equal(await m.field("in_0").inputValue(), "typed early");
+  await m.shown(() => m.page.click("#undo")); await eventually(() => m.field("in_0").inputValue(), "typed early"); await m.close();
+});
+await test("an exported app takes no inputs from the page around it", async () => {
+  const m = await open([saved("app_out", plain)]), html = await m.peek("bundle(APP_STATE.files)"), page = await m.page.context().newPage(); await page.goto(origin + "/none"); await page.setContent("<iframe id=f></iframe>");
+  await page.evaluate(h => { document.querySelector("#f").srcdoc = h; }, html); const box = page.frameLocator("#f").locator("#in_0"); await box.waitFor();
+  await page.evaluate(() => document.querySelector("#f").contentWindow.postMessage({ type:"__inputs__", set:[{ nodeId:"n1", field:"text", value:"not yours" }] }, "*")); await page.waitForTimeout(300); assert.equal(await box.inputValue(), "a red fox"); await m.close();
+});
+
 /* ---- a run in progress ---- */
 const r = await open([saved("app_run", plain)]);
 const css = () => r.peek('/--accent:#ff8a1f/.test(APP_STATE.files["app.css"])');
 const start = async () => { const n = r.runs.length; await r.app.locator("#app-run").click(); await eventually(async () => r.runs.length, n + 1); return r.runs[n]; };
-const HELD = "Your edit is ready. It will show when this run finishes. Show now";
+const WARNED = "The app is running. Stop it first, or do that again to change the app and lose the run.";
+const HELD = "Your edit is ready. It will show when this run finishes. Show now and stop the run";
 await test("an edit that is ready waits for the run, then shows with the paid result still there", async () => {
   const run = await start(), was = await r.mount(); await r.ask("orange", restyle); await eventually(r.status, HELD);
-  assert.equal(await r.mount(), was); assert.equal(await css(), false); assert.equal(await r.page.isDisabled("#apply"), true); assert.equal(await r.page.getAttribute("#cust-status button", "title"), "Showing it now stops the run");
+  assert.equal(await r.mount(), was); assert.equal(await r.app.locator("body").evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent")), "#7c8cff");
+  assert.equal(await r.page.isDisabled("#apply"), true); assert.equal(await r.page.isDisabled("#undo"), true); assert.equal(await r.page.inputValue("#goal"), "");
   await r.page.waitForTimeout(1200); run.answer({ text:"the paid story" }); await r.until(`previewMount > ${was}`); await r.app.getByText("the paid story").first().waitFor();
   assert.equal(await css(), true); assert.match(await r.status(), /Applied in 0\.\ds/, "the wait for the run is not the edit's time"); assert.equal(await r.page.inputValue("#goal"), "");
 });
 await test("Undo, a version chip and a new name ask to stop the run first", async () => {
   const run = await start(), was = await r.mount(), title = await r.page.textContent("#bar-title");
   for (const act of [() => r.page.click("#undo"), () => r.page.click('#versions [data-ver="0"]'), async () => { await r.page.click("#bar-title"); await r.page.keyboard.type("Other"); await r.page.keyboard.press("Enter"); }]) {
-    await r.hush(); await act(); await eventually(r.toast, "can’t change the app while it’s running — Stop first"); assert.equal(await r.mount(), was);
+    await r.peek("runWarnedAt = -Infinity"); await r.hush(); await act(); await eventually(r.toast, WARNED); assert.equal(await r.mount(), was);
   }
   assert.equal(await r.page.textContent("#bar-title"), title);
   run.answer({ text:"second story" }); await eventually(() => r.peek("appRunning"), false); await r.hush(); await r.shown(() => r.page.click("#undo")); assert.equal(await css(), false);
@@ -184,6 +223,48 @@ await test("deleting the app while an edit waits does not bring it back", async 
   await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD);
   await d.peek('deleteApp("app_gone")'); await eventually(() => d.peek("busy"), false);
   assert.deepEqual(await d.peek("loadApps().map(a => a.id)"), ["app_stays"]); assert.deepEqual(d.errors, []); await d.close();
+});
+
+await test("an edit that waits is saved: opening another app or a reload keeps it", async () => {
+  const d = await open([saved("app_one", plain), saved("app_two", plain)]), history = () => d.peek('loadApps().find(a => a.id === "app_one").versions?.length');
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD); assert.equal(await history(), 2);
+  await d.shown(() => d.peek('openApp("app_two")')); await eventually(() => d.peek("busy"), false); assert.equal(await d.status(), ""); assert.equal(await d.peek("APP_STATE.versions.length"), 1);
+  await d.shown(() => d.peek('openApp("app_one")')); assert.equal(await d.peek("APP_STATE.curVer"), 1); assert.equal(await d.page.inputValue("#goal"), "");
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 2); await d.ask("back", f => { f["app.css"] = f["app.css"].replace("--accent:#ff8a1f", "--accent:#7c8cff"); }); await eventually(d.status, HELD);
+  await d.page.reload(); await d.app.locator("#app-run").waitFor(); assert.equal(await d.peek("APP_STATE.curVer"), 2); assert.equal(await d.page.inputValue("#goal"), ""); assert.equal(await d.status(), "");
+  assert.deepEqual(d.errors, []); await d.close();
+});
+await test("an edit that can't be saved says so, waits and still shows", async () => {
+  const d = await open([saved("app_full", plain)]); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1);
+  await d.page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+  await d.ask("orange", restyle); await eventually(d.status, HELD); const message = () => d.page.textContent("#app-transition-message"); assert.match(await message(), /App not saved/);
+  await d.shown(async () => d.runs[0].answer({ text:"done" })); await eventually(d.status, ""); assert.match(await message(), /App not saved/); assert.deepEqual(d.errors, []); await d.close();
+});
+await test("a new name asked for twice while an edit waits shows that edit once, renamed", async () => {
+  const d = await open([saved("app_name", plain)]), rename = async () => { await d.page.click("#bar-title"); await d.page.keyboard.type("Fox tales"); await d.page.keyboard.press("Enter"); };
+  await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); await d.ask("orange", restyle); await eventually(d.status, HELD); const was = await d.mount();
+  await rename(); await eventually(d.toast, WARNED); await d.page.waitForTimeout(800); await rename(); await d.app.getByText("Fox tales").first().waitFor(); await eventually(() => d.peek("busy"), false);
+  assert.equal(await d.mount(), was + 1); assert.match(await d.status(), /Applied/); assert.equal(await d.peek("loadApps()[0].title + loadApps()[0].curVer"), "Fox tales1"); await d.close();
+});
+await test("Keep generating makes the pass in flight the last one when an edit waits", async () => {
+  const d = await open([saved("app_keep", plain)]); await d.app.locator("#app-loop-cb").check(); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1);
+  d.runs[0].answer({ text:"first" }); await eventually(async () => d.runs.length, 2); await d.ask("orange", restyle); await eventually(d.status, HELD);
+  await d.shown(async () => d.runs[1].answer({ text:"second" })); await d.app.getByText("second").first().waitFor(); assert.equal(d.runs.length, 2); await d.close();
+});
+await test("a run with one good result is not called failed", async () => {
+  const d = await open([saved("app_two_runs", plain)]); await d.app.locator("#app-count button", { hasText:"2" }).first().click(); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 2);
+  await d.ask("orange", restyle); await eventually(d.status, HELD); await d.shown(async () => { d.runs[0].answer({ text:"good one" }); d.runs[1].answer({ status:400 }); });
+  await d.app.getByText("good one").first().waitFor(); assert.equal(await d.toast(), ""); await d.close();
+});
+await test("an app that reloads itself, or says it runs for good, can't lock Undo or hold an edit", async () => {
+  const d = await open([saved("app_odd", plain)]), forge = () => d.app.locator("body").evaluate(() => parent.postMessage({ type:"__run__", mount:NOODLE_PREVIEW_MOUNT, on:true }, "*"));
+  await d.shown(() => d.ask("orange", restyle)); await d.app.locator("#app-run").click(); await eventually(async () => d.runs.length, 1); assert.equal(await d.peek("appRunning"), true);
+  await d.app.locator("body").evaluate(() => { setTimeout(() => location.reload(), 0); }); await eventually(() => d.peek("appRunning"), false);
+  await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 0);
+  await forge(); await eventually(() => d.peek("appRunning"), true); await d.ask("orange", restyle); await eventually(d.status, HELD); await d.shown(() => d.page.click("#cust-status button")); assert.match(await d.status(), /Applied/);
+  await forge(); await eventually(() => d.peek("appRunning"), true); const was = await d.mount();
+  await d.page.dblclick("#undo"); await eventually(d.toast, WARNED); assert.equal(await d.mount(), was, "a double click does not drop a run");
+  await d.page.waitForTimeout(800); await d.shown(() => d.page.click("#undo")); assert.equal(await d.peek("APP_STATE.curVer"), 1); await d.close();
 });
 
 /* ---- the typed request, and other apps ---- */

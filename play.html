@@ -13564,10 +13564,9 @@ const PLAY_I18N_B = {
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
   "Your edit is ready. It will show when this run finishes.":{es:"Tu cambio está listo. Se mostrará cuando termine esta ejecución.",fr:"Votre modification est prête. Elle s’affichera à la fin de cette exécution.",de:"Deine Änderung ist fertig. Sie erscheint, sobald dieser Durchlauf endet.",pt:"Sua alteração está pronta. Ela aparecerá quando esta execução terminar.",ja:"変更の準備ができました。この実行が終わると表示されます。"},
-  "Show now":{es:"Mostrar ahora",fr:"Afficher maintenant",de:"Jetzt anzeigen",pt:"Mostrar agora",ja:"今すぐ表示"},
-  "Showing it now stops the run":{es:"Si lo muestras ahora, se detiene la ejecución",fr:"L’afficher maintenant arrête l’exécution",de:"Wenn du sie jetzt anzeigst, stoppt der Durchlauf",pt:"Mostrar agora interrompe a execução",ja:"今すぐ表示すると実行が停止します"},
+  "Show now and stop the run":{es:"Mostrar ahora y detener la ejecución",fr:"Afficher maintenant et arrêter l’exécution",de:"Jetzt anzeigen und Durchlauf stoppen",pt:"Mostrar agora e parar a execução",ja:"実行を停止して今すぐ表示"},
   "The run ended with an error before your edit was shown. Press Run to try again.":{es:"La ejecución terminó con un error antes de mostrar tu cambio. Pulsa Ejecutar para volver a intentarlo.",fr:"L’exécution s’est terminée par une erreur avant l’affichage de votre modification. Appuyez sur Exécuter pour réessayer.",de:"Der Durchlauf endete mit einem Fehler, bevor deine Änderung angezeigt wurde. Starte ihn erneut.",pt:"A execução terminou com erro antes de mostrar sua alteração. Pressione Executar para tentar de novo.",ja:"変更を表示する前に、実行がエラーで終了しました。もう一度実行してください。"},
-  "can’t change the app while it’s running — Stop first":{es:"no se puede cambiar la aplicación mientras se ejecuta — detén primero",fr:"impossible de modifier l’application pendant l’exécution — arrêtez d’abord",de:"App kann während der Ausführung nicht geändert werden — zuerst stoppen",pt:"não é possível alterar o aplicativo durante a execução — pare primeiro",ja:"実行中はアプリを変更できません — 先に停止してください"},
+  "The app is running. Stop it first, or do that again to change the app and lose the run.":{es:"La app se está ejecutando. Detenla primero o repite la acción para cambiar la app y perder la ejecución.",fr:"L’app est en cours d’exécution. Arrêtez-la d’abord, ou refaites cette action pour modifier l’app et perdre l’exécution.",de:"Die App läuft gerade. Stoppe sie zuerst oder wiederhole die Aktion, um die App zu ändern und den Durchlauf zu verlieren.",pt:"O app está em execução. Pare-o primeiro ou repita a ação para alterar o app e perder a execução.",ja:"アプリは実行中です。先に停止するか、同じ操作をもう一度行うと、実行結果を失ってアプリを変更します。"},
   "Choose your picture again. This version couldn't keep it.":{es:"Vuelve a elegir la imagen. Esta versión no pudo conservarla.",fr:"Choisissez à nouveau votre image. Cette version n’a pas pu la conserver.",de:"Wähle dein Bild erneut aus. Diese Version konnte es nicht übernehmen.",pt:"Escolha sua imagem de novo. Esta versão não conseguiu mantê-la.",ja:"画像をもう一度選んでください。このバージョンに引き継げませんでした。"},
   "Choose your file again. This version couldn't keep it.":{es:"Vuelve a elegir el archivo. Esta versión no pudo conservarlo.",fr:"Choisissez à nouveau votre fichier. Cette version n’a pas pu le conserver.",de:"Wähle deine Datei erneut aus. Diese Version konnte sie nicht übernehmen.",pt:"Escolha seu arquivo de novo. Esta versão não conseguiu mantê-lo.",ja:"ファイルをもう一度選んでください。このバージョンに引き継げませんでした。"},
   "The last edit was interrupted by a reload. It may still have been charged. Your request is back in the box.":{es:"Una recarga interrumpió el último cambio. Es posible que se haya cobrado igualmente. Tu petición vuelve a estar en el cuadro.",fr:"Un rechargement a interrompu la dernière modification. Elle a peut-être quand même été facturée. Votre demande est de nouveau dans le champ.",de:"Die letzte Änderung wurde durch ein Neuladen unterbrochen. Sie wurde möglicherweise trotzdem berechnet. Deine Anfrage steht wieder im Feld.",pt:"A última alteração foi interrompida por um recarregamento. Ela ainda pode ter sido cobrada. Seu pedido está de volta na caixa.",ja:"前回の変更は再読み込みで中断されました。料金が発生している場合があります。依頼内容は入力欄に戻しました。"},
@@ -20152,8 +20151,10 @@ const PROMPT_CAPS = {
         else bind();
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
       }; img.src=url; };
-    fileEl?.addEventListener('change', async ()=>{ checkDirty(); const f=fileEl.files&&fileEl.files[0]; if(!f) return;
-      const url=await imageFileToDataUrl(f); it.node.fields.image=url; it.node.fields.mask=fileEl.__mask||null; fileEl.__mask=null; loadSource(url); checkDirty(); });
+    fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
+      if(f){ it.node.fields.mask=fileEl.__mask||null; fileEl.__mask=null; }   // a mask belongs to the picture it was painted on
+      checkDirty(); if(!f) return;
+      const url=await imageFileToDataUrl(f); it.node.fields.image=url; loadSource(url); checkDirty(); });
     brushEl?.addEventListener('input', ()=>{ brush=+brushEl.value||40; });
     clearEl?.addEventListener('click', ()=>{ if(off) octx.clearRect(0,0,off.width,off.height); it.node.fields.mask=null; tint(); checkDirty(); });
     if(it.node.fields.image) loadSource(it.node.fields.image);   // re-hydrate a pre-set source
@@ -20370,6 +20371,7 @@ const PROMPT_CAPS = {
   const RUN_CHOICES = [1,2,4,8];
   let RUNS_N = 1;
   let KEEP = false;   // keep-generating: keep all N lanes busy until Stop / unchecked
+  let LAST_PASS = false;   // the builder holds a finished edit, so the passes in flight are the last ones
   function renderCount(){
     const box = $("app-count"); if(!box) return;
     box.innerHTML = '<span class="count-lbl">'+t("Runs")+'</span>'
@@ -21086,8 +21088,14 @@ const PROMPT_CAPS = {
      the person entered (NOODLE_PREVIEW_MOUNT is never in an export, whose parent could be
      any page). The parent keeps it in RAM for this app and hands it to the next mount.
      Fields are matched by node id + field, since an edit may move them. Files travel as
-     File objects, so their bytes are not copied, and go through the normal change handler. */
-  let OPT_SENT = false;
+     File objects, so their bytes are not copied, and go through the normal change handler.
+     A value counts as the person's when it changes while one of their own events is being
+     handled: typing, a paste, a menu pick, an example button. What the app's script fills in
+     by itself is not kept, so an edit can change it. */
+  let OPT_SENT = false, HAND = null;
+  let EARLY = new Map();   // entered before this page had loaded: sent once the builder has handed back the rest
+  const byHand = ()=> !!HAND && HAND.eventPhase!==0;   // 0 once the event has been handled
+  const inputKey = (nodeId, field)=> JSON.stringify([nodeId, field]);
   const inputControl = (it)=>{ const s = STATE.settings.indexOf(it); return s>=0 ? $("set_"+s) : $("in_"+STATE.inputs.indexOf(it)); };
   const optDetails = ()=> document.querySelector("#app-inputs details.opt");
   function toBuilder(m){ try{ window.parent.postMessage(Object.assign({ mount:window.NOODLE_PREVIEW_MOUNT }, m), "*"); }catch(_){} }
@@ -21096,22 +21104,30 @@ const PROMPT_CAPS = {
     const set = [], open = !!optDetails()?.open;
     DIRTY_TRACK.concat(USAGE_TRACK).forEach(it=>{
       const id = { nodeId:it.node.id, field:it.field }, value = it.node.fields[it.field];
+      let now = null;
       if(it.__media){
         const file = inputControl(it)?.files?.[0];
-        if(file ? file!==it.__sent : it.__sent && !value) set.push(Object.assign(id, file ? { file } : { value:"" }));
+        if(file ? file!==it.__sent : it.__sent && !value) now = file ? { file } : { value:"" };
         if(file || !value) it.__sent = file || null;
-      }else if(value!==it.__sent){ it.__sent = value; set.push(Object.assign(id, { value:value==null ? "" : value })); }
+      }else if(value!==it.__sent){ it.__sent = value; if(byHand()) now = { value:value==null ? "" : value }; }
+      if(now && EARLY) EARLY.set(inputKey(id.nodeId, id.field), Object.assign(id, now));
+      else if(now) set.push(Object.assign(id, now));
     });
+    if(EARLY) return;
     if(set.length || open!==OPT_SENT) toBuilder({ type:"__inputs__", set, open });
     OPT_SENT = open;
   }
   function putInputsBack(m){
-    const tracked = DIRTY_TRACK.concat(USAGE_TRACK), found = [];
+    const tracked = DIRTY_TRACK.concat(USAGE_TRACK), found = [], early = EARLY || new Map();
+    const newer = (nodeId, field)=> early.has(inputKey(nodeId, field));   // already entered in the new version
+    EARLY = null;
+    if(early.size) toBuilder({ type:"__inputs__", set:Array.from(early.values()) });
+    if(!m.set.length && typeof m.open!=="boolean"){ reportInputs(); return; }
     m.set.forEach(v=>{
       const it = tracked.find(x=> x.node.id===v.nodeId && x.field===v.field);
-      if(!it) return;
+      if(!it || newer(v.nodeId, v.field)) return;
       const el = it.field==="mask" && !it.kind ? null : inputControl(it);
-      if(el && el===document.activeElement && fieldStr(it.node, it.field)!==it.__base) return;   // already typing in the new version
+      if(!el && newer(v.nodeId, "image")) return;   // the mask of the picture before
       if(!v.file) it.node.fields[it.field] = v.value;   // all values first: the events below read each other's fields
       found.push({ it, el, v });
     });
@@ -21120,11 +21136,14 @@ const PROMPT_CAPS = {
       if(!el || it.__media && !v.file) return;
       if(v.file){
         const mask = it.kind==="inpaint" && found.find(y=> y.it.node===it.node && !y.el);
-        el.__mask = mask ? mask.v.value : null;
         v.file.slice(0, 1).arrayBuffer().then(()=>{   // a file that changed or moved on disk can't be read any more
           const dt = new DataTransfer(); dt.items.add(v.file); el.files = dt.files;
+          el.__mask = mask ? mask.v.value : null; it.__sent = el.files[0];
           el.dispatchEvent(new Event("change", { bubbles:true }));
-        }).catch(()=> toBuilder({ type:"__inputs__", lost:{ nodeId:v.nodeId, field:v.field } }));
+        }).catch(()=>{
+          if(it.kind==="inpaint"){ it.node.fields.mask = null; checkDirty(); }   // never on whatever picture comes next
+          toBuilder({ type:"__inputs__", lost:{ nodeId:v.nodeId, field:v.field } });
+        });
         return;
       }
       if(el.type==="checkbox") el.checked = !!v.value;
@@ -21552,8 +21571,8 @@ const PROMPT_CAPS = {
     }
     localRun("start");
     const N = RUNS_N;
-    let anyFailed = false;
-    running = true; PACKING = [];
+    let anyFailed = false, anyResult = false;
+    running = true; PACKING = []; LAST_PASS = false;
     runState(true);
     ABORT = new AbortController();
     setRunBtn(true);
@@ -21597,7 +21616,7 @@ const PROMPT_CAPS = {
             lane: i,   // pending-job keys (PENDING_AUDIO/PENDING_VIDEO) are lane-scoped so concurrent lanes can't clobber each other's resumable runId
             onStart: (order, cyclic)=> laneStart(i, order.concat(cyclic)),
             onStatus: (id,kind,msg)=> laneStep(i, id, kind, msg),
-            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
+            onResult: (n)=>{ laneCapture(i, n); if(outIds.has(n.id)){ produced = anyResult = true; renderResult(n, N>1 ? i+1 : 0); persistOut(n); } },
           });
           // per-node errors are isolated (not thrown), so the run "succeeds" even when
           // every node failed — count them as a failure so keep mode backs off instead
@@ -21632,12 +21651,12 @@ const PROMPT_CAPS = {
         if(nothingNew) break;
         // Back off after a failure in keep mode so a fast, persistent error
         // (bad input, auth) can't spin into a hot retry loop. Abort wakes it.
-        if(failed && KEEP && running){ try { await sleep(1200); } catch(e){ break; } }
-      } while(KEEP && running && !runAborted() && (!paidGraph || runCredential===currentCredential()));
+        if(failed && KEEP && !LAST_PASS && running){ try { await sleep(1200); } catch(e){ break; } }
+      } while(KEEP && !LAST_PASS && running && !runAborted() && (!paidGraph || runCredential===currentCredential()));
     }
     await Promise.all(Array.from({ length:N }, (_, i)=> worker(i)));
     localRun("end");
-    if(runAborted()) anyFailed = false;   // you pressed Stop, so there is nothing to explain
+    if(anyResult || runAborted()) anyFailed = false;   // a result shows, or you pressed Stop: nothing to explain
     running = false;
     ABORT = null;
     setRunBtn(false);
@@ -22039,7 +22058,9 @@ const PROMPT_CAPS = {
         else if(typeof m.balance==="number" && isFinite(m.balance)){ COST.balance = m.balance; COST.balStale = false; paintCost(); }
       }
       if(m && m.type==="__restore__" && m.outs){ try{ restoreOutputs(m.outs); }catch(_){ /* stored results are a bonus, never a boot blocker */ } }
-      if(m && m.type==="__inputs__" && e.source===window.parent && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
+      const fromBuilder = window.NOODLE_PREVIEW_MOUNT!=null && e.source===window.parent;   // an export's parent could be any page
+      if(m.type==="__lastpass__" && fromBuilder) LAST_PASS = true;
+      if(m.type==="__inputs__" && fromBuilder && Array.isArray(m.set)){ try{ putInputsBack(m); }catch(_){ /* an unfilled form is still usable */ } }
       if(m && m.type==="__resume__" && m.node!=null){ try{ resumeMedia(m); }catch(_){ /* continuity is a bonus */ } }
       // Parent is packing a Share link and wants the latest portable sample of what this app makes.
       if(m && m.type==="__getsamples__"){
@@ -22050,6 +22071,9 @@ const PROMPT_CAPS = {
         });
       }
     });
+    if(window.NOODLE_PREVIEW_MOUNT!=null)
+      ["input","change","click","keydown","keyup","paste","drop","pointerdown","pointermove","pointerup","pointerleave","mousedown","mousemove","mouseup","touchmove","touchend"].forEach(ev=>
+        window.addEventListener(ev, (e)=>{ if(e.isTrusted) HAND = e; }, { capture:true, passive:true }));
     document.addEventListener("keydown", (e)=>{
       if(e.key==="Escape"){ try{ parent.postMessage({type:"__escape__"}, "*"); }catch(_){} }
     });
@@ -22813,7 +22837,7 @@ function withPreamble(html, mount){
 // reveal edits. Flag this both beside Share and in the dialog.
 let appDirty = false, appHasInput = false;
 let previewMount = 0;
-let appRunning = false, showHeldEdit = null;
+let appRunning = false, showHeldEdit = null, runWarnedAt = -Infinity;
 let pendingLocalRun = null;
 let shareTitleDefault = null;   // captured from the HTML once, so the tooltip never drifts
 const SHARE_TITLE_DIRTY = "This link uses the saved form. A sample can show your changes.";
@@ -22835,57 +22859,71 @@ function keepInputs(d){
   KEPT = KEPT || { vals:new Map(), open:null };
   if(typeof d.open==="boolean") KEPT.open = d.open;
   const text = (s)=> typeof s==="string" && s.length<=200;
-  const key = (v)=> JSON.stringify([v.nodeId, v.field]);
-  if(d.lost && text(d.lost.nodeId) && text(d.lost.field) && KEPT.vals.has(key(d.lost))){
-    const rec = KEPT.vals.get(key(d.lost)); KEPT.vals.delete(key(d.lost));
-    sayFileLost(rec);
+  if(d.lost && text(d.lost.nodeId) && text(d.lost.field) && KEPT.vals.has(keptKey(d.lost))){
+    loseKeptFile(KEPT.vals.get(keptKey(d.lost)));
   }
   for(const v of Array.isArray(d.set) ? d.set.slice(0, KEPT_FIELDS) : []){
     if(!v || !text(v.nodeId) || !text(v.field)) continue;
     const rec = { nodeId:v.nodeId, field:v.field }, size = (r)=> r.file ? r.file.size : typeof r.value==="string" ? r.value.length : 0;
-    if(v.file instanceof File) rec.file = v.file;
+    if(v.file instanceof File){ rec.file = v.file; KEPT.vals.delete(maskKey(v)); }   // a mask painted on this one follows it
     else if(typeof v.value==="string" || typeof v.value==="boolean" || Number.isFinite(v.value)) rec.value = v.value;
     else continue;
-    KEPT.vals.delete(key(v));
+    KEPT.vals.delete(keptKey(v));
     if(KEPT.vals.size>=KEPT_FIELDS) continue;
     let used = size(rec); for(const r of KEPT.vals.values()) if(!r.file===!rec.file) used += size(r);
-    if(used <= (rec.file ? KEPT_FILES : KEPT_TEXT)) KEPT.vals.set(key(v), rec);
-    else if(rec.file) KEPT.vals.set(key(v), { nodeId:v.nodeId, field:v.field, tooBig:true, image:/^image\//.test(rec.file.type) });
+    if(used <= (rec.file ? KEPT_FILES : KEPT_TEXT)) KEPT.vals.set(keptKey(v), rec);
+    else if(rec.file) KEPT.vals.set(keptKey(v), { nodeId:v.nodeId, field:v.field, tooBig:true, image:/^image\//.test(rec.file.type) });
   }
 }
-function sayFileLost(rec){
+const keptKey = (v)=> JSON.stringify([v.nodeId, v.field]);
+const maskKey = (v)=> keptKey({ nodeId:v.nodeId, field:"mask" });
+function loseKeptFile(rec){
+  KEPT.vals.delete(keptKey(rec));
+  KEPT.vals.delete(maskKey(rec));   // painted on the picture that is gone
   toast(tB(rec.image || /^image\//.test(rec.file?.type) ? "Choose your picture again. This version couldn't keep it." : "Choose your file again. This version couldn't keep it."), "err");
 }
 function pushInputsToApp(mount){
-  if(keptMount===mount) return;   // a second load means the frame went to some other page by itself
+  if(keptMount===mount){   // a second load: the frame reloaded, or went to some other page, by itself
+    setAppRunning(false);   // the run went with the page
+    postToApp({ type:"__inputs__", set:[] });
+    return;
+  }
   keptMount = mount;
-  if(!KEPT) return;
-  const recs = [...KEPT.vals.values()], big = recs.find(r=> r.tooBig);
-  postToApp({ type:"__inputs__", set:recs.filter(r=> !r.tooBig), open:KEPT.open });
-  if(big){ sayFileLost(big); for(const [k, r] of KEPT.vals) if(r.tooBig) KEPT.vals.delete(k); }
+  if(KEPT) [...KEPT.vals.values()].filter(r=> r.tooBig).forEach(loseKeptFile);
+  postToApp({ type:"__inputs__", set:KEPT ? [...KEPT.vals.values()] : [], open:KEPT ? KEPT.open : null });
 }
 function setAppRunning(on, failed){
   appRunning = on;
-  if(!on && showHeldEdit) showHeldEdit(failed);
+  if(!showHeldEdit) return;
+  if(on) postToApp({ type:"__lastpass__" });
+  else showHeldEdit(failed);
 }
-// Undo, a version chip or a rename would remount the app and drop the run.
+// Undo, a version chip or a rename would remount the app and drop the run. Only the frame says that it
+// runs, and its code may be a stranger's, so asking again while the warning is fresh goes ahead.
 function appRunBlocks(){
-  if(appRunning) toast(tB("can’t change the app while it’s running — Stop first"));
-  return appRunning;
+  if(!appRunning) return false;
+  const since = performance.now() - runWarnedAt;
+  if(since > 700 && since < 10000) return false;   // sooner is a double click
+  if(since >= 10000) runWarnedAt = performance.now();
+  toast(tB("The app is running. Stop it first, or do that again to change the app and lose the run."));
+  return true;
 }
-// A finished edit waits for a run in progress, which may already be charged. Returns the wait in ms.
+// A finished edit is saved at once, but showing it waits for a run in progress, which may already be
+// charged. "Keep generating" would never end, so the passes in flight are the last. False when the
+// app was replaced meanwhile.
 async function waitForAppRun(){
-  if(!appRunning) return 0;
-  const since = performance.now();
+  if(!appRunning) return true;
+  const mount = previewMount;
   const status = $("cust-status"), show = document.createElement("button"), apply = $("apply");
   status.textContent = tB("Your edit is ready. It will show when this run finishes.") + " ";
-  show.className = "link"; show.type = "button"; show.textContent = tB("Show now"); show.title = tB("Showing it now stops the run");
+  show.className = "link"; show.type = "button"; show.textContent = tB("Show now and stop the run");
   status.appendChild(show);
-  apply.classList.remove("stop"); apply.textContent = "✦ Apply"; apply.disabled = true;   // Stop here would throw the finished edit away
+  apply.classList.remove("stop"); apply.textContent = "✦ Apply"; apply.disabled = true;   // the edit is done: nothing to stop
+  postToApp({ type:"__lastpass__" });
   const failed = await new Promise(done=>{ showHeldEdit = done; show.onclick = ()=> done(false); });
   showHeldEdit = null;
   if(failed) toast(tB("The run ended with an error before your edit was shown. Press Run to try again."), "err");
-  return performance.now() - since;
+  return mount===previewMount;
 }
 function renderApp(){
   let frame = $("appframe");
@@ -22893,7 +22931,7 @@ function renderApp(){
   if(loading) loading.hidden=true;
   pendingLocalRun = null;
   const mount = ++previewMount;   // the iframe's WindowProxy survives a new srcdoc
-  setAppRunning(false);
+  setAppRunning(false); runWarnedAt = -Infinity;
   previewCredentialIds.clear();
   // Playback continuity: snapshot the listening session BEFORE the teardown below. If the outgoing
   // document was mid-track (a customize apply / version switch used to just cut the song off), the
@@ -23618,7 +23656,7 @@ async function runDiffPass(goal, opts){
   };
   custAbort = new AbortController();
   setCustBusy(true); $("undo").disabled = true;
-  let t0 = performance.now();
+  const t0 = performance.now();
   resetUsage();
   try{
     const [{ buildEnvironment, generateDiff, smartapply, callLlmForApply }] =
@@ -23648,8 +23686,6 @@ async function runDiffPass(goal, opts){
     if(!stillCurrent()) return false;
     if(updated["index.html"]===before["index.html"] && updated["app.css"]===before["app.css"]) return noChange();
 
-    t0 += await waitForAppRun();
-    if($("empty")?.hidden===false || !stillCurrent()) return false;   // deleted or replaced while the edit waited
     // merge edited files back; runtime.js/graph.json are never in the map so they survive untouched
     APP_STATE.files = { ...APP_STATE.files, "index.html":updated["index.html"], "app.css":updated["app.css"] };
     // the UI was just (re)written against the current graph — a customize keeps the same
@@ -23658,13 +23694,17 @@ async function runDiffPass(goal, opts){
     pushVersion(APP_STATE.files, opts.versionGoal || goal);
     exitFirstRun();                 // first generate done → drop the composer back to the bottom
     syncTitleFromFiles();           // keep the bar title in step with any <title>/#app-title rewrite
-    renderApp();
-    const saved = commit();
+    // Saved before it shows: leaving, reloading or opening another app during a run can't lose a paid edit.
+    // Share, Export and the workflow editor use the saved version. Undo and the version chips wait with it.
+    const saved = commit(), secs = ((performance.now()-t0)/1000).toFixed(1);
+    if(saved) opts.onSaved?.(); else showUncommittedChanges();
+    const history = target.versions, shows = await waitForAppRun();
+    if(target.versions!==history || $("empty")?.hidden===false) return saved;   // another app is open, or this one was deleted
+    if(shows) renderApp();
     if(!saved){
-      showUncommittedChanges();
+      $("cust-status").textContent = "";
       return true;   // preview changed, so the composer can leave the applied prompt behind
     }
-    const secs = ((performance.now()-t0)/1000).toFixed(1);
     $("cust-status").innerHTML = '<span class="ok">✓ ' + (opts.okLabel || "Applied") + ' in ' + secs + 's — preview updated.</span> ' + usageMeter();
     return true;
   }catch(e){
@@ -23685,12 +23725,16 @@ async function applyCustomize(){
   const goal = draft.trim();
   if(!goal){ $("goal").focus(); return; }
   const settle = keepRequest(draft);
-  const ok = await runDiffPass(goal);
-  settle(ok);
-  if(ok){
-    if(input.value===draft) input.value = "";
-    if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
-  }
+  let done = false;
+  const finish = (ok)=>{
+    if(done) return;
+    done = true; settle(ok);
+    if(ok){
+      if(input.value===draft) input.value = "";
+      if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
+    }
+  };
+  finish(await runDiffPass(goal, { onSaved:()=> finish(true) }));
 }
 
 // PORT — re-fit the app's UI to a workflow whose shape changed. Always uses patchling
