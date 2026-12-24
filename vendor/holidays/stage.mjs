@@ -5,7 +5,8 @@
 // pointer, and is taken away by remove(). With reduced motion the scene is a still picture.
 
 const NS = "http://www.w3.org/2000/svg";
-const MAX_WIRES = 240;              // past this a workflow is busy enough already
+const MAX_WIRES = 160;              // past this a workflow is busy enough already
+const LIGHT = 24;                   // up to this many wires the decorations keep up with every movement
 const LIVE = 45000, REST = 120000;  // the scene moves for a while, then rests, so an idle tab costs nothing
 const byId = id => document.getElementById(id);
 const between = (a, b) => a + Math.random()*(b-a);
@@ -18,7 +19,7 @@ const BASE = `
 #holidays .hd-sky, #holidays .hd-wires{ position:absolute; inset:0; width:100%; height:100% }
 #holidays .hd-wires path{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:0 calc(var(--hd-gap)*var(--hd-n));
   stroke-dashoffset:calc(var(--hd-gap)*var(--i)*-1) }
-#holidays .hd-tip[hidden]{ display:none }
+#holidays .hd-tip[hidden], #holidays .hd-busy .hd-wires, #holidays .hd-busy .hd-sky{ display:none }
 #holidays .hd-ground{ left:0; bottom:0; width:100%; opacity:.55 }
 #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .hd-ground, #emptycanvas:not([hidden]) ~ #holidays .hd-ground{ opacity:1 }
 #top .hd-hat{ position:absolute; pointer-events:none; overflow:visible }
@@ -48,7 +49,7 @@ function makeSky(root, shapes){
   canvas.className = "hd-sky";
   root.append(canvas);
   const paths = { ...SHAPES, ...shapes }, parts = [], falls = [];
-  let frame = 0, last = 0, w = 0, h = 0, slow = 0, tired = false, half = false;
+  let frame = 0, last = 0, w = 0, h = 0, slow = 0, tired = false, half = false, held = false;
   function size(){
     const dpr = Math.min(devicePixelRatio||1, 1.5), cw = canvas.clientWidth, ch = canvas.clientHeight;
     if(canvas.width !== Math.round(cw*dpr) || canvas.height !== Math.round(ch*dpr)){
@@ -59,6 +60,7 @@ function makeSky(root, shapes){
   }
   function step(now){
     // Slow falls look the same at half the frames.
+    if(held){ last = now; frame = requestAnimationFrame(step); return; }
     if(half && now-last<30){ frame = requestAnimationFrame(step); return; }
     frame = 0;
     const gap = now-last, dt = Math.min(.05, gap/1000);
@@ -114,6 +116,7 @@ function makeSky(root, shapes){
       wake();
     },
     launch(p){ if(moving() && !tired){ add(p); wake(); } },
+    hold(on){ held = on; },
     clear, wake,
   };
 }
@@ -137,9 +140,18 @@ export function dress(spec, { art, t }){
   const s = { root, t, editor, sky:makeSky(root, spec.shapes), between, pick, results:0, stop:stop.signal };
 
   // Follow the wires the editor has just drawn. Every strand is one path, however many wires there are.
-  let shown = "";
+  let shown = "", still = 0;
   function follow(){
     const lines = wires.querySelectorAll("path.wire");
+    // On a large workflow, panning and dragging come first. The decorations return when the canvas is still.
+    if(lines.length>LIGHT){
+      if(!still) { root.classList.add("hd-busy"); s.sky.hold(true); }
+      clearTimeout(still);
+      still = setTimeout(()=>{ still = 0; draw(lines); root.classList.remove("hd-busy"); s.sky.hold(false); }, 160);
+    }else draw(lines);
+    clearTimeout(counting); counting = setTimeout(count, 200);
+  }
+  function draw(lines){
     let d = "";
     if(lines.length<=MAX_WIRES) for(const p of lines) d += p.getAttribute("d");
     const zoom = typeof scale==="number" ? Math.min(1.2, Math.max(.45, scale**.7)) : 1;
@@ -149,7 +161,6 @@ export function dress(spec, { art, t }){
     const loose = spec.tip && wires.querySelector("path.temp"), end = loose && loose.getAttribute("d").match(/([-\d.e]+) ([-\d.e]+)$/);
     tip.toggleAttribute("hidden", !end);
     if(end) tip.setAttribute("transform", `translate(${end[1]} ${end[2]})`);
-    clearTimeout(counting); counting = setTimeout(count, 200);
   }
   let counting = 0;
   function count(){
@@ -207,7 +218,7 @@ export function dress(spec, { art, t }){
     spark(x, y){ spec.spark?.(s, x, y); },
     remove(){
       stop.abort(); seeWires.disconnect(); seeRun.disconnect(); seeTop?.disconnect();
-      clearTimeout(turn); clearTimeout(counting); s.sky.clear();
+      clearTimeout(turn); clearTimeout(counting); clearTimeout(still); s.sky.clear();
       root.remove(); hat?.remove();
       delete editor.dataset.day;
     },

@@ -30,7 +30,8 @@ const css = depth => `
   @keyframes hd-settle{ from{ opacity:0 } }
   @keyframes hd-slide{ from{ opacity:.94; translate:0 0 } to{ opacity:0; translate:5px 13px; rotate:1.5deg } }
   @keyframes hd-shine{ to{ opacity:.6 } }
-}`;
+}
+@media (prefers-reduced-motion:reduce){ #holidays .hd-sleigh{ visibility:visible; left:44%; top:19%; width:270px } }`;
 
 const flake = (s, slow = 1) => {
   const crystal = Math.random()<.12;
