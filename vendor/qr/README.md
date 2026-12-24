@@ -35,7 +35,17 @@ matter more to these looks than repair: hedges need about 20 px to grow in.
 
 ## How well they scan
 
-@@TABLE@@
+Share read, over 18 codes (six looks, three links of 20 to 104 characters), each spoiled in ten ways: shrunk, blurred,
+squeezed, turned, tilted, dimmed, under a lamp's glare, and all at once as in a hurried phone photo.
+
+| | zxing-cpp | OpenCV | OpenCV, Aruco |
+| --- | --- | --- | --- |
+| The code alone, 1024 px | 100% | 83% | 81% |
+| The code on a photo, 30% of its side (six ways) | 100% | 86% | 88% |
+| Plain black and white, for comparison | 100% | 97% | 100% |
+
+jsQR, an older reader, managed 27% to 53% of four of the looks and 90% of plain black and white. For a scanner you do
+not know, use Black and white.
 
 These are simulated photos. **No phone was used.** `scripts/check-qr.mjs` covers the code writer, the tones and where the
 card is registered; `scripts/smoke-qr.mjs` draws in a browser.
