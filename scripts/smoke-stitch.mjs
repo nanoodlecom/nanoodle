@@ -62,9 +62,10 @@ export async function verifyStitch(browser, { origin }){
     await readsAs(result, LINK);
     await shot(card, "editor-felt");
     // Two cloths, wired in. Their color controls go away.
-    await page.evaluate(async (id)=>{
+    const cloths = await page.evaluate((id)=>{
       const cloth = (a, b)=>{ const c = Object.assign(document.createElement("canvas"), { width:256, height:256 }), g = c.getContext("2d"); for(let y=0; y<256; y+=4) for(let x=0; x<256; x+=4){ g.fillStyle = (x/4 + y/4) % 2 ? a : b; g.fillRect(x, y, 4, 4); } return c.toDataURL(); };
       for(const [port, y, a, b] of [["cloth", 60, "#a33a3a", "#8c2f35"], ["background", 420, "#d9c9a3", "#cbb98f"]]) connect(addNode("upload", -380, y, { image:cloth(a, b) }).id, "image", id, port);
+      return ["cloth", "background"].map(port=> byId(graph.links.find(l=>l.to.port===port).from.node).fields.image);
     }, id);
     assert.equal(await card.getByLabel("Cloth color").isVisible(), false);
     assert.equal(await card.getByLabel("Background color").isVisible(), false);
@@ -80,7 +81,7 @@ export async function verifyStitch(browser, { origin }){
     }, id);
     assert.equal(new Set(pictures).size, 4); assert.ok(pictures.every(p=>/^data:image\/jpeg/.test(p)), pictures.map(p=>String(p).slice(0, 80)).join("\n"));
     for(const [i, src] of pictures.entries()) if(shots){ const view = await context.newPage(); await view.setViewportSize({ width:1024, height:1024 }); await view.setContent(`<style>body{margin:0}</style><img src="${src}">`); await shot(view, "letters-" + (i+1)); await view.close(); }
-    // The app: the box is an input, the finish a setting. The preview and a downloaded copy draw the same code.
+    // The app: the box is an input, the finish a setting, and each cloth is asked for by its part. The preview and a downloaded copy draw the same code.
     const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.finish = "patch"; return serializeGraph(); }, id);
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
     const app = page.frameLocator("#appframe");
@@ -90,6 +91,9 @@ export async function verifyStitch(browser, { origin }){
     const copy = await offline.newPage(); await copy.setViewportSize({ width:390, height:844 }); await copy.goto(pathToFileURL(file).href);
     for(const [name, view] of [["app", app], ["download", copy]]){
       await view.getByLabel("Words or a link").fill(LINK);
+      for(const [i, part] of ["Cloth", "Background"].entries())
+        await view.getByLabel(part, { exact:true }).setInputFiles({ name:part + ".png", mimeType:"image/png", buffer:Buffer.from(cloths[i].split(",")[1], "base64") });
+      await view.locator(".file-prev img").nth(1).waitFor();
       await view.locator("#app-run").click();
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
       await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
