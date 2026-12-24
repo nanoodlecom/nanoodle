@@ -456,41 +456,89 @@
   }
   @media (pointer:coarse){ #texstudio :is(button, input[type=range]), #texstudio .tx-scale span{ min-height:44px } #texstudio button{ min-width:44px } }
   @media (prefers-reduced-motion:reduce){ #texstudio .txshelf button:hover{ transform:none } #texstudio .txready{ animation:none } }
-  /* updates — a tiny changelog (static updates.json, newest first). The 📣 button
-     opens it; an unseen-count badge nudges return visits. No server, no tracking. */
+  /* updates — a short changelog (static updates.json). nanoodle's own news comes first with
+     no heading, then the Subnano articles as pictures, models and examples. Each is newest
+     first; a line opens for its text, links and clip. The 📣 button opens it; an unseen-count
+     badge nudges return visits. No server, no tracking. */
   #updatesmodal[hidden],#updatesmodal:not([open]){ display:none }
   #updatesmodal::backdrop{ background:transparent }
   #updatesmodal{ position:fixed; inset:0; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
                  width:100%; height:100%; max-width:none; max-height:none; border:0; margin:0; color:inherit;
                  background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
-  #updatespanel{ margin:auto; width:100%; max-width:620px; max-height:88vh; overflow:auto; background:var(--bg);
-                 border:1px solid var(--line); border-radius:.8rem; box-shadow:0 30px 90px #000a; padding:1.2rem 1.3rem 1.5rem; }
-  #updateshead{ display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap }
-  #updateshead h2{ font-size:1.1rem; margin:0 }
-  #updateshead .sub{ font-size:.78rem; color:var(--dim) }
-  #updatesclose{ margin-left:auto; width:2.1rem; height:2.1rem; border-radius:.55rem; display:flex; align-items:center; justify-content:center; }
-  #updateslist{ margin-top:1rem }
+  #updatespanel{ margin:auto; width:100%; max-width:680px; max-height:92vh; overflow:auto; background:var(--bg); scroll-padding-top:3.4rem;
+                 border:1px solid var(--line); border-radius:.8rem; box-shadow:0 30px 90px #000a; padding:0 1.2rem .6rem; }
+  #updateshead{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 .6rem;
+                margin:0 -1.2rem; padding:.15rem .5rem .15rem 1.2rem; background:var(--bg); border-bottom:1px solid var(--line) }
+  #updateshead h2{ font-size:1.05rem; margin:0 }
+  #updatesclose{ border-radius:.55rem; display:flex; align-items:center; justify-content:center; }
   #updatespanel :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
   #updatespanel #updatesclose{ width:44px; height:44px }
-  #updatespanel .update-workflow{ display:flex; width:fit-content; align-items:center; min-height:44px; color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline }
-  .field-note-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
-  .field-note-read{ margin-top:.2rem; text-decoration:underline; color:var(--nano-color-accent-ink,#a9b6ff); font-size:.83rem }
-  .field-note details{ font-size:.86rem; line-height:1.55; overflow-wrap:anywhere }
-  .field-note summary{ cursor:pointer; color:var(--nano-color-accent-ink,#a9b6ff); padding:.68rem 0 }
-  .field-note details p{ margin:.1rem 0 .65rem }
-  .field-note summary time{ white-space:nowrap; color:var(--dim); font-size:.82rem }
-  .field-note details a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline }
-  .update-date{ font-size:.72rem; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; margin:.95rem 0 .35rem }
-  .update-date:first-child{ margin-top:0 }
-  .update-items{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem }
-  .update-items li{ font-size:.9rem; line-height:1.5; padding:.7rem .8rem; border:1px solid var(--line); border-radius:.6rem; background:var(--panel); overflow-wrap:anywhere }
-  .update-items a{ color:var(--accent); font-weight:600; text-decoration:none; overflow-wrap:anywhere }
-  .update-items a:hover{ color:var(--ink); text-decoration:underline }
-  .update-workflow{ display:block; max-width:100%; margin-top:.3rem; font-size:.82rem }
-  /* updates.json "examples": links to the gallery example (or alternate run) an entry announces */
-  .update-examples{ display:flex; flex-wrap:wrap; gap:.25rem .8rem; margin-top:.3rem; font-size:.82rem }
-  .update-examples a{ color:var(--accent); text-decoration:none }
-  .update-examples a:hover{ text-decoration:underline }
+  .update-group{ margin-top:.8rem; min-width:0 }
+  .update-group:first-child{ margin-top:0 }
+  .update-group h3{ font-size:.88rem; font-weight:700; margin:0; padding:.15rem 0 .3rem }
+  .update-group h3 span{ margin-left:.15rem; font-weight:400; color:var(--dim) }
+  .update-items{ list-style:none; margin:0; padding:0 }
+  .update-items>li{ border-top:1px solid var(--line) }
+  .update-group:first-child>.update-items>li:first-child{ border-top:0 }
+  .update-row{ display:grid; grid-template-columns:minmax(2.9rem,auto) minmax(0,1fr) auto; gap:0 .6rem; align-items:start; padding:.42rem 0; list-style:none }
+  summary.update-row{ cursor:pointer; grid-template-columns:minmax(2.9rem,auto) minmax(0,1fr) auto .7rem }
+  summary.update-row::-webkit-details-marker{ display:none }
+  summary.update-row::after{ content:""; grid-column:4; grid-row:1; width:.4rem; height:.4rem; margin-top:.35rem; justify-self:center;
+    border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
+  details[open]>summary.update-row::after{ transform:rotate(225deg); margin-top:.55rem }
+  summary.update-row:hover .update-title{ text-decoration:underline; text-underline-offset:.15em }
+  .update-date{ font-size:.75rem; line-height:1.25rem; color:var(--dim); white-space:nowrap }
+  .update-copy{ min-width:0; overflow-wrap:anywhere }
+  .update-title{ font-size:.88rem; line-height:1.25rem; font-weight:600 }
+  .update-group[data-group="models"] .update-title{ font-weight:500 }
+  .update-label{ font-weight:400; color:var(--dim) }
+  .update-label[data-kind="retired"]{ color:#f3b562 }
+  .update-label[data-kind="price"]{ color:var(--cyan) }
+  .update-new{ display:inline-block; width:.45rem; height:.45rem; margin-right:.35rem; border-radius:50%; background:var(--accent2); vertical-align:.1rem }
+  .update-preview{ font-size:.8rem; line-height:1.15rem; color:var(--dim) }
+  /* A closed line stays short however long the entry was written. */
+  details:not([open])>summary .update-title, .update-preview{
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+  .update-preview{ -webkit-line-clamp:1 }
+  details[open]>summary .update-preview{ display:none }
+  .update-thumb{ display:block; width:64px; height:44px; object-fit:cover; border-radius:.35rem; background:var(--panel2) }
+  .has-clip>details[open]>summary .update-thumb{ display:none }
+  .update-body{ padding:0 1.3rem .6rem 3.5rem; font-size:.86rem; line-height:1.45; overflow-wrap:anywhere }
+  .update-body p{ margin:0 }
+  .update-body .update-story{ margin-top:.4rem; color:var(--dim); font-size:.82rem }
+  .update-body a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline; text-underline-offset:.15em }
+  .update-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
+  .update-actions a{ display:inline-flex; align-items:center; min-height:44px }
+  .update-more{ width:100%; min-height:34px; border:0; border-top:1px solid var(--line); border-radius:0; background:none;
+    color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-align:left; padding:0 0 0 3.5rem }
+  .update-more:hover{ text-decoration:underline }
+  /* Articles are pictures with a title. An open one takes the full width; later tiles fill the gap. */
+  [data-group="articles"] .update-items{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-flow:dense; gap:.55rem .6rem }
+  [data-group="articles"] .update-items>li{ border:0; min-width:0 }
+  [data-group="articles"] .update-items>li.is-open{ grid-column:1/-1; background:var(--panel2); border-radius:.5rem; padding:.5rem .6rem }
+  [data-group="articles"] .update-row{ display:flex; flex-direction:column; gap:.1rem; padding:0 }
+  [data-group="articles"] .update-row::after{ display:none }
+  [data-group="articles"] .update-thumb{ order:-1; width:100%; height:auto; aspect-ratio:16/10; margin-bottom:.2rem; border-radius:.45rem }
+  [data-group="articles"] div.update-thumb{ box-sizing:border-box; padding:.5rem .6rem; overflow:hidden; border:1px solid var(--line); color:var(--dim); font-size:.74rem; line-height:1.4 }
+  [data-group="articles"] .update-title{ font-size:.82rem; line-height:1.1rem }
+  [data-group="articles"] .update-date{ order:1; font-size:.72rem; line-height:1rem }
+  [data-group="articles"] .is-open .update-thumb{ width:min(100%,16rem) }
+  [data-group="articles"] .is-open div.update-thumb{ display:none }
+  [data-group="articles"] .is-open .update-title{ font-size:.95rem; line-height:1.3rem }
+  [data-group="articles"] .update-body{ padding:.3rem 0 0 }
+  [data-group="articles"] .update-more{ margin-top:.4rem; padding:0 }
+  /* With room for it, the pictures sit beside the lines instead of between them. */
+  @media (min-width:900px){
+    #updatespanel{ max-width:1120px }
+    #updateslist{ display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); grid-template-rows:auto auto 1fr auto; column-gap:1.5rem }
+    #updateslist>*{ grid-column:1 }
+    #updateslist>[data-group="articles"]{ grid-column:2; grid-row:1/span 3; margin-top:.35rem }
+    #updateslist>#updatesempty, #updateslist>.updates-full{ grid-column:1/-1 }
+    #updateslist.is-all{ grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:none }
+    #updateslist.is-all>.update-group:not([data-group="articles"]){ grid-column:auto; grid-row:2; margin-top:1rem }
+    #updateslist.is-all>[data-group="articles"]{ grid-column:1/-1; grid-row:1 }
+    #updateslist.is-all [data-group="articles"] .update-items{ grid-template-columns:repeat(5,minmax(0,1fr)) }
+  }
   #updatesempty{ font-size:.85rem; color:var(--dim); padding:1.4rem 0 }
   /* Show the poster first. One press loads the selected clip for native playback. */
   .update-clip{ display:block; margin:.6rem 0 .3rem; padding:0; width:100%; border:1px solid var(--line);
@@ -503,35 +551,20 @@
     line-height:1.2; font-weight:600; color:#fff; background:#090b10ed; border:1px solid #7985a3; border-radius:2rem }
   .update-clip button:not([aria-busy]) span::before{ content:""; border:.4rem solid transparent; border-left:.64rem solid #78e5fa; border-right:none }
   .update-clip video{ display:block; width:100%; height:auto }
-  .updates-archive{ margin-top:1.2rem; border-top:1px solid var(--line); padding-top:.8rem }
-  .updates-archive>summary{ cursor:pointer; color:var(--accent); font-size:.85rem; padding:.4rem 0 }
-  .updates-archive-body{ margin-top:.8rem }
-  .updates-full{ display:block; margin-top:1rem; color:var(--accent); font-size:.8rem }
+  @media (pointer:coarse){ .update-more, summary.update-row{ min-height:44px } }
+  .updates-full{ display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-size:.82rem }
   /* the 📣 Updates button's unseen badge */
   #updates{ position:relative }
   #updbadge[hidden]{ display:none }
   #updbadge{ display:inline-flex; align-items:center; justify-content:center; min-width:1.05rem; height:1.05rem;
              padding:0 .28rem; margin-left:.3rem; border-radius:1rem; font-size:.66rem; font-weight:700; line-height:1;
              background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12; vertical-align:middle }
-  /* Field notes are changelog rows with a pill + thumbnail, mixed into #updateslist.
-     No display rule on #updateslist — hidden stays the UA rule. */
-  .field-note{ margin:.7rem 0; padding:.8rem; border:1px solid var(--line); border-radius:.65rem; background:var(--panel) }
-  .field-note:focus-within{ border-color:var(--accent) }
-  a.field-note-link{ display:flex; gap:.65rem; align-items:flex-start; text-decoration:none; color:inherit }
-  a.field-note-link:hover .field-note-title{ text-decoration:underline }
-  a.field-note-link img{ width:72px; height:54px; object-fit:cover; border-radius:.4rem; flex:none; background:var(--panel2); }
-  .field-note-copy{ min-width:0; display:flex; flex-direction:column; gap:.25rem; overflow-wrap:anywhere }
-  .field-note-pill{ align-self:flex-start; font-size:.62rem; font-weight:750; letter-spacing:.04em; text-transform:uppercase;
-                    color:var(--cyan); background:#132028; border:1px solid #1e3c48; border-radius:2rem; padding:.04rem .42rem; }
-  .field-note-title{ font-weight:650; font-size:.95rem; line-height:1.3; letter-spacing:-.011em; }
-  .field-note-blurb{ font-size:.86rem; line-height:1.45; color:var(--dim); }
   @media (max-width:540px){
-    #updatespanel{ padding:.85rem }
-    #updateshead{ display:grid; grid-template-columns:1fr auto; align-items:center }
-    #updateshead .sub{ grid-column:1/-1; grid-row:2 }
-    #updatesclose{ grid-column:2; grid-row:1 }
-    a.field-note-link{ gap:.5rem }
-    a.field-note-link img{ width:64px; height:48px; }
+    #updatesmodal{ padding:.5rem }
+    #updatespanel{ max-height:calc(100dvh - 1rem); padding:0 .75rem .4rem }
+    #updateshead{ margin:0 -.75rem; padding:.1rem .3rem .1rem .75rem }
+    .update-body{ padding:0 0 .6rem }
+    [data-group="articles"] .update-items{ grid-template-columns:repeat(2,minmax(0,1fr)) }
   }
   /* examples — a small gallery of one-click starter workflows (embedded graphs, no fetch).
      Mirrors the updates modal's look; z-index 206 sits above Updates (205). */
@@ -1358,6 +1391,8 @@
   .body select{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .4rem }
   .body input{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .5rem }
   .body input[type=checkbox]{ width:auto }
+  .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
+  .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
@@ -1959,6 +1994,7 @@
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
   <path id="step-drawing-qr" data-kind="image" d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM6.4 6.5H6.6M17.4 6.5H17.6M6.4 17.5H6.6M14 14V17H17M21 14V17M14 21H17M21 21H20.9"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
+  <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
   <path id="step-drawing-render3d" data-kind="image" d="M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"/>
   <path id="step-drawing-slice-3d" data-kind="image" d="M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"/>
@@ -2168,12 +2204,11 @@
   <button id="wscloseundo-dismiss" type="button" aria-label="Dismiss undo notification">×</button>
 </div>
 
-<!-- Updates: a tiny changelog (static updates.json, newest first; one line per change) -->
+<!-- Updates: a short changelog (static updates.json, grouped, newest first; one line per change) -->
 <dialog id="updatesmodal" aria-label="What’s new" hidden>
   <div id="updatespanel">
     <div id="updateshead">
       <h2><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> What’s new</h2>
-      <span class="sub">Recent changes and field notes.</span>
       <button id="updatesclose" class="hbtn" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
     <div id="updateslist"></div>
@@ -2610,7 +2645,6 @@ const I18N = {
     "Workflow guide":"Guía del flujo",
     "Read on Subnano":"Leer en Subnano",
     "Watch trailer":"Ver tráiler",
-    "Original announcement":"Anuncio original",
     "Choose Run to see the result in “{name}”.":"Pulsa Ejecutar para ver el resultado en «{name}».",
     "Outline":"Esquema",
     "On device":"Local",
@@ -3157,11 +3191,15 @@ const I18N = {
     "Updates":"Novedades",
     "Loading…":"Cargando…",
     "No updates yet — check back soon.":"Aún no hay novedades — vuelve pronto.",
-    "Field note":"Nota de campo",
     "Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer.":"Splat gaussiano listo (.ply). Guárdalo para abrirlo en un visor de splats gaussianos 3D.",
     "save .ply":"guardar .ply",
-    "Recent changes and field notes.":"Cambios recientes y notas de campo.",
-    "Older updates":"Novedades anteriores",
+    "New in nanoodle":"Nuevo en nanoodle",
+    "Models":"Modelos",
+    "Examples to try":"Ejemplos para probar",
+    "Show more":"Mostrar más",
+    "Subnano articles":"Artículos en Subnano",
+    "Show all":"Mostrar todo",
+    "New since your last visit":"Nuevo desde tu última visita",
     "Full changelog":"Registro completo de cambios",
     "Video model":"Modelo de vídeo",
     "Video → frames":"Vídeo → fotogramas",
@@ -3371,6 +3409,32 @@ const I18N = {
     "This QR code would not scan. Choose another look or use a shorter link.":"Este código QR no se podría escanear. Elige otro aspecto o usa un enlace más corto.",
     "Couldn’t load the QR code maker. Check your connection and run it again.":"No se pudo cargar el creador de códigos QR. Revisa tu conexión y vuelve a ejecutarlo.",
     "Image input":"Entrada de imagen",
+    "Make words out of cloth, thread or any material":"Haz palabras de tela, hilo o cualquier material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"fuente texto tipografía palabras nombre monograma letrero título bordar bordado parche coser hilo tela fieltro aplique incrustación insignia",
+    "material":"material",
+    "Words":"Palabras",
+    "Corner Café":"Café Esquina",
+    "Font":"Fuente",
+    "Rounded":"Redondeada",
+    "Varsity":"Universitaria",
+    "Slab":"Egipcia",
+    "Serif":"Con serifa",
+    "Script":"Manuscrita",
+    "Western":"Del Oeste",
+    "Blackletter":"Gótica",
+    "Retro":"Retro",
+    "Lettering":"Letras",
+    "Finish":"Acabado",
+    "Patch":"Parche",
+    "Thread":"Hilo",
+    "Inlay":"Incrustación",
+    "Letter color":"Color de las letras",
+    "Background color":"Color del fondo",
+    "Type some words first.":"Primero escribe unas palabras.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",
+    "Couldn’t load the font. Check your connection and run it again.":"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",
+    "Couldn’t read a connected picture. Try another one.":"No se pudo leer una imagen conectada. Prueba con otra.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",
     "Upload or capture an image, or make a texture":"Sube o captura una imagen, o crea una textura",
     "Join":"Unir",
     "Glue two texts together":"Une dos textos",
@@ -3831,7 +3895,6 @@ const I18N = {
     "Workflow guide":"Guide du flux",
     "Read on Subnano":"Lire sur Subnano",
     "Watch trailer":"Voir la bande-annonce",
-    "Original announcement":"Annonce d’origine",
     "Choose Run to see the result in “{name}”.":"Choisissez Exécuter pour voir le résultat dans « {name} ».",
     "Outline":"Plan",
     "On device":"Local",
@@ -4387,11 +4450,15 @@ const I18N = {
     "Updates":"Mises à jour",
     "Loading…":"Chargement…",
     "No updates yet — check back soon.":"Pas encore de nouveautés — revenez bientôt.",
-    "Field note":"Note de terrain",
     "Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer.":"Splat gaussien prêt (.ply). Enregistrez-le pour l’ouvrir dans un visualiseur de splats gaussiens 3D.",
     "save .ply":"enregistrer .ply",
-    "Recent changes and field notes.":"Changements récents et notes de terrain.",
-    "Older updates":"Anciennes mises à jour",
+    "New in nanoodle":"Nouveau dans nanoodle",
+    "Models":"Modèles",
+    "Examples to try":"Exemples à essayer",
+    "Show more":"Afficher plus",
+    "Subnano articles":"Articles sur Subnano",
+    "Show all":"Tout afficher",
+    "New since your last visit":"Nouveau depuis votre dernière visite",
     "Full changelog":"Historique complet",
     "Video model":"Modèle vidéo",
     "Video → frames":"Vidéo → images",
@@ -4593,6 +4660,32 @@ const I18N = {
     "This QR code would not scan. Choose another look or use a shorter link.":"Ce code QR ne serait pas lisible. Choisissez un autre aspect ou un lien plus court.",
     "Couldn’t load the QR code maker. Check your connection and run it again.":"Impossible de charger le créateur de codes QR. Vérifiez votre connexion et relancez.",
     "Image input":"Entrée image",
+    "Make words out of cloth, thread or any material":"Des mots en tissu, en fil ou dans la matière de votre choix",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"police texte typographie mots nom monogramme enseigne titre broder broderie écusson coudre fil tissu feutre appliqué incrustation badge",
+    "material":"matière",
+    "Words":"Mots",
+    "Corner Café":"Café du Coin",
+    "Font":"Police",
+    "Rounded":"Arrondie",
+    "Varsity":"Universitaire",
+    "Slab":"Égyptienne",
+    "Serif":"À empattements",
+    "Script":"Manuscrite",
+    "Western":"Western",
+    "Blackletter":"Gothique",
+    "Retro":"Rétro",
+    "Lettering":"Lettrage",
+    "Finish":"Finition",
+    "Patch":"Pièce cousue",
+    "Thread":"Fil brodé",
+    "Inlay":"Incrustation",
+    "Letter color":"Couleur des lettres",
+    "Background color":"Couleur du fond",
+    "Type some words first.":"Saisissez d’abord des mots.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",
+    "Couldn’t load the font. Check your connection and run it again.":"Impossible de charger la police. Vérifiez votre connexion et relancez.",
+    "Couldn’t read a connected picture. Try another one.":"Impossible de lire une image connectée. Essayez-en une autre.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",
     "Upload or capture an image, or make a texture":"Importer ou capturer une image, ou créer une texture",
     "Join":"Joindre",
     "Glue two texts together":"Assembler deux textes",
@@ -5053,7 +5146,6 @@ const I18N = {
     "Workflow guide":"Anleitung zum Workflow",
     "Read on Subnano":"Auf Subnano lesen",
     "Watch trailer":"Trailer ansehen",
-    "Original announcement":"Ursprüngliche Meldung",
     "Choose Run to see the result in “{name}”.":"Wähle „Ausführen“, um das Ergebnis in „{name}“ zu sehen.",
     "Outline":"Übersicht",
     "On device":"Lokal",
@@ -5378,11 +5470,15 @@ const I18N = {
     "Updates":"Neuigkeiten",
     "Loading…":"Wird geladen…",
     "No updates yet — check back soon.":"Noch keine Neuigkeiten — schau bald wieder vorbei.",
-    "Field note":"Feldnotiz",
     "Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer.":"Gaußsplat bereit (.ply). Speichere ihn, um ihn in einem 3D-Gaußsplat-Betrachter zu öffnen.",
     "save .ply":".ply speichern",
-    "Recent changes and field notes.":"Aktuelle Änderungen und Feldnotizen.",
-    "Older updates":"Ältere Neuigkeiten",
+    "New in nanoodle":"Neu in nanoodle",
+    "Models":"Modelle",
+    "Examples to try":"Beispiele zum Ausprobieren",
+    "Show more":"Mehr anzeigen",
+    "Subnano articles":"Artikel auf Subnano",
+    "Show all":"Alle anzeigen",
+    "New since your last visit":"Neu seit deinem letzten Besuch",
     "Full changelog":"Vollständiges Änderungsprotokoll",
     "📷 Webcam":"📷 Webcam",
     "Inpaint":"Inpaint",
@@ -5815,6 +5911,32 @@ const I18N = {
     "This QR code would not scan. Choose another look or use a shorter link.":"Dieser QR-Code ließe sich nicht scannen. Wähle ein anderes Aussehen oder einen kürzeren Link.",
     "Couldn’t load the QR code maker. Check your connection and run it again.":"Der QR-Code-Zeichner konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
     "Image input":"Bildeingabe",
+    "Make words out of cloth, thread or any material":"Wörter aus Stoff, Garn oder jedem Material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"schrift text wörter name monogramm schild titel sticken stickerei aufnäher nähen faden garn stoff filz applikation einlage abzeichen",
+    "material":"Material",
+    "Words":"Wörter",
+    "Corner Café":"Eckcafé",
+    "Font":"Schrift",
+    "Rounded":"Rund",
+    "Varsity":"College",
+    "Slab":"Serifenbetont",
+    "Serif":"Mit Serifen",
+    "Script":"Schreibschrift",
+    "Western":"Western",
+    "Blackletter":"Fraktur",
+    "Retro":"Retro",
+    "Lettering":"Schriftzug",
+    "Finish":"Machart",
+    "Patch":"Aufnäher",
+    "Thread":"Garn",
+    "Inlay":"Einlage",
+    "Letter color":"Buchstabenfarbe",
+    "Background color":"Hintergrundfarbe",
+    "Type some words first.":"Gib zuerst Wörter ein.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",
+    "Couldn’t load the font. Check your connection and run it again.":"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
+    "Couldn’t read a connected picture. Try another one.":"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
     "Upload or capture an image, or make a texture":"Bild hochladen, aufnehmen oder Textur erstellen",
     "Join":"Texte verbinden",
     "Glue two texts together":"Zwei Texte zusammenfügen",
@@ -6275,7 +6397,6 @@ const I18N = {
     "Workflow guide":"Guia do fluxo",
     "Read on Subnano":"Ler no Subnano",
     "Watch trailer":"Ver trailer",
-    "Original announcement":"Anúncio original",
     "Choose Run to see the result in “{name}”.":"Escolha Executar para ver o resultado em “{name}”.",
     "Outline":"Estrutura",
     "On device":"Local",
@@ -6824,11 +6945,15 @@ const I18N = {
     "Updates":"Atualizações",
     "Loading…":"Carregando…",
     "No updates yet — check back soon.":"Ainda não há novidades — volte em breve.",
-    "Field note":"Nota de campo",
     "Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer.":"Splat gaussiano pronto (.ply). Salve-o para abrir em um visualizador de splats gaussianos 3D.",
     "save .ply":"salvar .ply",
-    "Recent changes and field notes.":"Alterações recentes e notas de campo.",
-    "Older updates":"Atualizações anteriores",
+    "New in nanoodle":"Novo no nanoodle",
+    "Models":"Modelos",
+    "Examples to try":"Exemplos para testar",
+    "Show more":"Mostrar mais",
+    "Subnano articles":"Artigos no Subnano",
+    "Show all":"Mostrar tudo",
+    "New since your last visit":"Novo desde a sua última visita",
     "Full changelog":"Histórico completo",
     "Video model":"Modelo de vídeo",
     "Video → frames":"Vídeo → quadros",
@@ -7037,6 +7162,32 @@ const I18N = {
     "This QR code would not scan. Choose another look or use a shorter link.":"Este código QR não seria lido. Escolha outra aparência ou use um link mais curto.",
     "Couldn’t load the QR code maker. Check your connection and run it again.":"Não foi possível carregar o criador de códigos QR. Verifique sua conexão e execute de novo.",
     "Image input":"Entrada de imagem",
+    "Make words out of cloth, thread or any material":"Faça palavras de tecido, linha ou qualquer material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"fonte texto tipografia palavras nome monograma letreiro título bordar bordado remendo costurar linha tecido feltro aplique incrustação emblema",
+    "material":"material",
+    "Words":"Palavras",
+    "Corner Café":"Café da Esquina",
+    "Font":"Fonte",
+    "Rounded":"Arredondada",
+    "Varsity":"Universitária",
+    "Slab":"Egípcia",
+    "Serif":"Com serifa",
+    "Script":"Manuscrita",
+    "Western":"Faroeste",
+    "Blackletter":"Gótica",
+    "Retro":"Retrô",
+    "Lettering":"Letreiro",
+    "Finish":"Acabamento",
+    "Patch":"Remendo",
+    "Thread":"Linha",
+    "Inlay":"Incrustação",
+    "Letter color":"Cor das letras",
+    "Background color":"Cor do fundo",
+    "Type some words first.":"Digite algumas palavras primeiro.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"São letras demais. Use até 120 em no máximo 6 linhas.",
+    "Couldn’t load the font. Check your connection and run it again.":"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",
+    "Couldn’t read a connected picture. Try another one.":"Não foi possível ler uma imagem conectada. Tente outra.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",
     "Upload or capture an image, or make a texture":"Envie ou capture uma imagem, ou crie uma textura",
     "Join":"Juntar",
     "Glue two texts together":"Cole dois textos num só",
@@ -7497,7 +7648,6 @@ const I18N = {
     "Workflow guide":"ワークフローガイド",
     "Read on Subnano":"Subnano で読む",
     "Watch trailer":"予告編を見る",
-    "Original announcement":"元のお知らせ",
     "Choose Run to see the result in “{name}”.":"「実行」を選ぶと「{name}」に結果が表示されます。",
     "Outline":"構成",
     "On device":"端末内",
@@ -8043,11 +8193,15 @@ const I18N = {
     "Updates":"アップデート",
     "Loading…":"読み込み中…",
     "No updates yet — check back soon.":"まだ更新はありません — またあとで確認してください。",
-    "Field note":"フィールドノート",
     "Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer.":"ガウシアンスプラットの準備ができました（.ply）。保存して、3Dガウシアンスプラットビューアーで開いてください。",
     "save .ply":".plyを保存",
-    "Recent changes and field notes.":"最近の変更とフィールドノート。",
-    "Older updates":"過去のアップデート",
+    "New in nanoodle":"nanoodleの新機能",
+    "Models":"モデル",
+    "Examples to try":"試せる作例",
+    "Show more":"もっと見る",
+    "Subnano articles":"Subnanoの記事",
+    "Show all":"すべて表示",
+    "New since your last visit":"前回の訪問以降の新着",
     "Full changelog":"すべての変更履歴",
     "Video model":"動画モデル",
     "Video → frames":"動画 → フレーム",
@@ -8259,6 +8413,32 @@ const I18N = {
     "This QR code would not scan. Choose another look or use a shorter link.":"このQRコードは読み取れません。別の見た目か短いリンクを使ってください。",
     "Couldn’t load the QR code maker. Check your connection and run it again.":"QRコードの描画機能を読み込めませんでした。接続を確認して、もう一度実行してください。",
     "Image input":"画像入力",
+    "Make words out of cloth, thread or any material":"布や糸など、好きな素材で文字を作る",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"フォント 文字 テキスト 言葉 名前 看板 タイトル 刺しゅう 刺繍 ワッペン 縫う 糸 布 フェルト アップリケ",
+    "material":"素材",
+    "Words":"言葉",
+    "Corner Café":"角のカフェ",
+    "Font":"フォント",
+    "Rounded":"丸文字",
+    "Varsity":"カレッジ",
+    "Slab":"スラブ",
+    "Serif":"セリフ",
+    "Script":"筆記体",
+    "Western":"ウエスタン",
+    "Blackletter":"ブラックレター",
+    "Retro":"レトロ",
+    "Lettering":"文字アート",
+    "Finish":"仕上げ",
+    "Patch":"アップリケ",
+    "Thread":"刺しゅう",
+    "Inlay":"はめ込み",
+    "Letter color":"文字の色",
+    "Background color":"背景の色",
+    "Type some words first.":"先に言葉を入力してください。",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"文字が多すぎます。120文字以内、6行以内にしてください。",
+    "Couldn’t load the font. Check your connection and run it again.":"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。",
+    "Couldn’t read a connected picture. Try another one.":"つないだ画像を読み込めませんでした。別の画像を試してください。",
+    "Couldn’t load Lettering. Check your connection and run it again.":"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。",
     "Upload or capture an image, or make a texture":"画像をアップロード、撮影、またはテクスチャを作成",
     "Join":"結合",
     "Glue two texts together":"2つのテキストを結合",
@@ -13432,6 +13612,12 @@ function refreshSliceOutputs(source){
 function refreshQrCards(){
   for(const n of graph.nodes) if(n.type==="qr" && n.el) n.el.querySelector("[data-qr-place]").hidden = !graph.links.some(l=>l.to.node===n.id && l.to.port==="image");
 }
+// On a Lettering card a connected picture takes the place of a color, so that control goes away.
+function refreshLetteringCards(){
+  for(const n of graph.nodes) if(n.type==="lettering" && n.el)
+    for(const box of n.el.querySelectorAll("[data-unwired]"))
+      box.hidden = graph.links.some(l=>l.to.node===n.id && l.to.port===box.dataset.unwired);
+}
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
@@ -13908,6 +14094,28 @@ const NODE_TYPES = {
       if(out.length > MEDIA_INLINE_MAX)
         throw new Error("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
       return { image: out };
+    }
+  },
+
+  lettering: {
+    em:"🪡", title:"Lettering", desc:"Make words out of cloth, thread or any material", group:"Image",
+    kw:"font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge",
+    inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    // data-unwired names the port that takes over from a color. See refreshLetteringCards.
+    body:(n)=>`
+      <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
+      <div class="two">
+        <div><label>Font</label><select data-f="font">${optsHTML([["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"rounded")}</select></div>
+        <div><label>Finish</label><select data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
+      </div>
+      <div class="two">
+        <div data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
+        <div data-unwired="background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
+      </div>`,
+    async run(n, inp){
+      const url = "./vendor/lettering/lettering.mjs", L = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+      return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:runSignal(n.id) }) };
     }
   },
 
@@ -14617,6 +14825,8 @@ function buildNodeEl(n){
         });
       }
     });
+    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
+    if(n.type==="text" && f==="text") inp.addEventListener("change", refreshPortFills);
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -17433,6 +17643,7 @@ function refreshPortFills(){
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
   if(typeof refreshQrCards==="function") refreshQrCards();
+  if(typeof refreshLetteringCards==="function") refreshLetteringCards();
   try{ syncRunFailPort(); }catch(_){}
 }
 
@@ -17919,6 +18130,8 @@ function wireDropHintMap(originPort, cands){
   if(!na || na.disabled || !na.hasPortPriors || !na.hasPortPriors()) return null;
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
+  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something.
+  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit"], byType:{ edit:{ type:"edit" } } };
   const query = {
     dir,
     ptype,
@@ -19842,7 +20055,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height",
+  vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -28343,25 +28556,34 @@ function maybeShowConnectHint(){
 $("connecthintx").onclick = dismissConnectHint;
 
 /* ======================================================================
-   UPDATES  (a tiny changelog — static updates.json, newest first. Each commit
-   auto-appends a one-line entry via the post-commit hook; the file is plain
-   JSON with its older entries retained in an expandable archive. The 📣 button shows it; an unseen badge nudges
-   return visits. No server, no tracking — last-seen is local only.)
+   UPDATES  (a short changelog — static updates.json, newest first; a commit with
+   an "Update:" line adds an entry via the post-commit hook. The 📣 button shows it;
+   an unseen badge nudges return visits. No server, no tracking — last-seen is local
+   only.)
 
-   ARTICLE_SLOTS newest field notes from articles.json join the recent changes
-   in date order. The rest stay in the archive. Only those recent slots
-   count on the badge, and a note is marked seen only after it has been
-   rendered while the panel is still open.
+   Groups in a fixed order: nanoodle itself (no heading: the panel's title says it),
+   Subnano articles, models, examples. Each is newest first and shows its first few;
+   Show more adds older ones in place. Its text, links and clip mount when it opens.
+
+   A field note (articles.json) and the entry that announces it are one tile with
+   one date: the day it was announced here.
    ====================================================================== */
-/* ARTICLE-SLOTS-BEGIN */
+/* UPDATES-PANEL-BEGIN */
 const UPD_SEEN_KEY = "noodle_seen_updates";
 // The recent entries as they were when the panel was last read. The newest one
 // can be reworded or removed later (a duplicate cleanup); without this list a
 // returning reader would see every recent entry counted as new again.
 const UPD_SEEN_RECENT_KEY = "noodle_seen_updates_recent";
 const ART_SEEN_KEY = "noodle_seen_articles";
-const ARTICLE_SLOTS = 3;
-const UPD_RECENT_LIMIT = 12;
+const UPD_RECENT_LIMIT = 12;   // the badge counts at most this many recent entries
+const UPD_PAGE = 20;           // lines added by each Show more
+const updNarrow = ()=> typeof matchMedia==="function" && matchMedia("(max-width:540px)").matches;
+const updGroups = ()=> [
+  {id:"nanoodle", title:t("New in nanoodle"), bare:true, kinds:["feature"], shown:3},
+  {id:"articles", title:t("Subnano articles"), kinds:["article"], shown:updNarrow() ? 8 : 12, all:true},
+  {id:"models", title:t("Models"), kinds:["model","price","retired"], shown:5},
+  {id:"examples", title:t("Examples to try"), kinds:["example"], shown:3},
+];
 let updatesCache = null, articlesCache = null;
 // "no-cache" asks the server every time, and an unchanged file answers 304 with nothing to download.
 async function fetchUpdates(){
@@ -28403,31 +28625,53 @@ function announcedPost(e){
   const link = e.text?.match(/(?:^|\s)(https:\/\/subnano\.(?:me|ai)\/@nano_maxi\/[a-z0-9-]+)[.!?。]?\s*$/);
   return link?.[1].replace("https://subnano.me/","https://subnano.ai/");
 }
-function splitUpdateRows(list, articles){
-  const recent = {changes:[], notes:[]}, older = {changes:[], notes:[]};
-  const byUrl = new Map(articles.map(note=>[note.url,note]));
-  const paired = new Map();
-  list.forEach((entry, i)=>{
-    const note = byUrl.get(announcedPost(entry));
-    const group = i<UPD_RECENT_LIMIT ? recent : older;
-    if(note && !paired.has(note)) paired.set(note,{entry,group});
-    else group.changes.push(entry);
-  });
-  articles.forEach((note,i)=>{
-    const match = paired.get(note);
-    const show = i<ARTICLE_SLOTS || match?.group===recent;
-    (show ? recent : older).notes.push({...note, announcement:match?.entry});
-  });
-  return {recent, older};
+/* UPDATE-KIND-BEGIN — also run by scripts/lib/update-kind.mjs */
+const UPD_KINDS = ["feature","model","price","retired","example"];
+// An entry's own "kind" wins. Without one, read it from the English text, so entries
+// written before the field existed, or by a tool that omits it, still land in a group.
+function updKind(e){
+  if(UPD_KINDS.includes(e && e.kind)) return e.kind;
+  const text = String(e && e.text || "").replace(/^[^\p{L}\p{N}]+/u,"");
+  const head = text.split(/[.!?]\s|\s—\s/)[0];
+  if(announcedPost(e) || /^(new |another |\w+ )?(gallery )?examples?\b/i.test(text)) return "example";
+  if(/\bretir(e|es|ed|ing|ement|ements)\b|\bno longer available\b|\bunavailable\b/i.test(head)) return "retired";
+  if(/^pric(e|es|ing)\b|\bprices (rose|fell)\b|\bnow (costs?|charges)\b|\bincreased (from|cached)|\bpricing\b/i.test(head)) return "price";
+  if(/^(new|updated|also new|two new|nanogpt)\b.{0,60}\b(models?|catalog|provider)\b/i.test(head)
+    || /^(new (video|image|audio) tool|updated:|nanogpt|new from )/i.test(head)
+    || /\b(per million|token context|-token|open-weight|abliterated|uncensored|TEE)\b/i.test(text)) return "model";
+  return "feature";
 }
-// One chronological feed. A recent note appears before changes on the same day;
-// stable input order is retained for the changes themselves.
-function interleaveArticles(updates, articles, articleLimit=ARTICLE_SLOTS){
-  const when = ({item})=> item.announcement?.date>item.date ? item.announcement.date : item.date;
-  return [
-    ...(Array.isArray(articles) ? articles : []).slice(0, articleLimit).map(item=>({kind:"article",item})),
-    ...(Array.isArray(updates) ? updates : []).map(item=>({kind:"update",item}))
-  ].sort((a,b)=> String(when(b)).localeCompare(String(when(a))));
+// The first sentence (or the part before a dash) is the headline in every language.
+// Model news opens with its own label, such as "New video model:" or "Retired:".
+function updParts(text, kind){
+  let s = String(text || "").replace(/^[^\p{L}\p{N}“"«¿¡「『$~]+/u,""), label = "";
+  if(kind!=="feature" && kind!=="example"){
+    const m = s.match(/^([^:：.。—–]{3,48}?)\s?[:：](?!\/\/)\s*(?=\S)/u);
+    if(m){ label = m[1]; s = s.slice(m[0].length); }
+  }
+  let m = null;
+  for(const hit of s.matchAll(/\s[—–]\s|——|[.!?](?=\s+[\p{Lu}\p{N}"“«¿¡(])|[。！？]/gu)){
+    // Skip a very short opening, and a German date: "11. Dezember" does not end a sentence.
+    if(hit.index<(/[.!?]/.test(hit[0]) ? 12 : 3) || hit[0]==="." && /[\s(]\d{1,2}$/.test(s.slice(0,hit.index))) continue;
+    m = hit; break;
+  }
+  if(!m) return {label, title:s.trim().replace(/[.。]$/,""), rest:""};
+  const at = m.index;
+  return {label, title:(s.slice(0,at) + (/[!?！？]/.test(m[0]) ? m[0] : "")).trim(), rest:s.slice(at+m[0].length).trim()};
+}
+/* UPDATE-KIND-END */
+// One list per group. A note joins the entry that announces it; the later of their
+// two dates is the only one shown, and the one the line is sorted by.
+function updRows(list, articles){
+  const byUrl = new Map(articles.map(note=>[note.url,note])), paired = new Set();
+  const rows = list.map(entry=>{
+    const note = byUrl.get(announcedPost(entry));
+    if(!note || paired.has(note)) return {entry, kind:updKind(entry), date:entry.date};
+    paired.add(note);
+    return {entry, note, kind:"article", date:entry.date>note.date ? entry.date : note.date};
+  });
+  for(const note of articles) if(!paired.has(note)) rows.push({note, kind:"article", date:note.date});
+  return rows.sort((a,b)=> String(b.date).localeCompare(String(a.date)));   // stable: file order within a day
 }
 // How many entries sit above the most recently seen one (everything if never opened).
 // keyFn defaults to the updates key so existing callers stay on date|text.
@@ -28445,15 +28689,14 @@ function artSeenSet(){
   }catch{}
   return new Set();
 }
-function unseenArticleCount(list, newUpdates=[]){
+// Notes that no entry announces count on their own, but only the ones on the first screen.
+function unseenArticleCount(list, updates){
   const seen = artSeenSet();
-  const counted = new Set(newUpdates.map(announcedPost));
-  let n = 0;
-  for(const a of (list || []).slice(0, ARTICLE_SLOTS)) if(!seen.has(artKey(a)) && !counted.has(a.url)) n++;
-  return n;
+  return updRows(updates, list).filter(r=> r.kind==="article").slice(0, updGroups().find(g=> g.id==="articles").shown)
+    .filter(r=> !r.entry && !seen.has(artKey(r.note))).length;
 }
-async function refreshUpdatesBadge(){
-  const [list, arts] = await Promise.all([fetchUpdates(), fetchArticles()]);
+// Recent entries added since the panel was last read (all of them if it never was).
+function unseenChanges(list){
   let seen = null;
   try{ seen = localStorage.getItem(UPD_SEEN_KEY); }catch{}
   const recentList = list.slice(0, UPD_RECENT_LIMIT);
@@ -28468,7 +28711,11 @@ async function refreshUpdatesBadge(){
       if(i>=0) changes = i;
     }
   }
-  const n = changes + unseenArticleCount(arts, list.slice(0,changes));
+  return {entries:recentList.slice(0,changes), returning:!!seen};
+}
+async function refreshUpdatesBadge(){
+  const [list, arts] = await Promise.all([fetchUpdates(), fetchArticles()]);
+  const n = unseenChanges(list).entries.length + unseenArticleCount(arts, list);
   const b = $("updbadge");
   const before = b.hidden ? "" : b.textContent;
   if(n>0){ b.textContent = n>9 ? "9+" : String(n); b.hidden = false; }
@@ -28492,10 +28739,10 @@ function markArticlesSeen(list){
 // Pick an entry's text for the current UI language: its i18n[LANG] if present,
 // else the English source (so untranslated/new entries degrade gracefully).
 const updText = (e)=> (LANG!=="en" && e && e.i18n && typeof e.i18n[LANG]==="string" && e.i18n[LANG].trim()) ? e.i18n[LANG] : (e && e.text || "");
-function appendUpdateText(parent,e){
+function appendUpdateText(parent,text){
   // bare https:// URLs in an entry become real links — built with createElement
   // (never innerHTML: entry text must stay inert). Trailing punctuation stays text.
-  updText(e).split(/(https?:\/\/[^\s<>"']+)/).forEach(part=>{
+  text.split(/(https?:\/\/[^\s<>"']+)/).forEach(part=>{
     let clean = part, previous;
     do{
       previous = clean;
@@ -28517,143 +28764,187 @@ function appendUpdateText(parent,e){
     }else if(part) parent.appendChild(document.createTextNode(part));
   });
 }
-function appendUpdateLinks(parent,e){
-  const exLinks = updExampleLinks(e);
-  if(exLinks) parent.appendChild(exLinks);
-  const workflow = updWorkflowLink(e);
-  if(workflow) parent.appendChild(workflow);
+// "2026-12-23" → "Dec 23" in the UI language, with the year once it is not clear without one.
+function updDate(iso){
+  const d = document.createElement("time");
+  d.className = "update-date"; d.dateTime = iso; d.title = iso;
+  const day = new Date(iso + "T00:00:00Z"), opts = {month:"short", day:"numeric", timeZone:"UTC"};
+  if(Date.now()-day>300*864e5) opts.year = "2-digit";   // "Dec 23" is clear in January
+  try{ d.textContent = new Intl.DateTimeFormat(LANG, opts).format(day); }catch{ d.textContent = iso; }
+  return d;
 }
-function articleItem(a){
-  const note = document.createElement("div");
-  note.className = "field-note";
-  const link = document.createElement("a");
-  link.className = "field-note-link";
-  link.href = updSafeUrl(a.url); link.target = "_blank"; link.rel = "noopener";
-  const entry = a.announcement;
-  if(!a.media && !entry?.media && typeof a.thumb==="string" && ART_SRC.test(a.thumb)){
-    const img = document.createElement("img");
-    img.src = "/"+a.thumb; img.alt = ""; img.width = 72; img.height = 54;
-    img.loading = "lazy"; img.decoding = "async";
-    link.appendChild(img);
-  }
-  const copy = document.createElement("span"); copy.className = "field-note-copy";
-  const pill = document.createElement("span"); pill.className = "field-note-pill"; pill.textContent = t("Field note") + " · " + a.date;
-  const title = document.createElement("span"); title.className = "field-note-title"; title.textContent = a.title || "";
-  const blurb = document.createElement("span"); blurb.className = "field-note-blurb"; blurb.textContent = a.blurb || "";
-  copy.appendChild(pill); copy.appendChild(title); copy.appendChild(blurb);
-  const read = document.createElement("span"); read.className = "field-note-read";
-  read.textContent = t("Read on Subnano") + " ↗";
-  copy.appendChild(read);
-  link.appendChild(copy);
-  note.appendChild(link);
-  if(typeof a.key==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.key)){
-    const guide = document.createElement("a");
-    guide.href = "guide/field-notes/#" + a.key;
-    guide.className = "update-workflow";
-    guide.target = "_blank"; guide.rel = "noopener";
-    guide.textContent = t("Workflow guide");
-    const trailer = updSafeUrl(entry?.trailer);
-    if(trailer?.startsWith("https://media.nanoodle.com/subnano/") && trailer.endsWith(".mp4")){
-      const actions = document.createElement("div");
-      actions.className = "field-note-actions";
-      const film = document.createElement("a");
-      film.className = "update-workflow";
-      film.href = trailer; film.target = "_blank"; film.rel = "noopener";
-      film.textContent = t("Watch trailer") + " ↗";
-      actions.appendChild(film);
-      actions.appendChild(guide);
-      note.appendChild(actions);
-    }else note.appendChild(guide);
-  }
-  if(entry){
-    const details = document.createElement("details"), summary = document.createElement("summary");
-    summary.textContent = t("Original announcement");
-    if(entry.date!==a.date){
-      const date = document.createElement("time");
-      date.dateTime = entry.date;
-      date.textContent = " " + entry.date;
-      summary.appendChild(date);
-    }
-    const text = document.createElement("p");
-    appendUpdateText(text,entry);
-    details.appendChild(summary); details.appendChild(text);
-    note.appendChild(details);
-    appendUpdateLinks(note,entry);
-  }
-  // Two versions of the same clip can carry different caption languages.
+function updLink(href, text){
+  const a = document.createElement("a");
+  a.href = href; a.textContent = text; a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+// What the reader can do next, as one row of links under the text.
+function updActions({entry, note}, guideUrl){
+  const links = [];
+  if(note && !note.post && typeof note.key==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(note.key))
+    links.push(updLink("guide/field-notes/#" + note.key, t("Workflow guide")));
+  if(guideUrl) links.push(updLink(guideUrl, t("Workflow guide")));
+  const workflow = updSafeUrl(entry && entry.workflow);   // a long share link stays behind its label
+  if(workflow) links.push(updLink(workflow, t("Open workflow")));
+  links.push(...updExampleLinks(entry));
+  const trailer = updSafeUrl(entry && entry.trailer);
+  if(note && trailer && trailer.startsWith("https://media.nanoodle.com/subnano/") && trailer.endsWith(".mp4"))
+    links.push(updLink(trailer, t("Watch trailer") + " ↗"));
+  if(note) links.push(updLink(updSafeUrl(note.url), t("Read on Subnano") + " ↗"));
+  if(!links.length) return null;
+  const wrap = document.createElement("div"); wrap.className = "update-actions";
+  for(const a of links) wrap.appendChild(a);
+  return wrap;
+}
+// Two versions of the same clip can carry different caption languages.
+function updClips({entry, note}, label){
   const clips = new Map();
-  for(const media of [a.media,entry?.media]){
-    if(!media?.src) continue;
+  for(const media of [note && note.media, entry && entry.media]){
+    if(!media || !media.src) continue;
     const prior = clips.get(media.src);
     clips.set(media.src, {...prior, ...media, captions:{...prior?.captions, ...media.captions}});
   }
-  for(const media of clips.values()){
-    const clip = updClip({media, text:a.title});
-    if(clip) note.appendChild(clip);
+  return [...clips.values()].map(media=> updClip({media, text:label})).filter(Boolean);
+}
+function updThumb({entry, note}){
+  let src = note && typeof note.thumb==="string" && ART_SRC.test(note.thumb) ? note.thumb
+    : [note, entry].map(x=> x && x.media && x.media.poster).find(x=> typeof x==="string" && UPD_MEDIA_RE.test(x));
+  // An entry that names a gallery example can show that example's own picture.
+  if(!src && entry && Array.isArray(entry.examples)){
+    const ex = entry.examples.map(x=> x && EXAMPLES.find(card=> card.slug===x.id)).find(card=> card && card.thumb);
+    if(ex) src = ex.thumb;
   }
-  return note;
+  if(!src){
+    if(!note) return null;
+    // A post without a picture shows its opening words, like the page it is.
+    const page = document.createElement("div"); page.className = "update-thumb";
+    page.setAttribute("aria-hidden","true"); page.textContent = note.blurb;
+    return page;
+  }
+  const img = document.createElement("img"); img.className = "update-thumb";
+  img.src = "/" + src; img.alt = "";
+  img.loading = "lazy"; img.decoding = "async";
+  return img;
+}
+// One change on one line: date, headline and, for nanoodle's own news, what to do with it.
+// CSS turns the same line into a tile for an article.
+function updItem(row, isNew){
+  const {entry, note, kind, date} = row;
+  let {label, title, rest} = updParts(entry ? updText(entry) : "", note ? "example" : kind);
+  // A closing link becomes a labeled action, along with a short lead-in such as "The post:".
+  let guideUrl = null;
+  const end = rest.match(/https:\/\/\S+$/), url = end && updSafeUrl(end[0].replace(/[.。]$/,""));
+  const guide = !!url && url.startsWith("https://nanoodle.com/guide/");
+  if(guide || (note && url)){
+    if(guide) guideUrl = url;
+    rest = rest.slice(0, end.index).trim().replace(/(^|[.!?。]\s*)[^.!?。]{1,60}[:：]$/, "$1").trim();
+  }
+  let preview = rest;
+  // Notes are written in English. In the other languages the translated announcement says more.
+  if(note && (LANG==="en" || !title)){ title = note.title; preview = note.blurb || rest; if(!rest) rest = preview; }
+  const li = document.createElement("li");
+  const media = !!(entry && entry.media || note && note.media);
+  li.className = [note && "field-note", media && "has-clip"].filter(Boolean).join(" ");
+  const copy = document.createElement("div"); copy.className = "update-copy";
+  const head = document.createElement("div"); head.className = "update-title";
+  if(isNew){
+    const dot = document.createElement("span"); dot.className = "update-new";
+    dot.setAttribute("role","img"); dot.setAttribute("aria-label", t("New since your last visit")); dot.title = t("New since your last visit");
+    head.appendChild(dot);
+  }
+  if(label){
+    const tag = document.createElement("span"); tag.className = "update-label"; tag.dataset.kind = kind;
+    tag.textContent = label + ": "; head.appendChild(tag);
+  }
+  head.appendChild(document.createTextNode(title)); copy.appendChild(head);
+  if(preview && kind==="feature"){
+    const more = document.createElement("div"); more.className = "update-preview";
+    more.textContent = preview.replace(/https?:\/\/\S+/g,"").trim(); copy.appendChild(more);
+  }
+  const thumb = updThumb(row), actions = updActions(row, guideUrl);
+  const opens = !!(rest || media || actions);   // a line with nothing more to say is not a button
+  const line = document.createElement(opens ? "summary" : "div"); line.className = "update-row";
+  line.appendChild(updDate(date)); line.appendChild(copy);
+  if(thumb) line.appendChild(thumb);
+  if(!opens){ li.appendChild(line); return li; }
+  const details = document.createElement("details"); details.appendChild(line);
+  let painted = false;
+  details.addEventListener("toggle", ()=>{
+    li.classList.toggle("is-open", details.open);
+    if(!details.open){ details.querySelectorAll("video").forEach(v=> v.pause()); return; }
+    if(painted) return;
+    painted = true;
+    const body = document.createElement("div"); body.className = "update-body";
+    const say = (words, cls)=>{ const p = document.createElement("p"); p.className = cls; appendUpdateText(p, words); body.appendChild(p); };
+    // Say what to do and where first. The story of one run comes after its clip.
+    const story = note && rest!==preview;
+    if(rest) say(story ? preview : rest, "");
+    if(actions) body.appendChild(actions);
+    for(const clip of updClips(row, title)) body.appendChild(clip);
+    if(story) say(rest, "update-story");
+    details.appendChild(body);
+  });
+  li.appendChild(details);
+  return li;
 }
 // articles is the list to paint. Pass [] when the panel has already closed so
 // nothing is rendered and the caller does not mark those notes seen.
-function renderMixedUpdates(body, list, articles){
+function renderUpdates(body, list, articles, unseen){
   if(updClipObs) updClipObs.disconnect();
   body.replaceChildren();
-  const {recent,older} = splitUpdateRows(list, articles);
-  const rendered = renderUpdateRows(body, recent);
-  const archived = older.changes.length + older.notes.length;
-  if(archived){
-    const archive = document.createElement("details"); archive.className = "updates-archive";
-    const summary = document.createElement("summary");
-    summary.textContent = t("Older updates") + " (" + archived + ")";
-    const content = document.createElement("div"); content.className = "updates-archive-body";
-    let painted = false;
-    archive.addEventListener("toggle", ()=>{
-      if(archive.open && !painted){
-        painted = true;
-        const shown = renderUpdateRows(content, older);
-        markArticlesSeen(shown);
-      }else if(!archive.open){
-        content.querySelectorAll("video").forEach(v=> v.pause());
-      }
-    });
-    archive.appendChild(summary); archive.appendChild(content); body.appendChild(archive);
+  body.classList.toggle("is-all", false);
+  const rows = updRows(list, articles);
+  if(!rows.length){
+    const empty = document.createElement("div"); empty.id = "updatesempty";
+    empty.textContent = t("No updates yet — check back soon."); body.appendChild(empty);
+    return [];
+  }
+  const seenNotes = artSeenSet(), rendered = [];
+  // An older note that was never on screen is not news: only the first tiles can carry the dot.
+  const isNew = (r, first)=> !!unseen && unseen.returning
+    && (r.entry ? unseen.entries.includes(r.entry) : first && seenNotes.size>0 && !seenNotes.has(artKey(r.note)));
+  for(const group of updGroups()){
+    const mine = rows.filter(r=> group.kinds.includes(r.kind));
+    if(!mine.length) continue;
+    const box = document.createElement("section"); box.className = "update-group"; box.dataset.group = group.id;
+    if(group.bare) box.setAttribute("aria-label", group.title);   // the panel's title is heading enough
+    else{
+      const h = document.createElement("h3"); h.id = "updates-" + group.id; h.appendChild(document.createTextNode(group.title));
+      if(group.all){ const n = document.createElement("span"); n.textContent = " " + mine.length; h.appendChild(n); }
+      box.setAttribute("aria-labelledby", h.id); box.appendChild(h);
+    }
+    const ul = document.createElement("ul"); ul.className = "update-items";
+    let at = 0;
+    const paint = (n)=>{
+      const first = !at, page = mine.slice(at, at+n); at += page.length;
+      const items = page.map(r=> updItem(r, isNew(r, first)));
+      for(const li of items) ul.appendChild(li);
+      return {items, notes:page.filter(r=> r.note).map(r=> r.note)};
+    };
+    rendered.push(...paint(group.shown).notes);
+    box.appendChild(ul);
+    if(at<mine.length){
+      const more = document.createElement("button"); more.type = "button"; more.className = "update-more";
+      const label = ()=>{ more.textContent = group.all ? t("Show all") + " " + mine.length : t("Show more") + " (" + (mine.length-at) + ")"; more.setAttribute("aria-label", group.title + " · " + more.textContent); };
+      label();
+      more.onclick = ()=>{
+        const {items, notes} = paint(group.all ? mine.length : UPD_PAGE);
+        markArticlesSeen(notes);
+        if(group.all){   // with room, every article takes the full width and the lines move below
+          body.classList.toggle("is-all", true);
+          if(matchMedia("(min-width:900px)").matches) $("updatespanel").scrollTop = 0;
+        }
+        if(at<mine.length) label(); else more.remove();
+        const first = items[0] && items[0].querySelector("summary");   // keep a keyboard reader's place
+        if(first) first.focus({preventScroll:true});
+      };
+      box.appendChild(more);
+    }
+    body.appendChild(box);
   }
   const full = document.createElement("a"); full.className = "updates-full";
   full.href = "/changelog"; full.target = "_blank"; full.rel = "noopener";
   full.textContent = t("Full changelog"); body.appendChild(full);
-  return rendered;
-}
-function renderUpdateRows(body, {changes,notes}){
-  const rendered = [];
-  const mixed = interleaveArticles(changes, notes, Infinity);
-  if(!mixed.length){
-    const empty = document.createElement("div"); empty.id = "updatesempty";
-    empty.textContent = t("No updates yet — check back soon."); body.appendChild(empty);
-    return rendered;
-  }
-  let curDate = null, ul = null;
-  for(const row of mixed){
-    if(row.kind==="article"){
-      body.appendChild(articleItem(row.item));
-      rendered.push(row.item);
-      ul = null;   // next changelog line starts a fresh group without repeating its date
-      continue;
-    }
-    const e = row.item;
-    if(e.date!==curDate || !ul){
-      if(e.date!==curDate){
-        curDate = e.date;
-        const h = document.createElement("div"); h.className = "update-date"; h.textContent = e.date; body.appendChild(h);
-      }
-      ul = document.createElement("ul"); ul.className = "update-items"; body.appendChild(ul);
-    }
-    const li = document.createElement("li");
-    appendUpdateText(li,e);
-    appendUpdateLinks(li,e);
-    const clip = updClip(e);
-    if(clip) li.appendChild(clip);
-    ul.appendChild(li);
-  }
   return rendered;
 }
 // An entry may name the gallery examples it announces: examples:[{id,title}], where id is
@@ -28663,26 +28954,12 @@ function renderUpdateRows(body, {changes,notes}){
 const UPD_EXAMPLE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
 function updExampleLinks(e){
   const list = Array.isArray(e && e.examples) ? e.examples.filter(x=> x && typeof x.id==="string" && UPD_EXAMPLE_ID_RE.test(x.id) && typeof x.title==="string" && x.title.trim()) : [];
-  if(!list.length) return null;
-  const wrap = document.createElement("span"); wrap.className = "update-examples";
-  for(const x of list){
-    const a = document.createElement("a");
-    a.href = "examples/gallery/#" + x.id; a.target = "_blank"; a.rel = "noopener";
+  return list.map(x=>{
+    const a = updLink("", x.title);
+    a.href = "examples/gallery/#" + x.id;
     a.dataset.example = x.id;
-    a.textContent = "↗ " + x.title;
-    wrap.appendChild(a);
-  }
-  return wrap;
-}
-// Keep a reusable workflow destination out of the announcement's visible text.
-function updWorkflowLink(e){
-  const destination = updSafeUrl(e && e.workflow);
-  if(!destination) return null;
-  const workflow = document.createElement("a");
-  workflow.className = "update-workflow";
-  workflow.href = destination; workflow.target = "_blank"; workflow.rel = "noopener";
-  workflow.textContent = t("Open workflow");
-  return workflow;
+    return a;
+  });
 }
 let updatesOpenGen = 0;
 async function openUpdates(){
@@ -28704,11 +28981,11 @@ async function openUpdates(){
   if(gen!==updatesOpenGen) return;
   // Closed while the fetch was in flight: paint the changelog only, leave notes unseen.
   const panelOpen = !modal.hidden;
-  const rendered = renderMixedUpdates(body, list, panelOpen ? arts : []);
+  const rendered = renderUpdates(body, list, panelOpen ? arts : [], unseenChanges(list));
   markUpdatesSeen(list);
   if(panelOpen && rendered.length) markArticlesSeen(rendered);
 }
-/* ARTICLE-SLOTS-END */
+/* UPDATES-PANEL-END */
 // Usage clips: an entry may carry media:{src,poster,w,h} (same-origin files under
 // updates-media/, checked by scripts/check-updates-media.mjs). w/h reserve the box;
 // load the poster near the viewport, then the clip only on request.
@@ -31552,6 +31829,8 @@ $("signout").onclick = ()=> setKey(null);
     qr:{ main:"text", fields:{ text:"the link, wallet address or words to put in the code", look:"snow (hedges in snow, default) | lawn | marble | walnut | velvet | cotton | plain (black and white)", place:"with image wired: bottom right (default) | bottom left | top right | top left | center" },
       note:"Free, on the device. Without image the result is a 1024 px code. With image the code is set on that picture and still scans, so put this step last, after image or edit: a picture model that redraws the code can break it." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
+    lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
+      note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
     tvideo:{ main:"prompt", fields:{
       model:"t2v model id (optional)", prompt:"video prompt", duration:"seconds",
       aspect:"e.g. 16:9", resolution:"catalog resolution tier (optional)",

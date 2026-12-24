@@ -8,6 +8,7 @@ It learned 20,000 of them, and 1,024 ship, one material and 32 numbers each.
 | File | What it is |
 | --- | --- |
 | `texture.mjs` | The page module and its worker, in one file |
+| `recipe.mjs` | Draws the picture of a recipe (`fields.texture` of an Image input) for the app player and its exports |
 | `shelf.webp` | Ready-made pictures of the 24 named materials, so the shelf shows before the weights arrive |
 | `texture-net.json` | The weights, as text: 898,579 bytes (the check allows 900,000) |
 | `SOURCES.json` | Every material image used, with licence, hash, family and how it was made |

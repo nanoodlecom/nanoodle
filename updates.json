@@ -19,6 +19,24 @@
   },
   {
     "date": "2026-12-24",
+    "text": "🪡 Sew your name in cloth. Press Open workflow, type your name in place of “Maya”, pick a font, then press Run. You get a picture of it cut and stitched from two fabrics. It’s free and there’s no sign-in.",
+    "i18n": {
+      "es": "🪡 Cose tu nombre en tela. Pulsa Abrir flujo, escribe tu nombre en lugar de «Maya», elige una fuente y pulsa Ejecutar. Obtienes una imagen del nombre recortado y cosido con dos telas. Es gratis y no hace falta iniciar sesión.",
+      "fr": "🪡 Cousez votre prénom en tissu. Cliquez sur Ouvrir le workflow, saisissez votre prénom à la place de « Maya », choisissez une police, puis cliquez sur Exécuter. Vous obtenez une image du prénom découpé et cousu dans deux tissus. C’est gratuit et sans connexion.",
+      "de": "🪡 Näh deinen Namen aus Stoff. Klick auf „Workflow öffnen“, tipp deinen Namen anstelle von „Maya“ ein, wähl eine Schrift und klick auf „Ausführen“. Du bekommst ein Bild davon, ausgeschnitten und genäht aus zwei Stoffen. Das ist kostenlos und geht ohne Anmeldung.",
+      "pt": "🪡 Costure seu nome em tecido. Clique em Abrir fluxo, digite seu nome no lugar de “Maya”, escolha uma fonte e clique em Executar. Você recebe uma imagem do nome recortado e costurado com dois tecidos. É grátis e não precisa entrar na conta.",
+      "ja": "🪡 名前を布で縫ってみましょう。「ワークフローを開く」を押し、「Maya」を自分の名前に書き換え、フォントを選んで「実行」を押します。2枚の布から切り抜いて縫い上げた名前の画像ができます。無料で、サインインも不要です。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA6VTzYrbMBh8FTFnNThZJ8vquIWeWig0t20Psv0lFpElIykbu8HvXhQ5a4f9gaUny-LTzGhmdMYzxJLD2Io8xNMZqoKAkQ2BI_QtQSBQF8DTpsC2b4lJFv9YTS7OdRB5xtGnzwlinWUcO0W68hDnBCDwQ_YSw8BHklLbUE8sx1ZbWU083ykEcuw6NXGs7hPJKr8hUY3cx3MRkbpwdBR30_UkRL685yggviw5GtVBZIs1hyeqLhNe_SWI1XozTAILWR7e1_coy8Pe2aOp5hrvsv8RuXnIPyvS08lMIvXFNGX2k85fdDJsDLSD2Nwmlb-ZFDh21sSVL51qY_o7ZZSvIdDKUNazGE1qxyigtE1DZl6XmgwLrr-JcPPwZk9Kq62DQE9a29PoEQR-OvKebZNhzBomk-UsWNaq8sCksaEmx3aycKpc_DZfa2n2xL5dRMexbe1IVnFFTeGsqsgxFRYYhj8cWpnDrP16Ge_rbBM1xZcxvYjWunB9EQNHsLORMYmbkReX9Oo15rU244nUjY9RGxnjlXqOfPcaeWzuJ4CLlzYnS0zEXkdrKoh8-Adx69AQKAQAAA",
+    "media": {
+      "src": "updates-media/lettering-name.mp4",
+      "poster": "updates-media/lettering-name.webp",
+      "w": 720,
+      "h": 540
+    }
+  },
+  {
+    "date": "2026-12-24",
     "text": "🐦 A video graph that checks its own work — Nano Maxi briefed a brass clockwork hummingbird sipping from a clear glass tulip, and PixVerse V6 Max ($0.20) made the bird green and put the brass in the stem instead. So the graph critiques itself: Elorian Glimpse compares five frames against the brief (about $0.03), a gate decides there is something to fix, GLM 5.3 Flash writes one edit instruction, and Wan 3.0 Video Edit applies it ($0.55) — brass body, clear glass stem, same motion. Mostly: a little green survives at the tip of the tail, and a red throat crept in from the critique itself. The final automatic review never ran — NanoGPT returned a 502 and the graph stopped to stay inside its $1 budget, so the last check is still open. $0.78 for the main run. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/a-self-checking-video-graph-caught-a-green-hummingbird-and-repainted-it-brass-for-78-cents-minus-the",
     "media": {
       "src": "updates-media/hummingbird-review.mp4",
@@ -1545,6 +1563,7 @@
   },
   {
     "date": "2026-11-26",
+    "kind": "model",
     "text": "Novita is serving requests again. NanoGPT excludes it from routes requiring zero data retention. Kimi K2 Thinking remains unavailable, and Atlas Cloud remains offline.",
     "i18n": {
       "es": "Novita vuelve a atender solicitudes. NanoGPT lo excluye de las rutas que requieren retención cero de datos. Kimi K2 Thinking sigue sin estar disponible y Atlas Cloud continúa fuera de servicio.",
@@ -1648,6 +1667,7 @@
   },
   {
     "date": "2026-11-25",
+    "kind": "model",
     "text": "Upstage added lower-priced Solar Pro 4 Contributor and Contributor Thinking routes. Opting into either allows Upstage to use prompts and outputs to improve its models. Standard Solar Pro 4 remains available.",
     "i18n": {
       "es": "Upstage ha añadido las rutas Solar Pro 4 Contributor y Contributor Thinking, con precios más bajos. Al elegir cualquiera de ellas, permites que Upstage use las instrucciones y las respuestas para mejorar sus modelos. La versión estándar de Solar Pro 4 sigue disponible.",
@@ -1698,6 +1718,7 @@
   },
   {
     "date": "2026-11-24",
+    "kind": "model",
     "text": "Two new image tools from Recraft: Vectorize Pro turns one PNG, JPEG or WebP into an editable SVG — layered shapes, or cut-out shapes that never overlap for plotters, vinyl cutters and screen printing — for $0.04 a conversion, no prompt needed. And V4.1 Flash V2 generates raster images from text at $0.007 each (up to 8 per request), with an optional colour palette and background colour when a set has to match.",
     "i18n": {
       "es": "Dos nuevas herramientas de imagen de Recraft: Vectorize Pro convierte un PNG, JPEG o WebP en un SVG editable — con formas en capas o formas recortadas que nunca se superponen, para plóteres, cortadoras de vinilo y serigrafía — por $0.04 por conversión, sin necesidad de instrucciones. Y V4.1 Flash V2 genera imágenes ráster a partir de texto por $0.007 cada una (hasta 8 por solicitud), con una paleta de colores y un color de fondo opcionales cuando un conjunto debe mantener la coherencia visual.",
@@ -1746,6 +1767,7 @@
   },
   {
     "date": "2026-11-23",
+    "kind": "model",
     "text": "New video family: Copycat — five models that turn one prompt into a finished short-form video, script, voices, visuals and captions included. Interview makes street-interview clips, Podcast two-host podcast clips with optional B-roll, Ranking tier-list videos, Talking talking-to-camera clips, and Clone copies the format of a reference video around your new topic. Eight to 60 seconds, vertical or landscape, your own script, presenter photo or voice optional. Pricing: $0.70 per video plus $0.05 a second at 480p, $0.10 at 720p, $0.20 at 1080p — a 15-second 720p clip runs $2.20.",
     "i18n": {
       "es": "Nueva familia de vídeo: Copycat — cinco modelos que convierten una sola instrucción en un vídeo corto terminado, con guion, voces, imágenes y subtítulos incluidos. Interview crea clips de entrevistas callejeras; Podcast, clips de pódcast con dos presentadores y planos de recurso opcionales; Ranking, vídeos de listas por niveles; Talking, clips hablando a cámara; y Clone copia el formato de un vídeo de referencia adaptándolo a tu nuevo tema. De ocho a 60 segundos, en vertical u horizontal, con tu propio guion, foto del presentador o voz como opciones. Precios: $0.70 por vídeo más $0.05 por segundo a 480p, $0.10 a 720p y $0.20 a 1080p — un clip de 15 segundos a 720p cuesta $2.20.",
@@ -1805,6 +1827,7 @@
   },
   {
     "date": "2026-11-22",
+    "kind": "example",
     "text": "Restore the Photo: a damaged photograph comes back as a clean print — a vision survey inventories the damage first, the repair runs under a hard no-inventions rule, and an identity guard compares the result against your original and prints a repair ledger (repaired / rebuilt / left alone) with a HELD or DRIFTED verdict. About $0.04 a run.",
     "examples": [
       {
@@ -1911,6 +1934,7 @@
   },
   {
     "date": "2026-11-20",
+    "kind": "example",
     "text": "Photo → Editable Layers: one photo returns as a stack of named layers — a clean base plate, the background, and each element as its own transparent PNG with a bounding box, ready to restack, swap backdrops or lift a subject clean. Seedream 5.0 Flash Layerize splits it for $0.027 flat; a survey and guide name what separated and what resisted.",
     "examples": [
       {
@@ -2024,6 +2048,7 @@
   },
   {
     "date": "2026-11-19",
+    "kind": "example",
     "text": "Talking photo: one photo with a story in its face performs one short line. Algenib reads the script, LTX-2.5 Fast takes the photo and the voice as direct inputs and moves the mouth to the audio — the saved run is a marble emperor waking after two thousand years to complain about it. Per-second pricing and the mouth-on-pauses caveat are printed in the guide, not buried.",
     "examples": [
       {
@@ -2052,6 +2077,7 @@
   },
   {
     "date": "2026-11-19",
+    "kind": "model",
     "text": "Also new from Sperid Labs: Idol Max, the quality-first sibling of Idol Max Turbo. Same one-photo-to-textured-mesh route (30,000-triangle GLB, UVs, 2048px textures, optional PBR maps and rigging), but stereo-depth reconstruction and a repainted base colour instead of projected. $0.20 a generation; PBR +$0.10, rigging +$0.05, and a failed rigging refunds.",
     "i18n": {
       "es": "También llega de Sperid Labs: Idol Max, el hermano de Idol Max Turbo que prioriza la calidad. El mismo proceso de una foto a una malla texturizada (GLB de 30.000 triángulos, UV, texturas de 2048 px, mapas PBR y rigging opcionales), pero con reconstrucción de profundidad estereoscópica y un color base repintado en lugar de proyectado. $0.20 por generación; PBR +$0.10, rigging +$0.05, y si el rigging falla, se reembolsa.",
@@ -2063,6 +2089,7 @@
   },
   {
     "date": "2026-11-19",
+    "kind": "example",
     "text": "Mesh diet: one photo becomes a mesh an engine will accept. Idol Max Turbo rebuilds it at 30,000 triangles; Hyper3D Low Poly — new on NanoGPT this week — retopologizes it down to the face budget you set (4,000 in the saved run, which parsed at 3,929 triangles), UVs and PBR textures carried over. A surveyor notes the silhouette that must survive first, and the guide prints the budget table and the honest edges.",
     "examples": [
       {
@@ -2080,6 +2107,7 @@
   },
   {
     "date": "2026-11-19",
+    "kind": "price",
     "text": "UncensuredAI updated three rates. Per million tokens in input, cached-input and output order, GLM 5.3 Abliterated costs $0.429, $0.165 and $1.452. GLM 5.3 Flash Abliterated costs $0.242, $0.088 and $0.88. DeepSeek V4.1 Flash Abliterated costs $0.297, $0.066 and $1.045.",
     "i18n": {
       "es": "UncensuredAI ha actualizado tres tarifas. Por millón de tokens, en el orden de entrada, entrada en caché y salida, GLM 5.3 Abliterated cuesta $0.429, $0.165 y $1.452. GLM 5.3 Flash Abliterated cuesta $0.242, $0.088 y $0.88. DeepSeek V4.1 Flash Abliterated cuesta $0.297, $0.066 y $1.045.",
@@ -2401,6 +2429,7 @@
   },
   {
     "date": "2026-11-16",
+    "kind": "model",
     "text": "Macaron V1.1 Coding Venti adds a reasoning model for coding. It takes text and images, has a context of about one million tokens and offers three reasoning levels.",
     "i18n": {
       "es": "Macaron V1.1 Coding Venti añade un modelo de razonamiento para programación. Acepta texto e imágenes, tiene un contexto de aproximadamente un millón de tokens y ofrece tres niveles de razonamiento.",
@@ -2412,6 +2441,7 @@
   },
   {
     "date": "2026-11-16",
+    "kind": "model",
     "text": "Ousia 1 is a research beta that searches the web and cites the sources behind its answers. Longer research requests can take several minutes.",
     "i18n": {
       "es": "Ousia 1 es una beta de investigación que busca en la web y cita las fuentes de sus respuestas. Las solicitudes de investigación más extensas pueden tardar varios minutos.",
@@ -2434,6 +2464,7 @@
   },
   {
     "date": "2026-11-15",
+    "kind": "example",
     "text": "Turn one photo into a 3D scene you can orbit.",
     "workflow": "https://nanoodle.com/#library=photo-to-scene-mesh",
     "i18n": {
@@ -2457,6 +2488,7 @@
   },
   {
     "date": "2026-11-13",
+    "kind": "model",
     "text": "Gemini 4 Hydrogen supports coding and multi-step reasoning with tools. It can work with text, images, audio, video and PDFs in a shared context of about one million tokens.",
     "i18n": {
       "es": "Gemini 4 Hydrogen permite programar y razonar en varios pasos con herramientas. Puede trabajar con texto, imágenes, audio, vídeo y archivos PDF en un contexto compartido de aproximadamente un millón de tokens.",
@@ -2468,6 +2500,7 @@
   },
   {
     "date": "2026-11-12",
+    "kind": "price",
     "text": "Gemini Flex returned to half the standard price on models that offer the tier. Gemini 4 Argon Flex remained temporarily unavailable at the time of the announcement.",
     "i18n": {
       "es": "Gemini Flex vuelve a costar la mitad del precio estándar en los modelos que ofrecen esta modalidad. Gemini 4 Argon Flex seguía sin estar disponible temporalmente en el momento del anuncio.",
@@ -2490,6 +2523,7 @@
   },
   {
     "date": "2026-11-12",
+    "kind": "model",
     "text": "Seedance 2.5 Flash adds 4–30 second clips with synchronized audio at 480p or 720p. It can generate from text or images and edit existing clips.",
     "i18n": {
       "es": "Seedance 2.5 Flash añade clips de entre 4 y 30 segundos con audio sincronizado a 480p o 720p. Puede generar a partir de texto o imágenes y editar clips existentes.",
@@ -2501,6 +2535,7 @@
   },
   {
     "date": "2026-11-12",
+    "kind": "model",
     "text": "3D to Video turns a rough 3D layout into a finished shot at 720p or 1080p. Video Background Remover Pro exports transparent video, alpha mattes or footage with a replacement background. Both cap source footage at 120 seconds and bill whole input seconds with a three-second minimum.",
     "i18n": {
       "es": "3D to Video convierte una composición 3D básica en un plano acabado a 720p o 1080p. Video Background Remover Pro exporta vídeo transparente, máscaras alfa o metraje con un fondo de sustitución. Ambos limitan el metraje de origen a 120 segundos y facturan segundos enteros de entrada, con un mínimo de tres segundos.",
@@ -2556,6 +2591,7 @@
   },
   {
     "date": "2026-11-11",
+    "kind": "model",
     "text": "Meta’s Muse Ember is available for tasks such as extraction, routing and tool calls. It accepts text, images, audio, video and PDFs in a context of about one million tokens.",
     "i18n": {
       "es": "Muse Ember de Meta está disponible para tareas como extracción, enrutamiento y llamadas a herramientas. Acepta texto, imágenes, audio, vídeo y archivos PDF en un contexto de aproximadamente un millón de tokens.",
@@ -2567,6 +2603,7 @@
   },
   {
     "date": "2026-11-11",
+    "kind": "model",
     "text": "FlashVSR Plus enlarges short clips by 2× or 4× while keeping their frame rate and audio. Choose Turbo for speed or Base for restoration quality, with output up to 4K.",
     "i18n": {
       "es": "FlashVSR Plus amplía clips cortos a 2× o 4× y conserva su tasa de fotogramas y su audio. Elige Turbo para priorizar la velocidad o Base para priorizar la calidad de restauración, con salida de hasta 4K.",
@@ -2578,6 +2615,7 @@
   },
   {
     "date": "2026-11-11",
+    "kind": "model",
     "text": "Four LTX-2.5 video tools are available. Upscale enlarges footage up to 8K, Reframe extends it to a new aspect ratio, HDR produces a 10-bit HLG master and OpenEXR frames, and AlphaGen produces a matte and transparent ProRes cutout.",
     "i18n": {
       "es": "Ya están disponibles cuatro herramientas de vídeo LTX-2.5. Upscale amplía el metraje hasta 8K, Reframe lo extiende a una nueva relación de aspecto, HDR produce un máster HLG de 10 bits y fotogramas OpenEXR, y AlphaGen genera una máscara y un recorte ProRes con transparencia.",
@@ -2677,6 +2715,7 @@
   },
   {
     "date": "2026-11-11",
+    "kind": "model",
     "text": "The MiniMax H3 Image catalog entry supports text generation and single-image editing at 1K or 2K. NanoGPT lists $0.03 per generated image and $0.04 per edit for this entry.",
     "i18n": {
       "es": "La entrada de MiniMax H3 Image en el catálogo admite generación de texto y edición de una sola imagen a 1K o 2K. NanoGPT indica un precio de $0.03 por imagen generada y $0.04 por edición para esta entrada.",
@@ -3194,6 +3233,7 @@
   },
   {
     "date": "2026-10-30",
+    "kind": "example",
     "text": "🔁 Same workflow, different input: the song-to-music-video, composer and sketch-to-SVG examples each show a second run with new inputs — an owl's lighthouse lullaby, a domino chain with a bell, and a CAMP badge — each marked partial, with the flaws noted",
     "i18n": {
       "es": "🔁 Mismo flujo, otra entrada: los ejemplos de canción a videoclip, compositor y boceto a SVG muestran cada uno una segunda ejecución con nuevas entradas — la nana de un búho en un faro, una cadena de dominós con una campana y una insignia CAMP — cada una marcada como parcial, con sus fallos indicados",
@@ -3669,6 +3709,7 @@
   },
   {
     "date": "2026-10-19",
+    "kind": "model",
     "text": "🀄 MOSS Image is on nanoodle ($0.052 at 1024×1024). In our tests it lettered Chinese and English exactly on every try, and kept a two-column layout that Nano Banana 2.1, FLUX.3 and GPT Image 2 rearranged. The Image node now shows its Negative prompt, and Steps, Guidance and Prompt expansion under ⚙️ Model options. Try the new Event details → bilingual poster example, or see it next to four other models in the midnight-ramen poster arena.",
     "media": {
       "src": "updates-media/moss-image.mp4",
@@ -3713,6 +3754,7 @@
   },
   {
     "date": "2026-10-19",
+    "kind": "model",
     "text": "HeyGen Avatar V now shows up in the Avatar / lipsync picker and runs from just an audio clip (preset avatar, no portrait needed), in the editor and in exported apps.",
     "i18n": {
       "es": "HeyGen Avatar V ya aparece en el selector de Avatar / lipsync y funciona solo con un clip de audio (avatar predefinido, sin necesidad de retrato), en el editor y en las apps exportadas.",
@@ -3796,6 +3838,7 @@
   },
   {
     "date": "2026-10-16",
+    "kind": "feature",
     "text": "Music node Samples knob now bills Mirelo SFX 2.0 num_samples correctly (SFX-aware pricing on the Music node).",
     "i18n": {
       "es": "El control Samples del nodo Music ahora factura correctamente num_samples de Mirelo SFX 2.0 (precios con soporte para SFX en el nodo Music).",
@@ -4175,6 +4218,7 @@
   },
   {
     "date": "2026-10-08",
+    "kind": "feature",
     "text": "New ⚖️ Decide node: ask a decision model one typed question — pick the best of up to 4 images, choose a label, score on a scale, or yes/no — and get probabilities back for a fraction of a cent. Turn on the yes/no gate to stop the rest of the run (unbilled) when the answer is no.",
     "i18n": {
       "es": "Nuevo nodo ⚖️ Decidir: hazle a un modelo de decisión una pregunta tipada — elegir la mejor de hasta 4 imágenes, escoger una etiqueta, puntuar en una escala o sí/no — y recibe probabilidades por una fracción de céntimo. Activa la compuerta sí/no para detener el resto de la ejecución (sin coste) cuando la respuesta sea no.",
@@ -4290,6 +4334,7 @@
   },
   {
     "date": "2026-10-06",
+    "kind": "model",
     "text": "MiniMax H3 with a LoRA and reference images now includes $0.02 per reference in the estimate (it used to leave that out).",
     "i18n": {
       "es": "La estimación de MiniMax H3 con una LoRA e imágenes de referencia ahora incluye $0.02 por referencia (antes no se incluía ese coste).",
@@ -4323,6 +4368,7 @@
   },
   {
     "date": "2026-10-06",
+    "kind": "model",
     "text": "Kandinsky 6 Lite and Pro now show their real per-clip price before you send: $0.16 and $1.35 from a prompt, $0.17 and $1.40 from a starting image. The estimate used to read $25.",
     "i18n": {
       "es": "Kandinsky 6 Lite y Pro ahora muestran su precio real por clip antes de enviarlo: $0.16 y $1.35 a partir de un prompt, $0.17 y $1.40 a partir de una imagen inicial. Antes, la estimación indicaba $25.",
@@ -4378,6 +4424,7 @@
   },
   {
     "date": "2026-10-05",
+    "kind": "model",
     "text": "Grok Imagine Video 1.5 Lite (and MiniMax H3 Max Turbo Extend) now update the pre-send estimate with duration and resolution, matching NanoGPT's generation quote. A 15s 1080p clip no longer shows the $0.02 floor.",
     "i18n": {
       "es": "Grok Imagine Video 1.5 Lite (y MiniMax H3 Max Turbo Extend) ahora actualizan la estimación previa al envío según la duración y la resolución, en línea con el presupuesto de generación de NanoGPT. Un clip de 15 s a 1080p ya no muestra el mínimo de $0.02.",
@@ -4521,6 +4568,7 @@
   },
   {
     "date": "2026-09-30",
+    "kind": "feature",
     "text": "New 🧊 3D model node — NanoGPT's 3D models (default Tripo 2.5), drop or upload a .glb, 3D wires, a lazy orbit viewer, and a Teapot → Tripo teaching example you can spin.",
     "i18n": {
       "es": "Nuevo nodo de modelos 🧊 3D — Modelos 3D de NanoGPT (Tripo 2.5 por defecto), arrastra o sube un .glb, conexiones 3D, un visor orbital que se carga bajo demanda y un ejemplo didáctico Teapot → Tripo que puedes girar.",
@@ -4548,6 +4596,7 @@
   },
   {
     "date": "2026-09-30",
+    "kind": "model",
     "text": "MiniMax H3 Singularity (and the other H3 models that only publish a minimum) now update the pre-send estimate with duration and resolution, matching NanoGPT's generation quote. A 15s clip no longer stays stuck on the short-clip floor.",
     "i18n": {
       "es": "MiniMax H3 Singularity (y los demás modelos H3 que solo publican un mínimo) ahora actualizan la estimación previa al envío según la duración y la resolución, en línea con el presupuesto de generación de NanoGPT. Un clip de 15 s ya no se queda en el precio mínimo de los clips cortos.",
@@ -4581,6 +4630,7 @@
   },
   {
     "date": "2026-09-29",
+    "kind": "model",
     "text": "Wan 3.0 Spicy (and the Wan 3.0 family) can go up to 30s — duration knobs and per-second price estimates now match the live NanoGPT catalog. Fixed-length video models no longer show a leftover 5/10s knob that inflated the estimate.",
     "i18n": {
       "es": "Wan 3.0 Spicy (y la familia Wan 3.0) permite llegar hasta 30 s: los controles de duración y las estimaciones de precio por segundo ahora coinciden con el catálogo actual de NanoGPT. Los modelos de vídeo de duración fija ya no muestran un control residual de 5/10 s que inflaba la estimación.",
@@ -5219,6 +5269,7 @@
   },
   {
     "date": "2026-09-15",
+    "kind": "example",
     "text": "Restored Custom endpoint as an editor-only Examples teaching card — Receipt → Path (/post|/anything) → POST. Choice retargets the echo URL; $0, no key, no See result.",
     "i18n": {
       "es": "Restaurado Custom endpoint como tarjeta de enseñanza solo-editor — Recibo → Ruta (/post|/anything) → POST. Choice redirige la URL del eco; $0, sin clave, sin Ver resultado.",
@@ -5588,6 +5639,7 @@
   },
   {
     "date": "2026-09-10",
+    "kind": "example",
     "text": "Omni Flash turntable gallery no longer plays the chrome-helmet Clip.mp4 as the Volt radio result. Cover still and first-click graph stay; true Omni Flash QC clip pending (no paid regen).",
     "i18n": {
       "es": "La galería de Omni Flash turntable ya no reproduce el Clip.mp4 del casco cromado como el resultado de la radio Volt. La portada y el grafo de primer clic se quedan; el QC real de Omni Flash sigue pendiente (sin regen de pago).",
@@ -5687,6 +5739,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Deslop Detector proof drops the essay — gg writers badge + 20.9% → 0% AI · ZeroGPT. one free checker. the slop cried.",
     "i18n": {
       "es": "Deslop Detector deja caer el ensayo — insignia de escritores gg + 20.9% → 0% IA · ZeroGPT. Un verificador gratis. El slop lloró.",
@@ -5726,6 +5779,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "gg writers: the midnight drop notice now wears a Volt badge for the ZeroGPT 20.9% → 0% win. One free checker. The slop cried.",
     "i18n": {
       "es": "escritores gg: el aviso del midnight drop ahora lleva una insignia Volt por la victoria de 20.9% → 0% en ZeroGPT. Un verificador gratis. El slop lloró.",
@@ -5737,6 +5791,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Deslop Open workflow First rewrite is now venice-uncensored (uncensored burstiness). CLEAN_v10 notice measured 20.9% → 0% on free ZeroGPT. Terra review and Grok apply stay; gpt-4o-mini is gone.",
     "i18n": {
       "es": "Deslop Open workflow: la primera reescritura ahora es venice-uncensored (burstiness sin censura). El aviso CLEAN_v10 midió 20.9% → 0% en ZeroGPT gratis. La revisión de Terra y la aplicación de Grok se quedan; gpt-4o-mini se fue.",
@@ -5759,6 +5814,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Deslop gallery sample is now a ZeroGPT-checked midnight drop notice: draft 20.9% AI GPT → cleaned 0%. Facts stay; the in-graph review still checks writing, not authorship.",
     "i18n": {
       "es": "El ejemplo de la galería Deslop ahora es un aviso de midnight drop verificado con ZeroGPT: borrador 20.9% IA GPT → limpio 0%. Los datos se quedan; la revisión en el grafo sigue revisando la escritura, no la autoría.",
@@ -5814,6 +5870,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Night-ride radio take Open workflow now matches awesome-noodles #55 (a7a54ee): Radio take (bootstrap) + Delivery, infinitetalk @ single / 480p. talking-avatar stays LongCat.",
     "i18n": {
       "es": "El Open workflow de Night-ride radio take ya coincide con awesome-noodles #55 (a7a54ee): Radio take (bootstrap) + Delivery, infinitetalk @ single / 480p. talking-avatar sigue en LongCat.",
@@ -5836,6 +5893,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Image-model-arena Contender 2 is now GPT Image 2.5 Flare — same Volt night-ride poster, exact NIGHT RIDE / TUE 9 SEP. Four models still; saved FIX A FLAT contenders stay the earlier sample.",
     "i18n": {
       "es": "El contendiente 2 de image-model-arena ahora es GPT Image 2.5 Flare — el mismo póster Volt de noche, NIGHT RIDE / TUE 9 SEP exactos. Siguen siendo cuatro modelos; los contendientes FIX A FLAT son la muestra anterior.",
@@ -5858,6 +5916,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Omni Flash turntable first-click is now a Volt pocket night-ride radio on a charcoal plinth — hard cyan rim, lightning chevron, quarter-orbit. Cover still matches; the saved chrome-helmet Clip.mp4 is the earlier sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de Omni Flash turntable ahora es una radio Volt de noche sobre un plinto carbón — ribete cian duro, chevron relámpago, órbita de un cuarto. La portada coincide; el Clip.mp4 del casco cromado es la muestra anterior, no se regeneró.",
@@ -5869,6 +5928,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Combine-images first-click is now night-ride product placement — Volt pocket radio, wet neon alley, cyan lightning chevron. Cover still matches; the saved amber-bottle / tea-desk composite is the earlier sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de combine-images ahora es colocación de producto de noche — radio de bolsillo Volt, callejón neón mojado, chevron relámpago cian. La portada coincide; el compuesto de botella ámbar / escritorio de té es la muestra anterior, no se regeneró.",
@@ -5880,6 +5940,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Image-model-arena first-click is now a Volt night-ride poster — exact heading NIGHT RIDE, footer TUE 9 SEP, charcoal radio, cyan lightning chevron. Cover still matches; the saved FIX A FLAT contenders are the earlier sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de image-model-arena ahora es un póster Volt de noche — encabezado exacto NIGHT RIDE, pie TUE 9 SEP, radio carbón, chevron relámpago cian. La portada coincide; los contendientes FIX A FLAT son la muestra anterior, no se regeneraron.",
@@ -5891,6 +5952,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Edit-a-photo first-click is now a cool night-ride catalog cleanup — matte charcoal seamless, hard cyan rim, magenta bounce. Cover still matches; the saved amber-bottle edit is the earlier sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de edit-a-photo ahora es una limpieza de catálogo nocturno — papel carbón mate, ribete cian duro, rebote magenta. La portada coincide; la edición de la botella ámbar es la muestra anterior, no se regeneró.",
@@ -5902,6 +5964,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Talking-avatar first-click is now a Volt night-courier dispatcher — charcoal jacket, cyan lightning chevron, night board. Cover still matches; the saved lipsync MP4 is the earlier workshop sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de talking-avatar ahora es un despachador mensajero nocturno Volt — chaqueta carbón, chevron relámpago cian, tablero de noche. La portada coincide; el MP4 de lipsync es la muestra anterior del taller, no se regeneró.",
@@ -5913,6 +5976,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Render-a-mockup first-click is now a charcoal Volt courier-dispatch board — Tonight, Couriers, Radios, cyan New dispatch. Same Qwen Image 3 Pro 1K pin; the forest-green repair-shop dashboard is gone.",
     "i18n": {
       "es": "El primer clic de Render-a-mockup ahora es un tablero de despacho Volt carbón — Tonight, Couriers, Radios, New dispatch cian. El mismo pin Qwen Image 3 Pro 1K; se acabó el dashboard forest-green del taller.",
@@ -5924,6 +5988,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "FIBO studio still first-click is now a Volt night-ride radio on dark slate — charcoal chassis, cyan lightning chevron, hard cyan rim. Same GLM Flash + FIBO pins; the amber soap bottle is gone.",
     "i18n": {
       "es": "El primer clic de FIBO studio still ahora es una radio Volt de noche sobre pizarra oscura — chasis carbón, chevron relámpago cian, ribete cian duro. Los mismos pines GLM Flash + FIBO; se acabó el jabón ámbar.",
@@ -5935,6 +6000,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Photo → video first-click is now a Volt night-ride radio on rain-slick asphalt — locked camera, neon rain. Cover still matches; the saved 5s tea-mug MP4 is the earlier sample, not regenerated.",
     "i18n": {
       "es": "El primer clic de foto → vídeo ahora es una radio Volt de noche sobre asfalto mojado — cámara fija, lluvia neón. La portada coincide; el MP4 de 5s de la taza de té es la muestra anterior, no se regeneró.",
@@ -5957,6 +6023,7 @@
   },
   {
     "date": "2026-09-09",
+    "kind": "example",
     "text": "Restored Fable 5-step as a Choice-shaped multi-node plan (no longer two-node slop).",
     "i18n": {
       "es": "Se restauró el plan Fable de 5 pasos como un grafo multi-nodo con Choice (ya no es slop de dos nodos).",
@@ -6056,6 +6123,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "Favicon first-click is now Volt — pocket night-ride radio, lightning-cyan chevron on charcoal. Same GLM Flash + Muse pins; the Lumen weather-radio lighthouse is gone.",
     "i18n": {
       "es": "El primer clic de Favicon ahora es Volt — radio de noche para couriers, chevron relámpago cian sobre carbón. Los mismos pines GLM Flash + Muse; se acabó el faro Lumen de radio meteorológica.",
@@ -6067,6 +6135,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "Sing first-click is now a rooftop getaway — rain, last leap, red neon six floors down. Same lyrics→Mureka Generate Song wiring; the cozy folk brief is gone.",
     "i18n": {
       "es": "El primer clic de Sing ahora es una huida por las azoteas — lluvia, último salto, neón rojo seis pisos abajo. El mismo cableado lyrics→Mureka Generate Song; se acabó el brief folk de taller.",
@@ -6078,6 +6147,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "Deslop first-click is now a midnight streetwear drop — 120 night-raid jackets, $280, 00:01 JST. Same three-pass strip-the-slop pipeline; the bicycle-repair filler is gone.",
     "i18n": {
       "es": "El primer clic de Deslop ahora es un drop de streetwear a medianoche — 120 chaquetas night-raid, $280, 00:01 JST. El mismo pipeline de tres pases para quitar slop; se acabó el relleno de reparación de bicis.",
@@ -6089,6 +6159,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "Custom endpoint example: Choice options are now /post and /anything — the picker is the request path, visible without a paid run.",
     "i18n": {
       "es": "Ejemplo de Custom endpoint: las opciones de Choice ahora son /post y /anything — el selector es la ruta de la petición, visible sin una ejecución de pago.",
@@ -6100,6 +6171,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "First visit now opens the night-market postcard instead of the ramen starter. Examples keep the same Elo order on a phone — cinematic still and Iron Verdict stay near the top. Music fields spell out lyrics versus style.",
     "i18n": {
       "es": "La primera visita ahora abre la postal del night market en lugar del starter de ramen. Examples mantiene el mismo orden Elo en el móvil — el still cinematográfico e Iron Verdict quedan arriba. Los campos de música distinguen letra y estilo.",
@@ -6111,6 +6183,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "H3 cinematic sample is now a night-city motorcycle courier in magenta and cyan — the piano-tuner still is gone.",
     "i18n": {
       "es": "La muestra cinematográfica H3 ahora es un mensajero en moto en la ciudad de noche, magenta y cian — el still de la afinadora de pianos ya no está.",
@@ -6122,6 +6195,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "Omni Flash turntable first-click is now a chrome motorcycle helmet under hard rim light — card, comment, Object brief and Move choices agree. Gallery bottle clip stays labeled as the earlier draft.",
     "i18n": {
       "es": "El primer clic del turntable Omni Flash ahora es un casco de moto cromado bajo luz de recorte dura — la tarjeta, el comentario, el brief del Object y las opciones de Move coinciden. El clip de la botella en la galería sigue etiquetado como el borrador anterior.",
@@ -6133,6 +6207,7 @@
   },
   {
     "date": "2026-09-08",
+    "kind": "example",
     "text": "New how-to guide for every gallery workflow — reviewed output, inputs to edit, reported cost, and Open in nanoodle",
     "i18n": {
       "es": "Nueva guía paso a paso para cada flujo de trabajo de la galería: resultado revisado, entradas para editar, coste reportado y Abrir en nanoodle",
@@ -6320,6 +6395,7 @@
   },
   {
     "date": "2026-09-04",
+    "kind": "example",
     "text": "Restored Custom endpoint gallery example — Ximending 2:17am night-desk receipt as a 4-node $0 httpbingo.org/post echo (scene seed → path picker → join → POST). Replaces the slop yank without bringing two-node text back.",
     "i18n": {
       "es": "Restaurado el ejemplo de galería Custom endpoint — recibo del mostrador nocturno de Ximending a las 2:17am como un eco de 4 nodos $0 a httpbingo.org/post (semilla → selector de ruta → join → POST). Sustituye el recorte de slop sin devolver el texto de dos nodos.",
@@ -6353,6 +6429,7 @@
   },
   {
     "date": "2026-09-03",
+    "kind": "example",
     "text": "Dropped four two-node text gallery examples (text → image, Fable 5-step plan, Fable cold-open, custom endpoint) — a card is slop if it is a two-node graph where one node is text.",
     "i18n": {
       "es": "Eliminados cuatro ejemplos de galería de texto de dos nodos (texto → imagen, plan de 5 pasos de Fable, cold-open de Fable, endpoint personalizado) — una tarjeta es relleno si es un grafo de dos nodos donde uno es de texto.",
@@ -6364,6 +6441,7 @@
   },
   {
     "date": "2026-09-03",
+    "kind": "example",
     "text": "Gallery first-click punch — image model arena is Light Rail Line 2 punching through Chongqing's Liziba tower at 11:47pm in the rain. Four-contender fan-out and model pins unchanged.",
     "i18n": {
       "es": "Gallery primer clic — image model arena es el Light Rail Line 2 atravesando la torre Liziba de Chongqing a las 11:47pm bajo la lluvia. El abanico de cuatro contendientes y los pines de modelo sin cambios.",
@@ -6381,6 +6459,7 @@
   },
   {
     "date": "2026-09-03",
+    "kind": "example",
     "text": "Gallery first-click punch — talking avatar is a Hongyadong cliff-walk courier at 2:11am (stacked timber neon, last-drop to an 11th-floor stoop). Muse / Minimax Speech / Longcat 480p pins and wiring unchanged.",
     "i18n": {
       "es": "Gallery primer clic — talking avatar es un mensajero del paseo del acantilado de Hongyadong a las 2:11am (madera y neón apilados, último paquete en un umbral del piso 11). Pines y cableado de Muse / Minimax Speech / Longcat 480p sin cambios.",
@@ -6398,6 +6477,7 @@
   },
   {
     "date": "2026-09-03",
+    "kind": "example",
     "text": "Gallery first-click punch — custom endpoint is a Ximending 2:17am night-desk thermal receipt (late check-in, borrowed umbrella, NT$100 key deposit). httpbingo.org/post json-mode $0 wire unchanged.",
     "i18n": {
       "es": "Gallery primer clic — custom endpoint es un recibo térmico del mostrador nocturno de Ximending a las 2:17am (check-in tardío, paraguas prestado, depósito de llave de NT$100). El cable $0 de httpbingo.org/post en modo json sin cambios.",
@@ -6409,6 +6489,7 @@
   },
   {
     "date": "2026-09-03",
+    "kind": "example",
     "text": "Gallery first-click punch — FIBO studio still is a Jinguashi 4:07am carbide lamp on wet black slate (verdigris, sea-fog, one quartz cluster). GLM 5.3 Flash + Bria FIBO 1.5 pins and wiring unchanged.",
     "i18n": {
       "es": "Gallery primer clic — FIBO studio still es una lámpara de carburo de Jinguashi a las 4:07am sobre pizarra negra mojada (verdigris, niebla marina, un racimo de cuarzo). Pines y cableado de GLM 5.3 Flash + Bria FIBO 1.5 sin cambios.",
@@ -6475,6 +6556,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click punch — favicon is Unga, an after-hours glass shop on Otaru canal at 1:40am (one paper lantern doubled in black water). GLM Flash + Muse pins and wiring unchanged.",
     "i18n": {
       "es": "Gallery primer clic — el favicon es Unga, una cristalería de after-hours en el canal de Otaru a la 1:40 am (una farol de papel duplicado en el agua negra). Pines y cableado de GLM Flash + Muse sin cambios.",
@@ -6486,6 +6568,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click punch — deslop is corporate LinkedIn slop about a monsoon night on Jiufen's shrine stairs (lantern puddles, 47 umbrellas, NT$40 oolong). Grok 4.5 / GPT-5.6 Terra pins and wiring unchanged.",
     "i18n": {
       "es": "Gallery primer clic — el deslop es slop corporativo de LinkedIn sobre una noche de monzón en las escaleras del santuario de Jiufen (charcos de faroles, 47 paraguas, NT$40 oolong). Pines y cableado de Grok 4.5 / GPT-5.6 Terra sin cambios.",
@@ -6508,6 +6591,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click punch — sing is a Fushimi Inari 3:17am torch song (rusted snack cabinet coughing omikuji under the last lit torii). Wiring and Mureka v9.5 Generate Song pin unchanged.",
     "i18n": {
       "es": "Gallery primer clic — sing es una torch song en Fushimi Inari a las 3:17 am (un oxidado armario de snacks escupiendo omikuji bajo el último torii iluminado). Cableado y pin de Mureka v9.5 Generate Song sin cambios.",
@@ -6541,6 +6625,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click punch — typhoon night on Taipei's Dihua Street (edit a photo) and rival cartographers in the flooded Vatican Secret Archives (combine images). Upload+edit flows unchanged.",
     "i18n": {
       "es": "Gallery primer clic — noche de tifón en la calle Dihua de Taipéi (edit a photo) y cartógrafos rivales en los Archivos Secretos del Vaticano inundados (combine images). Flujos de subida y edición sin cambios.",
@@ -6574,6 +6659,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Omni Flash turntable first-click is now a barnacled diving helmet turning in dock fog (GLM Flash writes the t2v prompt). No upload.",
     "i18n": {
       "es": "El primer clic del turntable de Omni Flash ahora es un casco de buceo con percebes girando en la niebla del muelle (GLM Flash escribe el prompt t2v). Sin subida.",
@@ -6596,6 +6682,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Spicy H3 is Image→Video only — the gallery example is SFW fashion on those weights. NSFW-only or an exact id surfaces it in the picker; Text→Video will not list it.",
     "i18n": {
       "es": "H3 Spicy es solo Imagen→Vídeo — el ejemplo de Gallery es moda SFW sobre esos pesos. NSFW only o un id exacto lo muestran en el selector; Texto→Vídeo no lo listará.",
@@ -6618,6 +6705,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Photo → video still prompt fixed — Muse now paints a woman standing on a wet Tokyo fire-escape landing (shallow puddles, profile face), then MiniMax H3 Spicy animates the silk gust (SFW fashion, 480p).",
     "i18n": {
       "es": "Arreglado el prompt de Photo → video — Muse ahora pinta a una mujer de pie en un rellano de escalera de incendios mojada de Tokio (charcos poco profundos, rostro de perfil), luego MiniMax H3 Spicy anima la ráfaga de seda (moda SFW, 480p).",
@@ -6629,6 +6717,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click punch (round 2) — fox-masked Tokyo underpass heist (text→image), chrome praying-mantis DJ arena, underground dumpling cartel ops mockup. Still Run with no uploads.",
     "i18n": {
       "es": "Gallery primer clic (ronda 2) — atraco en paso subterráneo de Tokio con máscara de zorro (text→image), arena con DJ mantis religiosa cromado, mockup de operaciones de cártel clandestino de dumplings. Sigue siendo Ejecutar sin subidas.",
@@ -6640,6 +6729,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Photo → video gallery example now pins MiniMax H3 Spicy — Muse paints a red silk dress on a rainy Tokyo fire escape, then open-weights H3 Spicy animates the gust (SFW fashion, 480p).",
     "i18n": {
       "es": "El ejemplo de gallery de Photo → video ahora fija MiniMax H3 Spicy — Muse pinta un vestido de seda roja en una escalera de incendios de Tokio bajo la lluvia, luego H3 Spicy de pesos abiertos anima la ráfaga (moda SFW, 480p).",
@@ -6662,6 +6752,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Gallery first-click examples got a punch — rainy neon courier avatar, receipt-joke custom echo, invoices crime-scene Fable dump, richer Raohe postcard (squid smoke, 3:2).",
     "i18n": {
       "es": "Los ejemplos de primer clic de Gallery se han reforzado — avatar de mensajero con neón bajo la lluvia, eco personalizado de chiste de recibos, volcado estilo escena del crimen de facturas con Fable, postal de Raohe más rica (humo de calamar, 3:2).",
@@ -6673,6 +6764,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Custom endpoint gallery example first-click Runs against a public HTTPS echo (json mode, no local server, $0). Swap to chat + http://127.0.0.1:8787/v1/chat/completions for the guide's localhost mock.",
     "i18n": {
       "es": "El ejemplo de primer clic de Gallery para endpoint personalizado ahora se Ejecuta contra un echo HTTPS público (modo json, sin servidor local, $0). Cámbialo a chat + http://127.0.0.1:8787/v1/chat/completions para el mock de localhost de la guía.",
@@ -6695,6 +6787,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Talking avatar gallery example now first-click Runs — Muse paints a starter face, Minimax Speech speaks your line, Longcat lipsyncs at 480p (no upload). Night-market postcard GLM gets a larger completion budget so the film-stock prompt lands in the answer text.",
     "i18n": {
       "es": "El ejemplo de Gallery de avatar parlante ahora se Ejecuta al primer clic — Muse pinta un rostro inicial, Minimax Speech dice tu línea, Longcat sincroniza los labios a 480p (sin subir nada). La postal de mercado nocturno con GLM ahora tiene un presupuesto de completado más amplio para que el prompt de película caiga en el texto de respuesta.",
@@ -6712,6 +6805,7 @@
   },
   {
     "date": "2026-09-02",
+    "kind": "example",
     "text": "Night-market postcard gallery example now pins Muse Image at 3:2 with a film-stock landscape prompt (was 1:1).",
     "i18n": {
       "es": "El ejemplo de Gallery de postal de mercado nocturno ahora fija Muse Image en 3:2 con un prompt de paisaje estilo película (antes era 1:1).",
@@ -7867,6 +7961,7 @@
   },
   {
     "date": "2026-08-05",
+    "kind": "model",
     "text": "FLUX.3 video estimates now match the real bill — draft is cheaper than full, and 720p is cheaper than 1080p",
     "i18n": {
       "es": "Las estimaciones de vídeo de FLUX.3 ahora coinciden con la factura real: el borrador es más barato que la calidad completa, y 720p es más barato que 1080p",
@@ -7999,6 +8094,7 @@
   },
   {
     "date": "2026-07-31",
+    "kind": "model",
     "text": "MiniMax H3 is here — 2K video with real stereo sound, 5–15s clips. Wire up to 9 reference images to keep your character consistent, set first + last frames to morph between them, give it a voice line to speak, or hand it a clip to continue.",
     "i18n": {
       "es": "MiniMax H3 ya está aquí: vídeo 2K con sonido estéreo real, clips de 5–15 s. Conecta hasta 9 imágenes de referencia para mantener la consistencia de tu personaje, define el primer y último fotograma para hacer una transición entre ellos, dale una línea de diálogo para que la diga, o pásale un clip para que lo continúe.",
@@ -8054,6 +8150,7 @@
   },
   {
     "date": "2026-07-27",
+    "kind": "example",
     "text": "New Deslop example — paste AI-sounding text and three models hand it back reading like a person wrote it",
     "i18n": {
       "es": "Nuevo ejemplo Deslop — pega texto que suene a IA y tres modelos te lo devuelven como si lo hubiera escrito una persona",
@@ -8197,6 +8294,7 @@
   },
   {
     "date": "2026-07-22",
+    "kind": "feature",
     "text": "The 🎨 Draw node has retired — its model left the NanoGPT catalog. Use the 🖼 Image node to generate (and ✂️ Edit to edit); old graphs load with the Draw node skipped.",
     "i18n": {
       "es": "El nodo 🎨 Draw se ha retirado — su modelo dejó el catálogo de NanoGPT. Usa el nodo 🖼 Image para generar (y ✂️ Edit para editar); los grafos antiguos se cargan omitiendo el nodo Draw.",
@@ -8857,6 +8955,7 @@
   },
   {
     "date": "2026-07-04",
+    "kind": "feature",
     "text": "Nodes now warn when their saved model is no longer available, with one click to swap in a working one — no more silent failures on old graphs.",
     "i18n": {
       "es": "Los nodos ahora avisan cuando su modelo guardado ya no está disponible, con un clic para cambiarlo por uno que funcione — se acabaron los fallos silenciosos en grafos antiguos.",

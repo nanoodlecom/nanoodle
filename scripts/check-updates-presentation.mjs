@@ -45,14 +45,14 @@ check("public autolinks trim alternating punctuation until stable", ()=>{
 });
 check("workflow destinations have a compact label and reject unsafe links on both surfaces", ()=>{
   const generator = gen.slice(gen.indexOf("const escHtml ="), gen.indexOf("// An entry's optional"));
-  const safe = index.slice(index.indexOf("function updSafeUrl("), index.indexOf("function updSafeUrl(") + 650).match(/function updSafeUrl\([\s\S]*?\n\}/)?.[0];
-  const workflow = index.slice(index.indexOf("function updWorkflowLink("), index.indexOf("let updatesOpenGen ="));
-  assert.ok(safe && workflow);
-  const box = { URL, t:s=>s, document:{createElement:tag=>({tag})} };
+  const from = index.indexOf("function updSafeUrl("), safe = index.slice(from, from+650).match(/function updSafeUrl\([\s\S]*?\n\}/)?.[0];
+  const actions = index.slice(index.indexOf("function updLink("), index.indexOf("// Two versions of the same clip"));
+  assert.ok(safe && actions.includes("function updActions("));
+  const box = { URL, t:s=>s, updExampleLinks:()=>[], document:{createElement:tag=>({tag, children:[], appendChild(n){ this.children.push(n); }})} };
   vm.createContext(box);
-  vm.runInContext(generator + safe + workflow + "\nglobalThis.publicLink = workflowHtml;", box);
+  vm.runInContext(generator + safe + actions + "\nglobalThis.publicLink = workflowHtml; globalThis.panelLink = e=>updActions({entry:e})?.children[0] || null;", box);
   const long = "https://nanoodle.com/#g=" + "a".repeat(5000);
-  const panel = box.updWorkflowLink({workflow:long});
+  const panel = box.panelLink({workflow:long});
   assert.equal(panel.textContent, "Open workflow");
   assert.equal(panel.href, long);
   assert.equal(panel.target, "_blank");
@@ -60,7 +60,7 @@ check("workflow destinations have a compact label and reject unsafe links on bot
   assert.equal(box.publicLink({workflow:long}), `<a class="workflow-link" href="${long}">Open workflow</a>`);
   assert.equal(box.publicLink({workflow:'https://example.com/?a=1&b="quoted"'}), '<a class="workflow-link" href="https://example.com/?a=1&amp;b=%22quoted%22">Open workflow</a>');
   for(const value of [undefined, null, 42, "javascript:alert(1)", "data:text/html,unsafe", "file:///tmp/x", "mailto:a@b.c", "http://example.com/", "//example.com/", "https://user:pass@example.com/", "https://example.com/\nunsafe", " https://example.com/"]){
-    assert.equal(box.updWorkflowLink({workflow:value}), null, String(value));
+    assert.equal(box.panelLink({workflow:value}), null, String(value));
     assert.equal(box.publicLink({workflow:value}), "", String(value));
   }
 });

@@ -33,7 +33,7 @@ const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // ---- ports, read from the live NODE_TYPES in index.html -------------------------
 const CONFIG = new Set(["model", "url", "mode", "sep", "clip"]);            // text settings a branch must not fill by default
-const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "qr.image", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
+const OPTIONAL = new Set(["inpaint.image", "inpaint.mask", "slice-3d.paletteImage", "qr.image", "lettering.material", "lettering.background", "model3d.image", "endpoint.text", "endpoint.image", "endpoint.audio", "endpoint.video"]);
 const ONE_OF = new Set(["cleanvoice.audio", "cleanvoice.video"]);           // at least one must be wired
 /** Input rows are [name, kind, flags]: r required, o one of these, g needs a capable model, x a setting. "img#" = img1, img2...; "image*" = image, image2... */
 export function readPorts(html = readFileSync(join(ROOT, "index.html"), "utf8"), said = {}) {

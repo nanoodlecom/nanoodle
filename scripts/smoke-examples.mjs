@@ -472,17 +472,24 @@ async function exercise(browser, width) {
     await page.locator('#updateslist .field-note').first().waitFor();
     assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
     assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
-    const archive = page.locator('.updates-archive');
-    assert.equal(await archive.locator('video').count(), 0, 'Wait for the archive to open');
-    await archive.locator(':scope > summary').press('Enter');
+    // Each group newest first, and nothing heavier than a picture until a line opens.
+    assert.deepEqual(await page.locator('.update-group').evaluateAll(els => els.map(el => el.dataset.group)),
+      ['nanoodle', 'articles', 'models', 'examples']);
+    assert.equal(await page.locator('#updateslist h3').count(), 3, 'The news needs no heading');
+    for (const group of await page.locator('.update-group').all()) {
+      const dates = await group.locator('.update-date').evaluateAll(els => els.map(el => el.dateTime));
+      assert.deepEqual(dates, [...dates].sort().reverse(), 'Newest first');
+    }
+    assert.equal(await page.locator('#updateslist video').count(), 0, 'Wait for a line to open');
+    const older = page.locator('.update-group[data-group="articles"] .update-more');
+    while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
       json('../articles.json').length);
     assert(await page.locator('#updatespanel').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-    const glass = page.locator('.field-note').filter({
-      has: page.locator('a[href="guide/field-notes/#slow-mo-glass"]'),
-    });
+    const glass = page.locator('.field-note').filter({ hasText: json('../articles.json').find(a => a.key === 'slow-mo-glass').title });
     await glass.locator('summary').press('Enter');
-    assert.match(await glass.locator('details a').getAttribute('href'), /^https:\/\/subnano\.ai\/@nano_maxi\//);
+    await glass.locator('a[href="guide/field-notes/#slow-mo-glass"]').waitFor();
+    assert.equal(await glass.locator('a[href^="https://subnano.ai/@nano_maxi/"]').count(), 1);
     assert.equal(await page.locator('#updateslist a[href*="subnano.me/"]').count(), 0);
     const source = 'updates-media/slow-mo-glass.mp4';
     assert.equal(await page.locator(`#updateslist video[data-src="${source}"]`).count(), 1);
