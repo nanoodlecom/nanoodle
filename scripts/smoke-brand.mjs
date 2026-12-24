@@ -112,10 +112,14 @@ async function holidayOff(width,height) {
     await page.evaluate(()=>document.fonts.ready);
     assert.equal(await off.getAttribute('aria-label'),width>1100?'Hide holiday decorations':'Masquer les décorations de fête');
     const covered=await off.evaluate(el=>{
-      // The list of running nodes opens just above this corner.
+      // The list of running nodes opens just above this corner, and the
+      // estimate and the view buttons reach toward it from the right.
+      $('runest').hidden=false;
+      $('runest').textContent='~$0.17 '+t('with live models');
+      for(const id of ['undo','redo','fit']){ $(id).hidden=false; $(id).style.display='flex'; }
       const node=graph.nodes[0];
       node.el.dataset.status='run'; paintRunLive();
-      const a=el.getBoundingClientRect(), hits=['examples','githublink','sitelinks','runlive','describebar'].filter(id=>{
+      const a=el.getBoundingClientRect(), hits=['examples','githublink','sitelinks','undo','redo','fit','runest','runlive','describebar'].filter(id=>{
         const b=$(id).getBoundingClientRect();
         return !b.width || a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
       });
@@ -713,7 +717,7 @@ try {
   if (wants('seasons')) {
     await holidayLayout(480,766);
     await holidayLayout(570,945);
-    await Promise.all([[1440,900],[700,900],[390,844],[320,568],[844,390]].map(size=>holidayOff(...size)));
+    await Promise.all([[1440,900],[961,800],[700,900],[416,740],[390,844],[320,568],[844,390]].map(size=>holidayOff(...size)));
     await holidays();
     await slowScene();
     await movement();

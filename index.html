@@ -1013,22 +1013,33 @@
     #sitelinks{ flex-direction:column; gap:0; align-items:flex-end; right:.6rem; bottom:calc(var(--db-h,3rem) + .4rem) }
     #sitelinks > span{ display:none }
   }
-  @media (max-width:780px){                /* the links on the right leave room for a symbol and a cross */
+  @media (max-width:960px){                /* the estimate and the links on the right leave room for a symbol and a cross */
     #holidayoff span{ display:none } #holidayoff i{ display:block }
   }
-  @media (max-width:1024px){               /* the open outline takes the left side */
+  @media (max-width:1240px){               /* the open outline takes the left side */
     body:has(#egpanel:not([hidden])) #holidayoff span{ display:none }
     body:has(#egpanel:not([hidden])) #holidayoff i{ display:block }
   }
+  @media (max-width:960px){ body:has(#egpanel:not([hidden])) #holidayoff{ display:none } }
   @media (max-width:415px){
     #cornerpills{ left:.5rem; gap:.3rem }
     #examples, #githublink, #holidayoff{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
     #cornerpills > :not(#holidayoff) [aria-hidden]{ display:none }
     #sitelinks{ font-size:.73rem }
   }
-  @media (max-width:389px){                /* and on the narrowest phones, only a row of its own fits */
-    #cornerpills{ flex-wrap:wrap-reverse; max-width:10rem }
-    body:has(#holidayoff:not([hidden])) #runlive{ bottom:calc(var(--db-h,3rem) + 6.9rem) }
+  /* Three buttons need the small size on a wider phone too. */
+  @media (max-width:540px){
+    #cornerpills:has(#holidayoff:not([hidden])){ left:.5rem; gap:.3rem }
+    #cornerpills:has(#holidayoff:not([hidden])) > *{ font-size:.8rem; padding-inline:.48rem; min-height:40px; box-sizing:border-box }
+    #cornerpills:has(#holidayoff:not([hidden])) > :not(#holidayoff) [aria-hidden]{ display:none }
+  }
+  /* On the narrowest, GitHub is its star while the third one is there. */
+  @media (max-width:389px){
+    #cornerpills:has(#holidayoff:not([hidden])){ gap:.2rem }
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink{ font-size:0; gap:0; padding-inline:.45rem }
+    #cornerpills:has(#holidayoff:not([hidden])) > #githublink [aria-hidden]{ display:block }
+    #cornerpills > #holidayoff:not([hidden]){ font-size:.62rem; gap:.12rem; padding-inline:.35rem }
+    #holidayoff svg{ width:14px; height:14px }
   }
   @media (max-width:480px){
     /* fill the width so the orientation line flows across the screen instead of into a narrow column,
