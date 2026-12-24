@@ -35,7 +35,7 @@ const saved = (id, graph, more) => ({ id, title:id, imported:false, ranOnce:true
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC", "base64");
 const wav = Buffer.concat([Buffer.from("RIFF"), Buffer.from([36, 8, 0, 0]), Buffer.from("WAVEfmt "), Buffer.from([16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0, 1, 0, 8, 0]), Buffer.from("data"), Buffer.from([0, 8, 0, 0]), Buffer.alloc(2048, 128)]);
 
-async function open(apps, path = "/play") {
+async function open(apps, path = "/play", before) {
   const context = await browser.newContext({ viewport:{ width:1440, height:900 }, serviceWorkers:"block" });
   const edits = [], runs = [], errors = [];
   await context.route(url => url.origin !== origin && url.protocol !== "blob:", r => r.request().method() === "GET" && /-models$|\/models$/.test(new URL(r.request().url()).pathname) ? r.fulfill({ json:{ data:[] } }) : r.abort());
@@ -61,6 +61,7 @@ async function open(apps, path = "/play") {
   const page = await context.newPage();
   page.on("pageerror", e => { if (!/sandboxed/.test(e.message)) errors.push(e.message); });
   page.on("dialog", d => d.dismiss());
+  await before?.(page);
   await page.goto(origin + path);
   const app = page.frameLocator("#appframe"); await app.locator("#app-run").waitFor();
   const o = { page, app, edits, runs, errors, close:() => context.close(),
@@ -391,6 +392,32 @@ await test("a shared app keeps its own inputs, and its code can put nothing else
   await h.page.waitForTimeout(200); assert.ok((await held()).length <= 1000);
   await h.shown(() => h.peek("renderApp()")); await eventually(() => h.field("in_0").inputValue(), "mine");
   assert.ok(!(await h.app.locator("body").evaluate(() => got.join())).includes("offline-key")); assert.deepEqual(h.errors, []); await h.close();
+});
+
+/* ---- a picture from the Texture maker, which a link carries as its recipe ---- */
+await test("a shared app draws its texture, waits for it when Run is pressed, and puts it in an export that works offline", async () => {
+  const graph = { v:1, nodes:[node("t", "upload", { image:"", texture:{ v:1, a:417, b:-1, mix:.5, seed:1, size:256 } }), node("r", "resize", { mode:"exact", width:"64", height:"64" })], links:[link("t", "image", "r", "image")] };
+  const csp = readFileSync(join(ROOT, "_headers"), "utf8").match(/\n\/play\n\s+Content-Security-Policy: (.+)/)[1], weights = "**/vendor/texture/texture-net.json";
+  let let_go; const held = new Promise(r => { let_go = r; }), cut = r => r.abort();
+  const x = await open([], "/play#a=u" + Buffer.from(JSON.stringify({ v:1, graph, name:"Cloth" })).toString("base64url"), async page => {
+    await page.route(u => u.pathname === "/play", async r => { const response = await r.fetch(); await r.fulfill({ response, headers:{ ...response.headers(), "content-security-policy":csp } }); });   // the live site's headers
+    await page.route(weights, async r => { await held; await r.abort(); });
+  });
+  const said = () => x.app.locator(".file-prev").innerText(), failed = "Couldn’t draw the texture. Press Run to try again, or choose an image.", cards = x.app.locator("#app-output .card:not(.nd-sample)");
+  assert.equal(await said(), "Drawing the texture…");
+  let_go(); await eventually(said, failed);   // the connection dropped
+  await x.page.unroute(weights); await x.app.locator("#app-run").click();
+  await cards.first().waitFor({ timeout:90000 }); await x.app.locator(".file-prev img").waitFor();
+  const size = await x.app.locator(".file-prev img").evaluate(async i => { await i.decode(); const c = new OffscreenCanvas(16, 16).getContext("2d"); c.drawImage(i, 0, 0, 16, 16); return { w:i.naturalWidth, shades:new Set(c.getImageData(0, 0, 16, 16).data).size }; });
+  assert.equal(size.w, 512); assert.ok(size.shades > 8, "a blank picture: " + size.shades);
+  if (!await x.page.locator("#export").isVisible()) await x.page.locator("#barmore").click();
+  const [download] = await Promise.all([x.page.waitForEvent("download"), x.page.locator("#export").click()]), file = join(temp, "cloth.html"); await download.saveAs(file);
+  await x.app.locator("#app-inputs input[type=file]").setInputFiles({ name:"mine.png", mimeType:"image/png", buffer:png });   // the visitor's own picture replaces it
+  await eventually(() => x.app.locator(".file-prev img").evaluate(i => i.naturalWidth), 10); await x.app.locator("#app-run").click(); await eventually(() => cards.count(), 2);
+  assert.deepEqual(x.errors, []); await x.close();
+  const alone = await browser.newContext({ offline:true }), page = await alone.newPage(); await page.goto(pathToFileURL(file).href);
+  await eventually(() => page.locator(".file-prev img").evaluate(i => i.naturalWidth), 512);
+  await page.locator("#app-run").click(); await page.locator("#app-output .card:not(.nd-sample) img").waitFor(); await alone.close();
 });
 rmSync(temp, { recursive:true, force:true });
 await browser.close(); server.close();

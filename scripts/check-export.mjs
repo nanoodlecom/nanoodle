@@ -51,10 +51,10 @@ function prepare(code) {
     );
   const hook =
     ";globalThis.__exportTest = {" +
-    "  make(graph){" +
+    "  make(graph, pictures){" +
     "    APP_STATE.graph = graph || { nodes:[], links:[] };" +
     "    APP_STATE.files = defaultFiles(APP_STATE.graph);" +
-    "    return bundle(APP_STATE.files);" +
+    "    return bundle(APP_STATE.files, undefined, pictures);" +
     "  }" +
     "};" +
     "throw new Error('__EXPORT_TEST_HOOK_READY__');\n";
@@ -81,7 +81,7 @@ function inert() {
 }
 
 const NoodleApp = loadEngine();
-function buildExport(graph) {
+function buildExport(graph, pictures) {
   const code = prepare(extractBundlerScript(readFileSync(PLAY, "utf8")));
   const doc = inert();
   const localStorage = {
@@ -119,7 +119,7 @@ function buildExport(graph) {
     if (!String(e && e.message).includes("__EXPORT_TEST_HOOK_READY__")) throw e;
   }
   if (!ctx.__exportTest) throw new Error("export test hook did not initialize");
-  return ctx.__exportTest.make(graph);
+  return ctx.__exportTest.make(graph, pictures);
 }
 
 // ---- 3. assertions: the export must run standalone ------------------------
@@ -231,6 +231,15 @@ try {
   for (const [what, marker] of Object.entries(MEDIA_LEAKS)) {
     if (mediaExport.includes(marker)) failures.push(`export leaks the ${what} — shareableGraph did not strip it from the exported graph`);
   }
+
+  // A Texture maker picture is drawn from its recipe when the app is exported, and only that drawing goes in the file.
+  const textureExport = buildExport({ nodes: [
+    { id: "t1", type: "upload", fields: { image: "data:image/png;base64,UPLOADIMGLEAK", texture: { v: 1, a: 50, b: -1, mix: 0.5, seed: 1, size: 256 } } },
+    { id: "u1", type: "upload", fields: { image: "data:image/png;base64,UPLOADIMGLEAK" } },
+  ], links: [] }, new Map([["t1", "data:image/jpeg;base64,DRAWNTEXTURE"]]));
+  assertStandalone(textureExport, failures);
+  if (textureExport.split("DRAWNTEXTURE").length !== 2) failures.push("export lost the drawn texture — an exported app can't draw it");
+  if (textureExport.includes("UPLOADIMGLEAK")) failures.push("export leaks the picture stored beside a texture recipe");
 
   // Adversarial graph: a field value that tries to break out of the <script>
   // and a line/paragraph separator that would corrupt an unescaped JS string.
