@@ -1532,8 +1532,9 @@
   #emptycanvas:not([hidden]) ~ #holidays .fest-night{ opacity:.92 }
   #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .fest-dust,
   #emptycanvas:not([hidden]) ~ #holidays .fest-dust{ opacity:.65 }
-  #holidays[data-season="christmas"] .fest-ny, #holidays[data-season="new-year"] .fest-xmas,
-  #holidaytoggle[data-season="christmas"] .fest-ny, #holidaytoggle[data-season="new-year"] .fest-xmas{ display:none }
+  :is(#holidays,#holidaytoggle):not([data-season="christmas"]) .fest-xmas,
+  :is(#holidays,#holidaytoggle):not([data-season="new-year"]) .fest-ny,
+  :is(#holidays,#holidaytoggle):is([data-season="christmas"],[data-season="new-year"]) .fest-any{ display:none }
   /* A special day brings its own scene from vendor/holidays. */
   #holidays[data-day] > .fest-night{ display:none }
   #holidaytoggle:not([hidden]){ display:flex; align-items:center; justify-content:center; gap:.55rem;
@@ -1954,6 +1955,7 @@
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path class="fest-xmas" d="M12 2V22M8.8 4.4 12 7l3.2-2.6M8.8 19.6 12 17l3.2 2.6M3.34 7l17.32 10M3.8 11l3.87-1.5L7 5.4M20.2 13l-3.87 1.5.67 4.1M3.34 17 20.66 7M7 18.6l.67-4.1L3.8 13M17 5.4l-.67 4.1L20.2 11"/>
       <path class="fest-ny" d="M10 21q5-10 9-6M9 17Q8 11 3 13m11-3 3-2m-6 1V5M7 10 4 7m14-4v3m-1.5-1.5h3M4 17v4m-2-2h4m13-2v4m-2-2h4"/>
+      <path class="fest-any" d="M3 21 8 8l8 8ZM6 13l5 5M13 8q4-1 3-5M16 11q1-4 5-3M18 14q3-1 3 2M20 3v.01M10 3v.01"/>
     </svg>
     <span>Holiday decorations</span>
   </button>
@@ -3172,6 +3174,14 @@ const I18N = {
     "Show holiday decorations":"Mostrar la decoración festiva",
     "Merry Christmas":"¡Feliz Navidad!",
     "Happy New Year":"¡Feliz Año Nuevo!",
+    "Happy Valentine’s Day":"¡Feliz San Valentín!",
+    "Happy St. Patrick’s Day":"¡Feliz San Patricio!",
+    "Happy Easter":"¡Felices Pascuas!",
+    "Happy Mother’s Day":"¡Feliz Día de la Madre!",
+    "Happy Father’s Day":"¡Feliz Día del Padre!",
+    "Happy Fourth of July":"¡Feliz 4 de Julio!",
+    "Happy Halloween":"¡Feliz Halloween!",
+    "Happy Thanksgiving":"¡Feliz Acción de Gracias!",
     "Close (Esc)":"Cerrar (Esc)",
     "sign in":"iniciar sesión",
     "paste key":"pegar clave",
@@ -4323,6 +4333,14 @@ const I18N = {
     "Show holiday decorations":"Afficher les décorations de fête",
     "Merry Christmas":"Joyeux Noël",
     "Happy New Year":"Bonne année",
+    "Happy Valentine’s Day":"Joyeuse Saint-Valentin",
+    "Happy St. Patrick’s Day":"Joyeuse Saint-Patrick",
+    "Happy Easter":"Joyeuses Pâques",
+    "Happy Mother’s Day":"Bonne fête des Mères",
+    "Happy Father’s Day":"Bonne fête des Pères",
+    "Happy Fourth of July":"Joyeux 4 Juillet",
+    "Happy Halloween":"Joyeux Halloween",
+    "Happy Thanksgiving":"Joyeux Thanksgiving",
     "Close (Esc)":"Fermer (Esc)",
     "sign in":"se connecter",
     "paste key":"coller la clé",
@@ -5474,6 +5492,14 @@ const I18N = {
     "Show holiday decorations":"Festtagsdeko einblenden",
     "Merry Christmas":"Frohe Weihnachten",
     "Happy New Year":"Frohes neues Jahr",
+    "Happy Valentine’s Day":"Alles Liebe zum Valentinstag",
+    "Happy St. Patrick’s Day":"Fröhlichen St. Patrick’s Day",
+    "Happy Easter":"Frohe Ostern",
+    "Happy Mother’s Day":"Alles Gute zum Muttertag",
+    "Happy Father’s Day":"Alles Gute zum Vatertag",
+    "Happy Fourth of July":"Fröhlichen 4. Juli",
+    "Happy Halloween":"Fröhliches Halloween",
+    "Happy Thanksgiving":"Frohes Thanksgiving",
     "Close (Esc)":"Schließen (Esc)",
     "sign in":"anmelden",
     "paste key":"Schlüssel einfügen",
@@ -6620,11 +6646,19 @@ const I18N = {
     "Load":"Carregar",
     "open a graph JSON file":"abrir um arquivo de grafo JSON",
     "More actions":"Mais ações",
-    "Holiday decorations":"Decorações de fim de ano",
-    "Hide holiday decorations":"Ocultar decorações de fim de ano",
-    "Show holiday decorations":"Mostrar decorações de fim de ano",
+    "Holiday decorations":"Decorações festivas",
+    "Hide holiday decorations":"Ocultar decorações festivas",
+    "Show holiday decorations":"Mostrar decorações festivas",
     "Merry Christmas":"Feliz Natal",
     "Happy New Year":"Feliz Ano Novo",
+    "Happy Valentine’s Day":"Feliz Dia de São Valentim",
+    "Happy St. Patrick’s Day":"Feliz Dia de São Patrício",
+    "Happy Easter":"Feliz Páscoa",
+    "Happy Mother’s Day":"Feliz Dia das Mães",
+    "Happy Father’s Day":"Feliz Dia dos Pais",
+    "Happy Fourth of July":"Feliz 4 de Julho",
+    "Happy Halloween":"Feliz Halloween",
+    "Happy Thanksgiving":"Feliz Dia de Ação de Graças",
     "Close (Esc)":"Fechar (Esc)",
     "sign in":"entrar",
     "paste key":"colar chave",
@@ -7776,6 +7810,14 @@ const I18N = {
     "Show holiday decorations":"季節の飾りを表示",
     "Merry Christmas":"メリークリスマス",
     "Happy New Year":"あけましておめでとう",
+    "Happy Valentine’s Day":"ハッピーバレンタイン",
+    "Happy St. Patrick’s Day":"ハッピーセントパトリックデー",
+    "Happy Easter":"ハッピーイースター",
+    "Happy Mother’s Day":"母の日おめでとう",
+    "Happy Father’s Day":"父の日おめでとう",
+    "Happy Fourth of July":"ハッピー独立記念日",
+    "Happy Halloween":"ハッピーハロウィン",
+    "Happy Thanksgiving":"ハッピーサンクスギビング",
     "Close (Esc)":"閉じる (Esc)",
     "sign in":"サインイン",
     "paste key":"キーを貼り付け",
@@ -22647,20 +22689,59 @@ function holidaySeason(date){
   if(month === 11) return day <= 25 ? "christmas" : "new-year";
   return month === 0 && day <= 5 ? "new-year" : "";
 }
-// Days with a scene of their own: the season they belong to and the file that draws them.
+// Days with a scene of their own: the file that draws them and the season they belong to, if any.
 const HOLIDAY_DAYS = {
   "christmas-eve": { season:"christmas", file:"christmas" },
   "christmas-day": { season:"christmas", file:"christmas" },
   "new-years-eve": { season:"new-year", file:"new-year" },
   "new-years-day": { season:"new-year", file:"new-year" },
+  "valentines-day": { file:"valentines-day" },
+  "st-patricks-day": { file:"st-patricks-day" },
+  "easter": { file:"easter" },
+  "mothers-day": { file:"mothers-day", us:true },
+  "fathers-day": { file:"fathers-day", us:true },
+  "independence-day": { file:"independence-day", us:true },
+  "halloween": { file:"halloween" },
+  "thanksgiving": { file:"thanksgiving", us:true },
 };
-function holidayDay(date){
-  const month = date.getMonth(), day = date.getDate();
-  if(month === 11 && day === 24) return "christmas-eve";
-  if(month === 11 && day === 25) return "christmas-day";
-  if(month === 11 && day === 31) return "new-years-eve";
-  if(month === 0 && day === 1) return "new-years-day";
-  return "";
+// The day of the month for a rule like "the second Sunday in May" (weekday 0 is Sunday).
+function nthWeekday(year, month, weekday, n){
+  return 1 + (7 + weekday - new Date(year, month, 1).getDay())%7 + (n - 1)*7;
+}
+// Western Easter Sunday, by the calendar rule churches use. Returns a local date.
+function easterSunday(year){
+  const a = year%19, b = Math.floor(year/100), c = year%100, d = Math.floor(b/4), e = b%4;
+  const g = Math.floor((8*b + 13)/25), h = (19*a + b - d - g + 15)%30, i = Math.floor(c/4), k = c%4;
+  const l = (32 + 2*e + 2*i - h - k)%7, m = Math.floor((a + 11*h + 22*l)/451), n = h + l - 7*m + 114;
+  return new Date(year, Math.floor(n/31) - 1, n%31 + 1);
+}
+// Four of the days are American, or fall on another date elsewhere. The time zone says where the visitor is
+// without asking anyone: the fifty states and the US territories.
+function inUnitedStates(){
+  let zone = "";
+  try{ zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch{}
+  return /^(US\/|America\/(New_York|Detroit|Kentucky\/|Louisville|Indiana\/|Indianapolis|Fort_Wayne|Knox_IN|Chicago|Menominee|North_Dakota\/|Denver|Shiprock|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka|Puerto_Rico|St_Thomas|Virgin)|Pacific\/(Honolulu|Johnston|Guam|Saipan|Pago_Pago|Samoa|Midway)|(EST|CST|MST|PST)\d)/.test(zone);
+}
+function holidayDay(date, us = inUnitedStates()){
+  const year = date.getFullYear(), month = date.getMonth(), day = date.getDate();
+  const is = (m, d, last = d)=> month === m && day >= d && day <= last;
+  if(is(11, 24)) return "christmas-eve";
+  if(is(11, 25)) return "christmas-day";
+  if(is(11, 31)) return "new-years-eve";
+  if(is(0, 1)) return "new-years-day";
+  if(is(1, 14)) return "valentines-day";
+  if(is(2, 17)) return "st-patricks-day";
+  if(month === 2 || month === 3){                      // Good Friday to Easter Sunday
+    const sunday = easterSunday(year), friday = new Date(year, sunday.getMonth(), sunday.getDate() - 2), today = new Date(year, month, day);
+    if(today >= friday && today <= sunday) return "easter";
+  }
+  if(is(9, 25, 31)) return "halloween";                // the last week of October
+  if(!us) return "";
+  if(is(4, nthWeekday(year, 4, 0, 2))) return "mothers-day";
+  if(is(5, nthWeekday(year, 5, 0, 3))) return "fathers-day";
+  if(is(6, 4)) return "independence-day";
+  const thursday = nthWeekday(year, 10, 4, 4);          // and the weekend after it
+  return is(10, thursday, thursday + 3) ? "thanksgiving" : "";
 }
 let holidayScene = null;                               // the special day on show, once its file has loaded
 (function setupHolidays(){
@@ -22722,7 +22803,7 @@ let holidayScene = null;                               // the special day on sho
     const now = clock(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
     const known = preview === "christmas" || preview === "new-year" || Object.hasOwn(HOLIDAY_DAYS, preview || "");
     const day = known ? (HOLIDAY_DAYS[preview] ? preview : "") : holidayDay(now);
-    const season = known ? HOLIDAY_DAYS[preview]?.season || preview : holidaySeason(now);
+    const season = HOLIDAY_DAYS[day] ? HOLIDAY_DAYS[day].season || "day" : known ? preview : holidaySeason(now);
     const wasHidden = toggle.hidden;
     toggle.hidden = !season;
     art.hidden = !season || muted;
