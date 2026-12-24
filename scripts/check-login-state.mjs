@@ -40,12 +40,6 @@ function extractMainScript(html, needle) {
 }
 
 function prepare(code, kind) {
-  // patchling is only used inside event handlers (never during boot); stub it
-  // so the module can run as a classic script (function decls leak to global).
-  code = code.replace(
-    /import\s*\{[^}]*\}\s*from\s*["'][^"']*patchling[^"']*["'];?/,
-    "const buildEnvironment=()=>({}),generateDiff=async()=>'',smartapply=async()=>({}),parseDiffPerFile=()=>({}),callLlmForApply=async()=>'',setEnv=()=>{};",
-  );
   // Capture boot's promise so we can await it, instead of letting it run unobserved.
   if (kind === "play") {
     if (!/\nboot\(\);/.test(code)) throw new Error("play.html: boot() call not found");

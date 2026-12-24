@@ -13473,8 +13473,9 @@ __x.sceneNodes = sceneNodes; __x.readSkin = readSkin; __x.skinInfluences = skinI
 </script>
 <!-- NJS-ENGINE:END -->
 <script type="module">
-import { buildEnvironment, generateDiff, smartapply, parseDiffPerFile, callLlmForApply, setEnv }
-  from "./vendor/patchling/index.js";  // release pinned in vendor/patchling/VENDORED.md
+// Patchling writes app edits. Someone opening a shared app never needs it, so it loads with the first edit.
+let patchlingModule = null;
+async function loadPatchling(){ return patchlingModule ||= await import("./vendor/patchling/index.js"); }   // release pinned in vendor/patchling/VENDORED.md
 
 /* ======================================================================
    SHARED HELPERS — mirror index.html exactly so signing in once works
@@ -13763,8 +13764,7 @@ if (location.hostname === "127.0.0.1") location.hostname = "localhost";
 
 // ----- key storage: SAME localStorage keys as index.html (sign in once, works in both) -----
 const getKey = () => localStorage.getItem("ngpt_key");
-const setKey = (k) => { k ? localStorage.setItem("ngpt_key", k) : localStorage.removeItem("ngpt_key"); setEnv("PATCHLING_LLM_API_KEY", k || undefined); };
-if (getKey()) setEnv("PATCHLING_LLM_API_KEY", getKey());
+const setKey = (k) => { k ? localStorage.setItem("ngpt_key", k) : localStorage.removeItem("ngpt_key"); };
 
 // ----- gzip/b64url helpers, byte-identical to index.html (so #g=/#j= handoff round-trips) -----
 function bytesToB64url(bytes){ let bin=""; const CH=0x8000;
@@ -23371,14 +23371,13 @@ function streamingCallLlm(phase, { effort=false }={}){
       let buf="", content="", reasoning="", pricing=null, lastPaint=0, streamErr=null, finish=null;
       for(;;){
         const { value, done } = await reader.read();
-        if(done) break;
-        buf += dec.decode(value, { stream:true });
+        buf += done ? "\n" : dec.decode(value, { stream:true });   // the last event may lack its line break
         const lines = buf.split("\n"); buf = lines.pop();
         for(const line of lines){
           const t = line.trim();
           if(!t.startsWith("data:")) continue;
           const data = t.slice(5).trim();
-          if(data === "[DONE]") continue;
+          if(data === "[DONE]"){ finish ||= "stop"; continue; }
           let j; try{ j = JSON.parse(data); }catch{ continue; }
           if(j.error) streamErr = j.error.message || j.error.code || "upstream error";   // error-in-stream: HTTP was 200, the failure rides in a chunk
           const c0 = j.choices && j.choices[0];
@@ -23396,7 +23395,9 @@ function streamingCallLlm(phase, { effort=false }={}){
           }
           if(j.x_nanogpt_pricing) pricing = j.x_nanogpt_pricing;   // exact tokens + USD (final chunk, when present)
         }
+        if(done) break;
       }
+      if(!finish && !streamErr) streamErr = "the connection closed early";   // half a diff must not go in as a whole one
       // the stream died before producing anything → nothing was (or will be) charged; retry, but
       // only while the next rung is still the model the user picked (never swap models silently)
       if(streamErr && !content.trim()){
@@ -23477,7 +23478,8 @@ async function runDiffPass(goal, opts){
   const t0 = performance.now();
   resetUsage();
   try{
-    await loadChatCatalog().catch(()=>{});
+    const [{ buildEnvironment, generateDiff, smartapply, callLlmForApply }] =
+      await Promise.all([loadPatchling(), loadChatCatalog().catch(()=>{})]);
     if(!stillCurrent()) return false;
     const env = buildEnvironment(before);
     const appDesc = NoodleApp.describeGraph(NoodleApp.materialize(targetGraph));
@@ -23488,11 +23490,8 @@ async function runDiffPass(goal, opts){
     const diff = await generateDiff(env, prompt,
       { apiKey:key, model:MODEL, callLlm:streamingCallLlm(opts.genLabel || "Generating changes", { effort:true }) });
 
-    const parsed = parseDiffPerFile(diff);
-    if(!diff.trim() || !parsed.length){
-      $("cust-status").innerHTML = '<span class="err">⚠ No applicable change — try rephrasing the goal.</span> ' + usageMeter();
-      return false;
-    }
+    const noChange = ()=>{ $("cust-status").innerHTML = '<span class="err">⚠ No applicable change — try rephrasing the goal.</span> ' + usageMeter(); return false; };
+    if(!diff.trim()) return noChange();
     const applyLlm = streamingCallLlm(opts.applyLabel || "Applying changes");
     if(!stillCurrent()) return false;
     const updated = await smartapply(diff, before, {
@@ -23504,6 +23503,7 @@ async function runDiffPass(goal, opts){
     });
 
     if(!stillCurrent()) return false;
+    if(updated["index.html"]===before["index.html"] && updated["app.css"]===before["app.css"]) return noChange();
 
     // merge edited files back; runtime.js/graph.json are never in the map so they survive untouched
     APP_STATE.files = { ...APP_STATE.files, "index.html":updated["index.html"], "app.css":updated["app.css"] };

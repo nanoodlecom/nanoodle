@@ -1,0 +1,141 @@
+import { applyPatchToFile, parsePatchHunks } from './applydiff.js';
+import { splitLines, splitLinesKeepEnds, stripBadOutput } from './text.js';
+
+const RADIUS = 60;
+const anchorKey = line => line.trim().replaceAll("'", '"');
+const withoutEnding = (line) => line.replace(/(?:\r\n|\r|\n)$/, '');
+
+// Every recognizable old-side line must agree on the same offset. A stale
+// header, a repeated block or contradictory anchors cannot select a site.
+function locate(ops, positions, lines) {
+  const old = ops.filter(op => op.kind !== 'add');
+  let candidates;
+  for (const [offset, op] of old.entries()) {
+    const key = anchorKey(op.text);
+    if (!/[\p{L}\p{N}_]/u.test(key) || !positions.has(key)) continue;
+    const starts = new Set(positions.get(key).map(index => index - offset)
+      .filter(start => start >= 0 && start + old.length <= lines.length));
+    candidates = candidates ? new Set([...candidates].filter(p => starts.has(p))) : starts;
+    if (!candidates.size) return null;
+  }
+  if (candidates?.size !== 1) return null;
+  const [start] = candidates;
+  // An anchor beside a deletion can survive while the target moves away.
+  // A fuzzy deletion must resemble that row, or be bracketed by exact rows.
+  for (const [i, op] of old.entries()) {
+    if (op.kind !== 'del' || anchorKey(op.text) === anchorKey(lines[start + i])) continue;
+    if (i === 0 || i + 1 === old.length
+        || old[i - 1].text !== lines[start + i - 1]
+        || old[i + 1].text !== lines[start + i + 1]) return null;
+  }
+  return { start, end: start + old.length };
+}
+
+function planWindows(raw, patch) {
+  if (/^[ \t]+@@/m.test(patch)) return null;
+  const lines = raw.map(withoutEnding);
+  const positions = new Map();
+  raw.forEach((line, i) => {
+    const key = anchorKey(line);
+    if (!positions.has(key)) positions.set(key, []);
+    positions.get(key).push(i);
+  });
+  const windows = [];
+  let cursor = 0;
+  for (const hunk of patch.split(/(?=^@@)/m).filter(part => part.startsWith('@@'))) {
+    // Joined patches for the same path can contain fresh file headers.
+    if (/^(?:diff --git |--- [^\n]*\n\+\+\+ )/m.test(hunk)) return null;
+    const parsed = parsePatchHunks(hunk);
+    if (parsed?.length !== 1) return null;
+    const { ops } = parsed[0];
+    const span = locate(ops, positions, lines);
+    if (!span || span.start < cursor) return null;
+    if (ops.some(op => op.kind === 'context' && /^(?:\.{2,4}|…)$/.test(op.text.trim()))) return null;
+    cursor = span.end;
+    const left = Math.max(0, span.start - RADIUS);
+    const right = Math.min(raw.length, span.end + RADIUS);
+    const [header, ...body] = splitLines(hunk);
+    const section = header.match(/^@@.*?@@(.*)$/)?.[1] || '';
+    const row = span.start - left + 1;
+    const newCount = ops.filter(op => op.kind !== 'del').length;
+    const localPatch = [`@@ -${row},${span.end - span.start} +${row},${newCount} @@${section}`, ...body].join('\n');
+    windows.push({ ...span, left, right, ops, hunk, localPatch });
+  }
+  return windows.length ? windows : null;
+}
+
+// Check the entire returned region, including its padding. Take unchanged
+// lines from the original bytes so mixed line endings survive the splice.
+function replacement(raw, win, response) {
+  const lines = splitLines(response);
+  const { left, right, start, end, ops } = win;
+  const addedCount = ops.filter(op => op.kind === 'add').length;
+  const contextCount = ops.filter(op => op.kind === 'context').length;
+  if (lines.length !== start - left + contextCount + addedCount + right - end) return null;
+  let i = 0;
+  for (let pos = left; pos < start; pos++) {
+    if (lines[i++] !== withoutEnding(raw[pos])) return null;
+  }
+  let pos = start;
+  const result = [];
+  for (const op of ops) {
+    if (op.kind === 'add') {
+      const added = lines[i++];
+      if (anchorKey(added) !== anchorKey(op.text)) return null;
+      const neighbor = raw[Math.max(start, pos - 1)];
+      const ending = neighbor.match(/(?:\r\n|\r|\n)$/)?.[0]
+        ?? raw[pos - 2]?.match(/(?:\r\n|\r|\n)$/)?.[0] ?? '\n';
+      if (result.length && !/[\r\n]$/.test(result[result.length - 1])) result[result.length - 1] += ending;
+      result.push(added + ending);
+    } else {
+      if (op.kind === 'context') {
+        if (lines[i++] !== withoutEnding(raw[pos])) return null;
+        result.push(raw[pos]);
+      }
+      pos++;
+    }
+  }
+  for (let p = end; p < right; p++) {
+    if (lines[i++] !== withoutEnding(raw[p])) return null;
+  }
+  if (end === raw.length && result.length && ops[ops.length - 1].kind === 'add'
+      && (win.localPatch.endsWith('\\ No newline at end of file')
+          || (!/[\r\n]$/.test(raw[end - 1]) && !win.localPatch.includes('\n\\ No newline at end of file')))) {
+    result[result.length - 1] = withoutEnding(result[result.length - 1]);
+  }
+  return result.join('');
+}
+
+/**
+ * Resolve every location against the immutable original before making a call.
+ * A null result means the located reply failed validation.
+ * @param {string} original
+ * @param {string} patch
+ * @param {(source: string, diff: string, windowed: boolean) => Promise<string>} repair
+ * @returns {Promise<string | null>}
+ */
+export async function repairWithWindows(original, patch, repair) {
+  const raw = splitLinesKeepEnds(original);
+  const windows = planWindows(raw, patch);
+  if (!windows || (windows.length === 1 && windows[0].left === 0 && windows[0].right === raw.length)) {
+    return stripBadOutput(await repair(original, patch, false), original);
+  }
+  let cursor = 0;
+  const pieces = [];
+  for (const win of windows) {
+    const region = raw.slice(win.left, win.right).join('');
+    const clean = windows.length > 1 ? applyPatchToFile(region, win.hunk) : null;
+    const updated = clean ?? await repair(region, win.localPatch, true);
+    let edit = replacement(raw, win, updated);
+    if (edit === null && clean === null) {
+      // A fenced block may itself be part of the document. Only unwrap a
+      // reply after testing it verbatim against the source.
+      const unwrapped = stripBadOutput(updated, region);
+      if (unwrapped !== updated) edit = replacement(raw, win, unwrapped);
+    }
+    if (edit === null) return null;
+    pieces.push(raw.slice(cursor, win.start).join(''), edit);
+    cursor = win.end;
+  }
+  return pieces.join('') + raw.slice(cursor).join('');
+}

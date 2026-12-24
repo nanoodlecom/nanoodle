@@ -14,6 +14,10 @@
 
 const overrides = Object.create(null);
 
+// A user can set a key and sign out while a callback is pending.
+// Comparing only the previous and current strings misses that transition.
+export let keyRevision = 0;
+
 const PREFIX = 'PATCHLING_';
 const LEGACY_PREFIX = 'GPTDIFF_';
 
@@ -39,6 +43,7 @@ function candidateNames(name) {
  * @param {string | undefined} value
  */
 export function setEnv(name, value) {
+  if (name === 'PATCHLING_LLM_API_KEY' || name === 'GPTDIFF_LLM_API_KEY') keyRevision++;
   if (value === undefined) {
     delete overrides[name];
   } else {
@@ -67,5 +72,5 @@ export function getEnv(name, fallback = undefined) {
   return fallback;
 }
 
-export const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1017';
+export const DEFAULT_MODEL = 'tencent/hy4-flash';
 export const DEFAULT_BASE_URL = 'https://nano-gpt.com/api/v1/';
