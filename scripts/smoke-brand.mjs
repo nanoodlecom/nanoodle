@@ -435,7 +435,7 @@ async function restOfYear(width,timezoneId,lang,american) {
 
 // With a graphics card every scene moves: at rest, while a wire is pulled, during a run, and after a good one.
 async function yearMoves() {
-  const {page,errors,close}=await fixture(480,false,{viewport:{width:480,height:520},reducedMotion:'no-preference'});
+  const {page,errors,close}=await fixture(390,false,{viewport:{width:390,height:760},reducedMotion:'no-preference'});   // tall enough for every drawing
   try {
     await page.addInitScript(()=>{ window.OffscreenCanvas=class{ getContext(){ return {getExtension:()=>null,getParameter:()=>'Test card',RENDERER:0}; } };
       window.drawn=0; const fill=CanvasRenderingContext2D.prototype.fill; CanvasRenderingContext2D.prototype.fill=function(...a){ if(this.canvas.className==='hd-sky') drawn++; return fill.apply(this,a); }; });
