@@ -117,6 +117,8 @@ const stocking = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})
   <path d="M-8 2V24C-8 30-14 30-17 33C-22 39-14 45-8 42L7 34Q9 32 9 28V2Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="2"/><rect x="-11" y="-3" width="23" height="8" rx="3" fill="#e8f0fd"/><path d="M-17 34Q-11 34-9 42M9 24Q3 25 4 35" fill="none" stroke="currentColor" stroke-width="1.600"/></g>`;
 
 const warm = ["#ffd58a", "#fff1cf", "#ffbf66"];
+// Lights on a wire are small, long and dim, in colors no port has, so that nobody takes one for a port.
+const bulbs = ["#ff6a55", "#ffd58a", "#8fbf6a", "#fff1cf"];
 const bright = ["#ff79c6", "#ffb454", "#3ddc97", "#67e8f9", "#b89cff"];
 
 // December's string of lights with every bulb the same warm white.
@@ -125,7 +127,7 @@ const candles = () => `<g>${document.getElementById("fest-lights").innerHTML.rep
 const eve = {
   id:"christmas-eve", css:css(9),
   hat:santaHat, shapes,
-  wires:{ colors:warm, gap:26, size:6.5, drop:4.5 },
+  wires:{ colors:warm, gap:26, size:3.5, drop:5, aside:-4, long:4.5, glow:.8 },
   tip:`<circle r="13" fill="#ffd58a" opacity=".2"/><circle r="5" fill="#ffe9bf"/>`,
   scene:() => `<svg class="hd-moon" viewBox="0 0 120 120"><defs><radialGradient id="hd-moonlight"><stop offset=".5" stop-color="#ffe9bf" stop-opacity=".3"/><stop offset="1" stop-color="#ffe9bf" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="60" r="60" fill="url(#hd-moonlight)"/><circle cx="60" cy="60" r="35" fill="#f6e7c4"/>
     <g fill="none" stroke="#cdb98c" stroke-width="3"><circle cx="48" cy="50" r="6"/><circle cx="73" cy="72" r="8"/><circle cx="74" cy="46" r="3.500"/></g><path d="M54 51C68 50 60 70 66 71" fill="none" stroke="#cdb98c" stroke-width="2.500"/></svg>
@@ -143,7 +145,7 @@ const eve = {
 const day = {
   id:"christmas-day", css:css(14),
   hat:santaHat, shapes,
-  wires:{ colors:bright, gap:22, size:8, drop:5 },
+  wires:{ colors:bulbs, gap:22, size:4, drop:5, aside:-4, long:5, glow:.8 },
   tip:`<g transform="translate(0 13)" color="#ffb454"><use href="#fest-present" transform="scale(.9)"/></g>`,
   scene:t => `<div class="fest-night hd-scene">
     <svg class="fest-left" viewBox="0 0 320 214"><use href="#fest-lights"/><g class="fest-ornaments">${lettering(t(GREETING), 94)}
