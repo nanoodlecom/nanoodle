@@ -35,7 +35,7 @@ async function open(path, { key = "offline-key", seed } = {}) {
     window.fetch = async (url, opt = {}) => {
       if (!String(url).includes("/chat/completions")) return real(url, opt);
       const x = await window.__reply(JSON.parse(opt.body)), enc = s => new TextEncoder().encode(s), data = o => enc("data: " + JSON.stringify(o) + "\n\n");
-      if (x.status) return new Response("{}", { status:x.status });
+      if (x.status) return new Response(x.body || "{}", { status:x.status });
       return new Response(new ReadableStream({ start(c) {
         opt.signal?.addEventListener("abort", () => { try { c.error(opt.signal.reason); } catch {} });
         for (const part of x.text.match(/[^]{1,60}/g)) c.enqueue(data({ choices:[{ delta:{ content:part } }] }));
@@ -123,7 +123,7 @@ await test("Customize: opening an app does not load Patchling", async () => asse
 const unchanged = async (pattern, was) => { assert.match(await said(), pattern); assert.deepEqual(await files(), was); assert.equal(await p.page.inputValue("#goal"), "make it orange"); };
 let first;
 await test("Customize: an edit of both files lands as a version, and Undo returns the first one", async () => {
-  await customize({ text:"no" }); await settled(); assert.match(await said(), /No applicable change/);
+  await customize({ text:"no" }); await settled(); assert.match(await said(), /answered without an edit/);
   first = await p.page.evaluate(() => document.querySelector("iframe").srcdoc);
   const accent = first.match(/^  --accent:#7c8cff;.*$/m)[0], title = '<h1 id="app-title"';
   const line = first.split("\n").find(l => l.includes(title));
@@ -139,11 +139,71 @@ await test("Customize: half a reply, an edit that changes nothing and a refused 
   const was = await files();
   await customize({ text:fence(cssEdit), cut:true }); await settled(); await unchanged(/cut off/, was);
   await customize({ text:fence("--- a/app.css\n+++ b/app.css\n@@ -1,1 +1,1 @@\n-:root{\n+:root{") }); await settled(); await unchanged(/No applicable change/, was);
-  await customize({ text:fence("--- a/app.css\n+++ b/app.css\n@@ -1,1 +1,1 @@\n-.not-in-this-app{ color:red; }\n+.not-in-this-app{ color:blue; }") }, { text:"body{}" }); await settled(); await unchanged(/could not be applied safely/, was);
+  await customize({ text:fence("--- a/app.css\n+++ b/app.css\n@@ -1,1 +1,1 @@\n-.not-in-this-app{ color:red; }\n+.not-in-this-app{ color:blue; }") }, { text:"body{}" }); await settled(); await unchanged(/didn’t match your app, so nothing changed\. Your request is still here/, was);
 });
 await test("Customize: Stop ends a plan that never finishes", async () => {
   const was = await files(); await customize({ text:"```diff\n", hang:true }); await p.page.waitForFunction(() => document.querySelector("#apply").textContent.includes("Stop"));
   await p.page.waitForFunction(() => /↓ [1-9]/.test(document.querySelector("#cust-status").textContent)); await p.page.click("#apply"); await settled(); await unchanged(/Stopped/, was);
+});
+const frame = p.page.frameLocator("#appframe"), act = name => p.page.locator("#cust-status").getByRole("button", { name, exact:true });
+const html = (...added) => `--- a/index.html\n+++ b/index.html\n@@ -1,1 +1,${added.length + 1} @@\n ${first.split("\n").find(l => l.includes('<h1 id="app-title"'))}\n` + added.map(l => "+" + l).join("\n");
+const css = (was, now) => `--- a/app.css\n+++ b/app.css\n@@ -1,1 +1,1 @@\n-${was}\n+${now}`, run = first.match(/^\.run-row\{.*$/m)[0], bad = "@@ -9,1 +9,1 @@\n-.not-in-this-app{ color:red; }\n+.not-in-this-app{ color:blue; }";
+const hideRun = css(run, run.replace("display:flex", "display:none"));
+const back = async cur => { await act("Undo").click(); await saved(cur); assert.equal(await said(), ""); };
+await test("Customize: the result says what changed, and an edit that hides Run or stops a script says that instead", async () => {
+  await customize({ text:fence(html('<p class="by">by a fox</p>') + "\n" + css(":root{", ":root {")) }); await settled(); assert.match(await said(), /^✓ Applied: 1 edit in the page, 1 in the styling /); await back(0);
+  await customize({ text:fence(hideRun) }); await settled(); assert.match(await said(), /^Applied, but the new version has a problem: the Run button is hidden\./); assert.equal(p.asked.length, 1);
+  p.replies.push({ text:fence(css(run.replace("display:flex", "display:none"), run)) }); await act("Fix it").click(); await p.page.waitForFunction(() => /^✓/.test(document.querySelector("#cust-status").textContent));
+  assert.match(JSON.stringify(p.asked[1].messages), /the Run button is hidden.*make it orange/); await p.page.click('[data-ver="0"]'); await saved(0);
+  await customize({ text:fence(html("<script>document.getElementById('history-list').innerHTML = '';</script>")) }); await settled(); assert.match(await said(), /problem: a script in it stopped with an error\./); assert.match(p.errors.pop(), /innerHTML/); await back(0);
+});
+await test("Customize: only this preview's own scripts count: not a run, a lost request, a resize notice or a message from the old preview", async () => {
+  await customize({ text:fence(html('<button type="button" id="later">later</button><img src="gone.png" alt=""><div id="box">.</div>', "<script>fetch('/gone.json').catch(function(){}); new ResizeObserver(function(){ var b=document.getElementById('box'); b.style.height=b.offsetHeight+1+'px'; }).observe(document.getElementById('box'));",
+    "document.getElementById('later').onclick=function(){ throw new Error('<img src=x onerror=alert(1)>'); };</script>")) }); await settled(); assert.match(await said(), /^✓ Applied/);
+  const post = extra => p.page.frames().at(-1).evaluate(extra => parent.postMessage({ type:"__health__", mount:window.NOODLE_PREVIEW_MOUNT, problem:"error", ...extra }, "*"), extra);
+  await post({ mount:1 }); await post({ problem:"<b>hello</b>" }); await p.page.waitForTimeout(100); assert.match(await said(), /^✓ Applied/);
+  await frame.locator("#later").click(); await act("Fix it").waitFor(); assert.match(await said(), /a script in it stopped with an error/); assert.equal(await p.page.locator("#cust-status img, #cust-status b").count(), 0); assert.equal(p.asked.length, 1);
+  p.errors.length = 0; await back(0);
+});
+await test("Customize: the edits that fit are kept, and Try the rest asks for the missing one alone", async () => {
+  await customize({ text:fence(html('<p class="by">by a fox</p>') + "\n" + css(":root{", ":root {") + "\n" + bad) }, { text:"body{}" }); await settled();
+  assert.match(await said(), /^Applied 2 of 3 edits\. One part of the styling didn’t match your app\./); await saved(p.asked.length && (await files()).versions - 1); const now = await files(); assert.match(now.css, /:root \{/); assert.match(now.html, /by a fox/);
+  assert.equal(p.asked.length, 2); p.replies.push({ text:fence(css(":root {", ":root  {")) }); await act("Try the rest").click(); await p.page.waitForFunction(() => /^✓/.test(document.querySelector("#cust-status").textContent));
+  const sent = p.asked[2].messages.at(-1).content; assert.match(sent, /not-in-this-app\{ color:blue/); assert.match(sent, /make it orange/); assert.doesNotMatch(sent, /\+<p class="by">/); await p.page.click('[data-ver="0"]'); await saved(0);
+});
+await test("Customize: a new file, a removed stylesheet and a removed page are said, never dropped in silence", async () => {
+  const was = await files(), wipe = (name, text) => `--- a/${name}\n+++ /dev/null\n@@ -1,${text.split("\n").length - 1} +0,0 @@\n` + text.trimEnd().split("\n").map(l => "-" + l).join("\n");
+  await customize({ text:fence("--- /dev/null\n+++ b/history.js\n@@ -0,0 +1,1 @@\n+console.log(1);\n" + html("<p>x</p>")) }); await settled(); assert.match(await said(), /^✓ Applied: 1 edit in the page\. The edit also wanted a new file, history\.js\. Apps have one page/); assert.equal(p.asked.length, 1); await back(0);
+  await customize({ text:fence(wipe("app.css", was.css) + "\n" + html("<p>x</p>")) }); await settled(); assert.match(await said(), /^✓ Applied.*wanted to remove the stylesheet/); await saved((await files()).versions - 1); assert.equal((await files()).css, was.css); await back(0);
+  const kept = await files(); await customize({ text:fence(wipe("index.html", was.html)) }); await settled(); await unchanged(/would remove the whole page, so nothing changed/, kept);
+});
+await test("Customize: failures are in plain words, with the way forward and never the raw answer", async () => {
+  const was = await files();
+  for (const [replies, words, button] of [[[{ status:401, body:'{"error":{"message":"Invalid API key"}}' }], /rejected your key\. Sign in again\./, "Sign in"], [[{ status:402, body:'{"error":{"code":"insufficient_quota"}}' }], /balance is too low for this edit\./],
+    [[{ status:429 }, { status:502, body:"<html><h1>Bad Gateway</h1></html>" }], /busy right now\. Nothing changed\./], [[{ status:400, body:'{"error":{"message":"Prompt is too long"}}' }], /refused this edit \(HTTP 400\)\. Prompt is too long/]]) {
+    await customize(...replies); await settled(); await unchanged(words, was); assert.doesNotMatch(await said(), /[{<]|LLM/); if (button) await act(button).waitFor();
+  }
+  await customize({ text:'Which style? <img src=x onerror="document.title=1">' }); await settled(); await unchanged(/answered without an edit/, was); await act("Show its reply").click();
+  assert.match(await p.page.locator("#cust-status pre").innerText(), /Which style\? <img/); assert.equal(await p.page.locator("#cust-status img").count(), 0);
+});
+await test("Customize: a model that steps in for a busy one is named during the wait and in the result, and a long wait counts", async () => {
+  await customize({ status:429 }, { text:"```diff\n", hang:true }); await p.page.waitForFunction(() => /gpt-6\.1-sol is busy\. Using gpt-5\.4-mini instead\./.test(document.querySelector("#cust-status").textContent)); assert.doesNotMatch(await said(), /\d s /);
+  await p.page.evaluate(() => { const now = performance.now.bind(performance); performance.now = () => now() + 30000; }); await p.page.waitForFunction(() => /instead\. 3\d s /.test(document.querySelector("#cust-status").textContent)); await p.page.click("#apply"); await settled();
+  await customize({ status:503 }, { text:fence(html("<p>x</p>")) }); await settled(); assert.match(await said(), /^✓ Applied with gpt-5\.4-mini: 1 edit in the page/); await back(0);
+});
+await test("Customize: Undo returns to the version an edit was made from, or one back for an app saved without that", async () => {
+  await customize({ text:fence(cssEdit) }); await settled(); const n = (await files()).versions - 1; await saved(n); await p.page.click("#undo"); await saved(0);
+  await p.page.evaluate(() => { for (const k of ["noodle_apps", "noodle_app_state"]) localStorage[k] = localStorage[k].replace(/,"parent":\d+/g, ""); });
+  await p.page.reload(); await frame.locator("#app-run").waitFor(); await p.page.click(`[data-ver="${n}"]`); await saved(n); await p.page.click("#undo"); await saved(n - 1); await p.page.click('[data-ver="0"]'); await saved(0);
+});
+await test("Customize: a failed or stopped Port keeps its offer, and a finished one takes it away", async () => {
+  const { id, graph } = await p.page.evaluate(() => JSON.parse(localStorage.noodle_apps)[0]), bar = p.page.locator("#portbar"); graph.nodes.push(card("n9", "upload", {}, 0));
+  await p.page.goto(`${origin}/play?ported#ga=u${Buffer.from(JSON.stringify({ appId:id, graph })).toString("base64url")}`); await bar.waitFor();
+  for (const reply of [{ status:402 }, { text:"```diff\n", hang:true }]) {
+    p.replies.push(reply); await p.page.click("#portbar-go"); await bar.waitFor({ state:"hidden" }); if (reply.hang) { await p.page.waitForFunction(() => /↓ [1-9]/.test(document.querySelector("#cust-status").textContent)); await p.page.click("#apply"); }
+    await bar.waitFor(); assert.match(await said(), reply.hang ? /Stopped/ : /balance is too low/);
+  }
+  p.replies.push({ text:fence(html("<p>x</p>")) }); await p.page.click("#portbar-go"); await p.page.waitForFunction(() => /Ported to the updated workflow: 1 edit/.test(document.querySelector("#cust-status").textContent)); assert.equal(await bar.isVisible(), false);
 });
 assert.deepEqual(p.errors, []); await p.close();
 await browser.close(); server.close();

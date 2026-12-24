@@ -344,6 +344,13 @@
   #cust-status{ font-size:.78rem; min-height:1.1em; margin-top:.4rem; }
   #cust-status .ok{ color:var(--ok); } #cust-status .err{ color:var(--danger); }
   #cust-status .meter{ font-family:var(--nano-font-mono,ui-monospace,monospace); color:var(--dim); opacity:.9; white-space:nowrap; }
+  #cust-status .part{ color:var(--ink); }
+  #cust-status .meter{ margin-left:.35rem; }
+  .cust-act{ font:inherit; margin:.1rem .15rem .1rem 0; padding:.12rem .55rem; border-radius:.4rem; border:1px solid var(--line); background:var(--panel2); color:var(--ink); cursor:pointer; }
+  .cust-act:hover{ border-color:var(--accent-line); }
+  @media (pointer:coarse){ .cust-act{ min-height:44px; min-width:44px; } }
+  @media (max-width:640px){ #cust-status > .ok, #cust-status > .err, #cust-status > .part, #cust-status > .ok + .dim, #cust-status > .part + .dim{ display:block; } }   /* words, then buttons */
+  #cust-status pre{ margin:.4rem 0 0; max-height:30vh; overflow:auto; padding:.5rem .6rem; border:1px solid var(--line); border-radius:.5rem; background:var(--panel2); color:var(--ink); font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
   .spin{ display:inline-block; animation:spin 1s linear infinite; }
   @keyframes spin{ to{ transform:rotate(360deg); } }
 
@@ -13563,7 +13570,51 @@ const PLAY_I18N_B = {
   "Check the inputs, then choose Run.":{es:"Revisa los datos y pulsa Ejecutar.",fr:"Vérifiez les entrées puis cliquez sur Exécuter.",de:"Prüfe die Eingaben und wähle Ausführen.",pt:"Confira os dados e selecione Executar.",ja:"入力内容を確認して「実行」を選択してください。"},
   "Loading local media tools…":{es:"Cargando herramientas locales de vídeo…",fr:"Chargement des outils multimédias locaux…",de:"Lokale Medienwerkzeuge werden geladen…",pt:"A carregar ferramentas locais de multimédia…",ja:"ローカルのメディアツールを読み込み中…"},
   "Local media tools couldn’t load. Reconnect and reopen this app.":{es:"No se pudieron cargar las herramientas locales de vídeo. Vuelve a conectarte y abre la app de nuevo.",fr:"Chargement des outils multimédias impossible. Reconnectez-vous et rouvrez l’application.",de:"Lokale Medienwerkzeuge konnten nicht geladen werden. Stelle die Verbindung wieder her und öffne diese App erneut.",pt:"Não foi possível carregar as ferramentas locais de multimédia. Volta a ligar-te e abre a aplicação de novo.",ja:"ローカルのメディアツールを読み込めませんでした。再接続してアプリを開き直してください。"},
-  "The proposed edit could not be applied safely. Try a smaller change.":{es:"No se pudo aplicar el cambio propuesto de forma segura. Prueba con un cambio más pequeño.",fr:"La modification proposée n’a pas pu être appliquée en toute sécurité. Essayez une modification plus limitée.",de:"Die vorgeschlagene Änderung konnte nicht sicher angewendet werden. Versuche eine kleinere Änderung.",pt:"Não foi possível aplicar a alteração proposta com segurança. Tente uma alteração menor.",ja:"提案された変更を安全に適用できませんでした。変更を小さくして、もう一度お試しください。"},
+  "Generating changes":{es:"Generando cambios",fr:"Génération des modifications",de:"Änderungen werden erstellt",pt:"Gerando alterações",ja:"変更を作成しています"},
+  "Applying changes":{es:"Aplicando cambios",fr:"Application des modifications",de:"Änderungen werden angewendet",pt:"Aplicando alterações",ja:"変更を適用しています"},
+  "Porting app to the new workflow":{es:"Adaptando la app al nuevo flujo",fr:"Adaptation de l’app au nouveau workflow",de:"App wird an den neuen Workflow angepasst",pt:"Adaptando o app ao novo fluxo",ja:"アプリを新しいワークフローに合わせています"},
+  "Checking the new version":{es:"Comprobando la nueva versión",fr:"Vérification de la nouvelle version",de:"Neue Version wird geprüft",pt:"Verificando a nova versão",ja:"新しいバージョンを確認しています"},
+  "{model} is busy. Using {other} instead.":{es:"{model} está ocupado. Se usa {other} en su lugar.",fr:"{model} est occupé. {other} prend le relais.",de:"{model} ist ausgelastet. Stattdessen wird {other} verwendet.",pt:"{model} está ocupado. Usando {other} no lugar.",ja:"{model} は混雑しています。代わりに {other} を使います。"},
+  "{model} didn’t answer. Trying again.":{es:"{model} no respondió. Se intenta de nuevo.",fr:"{model} n’a pas répondu. Nouvel essai.",de:"{model} hat nicht geantwortet. Neuer Versuch.",pt:"{model} não respondeu. Tentando de novo.",ja:"{model} から応答がありません。もう一度試しています。"},
+  "Applied":{es:"Aplicado",fr:"Appliqué",de:"Angewendet",pt:"Aplicado",ja:"適用しました"},
+  "Ported to the updated workflow":{es:"Adaptada al flujo actualizado",fr:"Adaptée au workflow mis à jour",de:"An den aktualisierten Workflow angepasst",pt:"Adaptado ao fluxo atualizado",ja:"更新後のワークフローに合わせました"},
+  "with {model}":{es:"con {model}",fr:"avec {model}",de:"mit {model}",pt:"com {model}",ja:"({model} を使用)"},
+  "1 edit in the page":{es:"1 cambio en la página",fr:"1 modification dans la page",de:"1 Änderung an der Seite",pt:"1 alteração na página",ja:"ページの変更 1 件"},
+  "{n} edits in the page":{es:"{n} cambios en la página",fr:"{n} modifications dans la page",de:"{n} Änderungen an der Seite",pt:"{n} alterações na página",ja:"ページの変更 {n} 件"},
+  "1 edit in the styling":{es:"1 cambio en los estilos",fr:"1 modification dans les styles",de:"1 Änderung am Stil",pt:"1 alteração no estilo",ja:"スタイルの変更 1 件"},
+  "{n} edits in the styling":{es:"{n} cambios en los estilos",fr:"{n} modifications dans les styles",de:"{n} Änderungen am Stil",pt:"{n} alterações no estilo",ja:"スタイルの変更 {n} 件"},
+  "{n} in the styling":{es:"{n} en los estilos",fr:"{n} dans les styles",de:"{n} am Stil",pt:"{n} no estilo",ja:"スタイル {n} 件"},
+  "Applied{by}, but the new version has a problem: {problem}":{es:"Aplicado{by}, pero la nueva versión tiene un problema: {problem}",fr:"Appliqué{by}, mais la nouvelle version a un problème : {problem}",de:"Angewendet{by}, aber die neue Version hat ein Problem: {problem}",pt:"Aplicado{by}, mas a nova versão tem um problema: {problem}",ja:"適用しました{by}が、新しいバージョンに問題があります: {problem}"},
+  "The new version has a problem: {problem}":{es:"La nueva versión tiene un problema: {problem}",fr:"La nouvelle version a un problème : {problem}",de:"Die neue Version hat ein Problem: {problem}",pt:"A nova versão tem um problema: {problem}",ja:"新しいバージョンに問題があります: {problem}"},
+  "the Run button is hidden.":{es:"el botón Ejecutar está oculto.",fr:"le bouton Exécuter est masqué.",de:"Die Schaltfläche „Ausführen“ ist verborgen.",pt:"o botão Executar está oculto.",ja:"実行ボタンが隠れています。"},
+  "the Run button is missing.":{es:"falta el botón Ejecutar.",fr:"le bouton Exécuter a disparu.",de:"Die Schaltfläche „Ausführen“ fehlt.",pt:"o botão Executar sumiu.",ja:"実行ボタンがありません。"},
+  "a script in it stopped with an error.":{es:"uno de sus scripts se detuvo por un error.",fr:"l’un de ses scripts s’est arrêté sur une erreur.",de:"Eines ihrer Skripte wurde mit einem Fehler beendet.",pt:"um dos scripts parou com um erro.",ja:"スクリプトがエラーで停止しました。"},
+  "it didn’t finish loading.":{es:"no terminó de cargarse.",fr:"elle n’a pas fini de se charger.",de:"Sie wurde nicht fertig geladen.",pt:"ela não terminou de carregar.",ja:"読み込みが完了しませんでした。"},
+  "Applied {n} of {total} edits{by}.":{es:"Se aplicaron {n} de {total} cambios{by}.",fr:"{n} modifications sur {total} appliquées{by}.",de:"{n} von {total} Änderungen{by} angewendet.",pt:"{n} de {total} alterações aplicadas{by}.",ja:"{total} 件中 {n} 件の変更を適用しました{by}。"},
+  "One part of the page didn’t match your app.":{es:"Una parte de la página no coincidía con tu app.",fr:"Une partie de la page ne correspondait pas à votre app.",de:"Ein Teil der Seite passte nicht zu deiner App.",pt:"Uma parte da página não correspondia ao seu app.",ja:"ページの 1 か所がアプリと一致しませんでした。"},
+  "{n} parts of the page didn’t match your app.":{es:"{n} partes de la página no coincidían con tu app.",fr:"{n} parties de la page ne correspondaient pas à votre app.",de:"{n} Teile der Seite passten nicht zu deiner App.",pt:"{n} partes da página não correspondiam ao seu app.",ja:"ページの {n} か所がアプリと一致しませんでした。"},
+  "One part of the styling didn’t match your app.":{es:"Una parte de los estilos no coincidía con tu app.",fr:"Une partie des styles ne correspondait pas à votre app.",de:"Ein Teil des Stils passte nicht zu deiner App.",pt:"Uma parte do estilo não correspondia ao seu app.",ja:"スタイルの 1 か所がアプリと一致しませんでした。"},
+  "{n} parts of the styling didn’t match your app.":{es:"{n} partes de los estilos no coincidían con tu app.",fr:"{n} parties des styles ne correspondaient pas à votre app.",de:"{n} Teile des Stils passten nicht zu deiner App.",pt:"{n} partes do estilo não correspondiam ao seu app.",ja:"スタイルの {n} か所がアプリと一致しませんでした。"},
+  "The edit also wanted a new file, {name}. Apps have one page and one stylesheet, so it was left out.":{es:"La edición también pedía un archivo nuevo, {name}. Las apps tienen una página y una hoja de estilos, así que se omitió.",fr:"La modification demandait aussi un nouveau fichier, {name}. Une app comprend une page et une feuille de style, il a donc été ignoré.",de:"Die Änderung sah auch eine neue Datei vor: {name}. Apps haben eine Seite und ein Stylesheet, daher wurde sie weggelassen.",pt:"A edição também pedia um arquivo novo, {name}. Os apps têm uma página e uma folha de estilos, então ele ficou de fora.",ja:"この変更には新しいファイル {name} も含まれていました。アプリはページとスタイルシートが 1 つずつなので、追加していません。"},
+  "The edit also wanted new files: {name}. Apps have one page and one stylesheet, so they were left out.":{es:"La edición también pedía archivos nuevos: {name}. Las apps tienen una página y una hoja de estilos, así que se omitieron.",fr:"La modification demandait aussi de nouveaux fichiers : {name}. Une app comprend une page et une feuille de style, ils ont donc été ignorés.",de:"Die Änderung sah auch neue Dateien vor: {name}. Apps haben eine Seite und ein Stylesheet, daher wurden sie weggelassen.",pt:"A edição também pedia arquivos novos: {name}. Os apps têm uma página e uma folha de estilos, então eles ficaram de fora.",ja:"この変更には新しいファイル（{name}）も含まれていました。アプリはページとスタイルシートが 1 つずつなので、追加していません。"},
+  "The edit also wanted to remove the stylesheet, so that part was left out.":{es:"La edición también quería eliminar la hoja de estilos, así que esa parte se omitió.",fr:"La modification voulait aussi supprimer la feuille de style, cette partie a donc été ignorée.",de:"Die Änderung wollte auch das Stylesheet entfernen, daher wurde dieser Teil weggelassen.",pt:"A edição também queria remover a folha de estilos, então essa parte ficou de fora.",ja:"この変更はスタイルシートの削除も含んでいたため、その部分は適用していません。"},
+  "The edit would remove the whole page, so nothing changed.":{es:"La edición eliminaría toda la página, así que no se cambió nada.",fr:"La modification supprimerait toute la page, rien n’a donc été changé.",de:"Die Änderung würde die ganze Seite entfernen, daher wurde nichts geändert.",pt:"A edição removeria a página inteira, então nada mudou.",ja:"この変更ではページ全体が削除されるため、何も変更していません。"},
+  "The model’s edit didn’t match your app, so nothing changed.":{es:"La edición del modelo no coincidía con tu app, así que no se cambió nada.",fr:"La modification du modèle ne correspondait pas à votre app, rien n’a donc été changé.",de:"Die Änderung des Modells passte nicht zu deiner App, daher wurde nichts geändert.",pt:"A edição do modelo não correspondia ao seu app, então nada mudou.",ja:"モデルの変更がアプリと一致しなかったため、何も変更していません。"},
+  "Your request is still here.":{es:"Tu petición sigue aquí.",fr:"Votre demande est toujours là.",de:"Deine Anfrage steht noch hier.",pt:"Seu pedido continua aqui.",ja:"リクエストはそのまま残っています。"},
+  "The model answered without an edit.":{es:"El modelo respondió sin proponer cambios.",fr:"Le modèle a répondu sans proposer de modification.",de:"Das Modell hat ohne eine Änderung geantwortet.",pt:"O modelo respondeu sem propor uma alteração.",ja:"モデルの返答に変更が含まれていませんでした。"},
+  "Show its reply":{es:"Ver su respuesta",fr:"Voir sa réponse",de:"Antwort anzeigen",pt:"Ver a resposta",ja:"返答を表示"},
+  "Undo":{es:"Deshacer",fr:"Annuler",de:"Rückgängig",pt:"Desfazer",ja:"元に戻す"},
+  "Fix it":{es:"Corregir",fr:"Corriger",de:"Beheben",pt:"Corrigir",ja:"修正する"},
+  "Try the rest":{es:"Probar lo que falta",fr:"Essayer le reste",de:"Rest versuchen",pt:"Tentar o restante",ja:"残りを試す"},
+  "Uses your NanoGPT balance":{es:"Usa tu saldo de NanoGPT",fr:"Utilise votre solde NanoGPT",de:"Nutzt dein NanoGPT-Guthaben",pt:"Usa seu saldo do NanoGPT",ja:"NanoGPT の残高を使います"},
+  "NanoGPT rejected your key. Sign in again.":{es:"NanoGPT rechazó tu clave. Vuelve a iniciar sesión.",fr:"NanoGPT a refusé votre clé. Reconnectez-vous.",de:"NanoGPT hat deinen Schlüssel abgelehnt. Melde dich erneut an.",pt:"O NanoGPT recusou sua chave. Entre novamente.",ja:"NanoGPT がキーを拒否しました。もう一度サインインしてください。"},
+  "Sign in":{es:"Iniciar sesión",fr:"Se connecter",de:"Anmelden",pt:"Entrar",ja:"サインイン"},
+  "Your NanoGPT balance is too low for this edit.":{es:"Tu saldo de NanoGPT no alcanza para esta edición.",fr:"Votre solde NanoGPT est insuffisant pour cette modification.",de:"Dein NanoGPT-Guthaben reicht für diese Änderung nicht aus.",pt:"Seu saldo do NanoGPT não é suficiente para esta edição.",ja:"NanoGPT の残高がこの変更には足りません。"},
+  "NanoGPT is busy right now. Nothing changed.":{es:"NanoGPT está ocupado en este momento. No se cambió nada.",fr:"NanoGPT est occupé pour le moment. Rien n’a changé.",de:"NanoGPT ist gerade ausgelastet. Es wurde nichts geändert.",pt:"O NanoGPT está ocupado no momento. Nada mudou.",ja:"NanoGPT は現在混雑しています。何も変更していません。"},
+  "NanoGPT refused this edit (HTTP {status}).":{es:"NanoGPT rechazó esta edición (HTTP {status}).",fr:"NanoGPT a refusé cette modification (HTTP {status}).",de:"NanoGPT hat diese Änderung abgelehnt (HTTP {status}).",pt:"O NanoGPT recusou esta edição (HTTP {status}).",ja:"NanoGPT がこの変更を拒否しました (HTTP {status})。"},
+  "No applicable change — try rephrasing the goal.":{es:"La edición no cambió nada. Prueba a describirla de otra forma.",fr:"Aucun changement. Essayez de reformuler votre demande.",de:"Keine Änderung. Formuliere deinen Wunsch anders.",pt:"Nenhuma alteração. Tente descrever o pedido de outra forma.",ja:"変更はありませんでした。別の言い方で試してください。"},
+  "The model’s edit changed nothing.":{es:"La edición del modelo no cambió nada.",fr:"La modification du modèle n’a rien changé.",de:"Die Änderung des Modells hat nichts verändert.",pt:"A edição do modelo não mudou nada.",ja:"モデルの変更による違いはありませんでした。"},
+  "Stopped.":{es:"Detenido.",fr:"Arrêté.",de:"Gestoppt.",pt:"Parado.",ja:"停止しました。"},
   "Create app for this workflow":{es:"Crear app para este flujo",fr:"Créer une app pour ce workflow",de:"App für diesen Workflow erstellen",pt:"Criar app para este fluxo",ja:"このワークフローのアプリを作成"},
   "The current edit is still running. The requested app action will follow.":{es:"La edición actual sigue en curso. Después se aplicará la acción de la app.",fr:"La modification est en cours. L’action sur l’app suivra.",de:"Die aktuelle Bearbeitung läuft noch. Danach folgt die App-Aktion.",pt:"A edição atual ainda está em andamento. A ação do app será realizada em seguida.",ja:"編集中です。完了後にアプリの操作を実行します。"},
   "Wait for the current edit to finish before changing language.":{es:"Espera a que termine la edición para cambiar de idioma.",fr:"Attendez la fin de la modification avant de changer de langue.",de:"Warte mit dem Sprachwechsel, bis die aktuelle Bearbeitung abgeschlossen ist.",pt:"Aguarde o fim da edição para mudar de idioma.",ja:"編集中の操作が完了してから言語を変更してください。"},
@@ -22686,7 +22737,17 @@ const PREVIEW_SHIMS =
   '<script>(function(){function s(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;},setItem:function(k,v){m[k]=String(v);},removeItem:function(k){delete m[k];},clear:function(){m={};},key:function(i){return Object.keys(m)[i]||null;},get length(){return Object.keys(m).length;}};}' +
   'try{window.localStorage.getItem("x");}catch(e){try{Object.defineProperty(window,"localStorage",{value:s(),configurable:true});}catch(_){}}' +
   'try{window.sessionStorage.getItem("x");}catch(e){try{Object.defineProperty(window,"sessionStorage",{value:s(),configurable:true});}catch(_){}}})();' +
-  'addEventListener("keydown",function(e){if(e.key==="Escape"){parent.postMessage("__esc__","*");}});<\/script>';
+  'addEventListener("keydown",function(e){if(e.key==="Escape"){parent.postMessage("__esc__","*");}});' +
+  // How this version started, for the line that says an edit was applied. Anything after Run is pressed is the run's own
+  // affair, and a resize loop is a browser notice. Slow entrances get 2.4 s; a frame nobody can see has no layout to judge.
+  '(function(){var bad=0,ran=0;function say(p,d){if(bad)return;bad=p?1:0;parent.postMessage({type:"__health__",mount:window.NOODLE_PREVIEW_MOUNT,problem:p,detail:d||""},"*");}' +
+  'addEventListener("error",function(e){if(!ran&&e.error&&!/^ResizeObserver/.test(e.message))say("error",String(e.message).slice(0,200));});' +
+  'addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#app-run"))ran=1;},true);' +
+  'addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))ran=1;},true);' +
+  'function shown(r){var b=r.getBoundingClientRect();return b.width>0&&b.height>0&&b.right+scrollX>0&&b.bottom+scrollY>0&&' +
+  '(!r.checkVisibility||r.checkVisibility({checkVisibilityCSS:true,checkOpacity:b.top<innerHeight&&b.bottom>0}));}' +
+  'function look(n){var r=document.getElementById("app-run");if(!innerWidth||!innerHeight||r&&shown(r))say("");else if(n<3)setTimeout(look,700,n+1);else say(r?"hidden":"missing");}' +
+  'addEventListener("DOMContentLoaded",function(){setTimeout(look,300,0);});})();<\/script>';
 const PREVIEW_PREAMBLE = PREVIEW_CSP + PREVIEW_SHIMS;
 
 // The editor's UI language (persisted at our real origin) or the browser's, limited to
@@ -23032,6 +23093,7 @@ addEventListener("message", async (e) => {
     }
     return;
   }
+  if(d && d.type === "__health__"){ if(d.mount===previewMount) noteHealth(d); return; }
   if(d && d.type === "__cost__"){ noteSession(d); return; }
   if(d && d.type === "__bal_refresh__"){ refreshBal(!!d.corrective); return; }
   // The app's Run was pressed while signed out — it owns no key, so the parent (which
@@ -23307,6 +23369,7 @@ trying to accomplish, then make their requested change in a way that genuinely s
    exact figures + USD replace the estimate from x_nanogpt_pricing when it lands.
    A leading ~ means the cost is still an estimate (no exact pricing yet). */
 const USAGE = { inTok:0, outTok:0, cost:0, exact:true };
+const CUST_RUN = { since:0, swapped:"" };   // when it started, and the model that stepped in for a busy pick
 const estTok = (s)=> Math.ceil((s ? String(s).length : 0) / 4);
 const estMsgs = (msgs)=> (msgs||[]).reduce((n,m)=> n + estTok(typeof m.content==="string" ? m.content : JSON.stringify(m.content)), 0);
 const fmtTok = (n)=> n>=1000 ? (n/1000).toFixed(n>=10000?0:1)+"k" : String(Math.round(n));
@@ -23318,7 +23381,8 @@ function usageMeter(live){
   return '<span class="meter">↑ ' + fmtTok(inT) + ' in · ↓ ' + fmtTok(outT) + ' out · '
        + (approx ? '~' : '') + '$' + cost.toFixed(4) + '</span>';
 }
-function resetUsage(){ USAGE.inTok = USAGE.outTok = USAGE.cost = 0; USAGE.exact = true; }
+function resetUsage(){ USAGE.inTok = USAGE.outTok = USAGE.cost = 0; USAGE.exact = true; CUST_RUN.since = performance.now(); CUST_RUN.swapped = ""; }
+const shortModel = (id)=> String(id).split("/").pop();
 
 function streamingCallLlm(phase, { effort=false }={}){
   return async ({ apiKey, baseUrl, model, messages, temperature=1.0 }) => {
@@ -23342,12 +23406,18 @@ function streamingCallLlm(phase, { effort=false }={}){
     // model swap); the FALLBACK_MODEL rung is reachable only via the HTTP 429/5xx jump below,
     // which announces the switch in the status line.
     const plan = model===FALLBACK_MODEL ? [model, model] : [model, model, FALLBACK_MODEL];
-    let lastErr = null;
-    for(let a=0; a<plan.length; a++){
+    let lastErr = null, note = "", paint = null;
+    const signal = custAbort && custAbort.signal;
+    const tick = setInterval(()=> paint && paint(), 1000);   // a silent model sends nothing to repaint on
+    try{ for(let a=0; a<plan.length; a++){
       const usedModel = plan[a];
       const [inPer, outPer] = priceFor(usedModel);            // per-1M USD from the catalog
       let outTok = 0, liveCost = inEst*inPer;
-      const paint = ()=> $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(phase) + '… ' + usageMeter({ inTok:inEst, outTok, cost:liveCost });
+      paint = ()=>{
+        if(signal && signal.aborted) return;
+        const secs = Math.floor((performance.now() - CUST_RUN.since)/1000);
+        $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(note || tB(phase) + "…") + (secs>=5 ? " " + secs + " s" : "") + ' ' + usageMeter({ inTok:inEst, outTok, cost:liveCost });
+      };
       paint();
       const r = await send(usedModel);
       // Chosen model is overloaded or down (429 / 503 / any 5xx) → skip straight to the last rung
@@ -23357,11 +23427,13 @@ function streamingCallLlm(phase, { effort=false }={}){
         if((r.status===429 || r.status>=500) && a < plan.length-1){
           try{ await r.body?.cancel(); }catch(_){}
           lastErr = new Error("LLM " + r.status);
-          $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(usedModel) + ' is busy — retrying with ' + esc(plan[plan.length-1]) + '…';
+          const other = plan[plan.length-1];
+          if(other!==usedModel) CUST_RUN.swapped = other;
+          note = tB(other===usedModel ? "{model} didn’t answer. Trying again." : "{model} is busy. Using {other} instead.").replace("{model}", ()=>shortModel(usedModel)).replace("{other}", ()=>shortModel(other));
           a = plan.length-2;                                  // next loop iteration = final rung
           continue;
         }
-        throw new Error("LLM " + r.status + ": " + (await r.text().catch(()=>"")).slice(0,300));
+        throw Object.assign(new Error("LLM " + r.status), { status:r.status, body:(await r.text().catch(()=>"")).slice(0,4000) });
       }
       if(apiKey===getKey()){
         const hb = parseFloat(r.headers.get("x-remaining-balance") || "");
@@ -23402,7 +23474,7 @@ function streamingCallLlm(phase, { effort=false }={}){
       // only while the next rung is still the model the user picked (never swap models silently)
       if(streamErr && !content.trim()){
         if(a < plan.length-1 && plan[a+1]===usedModel){
-          $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(usedModel) + ' timed out — retrying…';
+          note = tB("{model} didn’t answer. Trying again.").replace("{model}", ()=>shortModel(usedModel));
           continue;
         }
         throw new Error(usedModel + " didn't answer (" + streamErr + ") — try again or pick a different model");
@@ -23425,7 +23497,7 @@ function streamingCallLlm(phase, { effort=false }={}){
       // some routes (kimi-k3 live-confirmed) stream the ENTIRE reply as reasoning deltas with empty
       // content — mirror the editor's fallback so the answer isn't dropped on the floor
       return { choices:[{ message:{ content: content.trim() ? content : reasoning } }] };   // shape patchling expects
-    }
+    } }finally{ clearInterval(tick); }
     throw lastErr || new Error("LLM call failed");
   };
 }
@@ -23450,10 +23522,79 @@ function kickBuilderSignIn(){
   else { $("key").style.display = "flex"; $("keyinput").focus(); toast("paste a nano-gpt.com API key to customize", "err"); }
 }
 
+// The composer's result line. text and note are plain text; an action is [label, run, hint] and never starts by itself.
+function custLine(kind, text, actions=[], note=""){
+  const box = $("cust-status");
+  box.innerHTML = '<span class="' + kind + '">' + esc(text) + '</span> ' + (note ? '<span class="dim">' + esc(note) + '</span> ' : '')
+    + actions.map(([label,,hint])=> '<button type="button" class="cust-act"' + (hint ? ' title="' + esc(hint) + '"' : '') + '>' + esc(label) + '</button> ').join("") + usageMeter();
+  box.querySelectorAll(".cust-act").forEach((b,i)=>{ b.onclick = actions[i][1]; });
+}
+// A press sends one more request that the person did not type. If it fails, its line keeps the same button.
+function followUp(label, goal, versionGoal){
+  const again = [tB(label), ()=> runDiffPass(goal, { versionGoal, again }), tB("Uses your NanoGPT balance")];
+  return again;
+}
+function custFailure(e, again){
+  const s = e && e.status, more = again ? [again] : [];
+  if(s===401){
+    custLine("err", tB("NanoGPT rejected your key. Sign in again."), [[tB("Sign in"), kickBuilderSignIn], ...more]);
+    $("cust-status").firstChild.id = "keyless-hint"; return;   // signing in clears it
+  }
+  if(s===402) return custLine("err", tB("Your NanoGPT balance is too low for this edit."), more);
+  if(s===429 || s>=500) return custLine("err", tB("NanoGPT is busy right now. Nothing changed."), more);
+  if(!s) return custLine("err", "Error: " + friendlyRunError(e), more);
+  let why = ""; try{ why = JSON.parse(e.body).error.message; }catch(_){}
+  custLine("err", tB("NanoGPT refused this edit (HTTP {status}).").replace("{status}", s), more, typeof why==="string" && !/[<{]/.test(why) ? why.slice(0,200) : "");
+}
+
+// Which edits of a reply fit the current files exactly, and what the files are with only those. Each file is planned by
+// itself, so a reply that is unreadable for one still counts for the other.
+function fitEdits(planAnchored, patches, files){
+  const out = { files:{ ...files }, fit:0, missed:[], count:{} };
+  for(const [path, patch] of patches){
+    const parts = patch.split(/^(?=@@)/m).slice(1), missed = out.missed.length;
+    let fit = 0;
+    try{
+      const plan = planAnchored(patch, files), text = plan.staged[path] ?? plan.files[path];
+      plan.hunks.forEach((h,i)=>{
+        if(h.status==="matched") fit++;
+        else if(h.reason) out.missed.push({ path, reason:h.reason, text:parts.length===plan.hunks.length ? parts[i] : patch });
+      });
+      out.files[path] = text;
+    }catch(_){ fit = 0; for(const text of parts.length ? parts : [patch]) out.missed.push({ path, reason:"unreadable", text }); }
+    out.fit += fit; out.count[path] = fit + out.missed.length - missed;
+  }
+  return out;
+}
+const nOf = (n, one, many)=> tB(n===1 ? one : many).replace("{n}", n);
+function editsText(page, style){
+  if(!page) return nOf(style, "1 edit in the styling", "{n} edits in the styling");
+  return nOf(page, "1 edit in the page", "{n} edits in the page") + (style ? ", " + tB("{n} in the styling").replace("{n}", style) : "");
+}
+
+// "Applied" waits for the new version to say how it started (__health__ in PREVIEW_SHIMS). A shared app can post anything
+// it likes there: only these fixed words are shown, and its error text goes nowhere but into a Fix it request.
+const HEALTH = { hidden:"the Run button is hidden.", missing:"the Run button is missing.", error:"a script in it stopped with an error.", silent:"it didn’t finish loading." };
+let healthWatch = null;
+function noteHealth({ problem, detail }){
+  const h = healthWatch; if(!h) return;
+  clearTimeout(h.timer);
+  if(APP_STATE.versions[APP_STATE.curVer]!==h.version || !$("empty").hidden){ healthWatch = null; return h.done(null); }   // another version or app is showing
+  const r = { problem:Object.hasOwn(HEALTH, problem) ? problem : "", detail:String(detail || "").slice(0,200) };
+  h.done(r); h.late && h.late(r);
+}
+function previewHealth(){
+  return new Promise(done=>{
+    const h = healthWatch = { version:APP_STATE.versions[APP_STATE.curVer], done, late:null, timer:0 };
+    const wait = ()=>{ h.timer = setTimeout(()=> document.hidden ? wait() : noteHealth({ problem:"silent" }), 10000); };   // a hidden tab runs its frames late
+    wait();
+  });
+}
+
 // Shared patchling loop: generate a diff for `goal` against the current index.html +
 // app.css, smart-apply it, push the result as a new version, and persist. Both the
 // Customize composer and the workflow Port reuse this — only the goal/labels differ.
-// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal }
+// opts: { preamble, genLabel, applyLabel, okLabel, versionGoal, typed, again }
 async function runDiffPass(goal, opts){
   opts = opts || {};
   if($("empty")?.hidden===false) return false;   // no app open: nothing to edit, never bill for it
@@ -23475,10 +23616,11 @@ async function runDiffPass(goal, opts){
   };
   custAbort = new AbortController();
   setCustBusy(true); $("undo").disabled = true;
-  const t0 = performance.now();
+  const again = opts.again ? [opts.again] : [];
+  healthWatch = null;
   resetUsage();
   try{
-    const [{ buildEnvironment, generateDiff, smartapply, callLlmForApply }] =
+    const [{ buildEnvironment, generateDiff, smartapply, callLlmForApply, parseDiffPerFile, planAnchored }] =
       await Promise.all([loadPatchling(), loadChatCatalog().catch(()=>{})]);
     if(!stillCurrent()) return false;
     const env = buildEnvironment(before);
@@ -23487,30 +23629,63 @@ async function runDiffPass(goal, opts){
       + "\n\n--- WHAT THIS APP DOES ---\n" + appDesc + "\n--- END ---\n"
       + (opts.preamble ? "\n" + opts.preamble + "\n" : "")
       + "\nThe change to make: " + goal;
+    const generate = streamingCallLlm(opts.genLabel || "Generating changes", { effort:true });
+    let reply = "";
     const diff = await generateDiff(env, prompt,
-      { apiKey:key, model:MODEL, callLlm:streamingCallLlm(opts.genLabel || "Generating changes", { effort:true }) });
+      { apiKey:key, model:MODEL, callLlm:async(request)=>{ const r = await generate(request); reply = r.choices[0].message.content.trim(); return r; } });
 
-    const noChange = ()=>{ $("cust-status").innerHTML = '<span class="err">⚠ No applicable change — try rephrasing the goal.</span> ' + usageMeter(); return false; };
-    if(!diff.trim()) return noChange();
-    const applyLlm = streamingCallLlm(opts.applyLabel || "Applying changes");
+    let patches = null;
+    try{ patches = parseDiffPerFile(diff); }catch(_){}   // smartapply says why below
+    if(!diff.trim() || patches && !patches.length){
+      const show = (e)=>{ const pre = $("cust-status").querySelector("pre"); pre.hidden = !pre.hidden; e.currentTarget.setAttribute("aria-expanded", String(!pre.hidden)); };
+      custLine("err", tB("The model answered without an edit."), reply ? [[tB("Show its reply"), show], ...again] : again);
+      if(reply){ const pre = document.createElement("pre"); pre.textContent = reply; pre.hidden = true; $("cust-status").appendChild(pre); }
+      return false;
+    }
+    // An app is one page and one stylesheet. Whatever else a reply wants is left out, and the result says so.
+    const notes = [], removes = ([,patch])=> /^(\+{2,3}\s+\/dev\/null|deleted file mode )/m.test(patch.split(/^@@/m)[0]);
+    let own = patches;
+    if(patches){
+      const extra = patches.filter(([path])=> !Object.hasOwn(before, path)).map(([path])=> path);
+      own = patches.filter(([path])=> Object.hasOwn(before, path));
+      if(own.some(p=> p[0]==="index.html" && removes(p))){ custLine("err", tB("The edit would remove the whole page, so nothing changed."), again); return false; }
+      if(own.some(removes)){ own = own.filter(p=> !removes(p)); notes.push(tB("The edit also wanted to remove the stylesheet, so that part was left out.")); }
+      if(extra.length) notes.push(tB(extra.length===1 ? "The edit also wanted a new file, {name}. Apps have one page and one stylesheet, so it was left out." : "The edit also wanted new files: {name}. Apps have one page and one stylesheet, so they were left out.")
+        .replace("{name}", ()=> extra.join(", ").slice(0,120)));
+    }
     if(!stillCurrent()) return false;
-    const updated = await smartapply(diff, before, {
-      // Applying a diff is mechanical whole-file rewriting — the fast, reliable FALLBACK_MODEL
-      // beats the user's (possibly slow thinking) pick here, and only runs at all when the
-      // deterministic patcher couldn't apply a hunk cleanly.
-      apiKey:key, model:FALLBACK_MODEL,
-      callLlmForApply: (p,o,d,m,o2) => callLlmForApply(p,o,d,m,{ ...o2, callLlm:applyLlm }),
-    });
+    const plan = fitEdits(planAnchored, own || [], before);
+    let updated = before, missed = [];
+    if(!own || own.length) try{
+      const applyLlm = streamingCallLlm(opts.applyLabel || "Applying changes");
+      updated = await smartapply(notes.length ? own.map(p=> p[1]).join("\n") : diff, before, {
+        // Applying a diff is mechanical whole-file rewriting — the fast, reliable FALLBACK_MODEL
+        // beats the user's (possibly slow thinking) pick here, and only runs at all when the
+        // deterministic patcher couldn't apply a hunk cleanly.
+        apiKey:key, model:FALLBACK_MODEL,
+        callLlmForApply: (p,o,d,m,o2) => callLlmForApply(p,o,d,m,{ ...o2, callLlm:applyLlm }),
+      });
+    }catch(e){
+      if(e?.name==="AbortError" || custAbort.signal.aborted) throw e;
+      custAbort.abort(); // stop any sibling file rewrite before it repaints this status
+      if(!plan.fit) throw e;
+      updated = plan.files; missed = plan.missed;   // the reply is paid for: keep the edits that fit
+    }
 
     if(!stillCurrent()) return false;
-    if(updated["index.html"]===before["index.html"] && updated["app.css"]===before["app.css"]) return noChange();
+    const page = updated["index.html"], css = updated["app.css"] ?? before["app.css"];
+    if(!page?.trim()){ custLine("err", tB("The edit would remove the whole page, so nothing changed."), again); return false; }
+    if(page===before["index.html"] && css===before["app.css"]){
+      custLine("err", tB(opts.typed ? "No applicable change — try rephrasing the goal." : "The model’s edit changed nothing."), again, notes.join(" ")); return false;
+    }
 
     // merge edited files back; runtime.js/graph.json are never in the map so they survive untouched
-    APP_STATE.files = { ...APP_STATE.files, "index.html":updated["index.html"], "app.css":updated["app.css"] };
+    APP_STATE.files = { ...APP_STATE.files, "index.html":page, "app.css":css };
     // the UI was just (re)written against the current graph — a customize keeps the same
     // graph, a port re-fits to the new one; either way the UI now fits APP_STATE.graph.
     APP_STATE.uiSig = ioSignature(APP_STATE.graph);
-    pushVersion(APP_STATE.files, opts.versionGoal || goal);
+    const asked = opts.versionGoal || goal;
+    pushVersion(APP_STATE.files, asked);
     exitFirstRun();                 // first generate done → drop the composer back to the bottom
     syncTitleFromFiles();           // keep the bar title in step with any <title>/#app-title rewrite
     renderApp();
@@ -23519,15 +23694,42 @@ async function runDiffPass(goal, opts){
       showUncommittedChanges();
       return true;   // preview changed, so the composer can leave the applied prompt behind
     }
-    const secs = ((performance.now()-t0)/1000).toFixed(1);
-    $("cust-status").innerHTML = '<span class="ok">✓ ' + (opts.okLabel || "Applied") + ' in ' + secs + 's — preview updated.</span> ' + usageMeter();
+    $("apply").disabled = true;     // nothing left to stop
+    $("cust-status").innerHTML = '<span class="spin">◐</span> ' + esc(tB("Checking the new version")) + '… ' + usageMeter();
+    const health = await previewHealth();
+    if(!health) return true;
+
+    const watch = healthWatch, by = CUST_RUN.swapped ? " " + tB("with {model}").replace("{model}", ()=> shortModel(CUST_RUN.swapped)) : "";
+    const of = (path)=> updated[path]===before[path] ? 0 : plan.count[path] || 1;
+    const lost = (path, one, many)=>{ const n = missed.filter(m=> m.path===path).length; return n ? " " + nOf(n, one, many) : ""; };
+    const show = ({ problem, detail })=>{
+      const what = problem && tB(HEALTH[problem]), actions = [[tB("Undo"), undoEdit]];
+      let text = missed.length
+        ? tB("Applied {n} of {total} edits{by}.").replace("{n}", plan.fit).replace("{total}", plan.fit + missed.length).replace("{by}", ()=>by)
+          + lost("index.html", "One part of the page didn’t match your app.", "{n} parts of the page didn’t match your app.")
+          + lost("app.css", "One part of the styling didn’t match your app.", "{n} parts of the styling didn’t match your app.")
+          + (what ? " " + tB("The new version has a problem: {problem}").replace("{problem}", ()=>what) : "")
+        : what ? tB("Applied{by}, but the new version has a problem: {problem}").replace("{by}", ()=>by).replace("{problem}", ()=>what)
+        : "✓ " + tB(opts.okLabel || "Applied") + by + ": " + editsText(of("index.html"), of("app.css"));
+      if(missed.length) actions.push(followUp("Try the rest",
+        "Part of the last edit to this app was left out, because these pieces did not match the current files. Make the same changes against the current files, and only these.\n\n"
+        + missed.map(m=> m.path + " (" + m.reason.replace(/_/g," ") + "):\n" + m.text).join("\n\n") + "\n\nThey belong to this request: " + asked, asked));
+      if(problem) actions.push(followUp("Fix it",
+        "The last edit left the app with a problem: " + HEALTH[problem] + (detail ? " The browser reported: " + JSON.stringify(detail) + "." : "")
+        + " Fix that and keep everything else as it is, including what the last edit added. The last edit was: " + asked, "fix — " + HEALTH[problem]));
+      if(notes.length && !/[.。]$/.test(text)) text += ".";
+      custLine(problem ? "err" : missed.length ? "part" : "ok", text, actions, notes.join(" "));
+      // A script can also stop later, at a press of one of its own buttons, and a slow page can still finish.
+      const line = $("cust-status").firstChild;
+      watch.late = problem && problem!=="silent" ? null : r=>{ if(line?.isConnected && r.problem!==problem) show(r); };
+    };
+    show(health);
     return true;
   }catch(e){
-    if(e && e.name==="AbortError") $("cust-status").innerHTML = '<span class="dim">Stopped.</span> ' + usageMeter();   // you hit ■ Stop — neutral, not an error
-    else if(e?.name === "SmartApplyError"){
-      custAbort.abort(); // stop any sibling file rewrite before it repaints this status
-      $("cust-status").innerHTML = '<span class="err">' + esc(tB("The proposed edit could not be applied safely. Try a smaller change.")) + '</span> ' + usageMeter();
-    }else $("cust-status").innerHTML = '<span class="err">Error: ' + esc(friendlyRunError(e)) + '</span>';
+    if(e && e.name==="AbortError") custLine("dim", tB("Stopped."), again);   // you hit ■ Stop — neutral, not an error
+    else if(e?.name === "SmartApplyError")
+      custLine("err", tB("The model’s edit didn’t match your app, so nothing changed.") + (opts.typed ? " " + tB("Your request is still here.") : ""), again);
+    else custFailure(e, opts.again);
     return false;
   }finally{
     busy = false; custAbort = null; setCustBusy(false); $("undo").disabled = APP_STATE.curVer <= 0;
@@ -23539,7 +23741,7 @@ async function applyCustomize(){
   const input = $("goal"), draft = input.value;
   const goal = draft.trim();
   if(!goal){ $("goal").focus(); return; }
-  const ok = await runDiffPass(goal);
+  const ok = await runDiffPass(goal, { typed:true });
   if(ok){
     if(input.value===draft) input.value = "";
     if(typeof newSuggestion==="function"){ newSuggestion(); syncSuggest(); }
@@ -23561,7 +23763,7 @@ async function portWorkflow(oldGraph){
     + "text and helper copy so they describe what the app now takes in and produces, and adjust the "
     + "layout only as needed for the new inputs/outputs. Keep the existing visual style, theme and "
     + "colors. Leave the working controls in place.";
-  await runDiffPass(goal, {
+  return runDiffPass(goal, {
     preamble, genLabel:"Porting app to the new workflow", applyLabel:"Porting app to the new workflow",
     okLabel:"Ported to the updated workflow", versionGoal:"port — workflow shape changed",
   });
@@ -23584,7 +23786,12 @@ function offerPort(oldGraph){
   };
   // Go: leave port mode BEFORE running so the composer's ■ Stop (it lives in .cust-row, which the
   // .porting rule hides) is reachable — a stalled port must be cancellable like any other customize.
-  $("portbar-go").onclick   = ()=>{ bar.hidden = true; setPortMode(false); portWorkflow(oldGraph).finally(restore); };
+  $("portbar-go").onclick   = async ()=>{
+    const graph = APP_STATE.graph;
+    bar.hidden = true; setPortMode(false);
+    const ok = await portWorkflow(oldGraph).finally(restore);
+    if(!ok && APP_STATE.graph===graph) offerPort(oldGraph);   // stopped or failed: the app still has the old copy
+  };
   $("portbar-skip").onclick = ()=>{ bar.hidden = true; setPortMode(false); restore(); };
 }
 
@@ -23629,8 +23836,14 @@ function pushVersion(files, goal){
   // We never drop work now: the new version always lands at the end and becomes current,
   // so every earlier version stays a safe, clickable point to return to.
   APP_STATE.versions.push({ files:{ "index.html":files["index.html"], "app.css":files["app.css"] }, goal });
+  APP_STATE.versions[APP_STATE.versions.length-1].parent = APP_STATE.curVer;
   APP_STATE.curVer = APP_STATE.versions.length - 1;
   renderVersions();
+}
+// Undo returns to the version this one was made from. Apps saved before parents were kept step back by one.
+function undoEdit(){
+  const cur = APP_STATE.curVer, from = APP_STATE.versions[cur]?.parent;
+  if(cur > 0) selectVersion(Number.isInteger(from) && from>=0 && from<cur ? from : cur-1);
 }
 
 // decode HTML entities back to text — the <title> below holds escaped HTML
@@ -24008,6 +24221,7 @@ function installApp({ graph, files, versions, curVer, fresh, id, imported, uiSig
     ? versions
     : [{ files:{ "index.html":APP_STATE.files["index.html"], "app.css":APP_STATE.files["app.css"] }, goal:null }];
   APP_STATE.curVer = (curVer!=null && curVer<APP_STATE.versions.length) ? curVer : APP_STATE.versions.length-1;
+  noteHealth({});   // an edit still being checked was another app's
   $("empty").hidden = true; $("appframe").style.display = ""; document.body.classList.remove("empty");
   syncTitleFromFiles(); renderVersions(); renderApp();
   // "Create app" creates for real: a fresh graph handoff lands in "My apps" immediately
@@ -25486,7 +25700,7 @@ $("goal").addEventListener("keydown", (e)=>{
   if(e.shiftKey) return;   // insert a newline in the multiline draft
   e.preventDefault(); e.stopPropagation(); if(!busy) applyCustomize();
 });
-$("undo").onclick = () => { if(APP_STATE.curVer > 0) selectVersion(APP_STATE.curVer - 1); };
+$("undo").onclick = undoEdit;
 $("goal").addEventListener("focus", ()=>{
   // The first focus drops .firstrun. Keep the mobile controls open so
   // keyboard input and suggestion edits stay in the field that was tapped.
