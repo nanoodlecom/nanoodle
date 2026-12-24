@@ -136,7 +136,7 @@ export async function verifyLetteringWires(browser, { origin }){
   const catalogs = JSON.parse(await readFile(new URL("./fixtures/example-catalogs.json", import.meta.url), "utf8")), kinds = new Map(Object.entries(ENDPOINTS).map(([kind, path])=> [path.split("?")[0], kind]));
   const headers = { "access-control-allow-origin":"*", "access-control-allow-headers":"*" };
   try {
-    await context.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; localStorage.setItem("ngpt_key", "test-only"); });
+    await context.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; if(self.origin!=="null") localStorage.setItem("ngpt_key", "test-only"); }); // a sandboxed preview has no storage
     context.on("page", page=> page.on("pageerror", err=> errors.push(err.message)));
     await context.route("**/*", route=>{
       const req = route.request(), url = new URL(req.url());
