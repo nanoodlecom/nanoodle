@@ -145,8 +145,11 @@ function embroider(img, cloth, D, w, h, o) {
   const dAt = reader(D, w, h);
   // Which stitch goes where: 1 satin (edge to edge), 2 fill (rows, in the wide parts), 3 a single line of back stitches (hairlines).
   const kind = new Uint8Array(n), wide = satin / 2, border = min(wide * .55, 3.4 * tw), thin = .95 * tw, inside = p => d[p] > 0;
-  const { id, size } = pieces(p => d[p] > wide, W, H), toCore = near(p => id[p] && size[id[p]] > (wide * .35) ** 2, W, H), body = pieces(p => d[p] > thin, W, H), toBody = near(p => body.id[p] && body.size[body.id[p]] > thin * thin * .25, W, H);
-  for (let p = 0; p < n; p++) if (inside(p)) kind[p] = toBody[p] * 2 > 3.2 * thin ? 3 : toCore[p] * 2 < wide - border ? 2 : 1;
+  // One letter gets one style. Where its strokes are wide on the whole, their narrower parts are filled too, and the other way round.
+  const whole = pieces(inside, W, H), rims = new Float32Array(whole.size.length); for (let p = 0; p < n; p++) if (inside(p) && d[p] < 2) rims[whole.id[p]]++;
+  const deep = Float32Array.from(rims, (v, i) => whole.size[i] / (v || 1) * 2 > wide * .75 ? max(wide * .62, border * 1.05) : i && wide * 1.3), core = p => deep[whole.id[p]];
+  const { id, size } = pieces(p => d[p] > core(p), W, H), toCore = near(p => id[p] && size[id[p]] > (wide * .35) ** 2, W, H), body = pieces(p => d[p] > thin, W, H), toBody = near(p => body.id[p] && body.size[body.id[p]] > thin * thin * .25, W, H);
+  for (let p = 0; p < n; p++) if (inside(p)) kind[p] = toBody[p] * 2 > 3.2 * thin ? 3 : toCore[p] * 2 < core(p) - border ? 2 : 1;
   // Direction: straight across the stroke. Trust the middle line, where the two edges face each other; ends, corners and
   // crossings have no such place, so they take the direction of the stroke next to them.
   const c1 = new Float32Array(n), s1 = new Float32Array(n), gx = new Float32Array(n), gy = new Float32Array(n), all = new Float32Array(n);
@@ -157,7 +160,7 @@ function embroider(img, cloth, D, w, h, o) {
   }
   const c0 = c1.slice(), s0 = s1.slice(), near2 = max(1, tw * .3); for (const f of [gx, gy, c1, s1, all]) boxes(f, W, H, near2, 2);
   for (let p = 0; p < n; p++) if (inside(p)) {
-    const m = 1 / (all[p] + 1e-6), facing = max(0, 1 - 1.6 * hypot(gx[p], gy[p]) * m) ** 2, same = min(1, hypot(c1[p], s1[p]) * m) ** 6, one = toCore[p] * 2 < wide + 2 * tw && d[p] < border * 1.2, t = one ? .6 : facing * same + 2e-5;
+    const m = 1 / (all[p] + 1e-6), facing = max(0, 1 - 1.6 * hypot(gx[p], gy[p]) * m) ** 2, same = min(1, hypot(c1[p], s1[p]) * m) ** 6, one = toCore[p] * 2 < core(p) + 2 * tw && d[p] < border * 1.2, t = one ? .6 : facing * same + 2e-5;
     c1[p] = (one ? c0[p] : c1[p] * m) * t; s1[p] = (one ? s0[p] : s1[p] * m) * t;
   } else c1[p] = s1[p] = 0;
   const c2 = new Float32Array(n), s2 = new Float32Array(n), lean = PI * .55;
@@ -204,7 +207,7 @@ function embroider(img, cloth, D, w, h, o) {
     }
   };
   const fillIn = reader(toCore, W, H), lap = tw * .8;
-  if (kind.includes(2)) layer(2, (x, y) => fillIn(x / 2, y / 2) * 2 < wide - border + lap);
+  if (kind.includes(2)) layer(2, (x, y) => { const c = core(min(H - 1, y / 2 | 0) * W + min(W - 1, x / 2 | 0)); return fillIn(x / 2, y / 2) * 2 < c - border + lap; });
   if (kind.includes(1)) layer(1, (x, y) => kindAt(x, y) === 1 && dAt(x, y) > 0);
 
   // A darker layer of rows below, so that a gap between stitches shows thread too.
