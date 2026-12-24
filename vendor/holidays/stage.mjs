@@ -232,6 +232,7 @@ export function dress(spec, page){
   function live(){
     clearTimeout(turn);
     root.classList.toggle("hd-still", !moving());
+    root.classList.remove("hd-live");
     if(document.hidden || !moving()) return;
     root.classList.add("hd-live");
     spec.live?.(s, LIVE);
