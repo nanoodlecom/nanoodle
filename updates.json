@@ -40,7 +40,12 @@
       "h": 468,
       "audio": true,
       "captions": {
-        "en": "updates-media/second-angle.en.vtt"
+        "en": "updates-media/second-angle.en.vtt",
+        "es": "updates-media/second-angle.es.vtt",
+        "fr": "updates-media/second-angle.fr.vtt",
+        "de": "updates-media/second-angle.de.vtt",
+        "pt": "updates-media/second-angle.pt.vtt",
+        "ja": "updates-media/second-angle.ja.vtt"
       }
     },
     "i18n": {
