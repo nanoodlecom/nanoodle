@@ -13,6 +13,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { loadEngine, calls, catalog } from "./play-engine.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -160,8 +161,7 @@ async function playRun(model) {
 // Model picker: chat models that accept video get a "video in" badge (same .tag style), localized ×5.
 {
   ok(/\$\{m\.video_input\?'<span class="tag edit">video in<\/span>':''\}/.test(IDX), "picker: video_input models get a \"video in\" tag");
-  const hits = IDX.match(/\n\s*"video in":"[^"]+",/g) || [];
-  ok(hits.length === 5, `i18n: "video in" translated in all 5 languages (found ${hits.length})`);
+  ok(inAllLanguages("video in"), `i18n: "video in" translated in all 5 languages`);
 }
 
 if (fail) { console.error(`\n✗ llm-video-input: ${fail} assertion(s) failed.`); process.exit(1); }

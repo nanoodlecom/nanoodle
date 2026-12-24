@@ -8,6 +8,7 @@ import vm from "node:vm";
 import { LOOKS, PLACES, QUIET, code, contents, qr, readBack, shortfall, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
 import * as texture from "../vendor/texture/texture.mjs";
 import { loadEngine } from "./play-engine.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const source = read("vendor/qr/qr.mjs"), editor = read("index.html"), player = read("play.html");
@@ -82,7 +83,7 @@ const options = (html, key) => [...html.matchAll(/\[\["[^\n]*?\]\]/g)].map((m) =
 for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...PLACES]]]) for (const html of [editor, player]) { assert.deepEqual(options(html, key).map((l) => l.map((o) => o[0])), [names]); n++; }
 const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 5, "found the card's messages: " + spoken.length);
 for (const s of [...spoken, "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
-  ok(editor.split("\n    " + JSON.stringify(s) + ":").length === 6, "the editor says it in five more languages: " + s);
+  ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
 }
 { // the script that a preview or a downloaded app holds

@@ -263,7 +263,9 @@ async function gaHash(spec) { return "#ga=" + bytesToB64url(await gzipBytes(JSON
 /* -------------------------------------------------------------------------- */
 
 const PLAY_SRC = prepare(extractMainScript(readFileSync(join(ROOT, "play.html"), "utf8"), /function boot\s*\(/), "play");
-const INDEX_SRC = prepare(extractMainScript(readFileSync(join(ROOT, "index.html"), "utf8"), /handleRedirect/), "index");
+const INDEX_HTML = readFileSync(join(ROOT, "index.html"), "utf8");
+// The page picks its language in a script of its own, before this one.
+const INDEX_SRC = extractMainScript(INDEX_HTML, /const I18N_LANGS/) + "\n" + prepare(extractMainScript(INDEX_HTML, /handleRedirect/), "index");
 
 const mkGraph = (marker) => ({ nodes: [{ id: "n_" + marker, type: "text", x: 10, y: 10, fields: { text: marker } }], links: [] });
 const APP_A = mkGraph("AAA"), APP_B = mkGraph("BBB"), NEWG = mkGraph("NEW"), OLDG = mkGraph("OLD");

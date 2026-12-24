@@ -15,6 +15,7 @@ import { editorSource as SRC, editorVM } from "./lib/editor-vm.mjs";
 import { CELL, COLUMNS, DRAWN, shelfCells } from "./draw-texture-shelf.mjs";
 import { drawRows, shrink } from "./texture-sheet.mjs";
 import { isEnd, shelf } from "../vendor/texture/texture.mjs";
+import { inAllLanguages, langMaps } from "./lib/editor-i18n.mjs";
 
 let failed = 0, passed = 0;
 const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ texture-card: " + m); } };
@@ -26,15 +27,13 @@ ok(SRC.split("vendor/texture/texture.mjs").length === 2 && maker.includes("vendo
 const wording = [...maker.matchAll(/\bt\("([^"]+)"/g), ...maker.matchAll(/"([A-Z][^"]*(?:…|\.|again))"/g)].map((m) => m[1]);
 ok(wording.length > 20, "found the maker's wording");
 const [, desc, kw] = SRC.match(/title:"Image input", desc:"([^"]+)"[^\n]*\n\s*kw:"([^"]+)"/), upload = { title: "Image input", desc, kw };
-const maps = between("I18N-MAPS-BEGIN", "I18N-MAPS-END").split(/\n  (?:es|fr|de|pt|ja):\{/).slice(1);
-ok(maps.length === 5, "five language maps");
 for (const s of new Set([...wording, ...shelf.map((x) => x.name), "Texture", "Texture maker", "Surprise me", "Close-up", "Medium", "Wide", "Drawing the shared texture…"]))
-  ok(maps.every((m) => m.includes("\n    " + JSON.stringify(s) + ":")), "not in all five languages: " + s);
+  ok(inAllLanguages(s), "not in all five languages: " + s);
 ok(/\.txshelf\{[^}]*grid-auto-rows:max-content/.test(SRC), "Firefox needs explicit row heights, or the materials overlap");
 {
-  const { addMatchRank } = editorVM(["addMatchRank"], { LANG: "de", i18nLookup: (s) => ({ [upload.kw]: maps[2].split(`"${upload.kw}":"`)[1]?.split('"')[0] })[s] ?? null });
+  const { addMatchRank } = editorVM(["addMatchRank"], { LANG: "de", i18nLookup: (s) => s === upload.kw ? langMaps.de.get(s) : null });
   ok(["texture", "pattern", "brick", "wood", "ziegel", "holz", "textur"].every((q) => addMatchRank(upload, q) === 2), "Add node finds the texture maker by what it makes, in the user's language too");
-  ok(maps.every((m) => m.includes(`"${upload.kw}":`) && m.includes(`"${upload.desc}":`)), "the card's description and search words are in all five languages");
+  ok(inAllLanguages(upload.kw) && inAllLanguages(upload.desc), "the card's description and search words are in all five languages");
 }
 ok(!/\bGAN\b|ParticleGAN|neural|network/i.test(wording.join(" ")), "plain words in the interface");
 { // the recipe a card carries is untrusted: it arrives in shared links and files
