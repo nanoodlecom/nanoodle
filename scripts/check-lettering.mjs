@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The Lettering card, offline: what vendor/lettering draws, how words split into lines, and that the editor and the player both know the card.
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -54,7 +55,7 @@ for (const [k, files] of fonts) ok(files.every((f) => existsSync(new URL("../ven
 const spoken = [...source.matchAll(/"([A-Z][^"\n]{20,}\.)"/g)].map((m) => m[1]).filter((s) => !/^(Give a)/.test(s)); // the rest cannot reach the card
 ok(spoken.length === 4, "found the card's messages: " + spoken.length);
 for (const s of [...spoken, "Couldn’t load Lettering. Check your connection and run it again.", "Words", "Font", ...JSON.parse(offered).map(([, l]) => l), "Finish", "Patch", "Thread", "Inlay", "Letter color", "Background color"]) {
-  ok(editor.split("\n    " + JSON.stringify(s) + ":").length === 6, "the editor says it in five more languages: " + s);
+  ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
 }
 { // the script that a preview or a downloaded app holds

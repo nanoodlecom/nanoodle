@@ -28,9 +28,22 @@ function shellFor(url) {
   return new URL(url).pathname.startsWith("/play") ? "/play" : "/";
 }
 
+// The editor's texts are one file per language, and only the page knows the visitor's. Take along
+// whichever file the release before this one had stored, so the editor stays in that language offline.
+async function languageFiles() {
+  const urls = new Set();
+  for (const key of await caches.keys())
+    for (const req of await (await caches.open(key)).keys())
+      if (/^\/i18n\/[a-z]+\.js$/.test(new URL(req.url).pathname)) urls.add(req.url);
+  return [...urls];
+}
+
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all([
+    c.addAll(SHELL).catch(() => {}),
+    languageFiles().then((urls) => c.addAll(urls)).catch(() => {}),
+  ])));
 });
 
 self.addEventListener("activate", (e) => {

@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const root = new URL("../", import.meta.url), src = readFileSync(new URL("index.html", root), "utf8");
 const from = src.indexOf("function holidaySeason(date){"), to = src.indexOf("let holidayScene = null;");
@@ -67,7 +68,7 @@ if (!process.env.HOLIDAY_ZONE) {
     assert.ok(text.length < 40000, name + " stays small");
     assert.doesNotMatch(text, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/, name + " loads nothing from elsewhere");
     for (const [, words] of text.matchAll(/^const GREETING = "([^"]+)"/gm))
-      assert.equal(src.split(JSON.stringify(words) + ":").length, 6, words + " is translated into five languages");
+      assert.ok(inAllLanguages(words), words + " is translated into five languages");
   }
   console.log("✓ holiday dates to 2040 in six time zones, and their files");
 }

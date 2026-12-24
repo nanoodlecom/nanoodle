@@ -179,6 +179,8 @@ Replace the code with your own (or delete the parameter and use bare
   speech, clean voice and more. Drag port to port (compatible inputs glow and snap by type), run
   disconnected groups in parallel, share a graph via URL, save/load JSON.
   UI in six languages (EN/ES/FR/DE/PT/JA), auto-detected with a switcher.
+  English is in the page. The others are in **`i18n/`**, one file each, and a
+  visitor downloads only their own.
 - **`play.html`** — the app builder (`/play`, or ✨ **Create app** in the
   editor). The app shows editable inputs, a Run button and the results.
   Restyle it with

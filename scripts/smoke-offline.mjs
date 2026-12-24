@@ -24,7 +24,7 @@ const types = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript',
   '.json':'application/json', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2',
   '.png':'image/png', '.jpg':'image/jpeg', '.ico':'image/x-icon', '.wasm':'application/wasm' };
 
-async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false }) {
+async function test({ graph, width, hash, id, stalled = false, altered = false, installDelay = 0, texture = false, early = false, language }) {
   const requests = new Map();
   const pathForHash = hash.startsWith('#field=') ? '/examples/field-notes/' + hash.slice(7) + '.json'
     : hash.startsWith('#library=') ? '/examples/library/humanize-comment.json' : null;
@@ -33,7 +33,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   const install = Promise.withResolvers();
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
-    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
+    if (req.method !== 'GET' || !/^\/(?:[\w.-]+|(?:brand|vendor|i18n)\/[\w./-]+|examples\/(?:field-notes\/(?:clay-kitten|quad-beetle)|library\/humanize-comment)\.json)?$/.test(path)
       || path.includes('..')) return res.writeHead(404).end();
     requests.set(path, (requests.get(path) || 0) + 1);
     if ((stalled || early || pathForHash) && path === '/sw.js') await install.promise;
@@ -51,10 +51,16 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = 'http://localhost:' + server.address().port;
-  const context = await browser.newContext({ viewport:{ width, height:860 }, reducedMotion:'reduce', hasTouch:width < 600 });
+  const context = await browser.newContext({ viewport:{ width, height:860 }, reducedMotion:'reduce', hasTouch:width < 600, locale:language || 'en-US' });
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  // WebKit also logs a request the worker could not answer, and Playwright hands that line over as a page error although
+  // the editor handled it. Only the offline language switch below makes one. An unhandled error is marked as such.
+  let refused = false;
+  page.on('pageerror', e => {
+    if (refused && e.message === 'Response served by service worker is an error' && !/Unhandled/.test(e.name + e.stack)) return;
+    errors.push(e.message);
+  });
   await context.route(url => url.origin !== origin, route => route.abort());
   const ready = () => page.waitForFunction(n => appWorkspaceReady && !wsRestorePending &&
     document.querySelectorAll('#wires .wire').length === n, graph.links.length);
@@ -67,6 +73,9 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     '/brand/nanoodle-v1.2.0/identity.css', '/icon-maskable.png',
   ];
   if (pathForHash && !altered) required.push(pathForHash);
+  const words = '/i18n/' + language + '.js';
+  if (language) required.push(words);
+  const translated = () => page.evaluate(() => [document.documentElement.lang, LANG === 'en' || t('Examples') !== 'Examples', $('langbtn').title]);
   const diagnose = async error => {
     const state = await page.evaluate(async files => {
       const missing = [];
@@ -104,6 +113,10 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
       return;
     }
     await ready();
+    // Each visitor gets the texts of their own language, before the first card is drawn. English is in the page.
+    assert.deepEqual([...requests.keys()].filter(path => path.startsWith('/i18n/')), language ? [words] : []);
+    const spoken = await translated();
+    assert.deepEqual(spoken.slice(0, 2), [language || 'en', true]);
     if (early) {
       // The studio is opened before any worker controls the page, and the worker arrives once the files are on their
       // way. It never saw them, so the editor has to pass them through it afterwards.
@@ -164,6 +177,15 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     assert.equal(await page.locator('.node header svg.step-symbol').count(),graph.nodes.length);
     await page.locator('#top .logo img').evaluate(img=>img.decode());
     assert.equal(await page.locator('#egtitle').textContent(), title);
+    assert.deepEqual(await translated(), spoken);
+    if (language) {
+      // Another language cannot be fetched now. The editor must stay as it is rather than reload into English.
+      refused = engine === 'webkit';
+      await page.evaluate(() => $('langpop').querySelector('[data-lang=de]').click());
+      await page.locator('#toast.show').filter({ hasText:await page.evaluate(() => t('The download failed. Check your connection and try again.')) }).waitFor();
+      assert.deepEqual(await translated(), spoken);
+      assert.equal(await page.evaluate(() => localStorage.getItem('noodle_lang')), null);
+    }
     if (pathForHash) {
       // The original download stays untouched by private edits to the open tab.
       const source = await page.evaluate(async h => {
@@ -205,6 +227,7 @@ try {
   await test(article);
   await test({ graph:beetle, width:390, hash:'#field=quad-beetle', id:'prompt', installDelay:2200 });
   await test({ graph:library, width:390, hash:'#library=humanize-comment', id:'draft' });
+  await test({ graph:library, width:1366, hash:'#library=humanize-comment', id:'draft', language:'es' });
   await test({ ...article, altered:true });
   await test({ ...mcp, stalled:true });
 } finally {

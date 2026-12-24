@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { langMaps } from "./lib/editor-i18n.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SITE = "https://nanoodle.com";
@@ -240,13 +241,8 @@ const previews = JSON.parse(editor.match(/const INPUT_PREVIEWS = (\{[\s\S]*?\n\}
 const photo = name => "/" + previews["examples/practice/" + name].poster;
 
 function instructions(code, steps) {
-  const block = editor.split("I18N-MAPS-BEGIN")[1].split("I18N-MAPS-END")[0];
-  const language = block.split(`\n  ${code}:{`)[1].split("\n  }")[0];
-  const labels = new Map();
-  for (const match of language.matchAll(/^\s*"(Use sample|Run)"\s*:\s*("(?:[^"\\]|\\.)*")/gm)) {
-    labels.set(match[1], JSON.parse(match[2]));
-  }
-  if (labels.size !== 2) throw new Error("Missing train controls for " + code);
+  const labels = langMaps[code];
+  if (!labels.get("Use sample") || !labels.get("Run")) throw new Error("Missing train controls for " + code);
   const tokens = {
     sample: `<strong>${esc(labels.get("Use sample"))}</strong>`,
     run: `<strong><span aria-hidden="true">▶</span> ${esc(labels.get("Run"))}</strong>`,
