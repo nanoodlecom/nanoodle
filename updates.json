@@ -1,13 +1,20 @@
 [
   {
     "date": "2026-12-24",
-    "text": "🪡 New step: Stitch. Type a name or a link, or connect a logo, and it is sewn from two cloths. Any picture can be a cloth, and the Texture maker’s work best. A link becomes a QR code that is checked before you get it. Choose Patch, Thread or Inlay. It runs free on your device, no key needed. Connect Edit after it to put the piece on a bag, a cushion or a shop sign.",
+    "text": "🪡 Sew your name in cloth. Press Open workflow, type your name in place of “Maya”, then press Run. You get a picture of it cut and stitched from two fabrics. It’s free and there’s no sign-in. Type a web address instead and you get a stitched QR code.",
     "i18n": {
-      "es": "🪡 Paso nuevo: Stitch. Escribe un nombre o un enlace, o conecta un logotipo, y se cose con dos telas. Cualquier imagen sirve de tela, y las del creador de texturas quedan mejor. Un enlace se convierte en un código QR que se comprueba antes de dártelo. Elige Parche, Hilo o Incrustación. Funciona gratis en tu dispositivo, sin clave. Conecta Edit después para poner la pieza en un bolso, un cojín o el cartel de una tienda.",
-      "fr": "🪡 Nouvelle étape : Stitch. Saisissez un nom ou un lien, ou connectez un logo, et il est cousu avec deux tissus. Toute image peut servir de tissu, et celles du créateur de textures rendent le mieux. Un lien devient un code QR, vérifié avant de vous être remis. Choisissez Pièce cousue, Fil brodé ou Incrustation. Tout se fait gratuitement sur votre appareil, sans clé. Connectez ensuite Edit pour poser la pièce sur un sac, un coussin ou une enseigne.",
-      "de": "🪡 Neuer Schritt: Stitch. Gib einen Namen oder einen Link ein oder verbinde ein Logo, und es wird aus zwei Stoffen genäht. Jedes Bild kann ein Stoff sein, am schönsten wirken die aus der Textur-Werkstatt. Aus einem Link wird ein QR-Code, der geprüft wird, bevor du ihn bekommst. Wähle Aufnäher, Garn oder Einlage. Das läuft kostenlos auf deinem Gerät, ohne Schlüssel. Verbinde danach Edit, um das Stück auf eine Tasche, ein Kissen oder ein Ladenschild zu bringen.",
-      "pt": "🪡 Nova etapa: Stitch. Digite um nome ou um link, ou conecte um logotipo, e ele é costurado com dois tecidos. Qualquer imagem serve de tecido, e as do criador de texturas ficam melhores. Um link vira um código QR, conferido antes de chegar a você. Escolha Remendo, Linha ou Incrustação. Roda de graça no seu dispositivo, sem chave. Conecte o Edit em seguida para colocar a peça em uma bolsa, uma almofada ou a placa de uma loja.",
-      "ja": "🪡 新しいステップ「Stitch」。名前やリンクを入力するか、ロゴをつなぐと、2枚の布で縫い上げます。どんな画像も布にでき、「テクスチャ作成」の素材が特によく合います。リンクはQRコードになり、読み取れることを確認してからお渡しします。アップリケ、刺しゅう、はめ込みから選べます。端末上で無料で動き、キーは不要です。続けてEditをつなぐと、バッグやクッション、お店の看板に付けられます。"
+      "es": "🪡 Cose tu nombre en tela. Pulsa Abrir flujo, escribe tu nombre en lugar de «Maya» y pulsa Ejecutar. Obtienes una imagen del nombre recortado y cosido con dos telas. Es gratis y no hace falta iniciar sesión. Si escribes una dirección web, obtienes un código QR cosido.",
+      "fr": "🪡 Cousez votre prénom en tissu. Cliquez sur Ouvrir le workflow, saisissez votre prénom à la place de « Maya », puis cliquez sur Exécuter. Vous obtenez une image du prénom découpé et cousu dans deux tissus. C’est gratuit et sans connexion. Saisissez une adresse web à la place et vous obtenez un code QR cousu.",
+      "de": "🪡 Näh deinen Namen aus Stoff. Klick auf „Workflow öffnen“, tipp deinen Namen anstelle von „Maya“ ein und klick auf „Ausführen“. Du bekommst ein Bild davon, ausgeschnitten und genäht aus zwei Stoffen. Das ist kostenlos und geht ohne Anmeldung. Gibst du stattdessen eine Webadresse ein, bekommst du einen genähten QR-Code.",
+      "pt": "🪡 Costure seu nome em tecido. Clique em Abrir fluxo, digite seu nome no lugar de “Maya” e clique em Executar. Você recebe uma imagem do nome recortado e costurado com dois tecidos. É grátis e não precisa entrar na conta. Se digitar um endereço web, você recebe um código QR costurado.",
+      "ja": "🪡 名前を布で縫ってみましょう。「ワークフローを開く」を押し、「Maya」を自分の名前に書き換えて「実行」を押します。2枚の布から切り抜いて縫い上げた名前の画像ができます。無料で、サインインも不要です。代わりにWebアドレスを入力すると、縫い目のQRコードになります。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAAC_6VTTW_CMAz9K5HPHQJWQPS48ybt67btkDaGRqRJlYaxDvW_zyFlKWKbhHZK7drvvdgve3iHbJKANgIbyF72IAVkoHmFkIBra6TI4Yej6JDM4JmSjDMfsRKtr_uALB0n0IZjB9lsTOdKohIEug8AGdzxlkPXJT1JoYwrI8u2VoaLyHOLzqFlx6rIMV0Ekml6QiIrvvZ9HpH4tqSMsuF6nJoniwRyyK4orCShjUezBBpEcaho5CfVT2fzLgrMebH5Xd8N_V1bs9ViqPF6_B-R82V6qcgGdzqKbJx0RRlFPtFf1m-T4Oana0p_XBP4nJZNSd8193CRTQcr9GyFqSrUQ2-UqJmz7cm-5ssfTVEYZSz1tKiU2fUDif7aYc64EBabhjnD1ugoGa6Hgj08soIsO3rV94eK5zBMZjRVHdbhm2pZbBjXFJGRVjy3shjRZd4SUFJvBn5XE39payovzL-F-AZqY93xDXQk0gxK-tmflHyPSk3PMY9G6TuCG_5GDS0D2Otz2N6oF6Dm3-YN89Aee-bnQmfafQFcCYqXFwQAAA",
+    "media": {
+      "src": "updates-media/sew-your-name.mp4",
+      "poster": "updates-media/sew-your-name.webp",
+      "w": 720,
+      "h": 540
     }
   },
   {

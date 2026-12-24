@@ -14609,6 +14609,8 @@ function buildNodeEl(n){
         });
       }
     });
+    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
+    if(n.type==="text" && f==="text") inp.addEventListener("change", refreshPortFills);
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>

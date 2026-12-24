@@ -1,6 +1,6 @@
 // The Stitch card: a typed link becomes a scannable code sewn from two cloths, signed out, in the editor, an app and a download.
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -81,6 +81,20 @@ export async function verifyStitch(browser, { origin }){
     }, id);
     assert.equal(new Set(pictures).size, 4); assert.ok(pictures.every(p=>/^data:image\/jpeg/.test(p)), pictures.map(p=>String(p).slice(0, 80)).join("\n"));
     for(const [i, src] of pictures.entries()) if(shots){ const view = await context.newPage(); await view.setViewportSize({ width:1024, height:1024 }); await view.setContent(`<style>body{margin:0}</style><img src="${src}">`); await shot(view, "letters-" + (i+1)); await view.close(); }
+    // The announcement's own steps: open its workflow, type a name over the sample, press Run.
+    const news = JSON.parse(await readFile(new URL("../updates.json", import.meta.url), "utf8")).find(e=>e.media?.src==="updates-media/sew-your-name.mp4");
+    if(news){
+      const first = await context.newPage();
+      await first.goto(origin + "/?na=0" + new URL(news.workflow).hash, { waitUntil:"domcontentloaded" });
+      const name = first.locator('.node[data-id="name"] textarea'), sewn = first.locator('.node[data-id="sewn"]');
+      await first.waitForFunction(()=> ["cloth", "back"].every(id=> byId(id)?.fields.image));
+      await name.fill("Rosie");
+      await first.locator("#run").click();
+      await sewn.locator(".result img").first().waitFor();
+      assert.match(await sewn.locator(".wire-chip").first().innerText(), /"Rosie"/, "the Stitch card quotes the name just typed");
+      await shot(first, "announcement");
+      await first.close();
+    }
     // The app: the box is an input, the finish a setting, and each cloth is asked for by its part. The preview and a downloaded copy draw the same code.
     const graph = await page.evaluate((id)=>{ byId(id).fields.text = ""; byId(id).fields.finish = "patch"; return serializeGraph(); }, id);
     await page.goto(origin + "/play#g=" + gzipSync(JSON.stringify(graph)).toString("base64url"), { waitUntil:"domcontentloaded" });
