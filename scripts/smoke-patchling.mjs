@@ -200,6 +200,20 @@ await test("Customize: an app cannot lock the wait or write in the Fix it reques
   await customize({ text:fence(slow(3)) }); await settled(); assert.match(await said(), /^✓ Applied/); await back(0);
   await customize({ text:fence(slow(7)) }); await settled(); assert.match(await said(), /Run button is hidden/); await act("Undo").focus(); await ok(); assert.equal(await p.page.evaluate(() => document.activeElement.textContent), "Undo"); await back(0);
 });
+await test("Customize: an app that keeps changing its mind corrects the line once, so Undo can be pressed", async () => {
+  await customize({ text:fence(html('<script>let n = 0; setInterval(() => parent.postMessage({ type:"__health__", mount:window.NOODLE_PREVIEW_MOUNT, problem:n++ % 2 ? "hidden" : "", detail:"" }, "*"), 5);</script>')) }); await settled(); await p.page.waitForTimeout(300);
+  await act("Undo").click({ timeout:3000 }); await saved(0);
+});
+await test("Customize: signing in, here or on NanoGPT's page, keeps the button for the rest of a paid edit", async () => {
+  const key = value => p.page.evaluate(value => { if (value) localStorage.ngpt_key = value; else delete localStorage.ngpt_key; dispatchEvent(new StorageEvent("storage", { key:"ngpt_key" })); }, value), rest = act("Try the rest"), buttons = () => p.page.locator("#cust-status button").allTextContents();
+  await customize({ text:fence(css(":root{", ":root {") + "\n" + bad) }, { text:"body{}" }); await settled(); await rest.waitFor(); await key(""); await rest.click();
+  assert.match(await said(), /sign in to continue\./); assert.deepEqual(await buttons(), ["Try the rest"]); assert.equal(p.asked.length, 2); await key("another-key"); assert.match(await said(), /^signed in ✓/); assert.deepEqual(await buttons(), ["Try the rest"]);
+  p.replies.push({ status:401 }); await rest.click(); await act("Sign in").waitFor(); assert.deepEqual(await buttons(), ["Sign in", "Try the rest"]); await key("a-third-key"); assert.deepEqual(await buttons(), ["Try the rest"]);
+  await p.page.context().route(/^https:\/\/[^/]*nano-gpt\.com\/oauth\/authorize/, r => r.fulfill({ contentType:"text/html", body:"NanoGPT" }));
+  await p.page.evaluate(() => { localStorage.ngpt_client = JSON.stringify({ id:"offline", redirect:location.origin + location.pathname }); }); await key(""); await rest.click(); await p.page.waitForURL(/oauth\/authorize/);
+  await p.page.goto(origin + "/none"); await p.page.evaluate(() => { localStorage.ngpt_key = "offline-key"; }); await p.page.goto(origin + "/play"); await frame.locator("#app-run").waitFor(); assert.deepEqual(await buttons(), ["Try the rest"]);
+  p.replies.push({ text:fence(css(":root {", ":root  {")) }); await rest.click(); await ok(); assert.match(p.asked.at(-1).messages.at(-1).content, /not-in-this-app\{ color:blue.*They belong to this request: make it orange/s); await p.page.click('[data-ver="0"]'); await saved(0);
+});
 await test("Customize: a new file, a removed stylesheet and a removed page are said, never dropped in silence", async () => {
   const was = await files(), wipe = (name, text) => `--- a/${name}\n+++ /dev/null\n@@ -1,${text.split("\n").length - 1} +0,0 @@\n` + text.trimEnd().split("\n").map(l => "-" + l).join("\n");
   await customize({ text:fence("--- /dev/null\n+++ b/history.js\n@@ -0,0 +1,1 @@\n+console.log(1);\n" + html("<p>x</p>")) }); await settled(); assert.match(await said(), /^✓ Applied: 1 edit in the page\. The edit also wanted a new file, history\.js\. Apps have one page/); assert.equal(p.asked.length, 1); await back(0);
@@ -240,6 +254,14 @@ await test("Customize: a busy fallback that was the pick itself is called busy, 
   await f.page.frameLocator("#appframe").locator("#app-run").waitFor(); const go = async (...replies) => { f.replies.push(...replies); await f.page.fill("#goal", "x"); await f.page.click("#apply"); };
   await go({ status:429 }, { text:"```diff\n", hang:true }); await has("gpt-5.4-mini est occupé. Nouvel essai."); await f.page.click("#apply"); await has("Arrêté");
   await go({ text:fence(cssEdit + "\n--- a/index.html\n+++ b/index.html\n@@ -5,1 +5,1 @@\n-<nope>\n+<yep>") }, { text:"x" }); await has("1 modification sur 2 appliquée."); await f.close();
+});
+await test("Customize: a new name during an edit goes on top of it, and an app deleted during one stays deleted", async () => {
+  const d = await open("/play", { seed:app }), apps = () => d.page.evaluate(() => JSON.parse(localStorage.noodle_apps || "[]")), text = () => d.page.textContent("#cust-status"); await d.page.frameLocator("#appframe").locator("#app-run").waitFor();
+  const slowly = async () => { let answer; d.replies.push(new Promise(r => { answer = r; })); await d.page.fill("#goal", "x"); await d.page.click("#apply"); await d.page.waitForFunction(() => /Generating/.test(document.querySelector("#cust-status").textContent)); return () => answer({ text:fence(html('<p class="by">by a fox</p>')) }); };
+  let answer = await slowly(); await d.page.click("#bar-title"); await d.page.keyboard.type("Tom & Jerry"); await d.page.keyboard.press("Enter"); answer(); await d.page.waitForFunction(() => /^✓ Applied/.test(document.querySelector("#cust-status").textContent));
+  const [now] = await apps(); assert.equal(now.versions.length, 2); assert.match(now.files["index.html"], /<title>Tom &amp; Jerry<\/title>/); assert.match(now.files["index.html"], /id="app-title"[^>]*>Tom &amp; Jerry<.*\n<p class="by">/); assert.equal(await d.page.textContent("#bar-title"), "Tom & Jerry");
+  await d.page.click("#undo"); d.page.removeAllListeners("dialog"); d.page.on("dialog", x => x.accept()); answer = await slowly(); await d.page.click("#myapps"); await d.page.click(".am-del"); await d.page.locator("#empty").waitFor(); answer();
+  await d.page.waitForFunction(() => document.querySelector("#apply").textContent.includes("Apply")); await d.page.waitForTimeout(300); assert.deepEqual(await apps(), []); assert.equal(await d.page.isVisible("#empty"), true); assert.deepEqual(d.errors, []); await d.close();
 });
 await browser.close(); server.close();
 if (failures) { console.error(`${failures} failed`); process.exit(1); }

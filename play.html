@@ -23533,12 +23533,19 @@ function custLine(kind, text, actions=[], note=""){
   const box = $("cust-status"), held = document.activeElement?.closest?.("#cust-status .cust-act")?.textContent;
   box.innerHTML = '<span class="' + kind + '">' + esc(text) + '</span> ' + (note ? '<span class="dim">' + esc(note) + '</span> ' : '')
     + actions.map(([label,,hint])=> '<button type="button" class="cust-act"' + (hint ? ' title="' + esc(hint) + '"' : '') + '>' + esc(label) + '</button> ').join("") + usageMeter();
-  box.querySelectorAll(".cust-act").forEach((b,i)=>{ b.onclick = actions[i][1]; if(held && b.textContent===held) b.focus({ preventScroll:true }); });   // a late correction keeps the button you are on
+  box.querySelectorAll(".cust-act").forEach((b,i)=>{ b.onclick = actions[i][1]; b.follow = actions[i].follow; if(held && b.textContent===held) b.focus({ preventScroll:true }); });   // a late correction keeps the button you are on
 }
 // A press sends one more request that the person did not type. If it fails, its line keeps the same button.
 function followUp(label, goal, versionGoal, known){
   const again = [tB(label), ()=> runDiffPass(goal, { versionGoal, known, again }), tB("Uses your NanoGPT balance")];
+  again.follow = [label, goal, versionGoal, [...known]];
   return again;
+}
+// Signing in, also by way of NanoGPT's own page, takes the line away but not its Fix it or Try the rest.
+function followsShown(){ return [...$("cust-status").querySelectorAll(".cust-act")].map(b=> b.follow).filter(Boolean); }
+function showFollows(list){
+  if(!list.length){ $("cust-status").innerHTML = ""; return; }
+  custLine("dim", tB(getKey() ? "signed in ✓" : "not signed in"), list.map(f=> followUp(...f)));
 }
 function custFailure(e, again){
   const s = e && e.status, more = again ? [again] : [];
@@ -23623,7 +23630,8 @@ async function runDiffPass(goal, opts){
   opts = opts || {};
   if($("empty")?.hidden===false) return false;   // no app open: nothing to edit, never bill for it
   if(!getKey()){   // signed out → say why, then launch sign-in; stashResume keeps the typed goal across a redirect
-    $("cust-status").innerHTML = '<span class="dim" id="keyless-hint">Customizing uses your nano-gpt.com key — sign in' + (hasResumable() ? ' and your goal is kept.' : ' to continue.') + '</span>';
+    custLine("dim", "Customizing uses your nano-gpt.com key — sign in" + (opts.typed && hasResumable() ? " and your goal is kept." : " to continue."), opts.again ? [opts.again] : []);
+    $("cust-status").firstChild.id = "keyless-hint"; $("cust-status").querySelector(".meter").remove();
     kickBuilderSignIn(); return false;
   }
   const key = getKey();
@@ -23631,10 +23639,11 @@ async function runDiffPass(goal, opts){
   if(busy) return false; busy = true;
   const target = APP_STATE;
   const before = { "index.html":target.files["index.html"], "app.css":target.files["app.css"] };
-  const targetGraph = target.graph;
+  const targetGraph = target.graph, history = target.versions;
+  const renamed = ()=> target.files["index.html"]!==before["index.html"];   // a new name is the one change an edit goes on top of
   const stillCurrent = ()=>{
-    const same = APP_STATE===target && target.graph===targetGraph &&
-      target.files["index.html"]===before["index.html"] && target.files["app.css"]===before["app.css"];
+    const same = APP_STATE===target && $("empty")?.hidden!==false && target.versions===history && target.graph===targetGraph &&
+      withName(target.files["index.html"], "")===withName(before["index.html"], "") && target.files["app.css"]===before["app.css"];
     if(!same) $("cust-status").textContent = "The app changed while editing. Your request is kept.";
     return same;
   };
@@ -23712,7 +23721,7 @@ async function runDiffPass(goal, opts){
     }
 
     // merge edited files back; runtime.js/graph.json are never in the map so they survive untouched
-    APP_STATE.files = { ...APP_STATE.files, "index.html":page, "app.css":css };
+    APP_STATE.files = { ...APP_STATE.files, "index.html":renamed() ? withName(page, titleFromFiles(target.files)) : page, "app.css":css };
     // the UI was just (re)written against the current graph — a customize keeps the same
     // graph, a port re-fits to the new one; either way the UI now fits APP_STATE.graph.
     APP_STATE.uiSig = ioSignature(APP_STATE.graph);
@@ -23733,6 +23742,7 @@ async function runDiffPass(goal, opts){
     const watch = healthWatch, by = CUST_RUN.swapped ? " " + tB("with {model}").replace("{model}", ()=> shortModel(CUST_RUN.swapped)) : "";
     const of = (path)=> updated[path]===before[path] ? 0 : plan.count[path] || 1;
     const lost = (path, one, many)=>{ const n = missed.filter(m=> m.path===path).length; return n ? " " + nOf(n, one, many) : ""; };
+    let corrected = false;   // one correction: an app that keeps changing its mind can't keep moving the buttons
     const show = ({ problem, detail })=>{
       const what = problem && tB(HEALTH[problem]), actions = [[tB("Undo"), undoEdit]];
       let text = missed.length
@@ -23751,7 +23761,7 @@ async function runDiffPass(goal, opts){
       custLine(problem ? "err" : missed.length ? "part" : "ok", text, actions, notes.join(" "));
       // A script can also stop later, at a press of one of its own buttons, and a slow page or Run can still turn up.
       const line = $("cust-status").firstChild;
-      watch.late = problem==="error" ? null : r=>{ if(line?.isConnected && r.problem!==problem && (!r.problem || !problem || problem==="silent")) show(r); };
+      watch.late = problem==="error" || corrected ? null : r=>{ if(line?.isConnected && r.problem!==problem && (!r.problem || !problem || problem==="silent")){ corrected = true; show(r); } };
     };
     show(health);
     return true;
@@ -24190,7 +24200,7 @@ function stashResume(){
   try{
     const goal = ($("goal") && $("goal").value.trim()) || "";   // a typed-but-unapplied goal survives the redirect too
     if(hasResumable())
-      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...curEntry(), goal, v:1 }));
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify({ ...curEntry(), goal, follow:followsShown(), v:1 }));
   }catch(_){}
 }
 
@@ -24853,7 +24863,7 @@ function renderAuth(){
   $("recwelcome-signin").hidden = signed;
   $("pastebtn").style.display = signed ? "none" : "";
   $("signout").style.display  = signed ? "" : "none";
-  $("apply").disabled = false;   // signed-out clicks route through kickBuilderSignIn (same as Enter) — never a dead-end
+  if(!busy) $("apply").disabled = false;   // signed-out clicks route through kickBuilderSignIn (same as Enter) — never a dead-end
   paintBal();                    // chip rides the same signed-in visibility
 }
 // Hand-typed/copied keys arrive with mobile-keyboard dashes, NBSP or zero-width junk — ONE
@@ -24904,7 +24914,7 @@ async function probeKey(k){
 let _signedInReflected = false;
 function finishSignIn(){
   renderAuth(); pushAuthToApp();
-  if(getKey()){ if($("keyless-hint")) $("cust-status").innerHTML = "";   // the "sign in…" hint has done its job
+  if(getKey()){ if($("keyless-hint")) showFollows(followsShown());   // the "sign in…" hint has done its job
     restoreCachedBal(); refreshBal();   // show the balance the moment you're signed in — before any run prices it in
     if(!_signedInReflected){ _signedInReflected = true; toast("signed in — the app can run now"); } }
   else { _signedInReflected = false; }
@@ -25938,6 +25948,7 @@ async function boot(){
     try{
       installApp(resumeSt); loaded = true;
       if(resumeSt.goal && $("goal")){ $("goal").value = resumeSt.goal; syncSuggest(); }   // the goal typed before the sign-in redirect
+      if(resumeSt.follow?.length){ showFollows(resumeSt.follow); document.body.classList.add("cust-open"); $("custtoggle").setAttribute("aria-expanded", "true"); }
     }catch(error){ if(!rememberRejectedGraph(error)) throw error; }
   }
 
