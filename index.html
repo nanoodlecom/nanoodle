@@ -1391,6 +1391,8 @@
   .body select{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .4rem }
   .body input{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:.45rem; padding:.35rem .5rem }
   .body input[type=checkbox]{ width:auto }
+  .body input[type=color]{ display:block; height:34px; padding:3px; cursor:pointer }
+  .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
@@ -1991,6 +1993,7 @@
   <path id="step-drawing-edit" data-kind="image" d="M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"/>
   <path id="step-drawing-inpaint" data-kind="image" d="M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"/>
   <path id="step-drawing-resize" data-kind="image" d="M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"/>
+  <path id="step-drawing-lettering" data-kind="image" d="M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"/>
   <path id="step-drawing-vframes" data-kind="image" d="M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"/>
   <path id="step-drawing-render3d" data-kind="image" d="M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"/>
   <path id="step-drawing-slice-3d" data-kind="image" d="M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"/>
@@ -3379,6 +3382,32 @@ const I18N = {
     "Text":"Texto",
     "Text you type — usually a prompt":"Texto que escribes — normalmente un prompt",
     "Image input":"Entrada de imagen",
+    "Make words out of cloth, thread or any material":"Haz palabras de tela, hilo o cualquier material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"fuente texto tipografía palabras nombre monograma letrero título bordar bordado parche coser hilo tela fieltro aplique incrustación insignia",
+    "material":"material",
+    "Words":"Palabras",
+    "Corner Café":"Café Esquina",
+    "Font":"Fuente",
+    "Rounded":"Redondeada",
+    "Varsity":"Universitaria",
+    "Slab":"Egipcia",
+    "Serif":"Con serifa",
+    "Script":"Manuscrita",
+    "Western":"Del Oeste",
+    "Blackletter":"Gótica",
+    "Retro":"Retro",
+    "Lettering":"Letras",
+    "Finish":"Acabado",
+    "Patch":"Parche",
+    "Thread":"Hilo",
+    "Inlay":"Incrustación",
+    "Letter color":"Color de las letras",
+    "Background color":"Color del fondo",
+    "Type some words first.":"Primero escribe unas palabras.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",
+    "Couldn’t load the font. Check your connection and run it again.":"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",
+    "Couldn’t read a connected picture. Try another one.":"No se pudo leer una imagen conectada. Prueba con otra.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",
     "Upload or capture an image, or make a texture":"Sube o captura una imagen, o crea una textura",
     "Join":"Unir",
     "Glue two texts together":"Une dos textos",
@@ -4578,6 +4607,32 @@ const I18N = {
     "Text":"Texte",
     "Text you type — usually a prompt":"Du texte que vous saisissez — souvent un prompt",
     "Image input":"Entrée image",
+    "Make words out of cloth, thread or any material":"Des mots en tissu, en fil ou dans la matière de votre choix",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"police texte typographie mots nom monogramme enseigne titre broder broderie écusson coudre fil tissu feutre appliqué incrustation badge",
+    "material":"matière",
+    "Words":"Mots",
+    "Corner Café":"Café du Coin",
+    "Font":"Police",
+    "Rounded":"Arrondie",
+    "Varsity":"Universitaire",
+    "Slab":"Égyptienne",
+    "Serif":"À empattements",
+    "Script":"Manuscrite",
+    "Western":"Western",
+    "Blackletter":"Gothique",
+    "Retro":"Rétro",
+    "Lettering":"Lettrage",
+    "Finish":"Finition",
+    "Patch":"Pièce cousue",
+    "Thread":"Fil brodé",
+    "Inlay":"Incrustation",
+    "Letter color":"Couleur des lettres",
+    "Background color":"Couleur du fond",
+    "Type some words first.":"Saisissez d’abord des mots.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",
+    "Couldn’t load the font. Check your connection and run it again.":"Impossible de charger la police. Vérifiez votre connexion et relancez.",
+    "Couldn’t read a connected picture. Try another one.":"Impossible de lire une image connectée. Essayez-en une autre.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",
     "Upload or capture an image, or make a texture":"Importer ou capturer une image, ou créer une texture",
     "Join":"Joindre",
     "Glue two texts together":"Assembler deux textes",
@@ -5777,6 +5832,32 @@ const I18N = {
     "Text":"Text",
     "Text you type — usually a prompt":"Text, den du eingibst — meist ein Prompt",
     "Image input":"Bildeingabe",
+    "Make words out of cloth, thread or any material":"Wörter aus Stoff, Garn oder jedem Material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"schrift text wörter name monogramm schild titel sticken stickerei aufnäher nähen faden garn stoff filz applikation einlage abzeichen",
+    "material":"Material",
+    "Words":"Wörter",
+    "Corner Café":"Eckcafé",
+    "Font":"Schrift",
+    "Rounded":"Rund",
+    "Varsity":"College",
+    "Slab":"Serifenbetont",
+    "Serif":"Mit Serifen",
+    "Script":"Schreibschrift",
+    "Western":"Western",
+    "Blackletter":"Fraktur",
+    "Retro":"Retro",
+    "Lettering":"Schriftzug",
+    "Finish":"Machart",
+    "Patch":"Aufnäher",
+    "Thread":"Garn",
+    "Inlay":"Einlage",
+    "Letter color":"Buchstabenfarbe",
+    "Background color":"Hintergrundfarbe",
+    "Type some words first.":"Gib zuerst Wörter ein.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",
+    "Couldn’t load the font. Check your connection and run it again.":"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
+    "Couldn’t read a connected picture. Try another one.":"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
     "Upload or capture an image, or make a texture":"Bild hochladen, aufnehmen oder Textur erstellen",
     "Join":"Texte verbinden",
     "Glue two texts together":"Zwei Texte zusammenfügen",
@@ -6976,6 +7057,32 @@ const I18N = {
     "Text":"Texto",
     "Text you type — usually a prompt":"Texto que você digita — geralmente um prompt",
     "Image input":"Entrada de imagem",
+    "Make words out of cloth, thread or any material":"Faça palavras de tecido, linha ou qualquer material",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"fonte texto tipografia palavras nome monograma letreiro título bordar bordado remendo costurar linha tecido feltro aplique incrustação emblema",
+    "material":"material",
+    "Words":"Palavras",
+    "Corner Café":"Café da Esquina",
+    "Font":"Fonte",
+    "Rounded":"Arredondada",
+    "Varsity":"Universitária",
+    "Slab":"Egípcia",
+    "Serif":"Com serifa",
+    "Script":"Manuscrita",
+    "Western":"Faroeste",
+    "Blackletter":"Gótica",
+    "Retro":"Retrô",
+    "Lettering":"Letreiro",
+    "Finish":"Acabamento",
+    "Patch":"Remendo",
+    "Thread":"Linha",
+    "Inlay":"Incrustação",
+    "Letter color":"Cor das letras",
+    "Background color":"Cor do fundo",
+    "Type some words first.":"Digite algumas palavras primeiro.",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"São letras demais. Use até 120 em no máximo 6 linhas.",
+    "Couldn’t load the font. Check your connection and run it again.":"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",
+    "Couldn’t read a connected picture. Try another one.":"Não foi possível ler uma imagem conectada. Tente outra.",
+    "Couldn’t load Lettering. Check your connection and run it again.":"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",
     "Upload or capture an image, or make a texture":"Envie ou capture uma imagem, ou crie uma textura",
     "Join":"Juntar",
     "Glue two texts together":"Cole dois textos num só",
@@ -8175,6 +8282,32 @@ const I18N = {
     "Text":"テキスト",
     "Text you type — usually a prompt":"自分で入力するテキスト — 多くはプロンプト",
     "Image input":"画像入力",
+    "Make words out of cloth, thread or any material":"布や糸など、好きな素材で文字を作る",
+    "font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge":"フォント 文字 テキスト 言葉 名前 看板 タイトル 刺しゅう 刺繍 ワッペン 縫う 糸 布 フェルト アップリケ",
+    "material":"素材",
+    "Words":"言葉",
+    "Corner Café":"角のカフェ",
+    "Font":"フォント",
+    "Rounded":"丸文字",
+    "Varsity":"カレッジ",
+    "Slab":"スラブ",
+    "Serif":"セリフ",
+    "Script":"筆記体",
+    "Western":"ウエスタン",
+    "Blackletter":"ブラックレター",
+    "Retro":"レトロ",
+    "Lettering":"文字アート",
+    "Finish":"仕上げ",
+    "Patch":"アップリケ",
+    "Thread":"刺しゅう",
+    "Inlay":"はめ込み",
+    "Letter color":"文字の色",
+    "Background color":"背景の色",
+    "Type some words first.":"先に言葉を入力してください。",
+    "That’s too many letters. Use up to 120 on at most 6 lines.":"文字が多すぎます。120文字以内、6行以内にしてください。",
+    "Couldn’t load the font. Check your connection and run it again.":"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。",
+    "Couldn’t read a connected picture. Try another one.":"つないだ画像を読み込めませんでした。別の画像を試してください。",
+    "Couldn’t load Lettering. Check your connection and run it again.":"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。",
     "Upload or capture an image, or make a texture":"画像をアップロード、撮影、またはテクスチャを作成",
     "Join":"結合",
     "Glue two texts together":"2つのテキストを結合",
@@ -13344,6 +13477,12 @@ function refreshSliceOutputs(source){
       refreshSliceOutput(n);
   }
 }
+// On a Lettering card a connected picture takes the place of a color, so that control goes away.
+function refreshLetteringCards(){
+  for(const n of graph.nodes) if(n.type==="lettering" && n.el)
+    for(const box of n.el.querySelectorAll("[data-unwired]"))
+      box.hidden = graph.links.some(l=>l.to.node===n.id && l.to.port===box.dataset.unwired);
+}
 async function runSpriteNode(n,inp){
   const engine = await loadNjsEngine();
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
@@ -13800,6 +13939,28 @@ const NODE_TYPES = {
       if(out.length > MEDIA_INLINE_MAX)
         throw new Error("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
       return { image: out };
+    }
+  },
+
+  lettering: {
+    em:"🪡", title:"Lettering", desc:"Make words out of cloth, thread or any material", group:"Image",
+    kw:"font text type words name monogram sign title embroider embroidery patch sew sewn stitch thread fabric cloth felt applique inlay badge",
+    inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}],
+    outputs:[{name:"image", type:"image"}], preview:"image",
+    // data-unwired names the port that takes over from a color. See refreshLetteringCards.
+    body:(n)=>`
+      <div><label>Words</label><textarea data-f="text" style="min-height:56px" placeholder="Corner Café">${esc(n.fields.text||"")}</textarea></div>
+      <div class="two">
+        <div><label>Font</label><select data-f="font">${optsHTML([["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], n.fields.font||"rounded")}</select></div>
+        <div><label>Finish</label><select data-f="finish">${optsHTML([["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], n.fields.finish||"patch")}</select></div>
+      </div>
+      <div class="two">
+        <div data-unwired="material"><label>Letter color</label><input type="color" data-f="color" value="${esc(n.fields.color||"#efe6d2")}"/></div>
+        <div data-unwired="background"><label>Background color</label><input type="color" data-f="backgroundColor" value="${esc(n.fields.backgroundColor||"#27456b")}"/></div>
+      </div>`,
+    async run(n, inp){
+      const url = "./vendor/lettering/lettering.mjs", L = await import(url).catch(()=> import(url+"?retry="+Date.now())).catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+      return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:runSignal(n.id) }) };
     }
   },
 
@@ -14509,6 +14670,8 @@ function buildNodeEl(n){
         });
       }
     });
+    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
+    if(n.type==="text" && f==="text") inp.addEventListener("change", refreshPortFills);
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -17324,6 +17487,7 @@ function refreshPortFills(){
   if(typeof dblclickPortTabStop==="function") document.querySelectorAll(".port").forEach(dblclickPortTabStop);
   refreshPromptCaps();   // wiring a prompt is exactly when "a longer wired prompt is trimmed to fit" has to appear
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs();
+  if(typeof refreshLetteringCards==="function") refreshLetteringCards();
   try{ syncRunFailPort(); }catch(_){}
 }
 
@@ -17810,6 +17974,8 @@ function wireDropHintMap(originPort, cands){
   if(!na || na.disabled || !na.hasPortPriors || !na.hasPortPriors()) return null;
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
+  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something.
+  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit"], byType:{ edit:{ type:"edit" } } };
   const query = {
     dir,
     ptype,
@@ -19733,7 +19899,7 @@ const WIRE_INPUT_FIELDS = {
   remix:"model prompt extraJson",
   tts:"model prompt extraJson",
   transcribe:"model language", cleanvoice:"model url",
-  vframes:"frames gap dir stride startSec endSec", resize:"mode width height",
+  vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
   combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
   "slice-3d":"preset clip frames slices resolution palette outline upAxis",
   "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -31505,6 +31671,8 @@ $("signout").onclick = ()=> setKey(null);
     "sprite-stack-render":{ fields:{ yaw:"degrees", pitch:"0–90 degrees", spacing:"0–4", scale:"1–8", turntable:"boolean",
       duration:"0.25–30 seconds", fps:"1–60", yawStart:"degrees", yawEnd:"degrees" }, note:"Wire slice-3d.sheet into sheet. An animated sheet produces a fixed-yaw MP4 by default. Enable turntable to rotate while the poses play." },
     resize:{ fields:{ mode:"fit|fill|exact", width:"target px", height:"target px (blank = derive from aspect)" } },
+    lettering:{ main:"text", fields:{ text:"the words", font:"rounded (default) | varsity (capitals) | slab | serif | script | western | blackletter | retro", finish:"patch (cut from cloth, default) | thread (embroidered) | inlay (hard materials)", color:"#rrggbb when material is unwired", backgroundColor:"#rrggbb when background is unwired" },
+      note:"Free, on the device. material and background take any picture, best an Image input with a texture. The square result suits edit: ask it to put this exact lettering on a bag, cushion or sign." },
     tvideo:{ main:"prompt", fields:{
       model:"t2v model id (optional)", prompt:"video prompt", duration:"seconds",
       aspect:"e.g. 16:9", resolution:"catalog resolution tier (optional)",

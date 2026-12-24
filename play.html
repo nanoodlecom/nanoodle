@@ -13959,6 +13959,29 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Material":{es:"Material",fr:"Matière",de:"Material",pt:"Material",ja:"素材"},
+  "Background":{es:"Fondo",fr:"Fond",de:"Hintergrund",pt:"Fundo",ja:"背景"},
+  "Words":{es:"Palabras",fr:"Mots",de:"Wörter",pt:"Palavras",ja:"言葉"},
+  "Font":{es:"Fuente",fr:"Police",de:"Schrift",pt:"Fonte",ja:"フォント"},
+  "Rounded":{es:"Redondeada",fr:"Arrondie",de:"Rund",pt:"Arredondada",ja:"丸文字"},
+  "Varsity":{es:"Universitaria",fr:"Universitaire",de:"College",pt:"Universitária",ja:"カレッジ"},
+  "Slab":{es:"Egipcia",fr:"Égyptienne",de:"Serifenbetont",pt:"Egípcia",ja:"スラブ"},
+  "Serif":{es:"Con serifa",fr:"À empattements",de:"Mit Serifen",pt:"Com serifa",ja:"セリフ"},
+  "Script":{es:"Manuscrita",fr:"Manuscrite",de:"Schreibschrift",pt:"Manuscrita",ja:"筆記体"},
+  "Western":{es:"Del Oeste",fr:"Western",de:"Western",pt:"Faroeste",ja:"ウエスタン"},
+  "Blackletter":{es:"Gótica",fr:"Gothique",de:"Fraktur",pt:"Gótica",ja:"ブラックレター"},
+  "Retro":{es:"Retro",fr:"Rétro",de:"Retro",pt:"Retrô",ja:"レトロ"},
+  "Finish":{es:"Acabado",fr:"Finition",de:"Machart",pt:"Acabamento",ja:"仕上げ"},
+  "Patch":{es:"Parche",fr:"Pièce cousue",de:"Aufnäher",pt:"Remendo",ja:"アップリケ"},
+  "Thread":{es:"Hilo",fr:"Fil brodé",de:"Garn",pt:"Linha",ja:"刺しゅう"},
+  "Inlay":{es:"Incrustación",fr:"Incrustation",de:"Einlage",pt:"Incrustação",ja:"はめ込み"},
+  "Letter color":{es:"Color de las letras",fr:"Couleur des lettres",de:"Buchstabenfarbe",pt:"Cor das letras",ja:"文字の色"},
+  "Background color":{es:"Color del fondo",fr:"Couleur du fond",de:"Hintergrundfarbe",pt:"Cor do fundo",ja:"背景の色"},
+  "Type some words first.":{es:"Primero escribe unas palabras.",fr:"Saisissez d’abord des mots.",de:"Gib zuerst Wörter ein.",pt:"Digite algumas palavras primeiro.",ja:"先に言葉を入力してください。"},
+  "That’s too many letters. Use up to 120 on at most 6 lines.":{es:"Son demasiadas letras. Usa hasta 120 en un máximo de 6 líneas.",fr:"Il y a trop de lettres. Utilisez-en 120 au plus, sur 6 lignes maximum.",de:"Das sind zu viele Buchstaben. Nimm höchstens 120 in höchstens 6 Zeilen.",pt:"São letras demais. Use até 120 em no máximo 6 linhas.",ja:"文字が多すぎます。120文字以内、6行以内にしてください。"},
+  "Couldn’t load the font. Check your connection and run it again.":{es:"No se pudo cargar la fuente. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger la police. Vérifiez votre connexion et relancez.",de:"Die Schrift konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar a fonte. Verifique sua conexão e execute de novo.",ja:"フォントを読み込めませんでした。接続を確認して、もう一度実行してください。"},
+  "Couldn’t read a connected picture. Try another one.":{es:"No se pudo leer una imagen conectada. Prueba con otra.",fr:"Impossible de lire une image connectée. Essayez-en une autre.",de:"Ein verbundenes Bild konnte nicht gelesen werden. Versuch ein anderes.",pt:"Não foi possível ler uma imagem conectada. Tente outra.",ja:"つないだ画像を読み込めませんでした。別の画像を試してください。"},
+  "Couldn’t load Lettering. Check your connection and run it again.":{es:"No se pudo cargar Letras. Revisa tu conexión y vuelve a ejecutarlo.",fr:"Impossible de charger Lettrage. Vérifiez votre connexion et relancez.",de:"Schriftzug konnte nicht geladen werden. Prüfe deine Verbindung und starte erneut.",pt:"Não foi possível carregar o Letreiro. Verifique sua conexão e execute de novo.",ja:"文字アートを読み込めませんでした。接続を確認して、もう一度実行してください。"},
   "Saved sound for the video · Audio {n}":{es:"Sonido guardado para el vídeo · Audio {n}",fr:"Son enregistré pour la vidéo · Audio {n}",de:"Tonaufnahme für das Video · Audio {n}",pt:"Som salvo para o vídeo · Áudio {n}",ja:"動画で使う録音 · 音声 {n}"},
   "Frame stride":{es:"Paso en fotogramas",fr:"Pas en images",de:"Schrittweite in Bildern",pt:"Passo em quadros",ja:"フレーム間隔（コマ数）"},
   "Range start (s)":{es:"Desde (s)",fr:"Début (s)",de:"Anfang (s)",pt:"Início (s)",ja:"開始（秒）"},
@@ -17275,6 +17298,12 @@ return "image/png";
     return rotoscopeModule;
   }
 
+  // The builder packs vendor/lettering into an app that uses it. See packLettering.
+  function loadLettering(){
+    return window.NoodleLettering ? Promise.resolve(window.NoodleLettering)
+      : import("./vendor/lettering/lettering.mjs").catch(()=>{ throw new Error("Couldn’t load Lettering. Check your connection and run it again."); });
+  }
+
   function sampleInput(value, kind){
     return typeof value==="string" && /^examples\/field-notes\/media\/\d{2}-[a-z0-9-]+\.(?:wav|mp3|mp4|jpg|png)$/.test(value)
       ? "https://nanoodle.com/"+value : value;
@@ -17296,6 +17325,7 @@ const STEP_SYMBOLS = {
   "edit":["image","M4 15L16 3Q17 2 18 3L21 6Q22 7 21 8L9 20L3 21ZM13 6L18 11M14 20H21"],
   "inpaint":["image","M10 13L18 4Q21 1 22 5L15 16ZM10 13Q5 12 5 17Q5 20 2 20Q14 23 15 16"],
   "resize":["image","M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"],
+  "lettering":["image","M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"],
   "vframes":["image","M3 7H17V20H3ZM7 3H21V16M3 17L8 12L13 17M13 11H13.1"],
   "render3d":["image","M3 3V7M3 3H7M17 3H21V7M3 17V21H7M21 17V21H17M12 6L17 9V15L12 18L7 15V9ZM7 9L12 12L17 9M12 12V18"],
   "slice-3d":["image","M12 3L22 8L12 13L2 8ZM3 13L12 17.5L21 13M3 17L12 21.5L21 17"],
@@ -17534,6 +17564,14 @@ const STEP_SYMBOLS = {
         if(out.length > MEDIA_INLINE_MAX)
           throw new Error("resized image is still over the ~4 MB inline limit — pick smaller dimensions");
         return { image: out };
+      }
+    },
+    lettering: {
+      em:"🪡", title:"Lettering",
+      inputs:[{name:"material", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
+      async run(n, inp){
+        const L = await loadLettering();
+        return { image: await L.letter({ ...n.fields, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:ABORT?.signal }) };
       }
     },
     vision: {
@@ -18285,7 +18323,7 @@ const PROMPT_CAPS = {
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
     transcribe:"model language", cleanvoice:"model url",
-    vframes:"frames gap dir stride startSec endSec", resize:"mode width height",
+    vframes:"frames gap dir stride startSec endSec", resize:"mode width height", lettering:"text font finish color backgroundColor",
     combine:"dedup", soundtrack:"loop", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
     "sprite-stack-render":"yaw pitch spacing scale turntable duration fps yawStart yawEnd",
@@ -18707,6 +18745,7 @@ const PROMPT_CAPS = {
     remix:  [{ f:"prompt", label:"Style / direction", kind:"textarea" }],
     tts:    [{ f:"prompt", label:"Text to speak",  kind:"textarea" }],
     endpoint:[{ f:"prompt", label:"Prompt",         kind:"textarea" }],
+    lettering: [{ f:"text", label:"Words", kind:"textarea" }],
   };
   // A bare upload node that feeds a single role-bearing image port (an ivideo end
   // frame, a tvideo reference slot, or an edit multi-reference slot beyond the first)
@@ -18722,6 +18761,7 @@ const PROMPT_CAPS = {
     if(p==="endframe") return "End frame";
     if(p==="background") return "Background";
     if(p==="keyframe") return "Keyframe";
+    if(p==="material") return "Material";
     if(p==="image" && graph.nodes.some(function(x){ return x.id===outs[0].to.node && x.type==="vedit"; })) return "Character";
     if(REF_PORT_RE.test(p)) return "Reference " + portIdx(p);
     // Role-ordered edit models: the slot IS the meaning, so name it — including slot 1, which would
@@ -18891,6 +18931,10 @@ const PROMPT_CAPS = {
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
               { f:"height", label:"Height (px)", kind:"number", min:1 }],
+    lettering:[{ f:"font", label:"Font", kind:"select", options:[["rounded","Rounded"],["varsity","Varsity"],["slab","Slab"],["serif","Serif"],["script","Script"],["western","Western"],["blackletter","Blackletter"],["retro","Retro"]], def:"rounded" },
+              { f:"finish", label:"Finish", kind:"select", options:[["patch","Patch"],["thread","Thread"],["inlay","Inlay"]], def:"patch" },
+              { f:"color", label:"Letter color", kind:"color", def:"#efe6d2", unless:"material" },
+              { f:"backgroundColor", label:"Background color", kind:"color", def:"#27456b", unless:"background" }],
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
     join:    [{ f:"sep", label:"Separator (use \\n for a line break)", kind:"text", def:" " }],
@@ -18931,7 +18975,7 @@ const PROMPT_CAPS = {
       for(const s of specs){
         if(n.type==="decide" && n.fields.branch===true && /^(mode|options|levels|gate)$/.test(s.f)) continue;
         // a knob fed by a link is decided upstream → don't offer a control for it
-        if(graph.links.some(l=> l.to.node===n.id && l.to.port===s.f)) continue;
+        if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || l.to.port===s.unless))) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)
         const min = (n.type==="vframes" && s.f==="frames")
@@ -19690,6 +19734,7 @@ const PROMPT_CAPS = {
     decide: "answers one typed question about its inputs — picks the best image, a label, a score, or yes/no (a gate can stop the rest)",
     tvideo: "generates a video from a text prompt",
     vframes:"pulls still frames out of a video",
+    lettering: "makes words out of cloth, thread or another material",
     ivideo: "animates a still image into a video",
     music:  "generates music from a style/prompt",
     remix:  "remixes a source track — covers or extends it following a style/direction",
@@ -19907,7 +19952,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(it.node.type==="vframes" ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|lettering)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -19918,6 +19963,8 @@ const PROMPT_CAPS = {
       const a=(it.min!=null?' min="'+esc(it.min)+'"':""), b=(it.max!=null?' max="'+esc(it.max)+'"':""), s=(it.step!=null?' step="'+esc(it.step)+'"':"");
       ctrl = '<input type="number" id="'+id+'" '+di+a+b+s+' value="'+esc(cur==null?"":cur)+'" placeholder="'+esc(t(it.label))+'">';
     }
+    else if(it.kind==="color")
+      ctrl = '<input type="color" id="'+id+'" '+di+' value="'+esc(cur||"")+'">';
     else if(it.kind==="model"){
       // A free-text input over a small custom dropdown (setupModelCombo): focus shows
       // the full catalog, typing filters it like the editor's picker, and any id can
@@ -20339,7 +20386,7 @@ const PROMPT_CAPS = {
     if(!id) return "";
     const msg = String((L.state[id] && L.state[id].msg) || "").trim();
     if(!msg) return "";
-    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(msg) + '</div>';
+    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(t(msg)) + '</div>';
   }
   // Clickable "N errors" toggle + (when open) one line per failed step with its
   // message. Default OPEN so a first-run miss (no image, raw JSON, video fail)
@@ -20351,7 +20398,7 @@ const PROMPT_CAPS = {
              + '" aria-expanded="' + open + '">' + t(open ? "Hide errors" : "Show errors") + " (" + st.errs + ")</button>";
     if(open){
       const lines = (L.order||[]).filter(id=>{ const s=L.state[id]; return s && s.kind==="error"; })
-        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(L.state[id].msg || "failed") + '</span></div>')
+        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(t(L.state[id].msg || "failed")) + '</span></div>')
         .join("");
       html += '<div class="err-detail">' + lines + "</div>";
     }
@@ -22783,12 +22830,30 @@ function loadRotoscopePlayerScript(path){
   }
   return rotoscopePlayerScripts.get(path);
 }
+// vendor/lettering is one module without imports. Dropping its export words makes it a script that a sandboxed or
+// downloaded app can hold, with the fonts inside it.
+function packLettering(source, fonts){
+  return "window.NoodleLettering = (()=>{\n" + source.replace(/^export /gm, "").replace("import.meta.url", "document.baseURI")
+    + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter };\n})();";
+}
+async function loadLetteringPack(){
+  const source = await loadRotoscopePlayerScript("./vendor/lettering/lettering.mjs");
+  const files = [...source.matchAll(/"([\w./-]+\.woff2)"/g)].map(m=>m[1]), fonts = {};
+  await Promise.all(files.map(async file=>{
+    const r = await fetch("./vendor/lettering/" + file);
+    if(!r.ok) throw new Error("Couldn’t load the font. Check your connection and run it again.");
+    fonts[file] = "data:font/woff2;base64," + btoa(Array.from(new Uint8Array(await r.arrayBuffer()), b=>String.fromCharCode(b)).join(""));
+  }));
+  return packLettering(source, fonts);
+}
 function packRotoscopePlayer(graph){
   const nodes = graph?.nodes || [];
   const render3d = nodes.some(n=>n?.type==="render3d");
-  if(!render3d && !nodes.some(n=>n?.type==="vframes")) return null;
-  const parts = [loadRotoscopePlayerScript("./vendor/rotoscope-player.js")];
+  const parts = [];
+  if(render3d || nodes.some(n=>n?.type==="vframes")) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player.js"));
   if(render3d) parts.push(loadRotoscopePlayerScript("./vendor/rotoscope-player-scene.js"));
+  if(nodes.some(n=>n?.type==="lettering")) parts.push(loadLetteringPack());
+  if(!parts.length) return null;
   return Promise.all(parts).then(scripts=>scripts.join("\n"));
 }
 
@@ -24612,7 +24677,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked;
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>n?.type==="lettering");   // the terminal runners don't know Lettering
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.
     if(openingDraft && curImported && !needs.endpoint && (needs.local || needs.models))

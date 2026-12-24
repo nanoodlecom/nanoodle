@@ -94,6 +94,11 @@
       "kind": "image",
       "path": "M6 3V16Q6 18 8 18H21M3 6H16Q18 6 18 8V21M14 10L10 14"
     },
+    "lettering": {
+      "label": "Lettering",
+      "kind": "image",
+      "path": "M4 20L15 9Q15.5 4.5 20 4Q19.5 8.5 15 9M18.5 5.5Q23 9 18.5 12.5Q14 16 17 20H21"
+    },
     "vframes": {
       "label": "Video → frames",
       "kind": "image",
