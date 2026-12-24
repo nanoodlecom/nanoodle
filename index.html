@@ -456,58 +456,85 @@
   }
   @media (pointer:coarse){ #texstudio :is(button, input[type=range]), #texstudio .tx-scale span{ min-height:44px } #texstudio button{ min-width:44px } }
   @media (prefers-reduced-motion:reduce){ #texstudio .txshelf button:hover{ transform:none } #texstudio .txready{ animation:none } }
-  /* updates — a short changelog (static updates.json). Three groups, one line per
-     change, newest first; a line opens for its text, links and clip. The 📣 button
-     opens it; an unseen-count badge nudges return visits. No server, no tracking. */
+  /* updates — a short changelog (static updates.json). nanoodle's own news comes first with
+     no heading, then the Subnano articles as pictures, models and examples. Each is newest
+     first; a line opens for its text, links and clip. The 📣 button opens it; an unseen-count
+     badge nudges return visits. No server, no tracking. */
   #updatesmodal[hidden],#updatesmodal:not([open]){ display:none }
   #updatesmodal::backdrop{ background:transparent }
   #updatesmodal{ position:fixed; inset:0; display:flex; padding:min(4vh,2.4rem) min(4vw,2.4rem);
                  width:100%; height:100%; max-width:none; max-height:none; border:0; margin:0; color:inherit;
                  background:rgba(4,6,11,.74); backdrop-filter:blur(3px); }
-  #updatespanel{ margin:auto; width:100%; max-width:680px; max-height:88vh; overflow:auto; background:var(--bg); scroll-padding-top:4.6rem;
-                 border:1px solid var(--line); border-radius:.8rem; box-shadow:0 30px 90px #000a; padding:0 1.3rem 1.4rem; }
+  #updatespanel{ margin:auto; width:100%; max-width:680px; max-height:92vh; overflow:auto; background:var(--bg); scroll-padding-top:3.4rem;
+                 border:1px solid var(--line); border-radius:.8rem; box-shadow:0 30px 90px #000a; padding:0 1.2rem .6rem; }
   #updateshead{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 .6rem;
-                margin:0 -1.3rem; padding:.75rem 1.3rem .7rem; background:var(--bg); border-bottom:1px solid var(--line) }
-  #updateshead h2{ font-size:1.1rem; margin:0 }
-  #updateshead .sub{ font-size:.8rem; color:var(--dim); grid-row:2 }
-  #updatesclose{ grid-column:2; grid-row:1/3; border-radius:.55rem; display:flex; align-items:center; justify-content:center; }
+                margin:0 -1.2rem; padding:.15rem .5rem .15rem 1.2rem; background:var(--bg); border-bottom:1px solid var(--line) }
+  #updateshead h2{ font-size:1.05rem; margin:0 }
+  #updatesclose{ border-radius:.55rem; display:flex; align-items:center; justify-content:center; }
   #updatespanel :focus-visible{ outline:2px solid var(--accent); outline-offset:2px }
   #updatespanel #updatesclose{ width:44px; height:44px }
-  .update-group{ margin-top:1.35rem }
-  .update-group h3{ font-size:.95rem; font-weight:700; margin:0 0 .3rem }
+  .update-group{ margin-top:.8rem; min-width:0 }
+  .update-group:first-child{ margin-top:0 }
+  .update-group h3{ font-size:.88rem; font-weight:700; margin:0; padding:.15rem 0 .3rem }
+  .update-group h3 span{ margin-left:.35rem; font-weight:400; color:var(--dim) }
   .update-items{ list-style:none; margin:0; padding:0 }
   .update-items>li{ border-top:1px solid var(--line) }
-  .update-row{ display:grid; grid-template-columns:3.6rem minmax(0,1fr) auto; gap:0 .7rem; align-items:start; padding:.6rem 0; list-style:none }
-  summary.update-row{ cursor:pointer; grid-template-columns:3.6rem minmax(0,1fr) auto .8rem }
+  .update-group:first-child>.update-items>li:first-child{ border-top:0 }
+  .update-row{ display:grid; grid-template-columns:minmax(2.9rem,auto) minmax(0,1fr) auto; gap:0 .6rem; align-items:start; padding:.42rem 0; list-style:none }
+  summary.update-row{ cursor:pointer; grid-template-columns:minmax(2.9rem,auto) minmax(0,1fr) auto .7rem }
   summary.update-row::-webkit-details-marker{ display:none }
-  summary.update-row::after{ content:""; grid-column:4; grid-row:1; width:.42rem; height:.42rem; margin-top:.42rem; justify-self:center;
+  summary.update-row::after{ content:""; grid-column:4; grid-row:1; width:.4rem; height:.4rem; margin-top:.35rem; justify-self:center;
     border:solid var(--dim); border-width:0 1.5px 1.5px 0; transform:rotate(45deg) }
-  details[open]>summary.update-row::after{ transform:rotate(225deg); margin-top:.62rem }
+  details[open]>summary.update-row::after{ transform:rotate(225deg); margin-top:.55rem }
   summary.update-row:hover .update-title{ text-decoration:underline; text-underline-offset:.15em }
-  .update-date{ font-size:.78rem; line-height:1.35rem; color:var(--dim); white-space:nowrap }
+  .update-date{ font-size:.75rem; line-height:1.25rem; color:var(--dim); white-space:nowrap }
   .update-copy{ min-width:0; overflow-wrap:anywhere }
-  .update-title{ font-size:.92rem; line-height:1.35rem; font-weight:600 }
+  .update-title{ font-size:.88rem; line-height:1.25rem; font-weight:600 }
   .update-group[data-group="models"] .update-title{ font-weight:500 }
-  .update-label{ max-width:9.5rem; font-size:.76rem; line-height:1.35rem; color:var(--dim); text-align:right; overflow-wrap:anywhere }
+  .update-label{ margin-right:.35rem; font-weight:400; color:var(--dim) }
   .update-label[data-kind="retired"]{ color:#f3b562 }
   .update-label[data-kind="price"]{ color:var(--cyan) }
-  .update-new{ display:inline-block; width:.45rem; height:.45rem; margin-right:.4rem; border-radius:50%; background:var(--accent2); vertical-align:.1rem }
-  .update-preview{ font-size:.84rem; line-height:1.4; color:var(--dim); margin-top:.1rem }
-  /* A closed line stays two lines tall however long the entry was written. */
-  details:not([open])>summary .update-title, details:not([open])>summary .update-preview{
+  .update-new{ display:inline-block; width:.45rem; height:.45rem; margin-right:.35rem; border-radius:50%; background:var(--accent2); vertical-align:.1rem }
+  .update-preview{ font-size:.8rem; line-height:1.15rem; color:var(--dim) }
+  /* A closed line stays short however long the entry was written. */
+  details:not([open])>summary .update-title, .update-preview{
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+  .update-preview{ -webkit-line-clamp:1 }
   details[open]>summary .update-preview{ display:none }
-  .update-thumb{ width:72px; height:54px; object-fit:cover; border-radius:.4rem; background:var(--panel2) }
-  details[open]>summary .update-thumb{ display:none }
-  .update-body{ padding:0 1.5rem .8rem 4.3rem; font-size:.88rem; line-height:1.5; overflow-wrap:anywhere }
+  .update-thumb{ display:block; width:64px; height:44px; object-fit:cover; border-radius:.35rem; background:var(--panel2) }
+  .has-clip>details[open]>summary .update-thumb{ display:none }
+  .update-body{ padding:0 1.3rem .6rem 3.5rem; font-size:.86rem; line-height:1.45; overflow-wrap:anywhere }
   .update-body p{ margin:0 }
-  .update-body .update-story{ margin-top:.5rem; color:var(--dim); font-size:.84rem }
+  .update-body .update-story{ margin-top:.4rem; color:var(--dim); font-size:.82rem }
   .update-body a{ color:var(--nano-color-accent-ink,#a9b6ff); text-decoration:underline; text-underline-offset:.15em }
   .update-actions{ display:flex; flex-wrap:wrap; gap:0 1.1rem }
   .update-actions a{ display:inline-flex; align-items:center; min-height:44px }
-  .update-more{ width:100%; min-height:44px; margin-top:.1rem; border:0; border-top:1px solid var(--line); border-radius:0; background:none;
-    color:var(--nano-color-accent-ink,#a9b6ff); font-size:.84rem; text-align:left; padding:.4rem 0 .4rem 4.3rem }
+  .update-more{ width:100%; min-height:44px; border:0; border-top:1px solid var(--line); border-radius:0; background:none;
+    color:var(--nano-color-accent-ink,#a9b6ff); font-size:.82rem; text-align:left; padding:0 0 0 3.5rem }
   .update-more:hover{ text-decoration:underline }
+  /* Articles are pictures with a title. An open one takes the full width; later tiles fill the gap. */
+  [data-group="articles"] .update-items{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-flow:dense; gap:.55rem .6rem }
+  [data-group="articles"] .update-items>li{ border:0; min-width:0 }
+  [data-group="articles"] .update-items>li.is-open{ grid-column:1/-1; background:var(--panel2); border-radius:.5rem; padding:.5rem .6rem }
+  [data-group="articles"] .update-row{ display:flex; flex-direction:column; gap:.1rem; padding:0 }
+  [data-group="articles"] .update-row::after{ display:none }
+  [data-group="articles"] .update-thumb{ order:-1; width:100%; height:auto; aspect-ratio:16/10; margin-bottom:.2rem; border-radius:.45rem }
+  [data-group="articles"] div.update-thumb{ box-sizing:border-box; padding:.5rem .6rem; overflow:hidden; border:1px solid var(--line); color:var(--dim); font-size:.74rem; line-height:1.4 }
+  [data-group="articles"] .update-title{ font-size:.82rem; line-height:1.1rem }
+  [data-group="articles"] .update-date{ order:1; font-size:.72rem; line-height:1rem }
+  [data-group="articles"] .is-open .update-thumb{ width:min(100%,16rem) }
+  [data-group="articles"] .is-open div.update-thumb{ display:none }
+  [data-group="articles"] .is-open .update-title{ font-size:.95rem; line-height:1.3rem }
+  [data-group="articles"] .update-body{ padding:.3rem 0 0 }
+  [data-group="articles"] .update-more{ margin-top:.4rem; padding:0 }
+  /* With room for it, the pictures sit beside the lines instead of between them. */
+  @media (min-width:900px){
+    #updatespanel{ max-width:1120px }
+    #updateslist{ display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); grid-template-rows:auto auto 1fr auto; column-gap:1.5rem }
+    #updateslist>*{ grid-column:1 }
+    #updateslist>[data-group="articles"]{ grid-column:2; grid-row:1/span 3; margin-top:.35rem }
+    #updateslist>#updatesempty, #updateslist>.updates-full{ grid-column:1/-1 }
+  }
   #updatesempty{ font-size:.85rem; color:var(--dim); padding:1.4rem 0 }
   /* Show the poster first. One press loads the selected clip for native playback. */
   .update-clip{ display:block; margin:.6rem 0 .3rem; padding:0; width:100%; border:1px solid var(--line);
@@ -520,7 +547,7 @@
     line-height:1.2; font-weight:600; color:#fff; background:#090b10ed; border:1px solid #7985a3; border-radius:2rem }
   .update-clip button:not([aria-busy]) span::before{ content:""; border:.4rem solid transparent; border-left:.64rem solid #78e5fa; border-right:none }
   .update-clip video{ display:block; width:100%; height:auto }
-  .updates-full{ display:inline-flex; align-items:center; min-height:44px; margin-top:1rem; color:var(--accent); font-size:.84rem }
+  .updates-full{ display:inline-flex; align-items:center; min-height:44px; color:var(--accent); font-size:.82rem }
   /* the 📣 Updates button's unseen badge */
   #updates{ position:relative }
   #updbadge[hidden]{ display:none }
@@ -528,15 +555,11 @@
              padding:0 .28rem; margin-left:.3rem; border-radius:1rem; font-size:.66rem; font-weight:700; line-height:1;
              background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#0b0d12; vertical-align:middle }
   @media (max-width:540px){
-    #updatespanel{ padding:0 .85rem 1rem }
-    #updateshead{ margin:0 -.85rem; padding:.6rem .85rem }
-    .update-row, summary.update-row{ column-gap:.5rem }
-    .update-row{ grid-template-columns:3.1rem minmax(0,1fr) auto }
-    summary.update-row{ grid-template-columns:3.1rem minmax(0,1fr) auto .7rem }
-    .update-label{ grid-column:2; grid-row:2; max-width:none; line-height:1.2rem; text-align:left }
-    .update-thumb{ width:60px; height:46px }
-    .update-body{ padding:0 0 .8rem }
-    .update-more{ padding-left:3.6rem }
+    #updatesmodal{ padding:.5rem }
+    #updatespanel{ max-height:calc(100dvh - 1rem); padding:0 .75rem .4rem }
+    #updateshead{ margin:0 -.75rem; padding:.1rem .3rem .1rem .75rem }
+    .update-body{ padding:0 0 .6rem }
+    [data-group="articles"] .update-items{ grid-template-columns:repeat(2,minmax(0,1fr)) }
   }
   /* examples — a small gallery of one-click starter workflows (embedded graphs, no fetch).
      Mirrors the updates modal's look; z-index 206 sits above Updates (205). */
@@ -2177,7 +2200,6 @@
   <div id="updatespanel">
     <div id="updateshead">
       <h2><svg data-action-symbol="updates" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M3 10Q3 8 5 8H9L19 3V19L9 14H5Q3 14 3 12ZM6 14L8 21H12L10 15M9 8V14M22 10V12"/></svg> What’s new</h2>
-      <span class="sub">Newest first. Open a line for the details.</span>
       <button id="updatesclose" class="hbtn" title="Close (Esc)" aria-label="Close">✕</button>
     </div>
     <div id="updateslist"></div>
@@ -3166,7 +3188,8 @@ const I18N = {
     "Models":"Modelos",
     "Examples to try":"Ejemplos para probar",
     "Show more":"Mostrar más",
-    "Newest first. Open a line for the details.":"Lo más reciente primero. Abre una línea para ver los detalles.",
+    "Subnano articles":"Artículos en Subnano",
+    "Show all":"Mostrar todo",
     "New since your last visit":"Nuevo desde tu última visita",
     "Full changelog":"Registro completo de cambios",
     "Video model":"Modelo de vídeo",
@@ -4372,7 +4395,8 @@ const I18N = {
     "Models":"Modèles",
     "Examples to try":"Exemples à essayer",
     "Show more":"Afficher plus",
-    "Newest first. Open a line for the details.":"Les plus récentes d’abord. Ouvrez une ligne pour voir les détails.",
+    "Subnano articles":"Articles sur Subnano",
+    "Show all":"Tout afficher",
     "New since your last visit":"Nouveau depuis votre dernière visite",
     "Full changelog":"Historique complet",
     "Video model":"Modèle vidéo",
@@ -5339,7 +5363,8 @@ const I18N = {
     "Models":"Modelle",
     "Examples to try":"Beispiele zum Ausprobieren",
     "Show more":"Mehr anzeigen",
-    "Newest first. Open a line for the details.":"Das Neueste zuerst. Öffne eine Zeile für die Details.",
+    "Subnano articles":"Artikel auf Subnano",
+    "Show all":"Alle anzeigen",
     "New since your last visit":"Neu seit deinem letzten Besuch",
     "Full changelog":"Vollständiges Änderungsprotokoll",
     "📷 Webcam":"📷 Webcam",
@@ -6761,7 +6786,8 @@ const I18N = {
     "Models":"Modelos",
     "Examples to try":"Exemplos para testar",
     "Show more":"Mostrar mais",
-    "Newest first. Open a line for the details.":"Mais recentes primeiro. Abra uma linha para ver os detalhes.",
+    "Subnano articles":"Artigos no Subnano",
+    "Show all":"Mostrar tudo",
     "New since your last visit":"Novo desde a sua última visita",
     "Full changelog":"Histórico completo",
     "Video model":"Modelo de vídeo",
@@ -7956,7 +7982,8 @@ const I18N = {
     "Models":"モデル",
     "Examples to try":"試せる作例",
     "Show more":"もっと見る",
-    "Newest first. Open a line for the details.":"新しい順です。行を開くと詳細を確認できます。",
+    "Subnano articles":"Subnanoの記事",
+    "Show all":"すべて表示",
     "New since your last visit":"前回の訪問以降の新着",
     "Full changelog":"すべての変更履歴",
     "Video model":"動画モデル",
@@ -28207,11 +28234,11 @@ $("connecthintx").onclick = dismissConnectHint;
    an unseen badge nudges return visits. No server, no tracking — last-seen is local
    only.)
 
-   Three groups in a fixed order: nanoodle itself, models, examples. Each is
-   newest first and shows its first few lines; Show more adds older ones in place.
-   A line is a date and a headline. Its text, links and clip mount when it opens.
+   Groups in a fixed order: nanoodle itself (no heading: the panel's title says it),
+   Subnano articles, models, examples. Each is newest first and shows its first few;
+   Show more adds older ones in place. Its text, links and clip mount when it opens.
 
-   A field note (articles.json) and the entry that announces it are one line with
+   A field note (articles.json) and the entry that announces it are one tile with
    one date: the day it was announced here.
    ====================================================================== */
 /* UPDATES-PANEL-BEGIN */
@@ -28223,8 +28250,10 @@ const UPD_SEEN_RECENT_KEY = "noodle_seen_updates_recent";
 const ART_SEEN_KEY = "noodle_seen_articles";
 const UPD_RECENT_LIMIT = 12;   // the badge counts at most this many recent entries
 const UPD_PAGE = 20;           // lines added by each Show more
+const updNarrow = ()=> typeof matchMedia==="function" && matchMedia("(max-width:540px)").matches;
 const updGroups = ()=> [
-  {id:"nanoodle", title:t("New in nanoodle"), kinds:["feature"], shown:3},
+  {id:"nanoodle", title:t("New in nanoodle"), bare:true, kinds:["feature"], shown:3},
+  {id:"articles", title:t("Subnano articles"), kinds:["article"], shown:updNarrow() ? 8 : 12, all:true},
   {id:"models", title:t("Models"), kinds:["model","price","retired"], shown:5},
   {id:"examples", title:t("Examples to try"), kinds:["example"], shown:3},
 ];
@@ -28312,9 +28341,9 @@ function updRows(list, articles){
     const note = byUrl.get(announcedPost(entry));
     if(!note || paired.has(note)) return {entry, kind:updKind(entry), date:entry.date};
     paired.add(note);
-    return {entry, note, kind:"example", date:entry.date>note.date ? entry.date : note.date};
+    return {entry, note, kind:"article", date:entry.date>note.date ? entry.date : note.date};
   });
-  for(const note of articles) if(!paired.has(note)) rows.push({note, kind:"example", date:note.date});
+  for(const note of articles) if(!paired.has(note)) rows.push({note, kind:"article", date:note.date});
   return rows.sort((a,b)=> String(b.date).localeCompare(String(a.date)));   // stable: file order within a day
 }
 // How many entries sit above the most recently seen one (everything if never opened).
@@ -28336,7 +28365,7 @@ function artSeenSet(){
 // Notes that no entry announces count on their own, but only the ones on the first screen.
 function unseenArticleCount(list, updates){
   const seen = artSeenSet();
-  return updRows(updates, list).filter(r=> r.kind==="example").slice(0, updGroups()[2].shown)
+  return updRows(updates, list).filter(r=> r.kind==="article").slice(0, updGroups().find(g=> g.id==="articles").shown)
     .filter(r=> !r.entry && !seen.has(artKey(r.note))).length;
 }
 // Recent entries added since the panel was last read (all of them if it never was).
@@ -28408,12 +28437,12 @@ function appendUpdateText(parent,text){
     }else if(part) parent.appendChild(document.createTextNode(part));
   });
 }
-// "2026-12-23" → "Dec 23" in the UI language, with the year once it is not this year.
+// "2026-12-23" → "Dec 23" in the UI language, with the year once it is not clear without one.
 function updDate(iso){
   const d = document.createElement("time");
   d.className = "update-date"; d.dateTime = iso; d.title = iso;
   const day = new Date(iso + "T00:00:00Z"), opts = {month:"short", day:"numeric", timeZone:"UTC"};
-  if(day.getUTCFullYear()!==new Date().getFullYear()) opts.year = "2-digit";
+  if(Date.now()-day>300*864e5) opts.year = "2-digit";   // "Dec 23" is clear in January
   try{ d.textContent = new Intl.DateTimeFormat(LANG, opts).format(day); }catch{ d.textContent = iso; }
   return d;
 }
@@ -28425,7 +28454,7 @@ function updLink(href, text){
 // What the reader can do next, as one row of links under the text.
 function updActions({entry, note}, guideUrl){
   const links = [];
-  if(note && typeof note.key==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(note.key))
+  if(note && !note.post && typeof note.key==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(note.key))
     links.push(updLink("guide/field-notes/#" + note.key, t("Workflow guide")));
   if(guideUrl) links.push(updLink(guideUrl, t("Workflow guide")));
   const workflow = updSafeUrl(entry && entry.workflow);   // a long share link stays behind its label
@@ -28451,15 +28480,27 @@ function updClips({entry, note}, label){
   return [...clips.values()].map(media=> updClip({media, text:label})).filter(Boolean);
 }
 function updThumb({entry, note}){
-  const src = note && typeof note.thumb==="string" && ART_SRC.test(note.thumb) ? note.thumb
+  let src = note && typeof note.thumb==="string" && ART_SRC.test(note.thumb) ? note.thumb
     : [note, entry].map(x=> x && x.media && x.media.poster).find(x=> typeof x==="string" && UPD_MEDIA_RE.test(x));
-  if(!src) return null;
+  // An entry that names a gallery example can show that example's own picture.
+  if(!src && entry && Array.isArray(entry.examples)){
+    const ex = entry.examples.map(x=> x && EXAMPLES.find(card=> card.slug===x.id)).find(card=> card && card.thumb);
+    if(ex) src = ex.thumb;
+  }
+  if(!src){
+    if(!note) return null;
+    // A post without a picture shows its opening words, like the page it is.
+    const page = document.createElement("div"); page.className = "update-thumb";
+    page.setAttribute("aria-hidden","true"); page.textContent = note.blurb;
+    return page;
+  }
   const img = document.createElement("img"); img.className = "update-thumb";
-  img.src = "/" + src; img.alt = ""; img.width = 72; img.height = 54;
+  img.src = "/" + src; img.alt = "";
   img.loading = "lazy"; img.decoding = "async";
   return img;
 }
-// One change on one line: date, headline and, for anything but model news, what to do with it.
+// One change on one line: date, headline and, for nanoodle's own news, what to do with it.
+// CSS turns the same line into a tile for an article.
 function updItem(row, isNew){
   const {entry, note, kind, date} = row;
   let {label, title, rest} = updParts(entry ? updText(entry) : "", kind);
@@ -28475,7 +28516,8 @@ function updItem(row, isNew){
   // Notes are written in English. In the other languages the translated announcement says more.
   if(note && (LANG==="en" || !title)){ title = note.title; preview = note.blurb || rest; if(!rest) rest = preview; }
   const li = document.createElement("li");
-  if(note) li.className = "field-note";
+  const media = !!(entry && entry.media || note && note.media);
+  li.className = [note && "field-note", media && "has-clip"].filter(Boolean).join(" ");
   const copy = document.createElement("div"); copy.className = "update-copy";
   const head = document.createElement("div"); head.className = "update-title";
   if(isNew){
@@ -28483,26 +28525,25 @@ function updItem(row, isNew){
     dot.setAttribute("role","img"); dot.setAttribute("aria-label", t("New since your last visit")); dot.title = t("New since your last visit");
     head.appendChild(dot);
   }
-  head.appendChild(document.createTextNode(title)); copy.appendChild(head);
-  let tag = null;
   if(label){
-    tag = document.createElement("div"); tag.className = "update-label"; tag.dataset.kind = kind; tag.textContent = label;
+    const tag = document.createElement("span"); tag.className = "update-label"; tag.dataset.kind = kind;
+    tag.textContent = label + ":"; head.appendChild(tag);
   }
-  const modelNews = kind!=="feature" && kind!=="example";
-  if(preview && !modelNews){
+  head.appendChild(document.createTextNode(title)); copy.appendChild(head);
+  if(preview && kind==="feature"){
     const more = document.createElement("div"); more.className = "update-preview";
     more.textContent = preview.replace(/https?:\/\/\S+/g,"").trim(); copy.appendChild(more);
   }
-  const thumb = modelNews ? null : updThumb(row);
-  const media = !!(entry && entry.media || note && note.media), actions = updActions(row, guideUrl);
+  const thumb = updThumb(row), actions = updActions(row, guideUrl);
   const opens = !!(rest || media || actions);   // a line with nothing more to say is not a button
   const line = document.createElement(opens ? "summary" : "div"); line.className = "update-row";
   line.appendChild(updDate(date)); line.appendChild(copy);
-  if(tag || thumb) line.appendChild(tag || thumb);
+  if(thumb) line.appendChild(thumb);
   if(!opens){ li.appendChild(line); return li; }
   const details = document.createElement("details"); details.appendChild(line);
   let painted = false;
   details.addEventListener("toggle", ()=>{
+    li.classList.toggle("is-open", details.open);
     if(!details.open){ details.querySelectorAll("video").forEach(v=> v.pause()); return; }
     if(painted) return;
     painted = true;
@@ -28537,8 +28578,12 @@ function renderUpdates(body, list, articles, unseen){
     const mine = rows.filter(r=> group.kinds.includes(r.kind));
     if(!mine.length) continue;
     const box = document.createElement("section"); box.className = "update-group"; box.dataset.group = group.id;
-    const h = document.createElement("h3"); h.id = "updates-" + group.id; h.textContent = group.title;
-    box.setAttribute("aria-labelledby", h.id);
+    if(group.bare) box.setAttribute("aria-label", group.title);   // the panel's title is heading enough
+    else{
+      const h = document.createElement("h3"); h.id = "updates-" + group.id; h.appendChild(document.createTextNode(group.title));
+      if(group.all){ const n = document.createElement("span"); n.textContent = String(mine.length); h.appendChild(n); }
+      box.setAttribute("aria-labelledby", h.id); box.appendChild(h);
+    }
     const ul = document.createElement("ul"); ul.className = "update-items";
     let at = 0;
     const paint = (n)=>{
@@ -28548,13 +28593,13 @@ function renderUpdates(body, list, articles, unseen){
       return {items, notes:page.filter(r=> r.note).map(r=> r.note)};
     };
     rendered.push(...paint(group.shown).notes);
-    box.appendChild(h); box.appendChild(ul);
+    box.appendChild(ul);
     if(at<mine.length){
       const more = document.createElement("button"); more.type = "button"; more.className = "update-more";
-      const label = ()=>{ more.textContent = t("Show more") + " (" + (mine.length-at) + ")"; more.setAttribute("aria-label", group.title + " · " + more.textContent); };
+      const label = ()=>{ more.textContent = group.all ? t("Show all") + " " + mine.length : t("Show more") + " (" + (mine.length-at) + ")"; more.setAttribute("aria-label", group.title + " · " + more.textContent); };
       label();
       more.onclick = ()=>{
-        const {items, notes} = paint(UPD_PAGE);
+        const {items, notes} = paint(group.all ? mine.length : UPD_PAGE);
         markArticlesSeen(notes);
         if(at<mine.length) label(); else more.remove();
         const first = items[0] && items[0].querySelector("summary");   // keep a keyboard reader's place

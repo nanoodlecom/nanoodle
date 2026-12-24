@@ -182,7 +182,7 @@ async function test({ graph, width, hash, id, stalled = false, altered = false, 
     // The text is cached. Video, image and external article bodies remain on demand.
     if (!await page.locator('#updates').isVisible()) await page.locator('#morebtn').click();
     await page.locator('#updates').press('Enter');
-    const older = page.locator('.update-group[data-group="examples"] .update-more');
+    const older = page.locator('.update-group[data-group="articles"] .update-more');
     await page.locator('#updateslist .field-note').first().waitFor();
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('#updateslist .field-note').length === n, notes);

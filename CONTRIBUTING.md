@@ -696,12 +696,19 @@ it with `--no-verify` — CI runs the full suite unconditionally anyway.
 
 `updates.json` is the source of truth for the in-app 📣 panel. `articles.json`
 is generated from Nano Maxi’s field notes by `scripts/sync-workflow-pages.mjs`.
-Keep its same-origin thumbnails in `articles-media/`.
+Keep its same-origin thumbnails in `articles-media/`, at most 640 pixels wide:
+the Updates panel and the changelog show them small.
+
+Every article on https://subnano.ai/@nano_maxi belongs in
+`examples/field-notes/catalog.json`, because the panel promises all of them.
+A post about Nano or Subnano with no workflow to open takes `"postOnly": true`
+with `title`, `task`, `date`, `articleTitle` and `url`. It appears in Updates and
+on the changelog, but not in the workflow guide.
 
 For a new Nano Maxi announcement, end the English text with the exact
 `https://subnano.ai/@nano_maxi/…` link from the field note. Keep the URL in
 each translation. The panel shows the article, its guide, the clip and the
-announcement as one line. The two dates may differ; the later one is shown. If the same
+announcement as one tile under **Subnano articles**. The two dates may differ; the later one is shown. If the same
 video appears twice, the panel combines the caption languages.
 
 Older announcements use `subnano.me`. The renderer recognizes these links.
@@ -724,16 +731,16 @@ forgotten regen cannot land locally. CI runs
 
 ### Writing an Updates entry
 
-The 📣 panel has three groups, always in this order: **New in nanoodle**,
-**Models** and **Examples to try**. Each is newest first and shows only its
-first few lines. A line is a date and a headline; its text, links and clip
+The 📣 panel opens with nanoodle's own news, which has no heading, then
+**Subnano articles** as pictures, **Models** and **Examples to try**. Each is
+newest first and shows only its first few. A line is a date and a headline; its text, links and clip
 appear when someone opens it. So write the entry in this order:
 
 1. **First sentence: the headline.** Say what the reader can now do or what
    changed, in up to 80 characters. The panel shows it on its own, so it must
    make sense alone. End it with a full stop or ` — `.
 2. **Second sentence: how to use it.** Name the button or node and what to
-   press. The panel shows two lines of this under a nanoodle change.
+   press. The panel shows the first line of this under a nanoodle change.
 3. **Then stop,** at about 320 characters. Leave out how it was built, test
    results and model specifications. Link the guide instead. A link at the
    very end of the text becomes a labeled button.
@@ -741,7 +748,10 @@ appear when someone opens it. So write the entry in this order:
 > New in Image input: the Texture maker. Press **Texture** to choose one of
 > 24 seamless materials, blend two, or make a variation.
 
-Model news opens with its own label, which the panel shows small under the
+Give it a picture when one exists: a clip's poster, or an `examples` link, whose
+gallery picture the panel borrows.
+
+Model news opens with its own label, which the panel shows dimmed before the
 name: `New video model: Kling 4.5 Preview — …`, `Retired: …`, `Pricing: …`.
 
 The panel works out the group from the English text. When that is wrong, set

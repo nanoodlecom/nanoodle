@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The Updates panel: three groups (nanoodle, models, examples), each newest first,
-// one line per change with one date. A field note and its announcement share a line,
+// The Updates panel: nanoodle's own news, Subnano articles, models and examples, each
+// newest first, one line or tile per change with one date. A field note and its announcement share a line,
 // and a note counts on the badge only until it has been rendered in the open panel.
 // The public changelog stays a full day list with the notes beside it.
 //
@@ -45,6 +45,9 @@ function createEl(tag) {
     removeAttribute(k) { delete this.attrs[k]; },
     querySelectorAll() { return []; },
     querySelector() { return null; },
+    get classList() {
+      return { toggle: (name, on) => { this.className = [...this.className.split(" ").filter(c => c && c !== name), ...(on ? [name] : [])].join(" "); } };
+    },
   };
 }
 
@@ -62,12 +65,13 @@ function all(node, cls, out = []) {
 }
 const one = (node, cls) => all(node, cls)[0] || null;
 const titles = node => all(node, "update-title").map(textOf);
+const lines = box => box.children.find(el => el.className === "update-items").children;
 const group = (ctx, id) => ctx.updateslist.children.find(el => el.dataset?.group === id);
 const more = box => box.children.find(el => el.className === "update-more");
 const open = li => { const d = li.children[0]; assert.equal(d.tag, "details"); d.open = true; d.listeners.toggle(); return one(d, "update-body"); };
 const links = node => all(node, "update-actions").flatMap(a => a.children).map(a => [a.textContent, a.href]);
 
-function boot({ updates, articles, articlesGate, lang = "en" }) {
+function boot({ updates, articles, articlesGate, lang = "en", phone = false }) {
   const store = new Map(), clips = [];
   const updateslist = createEl("div");
   const updatesmodal = createEl("dialog");
@@ -108,6 +112,8 @@ function boot({ updates, articles, articlesGate, lang = "en" }) {
     $,
     updClip: e => { if (e.media) clips.push(e.media); return null; },
     updClipObs: null,
+    EXAMPLES: [{ slug: "slice-3d", thumb: "examples/gallery/slice-3d/preview.webp" }],
+    matchMedia: () => ({ matches: phone }),
     UPD_MEDIA_RE: /^updates-media\/[a-z0-9][a-z0-9._-]*\.(mp4|webp|png|jpg|vtt)$/,
     Intl, Date,
     console,
@@ -137,10 +143,13 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
 {
   const ctx = boot({ updates: [...U(9, "retired"), ...U(8), ...U(1, "price"), ...U(1, "model")], articles: A(5) });
   await ctx.api.openUpdates();
-  assert.deepEqual(ctx.updateslist.children.map(el => el.dataset.group).filter(Boolean), ["nanoodle", "models", "examples"]);
+  assert.deepEqual(ctx.updateslist.children.map(el => el.dataset.group).filter(Boolean), ["nanoodle", "articles", "models"]);
   assert.deepEqual(titles(group(ctx, "nanoodle")), ["u0", "u1", "u2"]);
+  assert.ok(!group(ctx, "nanoodle").children.some(el => el.tag === "h3"), "the panel's title is heading enough for the news");
+  assert.equal(group(ctx, "nanoodle").attrs["aria-label"], "New in nanoodle");
+  assert.equal(textOf(group(ctx, "articles").children[0]), "Subnano articles5", "the heading counts the articles");
   assert.equal(titles(group(ctx, "models")).length, 5);
-  assert.deepEqual(titles(group(ctx, "examples")), ["a0", "a1", "a2"]);
+  assert.deepEqual(titles(group(ctx, "articles")), ["a0", "a1", "a2", "a3", "a4"]);
   assert.equal(more(group(ctx, "models")).textContent, "Show more (6)", "prices and retirements sit with the models");
   assert.equal(ctx.updateslist.children.at(-1).textContent, "Full changelog");
   // Show more adds the rest in place, then leaves.
@@ -157,6 +166,45 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   assert.equal(removed.length, 1);
   assert.equal(group(ctx, "models"), undefined, "an empty group shows no heading");
 }
+// Articles show a screenful of pictures, and one press shows every other one.
+for (const [phone, shown] of [[false, 12], [true, 8]]) {
+  const articles = Array.from({ length: 30 }, (_, i) => ({ ...A(1)[0], date: "2026-10-" + String(30 - i).padStart(2, "0"), url: A(1)[0].url + i }));
+  const ctx = boot({ updates: [], articles, phone });
+  await ctx.api.openUpdates();
+  const box = group(ctx, "articles"), button = more(box);
+  assert.equal(titles(box).length, shown);
+  assert.equal(button.textContent, "Show all 30");
+  let gone = false; button.remove = () => { gone = true; };
+  button.onclick();
+  assert.equal(titles(box).length, 30); assert.ok(gone);
+}
+// Pictures: an article's own, a clip's poster, or the named gallery example's. A post
+// without one shows its opening words. A line with nothing to show has no empty box.
+{
+  const entry = { date: "2026-10-22", kind: "feature", text: "Slice it. Press Run." };
+  const plain = { ...A(1)[0], thumb: undefined, post: true, key: "gm" };
+  const ctx = boot({ updates: [
+    { ...entry, media: { src: "updates-media/a.mp4", poster: "updates-media/a.webp" } },
+    { ...entry, examples: [{ id: "slice-3d", title: "Slice" }] }, entry,
+  ], articles: [plain, A(2)[1]] });
+  await ctx.api.openUpdates();
+  assert.deepEqual(lines(group(ctx, "nanoodle")).map(li => one(li, "update-thumb")?.src),
+    ["/updates-media/a.webp", "/examples/gallery/slice-3d/preview.webp", undefined]);
+  const [words, picture] = lines(group(ctx, "articles"));
+  assert.equal(one(words, "update-thumb").textContent, plain.blurb);
+  assert.equal(one(words, "update-thumb").attrs["aria-hidden"], "true");
+  assert.equal(one(picture, "update-thumb").src, "/articles-media/tin-robot.webp");
+  assert.deepEqual(links(open(words)), [["Read on Subnano ↗", plain.url]], "a post with no workflow offers no guide");
+  assert.equal(words.className, "field-note is-open");
+}
+// A model's label reads as part of its line.
+{
+  const ctx = boot({ updates: [{ date: "2026-10-22", text: "Retired: MiMo V2.5." }], articles: [] });
+  await ctx.api.openUpdates();
+  const title = one(group(ctx, "models"), "update-title");
+  assert.deepEqual(title.children.map(el => el.textContent), ["Retired:", "MiMo V2.5"]);
+  assert.equal(title.children[0].dataset.kind, "retired");
+}
 // One date per line, and the lines are in the order of the dates they show. An old
 // article announced today is news today.
 {
@@ -168,11 +216,12 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   assert.deepEqual(rows.map(r => r.date), [...rows.map(r => r.date)].sort().reverse());
   assert.equal(rows.length, 6, "a note and its announcement are one line");
   await ctx.api.openUpdates();
-  const box = group(ctx, "examples");
-  assert.deepEqual(titles(box), ["a4", "a3", "a0"]);
-  assert.deepEqual(all(box, "update-date").map(d => d.dateTime), ["2026-11-03", "2026-11-02", "2026-10-29"]);
+  const box = group(ctx, "articles");
+  assert.deepEqual(titles(box), ["a4", "a3", "a0", "a1", "a2"]);
+  assert.deepEqual(all(box, "update-date").map(d => d.dateTime).slice(0, 3), ["2026-11-03", "2026-11-02", "2026-10-29"]);
+  assert.deepEqual(titles(group(ctx, "examples")), ["Old"]);
   // Closed, a line holds text and a thumbnail. Opened, it says more and offers the next step.
-  const li = box.children[1].children[0];
+  const li = lines(box)[0];
   assert.equal(one(li, "update-body"), null);
   const body = open(li);
   assert.deepEqual(body.children.map(el => el.className), ["", "update-actions", "update-story"], "what to do comes before the story");
@@ -222,7 +271,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   const ctx = boot({ updates: [e], articles: [note], lang: "de" });
   await ctx.api.openUpdates();
   assert.deepEqual(titles(ctx.updateslist), ["Eine Aufnahme"]);
-  assert.equal(textOf(one(ctx.updateslist, "update-preview")), "Ein Zug fährt.");
+  assert.equal(textOf(open(lines(group(ctx, "articles"))[0]).children[0]), "Ein Zug fährt.");
 }
 // Links under an entry: safe ones only, each behind a label.
 {
@@ -231,7 +280,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   for (const trailer of [url, "javascript:alert(1)", "https://media.nanoodle.com.example/subnano/game/launch.mp4"]) {
     const ctx = boot({ updates: [{ date: note.date, text: "Play for free. " + note.url, trailer }], articles: [note] });
     await ctx.api.openUpdates();
-    const got = links(open(group(ctx, "examples").children[1].children[0]));
+    const got = links(open(lines(group(ctx, "articles"))[0]));
     assert.deepEqual(got, [["Workflow guide", "guide/field-notes/#game"], ...(trailer === url ? [["Watch trailer ↗", url]] : []), ["Read on Subnano ↗", note.url]]);
   }
   const long = "https://nanoodle.com/#g=" + "a".repeat(5000), guide = "https://nanoodle.com/guide/examples/stitched-holiday-cards";
@@ -241,7 +290,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
     { date: "2026-11-15", kind: "feature", text: "The Texture maker. Press Texture. " + guide },
   ], articles: [] });
   await ctx.api.openUpdates();
-  const [safe, unsafe, guided] = group(ctx, "nanoodle").children[1].children;
+  const [safe, unsafe, guided] = lines(group(ctx, "nanoodle"));
   assert.deepEqual(links(open(safe)), [["Open workflow", long]]);
   assert.equal(unsafe.children[0].tag, "div", "a line with nothing more to show does not open");
   const body = open(guided);
@@ -258,7 +307,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
     const ctx = boot({ updates: [entry], articles: [note] });
     await ctx.api.openUpdates();
     assert.equal(ctx.clips.length, 0, "a clip waits for its line to open");
-    const body = open(group(ctx, "examples").children[1].children[0]);
+    const body = open(lines(group(ctx, "articles"))[0]);
     assert.deepEqual(ctx.clips.map(m => m.src), want);
     if (want.length === 1) assert.deepEqual({ ...ctx.clips[0].captions }, { en: "one.en.vtt", fr: "one.fr.vtt" });
     assert.ok(links(body).some(([, href]) => href === "examples/gallery/#first"));
@@ -281,7 +330,7 @@ const load = file => JSON.parse(readFileSync(join(root, file), "utf8"));
   for (const lang of ["en", "es", "fr", "de", "pt", "ja"]) {
     const ctx = boot({ updates, articles, lang });
     await ctx.api.openUpdates();
-    assert.equal(titles(ctx.updateslist).length, 11);
+    assert.equal(titles(ctx.updateslist).length, 23);
     for (const box of ctx.updateslist.children.filter(el => el.dataset?.group)) {
       while (box.children.includes(more(box))) {
         const button = more(box); button.remove = () => { box.children = box.children.filter(el => el !== button); };
@@ -303,7 +352,7 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"), "https://examp
 {
   const ctx = boot({ updates: [{ date: "2026-10-31", kind: "feature", text: "Three links here. See https://x.y/a.) https://x.y/a_(b).) https://x.y/a_(b))." }], articles: [] });
   await ctx.api.openUpdates();
-  const text = open(group(ctx, "nanoodle").children[1].children[0]).children[0];
+  const text = open(lines(group(ctx, "nanoodle"))[0]).children[0];
   assert.deepEqual(text.children.filter(n => n.tag === "a").map(n => n.href), ["https://x.y/a","https://x.y/a_(b)","https://x.y/a_(b)"]);
 }
 // Lines added since the last visit carry a dot. A first visit has nothing to compare.
@@ -332,7 +381,7 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"), "https://examp
   ctx.updatesmodal.hidden = true;
   release();
   await pending;
-  assert.equal(group(ctx, "examples"), undefined);
+  assert.equal(group(ctx, "articles"), undefined);
   assert.equal(ctx.store.has("noodle_seen_articles"), false);
   assert.equal(ctx.api.unseenArticleCount(A(3), U(6)), 3);
   assert.equal(titles(group(ctx, "nanoodle")).length, 3);
@@ -390,4 +439,4 @@ assert.equal(api0.updSafeUrl("https://example.com/clip?q=a&b=c"), "https://examp
   assert.equal(ctx.badge.textContent, "9+");
 }
 
-console.log("✓ check-field-notes: three groups in date order, one date per line, safe links, seen only while the panel is open, changelog entries intact");
+console.log("✓ check-field-notes: every group in date order, all articles listed, one date per line, safe links, seen only while the panel is open, changelog entries intact");

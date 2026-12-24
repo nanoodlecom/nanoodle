@@ -472,15 +472,16 @@ async function exercise(browser, width) {
     await page.locator('#updateslist .field-note').first().waitFor();
     assert(await page.locator('#updatesmodal').evaluate(el => el.matches(':modal')));
     assert(await page.locator('#updatesclose').evaluate(el => document.activeElement === el));
-    // Three groups, each newest first, and nothing heavier than a thumbnail until a line opens.
+    // Each group newest first, and nothing heavier than a picture until a line opens.
     assert.deepEqual(await page.locator('.update-group').evaluateAll(els => els.map(el => el.dataset.group)),
-      ['nanoodle', 'models', 'examples']);
+      ['nanoodle', 'articles', 'models', 'examples']);
+    assert.equal(await page.locator('#updateslist h3').count(), 3, 'The news needs no heading');
     for (const group of await page.locator('.update-group').all()) {
       const dates = await group.locator('.update-date').evaluateAll(els => els.map(el => el.dateTime));
       assert.deepEqual(dates, [...dates].sort().reverse(), 'Newest first');
     }
     assert.equal(await page.locator('#updateslist video').count(), 0, 'Wait for a line to open');
-    const older = page.locator('.update-group[data-group="examples"] .update-more');
+    const older = page.locator('.update-group[data-group="articles"] .update-more');
     while (await older.count()) await older.press('Enter');
     await page.waitForFunction(n => document.querySelectorAll('.field-note').length === n,
       json('../articles.json').length);
