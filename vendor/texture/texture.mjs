@@ -6,7 +6,11 @@
 //   const blob = await texture.render({ blend: [50, 906, 0.4], seed: 1, size: 512, as: "blob" });
 //   texture.dispose();                                         // ends the worker and frees its GPU memory
 //
-// Also: shelf (24 named materials), shelfPicture (their pictures, ready made) and anotherParticle().
+//   await texture.render({ mix: { a: 50, b: 906, pattern: 0.2, surface: 0.9 }, wear: 2, seed: 1, size: 256 });
+//   const codes = await texture.relatives(50, { seed: 1 });    // eight materials near row 50, as codes
+//
+// Also: isEnd(), shelf (24 named materials), shelfPicture (their pictures, ready made) and anotherParticle().
+// An "end" is a material: a row of the table, 0 to 1023, or a code, its 32 numbers written as 43 characters.
 //
 // The network was trained with ParticleGAN 0.19.1's published recipe (unified_v21): 200,000 steps on 3,804 materials,
 // seed 0. Each material is one of its learned particles, a row of 32 numbers. README.md says how.
@@ -64,22 +68,54 @@ export async function decodeWeights(file) {
   return w;
 }
 
-// The 32 numbers the network draws from: one row of the particle table, or a mix of two.
+// A code is 32 signed bytes in base64url, a byte of 127 standing for 4.5. No row of the table reaches that far.
+// The last character carries only four bits, so sixteen characters can end a code.
+const SPAN = 4.5, CODE_TEXT = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
+export const isEnd = v => typeof v === "string" ? CODE_TEXT.test(v) : Number.isInteger(v) && v >= 0 && v < PARTICLES;
+const toText = z => btoa(String.fromCharCode(...Array.from(z, v => Math.max(-127, Math.min(127, Math.round(v / SPAN * 127))) & 255))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 43);
+const fromText = s => Float32Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => (c.charCodeAt(0) << 24 >> 24) / 127 * SPAN);
+const long = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+
+// The 32 numbers the network draws from: one end, or a mix of two.
 export function code(w, { particle, blend }) {
-  const row = i => w.table.subarray(i * CODE, i * CODE + CODE);
-  if (!blend) return row(particle).slice();
+  const row = i => typeof i === "string" ? fromText(i) : w.table.slice(i * CODE, i * CODE + CODE);
+  if (!blend) return row(particle);
   // The straight line between two rows runs closer to the middle of the table, where pictures are dull and grey.
   // Keep the length the two ends have, so blends stay clear.
   const [a, b, t] = blend, A = row(a), B = row(b), z = Float32Array.from(A, (v, i) => v * (1 - t) + B[i] * t);
-  const long = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0)), scale = (long(A) * (1 - t) + long(B) * t) / Math.max(long(z), 1e-6);
+  const scale = (long(A) * (1 - t) + long(B) * t) / Math.max(long(z), 1e-6);
   return z.map(v => v * scale);
+}
+
+// Every layer takes the code separately, so a mix can give two: z for the pattern (the input and blocks 0 to 3)
+// and surface for the rest (blocks 4 to 8 and the overall colour). Equal amounts are a plain blend.
+function codes(w, { particle, blend, mix }) {
+  if (!mix) { const z = code(w, { particle, blend }); return [z, z]; }
+  const { a, b, pattern, surface } = mix;
+  return [pattern, surface].map(t => code(w, b === -1 ? { particle: a } : { blend: [a, b, t] }));
+}
+
+// New materials near one end: a step in a random direction, 'amount' times as long as the parent's code, then back
+// to the parent's strength. The directions come from sums and square roots only (twelve even numbers make a near
+// enough normal one), which give the same bits on every device. Math.log and Math.cos need not.
+function breed(w, { end, seed, amount, count }) {
+  const z = code(w, { particle: end }), strength = long(z), u = random(seed ^ 0xBEED);
+  return Array.from({ length: count }, () => {
+    const way = Array.from({ length: CODE }, () => { let s = -6; for (let i = 0; i < 12; i++) s += u(); return s; }), step = amount * strength / long(way);
+    const child = Array.from(z, (v, i) => v + way[i] * step), back = strength / Math.max(long(child), 1e-6);
+    return toText(child.map(v => v * back));
+  });
+}
+
+// Even numbers from 0 to 1, the same for the same seed.
+function random(seed) {
+  let s = seed >>> 0;
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
 // Everything random in a picture: where the lattice waves start (shift) and the noise each layer adds.
 export function seeded(seed) {
-  let s = seed >>> 0;
-  const u = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const shift = [u(), u()];
+  const u = random(seed), shift = [u(), u()];
   return { shift, noise(n) {
     const a = new Float32Array(n);
     for (let i = 0; i < n; i += 2) { const r = Math.sqrt(-2 * Math.log(1 - u())), t = 2 * Math.PI * u(); a[i] = r * Math.cos(t); if (i + 1 < n) a[i + 1] = r * Math.sin(t); }
@@ -209,20 +245,28 @@ export const workFor = (H, W) => { // multiplications, for the progress number
   return n;
 };
 
+// What a block does with its code: a gain per channel, then a noise amount per channel, which wear turns up or down.
+function style(w, i, z, wear) {
+  const f = linear(w, `b.${i}.f`, z);
+  for (let c = f.length / 2; c < f.length; c++) f[c] *= wear;
+  return f;
+}
+const SURFACE = 4; // the first block that draws from the surface code
+
 // Generator: yields the work just done, returns RGBA bytes. H and W are the picture size / 16.
-export function* generateJS(w, z, seed, H, W) {
+export function* generateJS(w, z, seed, H, W, surface = z, wear = 1) {
   const rng = seeded(seed);
   let x = yield* conv(firstLayer(w, z, rng, seed, H, W), START + 32, H, W, w, "mix"), ci = START;
   for (let i = 0; i < x.length; i++) if (x[i] < 0) x[i] *= .2;
   for (let i = 0; i < OUT.length; i++) {
     if (doubles(i)) { x = yield* doublingConv(x, ci, H, W, w, `b.${i}.c`); H *= 2; W *= 2; } else x = yield* conv(x, ci, H, W, w, `b.${i}.c`);
-    const co = OUT[i], A = H * W, f = linear(w, `b.${i}.f`, z), n = rng.noise(A), m = new Float32Array(A);
+    const co = OUT[i], A = H * W, f = style(w, i, i < SURFACE ? z : surface, wear), n = rng.noise(A), m = new Float32Array(A);
     for (let c = 0; c < co; c++) for (let p = 0, q = c * A; p < A; p++, q++) m[p] += x[q] * x[q];
     for (let p = 0; p < A; p++) m[p] = 1 / Math.sqrt(m[p] / co + 1e-4);
     for (let c = 0; c < co; c++) for (let p = 0, q = c * A, g = 1 + f[c], e = f[co + c]; p < A; p++, q++) { const v = x[q] * m[p] * g + e * n[p]; x[q] = v < 0 ? v * .2 : v; }
     ci = co;
   }
-  const A = H * W, k = linear(w, "col", z), m = w["rgb.weight"], b = w["rgb.bias"], o = new Uint8ClampedArray(A * 4), sum = new Float32Array(A);
+  const A = H * W, k = linear(w, "col", surface), m = w["rgb.weight"], b = w["rgb.bias"], o = new Uint8ClampedArray(A * 4), sum = new Float32Array(A);
   for (let r = 0; r < 3; r++) {
     sum.fill(b[r] + k[r]);
     for (let c = 0; c < ci; c++) { const v = m[r * ci + c]; for (let p = 0, q = c * A; p < A; p++, q++) sum[p] += v * x[q]; }
@@ -325,7 +369,7 @@ function createGL(w, allowSoftware) {
     gl.deleteSync(f);
   }
 
-  return { renderer, free, async render(z, seed, H, W, stop, progress) {
+  return { renderer, free, async render(z, seed, H, W, stop, progress, surface = z, wear = 1) {
     const total = workFor(H, W), big = H * W >= 1024;
     try {
       alive();
@@ -336,11 +380,11 @@ function createGL(w, allowSoftware) {
       for (let i = 0; i < OUT.length; i++) {
         const co = OUT[i], two = doubles(i), wrap = [W, H]; done += ci * co * H * W * (two ? 16 : 9); if (two) { H *= 2; W *= 2; }
         x = pass(two ? "doubling" : "conv", x, H, W, ci / 4, co / 4, [["W", B[i]]], wrap);
-        const f = flat(co / 4, 2, linear(w, `b.${i}.f`, z)), n = flat(W, H, rng.noise(H * W), true);
+        const f = flat(co / 4, 2, style(w, i, i < SURFACE ? z : surface, wear)), n = flat(W, H, rng.noise(H * W), true);
         x = pass("norm", x, H, W, co / 4, co / 4, [["N", n], ["F", f]]); drop(f); drop(n); ci = co;
         if (big) { await settle(stop); progress(done / total); }
       }
-      const k = linear(w, "col", z), m = new Float32Array((ci + 1) * 4);
+      const k = linear(w, "col", surface), m = new Float32Array((ci + 1) * 4);
       for (let c = 0; c < 3; c++) { for (let i = 0; i < ci; i++) m[i * 4 + c] = w["rgb.weight"][c * ci + i]; m[ci * 4 + c] = w["rgb.bias"][c] + k[c]; }
       pass("rgb", x, H, W, ci / 4, 1, [["W", flat(ci + 1, 1, m)]], undefined, true);
       if (big) await settle(stop);
@@ -357,8 +401,8 @@ const channel = typeof MessageChannel === "undefined" ? null : new MessageChanne
 if (channel) { channel.port1.onmessage = () => waiting.shift()?.(); channel.port1.unref?.(); channel.port2.unref?.(); }
 const tick = () => new Promise(r => { waiting.push(r); channel.port2.postMessage(0); });
 
-async function runJS(w, z, seed, H, W, stop, progress) {
-  const work = generateJS(w, z, seed, H, W), total = workFor(H, W);
+async function runJS(w, z, seed, H, W, stop, progress, surface, wear) {
+  const work = generateJS(w, z, seed, H, W, surface, wear), total = workFor(H, W);
   let done = 0, last = performance.now();
   for (;;) {
     const s = work.next(); if (s.done) return s.value;
@@ -367,11 +411,13 @@ async function runJS(w, z, seed, H, W, stop, progress) {
   }
 }
 
-// Messages in: { load, path }, { id, later, particle or blend, seed, size } for one picture, { cancel: id }.
+// Messages in: { load, path }, { id, later, live, particle, blend or mix, wear, seed, size } for one picture,
+// { id, end, amount, count, seed } for relatives, { cancel: id }.
 // Messages out: { ready, path, renderer } or { failed, name }, then for each picture { id, progress } along the way
-// and { id, pixels, path } or { id, error, name }. A stopped picture that had not started gets no answer.
+// and { id, pixels, path } or { id, error, name }, and { id, codes } for relatives. A stopped picture that had not
+// started gets no answer.
 function startWorker() {
-  let w, gl = null, losses = 0, failures = 0, want = "auto", running = null;
+  let w, gl = null, losses = 0, failures = 0, want = "auto", running = null, pumping = false;
   const jobs = [], cancelled = new Set(), idle = () => {};
   const difference = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
   async function openGL() {
@@ -388,9 +434,9 @@ function startWorker() {
   async function make(job) {
     // A "later" picture also steps aside, to start again, when one that someone is waiting for comes in.
     const stop = () => { if (cancelled.has(job.id) || job.later && jobs.some(j => !j.later)) throw new DOMException("Stopped", "AbortError"); };
-    const progress = v => postMessage({ id: job.id, progress: v }), z = code(w, job), n = job.size / 16;
+    const progress = v => postMessage({ id: job.id, progress: v }), [z, surface] = codes(w, job), n = job.size / 16;
     while (gl) {
-      try { const pixels = await gl.render(z, job.seed, n, n, stop, progress); failures = 0; return pixels; }
+      try { const pixels = await gl.render(z, job.seed, n, n, stop, progress, surface, job.wear); failures = 0; return pixels; }
       catch (e) {
         if (e.name === "AbortError") throw e;
         console.warn("Textures use the JavaScript path for this picture:", e.message); gl.free(); gl = null;
@@ -401,12 +447,17 @@ function startWorker() {
         break;
       }
     }
-    return runJS(w, z, job.seed, n, n, stop, progress);
+    return runJS(w, z, job.seed, n, n, stop, progress, surface, job.wear);
   }
+  // A dragged picture goes first, a `later` one last.
+  const rank = j => j.live ? 0 : j.later ? 2 : 1;
   async function pump() {
-    if (running) return;
+    if (pumping) return;
+    pumping = true;
     while (jobs.length) {
-      const job = jobs.splice(Math.max(0, jobs.findIndex(j => !j.later)), 1)[0]; running = job; // `later` jobs wait for the others
+      // A small picture is drawn without a pause. Make one here, so that what was asked meanwhile is heard.
+      await new Promise(r => setTimeout(r));
+      const job = jobs.splice(jobs.indexOf(jobs.reduce((a, b) => rank(b) < rank(a) ? b : a)), 1)[0]; running = job;
       if (!cancelled.has(job.id)) try {
         const pixels = await make(job);
         postMessage({ id: job.id, pixels, path: gl ? "webgl" : "js" }, [pixels.buffer]);
@@ -416,6 +467,7 @@ function startWorker() {
       }
       cancelled.delete(job.id); running = null;
     }
+    pumping = false;
   }
   onmessage = async ({ data: m }) => {
     if (m.load) {
@@ -427,7 +479,8 @@ function startWorker() {
         if (want === "webgl" && !gl) throw new Error("WebGL2 is not available for textures");
         postMessage({ ready: true, path: gl ? "webgl" : "js", renderer: gl?.renderer || "" });
       } catch (e) { postMessage({ failed: e.message, name: e.name }); }
-    } else if (m.cancel) { if (running?.id === m.cancel || jobs.some(j => j.id === m.cancel)) cancelled.add(m.cancel); }
+    } else if (m.end !== undefined) postMessage({ id: m.id, codes: breed(w, m) }); // a moment's work, no queue
+    else if (m.cancel) { if (running?.id === m.cancel || jobs.some(j => j.id === m.cancel)) cancelled.add(m.cancel); }
     else { jobs.push(m); pump(); }
   };
 }
@@ -447,8 +500,8 @@ export function load({ path = "auto" } = {}) {
   // The weights are packed with deflate-raw. Some browsers from before 2023 cannot unpack it, and no retry will help.
   // Asked here and not in the worker: the oldest of them cannot even start a module worker.
   try { new DecompressionStream("deflate-raw"); } catch { return Promise.reject(failure("This browser is too old for the texture maker", "UnsupportedError")); }
-  const s = session = { jobs: new Map(), path: null };
-  const end = e => { s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null; };
+  const s = session = { jobs: new Map(), path: null, hand: null, waiting: null };
+  const end = e => { s.waiting?.no(e); s.worker?.terminate(); for (const j of s.jobs.values()) j.fail(e); s.jobs.clear(); if (session === s) session = null; };
   s.ready = new Promise((ok, no) => {
     s.end = e => { no(e); end(e); };
     try { s.worker = new Worker(import.meta.url, { type: "module", name: WORKER_NAME }); } catch (e) { return s.end(e); }
@@ -458,7 +511,8 @@ export function load({ path = "auto" } = {}) {
       if (m.failed) return s.end(failure(m.failed, m.name));
       const j = s.jobs.get(m.id); if (!j) return;
       if ("progress" in m) return j.progress?.(m.progress);
-      s.jobs.delete(m.id); if (m.pixels) { s.path = m.path; j.done(m); } else j.fail(failure(m.error, m.name));
+      s.jobs.delete(m.id); if (m.pixels) s.path = m.path;
+      if (m.pixels || m.codes) j.done(m); else j.fail(failure(m.error, m.name));
     };
     s.worker.postMessage({ load: weightsUrl().href, path });
   });
@@ -467,11 +521,18 @@ export function load({ path = "auto" } = {}) {
 }
 
 const isRow = i => Number.isInteger(i) && i >= 0 && i < PARTICLES;
-function checked({ particle, blend, seed = 1, size = 512 }) {
-  if (blend ? !(Array.isArray(blend) && isRow(blend[0]) && isRow(blend[1]) && blend[2] >= 0 && blend[2] <= 1) : !isRow(particle)) throw new RangeError("Choose a particle from 0 to 1023, or blend: [a, b, t] with t from 0 to 1");
+const within = (v, max) => typeof v === "number" && v >= 0 && v <= max;
+const wholeSeed = seed => { if (!Number.isInteger(seed)) throw new RangeError("Seed must be a whole number"); };
+function checked({ particle, blend, mix, wear = 1, seed = 1, size = 512 }) {
+  if (mix) {
+    const { a, b = -1, pattern, surface } = mix;
+    if (!isEnd(a) || b !== -1 && !(isEnd(b) && within(pattern, 1) && within(surface, 1))) throw new RangeError("Choose mix: { a, b, pattern, surface }, a and b rows or codes, pattern and surface from 0 to 1");
+    mix = { a, b, pattern, surface };
+  } else if (blend ? !(Array.isArray(blend) && isRow(blend[0]) && isRow(blend[1]) && blend[2] >= 0 && blend[2] <= 1) : !isRow(particle)) throw new RangeError("Choose a particle from 0 to 1023, or blend: [a, b, t] with t from 0 to 1");
+  if (!within(wear, 3)) throw new RangeError("Wear must be from 0 to 3");
   if (!Number.isInteger(size) || size % SIZE_STEP || size < MIN_SIZE || size > MAX_SIZE) throw new RangeError(`Size must be ${MIN_SIZE} to ${MAX_SIZE} in steps of ${SIZE_STEP}`);
-  if (!Number.isInteger(seed)) throw new RangeError("Seed must be a whole number");
-  return blend ? { blend: blend.slice(0, 3), seed, size } : { particle, seed, size };
+  wholeSeed(seed);
+  return { ...(mix ? { mix } : blend ? { blend: blend.slice(0, 3) } : { particle }), wear, seed, size };
 }
 
 // The promise, unless the signal aborts first. The work behind it goes on: others may be waiting for it.
@@ -484,30 +545,71 @@ function unlessStopped(promise, signal) {
   });
 }
 
-// One job: send it to the worker and put the pixels that come back on a canvas.
-async function run(job, { signal, onProgress, later = false } = {}) {
+// Send one message to the worker and wait for its answer.
+async function ask(job, { signal, onProgress } = {}) {
   if (signal?.aborted) throw stopped();
   // Note the worker before waiting: after dispose() and load() there is a new one, and this job is not for it.
   const ready = load(), s = session;
   await unlessStopped(ready, signal);
   if (session !== s || signal?.aborted) throw stopped();
   const id = nextId++;
-  const m = await new Promise((done, fail) => {
+  return new Promise((done, fail) => {
     const cancel = () => { s.jobs.delete(id); s.worker.postMessage({ cancel: id }); fail(stopped()); }, off = f => v => { signal?.removeEventListener("abort", cancel); f(v); };
     s.jobs.set(id, { done: off(done), fail: off(fail), progress: onProgress });
     signal?.addEventListener("abort", cancel, { once: true });
-    s.worker.postMessage({ ...job, id, later });
+    s.worker.postMessage({ ...job, id });
   });
+}
+
+// Dragging asks faster than pictures are drawn. One live picture is with the worker at a time and one waits here,
+// where a newer one takes its place, so nothing queues up behind the hand.
+function turn(s, signal) {
+  s.waiting?.no(stopped());
+  return new Promise((ok, no) => {
+    const me = s.waiting = {
+      ok: () => { signal?.removeEventListener("abort", quit); ok(); },
+      no: e => { signal?.removeEventListener("abort", quit); if (s.waiting === me) s.waiting = null; no(e); },
+    }, quit = () => me.no(stopped());
+    signal?.addEventListener("abort", quit, { once: true });
+    give(s);
+  });
+}
+// A moment later, so that of several asked in one go only the newest is sent.
+function give(s) {
+  setTimeout(() => { const next = s.waiting; if (s.hand || !next) return; s.waiting = null; s.hand = next; next.ok(); });
+}
+
+// One picture: ask for it and put the pixels that come back on a canvas.
+async function run(job, { signal, onProgress, later = false, live = false }) {
+  let s, m;
+  if (live) {
+    if (signal?.aborted) throw stopped();
+    const ready = load(); s = session;
+    await unlessStopped(ready, signal);
+    if (session !== s) throw stopped();
+    await turn(s, signal);
+  }
+  try { m = await ask({ ...job, later, live }, { signal, onProgress }); }
+  finally { if (live) { s.hand = null; give(s); } }
   const c = document.createElement("canvas"); c.width = c.height = job.size;
   c.getContext("2d").putImageData(new ImageData(m.pixels, job.size, job.size), 0, 0);
   return c;
 }
 
-// One seamless square picture. as: "canvas" (default) or "blob" (PNG). Options: signal, onProgress(0..1).
+// One seamless square picture. as: "canvas" (default) or "blob" (PNG). Options: signal, onProgress(0..1), later for
+// one nobody waits for, live for one that follows a drag: an older live one not yet started rejects with AbortError.
 export async function render(options) {
   const canvas = await run(checked(options), options);
   if (options.as !== "blob") return canvas;
   return new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("Could not save the picture")), "image/png"));
+}
+
+// Eight (or count) new materials like this end, as codes. The same end, seed, amount and count give the same codes.
+export async function relatives(end, { seed = 1, amount = .45, count = 8, signal } = {}) {
+  if (!isEnd(end)) throw new RangeError("Choose a row from 0 to 1023, or a code");
+  wholeSeed(seed);
+  if (!within(amount, 2) || !Number.isInteger(count) || count < 1 || count > 64) throw new RangeError("Amount must be from 0 to 2, and count from 1 to 64");
+  return (await ask({ end, seed, amount, count }, { signal })).codes;
 }
 
 // A random material. Every row was looked at when the 1,024 were chosen (scripts/texture/rows.json), so any row will do.
