@@ -92,7 +92,8 @@ export async function verifyStitch(browser, { origin }){
       await view.getByLabel("Words or a link").fill(LINK);
       await view.locator("#app-run").click();
       const picture = view.locator(`.card.nd-latest[data-node="${id}"] img`).first();
-      await picture.waitFor(); await readsAs(picture, LINK);
+      await picture.waitFor().catch(async ()=>{ throw new Error(name + " drew nothing: " + await view.locator("body").innerText()); });
+      await readsAs(picture, LINK);
       await shot(name==="app" ? page : copy, name);
     }
     assert.deepEqual(errors, []);

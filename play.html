@@ -20378,7 +20378,7 @@ const PROMPT_CAPS = {
     if(!id) return "";
     const msg = String((L.state[id] && L.state[id].msg) || "").trim();
     if(!msg) return "";
-    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(msg) + '</div>';
+    return '<div class="prog-errhint"><b>' + esc(stepLabel(id)) + '</b> ' + esc(t(msg)) + '</div>';
   }
   // Clickable "N errors" toggle + (when open) one line per failed step with its
   // message. Default OPEN so a first-run miss (no image, raw JSON, video fail)
@@ -20390,7 +20390,7 @@ const PROMPT_CAPS = {
              + '" aria-expanded="' + open + '">' + t(open ? "Hide errors" : "Show errors") + " (" + st.errs + ")</button>";
     if(open){
       const lines = (L.order||[]).filter(id=>{ const s=L.state[id]; return s && s.kind==="error"; })
-        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(L.state[id].msg || "failed") + '</span></div>')
+        .map(id=> '<div class="err-line"><b>' + esc(stepLabel(id)) + '</b><span>' + esc(t(L.state[id].msg || "failed")) + '</span></div>')
         .join("");
       html += '<div class="err-detail">' + lines + "</div>";
     }
