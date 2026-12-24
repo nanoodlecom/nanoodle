@@ -277,9 +277,8 @@ async function slowScene() {
     assert.equal(await scenes.count(),1); assert.equal(await hats.count(),1);
     // A large workflow moves first and is decorated when it is still. No lights stay behind on wires that have gone.
     const wires=n=>page.evaluate(n=>{ const nodes=[],links=[]; for(let i=0;i<=n;i++){ nodes.push({id:'n'+(i+1),type:'llm',x:i*260,y:0,fields:{}}); if(i) links.push({id:'l'+i,from:{node:'n'+i,port:'text'},to:{node:'n'+(i+1),port:'prompt'}}); }
-      applyGraphData({v:1,nodes,links}); redraw(); },n);
-    await wires(30);
-    assert.ok(await page.locator('.hd.hd-busy').count());
+      applyGraphData({v:1,nodes,links}); redraw(); return Promise.resolve().then(()=>!!document.querySelector('.hd.hd-busy')); },n);   // asked at once: the rest is short
+    assert.ok(await wires(30),'a large workflow puts the scene aside');
     await wires(5);
     await page.waitForTimeout(400);
     assert.equal(await page.locator('.hd.hd-busy').count(),0);
