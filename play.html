@@ -22776,12 +22776,13 @@ function loadRotoscopePlayerScript(path){
   return rotoscopePlayerScripts.get(path);
 }
 // vendor/qr and vendor/texture are modules, and this app may be sandboxed or a file on a disk, where it can't import them.
-// So they go in as one script, with the network's weights: about 1 MB. The network's worker starts from a copy of its text.
+// So they go in as one script, with the network's weights: about 1 MB. The network's worker starts from a copy of its text,
+// as a plain script: a sandboxed page can't start a module worker from a blob.
 function packQr([qr, texture, weights]){
-  const plain = source => source.replace(/^export (?=const|function|async)/gm, "");
-  texture = texture.replace(/new URL\("\.\/([\w.-]+)", import\.meta\.url\)/g, 'new URL("$1", "https://nanoodle.com/vendor/texture/")');
-  return "window.NoodleQr = (()=>{\nconst T = (()=>{\nconst SOURCE = " + JSON.stringify(texture) + ";\n"
-    + plain(texture).replace("new Worker(import.meta.url,", 'new Worker(URL.createObjectURL(new Blob([SOURCE], { type:"text/javascript" })),')
+  const plain = source => source.replace(/^export (?=const|function|async)/gm, ""), start = 'new Worker(import.meta.url, { type: "module", name: WORKER_NAME })';
+  texture = plain(texture).replace(/new URL\("\.\/([\w.-]+)", import\.meta\.url\)/g, 'new URL("$1", "https://nanoodle.com/vendor/texture/")');
+  return "window.NoodleQr = (()=>{\nconst T = (()=>{\nconst SOURCE = " + JSON.stringify('"use strict";\n' + texture.replace(start, "null")) + ";\n"
+    + texture.replace(start, 'new Worker(URL.createObjectURL(new Blob([SOURCE], { type:"text/javascript" })), { name:WORKER_NAME })')
     + "\nreturn { load, render, expect, activePath };\n})();\nconst WEIGHTS = " + JSON.stringify(weights) + ";\n"
     + plain(qr).replace(/import\("\.\.\/texture\/texture\.mjs"\)/, "T")
     + "\nreturn { code, texture:async ()=>{ if(!T.activePath()) T.expect(Promise.resolve(new TextEncoder().encode(WEIGHTS).buffer)); return T; } };\n})();";

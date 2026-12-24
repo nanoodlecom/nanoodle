@@ -87,9 +87,20 @@ for (const s of [...spoken, "Couldn’t load the QR code maker. Check your conne
 }
 { // the script that a preview or a downloaded app holds
   const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack([source, read("vendor/texture/texture.mjs"), '{"weights":1}']);
-  ok(!/^(import|export)\b/m.test(script), "it is a plain script"); ok(script.split("import.meta").length === 2, "the module's own address is left only in the worker's copy");
-  const window = {}, blobs = []; vm.runInNewContext(script, { window, URL: Object.assign(function (...a) { return new URL(...a); }, { createObjectURL: (b) => { blobs.push(b); return "blob:x"; } }), TextEncoder, Blob });
+  ok(!/^(import|export)\b/m.test(script), "it is a plain script"); ok(!script.includes("import.meta"), "nothing in it asks for a module's own address");
+  const window = {}, blobs = [], workers = []; class Worker { constructor(...a) { workers.push(a); } postMessage() {} }
+  vm.runInNewContext(script, { window, Worker, DecompressionStream, AbortController, URL: Object.assign(function (...a) { return new URL(...a); }, { createObjectURL: (b) => { blobs.push(b); return "blob:x"; } }), TextEncoder, Blob });
   ok(typeof window.NoodleQr.code === "function" && typeof (await window.NoodleQr.texture()).render === "function", "and it runs");
+  // A sandboxed app can't start a module worker from a blob, so the worker has to run as a plain script too.
+  (await window.NoodleQr.texture()).load().catch(() => {});
+  ok(workers.length === 1 && workers[0][0] === "blob:x" && workers[0][1].name && workers[0][1].type !== "module", "its worker is a plain script");
+  const out = [], heard = (...keys) => new Promise((done) => { const look = () => { const m = out.find((m) => keys.some((k) => m[k])); m ? done(m) : setTimeout(look, 10); }; look(); });
+  const scope = { WorkerGlobalScope: { [Symbol.hasInstance]: () => true }, name: workers[0][1].name, postMessage: (m) => out.push(m), setTimeout, performance, MessageChannel, TextDecoder, TextEncoder, DecompressionStream, Response, Blob, atob, btoa, URL, DOMException, console, fetch: async () => { throw new Error("offline"); } };
+  scope.self = scope; vm.runInNewContext(await blobs[0].text(), scope);
+  scope.onmessage({ data: { load: "x", path: "js", bytes: new TextEncoder().encode(read("vendor/texture/texture-net.json")).buffer } });
+  ok(!(await heard("ready", "failed")).failed, "which starts with the weights it is handed: " + JSON.stringify(out[0]));
+  scope.onmessage({ data: { id: 1, size: 32, seed: 1, wear: 1, grow: { dark: LOOKS.snow.dark, light: LOOKS.snow.light, squares: Float32Array.of(1, 0, 0, 1), cell: 16 } } });
+  const drawn = await heard("pixels", "error"); ok(drawn.pixels?.length === 32 * 32 * 4, "and draws: " + drawn.error);
 }
 { // the app: what it asks for and what it lets people change
   const app = loadEngine(), graph = (...wires) => app.materialize({ v: 1, nodes: [{ id: "u", type: "upload", x: 0, y: 0, fields: {} }, { id: "t", type: "text", x: 0, y: 0, fields: {} }, { id: "q", type: "qr", x: 0, y: 0, fields: {} }], links: wires.map(([from, port, to], i) => ({ id: "l" + i, from: { node: from, port }, to: { node: "q", port: to } })) });
