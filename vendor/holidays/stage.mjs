@@ -18,7 +18,7 @@ const BASE = `
 #holidays .hd{ position:absolute; inset:0 }
 #holidays .hd-sky, #holidays .hd-wires{ position:absolute; inset:0; width:100%; height:100% }
 #holidays .hd-wires path{ fill:none; stroke-linecap:round; stroke-width:var(--hd-size); stroke-dasharray:0 calc(var(--hd-gap)*var(--hd-n));
-  stroke-dashoffset:calc(var(--hd-gap)*var(--i)*-1) }
+  stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n)*2 - var(--i))) }
 #holidays .hd-tip[hidden], #holidays .hd-busy .hd-wires, #holidays .hd-busy .hd-sky{ display:none }
 #holidays .hd-ground{ left:0; bottom:0; width:100%; opacity:.55 }
 #world.starter-resting ~ #canvashint:not([hidden]) ~ #holidays .hd-ground, #emptycanvas:not([hidden]) ~ #holidays .hd-ground{ opacity:1 }
@@ -29,7 +29,7 @@ const BASE = `
   #holidays .hd-live .hd-wires path{ animation:hd-twinkle 3s steps(2) calc(var(--i)*-1s) infinite alternate }
   #holidays .hd-running .hd-wires path{ animation:hd-chase calc(var(--hd-n)*.28s) steps(var(--hd-n)) infinite }
   @keyframes hd-twinkle{ to{ opacity:.3 } }
-  @keyframes hd-chase{ to{ stroke-dashoffset:calc(var(--hd-gap)*(var(--i) + var(--hd-n))*-1) } }
+  @keyframes hd-chase{ to{ stroke-dashoffset:calc(var(--hd-gap)*(var(--hd-n) - var(--i))) } }
 }
 @media (forced-colors:active), print{ #top .hd-hat, #editor[data-day] .node::before{ display:none } }
 `;
@@ -147,9 +147,15 @@ export function dress(spec, { art, t }){
     if(lines.length>LIGHT){
       if(!still) { root.classList.add("hd-busy"); s.sky.hold(true); }
       clearTimeout(still);
-      still = setTimeout(()=>{ still = 0; draw(lines); root.classList.remove("hd-busy"); s.sky.hold(false); }, 160);
-    }else draw(lines);
+      still = setTimeout(rest, 160);
+    }else{ if(still) rest(); draw(lines); }
     clearTimeout(counting); counting = setTimeout(count, 200);
+  }
+  function rest(){
+    clearTimeout(still); still = 0;
+    draw(wires.querySelectorAll("path.wire"));
+    root.classList.remove("hd-busy");
+    s.sky.hold(false);
   }
   function draw(lines){
     let d = "";
@@ -171,16 +177,30 @@ export function dress(spec, { art, t }){
   const seeWires = new MutationObserver(follow);
   seeWires.observe(wires, { childList:true });
 
-  // The Run button already shows whether anything is running.
-  let running = run.classList.contains("running");
-  const seeRun = new MutationObserver(()=>{
+  // The Run button already shows whether anything is running. Count each result as it arrives, and celebrate a run
+  // that made something, not one that failed or was stopped.
+  const seeCards = new MutationObserver(list=>{
+    for(const { target } of list){ if(target.dataset.status==="done") made++; else if(target.dataset.status==="error") spoiled = true; }
+    clearTimeout(counting); counting = setTimeout(count, 60);
+  });
+  let running = false, made = 0, spoiled = false;
+  function runChanged(){
     const now = run.classList.contains("running");
+    if(now && run.disabled) spoiled = true;             // the button is off while a stopped run winds down
     if(now === running) return;
     running = now;
     root.classList.toggle("hd-running", now);
-    if(!now){ count(); if(s.results) spec.done?.(s); }
-  });
-  seeRun.observe(run, { attributes:true, attributeFilter:["class"] });
+    if(now){ made = 0; spoiled = false; seeCards.observe(byId("world"), { subtree:true, attributes:true, attributeFilter:["data-status"] }); return; }
+    // The last card can finish in the same moment as the run.
+    setTimeout(()=>{
+      if(stop.signal.aborted || running) return;
+      seeCards.disconnect(); count();
+      if(made && !spoiled) spec.done?.(s);
+    }, 80);
+  }
+  const seeRun = new MutationObserver(runChanged);
+  seeRun.observe(run, { attributes:true, attributeFilter:["class","disabled"] });
+  runChanged();
 
   let turn = 0;
   function live(){
@@ -190,6 +210,7 @@ export function dress(spec, { art, t }){
     spec.live?.(s, LIVE);
     turn = setTimeout(()=>{ root.classList.remove("hd-live"); turn = setTimeout(live, REST); }, LIVE);
   }
+  matchMedia("(prefers-reduced-motion: no-preference)").addEventListener("change", ()=>{ s.sky.clear(); for(const a of root.getAnimations({ subtree:true })) if(!a.animationName) a.cancel(); }, on);
   document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ clearTimeout(turn); s.sky.clear(); } else live(); }, on);
 
   // Something for the logo to wear. The toolbar clips the logo on phones, so the hat is placed over it.
@@ -211,16 +232,12 @@ export function dress(spec, { art, t }){
     place();
   }
 
-  follow();
-  count();
-  live();
-  return {
-    spark(x, y){ spec.spark?.(s, x, y); },
-    remove(){
-      stop.abort(); seeWires.disconnect(); seeRun.disconnect(); seeTop?.disconnect();
-      clearTimeout(turn); clearTimeout(counting); clearTimeout(still); s.sky.clear();
-      root.remove(); hat?.remove();
-      delete editor.dataset.day;
-    },
-  };
+  function remove(){
+    stop.abort(); seeWires.disconnect(); seeRun.disconnect(); seeCards.disconnect(); seeTop?.disconnect();
+    clearTimeout(turn); clearTimeout(counting); clearTimeout(still); s.sky.clear();
+    root.remove(); hat?.remove();
+    delete editor.dataset.day;
+  }
+  try{ follow(); count(); live(); }catch(e){ remove(); throw e; }
+  return { spark(x, y){ spec.spark?.(s, x, y); }, remove };
 }

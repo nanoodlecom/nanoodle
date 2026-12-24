@@ -22657,7 +22657,7 @@ let holidayScene = null;                               // the special day on sho
 (function setupHolidays(){
   const art = $("holidays"), toggle = $("holidaytoggle"), key = "noodle_hide_holidays";
   const preview = new URLSearchParams(location.search).get("holiday");
-  let muted = false, timer, wanted = "", loading = "", failed = "";
+  let muted = false, timer, wanted = "", loading = false, failed = "", turns = 0;
   try{ muted = localStorage.getItem(key) === "1"; }catch{}
   // The workflow comes first. Give up waiting after eight seconds, so a stalled start doesn't leave a bare canvas.
   let ready;
@@ -22676,26 +22676,32 @@ let holidayScene = null;                               // the special day on sho
       return m;
     }).catch(e=>{ delete files[file]; throw e; });
   }
-  function undress(){
+  // Every change of day gets a number. A file that arrives for an earlier one is ignored.
+  async function dress(day){
+    if(day === wanted && (holidayScene || loading || !day)) return;
+    const turn = ++turns;
+    wanted = day;
     try{ holidayScene?.remove(); }catch{}
     holidayScene = null;
+    loading = false;
     delete art.dataset.day;
-  }
-  async function dress(day){
-    wanted = day;
-    if(holidayScene && holidayScene.day !== day) undress();
-    if(!day || holidayScene || loading === day) return;
-    loading = day;
-    if(failed !== day) art.dataset.day = day;          // don't show the season for a moment first
+    if(!day) return;
+    loading = true;
+    // Don't show the season for a moment first, unless the file is slow or has already failed.
+    if(failed !== day) art.dataset.day = day;
+    const slow = setTimeout(()=>{ if(turn === turns && !holidayScene) delete art.dataset.day; }, 4000);
     try{
       const file = await holidayFile(day);
+      if(turn !== turns) return;
       art.dataset.day = day;
-      if(wanted === day) holidayScene = { ...file.default(day, { art, t }), day };
+      holidayScene = { ...file.default(day, { art, t }), day };
       failed = "";
-    }catch(_){ failed = day; if(wanted === day) undress(); }   // offline or blocked: the season's own art stays
-    loading = "";
-    if(wanted !== day) dress(wanted);
-    else if(!holidayScene) delete art.dataset.day;
+    }catch(_){                                         // offline or blocked: the season's own art stays
+      if(turn === turns){ failed = day; delete art.dataset.day; }
+    }finally{
+      clearTimeout(slow);
+      if(turn === turns) loading = false;
+    }
   }
   function render(){
     const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
