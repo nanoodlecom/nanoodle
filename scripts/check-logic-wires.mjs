@@ -235,7 +235,7 @@ await withPage(stub, async ({ open, run, until, send, framed }) => {
   ok(await run(`getComputedStyle(byId("v").el.querySelector(".ifrow")).height`) === "0px" && !await run(`document.querySelectorAll(".ifport").length`), "a card without such a wire has no row or socket for it");
   await run(`byId("v").el.querySelector(".ifbtn").click(), 0`);
   c = await run(`[...document.querySelectorAll("#quickadd button")].map((b) => b.dataset.act).join() + " " + (document.activeElement.closest("#quickadd") ? "focus" : "")`);
-  ok(c === "use:yes:d,use:no:d,use:yes:e,use:no:e,new:decide focus", "the menu lists both answers of every yes or no question: " + c);
+  ok(c === "use:yes:d,use:no:d,use:yes:e,use:no:e,new:compare,new:decide focus", "the menu lists both answers of every yes or no question: " + c);
   await run(`document.querySelector('#quickadd [data-act="use:yes:d"]').click(), 0`);
   ok(await links() === "d.yes>v" && /^runs only if: Night yes/.test(await says("v")) && await run(`byId("d").fields.branch === true && !byId("v").el.querySelector('textarea[data-f="prompt"]').disabled`), "picking one wires it, turns the answers on, and leaves the prompt open: " + await says("v"));
   await run("undo(), 0");

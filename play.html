@@ -16341,6 +16341,18 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Yes, if the text":{es:"Sí, si el texto",fr:"Oui, si le texte",de:"Ja, wenn der Text",pt:"Sim, se o texto",ja:"「はい」になる条件：テキストが"},
+  "This number or word":{es:"Este número o palabra",fr:"Ce nombre ou ce mot",de:"Diese Zahl oder dieses Wort",pt:"Este número ou palavra",ja:"この数値または言葉"},
+  "yes":{es:"sí",fr:"oui",de:"ja",pt:"sim",ja:"はい"},
+  "no":{es:"no",fr:"non",de:"nein",pt:"não",ja:"いいえ"},
+  "is at least":{es:"es como mínimo",fr:"vaut au moins",de:"mindestens so groß ist wie",pt:"é no mínimo",ja:"次の値以上"},
+  "is at most":{es:"es como máximo",fr:"vaut au plus",de:"höchstens so groß ist wie",pt:"é no máximo",ja:"次の値以下"},
+  "equals":{es:"es igual a",fr:"est égal à",de:"gleich ist wie",pt:"é igual a",ja:"次と等しい"},
+  "contains":{es:"contiene",fr:"contient",de:"enthält",pt:"contém",ja:"次を含む"},
+  "Type what to compare with.":{es:"Escribe con qué comparar.",fr:"Saisissez la valeur à comparer.",de:"Gib ein, womit verglichen wird.",pt:"Digite com o que comparar.",ja:"比べる値を入力してください。"},
+  "“{value}” is not one number. Type one number to compare with.":{es:"«{value}» no es un solo número. Escribe un número con el que comparar.",fr:"« {value} » n’est pas un seul nombre. Saisissez un nombre à comparer.",de:"„{value}“ ist keine einzelne Zahl. Gib eine Zahl zum Vergleichen ein.",pt:"“{value}” não é um único número. Digite um número para comparar.",ja:"「{value}」は1つの数値ではありません。比べる数値を1つ入力してください。"},
+  "There is no text to compare.":{es:"No hay texto que comparar.",fr:"Il n’y a pas de texte à comparer.",de:"Es gibt keinen Text zum Vergleichen.",pt:"Não há texto para comparar.",ja:"比べるテキストがありません。"},
+  "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only.":{es:"«{text}» no es un solo número, así que no se puede comparar. Haz que el paso anterior responda solo con un número.",fr:"« {text} » n’est pas un seul nombre et ne peut donc pas être comparé. Demandez à l’étape précédente de répondre uniquement par un nombre.",de:"„{text}“ ist keine einzelne Zahl und lässt sich nicht vergleichen. Lass den Schritt davor nur mit einer Zahl antworten.",pt:"“{text}” não é um único número e não pode ser comparado. Faça a etapa anterior responder só com um número.",ja:"「{text}」は1つの数値ではないため比べられません。前のステップが数値だけで答えるようにしてください。"},
   "skipped — “run only if” said no":{es:"omitido: no se cumple «ejecutar solo si»",fr:"ignoré : « exécuter seulement si » n’est pas rempli",de:"übersprungen: „nur ausführen, wenn“ trifft nicht zu",pt:"ignorado: “executar só se” não se cumpriu",ja:"スキップ：実行の条件を満たしていません"},
   "skipped — branch not selected":{es:"omitido: esta rama no se eligió",fr:"ignoré : cette branche n’a pas été choisie",de:"übersprungen: dieser Zweig wurde nicht gewählt",pt:"ignorado: este ramo não foi escolhido",ja:"スキップ：この分岐は選ばれませんでした"},
   "Play":{es:"Jugar",fr:"Jouer",de:"Spielen",pt:"Jogar",ja:"プレイ"},
@@ -18008,13 +18020,13 @@ window.NoodleApp = (function () {
     return { bad, set };
   }
   // ---------- run only if ----------
-  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+  // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t().
   // A wire into the port "runIf" of a step says whether the step runs, and nothing else: it brings no value and changes no
   // setting. It is open when something comes through it, and of several such wires one open wire is enough. The other wires
   // of the step keep their own rule beside it.
   const takesRunIf = (type)=> !/^(text|choice|upload|aupload|vupload|mupload|dupload|comment)$/.test(type);
   // A step that answers on one of its two ports, yes and no. A wire from one of those.
-  const answersYesNo = (n)=> n?.type==="decide" && n.fields?.branch===true;
+  const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
   const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
   // Can an answer keep a step of this workflow from running?
   const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
@@ -18024,7 +18036,7 @@ window.NoodleApp = (function () {
     return [into.filter(l=> l.to.port==="runIf"), sides.length ? sides : rest.filter(l=> routed(l.from.node))].filter(set=> set.length);
   }
   // Which steps of a run are passed over, once those before them have settled. null when every step runs. The rule of
-  // planBranches in the library, with "run only if" added. order: the steps of the run, each after those it needs.
+  // planBranches in the library, with "run only if" and Compare added. order: the steps of the run, each after those it needs.
   function planRoutes(links, order, find){
     if(!canPassOver(links, find)) return null;
     const answers = new Set(links.filter(l=> isAnswer(l, find)));
@@ -18050,6 +18062,35 @@ window.NoodleApp = (function () {
       why:(id)=> skipped.get(id),   // what the card of such a step says
     };
   }
+  // ---------- Compare ----------
+  // Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
+  // does from a Decide.
+  const COMPARE_WAYS = [["at least", "is at least"], ["at most", "is at most"], ["equals", "equals"], ["contains", "contains"]];
+  const compareWay = (f)=> COMPARE_WAYS.some(w=> w[0]===f.op) ? f.op : "at least";
+  const comparedNumber = (text)=> wiredNumber(String(text).replace(/%/g, ""));   // read as a setting reads one. 85% counts as 85
+  const shortText = (text, most)=> text.length>most ? text.slice(0, most)+"…" : text;
+  // Why a Compare can't answer whatever text arrives, or "". Asked before anything is paid.
+  function compareProblem(n, links){
+    const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port);
+    return n.type!=="compare" || wired("text") && wired("value") ? "" : wired("text") ? compareValueProblem(n.fields) : t("There is no text to compare.");
+  }
+  function compareValueProblem(f){
+    const want = String(f.value ?? "").trim();
+    if(!want) return t("Type what to compare with.");
+    return !/^at /.test(compareWay(f)) || comparedNumber(want)!=null ? "" : t("“{value}” is not one number. Type one number to compare with.").replace("{value}", ()=> shortText(want, 60));
+  }
+  function runCompare(f, input){
+    const want = String(f.value ?? "").trim(), way = compareWay(f), text = String(input ?? "").trim(), wrong = input==null ? t("There is no text to compare.") : compareValueProblem(f);
+    if(wrong) throw new Error(wrong);
+    const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> flat(s).replace(/^["'*_\x60 ]+|["'*_\x60.,;! ]+$/g, "") || flat(s);   // "Yes." is yes
+    const got = way==="contains" || way==="equals" && !/^-?[\d.,]+ ?%?$/.test(want) ? null : comparedNumber(text), limit = got==null ? null : comparedNumber(want);
+    if(got==null && /^at /.test(way)) throw new Error(t(text ? "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only." : "There is no text to compare.").replace("{text}", ()=> shortText(text, 60)));
+    const yes = way==="at least" ? got>=limit : way==="at most" ? got<=limit : way==="contains" ? flat(text).includes(flat(want)) : got!=null && got===limit || bare(text)===bare(want);
+    const branch = yes ? "yes" : "no";
+    return { [branch]:text || branch, decision:{ branch, bare:!text, saw:got!=null ? String(got) : shortText(text, 60) } };
+  }
+  // What the card and an app show: the answer, and what it was about.
+  const compareSummary = (out)=> out?.decision ? [t(out.decision.branch), out.decision.saw].filter(Boolean).join(" · ") : "";
   /* === VIDEO-REFERENCE-END === */
   function inputVideoSecondRate(pricing, fields, ctx){
     const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -21471,6 +21512,7 @@ const STEP_SYMBOLS = {
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
   "build3d":["model3d","M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"],
@@ -21547,6 +21589,10 @@ const STEP_SYMBOLS = {
     split: {
       em:"✂️", title:"Split text", inputs:[{name:"text", type:"text"}], outputs:(n)=> splitNames(n.fields).map(name=> ({ name, type:"text", own:true })),
       run: async (n, inp)=> runSplit(n, inp)
+    },
+    compare: {
+      em:"📏", title:"Compare", inputs:[{name:"text", type:"text"}], outputs:[{name:"yes", type:"text"},{name:"no", type:"text"}],
+      run: async (n, inp)=> runCompare(n.fields, inp.text)
     },
     llm: {
       em:"🧠", title:"LLM", inputs:[], imageInputs:"vision", audioInput:"audio_input", videoInput:"video_input", documentInput:"pdf_upload", outputs:[{name:"text", type:"text"}],
@@ -22556,7 +22602,7 @@ const PROMPT_CAPS = {
   // that do not have an inline socket in every canvas view.
   const WIRE_INPUT_FIELDS = {
     text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-    join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+    join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
     vision:"model q", decide:"model mode question options levels gate",
     image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
     edit:"model prompt size aspect seed modelOpts loras loraUrl loraStrength",
@@ -22649,6 +22695,7 @@ const PROMPT_CAPS = {
     const port = link.from.port;
     if(/^(endpoint|render3d|vframes)$/.test(source.type)) return false;
     if(source.type==="sprite-stack-render") return port==="image";
+    if(source.type==="compare") return false;   // one of its two
     if(source.type==="decide") return port==="text" || port==="decision";
     const outputs = NODE_TYPES[source.type].outputs;
     return Array.isArray(outputs) && outputs.some(p=>p.name===port);
@@ -22669,7 +22716,7 @@ const PROMPT_CAPS = {
     const pending = [];
     for(const {from,to} of links){
       const node = byId(from.node);
-      if(to.port==="runIf"){ pending.push(to.node); continue; }
+      if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
       if(node?.type!=="decide") continue;
       const f = node.fields || {};
       const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
@@ -22693,9 +22740,9 @@ const PROMPT_CAPS = {
   function typedFieldStays(n, l, src, out, mode){
     const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
     if(/^(text|dupload)$/.test(src.type) && l.from.port==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
-    if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+    if(!answersYesNo(src) || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
     const typed = n.fields?.[port];
-    return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
+    return (/^(decide|compare)$/.test(n.type) && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
     return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -22758,8 +22805,8 @@ const PROMPT_CAPS = {
       if(wrong) throw new Error(displayName(n) + ": " + wrong);
     }
     for(const id of ids){
-      const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
-      if(problem) throw new Error(problem);
+      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links) || compareProblem(byId(id), links);
+      if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){
       const model = to.port==="document" && ids.has(to.node) && byId(from.node)?.fields.document && await plannedModel(graph, byId(to.node));
@@ -23326,6 +23373,8 @@ const PROMPT_CAPS = {
     extractaudio:[{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1" }],
     join:    [{ f:"sep", label:"Separator (use \\n for a line break)", kind:"text", def:" " }],
+    compare: [{ f:"op", label:"Yes, if the text", kind:"select", options:COMPARE_WAYS, def:"at least" },
+              { f:"value", label:"This number or word", kind:"text" }],
     // On-device processing nodes — no model, but their knobs must stay swappable in the app or the
     // authored trim/join/stitch settings become frozen (combine/soundtrack/vframes were missing).
     combine: [{ f:"dedup", label:"Trim duplicate seam frame", kind:"boolean", def:true }],
@@ -24426,6 +24475,7 @@ const PROMPT_CAPS = {
     dupload:"a PDF or text file the user uploads",
     join:   "joins two pieces of text into one",
     split:  "takes fields out of a JSON answer, or lines out of a list",
+    compare:"answers yes or no without a model: is a number high enough, is a word in the text",
     llm:    "writes text from a prompt",
     image:  "generates an image from a text prompt",
     edit:   "edits an existing image following an instruction",
@@ -24737,7 +24787,7 @@ const PROMPT_CAPS = {
     else if(it.kind==="select")
       ctrl = '<select id="'+id+'" '+di+'>'
            + (it.options||[]).map(o=>{ const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
-               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
+               return '<option value="'+esc(v)+'"'+(String(v)===String(cur)?" selected":"")+'>'+esc(/^(vframes|qr|v?lettering|mask|composite|mixaudio|trimvideo|compare)$/.test(it.node.type) ? t(l) : l)+'</option>'; }).join("")
            + '</select>';
     else if(it.kind==="boolean"){
       const blab = ((!grouped && it.em) ? stepSymbol(it.node)+' ' : "") + esc(t(it.label));
@@ -25503,8 +25553,8 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
-    const split = n.type==="split" && n.out, out = split ? { text:splitSummary(split) } : n.out || {};
-    let port = split ? { name:"text", type:"text" } : primaryOutputPort(n);
+    const says = !n.out ? null : n.type==="split" ? splitSummary(n.out) : n.type==="compare" ? compareSummary(n.out) || null : null, out = says!=null ? { text:says } : n.out || {};
+    let port = says!=null ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
     const decidePick = n.type==="decide" && out.decision && out.decision.mode==="pick" && !!out.image;
     if(decidePick) port = { name:"image", type:"image" };
@@ -25780,7 +25830,7 @@ const PROMPT_CAPS = {
     for(const n of (STATE.outputs || [])){
       // Settings can turn a sprite still into a movie. Frames and decisions
       // can also produce several different results from one step.
-      if(["vframes", "sprite-stack-render", "decide"].includes(n.type)) return [];
+      if(["vframes", "sprite-stack-render", "decide", "compare"].includes(n.type)) return [];
       const port = primaryOutputPort(n).type;
       const k = KIND[n.type] || (["text","image","video"].includes(port) ? port : port==="audio" ? "speech" : null);
       if(!k) return [];
@@ -25841,7 +25891,7 @@ const PROMPT_CAPS = {
   function rememberLiveOut(n){
     if(!n || !n.id) return;
     var port = primaryOutputPort(n);
-    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.out && n.out[port.name];
+    var val = n.type==="split" && n.out ? splitSummary(n.out) : n.type==="compare" ? compareSummary(n.out) || null : n.out && n.out[port.name];
     if(val==null || port.type==="document") return;   // someone's own file stays out of the link
     var entry = { id:n.id, type:n.type, port:port.name||"out", ptype:port.type||"text", v:null };
     if(port.type==="image"){
@@ -29654,7 +29704,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();

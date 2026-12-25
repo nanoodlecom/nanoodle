@@ -2146,6 +2146,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   <path id="step-drawing-comment" data-kind="note" d="M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"/>
   <path id="step-drawing-game" data-kind="game" d="M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"/>
   <path id="step-drawing-dupload" data-kind="document" d="M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"/>
+  <path id="step-drawing-compare" data-kind="text" d="M6 3L18 9L6 15M6 20H18"/>
   <path id="step-drawing-split" data-kind="text" d="M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"/>
   <path id="step-drawing-draw2d" data-kind="image" d="M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"/>
   <path id="step-drawing-build3d" data-kind="model3d" d="M9 5L16 9V17L9 21L2 17V9ZM2 9L9 13L16 9M9 13V21M19 2V8M16 5H22"/>
@@ -7258,13 +7259,13 @@ function fillWiredSettings(type, fields, wired, kit){
   return { bad, set };
 }
 // ---------- run only if ----------
-// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
+// Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs. The surrounding runtime supplies t().
 // A wire into the port "runIf" of a step says whether the step runs, and nothing else: it brings no value and changes no
 // setting. It is open when something comes through it, and of several such wires one open wire is enough. The other wires
 // of the step keep their own rule beside it.
 const takesRunIf = (type)=> !/^(text|choice|upload|aupload|vupload|mupload|dupload|comment)$/.test(type);
 // A step that answers on one of its two ports, yes and no. A wire from one of those.
-const answersYesNo = (n)=> n?.type==="decide" && n.fields?.branch===true;
+const answersYesNo = (n)=> n?.type==="compare" || n?.type==="decide" && n.fields?.branch===true;
 const isAnswer = (l, find)=> /^(yes|no)$/.test(l.from.port) && answersYesNo(find(l.from.node));
 // Can an answer keep a step of this workflow from running?
 const canPassOver = (links, find)=> links.some(l=> l.to.port==="runIf" || isAnswer(l, find));
@@ -7274,7 +7275,7 @@ function runSets(into, answers, routed){
   return [into.filter(l=> l.to.port==="runIf"), sides.length ? sides : rest.filter(l=> routed(l.from.node))].filter(set=> set.length);
 }
 // Which steps of a run are passed over, once those before them have settled. null when every step runs. The rule of
-// planBranches in the library, with "run only if" added. order: the steps of the run, each after those it needs.
+// planBranches in the library, with "run only if" and Compare added. order: the steps of the run, each after those it needs.
 function planRoutes(links, order, find){
   if(!canPassOver(links, find)) return null;
   const answers = new Set(links.filter(l=> isAnswer(l, find)));
@@ -7300,6 +7301,35 @@ function planRoutes(links, order, find){
     why:(id)=> skipped.get(id),   // what the card of such a step says
   };
 }
+// ---------- Compare ----------
+// Yes or no without a model: is the number in a text high enough, or is a word in it. The text goes on through that port, as it
+// does from a Decide.
+const COMPARE_WAYS = [["at least", "is at least"], ["at most", "is at most"], ["equals", "equals"], ["contains", "contains"]];
+const compareWay = (f)=> COMPARE_WAYS.some(w=> w[0]===f.op) ? f.op : "at least";
+const comparedNumber = (text)=> wiredNumber(String(text).replace(/%/g, ""));   // read as a setting reads one. 85% counts as 85
+const shortText = (text, most)=> text.length>most ? text.slice(0, most)+"…" : text;
+// Why a Compare can't answer whatever text arrives, or "". Asked before anything is paid.
+function compareProblem(n, links){
+  const wired = (port)=> links.some(l=> l.to.node===n.id && l.to.port===port);
+  return n.type!=="compare" || wired("text") && wired("value") ? "" : wired("text") ? compareValueProblem(n.fields) : t("There is no text to compare.");
+}
+function compareValueProblem(f){
+  const want = String(f.value ?? "").trim();
+  if(!want) return t("Type what to compare with.");
+  return !/^at /.test(compareWay(f)) || comparedNumber(want)!=null ? "" : t("“{value}” is not one number. Type one number to compare with.").replace("{value}", ()=> shortText(want, 60));
+}
+function runCompare(f, input){
+  const want = String(f.value ?? "").trim(), way = compareWay(f), text = String(input ?? "").trim(), wrong = input==null ? t("There is no text to compare.") : compareValueProblem(f);
+  if(wrong) throw new Error(wrong);
+  const flat = s=> s.toLowerCase().replace(/\s+/g, " "), bare = s=> flat(s).replace(/^["'*_\x60 ]+|["'*_\x60.,;! ]+$/g, "") || flat(s);   // "Yes." is yes
+  const got = way==="contains" || way==="equals" && !/^-?[\d.,]+ ?%?$/.test(want) ? null : comparedNumber(text), limit = got==null ? null : comparedNumber(want);
+  if(got==null && /^at /.test(way)) throw new Error(t(text ? "“{text}” is not one number, so it can’t be compared. Have the step before answer with a number only." : "There is no text to compare.").replace("{text}", ()=> shortText(text, 60)));
+  const yes = way==="at least" ? got>=limit : way==="at most" ? got<=limit : way==="contains" ? flat(text).includes(flat(want)) : got!=null && got===limit || bare(text)===bare(want);
+  const branch = yes ? "yes" : "no";
+  return { [branch]:text || branch, decision:{ branch, bare:!text, saw:got!=null ? String(got) : shortText(text, 60) } };
+}
+// What the card and an app show: the answer, and what it was about.
+const compareSummary = (out)=> out?.decision ? [t(out.decision.branch), out.decision.saw].filter(Boolean).join(" · ") : "";
 /* === VIDEO-REFERENCE-END === */
 function inputVideoSecondRate(pricing, fields, ctx){
   const p = pricing || {}, f = fields || {}, c = ctx || {}, pp = c.params || {};
@@ -9443,6 +9473,17 @@ const NODE_TYPES = {
     run: async (n, inp)=> runSplit(n, inp)
   },
 
+  compare: {
+    em:"📏", title:"Compare", desc:"Answer yes or no: is a number high enough, is a word in the text", group:"Text", kw:"number score threshold greater less than higher lower minimum maximum equal match contains word if condition yes no filter check rule",
+    inputs:[{name:"text", type:"text"}],
+    outputs:[{name:"yes", type:"text"},{name:"no", type:"text"}], preview:"compare",
+    body:(n)=>`
+      <div><label>yes, if the text</label><select data-f="op" aria-label="yes, if the text">${optsHTML(COMPARE_WAYS, compareWay(n.fields))}</select></div>
+      <div><label>this number or word</label><textarea data-f="value" aria-label="this number or word" rows="1" style="min-height:0" placeholder="7">${esc(n.fields.value ?? "")}</textarea></div>
+      <div class="fhint">The text goes on through yes or no. Wire the answer to “run only if” of a step to decide whether it runs. Free.</div>`,
+    run: async (n, inp)=> runCompare(n.fields, inp.text)
+  },
+
   llm: {
     em:"🧠", title:"LLM", desc:"Text (+ images, audio, video, PDFs) → text — any chat model", group:"Text", kw:"chat write reason gpt assistant ask prompt transcribe describe listen output result answer summarize document",
     modelKind:"chat",
@@ -11488,7 +11529,7 @@ function runIfAnswers(n){
 function openRunIfMenu(n){
   closeQuickAdd();
   const row = n.el.querySelector(".ifrow"), wires = graph.links.filter(l=> l.to.node===n.id && l.to.port==="runIf"), taken = (id, port)=> wires.some(l=> l.from.node===id && l.from.port===port);
-  const from = graph.nodes.filter(x=> x.id!==n.id && runIfAnswers(x).length && !wouldCycle(x.id, n.id, "runIf")), asks = x=> String(x.fields.question || x.fields.label || "").replace(/\s+/g, " ").trim().replace(/^(.{50}).+/, "$1…");
+  const from = graph.nodes.filter(x=> x.id!==n.id && runIfAnswers(x).length && !wouldCycle(x.id, n.id, "runIf")), asks = x=> String(x.type==="compare" ? t(COMPARE_WAYS.find(w=> w[0]===compareWay(x.fields))[1])+" "+(x.fields.value ?? "") : x.fields.question || x.fields.label || "").replace(/\s+/g, " ").trim().replace(/^(.{50}).+/, "$1…");
   const rows = from.flatMap(x=> runIfAnswers(x).filter(([port])=> !taken(x.id, port)).map(([port, words])=> menuItem("use:"+port+":"+x.id, NODE_TYPES[x.type].icon || NODE_TYPES[x.type].em, words, asks(x))));
   $("quickadd").innerHTML = `<div class="qhint">${esc(t("Run this step only if"))}</div>`
     + wires.map(l=> menuItem("cut:"+l.id, "✕", t("Remove the wire"), cardName(byId(l.from.node))+": "+t(l.from.port))).join("")
@@ -11512,7 +11553,7 @@ function openRunIfMenu(n){
     }
   });
 }
-const RUN_IF_NEW = { decide:"Ask a model a yes or no question" };
+const RUN_IF_NEW = { compare:"Check a number or a word. Free", decide:"Ask a model a yes or no question" };
 // While a yes or no wire is dragged, every step that could wait for it has a socket at its name.
 function offerRunIf(from){
   for(const n of graph.nodes) if(n.id!==from && n.el?.querySelector(".ifrow:not(:has(> .setport))") && !wouldCycle(from, n.id, "runIf")) runIfSocket(n).classList.add("offer");
@@ -14267,7 +14308,7 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : n.out.text ?? "";
+    const rows = preview==="split" && Object.entries(n.out || {}), text = rows ? splitSummary(n.out) : preview==="compare" ? compareSummary(n.out) : n.out.text ?? "";
     const thinking = !rows && n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
     r.innerHTML = thinking + `<div class="rtext">${rows?.length>1 ? rows.map(([k, v])=> `<b>${esc(k)}</b>\n${esc(v)}`).join("\n\n") : esc(text)}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
@@ -16699,7 +16740,7 @@ const CLOSED_KEPT = 100*1024*1024;   // of a closed workspace, for Undo: this mu
 const SHOWN_KEPT = (navigator.deviceMemory || 4)*64*1024*1024;   // read into memory when a workspace opens: 256 MB on a device with 4 GB
 const GIVES_FIELDS = /^(text|choice|upload|aupload|vupload|dupload|mupload|comment)$/;   // what they give is on the card: nothing to keep
 // A link in one of these outputs is text, not a file. Decide passes its text on under the names of its answers, Split text under the names typed on it.
-const givesText = (type, port)=> type==="decide" ? port!=="image" : type==="split" || /^(text|thinking|report|layout|json)$/.test(port);
+const givesText = (type, port)=> type==="decide" ? port!=="image" : /^(split|compare)$/.test(type) || /^(text|thinking|report|layout|json)$/.test(port);
 const MADE = new WeakMap();       // a step's outputs → the settings, wires and earlier results they were made from
 const RESULT_ID = new WeakMap();  // a step's outputs → a name for them that lasts longer than the visit
 const CARRIED = new WeakMap();    // outputs of an earlier visit → the fingerprint of the request that made them
@@ -17324,7 +17365,7 @@ function declaresWireOutput(n, port, routed){
 // that do not have an inline socket in every canvas view.
 const WIRE_INPUT_FIELDS = {
   text:"text", choice:"options selected", upload:"image", aupload:"audio", vupload:"video", mupload:"model", dupload:"document",
-  join:"sep", split:"missing", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
+  join:"sep", split:"missing", compare:"value", llm:"model prompt system temperature maxTokens format reasoningEffort showThinking",
   game:"model prompt rounds reasoningEffort", draw2d:"model prompt rounds reasoningEffort", build3d:"model prompt rounds reasoningEffort",
   vision:"model q", decide:"model mode question options levels gate",
   image:"model prompt size aspect variations seed customCivitaiAir negativePrompt steps guidance promptExpansion modelOpts loras loraUrl loraStrength",
@@ -17418,6 +17459,7 @@ function guaranteedWireOutput(link, byId){
   const port = link.from.port;
   if(/^(endpoint|render3d|vframes)$/.test(source.type)) return false;
   if(source.type==="sprite-stack-render") return port==="image";
+  if(source.type==="compare") return false;   // one of its two
   if(source.type==="decide") return port==="text" || port==="decision";
   if(source.type==="model3d") return port==="model";
   const outputs = NODE_TYPES[source.type].outputs;
@@ -17439,7 +17481,7 @@ function unconditionalInputConflict(links, byId, ids){
   const pending = [];
   for(const {from,to} of links){
     const node = byId(from.node);
-    if(to.port==="runIf"){ pending.push(to.node); continue; }
+    if(to.port==="runIf" || node?.type==="compare"){ pending.push(to.node); continue; }
     if(node?.type!=="decide") continue;
     const f = node.fields || {};
     const controls = f.branch===true ? (from.port==="yes" || from.port==="no")
@@ -17481,9 +17523,9 @@ function neverOneWire(plan, order){
 function typedFieldStays(n, l, src, out, mode){
   const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
   if(/^(text|dupload)$/.test(src.type) && l.from.port==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
-  if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+  if(!answersYesNo(src) || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
   const typed = n.fields?.[port];
-  return (n.type==="decide" && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
+  return (/^(decide|compare)$/.test(n.type) && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
@@ -17580,7 +17622,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof documentProblem==="function" ? ids : []){
-    const problem = documentProblem(byId(id), graph.links.filter(l=> ids.has(l.to.node)));
+    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links) || compareProblem(byId(id), links);
     if(!problem) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
@@ -29505,6 +29547,7 @@ $("signout").onclick = ()=> setKey(null);
     }, out:"model:model3d; and only on models that return them depth, normals, mask:image, points:model3d, assets, text:text",
       note:"image and/or prompt ports follow architecture.input_modalities. A mesh check returns a report on text and no model." },
     join:{ fields:{ sep:"separator (default space; \\n = newline)" } },
+    compare:{ out:"yes:text, no:text (the text comes out of one of the two)", fields:{ op:"at least (default) | at most | equals | contains", value:"the number or the word to compare with" }, note:"Free, on the device, no model. Use it instead of decide when a number or a word settles the question, such as a score taken out of a JSON answer with split. at least and at most need a text with one number in it; anything else stops the step. Wire yes or no into runIf of the steps it should switch on." },
     split:{ out:"text (one port for each line of fields.names, called like that line)", fields:{ names:"what to take, one per line, at most 8: a field of a JSON answer (title), a path into it (scenes.0.prompt), or the number of a line in a plain list (1 is the first)", missing:"stop (default) | empty" }, note:"Free, on the device. Put it after an LLM with format JSON to send each field to its own step. names must be written out here, since its output ports come from it." },
     llm:{ main:"prompt", fields:{
       model:"chat model id (optional)", system:"system prompt", prompt:"user prompt",
@@ -29991,7 +30034,7 @@ $("signout").onclick = ()=> setKey(null);
 NODE TYPES you may use:
 ${schemaLines()}
 
-A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
+A node's OUTPUT port name equals its output type (text/image/audio/video) — except vframes (frame1,frame2,…), a branching decide and compare (yes,no) and split (its names, e.g. n4.title or n4.scenes.0.prompt). Most generators accept their main text via a wired link to a field port (llm.prompt, image.prompt, edit.prompt, tvideo.prompt, music.prompt, tts.prompt) or you can hardcode that field instead. Model-picker nodes also accept a wired model field (llm.model, image.model, …) — a Choice option like "anthropic/claude-fable-5.1" sets the paid model id. Custom endpoint also accepts wired url, mode, and model (endpoint.url, endpoint.mode, endpoint.model); a Choice option like "/post" replaces the path on the node's host, or "chat · http://127.0.0.1:8787/v1/chat/completions" sets both and retargets the POST. A text wire can also fill a setting: size, aspect, resolution, duration or seed of an image or video node (image.size, tvideo.duration), voice, speed or language of tts, start or length of a trim node, or a model option (tvideo.modelOpts.NAME). One Choice with the options landscape and portrait can drive image.size and tvideo.aspect together.
 Every step but text, choice and the uploads has one more input port, runIf. A yes or no port wired into it (n2.yes → n5.runIf) only decides whether that step runs; its prompt and settings stay as written. Use it when the answer is not meant to be the step's text, and for steps without a text port. With several such wires one open wire is enough.
 ${await modelHint()}
 
