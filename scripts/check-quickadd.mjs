@@ -56,6 +56,7 @@ const ctx = {
   remixRun: () => {},
   mountUpload: () => {}, pictureSizeLine: () => "",
   mountMupload: () => {},
+  mountDocument: () => {}, documentPreview: () => "", documentAccept: () => "",
   seedOptionsHtml: () => "",
   optFlagHtml: () => "",
   mountInpaint: () => {},
@@ -122,12 +123,15 @@ eq(keys("in", "audio"), ["aupload", "cleanvoice", "extractaudio", "mixaudio", "m
   "audio input → nodes that produce audio (extractaudio emits a WAV from a video; remix transforms one; cleanvoice denoises one)");
 eq(keys("in", "video"), ["combine", "ivideo", "lipsync", "render3d", "soundtrack", "sprite-stack-render", "trimvideo", "tvideo", "vedit", "vupload", "vlettering"],
   "video input → nodes that produce video (combine joins clips into one; soundtrack outputs the scored video)");
-eq(keys("in", "text"), ["build3d", "choice", "decide", "draw2d", "endpoint", "game", "join", "llm", "slice-3d", "text", "transcribe", "vision"],
+eq(keys("in", "text"), ["build3d", "choice", "decide", "draw2d", "dupload", "endpoint", "game", "join", "llm", "slice-3d", "text", "transcribe", "vision"],
   "text input → nodes that produce text (Choice is a pure text source; Custom endpoint defaults to chat → text; Decide answers in text)");
 
 // a game goes from one Game step to the next, which changes it
 eq(keys("out", "game"), ["game"], "game output → a Game step that changes it");
 eq(keys("in", "game"), ["game"], "game input → the Game step that built it");
+
+eq(keys("out", "document"), ["llm"], "document output → the LLM, which gets a model that reads PDFs");
+eq(keys("in", "document"), ["dupload"], "document input → Document input");
 
 // never offer the dragged node's own kind blindly — uploads/text are pure sources, not consumers
 const imgConsumers = keys("out", "image");

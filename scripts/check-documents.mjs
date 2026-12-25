@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+/**
+ * Document input and the LLM's document port: a PDF goes to a chat model as a file part, a .txt, .md or .csv file as text.
+ * The real editor, the player's engine and an app's form run in Chrome with a made-up model list. That part is skipped when no
+ * browser is found. No key, no request leaves this computer.
+ */
+import { readFileSync } from "node:fs";
+import { chrome, withPage } from "./lib/chrome-page.mjs";
+import { inAllLanguages } from "./lib/editor-i18n.mjs";
+import { loadEngine } from "./play-engine.mjs";
+
+let failed = 0, passed = 0;
+const ok = (c, m) => { if (c) passed++; else { failed++; console.error("✗ documents: " + m); } };
+const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}\n    got:  ${JSON.stringify(a)}\n    want: ${JSON.stringify(b)}`);
+const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8"), editor = read("index.html"), player = read("play.html");
+
+// ---- registered everywhere, and the same code in both pages ------------------------------
+for (const [where, text] of [["editor", editor], ["player", player]]) {
+  ok(/\n {2,4}dupload: \{\n {4,6}em:"📄", title:"Document input"/.test(text), where + " knows the step");
+  ok(/UPLOAD_FIELD = \{[^}]*dupload:"document"/.test(text), where + " takes the file out of shared links");
+  ok(text.includes('if(type==="llm" && inp && (inp.video || inp.document)) return null;'), where + ": the bundled engine can't send a document, so it never gets one");
+}
+ok(/agent\.hidden = .*\bdupload\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
+for (const [file, text] of [["share-card.mjs", "dupload:'Document input'"], ["guide/graph-format.html", "<td><code>dupload</code></td><td>Document input</td>"], ["guide/run-headless.html", "<strong>Document input</strong> work in a browser only"], ["llms-full.txt", "- `dupload` — 📄 Document input"]]) ok(read(file).includes(text), file);
+const block = (text) => { const at = text.indexOf("/* ---------- documents ----------"), end = text.indexOf("function documentPreview(url){", at); return text.slice(at, text.indexOf("</div>';", end)).split("\n").map((l) => l.trim()).join("\n"); };
+same(block(editor), block(player), "both pages read documents the same way");
+for (const [, s] of block(editor).matchAll(/\bt\("([^"]+)"\)/g)) ok(inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`), "in five more languages: " + s);
+{
+  const app = loadEngine(), g = app.materialize({ v: 1, nodes: [{ id: "d", type: "dupload", x: 0, y: 0, fields: {} }], links: [] });
+  same(app.deriveInputs(g).map((i) => [i.label, i.kind, i.field]), [["Document", "document", "document"]], "an app asks for the file");
+}
+
+// ---- in a browser ---------------------------------------------------------------------------
+if (!chrome) console.log("⊘ documents: no Chrome, so nothing was run");
+else try { await withPage(stub, browser); } catch (e) { ok(false, e.message); }
+console.log(failed ? `✗ check-documents: ${failed} failed` : `✓ check-documents: ${passed} checks${chrome ? "" : " (no browser)"}`);
+process.exit(failed ? 1 : 0);
+
+function stub() {
+  const real = window.fetch; window.asked = [];
+  if (window.top === window) { localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); }
+  window.fetch = (input, opt) => {
+    const u = new URL(String(input.url || input), location.href), json = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } }));
+    if (u.hostname === "localhost" || /^(blob|data):$/.test(u.protocol)) return real(input, opt);
+    if (/\/chat\/completions$/.test(u.pathname)) { window.asked.push(JSON.parse(opt.body)); return json({ choices: [{ message: { content: "seen", reasoning: "first this" } }], x_nanogpt_pricing: { cost: 0.0123 } }); }
+    const model = (id, more) => ({ id, name: id.slice(2), capabilities: { structured_output: true, ...more }, pricing: { prompt: 1, completion: 2 } });
+    if (/\/v1\/models$/.test(u.pathname)) return json({ data: [model("t/Reads", { pdf_upload: true }), model("t/Plain", {})] });
+    return Promise.reject(new TypeError("Failed to fetch"));
+  };
+  window.pdf = "%PDF-1.4\n%é";
+  window.file = (name, body, type = "") => new File([body], name, { type });
+  window.ask = (extra) => window.asked.splice(0).map((b) => [b.messages.at(-1).content, ...(extra ? [b.response_format?.type, b.model] : [])]);
+}
+
+async function browser({ run, until, open, framed }) {
+  const B64 = "JVBERi0xLjQKJcOp", PART = (name) => ({ type: "file", file: { filename: name, file_data: "data:application/pdf;base64," + B64 } });
+  const js = (code) => run(`(async () => { ${code} })()`);
+  await open("/", "typeof catalogs !== 'undefined' && !!byId && !!graph.nodes.length && !!catalogs.chat?.length");
+
+  // ---- reading a file
+  await js(`window.tell = (f, textOnly) => readDocument(f, textOnly).then((u) => { const d = documentParts(u); return [d.kind, d.name, documentText(d)]; }, (e) => e.message)`);
+  const tell = (args) => js(`return await tell(${args})`), wrong = "Choose a PDF, .txt, .md or .csv file.";
+  same(await tell(`file("C:\\\\Users\\\\me\\\\Report é.pdf", pdf)`), ["pdf", "Report é.pdf", null], "a PDF, with its name but not its folder");
+  same(await tell(`file("/home/me/notes.md", "# é")`), ["md", "notes.md", "# é"], "a text file");
+  same([await tell(`file("a.csv", new Uint8Array([0xe9, 44, 49]))`), await tell(`file("b.txt", new Uint8Array([255, 254, 104, 0, 105, 0]))`)], [["csv", "a.csv", "é,1"], ["txt", "b.txt", "hi"]], "text files in older alphabets");
+  same([await tell(`file("a.pdf", "hello")`), await tell(`file("a.txt", "a\\0b")`), await tell(`file("a.docx", "x")`), await tell(`file("a.txt", " ")`), await tell(`file("a.pdf", pdf), true`)], [wrong, wrong, wrong, "This file is empty.", "Choose a .txt, .md or .csv file."], "what is not one of them is refused");
+  same([await tell(`file("a.pdf", new Blob([pdf, new Uint8Array(3.5e6)]))`), (await tell(`file("a.pdf", new Blob([pdf, new Uint8Array(3.1e6)]))`))[0]], ["This document is too large to send: 3.3 MB, and the limit is about 3 MB. Use a smaller file.", "pdf"], "and so is one that doesn't fit in a request");
+
+  // ---- the document port follows the model
+  const ports = () => js(`return [...m.el.querySelectorAll('.port[data-port="document"]')].map((p) => p.classList.contains("disabled") ? "off" : "on").join()`);
+  await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Plain", prompt: "Sum up" }); await useDocument(d, file("a.pdf", pdf))`);
+  const pick = (id) => js(`m.fields.model = "${id}"; refreshPickedModel(m)`), go = () => js(`await runGroup([m.id])`), said = (n) => js(`return ${n}.el.dataset.status + " " + (${n}.el.querySelector(".result")?.innerText || "")`);
+  { const before = await ports(); await pick("t/Reads"); same([before, await ports()], ["", "on"], "only a model that reads PDFs has a document port"); }
+  await js(`connect(d.id, "document", m.id, "document")`);
+  for (const round of [1, 2, 3, 4]) { await go(); same([await js("return ask()"), await said("m")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")]]], "done seen\n⧉ copy"], "editor, run " + round + ": the file rides next to the prompt"); }
+  await js(`Object.assign(m.fields, { format: "JSON", showThinking: true }); window.paid = stats.cost`); await go();
+  same([await js("return ask(true)"), await js("return m.out")], [[[[{ type: "text", text: "Sum up" }, PART("a.pdf")], "json_object", "t/Reads"]], { text: "seen", thinking: "first this" }], "JSON answers and thinking work with it");
+  same(await js("return (stats.cost - paid).toFixed(4)"), "0.0123", "and its price is counted");
+  await pick("t/Plain"); await go();
+  same([await ports(), await js("return ask()"), await said("m")], ["off", [], "error ⚠ LLM: nanoodle can’t send “document” to Plain. Remove that wire or pick another model."], "a model that can't read it stops the run before it costs anything");
+  await js(`removeLink(graph.links[0].id)`); same(await ports(), "", "and the port goes with the wire");
+  same(await js(`quickSpawn("llm", 900, 0, "out", "document", d.el.querySelector('.port[data-port="document"]')); const l = graph.links.at(-1); return [l.from.port, l.to.port, byId(l.to.node).fields.model]`), ["document", "document", "t/Reads"], "a wire dropped on the canvas makes an LLM that reads PDFs");
+
+  // ---- a text file, for any step and model
+  await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Plain", prompt: "typed" }); connect(d.id, "text", m.id, "prompt"); await useDocument(d, file("a.txt", "line 1\\nline 2"))`);
+  for (const round of [1, 2, 3, 4]) { await go(); same(await js("return ask()"), [["line 1\nline 2"]], "editor, run " + round + ": a text file is a prompt"); }
+  await js(`await useDocument(d, file("a.pdf", pdf))`); await go();
+  same([await js("return ask()"), await said("d")], [[], "error ⚠ A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file."], "a PDF has no text");
+  await js(`d.fields.document = ""; d.fields.optional = true`); await go(); same(await js("return ask()"), [["typed"]], "an optional file that is missing leaves the typed prompt");
+  await js(`d.fields.optional = false`); await go(); same([await js("return ask()"), await said("d")], [[], "error ⚠ no document — upload one first"], "a needed one stops the run");
+  await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Reads", prompt: "Sum up" }); connect(d.id, "document", m.id, "document"); await useDocument(d, file("a.txt", "one"))`);
+  await go(); same(await js("return ask()"), [["Sum up\n\na.txt:\none"]], "through the document port it goes under the prompt");
+  await js(`d.fields.document = "data:application/pdf;name=x.pdf;base64," + "A".repeat(4.5e6)`); await go();
+  same([await js("return ask()"), await said("d")], [[], "error ⚠ This document is too large to send: 3.2 MB, and the limit is about 3 MB. Use a smaller file."], "a file from an old save is measured before anything is paid");
+  await js(`d.fields.document = "data:application/pdf;name=x.pdf;base64," + "A".repeat(4.2e6); m.fields.prompt = "é".repeat(3e5)`); await go();
+  ok((await js("return ask()")).length === 0 && /more than about 4 MB/.test(await said("m")), "and so is everything that goes with it");
+
+  // ---- drop, paste, save and share
+  await js(`window.drop = (type, ...files) => { const t = new DataTransfer(); files.forEach((f) => t.items.add(f)); applyGraphData({ v: 1, nodes: [], links: [] }); const at = { bubbles: true, cancelable: true, clientX: 600, clientY: 400 };
+    (type === "drop" ? editor : document.body).dispatchEvent(type === "drop" ? new DragEvent("drop", { ...at, dataTransfer: t }) : new ClipboardEvent("paste", { ...at, clipboardData: t })); return new Promise((r) => setTimeout(r, 300)).then(() => graph.nodes.map((n) => [n.type, documentParts(n.fields.document)?.name])); }`);
+  for (const how of ["drop", "paste"]) same(await js(`return await drop("${how}", file("a.pdf", pdf), file("b.csv", "1,2"), file("c.zip", "x"))`), [["dupload", "a.pdf"], ["dupload", "b.csv"]], how + ": each document gets a card");
+  same(await js(`const kept = JSON.stringify(serializeGraph()), shared = shareableGraph(JSON.parse(kept)); return [JSON.parse(kept).nodes.map((n) => !!n.fields.document), shared.nodes.map((n) => n.fields.document)]`), [[true, true], ["", ""]], "a saved file keeps the documents, a shared link doesn't");
+
+  // ---- the player and an app's form
+  await open("/play.html", "!!window.NoodleApp?.mount");
+  const N = (id, type, fields = {}) => ({ id, type, x: 0, y: 0, fields }), L = (from, port, to, socket) => ({ id: from + to, from: { node: from, port }, to: { node: to, port: socket } });
+  const kept = (mime, name, text) => `data:${mime};name=${name};base64,${Buffer.from(text).toString("base64")}`, csv = kept("text/csv", "a.csv", "1,é"), PDF = kept("application/pdf", "a.pdf", "%PDF-1.4\n%é");
+  const graph = (doc, notes, model = "t/Reads") => ({ v: 1, nodes: [N("d", "dupload", { document: doc }), N("n", "dupload", { document: notes, optional: true }), N("m", "llm", { model, prompt: "Sum up", system: "typed" })], links: [L("d", "document", "m", "document"), L("n", "text", "m", "system")] });
+  const play = (g) => run(`(async () => { const bad = {}; await NoodleApp.runGraph(NoodleApp.materialize(${JSON.stringify(g)}), { onStatus: (id, s, m) => { if (s === "error") bad[id] = m; } }).catch((e) => { bad.run = e.message; }); return [asked.splice(0).map((b) => b.messages.map((m) => m.content)), bad]; })()`);
+  for (const round of [1, 2, 3, 4]) same(await play(graph(PDF, csv)), [[["1,é", [{ type: "text", text: "Sum up" }, PART("a.pdf")]]], {}], "player, run " + round);
+  same(await play(graph(csv, "")), [[["typed", "Sum up\n\na.csv:\n1,é"]], {}], "player: text goes under the prompt, and a missing optional file leaves the typed text");
+  same(await play(graph(PDF, csv, "t/Plain")), [[], { run: "Plain can’t read documents. Pick another model." }], "player: a model that can't read it");
+  same(await play(graph(PDF, PDF)), [[], { run: "A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file." }], "player: a PDF as text");
+  await run(`localStorage.setItem("noodle_app_handoff", ${JSON.stringify(JSON.stringify(graph("", "")))}), 0`);
+  await open("/play.html?form", "document.readyState === 'complete' && document.getElementById('agentbtn')?.hidden === true");
+  await framed.until(`document.querySelectorAll("#app-inputs input[type=file]").length === 2`);
+  await framed.run(`window.put = async (i, f) => { const t = new DataTransfer(), e = document.querySelectorAll("#app-inputs input[type=file]")[i]; t.items.add(f); e.files = t.files; e.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 200)); return e.parentElement.querySelector(".file-prev").textContent + " " + e.files.length + " " + (document.querySelector("#app-msg")?.textContent || ""); }, 0`);
+  const put = (i, f) => framed.run(`put(${i}, ${f})`);
+  same([await put(0, `new File(["%PDF-1.4"], "Lease.pdf")`), await put(1, `new File(["be kind"], "rules.txt")`)], ["Lease.pdf 1 KB 1 ", "rules.txt 1 KBbe kind 1 "], "the form shows what was chosen");
+  ok(/^Choose a \.txt, \.md or \.csv file\. 0 .*Choose a \.txt/s.test(await put(1, `new File(["%PDF-1.4"], "x.pdf")`)), "and refuses a PDF where only text is used");
+}

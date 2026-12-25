@@ -299,7 +299,7 @@ JSON by hand anytime; `scripts/check-updates.mjs` keeps it valid.
 
 ## Node types in the editor
 
-The editor registers 44 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
+The editor registers 45 node types. Titles and one-line descriptions below are taken verbatim from the node registry in index.html (the same text the in-editor quick-add menu shows); the `key` is the type identifier used in noodle-graph.json and in the executor libraries' supported-node tables.
 
 ### Inputs
 
@@ -307,6 +307,7 @@ The editor registers 44 node types. Titles and one-line descriptions below are t
 - `upload` — 📷 Image input: Upload or capture an image, or make a texture
 - `aupload` — 🎤 Audio input: Upload an audio clip
 - `vupload` — 📹 Video input: Upload a video clip
+- `dupload` — 📄 Document input: Upload a PDF, or a .txt, .md or .csv file
 - `mupload` — 📦 3D input: Upload a GLB, a self-contained glTF, or a Gaussian PLY
 - `choice` — 🔘 Choice: A dropdown the app user picks from — the selected line is the value on the wire
 
@@ -321,7 +322,7 @@ The editor registers 44 node types. Titles and one-line descriptions below are t
 ### Text
 
 - `join` — 🔗 Join: Glue two texts together
-- `llm` — 🧠 LLM: Text (+ images, audio, video) → text — any chat model
+- `llm` — 🧠 LLM: Text (+ images, audio, video, PDFs) → text — any chat model
 - `decide` — ⚖️ Decide: Pick the best image, choose a label, score or yes/no — typed answers with probabilities
 - `endpoint` — 🔌 Custom endpoint: POST to a URL you own — a Choice can pick the path
 

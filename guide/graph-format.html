@@ -130,6 +130,9 @@
         <li><span data-type="game">
           <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>game</code>
         </span></li>
+        <li><span data-type="document">
+          <svg aria-hidden="true" viewBox="0 0 84 36"><use href="#example-noodle"/></svg><code>document</code>
+        </span></li>
       </ul>
       <p>Match the data type at both ends of the wire. The port names can differ.
       For example, the 3D input sends <code>model3d</code> data through a port named <code>model</code>.</p>
@@ -150,7 +153,7 @@
       or a renderer may still need to download. <strong>NanoGPT</strong> steps send inputs
       to a model and can spend credit. A <strong>custom endpoint</strong> sends a request to
       the configured URL. Check that address, the inputs and any service charges before running.</p>
-      <p>QR code, Lettering, Video lettering, Mask, Mix audio and Trim video run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound.</p>
+      <p>QR code, Lettering, Video lettering, Mask, Mix audio, Trim video and Document input run in the editor and in apps. The command-line runners don’t know them yet. They know Composite images but not its <code>layer</code> layout, and Soundtrack but not <code>keepSound</code>: they stack the pictures, and they replace the video’s sound.</p>
       <p>Try the <a href="/guide/examples/slice-3d">fox walk</a> to see how three local steps
       connect. The 3D input passes the model to Slice 3D. Its <code>sheet</code> output
       feeds the <code>sheet</code> input of Sprite stack render.</p>
@@ -163,12 +166,13 @@
         <tr><td><code>aupload</code></td><td>Audio input</td><td>local</td><td>—</td><td>audio</td><td><code>audio</code> (data: URL), or <code>url</code> (a public https link, used when <code>audio</code> is empty)</td></tr>
         <tr><td><code>vupload</code></td><td>Video input</td><td>local</td><td>—</td><td>video</td><td><code>video</code> (data: URL), or <code>url</code> (a public https link, used when <code>video</code> is empty)</td></tr>
         <tr><td><code>mupload</code></td><td>3D input</td><td>local</td><td>—</td><td>model (<code>model3d</code>)</td><td><code>model</code> (data: URL)</td></tr>
+        <tr><td><code>dupload</code></td><td>Document input</td><td>local</td><td>—</td><td>document (a PDF or a text file), text (of a .txt, .md or .csv file)</td><td><code>document</code> (data: URL with the file name: <code>data:application/pdf;name=report.pdf;base64,…</code>)</td></tr>
         <tr><td><code>slice-3d</code></td><td>Slice 3D</td><td>local</td><td>model, optional paletteImage</td><td>sheet, layout, image</td><td><code>preset</code>, <code>clip</code>, <code>frames</code>, <code>slices</code>, <code>resolution</code>, <code>palette</code>, <code>outline</code>, <code>upAxis</code></td></tr>
         <tr><td><code>sprite-stack-render</code></td><td>Sprite stack render</td><td>local</td><td>sheet</td><td>image, video for animation</td><td><code>yaw</code>, <code>pitch</code>, <code>spacing</code>, <code>scale</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
         <tr><td><code>render3d</code></td><td>Render 3D</td><td>local</td><td>model</td><td>image or video</td><td><code>mode</code>, <code>width</code>, <code>height</code>, <code>azimuth</code>, <code>elevation</code>, <code>distance</code>, <code>background</code>, <code>turntable</code>, <code>duration</code>, <code>fps</code></td></tr>
         <tr><td><code>choice</code></td><td>Choice</td><td>local</td><td>—</td><td>text</td><td><code>options</code>, <code>selected</code></td></tr>
         <tr><td><code>join</code></td><td>Join</td><td>local</td><td>a, b (text)</td><td>text</td><td><code>sep</code></td></tr>
-        <tr><td><code>llm</code></td><td>LLM</td><td>NanoGPT</td><td>img1… (image), audio</td><td>text</td><td><code>model</code>, <code>system</code>, <code>prompt</code>, <code>temperature</code>, <code>format</code>, <code>reasoningEffort</code>, <code>showThinking</code>, <code>maxTokens</code> (optional output cap)</td></tr>
+        <tr><td><code>llm</code></td><td>LLM</td><td>NanoGPT</td><td>img1… (image), audio, video, document, each when the selected model reads it</td><td>text</td><td><code>model</code>, <code>system</code>, <code>prompt</code>, <code>temperature</code>, <code>format</code>, <code>reasoningEffort</code>, <code>showThinking</code>, <code>maxTokens</code> (optional output cap)</td></tr>
         <tr><td><code>image</code></td><td>Image</td><td>NanoGPT</td><td>—</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>variations</code>, <code>seed</code>, <code>customCivitaiAir</code>, <code>negativePrompt</code></td></tr>
         <tr><td><code>edit</code></td><td>Edit</td><td>NanoGPT</td><td>image, image2…</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>
         <tr><td><code>inpaint</code></td><td>Inpaint</td><td>NanoGPT</td><td>image, mask</td><td>image</td><td><code>model</code>, <code>prompt</code>, <code>size</code>, <code>seed</code></td></tr>

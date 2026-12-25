@@ -28,7 +28,7 @@ function extractFn(name) {
 
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(extractFn("droppedFileKind") + "\nfunction is3dFile(f){ return droppedFileKind(f)==='model3d'; }\nglobalThis.droppedFileKind = droppedFileKind;", ctx);
+vm.runInContext(SRC.match(/^const DOCUMENT_TYPES = .*$/m)[0] + extractFn("documentKind") + extractFn("droppedFileKind") + "\nfunction is3dFile(f){ return droppedFileKind(f)==='model3d'; }\nglobalThis.droppedFileKind = droppedFileKind;", ctx);
 const kind = ctx.droppedFileKind;
 ok(kind({ name: "cup.glb", type: "" }) === "model3d", ".glb name routes to 3D");
 ok(kind({ name: "cup.GLTF", type: "" }) === "model3d", ".gltf routes to 3D");
@@ -36,11 +36,12 @@ ok(kind({ name: "x.bin", type: "model/gltf-binary" }) === "model3d", "gltf-binar
 ok(kind({ name: "x.bin", type: "model/gltf+json" }) === "model3d", "gltf+json routes to 3D");
 ok(kind({ name: "shot.png", type: "image/png" }) === "image", "png routes to an image input");
 ok(kind({ name: "shot.JPG", type: "" }) === "image", "jpeg extension routes to an image input");
-ok(kind({ name: "notes.pdf", type: "application/pdf" }) === "", "other files are rejected");
+ok([{ name: "notes.pdf", type: "" }, { name: "a.TXT", type: "" }, { name: "b", type: "text/csv" }, { name: "c.md", type: "" }].every((f) => kind(f) === "document"), "documents route to a Document input");
+ok(kind({ name: "notes.docx", type: "application/msword" }) === "", "other files are rejected");
 
 ok(SRC.includes('addEventListener("dragover"') && SRC.includes('indexOf("Files")') && SRC.includes("e.preventDefault()"),
   "a document dragover preventDefault keeps the browser from navigating");
-ok(SRC.includes('addEventListener("drop"') && SRC.includes('dropToast(e.clientX, e.clientY, "Drop an image, .glb, .gltf or .ply file")'),
+ok(SRC.includes('addEventListener("drop"') && SRC.includes('dropToast(e.clientX, e.clientY, "Use an image, a PDF, a .txt, .md or .csv file, or a .glb, .gltf or .ply file.")'),
   "a rejected drop toasts at the cursor instead of downloading");
 ok(kind({ name: "cloud.ply", type: "" }) === "model3d", "Gaussian PLY routes to 3D");
 ok(SRC.includes("that's a 3D file — drop it on the canvas"),
