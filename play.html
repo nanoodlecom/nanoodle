@@ -16754,6 +16754,7 @@ window.NoodleApp = (function () {
   "“{port}” has no time. Type the second of the clip it belongs to.":{es:"«{port}» no tiene tiempo. Escribe el segundo del clip al que pertenece.",fr:"« {port} » n’a pas de temps. Saisissez la seconde du clip à laquelle elle correspond.",de:"„{port}“ hat keine Zeit. Gib die Sekunde des Clips ein, zu der es gehört.",pt:"“{port}” não tem tempo. Digite o segundo do clipe a que pertence.",ja:"「{port}」に時間がありません。クリップの何秒の画像かを入力してください。"},
   "“{port}” and “{other}” have the same time. Give each its own.":{es:"«{port}» y «{other}» tienen el mismo tiempo. Da a cada uno el suyo.",fr:"« {port} » et « {other} » ont le même temps. Donnez à chacune le sien.",de:"„{port}“ und „{other}“ haben dieselbe Zeit. Gib jedem eine eigene.",pt:"“{port}” e “{other}” têm o mesmo tempo. Dê a cada um o seu.",ja:"「{port}」と「{other}」の時間が同じです。それぞれ別の時間にしてください。"},
   "This model doesn’t take “{port}” and “{other}” together. Remove one of them.":{es:"Este modelo no admite «{port}» y «{other}» a la vez. Quita uno de los dos.",fr:"Ce modèle n’accepte pas « {port} » et « {other} » ensemble. Retirez l’un des deux.",de:"Dieses Modell nimmt „{port}“ und „{other}“ nicht zusammen. Entferne eines davon.",pt:"Este modelo não aceita “{port}” e “{other}” juntos. Remova um deles.",ja:"このモデルでは「{port}」と「{other}」を一緒に使えません。どちらかを外してください。"},
+  "This mode needs a prompt. Describe the result you want.":{es:"Este modo necesita un prompt. Describe el resultado que quieres.",fr:"Ce mode a besoin d’un prompt. Décrivez le résultat voulu.",de:"Dieser Modus braucht einen Prompt. Beschreibe das gewünschte Ergebnis.",pt:"Este modo precisa de um prompt. Descreva o resultado que você quer.",ja:"このモードにはプロンプトが必要です。作りたい結果を説明してください。"},
   "Voice sample":{es:"Muestra de voz",fr:"Extrait de voix",de:"Stimmprobe",pt:"Amostra de voz",ja:"声のサンプル"},
   "Use a voice only with the speaker’s permission.":{es:"Usa una voz solo con el permiso de quien habla.",fr:"N’utilisez une voix qu’avec l’accord de la personne.",de:"Verwende eine Stimme nur mit Erlaubnis der Person.",pt:"Use uma voz só com a permissão de quem fala.",ja:"声は本人の許可を得て使ってください。"},
   "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":{es:"{model} solo admite una muestra de voz con un enlace público. Pon un enlace en la Entrada de audio en vez de un archivo, o elige otro modelo.",fr:"{model} n’accepte un extrait de voix que par lien public. Donnez un lien à l’Entrée audio au lieu d’un fichier, ou choisissez un autre modèle.",de:"{model} nimmt eine Stimmprobe nur als öffentlichen Link. Gib der Audio-Eingabe einen Link statt einer Datei oder wähle ein anderes Modell.",pt:"{model} só aceita uma amostra de voz por link público. Coloque um link na Entrada de áudio em vez de um arquivo, ou escolha outro modelo.",ja:"{model} は声のサンプルを公開リンクでしか受け取れません。音声入力にファイルではなくリンクを入れるか、別のモデルを選んでください。"},
@@ -16773,6 +16774,7 @@ window.NoodleApp = (function () {
   "shots (JSON)":{es:"tomas (JSON)",fr:"plans (JSON)",de:"Einstellungen (JSON)",pt:"tomadas (JSON)",ja:"ショット (JSON)"},
   "elements (JSON)":{es:"elementos (JSON)",fr:"éléments (JSON)",de:"Elemente (JSON)",pt:"elementos (JSON)",ja:"要素 (JSON)"},
   "middle picture":{es:"imagen intermedia",fr:"image intermédiaire",de:"Zwischenbild",pt:"imagem intermediária",ja:"途中の画像"},
+  "look picture":{es:"imagen de estilo",fr:"image de style",de:"Stilbild",pt:"imagem de estilo",ja:"見た目の画像"},
   "keyframes (JSON)":{es:"fotogramas clave (JSON)",fr:"images clés (JSON)",de:"Keyframes (JSON)",pt:"quadros-chave (JSON)",ja:"キーフレーム (JSON)"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
   "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
@@ -17642,7 +17644,7 @@ window.NoodleApp = (function () {
   const VIDEO_EXTRA_PORTS = {
     tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
     ivideo:/^(endframe|(ref|refvideo|refaudio|middle)\d*|multi_prompt|element_list|keyframes)$/,
-    vedit:/^(endframe|audio|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
+    vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
     lipsync:/^audio2$/
   };
   const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
@@ -17725,7 +17727,7 @@ window.NoodleApp = (function () {
     if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
     if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
     if(v==="image") return !edit;
-    if(v==="layout-to-render") return false;   // no step has a port for its look picture
+    if(v==="layout-to-render") return edit && "reference_image_url" in it.params;   // the look picture has a port on Video edit only
     if(v==="text-to-video") return type!=="ivideo" && !edit;
     if(v==="image-to-video") return type==="ivideo";
     // On Video edit the clip is what such a mode refers to, unless the entry keeps its clip and its references apart.
@@ -17766,8 +17768,10 @@ window.NoodleApp = (function () {
   // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
   // so there is no length, shape or sound to choose, and only the sizes that have a price.
   function videoJobEntry(type, it, opts){
-    if(it && it.params && type==="vedit" && isSoundJob(opts)) return { ...it, pricing:(it.pricing || {}).lipsync || it.pricing,
-      params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
+    if(it && it.params && type==="vedit"){
+      if(!pageOnlyJob(opts)) return modePricing(it, opts)===it.pricing ? it : { ...it, pricing:modePricing(it, opts) };
+      return { ...it, pricing:isSoundJob(opts) ? (it.pricing || {}).lipsync || it.pricing : modePricing(it, opts), params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
+    }
     const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
     const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
     const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
@@ -17776,11 +17780,22 @@ window.NoodleApp = (function () {
     if(rates && params.resolution) params.resolution = { ...params.resolution, options:(params.resolution.options || []).filter(o=> o && o.value in rates) };
     return { ...it, params:params, pricing:pricing };
   }
+  // LTX-2.5 can render the video of a 3D layout in the look of a picture.
+  const isLayoutJob = (opts)=> (opts || {}).mode==="layout-to-render";
+  // The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some go by the size of the clip. That shows only
+  // when it runs, so those count on 1080p, whatever size was left from another mode.
+  function modePricing(it, opts){
+    const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default]; if(!p) return it.pricing;
+    const rate = (p.per_second_by_output_short_side || p.per_second_by_input_short_side || {}).up_to_1080 ?? (p.per_second_by_input_pixel_count || {}).up_to_2073600;
+    return rate==null ? p : { ...p, unit:"input_video_second", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
+  }
   // The most seconds of sound such a mode takes, or null.
   const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
   // Jobs that work on one sound. The bundled library doesn't know them, so the page's own sender takes them.
   const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
-  // The request options of such a job. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
+  // The library would also send the size and shape left from another mode here.
+  const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
+  // The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
   function soundJobOpts(it, opts){
     const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
     const out = { ...opts, extra:{ ...opts.extra } };
@@ -17856,6 +17871,7 @@ window.NoodleApp = (function () {
     // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
     if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
       if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
+    if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
     if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
     if(edit && !out.refaudio){
       const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -17903,7 +17919,7 @@ window.NoodleApp = (function () {
     const i = portIdx(port), secs = parseFloat((fields || {})["keyframeTime" + (i>1 ? i : "")]);
     return secs>=0 ? secs : i>1 ? null : 0;
   }
-  // What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" } or { port, other, why:"sametime" | "apart" }.
+  // What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" }, { why:"prompt" } or { port, other, why:"sametime" | "apart" }.
   // wired: the names of the wired ports. fields: the step's, for the times of its keyframes.
   function videoWireProblem(type, it, opts, wired, fields){
     const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
@@ -17911,6 +17927,7 @@ window.NoodleApp = (function () {
     if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
     if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
     const frames = ports.keyframe ? wired.filter(w=> videoPortWord(w)==="keyframe").sort((a,b)=> portIdx(a)-portIdx(b)) : [], times = frames.map(w=> keyframeTime(fields, w));
+    if(type==="vedit" && isLayoutJob(opts) && fields && !String(fields.prompt || "").trim() && !wired.includes("prompt")) return { why:"prompt" };
     if(times.includes(null)) return { port:frames[times.indexOf(null)], why:"untimed" };
     const again = times.findIndex((secs, i)=> times.indexOf(secs)<i); if(again>0) return { port:frames[again], other:frames[times.indexOf(times[again])], why:"sametime" };
     const middle = ports.middle && wired.find(w=> videoPortWord(w)==="middle"), ref = middle && wired.find(w=> VIDEO_LIST_PORT_RE.test(w) && ports[videoPortWord(w)]);
@@ -17961,7 +17978,7 @@ window.NoodleApp = (function () {
     if(quote) return named(quote);
     if(!bad) return "";
     if(bad.why==="mode") return named(lostModeText(bad.lost));
-    const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them." }[bad.why];
+    const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them.", prompt:"This mode needs a prompt. Describe the result you want." }[bad.why];
     if(says) return named(t(says).replace("{port}", ()=>modelPortName(bad.port)).replace("{other}", ()=>modelPortName(bad.other)));
     return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
       : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
@@ -18072,7 +18089,7 @@ window.NoodleApp = (function () {
   // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
   function modelPortName(port){
     const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
-      middle:"middle picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
+      middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
       presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
@@ -18447,7 +18464,7 @@ window.NoodleApp = (function () {
     if(p.unit==="input_video_second"){
       const seconds = _num(f.inputVideoSeconds), rate = inputVideoSecondRate(p, f, null);
       const max = _num(p.maximum_seconds);
-      return seconds>0 && (max==null || seconds<=max) && rate!=null ? seconds*rate : null;
+      return seconds>0 && (max==null || seconds<=max) && rate!=null ? (p.minimum_billable_seconds ? Math.max(p.minimum_billable_seconds, Math.ceil(seconds)) : seconds)*rate : null;
     }
     const dur = pickDur(p, raw, f);
     if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
@@ -21196,7 +21213,7 @@ return "image/png";
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
   const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // what Trim audio cut goes to an avatar as 16 kHz mono WAV (withFittedSound)
-  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|(ref|middle)\d*)$/, vedit:/^(image|endframe|(ref|keyframe)\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
+  const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|(ref|middle)\d*)$/, vedit:/^(image|endframe|look|(ref|keyframe)\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
   const isPicture = (u)=> /^data:image\//.test(u);
@@ -23166,7 +23183,7 @@ const PROMPT_CAPS = {
     // Sound-effect models (Mirelo SFX 2.0 num_samples, number-range duration, upload_audio_format) stay
     // built-in — twin of the editor's veto; the library's videoDims / audioParams don't send those knobs
     // yet. Sync id/name check (this gate can't await the catalog).
-    if(VIDEO_EXTRA_PORTS[type] && isSoundJob(rn.fields.modelOpts)) return null;   // it doesn't know these jobs either
+    if(VIDEO_EXTRA_PORTS[type] && pageOnlyJob(rn.fields.modelOpts)) return null;   // it doesn't know these jobs either
     if(type==="lipsync" && inp && inp.audio2) return null;   // two voices go out under names of their own, which the library's avatar runner doesn't know
     if((type==="tvideo" || type==="ivideo" || type==="vedit" || type==="music") && /(^|[\/\s._-])sfx|sound[\s_-]?effects?/i.test(String(rn.fields.model||""))) return null;
     // References, end frames and the other inputs a video model lists delegate too: videoWiresForLibrary adds them
@@ -30500,9 +30517,9 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && (n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)==="lipsync") || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (n?.type==="vedit" && /^(lipsync|layout-to-render)$/.test(n.fields?.modelOpts?.generation_mode || n.fields?.modelOpts?.mode)) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
-      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
+      || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || /^(keyframe\d+|middle\d*|look)$/.test(l.to?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)

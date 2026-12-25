@@ -3,6 +3,7 @@
 // gives, shows the price of that job, and stops before anything is paid when an input is missing.
 //   Avatar: the talking-avatar mode of models that also make plain clips.
 //   Video edit: new lips for a clip, from a sound (P-Video 2 Pro).
+//   Video edit: the video of a 3D layout rendered in the look of a picture (LTX-2.5 Upscale).
 //   Text to Video and Image to Video: a list of shots in place of the prompt (Kling 3.0 Turbo).
 //   Video edit: several keyframes, each with a time (LTX-2.5 Shot Edit). Image to Video: pictures between the first and the last (Kling 4.0).
 // Offline: the editor's functions in node:vm, and play.html with its own senders and with the library, and a recording fetch.
@@ -40,7 +41,9 @@ const LISTED = {
     multi_prompt: { type: "text", description: "Optional JSON array for multi-shot storyboards. Use either prompt or multi_prompt.", placeholder: '[{"prompt":"Shot 1","duration":"5"},{"prompt":"Shot 2","duration":"5"}]', default: "" } }, { per_second: 0.112 }],
   "kling-v30": ["text+image", {}, { duration: pick(["3", "5", "7", "10"], { default: "5" }), multi_prompt: { type: "text", description: "Optional JSON array for the multi_prompt field, useful for multi-shot or complex compositions.", default: "" } }, { per_second: 0.112 }],
   "shot-edit": ["video", { text_to_video: false }, { keyframes: { type: "array", required: true, max_items: 3, description: "Provide 1–3 objects with time in seconds and an image_url. Each time must map to a distinct source frame." } }, { per_second: 0.12 }],
-  "upscale": ["video", { text_to_video: false }, { mode: pick(["upscale", "reframe", "layout-to-render"]), keyframes: { type: "array", max_items: 3, description: "Optional Layout to Render stills with image_url, time in seconds and optional strength from 0 to 1." } }, { per_second: 0.08 }],
+  "upscale": ["video", { text_to_video: false }, { mode: pick(["upscale", "reframe", "layout-to-render"]), resolution: pick(["720p", "1080p", "4k"], { default: "1080p", showWhen: { mode: ["upscale", "reframe"] } }),
+    aspect_ratio: pick(["16:9", "9:16"], { showWhen: { mode: ["reframe"] } }), reference_image_url: { type: "string", required_when: { mode: "layout-to-render" }, description: "Layout to Render look reference. Use an HTTPS URL or a PNG, JPEG or WebP data URL." }, keyframes: { type: "array", max_items: 3, description: "Optional Layout to Render stills with image_url, time in seconds and optional strength from 0 to 1." } }, { unit: "input_video_second", per_second_by_output_resolution: { "1080p": 0.08, "4k": 0.3 },
+    modes: { upscale: { unit: "input_video_second", per_second_by_output_resolution: { "1080p": 0.08, "4k": 0.3 } }, reframe: { unit: "input_video_second", per_second_by_output_resolution: { "720p": 0.1, "1080p": 0.2 }, maximum_seconds: 60 }, "layout-to-render": { unit: "output_video_second", per_second_by_output_short_side: { up_to_720: 0.15, up_to_1080: 0.2, up_to_1920: 0.3 }, minimum_billable_seconds: 1 } } }],
   "kling-4": [...EVERY, { mode: pick(["text-to-video", "image-to-video", "reference-to-video", "video-edit"], { default: "image-to-video" }), keyframes: { type: "array", max_items: 9, description: "Ordered middle JPEG/PNG frame URLs in image mode; start, end and middle frames share a 10-image limit." },
     reference_images: { type: "text", max_items: 10, description: "Reference/edit mode. Up to 10 images including the optional start frame." }, imageUrl: { type: "string", aliases: ["imageDataUrl"], description: "Required starting JPEG/PNG for image-to-video; optional first numbered image in reference mode." },
     lastImageUrl: { type: "string", description: "Optional ending JPEG/PNG in image or extend mode." } }, { per_second: 0.1727 }],
@@ -103,12 +106,18 @@ near(E.nodeUnitUsd(on("tvideo", "kling-turbo", ["untimed > multi_prompt"], { dur
 near(E.nodeUnitUsd(on("tvideo", "kling-v30", ["shots > multi_prompt"], { duration: "5" })), 5 * 0.112, "a list beside the prompt changes nothing");
 // Pictures at moments of the clip.
 same(ports("vedit", "shot-edit"), ["keyframe 3 !"], "as many keyframes as the entry allows, and one at least");
-same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3"]], "more than one only in the mode that uses them");
+same([ports("vedit", "upscale"), ports("vedit", "upscale", { mode: "layout-to-render" })], [["keyframe 1"], ["keyframe 3", "look !"]], "more than one only in the mode that uses them");
 same([ports("vedit", "kling-4").includes("keyframe 9"), ports("ivideo", "kling-4").filter((p) => /middle|end/.test(p)), ports("ivideo", "kling-4", { mode: "reference-to-video" }).filter((p) => /middle/.test(p)), ports("tvideo", "kling-4").filter((p) => /middle/.test(p))],
   [false, ["endframe", "middle 8"], [], []], "ordered pictures have no time: they go between a first and a last one, which take two of the ten places");
 const moved = on("vedit", "shot-edit", ["clip > video", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 1, keyframeTime2: 2, keyframeTime3: 3 });
 E.recompactRefLinks(moved);
 same([graph.links.map((l) => l.to.port), Object.entries(moved.fields).filter(([k]) => /^key/.test(k))], [["video", "keyframe", "keyframe2"], [["keyframeTime", 2], ["keyframeTime2", 3]]], "a keyframe that moves up takes its time along");
+// A 3D layout in the look of a picture.
+const LAYOUT = { modelOpts: { mode: "layout-to-render" } };
+same(shown("vedit", "upscale", LAYOUT.modelOpts), { mode: "upscale reframe layout-to-render" }, "Video edit offers the mode, which has no size to choose");
+near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" })), 7 * 0.2, "its own rate, for every started second");
+near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "4k" })), 6.5 * 0.3, "the first mode costs what it did");
+near(E.nodeUnitUsd(on("vedit", "upscale", ["made > video"], { resolution: "1080p", modelOpts: { mode: "reframe" } })), 6.5 * 0.2, "every other mode has its own price too");
 for (const text of ["This step can’t do “{mode}”. Use the {step} step, or pick another mode or model."]) assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor offers the job, its settings and its price");
 
@@ -158,7 +167,7 @@ for (const library of [false, true]) {
   await stops("no prompt and no shots", ["tvideo", "kling-turbo", [], { prompt: "" }], "no prompt");
   near(await usd("tvideo", "kling-turbo", ["shots > multi_prompt"], { duration: "5" }), 7 * 0.112, "an app shows the price of all the shots");
   await sends("one keyframe, as before", ["vedit", "shot-edit", ["clip > video", "face > keyframe"], { keyframeTime: 3 }], { model: "shot-edit", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 3, image_url: PNG }] });
-  await sends("a keyframe that starts the clip", ["vedit", "upscale", ["clip > video", "face > keyframe"], {}], { model: "upscale", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG }] });
+  await sends("a keyframe that starts the clip", ["vedit", "upscale", ["clip > video", "face > keyframe"], {}], { model: "upscale", prompt: "walk", aspect_ratio: "16:9", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG }] });
   await sends("three keyframes, in time order", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2", "face > keyframe3"], { keyframeTime: 4, keyframeTime2: 0, keyframeTime3: "1.5" }],
     { model: "shot-edit", prompt: "walk", videoUrl: SITE + "a.mp4", keyframes: [{ time: 0, image_url: PNG2 }, { time: 1.5, image_url: PNG }, { time: 4, image_url: PNG }] });
   await stops("a keyframe without a time", ["vedit", "shot-edit", ["clip > video", "face > keyframe", "pic > keyframe2"]], "“keyframe 2” has no time. Type the second of the clip it belongs to.");
@@ -168,6 +177,12 @@ for (const library of [false, true]) {
   await stops("a keyframe where pictures have no time", ["vedit", "kling-4", ["clip > video", "face > keyframe"]], "can’t send “keyframe” to kling-4.");
   await sends("pictures on the way", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > middle2", "pic > endframe"]], { model: "kling-4", prompt: "walk", imageDataUrl: PNG, keyframes: [PNG2, PNG], lastImageUrl: PNG2 });
   await stops("pictures on the way and references", ["ivideo", "kling-4", ["face > image", "pic > middle1", "face > ref1"]], "This model doesn’t take “middle picture 1” and “ref 1” together. Remove one of them.");
+  await sends("a look for a 3D layout", ["vedit", "upscale", ["clip > video", "pic > look", "face > keyframe", "pic > keyframe2"], { ...LAYOUT, resolution: "4k", aspect: "9:16", keyframeTime2: 2 }],
+    { model: "upscale", prompt: "walk", videoUrl: SITE + "a.mp4", mode: "layout-to-render", reference_image_url: PNG2, keyframes: [{ time: 0, image_url: PNG }, { time: 2, image_url: PNG2 }] });
+  await stops("a layout without a look", ["vedit", "upscale", ["clip > video"], LAYOUT], "upscale needs “look picture”.");
+  await stops("a layout without a prompt", ["vedit", "upscale", ["clip > video", "pic > look"], { ...LAYOUT, prompt: "" }], "This mode needs a prompt. Describe the result you want.");
+  await stops("a look in another mode", ["vedit", "upscale", ["clip > video", "pic > look"]], "can’t send “look picture” to upscale.");
+  near(await usd("vedit", "upscale", ["made > video", "pic > look"], { ...LAYOUT, resolution: "4k" }), 7 * 0.2, "an app shows the price of the mode");
   near(await usd("vedit", "p-video-2-pro", ["made > video", "long > audio"], DUB), 7 * 0.025, "an app shows the price of new lips");
   near(await usd("lipsync", "seedance-2.6", ["face > image", "long > audio"], { resolution: "720p" }), 120 * 0.46, "an app shows the same price");
   near(await usd("lipsync", "happy-wan", ["face > image", "short > audio"], { resolution: "480p", duration: "20" }), 3 * 0.05, "an app shows the price of the mode");

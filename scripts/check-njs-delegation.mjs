@@ -449,6 +449,7 @@ for (const [name, data, vetoTypes] of VETO_GRAPHS) {
   assert.notEqual(runFor("remix", rn("remix", { model: "x", prompt: "p" }), { audio: "blob:null/abc" }, "n1"), null, "blob: media delegates (the shim materializes it to a data: URL)");
   assert.notEqual(runFor("lipsync", rn("lipsync", { model: "x" }), {}, "n1"), null, "lipsync delegates (library ladder + ctx.trimAudio landed)");
   assert.equal(runFor("lipsync", rn("lipsync", { model: "x", modelOpts: { mode: "talking-avatar" } }), {}, "n1"), null, "the talking-avatar mode must not delegate");
+  assert.equal(runFor("vedit", rn("vedit", { model: "x", modelOpts: { mode: "layout-to-render" } }), {}, "n1"), null, "nor the layout-to-render mode");
   PENDING_VIDEO.set("n1", { sig: 1, runId: "r1" });   // a BUILT-IN engine's pending job (no njs tag)
   assert.equal(runFor("ivideo", rn("ivideo", { model: "x", prompt: "p" }), { image: IMG }, "n1"), null, "a built-in pending video job keeps the node on the built-in engine");
   PENDING_VIDEO.set("n1", { sig: 1, runId: "r1", njs: true });

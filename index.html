@@ -6947,7 +6947,7 @@ const VIDEO_REF_KEYS = {
 const VIDEO_EXTRA_PORTS = {
   tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
   ivideo:/^(endframe|(ref|refvideo|refaudio|middle)\d*|multi_prompt|element_list|keyframes)$/,
-  vedit:/^(endframe|audio|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
+  vedit:/^(endframe|audio|look|(ref|refvideo|refaudio|keyframe)\d*|(presenter|guest)_(image|audio))$/,
   lipsync:/^audio2$/
 };
 const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
@@ -7030,7 +7030,7 @@ function videoModeOK(type, it, key, value){
   if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
   if(/^(edit|video-edit|extend|video-extend|motion-control|hdr)$/.test(v)) return edit;   // these start from a clip
   if(v==="image") return !edit;
-  if(v==="layout-to-render") return false;   // no step has a port for its look picture
+  if(v==="layout-to-render") return edit && "reference_image_url" in it.params;   // the look picture has a port on Video edit only
   if(v==="text-to-video") return type!=="ivideo" && !edit;
   if(v==="image-to-video") return type==="ivideo";
   // On Video edit the clip is what such a mode refers to, unless the entry keeps its clip and its references apart.
@@ -7071,8 +7071,10 @@ function videoMode(type, it, opts, refs){
 // The entry as this step uses it. Where the job has prices of its own, those are its prices. A portrait talks for as long as the sound,
 // so there is no length, shape or sound to choose, and only the sizes that have a price.
 function videoJobEntry(type, it, opts){
-  if(it && it.params && type==="vedit" && isSoundJob(opts)) return { ...it, pricing:(it.pricing || {}).lipsync || it.pricing,
-    params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
+  if(it && it.params && type==="vedit"){
+    if(!pageOnlyJob(opts)) return modePricing(it, opts)===it.pricing ? it : { ...it, pricing:modePricing(it, opts) };
+    return { ...it, pricing:isSoundJob(opts) ? (it.pricing || {}).lipsync || it.pricing : modePricing(it, opts), params:Object.fromEntries(Object.entries(it.params).filter(([, d])=> showWhenOK((d || {}).showWhen, opts, it))) };
+  }
   const key = it && it.params && type==="lipsync" && talkKey(it); if(!key) return it;
   const all = it.pricing || {}, own = all.talking_avatar || {}, rates = own.per_second_by_resolution || all.talking_avatar_per_second_by_resolution;
   const pricing = rates ? { per_second_by_resolution:rates, default_resolution:all.default_resolution, minimum_billable_duration:+(/\bmax\((\d+)/.exec(own.billing || "") || [])[1] || all.minimum_billable_duration,
@@ -7081,11 +7083,22 @@ function videoJobEntry(type, it, opts){
   if(rates && params.resolution) params.resolution = { ...params.resolution, options:(params.resolution.options || []).filter(o=> o && o.value in rates) };
   return { ...it, params:params, pricing:pricing };
 }
+// LTX-2.5 can render the video of a 3D layout in the look of a picture.
+const isLayoutJob = (opts)=> (opts || {}).mode==="layout-to-render";
+// The prices of the chosen mode, where each mode has its own (LTX-2.5 Upscale). Some go by the size of the clip. That shows only
+// when it runs, so those count on 1080p, whatever size was left from another mode.
+function modePricing(it, opts){
+  const all = it.pricing || {}, p = all.modes && all.modes[(opts || {}).mode ?? (it.defaults || {}).mode ?? (it.params.mode || {}).default]; if(!p) return it.pricing;
+  const rate = (p.per_second_by_output_short_side || p.per_second_by_input_short_side || {}).up_to_1080 ?? (p.per_second_by_input_pixel_count || {}).up_to_2073600;
+  return rate==null ? p : { ...p, unit:"input_video_second", per_second_by_output_resolution:Object.fromEntries(["720p", "1080p", "4k", "8k"].map(k=> [k, rate])) };
+}
 // The most seconds of sound such a mode takes, or null.
 const talkSecs = (it)=> talkKey(it) && videoJobEntry("lipsync", it).pricing.maximum_billable_duration || null;
 // Jobs that work on one sound. The bundled library doesn't know them, so the page's own sender takes them.
 const isSoundJob = (opts)=> /^(talking-avatar|lipsync)$/.test(String(opts && (opts.generation_mode || opts.mode) || ""));
-// The request options of such a job. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
+// The library would also send the size and shape left from another mode here.
+const pageOnlyJob = (opts)=> isSoundJob(opts) || isLayoutJob(opts);
+// The request options of a job on one sound. P-Video 2 Pro reads videoUrl and audioUrl as references, and takes this clip and sound as video and audio.
 function soundJobOpts(it, opts){
   const p = it && it.params; if(!p || !isSoundJob(opts.extra)) return opts;
   const out = { ...opts, extra:{ ...opts.extra } };
@@ -7161,6 +7174,7 @@ function videoPorts(type, it, opts){
   // instead: "Use either prompt or multi_prompt". Such a list goes out in place of the prompt.
   if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
     if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key, ...(/\beither prompt or\b/i.test(videoSays(it, key)) ? { instead:true } : {}) };
+  if(edit && p.reference_image_url && isLayoutJob(opts)) out.look = { key:"reference_image_url", required:true };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -7208,7 +7222,7 @@ function keyframeTime(fields, port){
   const i = portIdx(port), secs = parseFloat((fields || {})["keyframeTime" + (i>1 ? i : "")]);
   return secs>=0 ? secs : i>1 ? null : 0;
 }
-// What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" } or { port, other, why:"sametime" | "apart" }.
+// What a run can't do with these settings and wires, or null: { why:"mode", lost }, { port, why:"missing" | "both" | "untimed" }, { why:"prompt" } or { port, other, why:"sametime" | "apart" }.
 // wired: the names of the wired ports. fields: the step's, for the times of its keyframes.
 function videoWireProblem(type, it, opts, wired, fields){
   const lost = videoLostMode(type, it, opts); if(lost) return { why:"mode", lost:lost };
@@ -7216,6 +7230,7 @@ function videoWireProblem(type, it, opts, wired, fields){
   if(missing) return { port:VIDEO_LIST_PORT_RE.test(missing) ? missing+"1" : missing, why:"missing" };
   if(type==="vedit" && videoNeedsPicture(it, opts) && !wired.includes("image")) return { port:"image", why:"missing" };
   const frames = ports.keyframe ? wired.filter(w=> videoPortWord(w)==="keyframe").sort((a,b)=> portIdx(a)-portIdx(b)) : [], times = frames.map(w=> keyframeTime(fields, w));
+  if(type==="vedit" && isLayoutJob(opts) && fields && !String(fields.prompt || "").trim() && !wired.includes("prompt")) return { why:"prompt" };
   if(times.includes(null)) return { port:frames[times.indexOf(null)], why:"untimed" };
   const again = times.findIndex((secs, i)=> times.indexOf(secs)<i); if(again>0) return { port:frames[again], other:frames[times.indexOf(times[again])], why:"sametime" };
   const middle = ports.middle && wired.find(w=> videoPortWord(w)==="middle"), ref = middle && wired.find(w=> VIDEO_LIST_PORT_RE.test(w) && ports[videoPortWord(w)]);
@@ -7266,7 +7281,7 @@ function videoInputError(type, it, opts, inp, node, model, fields){
   if(quote) return named(quote);
   if(!bad) return "";
   if(bad.why==="mode") return named(lostModeText(bad.lost));
-  const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them." }[bad.why];
+  const says = { untimed:"“{port}” has no time. Type the second of the clip it belongs to.", sametime:"“{port}” and “{other}” have the same time. Give each its own.", apart:"This model doesn’t take “{port}” and “{other}” together. Remove one of them.", prompt:"This mode needs a prompt. Describe the result you want." }[bad.why];
   if(says) return named(t(says).replace("{port}", ()=>modelPortName(bad.port)).replace("{other}", ()=>modelPortName(bad.other)));
   return (node ? t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
     : t(bad.why==="missing" ? "This model needs “{port}”. Connect it or pick another model." : "This model takes an end frame or references, not both. Remove one of them."))
@@ -7377,7 +7392,7 @@ function videoWiresForLibrary(ctx, type, it, opts, inp, link, note, fields){
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
 function modelPortName(port){
   const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
-    middle:"middle picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
+    middle:"middle picture", look:"look picture", multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
@@ -7757,7 +7772,7 @@ function videoBaseUsd(pricing, fields, audioOn, refOn, videoOn, nodeFilter){
   if(p.unit==="input_video_second"){
     const seconds = _num(f.inputVideoSeconds), rate = inputVideoSecondRate(p, f, null);
     const max = _num(p.maximum_seconds);
-    return seconds>0 && (max==null || seconds<=max) && rate!=null ? seconds*rate : null;
+    return seconds>0 && (max==null || seconds<=max) && rate!=null ? (p.minimum_billable_seconds ? Math.max(p.minimum_billable_seconds, Math.ceil(seconds)) : seconds)*rate : null;
   }
   const dur = pickDur(p, raw, f);
   if(p.rates_per_second) return videoTierUsd(p, f, dur, refOn, videoOn);
@@ -11777,7 +11792,7 @@ function refreshUnusedVideoPorts(n){
 // models take none of these, so permanent locked rows would just be noise.
 const VIDEO_PORT_TIPS = {
   endframe:"morph target — the clip ends on this image", keyframe:"the repainted still the edit is anchored to, at the time below",
-  middle:"a picture the clip passes through, in this order", ref:"subject/style reference — the video keeps this face, object, or style",
+  middle:"a picture the clip passes through, in this order", look:"the look the 3D layout is rendered in", ref:"subject/style reference — the video keeps this face, object, or style",
   refvideo:"reference video — the model takes its motion or subject from this clip", refaudio:"reference audio — the model takes a voice or sound from this clip",
   audio:"the sound for this video", audio2:"the voice of the person on the right",
   multi_prompt:"one prompt for each shot, as a JSON list — write it in a Text step or let an LLM step write it",
@@ -12183,7 +12198,7 @@ const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON 
 const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
 const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
 const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // what Trim audio cut goes to an avatar as 16 kHz mono WAV (withFittedSound)
-const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|(ref|middle)\d*)$/, vedit:/^(image|endframe|(ref|keyframe)\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
+const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|(ref|middle)\d*)$/, vedit:/^(image|endframe|look|(ref|keyframe)\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
 const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
 const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
 const isPicture = (u)=> /^data:image\//.test(u);
@@ -17868,7 +17883,7 @@ function njsRunFor(type, rn, inp, n){
   // never sent-and-charged). A transient raw-catalog failure inside a delegated run would
   // therefore send refs the built-in wouldn't — wired refs stay on the built-in path.
   if(type==="tvideo" || type==="vedit"){ for(const k in inp){ if(REF_PORT_RE.test(k)) return null; } }
-  if(VIDEO_EXTRA_PORTS[type] && isSoundJob(rn.fields.modelOpts)) return null;   // nor these modes
+  if(VIDEO_EXTRA_PORTS[type] && pageOnlyJob(rn.fields.modelOpts)) return null;   // nor these modes
   if(type==="lipsync" && inp.audio2) return null;   // two voices go out under names of their own, which the library's avatar runner doesn't know
   // Samples (pricing.multiplier_parameter, SFX 2.0 num_samples), the number-range duration and the SFX
   // Music knobs (upload_audio_format, no lyrics) are built-in only: the library's videoDims / audioParams
@@ -30500,6 +30515,7 @@ $("signout").onclick = ()=> setKey(null);
       if(t.charInput) ins.push("image:image (character still — image+video->video models like wan-22-animate)");
       if(t.backgroundInput) ins.push("background:image (public HTTPS image for MP4 models with background_image)");
       if(t.keyframeInput) ins.push("keyframe:image, keyframe2:image, … (when model supports keyframes, e.g. LTX-2.5 Shot Edit; seconds in fields.keyframeTime, keyframeTime2, …)");
+      if(isVideoExtraPort(type, "look")) ins.push("look:image (needed by lightricks/ltx-2.5/upscale with fields.modelOpts.mode layout-to-render)");
       if(isVideoExtraPort(type, "middle1")) ins.push("middle1:image, middle2:image, … (pictures between start and end, kling-4.0 only)");
       if(t.imageInputs){
         if(t.imageInputs === "vision" || t.imageInputs === true)
