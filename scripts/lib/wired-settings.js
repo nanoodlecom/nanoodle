@@ -136,7 +136,7 @@ function wiredSettingDefs(type, base, it, fields){
   const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
     const takes = wiredOption(type, it, key, opts);
-    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image"))) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image")) && !(d.noMask && type==="inpaint")) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }

@@ -222,7 +222,7 @@ const IMAGE_SETTING_HINTS = {
   edit_precision:"High keeps the parts that don’t change exactly as they are.", fibo2_mode:"Inspire makes a new scene from one picture.",
 };
 const _moreImage = new Map();
-// The settings the table has for a model, in the form of imageParams, with only ("+" or "-") and cost.
+// The settings the table has for a model, in the form of imageParams, with only ("+" or "-"), noMask and cost.
 function moreImageSettings(id){
   if(!_moreImage.size) for(const [says, ids] of Object.entries(MORE_IMAGE_SETTINGS)) for(const id of ids.split(" ")) _moreImage.set(id, says);
   const says = _moreImage.get(id), out = {};
@@ -230,7 +230,7 @@ function moreImageSettings(id){
   for(const part of says.split(";")){
     const [, only, key, takes, when, cost] = /^([+-]?)(\w+)=([^?$]*)((?:\?[^?$]+)*)(\$.*)?$/.exec(part);
     const num = /^(-?[\d.]+)\.\.(-?[\d.]+)(?:\/([\d.]+))?(?:@(-?[\d.]+))?$/.exec(takes), words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
-    const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only };
+    const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only, noMask:!!OWN_MASK[id]?.without?.includes(key) };
     if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
     else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
     else if(takes!=="text"){
@@ -257,6 +257,19 @@ function fitImageOpts(opts, params, size){
     if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
   }
   return out;
+}
+// Models that take the mask under a name of their own. NanoGPT's list names it, and says whether white or black marks the part to change.
+// The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
+const OWN_MASK = {
+  "ideogram/v4.5/edit":{ key:"mask_url", black:true },
+  "ideogram/v4.6":{ key:"mask_url", black:true, without:["background"] },
+  "bria/fibo-2":{ key:"mask_url", with:{ fibo2_mode:"edit", fibo2_masked_edit:true }, without:["fibo2_mode"] },
+};
+// A picture request with its mask under the name the model reads.
+function nameMask(body){
+  const own = OWN_MASK[body.model]; if(!own) return;
+  for(const key of ["aspect_ratio", ...(own.without || [])]) delete body[key];
+  Object.assign(body, own.with, { size:"auto", [own.key]:body.maskDataUrl }); delete body.maskDataUrl;
 }
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){

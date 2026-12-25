@@ -180,6 +180,10 @@ async function browser({ run, until, open, web, framed }) {
     around: ["mask", { invert: true, grow: 5 }, { image: "image:ring" }],
     nohole: ["mask", {}, { image: "image:blue" }],
     painted: ["inpaint", { model: "t/paint", prompt: "a window" }, { image: "image:ring", mask: "image:around" }],
+    // These read the mask under another name, two of them with the colors the other way round. The rest is left over from another model.
+    painted45: ["inpaint", { model: "ideogram/v4.5/edit", prompt: "a window", size: "1024x1024", modelOpts: { quality: "low" } }, { image: "image:ring", mask: "image:around" }],
+    painted46: ["inpaint", { model: "ideogram/v4.6", prompt: "a window", size: "square", modelOpts: { background: "transparent" } }, { image: "image:ring", mask: "image:around" }],
+    paintedfibo: ["inpaint", { model: "bria/fibo-2", prompt: "a window", aspect: "16:9", modelOpts: { fibo2_mode: "inspire" } }, { image: "image:ring", mask: "image:around" }],
     voice: ["mixaudio", { volume2: "50", start: 0.5 }, { audio: "audio:high", audio2: "audio:low" }],
     line: ["mixaudio", { mode: "sequence", volume: 40 }, { audio: "audio:high", audio2: "audio:low" }],
     loud: ["mixaudio", { volume: 300 }, { audio: "audio:low" }],
@@ -210,7 +214,10 @@ async function browser({ run, until, open, web, framed }) {
     const black = "0,0,0,255", white = "255,255,255,255", hole = ["100x100", white, white, black, black];
     same(await color("around", [50, 50], [21, 50], [19, 50], [2, 2]), hole, where + ": a mask of the hole, five pixels wider");
     same(await error("nohole"), "This picture has no see-through parts. Connect a cutout, or go by brightness instead.", where + ": a picture without a hole");
-    same([await error("painted"), await run(`painted.length`), await run(`colors(painted[0]?.maskDataUrl, [50, 50], [21, 50], [19, 50], [2, 2])`)], ["", 1, hole], where + ": Inpaint sends it as the mask");
+    const sent = (model, key) => run(`colors(painted.find((b) => b.model === "${model}")?.${key}, [50, 50], [21, 50], [19, 50], [2, 2])`), turned = ["100x100", black, black, white, white];
+    same([await error("painted"), await run(`painted.length`), await sent("t/paint", "maskDataUrl")], ["", 4, hole], where + ": Inpaint sends it as the mask");
+    same([await sent("ideogram/v4.5/edit", "mask_url"), await sent("ideogram/v4.6", "mask_url"), await sent("bria/fibo-2", "mask_url")], [turned, turned, hole], where + ": and turns it round for a model that repaints the black part");
+    same(await run(`JSON.stringify(painted.filter((b) => b.mask_url).map(({ mask_url, imageDataUrl, ...b }) => Object.entries(b).sort().join(" ")).sort())`), JSON.stringify(["fibo2_masked_edit,true fibo2_mode,edit model,bria/fibo-2", "model,ideogram/v4.5/edit", "model,ideogram/v4.6"].map((b, i) => b + " n,1 prompt,a window" + (i === 1 ? " quality,low" : "") + " response_format,b64_json size,auto")), where + ": with the size and the settings that go with a mask");
     await run("painted.length = 0");
 
     const near = (got, want, m) => ok(got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) < 0.06), `${where}: ${m}\n    got:  ${JSON.stringify(got)}\n    want: ${JSON.stringify(want)}`);

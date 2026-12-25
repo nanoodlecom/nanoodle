@@ -18385,7 +18385,7 @@ window.NoodleApp = (function () {
     const now = image ? { size:fields.size, ...opts } : opts;
     for(const [key, d] of Object.entries(it.params || {})){
       const takes = wiredOption(type, it, key, opts);
-      if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image"))) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+      if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image")) && !(d.noMask && type==="inpaint")) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
     }
     return out;
   }
@@ -18801,7 +18801,7 @@ window.NoodleApp = (function () {
     edit_precision:"High keeps the parts that don’t change exactly as they are.", fibo2_mode:"Inspire makes a new scene from one picture.",
   };
   const _moreImage = new Map();
-  // The settings the table has for a model, in the form of imageParams, with only ("+" or "-") and cost.
+  // The settings the table has for a model, in the form of imageParams, with only ("+" or "-"), noMask and cost.
   function moreImageSettings(id){
     if(!_moreImage.size) for(const [says, ids] of Object.entries(MORE_IMAGE_SETTINGS)) for(const id of ids.split(" ")) _moreImage.set(id, says);
     const says = _moreImage.get(id), out = {};
@@ -18809,7 +18809,7 @@ window.NoodleApp = (function () {
     for(const part of says.split(";")){
       const [, only, key, takes, when, cost] = /^([+-]?)(\w+)=([^?$]*)((?:\?[^?$]+)*)(\$.*)?$/.exec(part);
       const num = /^(-?[\d.]+)\.\.(-?[\d.]+)(?:\/([\d.]+))?(?:@(-?[\d.]+))?$/.exec(takes), words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
-      const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only };
+      const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only, noMask:!!OWN_MASK[id]?.without?.includes(key) };
       if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
       else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
       else if(takes!=="text"){
@@ -18836,6 +18836,19 @@ window.NoodleApp = (function () {
       if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
     }
     return out;
+  }
+  // Models that take the mask under a name of their own. NanoGPT's list names it, and says whether white or black marks the part to change.
+  // The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
+  const OWN_MASK = {
+    "ideogram/v4.5/edit":{ key:"mask_url", black:true },
+    "ideogram/v4.6":{ key:"mask_url", black:true, without:["background"] },
+    "bria/fibo-2":{ key:"mask_url", with:{ fibo2_mode:"edit", fibo2_masked_edit:true }, without:["fibo2_mode"] },
+  };
+  // A picture request with its mask under the name the model reads.
+  function nameMask(body){
+    const own = OWN_MASK[body.model]; if(!own) return;
+    for(const key of ["aspect_ratio", ...(own.without || [])]) delete body[key];
+    Object.assign(body, own.with, { size:"auto", [own.key]:body.maskDataUrl }); delete body.maskDataUrl;
   }
   // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
   function imageSettingCost(id, opts){
@@ -19627,6 +19640,7 @@ function imgExtra(n){
       if(imageDataUrl) body.imageDataUrl = imageDataUrl;   // present → image edit (img2img)
       if(maskDataUrl)  body.maskDataUrl  = maskDataUrl;    // present → inpaint; WHITE areas = the region to repaint
       Object.assign(body, imageModelOpts(extra));         // model knobs cannot replace request fields
+      if(maskDataUrl) nameMask(body);
       // An upscaler billed by area needs the size of the picture. A link may be slow to load: the result never waits for it.
       const source = [].concat(imageDataUrl || [])[0], byArea = source && imageAreaPricing(await rawCatItem("image", model).catch(()=> null)).tariffs;
       let area = null; const measured = byArea && pictureSize(source).then(size=>{ area = size; });
@@ -21602,7 +21616,7 @@ return "image/png";
   }
   // Build the API mask: composite the (brushed white-on-transparent, or wired B/W) mask onto black at
   // the source's exact pixel size, so dimensions always match (verbatim behavior, index.html maskToSource).
-  function maskToSource(maskUrl, sourceUrl){
+  function maskToSource(maskUrl, sourceUrl, black){
     return new Promise((resolve, reject)=>{
       const src = new Image();
       src.onload = ()=>{
@@ -21626,6 +21640,7 @@ return "image/png";
           if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
           ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
           if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
+          if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
           resolve(c.toDataURL("image/png"));
         };
         m.onerror = ()=> reject(new Error("couldn’t read the mask"));
@@ -22866,7 +22881,7 @@ const STEP_SYMBOLS = {
         const _ipCat = await rawCatItem("image", mdl(n));
         const noPrompt = takesNoPrompt(_ipCat), prompt = noPrompt ? "" : (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
         if(!prompt && !noPrompt) throw new Error("no prompt — say what to paint into the brushed area");
-        const mask = await maskToSource(rawMask, source);
+        const mask = await maskToSource(rawMask, source, OWN_MASK[mdl(n)]?.black);
         const res = await ctx.genImage(prompt, mdl(n), snapImageSize(n, _ipCat)||SIZES[0][0], source, mask, withImageKnobs(withImageAspect(imgExtra(n), n, _ipCat), n, _ipCat), { n: picturesAsked(n.fields, _ipCat), items: true });
         const urls = typeof res === "string" ? [res] : (Array.isArray(res) ? res : res.urls);   // tolerate a host ctx that answers bare
         const out = { image: urls[0], images: urls };
@@ -23663,6 +23678,7 @@ const PROMPT_CAPS = {
     // runtime and the library, and the two lists can drift — a delegated run that disagreed would
     // spend where the built-in refused. Stay built-in (twin of the editor's veto; keep in lockstep).
     if(type==="edit" && IMG_INPUT_ROLES[rn.fields.model]) return null;
+    if(type==="inpaint" && OWN_MASK[rn.fields.model]) return null;   // it sends every mask as maskDataUrl
     // LLM video port (video_input models): the library's llm runner has no video_url part yet, so a
     // delegated run would silently drop the wired clip. Stay built-in whenever a video is wired.
     // The same goes for a document.
@@ -24764,6 +24780,7 @@ const PROMPT_CAPS = {
     "pruna-ai/p-image/edit":1, "pruna-ai/p-image/edit-lora":1,
     "kling-image-o1":1, "fal-ai/boogu-image/edit":1, "gemini-flash-edit":1, "flux-kontext":1,
     "imagineart/imagineart-2.0-edit-preview/image-to-image":1,
+    "ideogram/v4.5/edit":1, "ideogram/v4.6":1, "bria/fibo-2":1,   // see OWN_MASK
   };
   // Edit-only models the catalog mislabels "text+image->image" whose id carries no upscal/img2img
   // tell (live-probed 2026-07-31: hidream-e1-1 "No input image data provided", wan-2.6-image-edit
@@ -25199,13 +25216,15 @@ const PROMPT_CAPS = {
   const takesNoPrompt = (raw)=> raw?.supported_parameters?.prompt_length?.status==="not_applicable";
   // Can this Edit step run on a blank instruction?
   const promptUnneeded = async (n)=> promptOptional(n.fields) || takesNoPrompt(await rawCatItem("image", n.fields.model));
-  // Does this step ask its model for something the terminal runners don't know: a portrait that talks, or shots in place of the prompt?
+  // Does this step ask its model for something the terminal runners don't know: a portrait that talks, shots in place of the prompt, or a mask
+  // under a name of its own?
   // A Choice or a Text may name the model.
   async function terminalCant(n, { nodes, links }){
-    const wires = links.filter(l=> l.to?.node===n.id), it = await videoItem(n.fields.model);
-    if(n.type!=="lipsync") return shotsForPrompt(n.type, it, n.fields.modelOpts, { multi_prompt:wires.some(l=> l.to.port==="multi_prompt") });
+    const wires = links.filter(l=> l.to?.node===n.id), it = n.type==="inpaint" ? null : await videoItem(n.fields.model);
+    if(/^[ti]video$/.test(n.type)) return shotsForPrompt(n.type, it, n.fields.modelOpts, { multi_prompt:wires.some(l=> l.to.port==="multi_prompt") });
     const from = nodes.find(s=> wires.some(l=> l.to.port==="model" && l.from?.node===s.id))?.fields;
     const models = String(from?.options || from?.text || "").split("\n").map(s=> s.trim()).concat(n.fields.model);
+    if(n.type==="inpaint") return models.some(model=> OWN_MASK[model]);
     return models.some(model=> needsVideoList(n.type, { ...n.fields, model })) || (await Promise.all(models.map(videoItem))).some(it=> !!talkKey(it));
   }
   function withImageKnobs(extra, n, raw){
@@ -25279,13 +25298,13 @@ const PROMPT_CAPS = {
   function dimOptionsFromItem(type, m, fields){
     const out = { def:{} }; if(!m) return out;
     if(type==="image" || type==="edit" || type==="inpaint"){
-      const res = Array.isArray(m.supported_parameters && m.supported_parameters.resolutions)
+      const own = type==="inpaint" && OWN_MASK[m.id], res = own ? ["auto"] : Array.isArray(m.supported_parameters && m.supported_parameters.resolutions)
         ? m.supported_parameters.resolutions.filter(x=> typeof x==="string" && x) : [];
       // Preserve the editor's custom 960-square GPT Image 2.6 option through
       // player settings and built-in/njs SEND, without changing the tier default.
       if(res.length && /^gpt-image-2\.6-(flare|sunburst)$/.test(m.id) && !res.includes("960x960")) res.push("960x960");
       if(res.length){ out.size = res.map(r=>[r,r]); out.def.size = res[0]; }
-      const asp = imageAspectFor(m.id, m), kept = fields?.modelOpts?.aspect_ratio;
+      const asp = own ? null : imageAspectFor(m.id, m), kept = fields?.modelOpts?.aspect_ratio;
       if(asp){ out.aspect = asp.options; out.def.aspect = asp.options.some(o=> o[0]===kept) ? kept : asp.def; }
       if(type!=="image" && res.length){ out.shapeField = asp ? "aspect" : "size"; Object.assign(out, shapeChoices(out[out.shapeField])); }
       return out;
@@ -31050,7 +31069,7 @@ function syncAppActions(openingDraft){
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.
     const shown = APP_STATE.graph, hide = (yes)=>{ if(yes && APP_STATE.graph===shown) agent.hidden = true; };
     if(agent && !agent.hidden) for(const n of shown.nodes)
-      if(/^(lipsync|[ti]video)$/.test(n.type)) NoodleApp.terminalCant(n, shown).then(hide, ()=>{});
+      if(/^(lipsync|inpaint|[ti]video)$/.test(n.type)) NoodleApp.terminalCant(n, shown).then(hide, ()=>{});
       else if(n.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !shown.links.some(l=> l.to?.node===n.id && l.to.port==="prompt"))
         NoodleApp.promptUnneeded(n).then(hide, ()=>{});
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();

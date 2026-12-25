@@ -107,7 +107,7 @@ const QWEN = { id: "qwen-image-3", resolutions: ["auto", "1024x1024", "512x512",
 function loadEditor() {
   const code = [
     "var SIZES = [['1024x1024','square'],['1024x1536','portrait'],['1536x1024','landscape'],['auto','auto']];",
-    "var SIZE_FALLBACK = SIZES;",
+    "var SIZE_FALLBACK = SIZES, OWN_MASK = {};",
     "var ASPECT_FALLBACK = [['16:9','16:9'],['9:16','9:16'],['1:1','1:1']];",
     "var DURATION_FALLBACK = [['5','5 sec'],['10','10 sec']];",
     block(IDX, "function selOpts(param){"),
@@ -148,7 +148,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
+    "var OWN_MASK = {};", block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
     block(PLAY, "function snapImageSize(n, raw){"), block(PLAY, "function videoEntry(m){"),
     videoRules.replace(/^const /gm, "var "),
   ].join("\n");

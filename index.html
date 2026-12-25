@@ -2915,6 +2915,7 @@ const INPAINT_OK = new Set([
   "pruna-ai/p-image/edit", "pruna-ai/p-image/edit-lora",
   "kling-image-o1", "fal-ai/boogu-image/edit", "gemini-flash-edit", "flux-kontext",
   "imagineart/imagineart-2.0-edit-preview/image-to-image",
+  "ideogram/v4.5/edit", "ideogram/v4.6", "bria/fibo-2",   // by their entries in NanoGPT's list, not by that test: see OWN_MASK
 ]);
 // Edit models that REQUIRE more than one input image, with the ROLE of each slot. The image catalog
 // exposes input_image_constraints.max_items but NO min_items anywhere (live-scanned 2026-07-31, all
@@ -5766,6 +5767,7 @@ function videoOptDefs(model, nodeType, saved){
     if(!d || typeof d!=="object" || d.hidden) continue;
     if(PRICE_OR_DIM_PARAM.test(key) && kind!=="model3d" && !d.more) continue;   // video dims/price live on the node; 3D resolution/size are real knobs
     if(d.only && (d.only==="+")===(nodeType==="image")) continue;   // "+" needs a picture, "-" takes none (moreImageSettings)
+    if(d.noMask && nodeType==="inpaint") continue;
     // A label that names reference mode ("Generate reference mode audio") only applies
     // when this node can select that mode. Image→Video has no ref ports, so the switch
     // does nothing there. Descriptions that merely mention reference mode stay — those
@@ -6375,13 +6377,13 @@ function dimDefs(type, model, fields){
   if(type==="image" || type==="edit" || type==="inpaint"){
     const it = catItem("image", model);
     const listed = !!(it && it.resolutions && it.resolutions.length);
-    const res = listed ? it.resolutions.map(r=>[r,r]) : SIZE_FALLBACK;
+    const own = type==="inpaint" && OWN_MASK[model], res = own ? [["auto","auto"]] : listed ? it.resolutions.map(r=>[r,r]) : SIZE_FALLBACK;
     // GPT Image 2.6 accepts custom pixels beyond its tier presets. This square
     // keeps seven GIF frames within both padded 4x2/2x4 sheet limits (3840x1920).
     const square = listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && "960x960";
     if(square && !res.some(o=>o[0]===square)) res.push([square, square]);
     const defs = [{ f:"size", label:"size", options:res, def:res[0][0], known:listed }];
-    const asp = imageAspectSpec(model);
+    const asp = own ? null : imageAspectSpec(model);
     // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
     const kept = asp && fields?.modelOpts?.aspect_ratio;
     if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true, ...(square && fields?.size===square ? { off:"1:1" } : {}) });   // pixels win over a shape
@@ -7656,7 +7658,7 @@ function wiredSettingDefs(type, base, it, fields){
   const now = image ? { size:fields.size, ...opts } : opts;
   for(const [key, d] of Object.entries(it.params || {})){
     const takes = wiredOption(type, it, key, opts);
-    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image"))) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
+    if(takes && takes.options?.length!==1 && !(d.only && (d.only==="+")===(type==="image")) && !(d.noMask && type==="inpaint")) out.push({ port:"modelOpts."+key, label:d.label || key, ...takes, idle:!showWhenOK(d.showWhen, now, it), from:d.showWhen });
   }
   return out;
 }
@@ -8072,7 +8074,7 @@ const IMAGE_SETTING_HINTS = {
   edit_precision:"High keeps the parts that don’t change exactly as they are.", fibo2_mode:"Inspire makes a new scene from one picture.",
 };
 const _moreImage = new Map();
-// The settings the table has for a model, in the form of imageParams, with only ("+" or "-") and cost.
+// The settings the table has for a model, in the form of imageParams, with only ("+" or "-"), noMask and cost.
 function moreImageSettings(id){
   if(!_moreImage.size) for(const [says, ids] of Object.entries(MORE_IMAGE_SETTINGS)) for(const id of ids.split(" ")) _moreImage.set(id, says);
   const says = _moreImage.get(id), out = {};
@@ -8080,7 +8082,7 @@ function moreImageSettings(id){
   for(const part of says.split(";")){
     const [, only, key, takes, when, cost] = /^([+-]?)(\w+)=([^?$]*)((?:\?[^?$]+)*)(\$.*)?$/.exec(part);
     const num = /^(-?[\d.]+)\.\.(-?[\d.]+)(?:\/([\d.]+))?(?:@(-?[\d.]+))?$/.exec(takes), words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ");
-    const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only };
+    const d = out[key] = { type:"text", label:IMAGE_SETTING_NAMES[key] || words[0].toUpperCase()+words.slice(1), description:IMAGE_SETTING_HINTS[key], more:true, only:only, noMask:!!OWN_MASK[id]?.without?.includes(key) };
     if(/^(on|off)$/.test(takes)){ d.type = "boolean"; d.default = takes==="on"; }
     else if(num){ d.type = num[3]%1 ? "number" : "integer"; d.min = +num[1]; d.max = +num[2]; d.step = +(num[3] || 1); if(num[4]) d.default = +num[4]; }
     else if(takes!=="text"){
@@ -8107,6 +8109,19 @@ function fitImageOpts(opts, params, size){
     if(![].concat(want).some(w=> String(w)===String(now))) delete out[k];
   }
   return out;
+}
+// Models that take the mask under a name of their own. NanoGPT's list names it, and says whether white or black marks the part to change.
+// The answer has the size of the source, so size is "auto". with: what goes out beside the mask. without: settings that don't go with one.
+const OWN_MASK = {
+  "ideogram/v4.5/edit":{ key:"mask_url", black:true },
+  "ideogram/v4.6":{ key:"mask_url", black:true, without:["background"] },
+  "bria/fibo-2":{ key:"mask_url", with:{ fibo2_mode:"edit", fibo2_masked_edit:true }, without:["fibo2_mode"] },
+};
+// A picture request with its mask under the name the model reads.
+function nameMask(body){
+  const own = OWN_MASK[body.model]; if(!own) return;
+  for(const key of ["aspect_ratio", ...(own.without || [])]) delete body[key];
+  Object.assign(body, own.with, { size:"auto", [own.key]:body.maskDataUrl }); delete body.maskDataUrl;
 }
 // What the settings someone chose do to the listed price of a picture: { times, plus }, and more when it can cost more than that.
 function imageSettingCost(id, opts){
@@ -10593,7 +10608,7 @@ const NODE_TYPES = {
       if(!rawMask) throw new Error("no mask — brush the area to repaint (white), or wire the mask port");
       const noPrompt = takesNoPrompt(n.fields.model), prompt = noPrompt ? "" : (inp.prompt ?? n.fields.prompt ?? "").trim();
       if(!prompt && !noPrompt) throw new Error("no prompt — say what to paint into the brushed area");
-      const mask = await maskToSource(rawMask, source);   // composite onto black at the source's pixel size
+      const mask = await maskToSource(rawMask, source, OWN_MASK[mdl(n)]?.black);   // composite onto black at the source's pixel size
       if((source.length + mask.length) > MEDIA_INLINE_MAX)
         throw new Error("image too large (~4 MB limit) — use a smaller source image");
       const res = await ctx.genImage(prompt, mdl(n), (applyDimFields(n.fields, dimDefs(n.type, n.fields.model, n.fields)), n.fields.size||SIZES[0][0]), source, mask, imgExtra(n), { n: picturesAsked(n.fields), items: true });
@@ -14681,7 +14696,7 @@ function mountInpaint(n){
 }
 // Build the API mask from the painted strokes: composite white-on-transparent onto black, at the
 // source's exact decoded pixel size, so dimensions always match (the single likeliest 400 cause).
-function maskToSource(maskUrl, sourceUrl){
+function maskToSource(maskUrl, sourceUrl, black){
   return new Promise((resolve, reject)=>{
     const src = new Image();
     src.onload = ()=>{
@@ -14705,6 +14720,7 @@ function maskToSource(maskUrl, sourceUrl){
         if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
         ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
         if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
+        if(black){ ctx.globalCompositeOperation="difference"; ctx.fillStyle="#fff"; ctx.fillRect(...all); }   // turned round, for a model that repaints the black part
         resolve(c.toDataURL("image/png"));
       };
       m.onerror = ()=> reject(new Error("couldn’t read the mask"));
@@ -18348,6 +18364,7 @@ function njsRunFor(type, rn, inp, n){
   // now, but the ROLE→port mapping is curated here and the two lists can drift — a delegated run that
   // disagreed would either send a wrong-slot pair or spend where the built-in refused. Stay built-in.
   if(type==="edit" && IMG_INPUT_ROLES[rn.fields.model]) return null;
+  if(type==="inpaint" && OWN_MASK[rn.fields.model]) return null;   // it sends every mask as maskDataUrl
   // LLM video port (video_input models): the library's llm runner has no video_url part yet, so a
   // delegated run would silently drop the wired clip. Stay built-in whenever a video is wired.
   // The same goes for a document.
@@ -19418,6 +19435,7 @@ const CTX = {
     if(imageDataUrl) body.imageDataUrl = imageDataUrl;   // present → image edit (img2img)
     if(maskDataUrl)  body.maskDataUrl  = maskDataUrl;    // present → inpaint; WHITE areas = the region to repaint (verified live)
     Object.assign(body, imageModelOpts(extra));         // model knobs cannot replace request fields
+    if(maskDataUrl) nameMask(body);
     // An upscaler billed by area needs the size of the picture. A link may be slow to load: the result never waits for it.
     const source = [].concat(imageDataUrl || [])[0], prices = source && catItem("image", model)?.optPricing, byArea = prices?.tariffs || prices?.bands;
     let area = null; const measured = byArea && pictureSize(source).then(size=>{ area = size; });
