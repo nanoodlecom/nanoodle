@@ -1139,6 +1139,7 @@ I18N.es = {
   "re-drop {name} to view":"vuelve a soltar {name} para verlo",
   "this model takes text only":"este modelo solo acepta texto",
   "this model takes an image only":"este modelo solo acepta una imagen",
+  "this model takes no instruction":"este modelo no acepta instrucciones",
   "This model takes text only — the image wire stays, but this run ignores it.":"Este modelo solo acepta texto — el cable de imagen se queda, pero esta ejecución lo ignora.",
   "This model takes an image only — the prompt wire stays, but this run ignores it.":"Este modelo solo acepta una imagen — el cable del texto se queda, pero esta ejecución lo ignora.",
   "“{id}” is a 3D model — add a 🧊 3D model node":"“{id}” es un modelo 3D — añade un nodo 🧊 Modelo 3D",

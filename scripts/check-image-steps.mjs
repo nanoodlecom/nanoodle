@@ -58,6 +58,10 @@ const CASES = [
   { id: "gif to banana", type: "image", fields: { model: "gpt-image-2.6-flare", size: "1k", modelOpts: { output_format: "gif", frame_count: 7, background: "opaque", quality: "medium" } }, pick: "nano-banana-3", want: { background: "opaque", output_format: undefined, frame_count: undefined, quality: undefined } },
   { id: "vector", type: "edit", fields: { model: "ideogram/vector", size: "auto", modelOpts: { vector_operation: "convert", mode: "default" } }, wires: { image: "wide" }, want: { vector_operation: "convert", mode: "default" } },
   { id: "vector to banana", type: "edit", fields: { model: "ideogram/vector", size: "auto", modelOpts: { vector_operation: "convert", mode: "default" } }, wires: { image: "wide" }, pick: "nano-banana-3", want: { vector_operation: undefined, mode: undefined } },
+  // A model that takes no instruction runs without one, and gets none even when one was typed.
+  { id: "cutout", silent: true, type: "edit", fields: { model: "bria/rmbg-3", size: "auto" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  { id: "denoise", silent: true, type: "edit", fields: { model: "topaz-denoise-max", size: "source", prompt: "left over" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  { id: "eraser", silent: true, type: "inpaint", fields: { model: "flux-pro/v1/erase", size: "auto" }, wires: { image: "wide", mask: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
 ];
 
 await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open }) => {
@@ -77,6 +81,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await open("/", "typeof catalogs !== 'undefined' && ['image', 'video'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
   await run(`pictures(), applyGraphData(graphOf(${JSON.stringify(graph)})), 0`);
   await run(`for (const c of ${JSON.stringify(CASES.filter((c) => c.pick))}) { byId(c.id).el.querySelector(".modelpick").click(); picker.onPick(c.pick); closePicker(); }`);
+  ok(await run(`["cutout", "eraser", "card"].map((id) => byId(id).el.querySelector("[data-instruction]").hidden).join()`) === "true,true,false", "editor: the instruction box is hidden for models that take none");
   await rounds("editor", `runGroup(${JSON.stringify(CASES.map((c) => c.id))}).then(() => 0)`);
 
   await open("/play.html", "!!window.NoodleApp?.mount");
@@ -85,6 +90,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
     const box = `[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(${JSON.stringify(c.id)})).querySelector(".modelsel")`;
     await until(`{ const x = ${box}; x.focus(); const o = x.closest(".modelpick").querySelector('[data-id="${c.pick}"]'); if (o) { o.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); x.blur(); } !!o; }`, 10000);
   }
+  await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
   await rounds("player", `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`);
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);

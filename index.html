@@ -4649,6 +4649,8 @@ function fitImageOpts(opts, params, size){
   }
   return out;
 }
+// Background removers, restorers and erasers work from the picture alone: the card asks for no instruction and none is sent.
+function takesNoPrompt(model){ return !!catItem("image", model)?.promptNA; }
 function imageKnobsHtml(n){
   const spec = (catItem("image", n.fields.model)||{}).knobs;
   if(!spec) return "";
@@ -7906,7 +7908,7 @@ const NODE_TYPES = {
     body:(n)=>`
       ${modelFieldHTML(n)}
       <div data-dims></div>
-      <div><label>edit instruction</label><textarea data-f="prompt" placeholder="make it night-time, add neon…">${esc(n.fields.prompt||"")}</textarea></div>
+      <div data-instruction><label>edit instruction</label><textarea data-f="prompt" placeholder="make it night-time, add neon…">${esc(n.fields.prompt||"")}</textarea></div>
       ${seedOptionsHtml(n)}
       <div data-loraparams></div>`,
     async run(n, inp, ctx){
@@ -7931,9 +7933,9 @@ const NODE_TYPES = {
         toast(t("dropped {n} reference image(s) over this model's limit of {max}").replace("{n}", imgs.length-cap).replace("{max}", cap), "warn");
         imgs = imgs.slice(0, cap);
       }
-      const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
+      const noPrompt = takesNoPrompt(n.fields.model), prompt = noPrompt ? "" : (inp.prompt ?? n.fields.prompt ?? "").trim();
       // Upscalers just enlarge — they need no instruction. Ideogram Vector convert also needs no instruction.
-      if(!prompt && !/upscal/i.test(n.fields.model||"") && !(n.fields.model==="ideogram/vector" && n.fields.modelOpts && n.fields.modelOpts.vector_operation==="convert")) throw new Error("no edit instruction — describe the change to make");
+      if(!prompt && !noPrompt && !/upscal/i.test(n.fields.model||"") && !(n.fields.model==="ideogram/vector" && n.fields.modelOpts && n.fields.modelOpts.vector_operation==="convert")) throw new Error("no edit instruction — describe the change to make");
       // N inlined refs add up fast — refuse before any paid call (mirrors the inpaint guard)
       if(imgs.reduce((s,u)=> s + (u?u.length:0), 0) > MEDIA_INLINE_MAX)
         throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
@@ -7995,7 +7997,7 @@ const NODE_TYPES = {
       ${sourceCtrls}
       ${maskCtrls}
       <div data-dims></div>
-      <div><label>what to paint in</label><textarea data-f="prompt" placeholder="a red coffee mug, a small bird…">${esc(n.fields.prompt||"")}</textarea></div>
+      <div data-instruction><label>what to paint in</label><textarea data-f="prompt" placeholder="a red coffee mug, a small bird…">${esc(n.fields.prompt||"")}</textarea></div>
       ${seedOptionsHtml(n)}
       <div data-loraparams></div>`;   // 🎨 LoRA box (model-gated: only p-image/edit-lora carries lora_weights; strong style LoRAs restyle broadly, not just the brushed area)
     },
@@ -8005,8 +8007,8 @@ const NODE_TYPES = {
       const rawMask = inp.mask ?? n.fields.mask;         // wired B/W mask overrides the brushed one
       if(!source)  throw new Error("no image — upload/capture one (or wire the image port), then brush the area to repaint");
       if(!rawMask) throw new Error("no mask — brush the area to repaint (white), or wire the mask port");
-      const prompt = (inp.prompt ?? n.fields.prompt ?? "").trim();
-      if(!prompt) throw new Error("no prompt — say what to paint into the brushed area");
+      const noPrompt = takesNoPrompt(n.fields.model), prompt = noPrompt ? "" : (inp.prompt ?? n.fields.prompt ?? "").trim();
+      if(!prompt && !noPrompt) throw new Error("no prompt — say what to paint into the brushed area");
       const mask = await maskToSource(rawMask, source);   // composite onto black at the source's pixel size
       if((source.length + mask.length) > MEDIA_INLINE_MAX)
         throw new Error("image too large (~4 MB limit) — use a smaller source image");
@@ -11854,6 +11856,12 @@ function refreshPromptCaps(){
   if(typeof document==="undefined" || typeof graph==="undefined" || !graph) return;
   for(const n of (graph.nodes||[])){
     if(!n.el) continue;
+    const ask = n.el.querySelector("[data-instruction]");
+    if(ask){   // a wire keeps the box in sight, so it can be removed
+      const none = takesNoPrompt(effectiveModelFields(n).model), port = ask.querySelector(".fieldport");
+      ask.hidden = none && !graph.links.some(l=> l.to.node===n.id && l.to.port==="prompt");
+      if(port){ port.classList.toggle("disabled", none); port.title = none ? t("this model takes no instruction") : ""; }
+    }
     const note = capNoteFor(n);
     n.el.querySelectorAll(".capnote").forEach(el=> el.remove());   // reset-then-repopulate, like refreshPortFills
     if(!note) continue;
@@ -14177,7 +14185,9 @@ function njsRunFor(type, rn, inp, n){
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
     // aspect wins over a copy in modelOpts there too, so flag-on and flag-off stay byte-identical.
     if(type==="image"||type==="edit"||type==="inpaint"){
-      const sendImage = ctx.image;
+      const sendImage = ctx.image, noPrompt = type!=="image" && takesNoPrompt(rn.fields.model);
+      // The library refuses a step without an instruction, also for a model that takes none. The dash gets past that; it is not sent.
+      if(noPrompt){ rn = { ...rn, fields:{ ...rn.fields, prompt:"-" } }; inp2 = { ...inp2 }; delete inp2.prompt; }
       ctx.image = (args)=>{
         args = args || {};
         const extra = Object.assign({}, args.extra || {}, imageAspectExtra(args.model, rn.fields && rn.fields.aspect));
@@ -14187,7 +14197,7 @@ function njsRunFor(type, rn, inp, n){
         // FLUX.3 Klein t2i is LoRA-capable here, but the generated njs-engine still rejects it (nanoodle-js imageTakesLora, #732). Stamp built-in LoRA keys the engine omitted; never override a key it already set.
         const lx = loraParams(rn);
         for(const k of Object.keys(lx)) if(!(k in extra)) extra[k] = lx[k];
-        return sendImage(Object.assign({}, args, { extra }));
+        return sendImage(Object.assign({}, args, { extra }, noPrompt ? { prompt:"" } : {}));
       };
     }
     // The library sends a stored aspect to t2v/i2v models that list none, and does not know a combined size yet.
@@ -14771,6 +14781,7 @@ function missingRequiredPrompt(n){
     if(mods.mesh && graph.links.some(l=>l.to.node===n.id && l.to.port==="model" && meshSource(l))) return "";
     return mods.text && !(mods.image && feeds("image")) ? "prompt" : "";
   }
+  if((n.type==="edit" || n.type==="inpaint") && takesNoPrompt(effectiveModelFields(n).model)) return "";
   if(n.type==="edit"){
     const model = effectiveModelFields(n).model || "";
     return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";

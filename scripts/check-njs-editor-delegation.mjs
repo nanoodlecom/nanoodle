@@ -136,7 +136,7 @@ const REAL = [
   extractFn("withLocale"), extractFn("collectImageInputs"), extractFn("llmOpts"),
   extractFn("chatModelCan"), extractFn("modelSupportsImages"), extractFn("modelSupportsAudio"), extractFn("modelSupportsVideo"), extractFn("videoInputPart"), extractFn("audioInputPart"),
   extractConst("IMAGE_ASPECT"), extractFn("aspectFromParams"), extractFn("imageAspectSpec"),
-  extractFn("imageAspectExtra"),
+  extractFn("imageAspectExtra"), extractFn("takesNoPrompt"),
   extractFn("imageKnobSpec"), extractFn("imageKnobExtra"),
   extractFn("imageModelOpts"), extractFn("imgExtra"), extractFn("b64ImageMime"), extractFn("imageUnitUsd"),
   extractFn("normalizeLoraUrl"), extractFn("loraFamily"), extractFn("loraKind"),
