@@ -638,6 +638,7 @@ I18N.ja = {
   "seed":"シード",
   "show thinking":"思考を表示",
   "Thinking":"思考",
+  "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。",
   "Both wires stay: {name} runs only one side.":"両方のワイヤーを残します。{name}は片側だけを実行します。",
   "skipped — {name} returned no {port}":"スキップ：{name}は{port}を返しませんでした",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。",

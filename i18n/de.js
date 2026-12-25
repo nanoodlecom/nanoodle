@@ -639,6 +639,7 @@ I18N.de = {
   "seed":"Seed",
   "show thinking":"Denken anzeigen",
   "Thinking":"Überlegungen",
+  "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"Die Datei von {host} konnte nicht geladen werden (Fehler {status}). Vielleicht ist der Link abgelaufen: Führe den Schritt, der sie erstellt hat, noch einmal aus.",
   "Both wires stay: {name} runs only one side.":"Beide Verbindungen bleiben: {name} führt nur eine Seite aus.",
   "skipped — {name} returned no {port}":"übersprungen: {name} lieferte kein {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",

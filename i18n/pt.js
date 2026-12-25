@@ -639,6 +639,7 @@ I18N.pt = {
   "save frame":"salvar quadro",
   "show thinking":"mostrar raciocínio",
   "Thinking":"Raciocínio",
+  "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":"Não foi possível baixar o arquivo de {host} (erro {status}). O link pode ter expirado: execute de novo a etapa que o criou.",
   "Both wires stay: {name} runs only one side.":"As duas ligações ficam: {name} executa só um lado.",
   "skipped — {name} returned no {port}":"ignorado: {name} não retornou {port}",
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",

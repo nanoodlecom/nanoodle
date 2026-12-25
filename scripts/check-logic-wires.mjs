@@ -21,6 +21,7 @@ const own = (id, mode, path) => node(id, "endpoint", { mode, url: "http://127.0.
 const ROUTES = ["chat · http://127.0.0.1:8787/chat", "image · http://127.0.0.1:8787/picture"], route = (mode) => node("c", "choice", { options: ROUTES.join("\n"), selected: ROUTES.find((x) => x.startsWith(mode)) });
 const SIDES = graph([node("t", "text", { text: "ask" }), ask("d", "yes?"), llm("a", { prompt: "side A", system: "" }), llm("b", { prompt: "side B" }), llm("v", { prompt: "" })],
   "t.text > d.text", "d.yes > a.system", "d.no > b.system", "a.text > v.prompt", "b.text > v.prompt");
+const SAVED = { model: "t/think", prompt: "typed", reasoningEffort: "medium", format: "JSON" };
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
 
@@ -59,6 +60,18 @@ const CASES = [
     graph([route("chat"), own("e", "chat", "chat"), llm("v", { prompt: "typed" })], "c.text > e.url", "e.text > v.prompt"), "v", ([p]) => said(p) === "from your server"],
   ["the two sides of a Decide can meet again at one input: the side that ran goes on",
     SIDES, "v", (p, n) => n === 2 && said(p[0]) === "side A" && said(p[1]) === "the answer"],
+  ["a wired model is sent only the options it has",
+    graph([node("m", "text", { text: "t/plain" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/plain" && !("reasoning_effort" in p) && !("response_format" in p)],
+  ["an effort it doesn't list is left to the model",
+    graph([node("m", "text", { text: "t/effort" }), llm("v", SAVED)], "m.text > v.model"), "v", ([p]) => p.model === "t/effort" && !("reasoning_effort" in p)],
+  ["one it lists is sent",
+    graph([node("m", "text", { text: "t/effort" }), llm("v", { ...SAVED, reasoningEffort: "high" })], "m.text > v.model"), "v", ([p]) => p.reasoning_effort === "high"],
+  ["the typed model keeps its options",
+    graph([llm("v", SAVED)]), "v", ([p]) => p.reasoning_effort === "medium" && p.response_format.type === "json_object"],
+  ["a Vision step whose wired model can't see stops before it is paid for",
+    graph([pic, node("m", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
+  ["also when another step names the model",
+    graph([pic, node("m", "join", {}), node("w", "text", { text: "t/plain" }), node("v", "vision", { model: "t/chat", q: "what?" })], "pic.image > v.image", "w.text > m.a", "m.text > v.model"), "v", (_, n, got) => n === 0 && got.status === "error" && /plain/.test(got.note)],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -71,7 +84,8 @@ function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const chat = (id, more = {}) => ({ id, name: id, capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 }, ...more });
   const lists = {
-    "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true } })],
+    "/api/v1/models": [chat("t/chat"), chat("t/think", { capabilities: { vision: true, reasoning: true, structured_output: true } }), chat("t/plain", { capabilities: { vision: false } }),
+      chat("t/effort", { capabilities: { vision: true, reasoning: true }, reasoning_efforts: ["none", "high"] })],
     "/api/v1/image-models": [{ id: "t/image", name: "image", capabilities: { image_generation: true }, architecture: { input_modalities: ["text"], output_modalities: ["image"] }, pricing: { per_image: 0.01 } }],
     "/api/v1/video-models": [{ id: "t/video", name: "video", object: "model", capabilities: { video_generation: true, image_to_video: true, text_to_video: true }, pricing: { currency: "USD", per_second: 0.01 }, supported_parameters: { parameters: {} } }],
     "/api/v1/audio-models": [{ id: "t/voice", name: "voice", type: "tts", architecture: { input_modalities: ["text"], output_modalities: ["audio"] }, pricing: { per_1k_chars: 0.01 } }],
@@ -146,6 +160,12 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && c.chip === "⚡ Text is empty, so what is set here is used.", "an empty optional Text says so on the next card: " + JSON.stringify(c));
   c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="optional"]'); box.checked = false; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
   ok(c === true, "and the wire takes the field back when the Text is no longer optional");
+
+  // The advanced options are those of the wired model. What is saved for the typed one comes back with it.
+  c = JSON.parse(await run(`(() => { applyGraphData(${JSON.stringify(graph([node("m", "text", { text: "t/effort" }), llm("v", SAVED)], "m.text > v.model"))}); const v = byId("v"), seen = [];
+    const look = () => seen.push([...v.el.querySelectorAll("[data-lf]")].map((x) => x.dataset.lf === "reasoningEffort" ? x.value + " of " + [...x.options].map((o) => o.value) : x.dataset.lf).join(" "));
+    look(); byId("m").fields.text = "t/plain"; refreshModelsPickedBy(byId("m")); look(); removeLink(graph.links[0].id); look(); seen.push(v.fields.reasoningEffort + v.fields.format); return JSON.stringify(seen); })()`));
+  ok(c[0] === "temperature default of default,none,high showThinking" && c[1] === "temperature" && /^temperature format medium of .* showThinking$/.test(c[2]) && c[3] === "mediumJSON", "the card's advanced options follow the wired model: " + c.join("; "));
 
   // Drawn by hand: the second side's wire joins the first, and one Undo takes only that wire away.
   c = JSON.parse(await run(`(async () => { applyGraphData(${JSON.stringify({ ...SIDES, links: SIDES.links.slice(0, 3) })}); undoMuted = false;

@@ -252,7 +252,7 @@ async function browser() {
       once("look", 1, "1600 × 1000"); once("chat", 2, "1600 × 1000,1500 × 1100"); once("refs", 3, "1600 × 1000,1500 × 1100,1300 × 1200"); once("change", 2, "1600 × 1000,1500 × 1100");
       const [wide] = once("wide", 1); ok(wide?.size === "16383 × 116" && wide.clear && note("wide") === "Picture sent at 16383 × 116 to fit the size limit.", "a see-through picture too long for WebP arrives, as long as WebP can be" + say("wide"));
       once("list", 2, "1600 × 1000,1500 × 1100");
-      if (library) ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
+      ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
       const [hear] = of("hear"); ok(once("hear", 1).length === 1 && (!library || hear?.text.includes('"format":"mp3"')), "a picture makes room for a linked track, whose format comes from its bytes" + say("hear"));
       if (view.mesh) ok(posts.filter((p) => p.text.includes("tripo3d/segment") && !pics(p).length).length === 1 && !note("mesh"), "a picture a 3D step won't send takes no room and has no note" + say("mesh"));
       const frames = once("frames", 2);

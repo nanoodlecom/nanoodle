@@ -5351,8 +5351,9 @@ function refreshLlmOpts(n){
   // the loaded model lacks the capability. (Was: `|| {}` treated miss as "no capability"
   // and wiped format/reasoningEffort/showThinking on every cold boot before catalog arrives,
   // then save() persisted the stripped graph.)
-  const it = catItem("chat", n.fields.model);
-  const f = n.fields;
+  // A wired model gets a fitted copy: what is saved for the typed one stays put (fitLlmFields).
+  const f = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields, wired = f!==n.fields;
+  const it = catItem("chat", f.model);
   if(it){
     if(!it.structured_output) delete f.format;                       // drop a knob the new model can't use
     if(!it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
@@ -5377,15 +5378,15 @@ function refreshLlmOpts(n){
   const start = it && it.reasoningDefault;
   if(showReason){
     if(catalogued){
-      if(pickReasoningEffort(efforts, null, start)==="default" && !efforts.includes("default")) efforts = ["default", ...efforts];
-      const picked = pickReasoningEffort(efforts, f.reasoningEffort, start);
+      if((wired || pickReasoningEffort(efforts, null, start)==="default") && !efforts.includes("default")) efforts = ["default", ...efforts];
+      const picked = wired ? f.reasoningEffort || "default" : pickReasoningEffort(efforts, f.reasoningEffort, start);
       if(picked==="default" && !f.reasoningEffort) delete f.reasoningEffort;   // nothing chosen: nothing to save or send
       else if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
     } else if(f.reasoningEffort && !efforts.includes(String(f.reasoningEffort))){
       efforts = efforts.concat([String(f.reasoningEffort)]);
     }
   }
-  const effortSel = f.reasoningEffort || pickReasoningEffort(efforts, null, start);
+  const effortSel = f.reasoningEffort || (wired ? "default" : pickReasoningEffort(efforts, null, start));
   const temp = (f.temperature!=null && f.temperature!=="") ? +f.temperature : 0.8;
   const fmtRow = showFormat
     ? `<div style="margin:3px 0"><label>output format</label><select data-lf="format">${
@@ -6402,7 +6403,16 @@ function fitModelFields(n, model){
   const fields = Object.assign({}, n.fields || {}, { model });
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
+  if(n.type==="llm") fitLlmFields(fields);
   return fields;
+}
+// Twin: play.html fitWiredModel. An effort the wired chat model doesn't list is left out, so it uses its own.
+function fitLlmFields(f){
+  const it = catItem("chat", f.model), list = it?.reasoningEfforts;
+  if(it && !it.structured_output) delete f.format;
+  if(it && !it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
+  if(list?.length && !list.includes(String(f.reasoningEffort))) delete f.reasoningEffort;
+  if(tempLocked(f.model)) delete f.temperature;
 }
 // fields.model with a Choice/Text wire applied — used by the card's ports and controls, node price chips + "~$ to run".
 function effectiveModelFields(n){
@@ -8966,7 +8976,7 @@ function refreshImageInputs(n){
 // The model wired into this card changed: show the ports and settings of the one that will run.
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
-  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
   refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
   redraw();
 }
@@ -9181,6 +9191,7 @@ function refusedWire(n, port){
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  else if(n.type==="vision" && port==="image") ok = chatModelCan(n.fields.model, "vision");
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(modelVideoPort(n, port)){
@@ -15717,11 +15728,17 @@ function mediaFetchError(url, e){
     return new Error("couldn’t download that generated clip to edit it — the provider’s media CDN blocks in-browser downloads (CORS). Shorten it at the source node instead (e.g. lower the Music node’s length), or use a 🗣️ Speech node, whose audio nanoodle can trim. (" + (e.message||e) + ")");
   return new Error("could not read media (" + (e.message||e) + ")");
 }
+function mediaRefusedError(url, status){
+  return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
+    .replace("{host}", new URL(url, location.href).host).replace("{status}", status));
+}
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
   let blob;
-  try{ blob = await (await fetch(url, {signal:runSignal()})).blob(); }
+  let status = 0;
+  try{ const r = await fetch(url, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
+  if(status) throw mediaRefusedError(url, status);   // an error page is not the file
   return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
 }
 // Resolve a provider media URL before it is stored or handed to the next node.

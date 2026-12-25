@@ -14112,6 +14112,8 @@ window.NoodleApp = (function () {
   "○ waiting":{es:"○ esperando",fr:"○ en attente",de:"○ wartet",pt:"○ aguardando",ja:"○ 待機中"},
   "skipped — {name} returned no {port}":{es:"omitido: {name} no devolvió {port}",fr:"ignoré : {name} n’a pas renvoyé {port}",de:"übersprungen: {name} lieferte kein {port}",pt:"ignorado: {name} não retornou {port}",ja:"スキップ：{name}は{port}を返しませんでした"},
   "NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).":{es:"NanoGPT no puede abrir {link}. Haz que tu servidor devuelva el archivo o permite que esta página lo lea (CORS).",fr:"NanoGPT ne peut pas ouvrir {link}. Faites renvoyer le fichier lui-même par votre serveur, ou autorisez cette page à le lire (CORS).",de:"NanoGPT kann {link} nicht öffnen. Lass deinen Server die Datei selbst zurückgeben oder erlaube dieser Seite, sie zu lesen (CORS).",pt:"O NanoGPT não consegue abrir {link}. Faça seu servidor retornar o próprio arquivo ou permita que esta página o leia (CORS).",ja:"NanoGPTは{link}を開けません。サーバーからファイル自体を返すか、このページでの読み取り（CORS）を許可してください。"},
+  "Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.":{es:"No se pudo descargar el archivo de {host} (error {status}). Puede que el enlace haya caducado: vuelve a ejecutar el paso que lo creó.",fr:"Impossible de télécharger le fichier depuis {host} (erreur {status}). Le lien a peut-être expiré : relancez l’étape qui l’a créé.",de:"Die Datei von {host} konnte nicht geladen werden (Fehler {status}). Vielleicht ist der Link abgelaufen: Führe den Schritt, der sie erstellt hat, noch einmal aus.",pt:"Não foi possível baixar o arquivo de {host} (erro {status}). O link pode ter expirado: execute de novo a etapa que o criou.",ja:"{host}からファイルをダウンロードできませんでした（エラー{status}）。リンクの期限が切れた可能性があります。ファイルを作ったステップをもう一度実行してください。"},
+  "{model} can’t see pictures. Pick another model.":{es:"{model} no puede ver imágenes. Elige otro modelo.",fr:"{model} ne peut pas voir les images. Choisissez un autre modèle.",de:"{model} kann keine Bilder sehen. Wähle ein anderes Modell.",pt:"{model} não consegue ver imagens. Escolha outro modelo.",ja:"{model}は画像を見られません。別のモデルを選んでください。"},
   "skipped — upstream failed":{es:"omitido — falló el paso anterior",fr:"ignoré — l’étape précédente a échoué",de:"übersprungen — vorheriger Schritt fehlgeschlagen",pt:"ignorado — etapa anterior falhou",ja:"スキップ — 上流が失敗"},
   "included":{es:"incluido",fr:"inclus",de:"inbegriffen",pt:"incluído",ja:"含まれる"},
   "reused fixed-seed result — no charge":{es:"resultado con semilla fija reutilizado — sin coste",fr:"résultat à graine fixe réutilisé — sans frais",de:"wiederverwendetes Ergebnis mit fester Seed — kostenlos",pt:"resultado de seed fixa reutilizado — sem cobrança",ja:"固定シードの結果を再利用 — 課金なし"},
@@ -15722,11 +15724,17 @@ function imgExtra(n){
       return new Error("couldn’t download that generated clip to edit it — the provider’s media CDN blocks in-browser downloads (CORS). Shorten it at the source node instead (e.g. lower the Music node’s length), or use a 🗣️ Speech node, whose audio nanoodle can trim. (" + (e.message||e) + ")");
     return new Error("could not read media (" + (e.message||e) + ")");
   }
+  function mediaRefusedError(url, status){
+    return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
+      .replace("{host}", new URL(url, location.href).host).replace("{status}", status));
+  }
   async function urlToDataUrl(url){
     if(/^data:/.test(url)) return url;
     let blob;
-    try{ blob = await (await fetch(url)).blob(); }
+    let status = 0;
+    try{ const r = await fetch(url); blob = await r.blob(); if(!r.ok) status = r.status; }
     catch(e){ throw mediaFetchError(url, e); }
+    if(status) throw mediaRefusedError(url, status);   // an error page is not the file
     return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
   }
   // Resolve a provider media URL before it is stored or handed to the next node.
@@ -19408,8 +19416,11 @@ const PROMPT_CAPS = {
     if(!kind || !id) return;                       // not a model-bearing node, or empty (mdl() reports that)
     let raw; try{ raw = await loadCatalogRaw(kind); }catch(e){ return; }
     if(!raw || !raw.length) return;                // catalog unavailable → honor the authored id
-    if(!raw.find(m=> m && m.id===id))
+    const m = raw.find(m=> m && m.id===id);
+    if(!m)
       throw new Error('This app uses a model that’s no longer available ("'+id+'") — the app needs updating by its creator.');
+    if(n.type==="vision" && m.capabilities && !m.capabilities.vision)
+      throw new Error(t("{model} can’t see pictures. Pick another model.").replace("{model}", function(){ return m.name || id; }));
   }
   // Chat models that take NO temperature (index.html TEMP_LOCKED — keep in lockstep): OpenAI's
   // reasoning line (gpt-5 family + o-series) rejects any non-default value and NanoGPT strips the
@@ -19947,6 +19958,14 @@ const PROMPT_CAPS = {
   // options it lists stay, each on a value it offers (twin of the editor's fitModelFields). A model missing from
   // the catalog keeps everything.
   async function fitWiredModel(n){
+    if(n.type==="llm"){
+      const f = n.fields; let it = null; try{ it = await rawCatItem("chat", f.model); }catch(e){}
+      const c = it && it.capabilities, list = f.model==="google/gemini-4-carbon" ? ["default"] : it && it.reasoning_efforts;
+      if(c && !c.structured_output) delete f.format;
+      if(c && !c.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
+      if(Array.isArray(list) && list.length && !list.some(e=> String(e)===String(f.reasoningEffort))) delete f.reasoningEffort;
+      if(tempLocked(f.model)) delete f.temperature;
+    }
     if(!VIDEO_SEED_NODE[n.type]) return;
     let m = null; try{ m = await rawCatItem("video", n.fields.model); }catch(e){}
     if(!m) return;
