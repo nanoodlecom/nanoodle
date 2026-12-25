@@ -265,6 +265,7 @@ I18N.ja = {
   "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"はい／いいえのポートで実行する経路を選びます。テキストと画像のポートはデータを渡します。",
   "Disconnect the yes and no wires before turning branching off.":"分岐を無効にする前に、はい／いいえのワイヤーを外してください。",
   "{name} only controls whether this step runs.":"{name} は、このステップを実行するかどうかだけを決めます。",
+  "{name} is empty, so what is set here is used.":"{name}が空なので、ここで設定した内容が使われます。",
   "{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.":"{name} は、このステップを実行するかどうかだけを決めます。ここが空欄なら「{answer}」を送ります。",
   "with live models":"モデル実行時",
   "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"録画の再生は無料です。見積額は NanoGPT の残高を使ってワークフローを実行する場合のものです。",

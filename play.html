@@ -15024,6 +15024,7 @@ window.NoodleApp = (function () {
       if(l.to.node!==n.id || l.to.port!==port) continue;
       const src = (g.nodes || []).find(x=> x.id===l.from.node);
       if(!src) return "<wired "+port+">";
+      if(src.out && typeof typedFieldStays==="function" && typedFieldStays(n, l, src, src.out)) continue;
       if(src.fields){
         const opts = src.type==="choice" ? String(src.fields.options||"").split("\n").map(s=>s.trim()).filter(Boolean) : [];
         if(opts.length && !opts.includes(src.fields.selected)) return opts[0];   // a pick that is no longer listed runs as the first option
@@ -18703,9 +18704,11 @@ const PROMPT_CAPS = {
     }
     return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
   }
-  // What is typed in a field is sent when the wire into it brings no text of its own: a Decide yes or no port that
-  // had no text to pass on holds only the bare answer, so that wire just says whether the step runs.
+  // What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+  // left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
+  // just says whether the step runs.
   function typedFieldStays(n, l, src, out){
+    if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===l.to.port);
     const typed = n.fields?.[l.to.port];
     return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
       && typeof typed==="string" && !!typed.trim();

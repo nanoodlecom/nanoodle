@@ -16,6 +16,7 @@ const PIC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const pic = node("pic", "upload", { image: PIC }), ask = (id, question) => node(id, "decide-branch", { model: "t/decide", mode: "yesno", question });
 const graph = (nodes, ...wires) => ({ v: 1, nodes, links: wires.map(wire) });
 const llm = (id, fields) => node(id, "llm", { model: "t/chat", ...fields });
+const maybe = (text) => node("o", "text", { text, optional: true });
 const MODEL_THINKS = "plan first\n```\n\nthen write";   // its own code fence must not cut the answer short
 const said = (post) => typeof post?.messages?.at(-1).content === "string" ? post.messages.at(-1).content : post?.messages?.at(-1).content.find((p) => p.type === "text")?.text;
 
@@ -32,6 +33,14 @@ const CASES = [
     graph([node("t", "text", { text: "the request" }), ask("d", "yes?"), llm("v", { prompt: "typed" })], "t.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "the request"],
   ["a bare answer never replaces the picked model",
     graph([pic, ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "d.yes > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
+  ["an optional Text step left empty leaves the typed prompt and instructions alone",
+    graph([maybe(""), llm("v", { prompt: "typed", system: "be brief" })], "o.text > v.prompt", "o.text > v.system"), "v", ([p]) => said(p) === "typed" && p.messages[0].content === "be brief"],
+  ["one that is filled in replaces them",
+    graph([maybe("mine"), llm("v", { prompt: "typed", system: "be brief" })], "o.text > v.prompt"), "v", ([p]) => said(p) === "mine"],
+  ["left empty it keeps the picked model",
+    graph([maybe(" "), llm("v", { prompt: "typed" })], "o.text > v.model"), "v", ([p]) => p?.model === "t/chat" && said(p) === "typed"],
+  ["and a Decide it feeds passes on nothing but its answer",
+    graph([pic, maybe(""), ask("d", "yes?"), llm("v", { prompt: "typed" })], "pic.image > d.img1", "o.text > d.text", "d.yes > v.prompt"), "v", ([p]) => said(p) === "typed"],
   ["shown thinking stays on its own card: the next step gets the answer alone",
     graph([llm("w", { model: "t/think", prompt: "write", showThinking: true }), llm("v", { prompt: "" })], "w.text > v.prompt"), "v", (p, n) => n === 2 && said(p[1]) === "the answer"],
   ["and the card has both, apart",
@@ -103,6 +112,11 @@ await chromePage(stub, async ({ open, run, until }) => {
   ok(c.typed && /Decide only controls whether this step runs\. With nothing typed here, “no” is sent\./.test(c.chip), "the prompt stays open and the card says what the wire does: " + JSON.stringify(c));
   c = await card(CASES[3][1], "v");
   ok(!c.typed && /from Decide/.test(c.chip), "a wire that brings text still takes the field's place: " + JSON.stringify(c));
+  const optional = CASES.find((x) => x[0].startsWith("an optional Text"))[1];
+  c = await card(optional, "v");
+  ok(c.typed && c.chip === "⚡ Text is empty, so what is set here is used.", "an empty optional Text says so on the next card: " + JSON.stringify(c));
+  c = await run(`(() => { const box = byId("o").el.querySelector('[data-f="optional"]'); box.checked = false; box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true })); return byId("v").el.querySelector('textarea[data-f="prompt"]').disabled; })()`);
+  ok(c === true, "and the wire takes the field back when the Text is no longer optional");
 
   await run(`inEditor(${JSON.stringify(CASES.find((x) => x[0].startsWith("and the card has both"))[1])}, "v")`);
   ok(await run(`[...byId("v").el.querySelectorAll(".result .rtext")].map((x) => x.textContent).join(" | ")`) === MODEL_THINKS + " | the answer", "the card shows the thinking above the answer");

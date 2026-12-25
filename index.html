@@ -6368,12 +6368,14 @@ function meshSource(link){
   const src = byId(link.from.node);
   return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
 }
-// Before a run: "control" for a wire that only decides whether the next step runs, because its Decide has no text
-// to pass on. The card then shows the typed value, which is what is sent (typedFieldStays at run time).
+// Before a run: "blank" for a wire from an optional Text step that is empty, "control" for one that only decides
+// whether the next step runs, because its Decide has no text to pass on. The card then shows the typed value, which
+// is what is sent (typedFieldStays at run time).
 function quietWire(l){
-  const src = byId(l.from.node);
+  const src = byId(l.from.node), blank = (s)=> s?.type==="text" && optNode(s) && !String(s.fields.text||"").trim();
+  if(blank(src)) return NODE_TYPES[byId(l.to.node)?.type]?.inputs.some(p=> p.name===l.to.port) ? "" : "blank";
   if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no")) return "";
-  return graph.links.some(x=> x.to.node===src.id && x.to.port==="text") ? "" : "control";
+  return graph.links.some(x=> x.to.node===src.id && x.to.port==="text" && !blank(byId(x.from.node))) ? "" : "control";
 }
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
@@ -8748,8 +8750,8 @@ function buildNodeEl(n){
         refreshModelsPickedBy(n);
       }
     });
-    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
-    if(n.type==="text" && f==="text") inp.addEventListener("change", ()=>{ refreshPortFills(); refreshModelsPickedBy(n); });
+    // A step wired to this text quotes it, or uses its own when this may be empty. Bring it up to date once the edit is finished.
+    if(n.type==="text") inp.addEventListener("change", ()=>{ refreshPortFills(); refreshModelsPickedBy(n); });
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -11758,7 +11760,7 @@ function refreshPortFills(){
     if(quiet){   // the typed value is what is sent: keep it in view and say what the wire does
       const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node);
       if(chip){
-        const does = l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
+        const does = quiet==="blank" ? t("{name} is empty, so what is set here is used.") : l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
         chip.textContent = "⚡ " + does.replace("{answer}", l.from.port).replace("{name}", ()=> src.name?.trim() || t(NODE_TYPES[src.type].title));
         chip.classList.add("note"); chip.hidden = false;
       }
@@ -14331,9 +14333,11 @@ function unconditionalInputConflict(links, byId, ids){
   }
   return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
 }
-// What is typed in a field is sent when the wire into it brings no text of its own: a Decide yes or no port that
-// had no text to pass on holds only the bare answer, so that wire just says whether the step runs.
+// What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+// left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
+// just says whether the step runs.
 function typedFieldStays(n, l, src, out){
+  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===l.to.port);
   const typed = n.fields?.[l.to.port];
   return src.type==="decide" && (l.from.port==="yes" || l.from.port==="no") && out.decision?.bare===true
     && typeof typed==="string" && !!typed.trim();

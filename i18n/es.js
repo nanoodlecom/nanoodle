@@ -265,6 +265,7 @@ I18N.es = {
   "Use the yes and no ports to control which path runs. The text and image ports carry ordinary data.":"Los puertos sí y no controlan qué ruta se ejecuta. Los puertos de texto e imagen transmiten datos.",
   "Disconnect the yes and no wires before turning branching off.":"Desconecta los cables de sí y no antes de desactivar la bifurcación.",
   "{name} only controls whether this step runs.":"{name} solo decide si se ejecuta este paso.",
+  "{name} is empty, so what is set here is used.":"{name} está vacío, así que se usa lo que pongas aquí.",
   "{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.":"{name} solo decide si se ejecuta este paso. Si no escribes nada aquí, se envía «{answer}».",
   "with live models":"con modelos en vivo",
   "This recording is free. The estimate is for running the workflow with your NanoGPT balance.":"Esta grabación es gratuita. La estimación corresponde a ejecutar el flujo con tu saldo de NanoGPT.",
