@@ -689,6 +689,8 @@ I18N.es = {
   "Holiday decorations":"Decoración festiva",
   "Hide holiday decorations":"Ocultar la decoración festiva",
   "Show holiday decorations":"Mostrar la decoración festiva",
+  "Hidden. Show again from ⋯":"Oculta. Vuelve a mostrarla en ⋯",
+  "Hidden. Show again at the top":"Oculta. Vuelve a mostrarla arriba",
   "Merry Christmas":"¡Feliz Navidad!",
   "Happy New Year":"¡Feliz Año Nuevo!",
   "Happy Valentine’s Day":"¡Feliz San Valentín!",

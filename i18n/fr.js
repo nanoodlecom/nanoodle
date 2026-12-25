@@ -689,6 +689,8 @@ I18N.fr = {
   "Holiday decorations":"Décorations de fête",
   "Hide holiday decorations":"Masquer les décorations de fête",
   "Show holiday decorations":"Afficher les décorations de fête",
+  "Hidden. Show again from ⋯":"Masquées. Réafficher depuis ⋯",
+  "Hidden. Show again at the top":"Masquées. Réafficher en haut",
   "Merry Christmas":"Joyeux Noël",
   "Happy New Year":"Bonne année",
   "Happy Valentine’s Day":"Joyeuse Saint-Valentin",
