@@ -577,6 +577,7 @@ vm.runInContext([
   "var ASPECTS = [['16:9','16:9']];",
   "var RESOLUTIONS = [['','model default']];",
   "var SIZES = [['1024x1024','1024x1024']];",
+  "var TRANSCRIPT_OUTPUTS = [['text','Text']];",
   frameCapDeclaration,
   builderSpecs(PLAY),
   "globalThis.__specs = SETTING_SPECS;",

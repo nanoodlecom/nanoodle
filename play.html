@@ -19216,10 +19216,11 @@ const PROMPT_CAPS = {
     return null;
   }
   // Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
-  // With both outputs wired into one step, that step gets the picture.
+  // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
   function stillRenderMessage(links, id, nodeOf, outOf){
-    const wired = (src, port)=> links.some(l=> l.to.node===id && l.from.node===src && l.from.port===port);
-    const still = links.some(({from})=> wired(from.node, "video") && !wired(from.node, "image") && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image);
+    const here = links.filter(l=> l.to.node===id);
+    const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+      && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
     return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
   }
   function competingInputMessage(links, include){
