@@ -15,7 +15,7 @@ import { verifyPractice } from "./smoke-practice.mjs";
 import { verifyJoin } from "./smoke-join.mjs";
 import { verifyCombine } from "./smoke-combine.mjs";
 import { verifyQr } from "./smoke-qr.mjs";
-import { verifyLettering } from "./smoke-lettering.mjs";
+import { verifyLettering, verifyLetteringWires } from "./smoke-lettering.mjs";
 import { verifyPlayerVframes } from "./smoke-player-vframes.mjs";
 import { checkPlayerRender3d } from "./smoke-player-render3d.mjs";
 
@@ -466,6 +466,7 @@ try {
   await verifyQr(browser,{origin});
   await verifyJoin(browser,{origin});
   await verifyLettering(browser,{origin});
+  await verifyLetteringWires(browser,{origin});
   await browser.close();
   browser = await chromium.launch({ headless:true,
     args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],

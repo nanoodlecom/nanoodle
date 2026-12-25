@@ -1346,6 +1346,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
                     padding:.18rem .5rem; margin-top:.1rem; max-width:100%; box-sizing:border-box;
                     white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .body .wire-chip b{ color:var(--muted); font-weight:600 }
+  .body .wire-chip.note{ white-space:normal }
   .body .wire-chip[hidden]{ display:none }
   /* prompt-length budget: how much room this model leaves, or what an LLM above is told to write within */
   .body .capnote{ font-size:.7rem; color:var(--dim); text-align:right; margin-top:.2rem; line-height:1.3 }
@@ -1507,6 +1508,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
   .result .rtext{ font-size:.82rem; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--ink) }
+  .result .thinking{ font-size:.72rem; color:var(--dim); margin-bottom:.4rem }
+  .result .thinking summary{ cursor:pointer }
+  .result .thinking .rtext{ font-size:inherit; color:inherit }
   .result .err{ color:var(--bad); font-size:.8rem; white-space:pre-wrap }
   /* ⚖️ Decide result card: answer + one probability bar per option */
   .result .decide{ font-size:.78rem; display:flex; flex-direction:column; gap:.18rem }
@@ -2781,6 +2785,7 @@ function normChat(m){
     reasoningEfforts: m.id === "google/gemini-4-carbon" ? ["default"] : Array.isArray(m.reasoning_efforts) && m.reasoning_efforts.length
       ? m.reasoning_efforts.map(String) : null,
     audio_input:!!c.audio_input, video_input:!!c.video_input, pdf_upload:!!c.pdf_upload,
+    reasoningDefault: (m.reasoning && m.reasoning.default_effort) || null,   // the effort this model starts with
     maxOut: m.max_output_tokens,   // provider-reported output capacity (informational)
     // Decision models (architecture.output_modalities ["decisions"]) answer typed questions instead of
     // chatting: only the ⚖️ Decide node lists them, and they never appear in the LLM / Vision pickers.
@@ -5352,14 +5357,17 @@ function reasoningEffortOpts(it){
   return (it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length)
     ? it.reasoningEfforts : REASONING_EFFORTS_FALLBACK;
 }
-// Catalog-aware pick: keep a still-valid stored value; else prefer medium (common NanoGPT /
-// Solar Mini 4 Thinking default) when offered, else the first catalog level. Legacy stored
-// "default" is treated as unset when the option list has no "default" entry.
-function pickReasoningEffort(efforts, cur){
+// Catalog-aware pick: keep a still-valid stored value; else the default the catalog gives for the
+// model, else medium (common NanoGPT / Solar Mini 4 Thinking default) when offered, else the first
+// catalog level. A list that starts with "none" gives "default" instead: nothing is sent and the
+// model decides, so a thinking model is not switched off unasked. Legacy stored "default" is
+// treated as unset when the option list has no "default" entry.
+function pickReasoningEffort(efforts, cur, start){
   const unset = cur==null || cur==="" || (cur==="default" && !efforts.includes("default"));
   if(!unset && efforts.includes(String(cur))) return String(cur);
+  if(start && efforts.includes(String(start))) return String(start);
   if(efforts.includes("medium")) return "medium";
-  return efforts[0];
+  return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
   if(n.type!=="llm" || !n.el) return;
@@ -5369,8 +5377,9 @@ function refreshLlmOpts(n){
   // the loaded model lacks the capability. (Was: `|| {}` treated miss as "no capability"
   // and wiped format/reasoningEffort/showThinking on every cold boot before catalog arrives,
   // then save() persisted the stripped graph.)
-  const it = catItem("chat", n.fields.model);
-  const f = n.fields;
+  // A wired model gets a fitted copy: what is saved for the typed one stays put (fitLlmFields).
+  const f = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields, wired = f!==n.fields;
+  const it = catItem("chat", f.model);
   if(it){
     if(!it.structured_output) delete f.format;                       // drop a knob the new model can't use
     if(!it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
@@ -5392,15 +5401,18 @@ function refreshLlmOpts(n){
   // real list lands (same permissive-miss rule as the #311 capability strip).
   const catalogued = !!(it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length);
   let efforts = reasoningEffortOpts(it);
+  const start = it && it.reasoningDefault;
   if(showReason){
     if(catalogued){
-      const picked = pickReasoningEffort(efforts, f.reasoningEffort);
-      if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
+      if((wired || pickReasoningEffort(efforts, null, start)==="default") && !efforts.includes("default")) efforts = ["default", ...efforts];
+      const picked = wired ? f.reasoningEffort || "default" : pickReasoningEffort(efforts, f.reasoningEffort, start);
+      if(picked==="default" && !f.reasoningEffort) delete f.reasoningEffort;   // nothing chosen: nothing to save or send
+      else if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
     } else if(f.reasoningEffort && !efforts.includes(String(f.reasoningEffort))){
       efforts = efforts.concat([String(f.reasoningEffort)]);
     }
   }
-  const effortSel = f.reasoningEffort || pickReasoningEffort(efforts, null);
+  const effortSel = f.reasoningEffort || (wired ? "default" : pickReasoningEffort(efforts, null, start));
   const temp = (f.temperature!=null && f.temperature!=="") ? +f.temperature : 0.8;
   const fmtRow = showFormat
     ? `<div style="margin:3px 0"><label>output format</label><select data-lf="format">${
@@ -6386,11 +6398,27 @@ function meshSource(link){
   const src = byId(link.from.node);
   return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
 }
+// Before a run: "blank" for a wire from an optional Text step that is empty, "control" for one that only decides
+// whether the next step runs, because its Decide has no text to pass on. The card then shows the typed value, which
+// is what is sent (typedFieldStays at run time). past: the Decides already looked at, since a loaded file can hold a loop.
+function quietWire(l, past = []){
+  const src = byId(l.from.node), blank = (s)=> s?.type==="text" && !String(s.fields.text||"").trim();
+  if(blank(src)) return !optNode(src) || NODE_TYPES[byId(l.to.node)?.type]?.inputs.some(p=> p.name===wiredFieldName(l)) ? "" : "blank";
+  if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no") || past.includes(src)) return "";
+  const told = graph.links.some(x=> x.to.node===src.id && x.to.port==="text" && !blank(byId(x.from.node)) && quietWire(x, [...past, src])!=="control");
+  return told ? "" : "control";
+}
+// The field a wire fills. A custom endpoint's text input stands in for its prompt, except in JSON mode.
+function wiredFieldName(l){
+  const n = l.to.port==="text" && byId(l.to.node);
+  return n?.type==="endpoint" && endpointRouted(n).fields.mode!=="json" ? "prompt" : l.to.port;
+}
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
-  for(const l of graph.links){
-    if(l.to.node!==n.id || l.to.port!==port) continue;
-    if(n.type==="model3d" && port==="model" && meshSource(l)) continue;
+  const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port===port
+    && !(n.type==="model3d" && port==="model" && meshSource(l)) && !(typeof quietWire==="function" && quietWire(l)));
+  if(wires.length>1) return "<wired "+port+">";   // two sides of a Decide: only the run knows which one
+  for(const l of wires){
     const src = typeof byId==="function" ? byId(l.from.node) : null;
     if(!src) return "<wired "+port+">";
     if(src.fields){
@@ -6410,7 +6438,16 @@ function fitModelFields(n, model){
   const fields = Object.assign({}, n.fields || {}, { model });
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
+  if(n.type==="llm") fitLlmFields(fields);
   return fields;
+}
+// Twin: play.html fitWiredModel. An effort the wired chat model doesn't list is left out, so it uses its own.
+function fitLlmFields(f){
+  const it = catItem("chat", f.model), list = it?.reasoningEfforts;
+  if(it && !it.structured_output) delete f.format;
+  if(it && !it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
+  if(list?.length && !list.includes(String(f.reasoningEffort))) delete f.reasoningEffort;
+  if(tempLocked(f.model)) delete f.temperature;
 }
 // fields.model with a Choice/Text wire applied — used by the card's ports and controls, node price chips + "~$ to run".
 function effectiveModelFields(n){
@@ -6428,7 +6465,7 @@ function withEffectiveModel(n){
 }
 // The card as Run will find it, or null when an earlier step still has to name the model.
 function plannedModel(n){
-  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model");
+  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
   if(!links.length) return n;
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
@@ -7132,6 +7169,11 @@ function endpointModel(n){
   var m = String((n.fields && n.fields.model) || "").trim();
   return m || "local";
 }
+// The clip's own format, from its data URL. A server that reads the label can't decode an MP3 called wav.
+function endpointAudioFormat(audio){
+  var m = /^data:audio\/(?:x-)?([\w.+-]+)/i.exec(String(audio||"")), f = m ? m[1].toLowerCase() : "wav";
+  return f==="mpeg" ? "mp3" : f==="wave" || f==="vnd.wave" ? "wav" : f;
+}
 function endpointRequestBody(mode, n, inp){
   inp = inp || {};
   var model = endpointModel(n);
@@ -7142,7 +7184,7 @@ function endpointRequestBody(mode, n, inp){
     if(sys) messages.push({ role:"system", content:sys });
     var imgs = [];
     if(inp.image) imgs = Array.isArray(inp.image) ? inp.image : [inp.image];
-    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:"wav" } } : null;
+    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:endpointAudioFormat(inp.audio) } } : null;
     if(imgs.length || aud){
       var parts = [{ type:"text", text:prompt || "" }];
       imgs.forEach(function(url){ parts.push({ type:"image_url", image_url:{ url:url } }); });
@@ -7201,6 +7243,64 @@ function endpointUrlIsLocal(url){
     var host = u.hostname;
     return endpointIsLoopbackHost(host) || endpointIsPrivateIPv4(host) || /\.local$/i.test(host);
   }catch(e){ return false; }
+}
+// Your server can't open a blob: link: it lives in this page. A chat clip travels as data, so a linked one is read too.
+async function endpointPortable(mode, inp){
+  var out = Object.assign({}, inp);
+  for(var k of ["image","audio","video"]){
+    var list = [].concat(inp[k]==null ? [] : inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(/^blob:/i.test(list[i]) || (mode==="chat" && k==="audio" && /^https?:/i.test(list[i]))) list[i] = await urlToDataUrl(list[i]);
+    }
+    if(list.length) out[k] = Array.isArray(inp[k]) ? list : list[0];
+  }
+  return out;
+}
+// A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
+// When this page may show the link but not read it, the link stays.
+async function endpointKeepLocal(kind, link){
+  if(!/^https?:/i.test(link) || !endpointUrlIsLocal(link)) return link;
+  var blob;
+  try{
+    var r = await fetch(link, { signal:endpointRunSignal() });
+    if(r.ok) blob = await r.blob();
+  }catch(e){ if(e && e.name==="AbortError") throw e; }
+  var type = blob && blob.size ? (blob.type||"").split(";")[0].trim().toLowerCase() : "text/html";
+  if(!type || /octet-stream$/.test(type)) type = { image:"image/png", video:"video/mp4", audio:"audio/mpeg", model:"model/gltf-binary" }[kind];
+  if(type.indexOf(kind+"/")!==0) return link;
+  var local = URL.createObjectURL(new Blob([blob], { type:type }));
+  if(kind!=="image") return local;
+  try{ return await urlToDataUrl(local); }finally{ URL.revokeObjectURL(local); }
+}
+// The same for any file wired into a paid step. Stop before paying when only a local link is left.
+async function withoutLocalLinks(n, inp){
+  var out = inp;
+  for(var k in inp){
+    if(NODE_TYPES[n.type].inputs.some(function(p){ return p.name===k && p.type==="text"; })) continue;
+    var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+      var file = await endpointKeepLocal(kind, list[i]);
+      if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
+      list[i] = file;
+      out = Object.assign({}, out);
+      out[k] = Array.isArray(inp[k]) ? list : file;
+    }
+  }
+  return out;
+}
+// A wire can switch an endpoint to another kind of result than the next step is wired to. That step would then
+// run, and be paid for, without it. Returns the wire that stays empty, or null.
+function endpointGaveOther(links, byId, outOf){
+  for(var l of links){
+    var id = l.from.node, out = byId(id)?.type==="endpoint" && outOf(id);
+    if(out && links.every(function(x){ return x.from.node!==id || out[x.from.port]==null; })) return l;
+  }
+  return null;
+}
+function noPortMessage(l, byId){
+  var from = byId(l.from.node), name = (from.name||"").trim() || NODE_TYPES[from.type].title;
+  return t("skipped — {name} returned no {port}").replace("{port}", l.from.port).replace("{name}", function(){ return name; });
 }
 function endpointFetchIsOpaque(e){
   var m = ((e && e.message) || String(e)).trim();
@@ -7370,7 +7470,7 @@ async function runEndpoint(n, inp){
   var ok = endpointUrlOk(url);
   if(ok!==true) throw new Error(ok);
   var mode = target.mode;
-  var body = endpointRequestBody(mode, n, inp||{});
+  var body = endpointRequestBody(mode, n, await endpointPortable(mode, inp||{}));
   var headers = endpointHeaders(n.fields && n.fields.auth);
   var r;
   try{
@@ -7386,7 +7486,10 @@ async function runEndpoint(n, inp){
     try{ errBody = (await r.text()).slice(0,800); }catch(e2){}
     throw new Error(endpointHttpError(r.status, errBody));
   }
-  return endpointParseResponse(mode, r);
+  var out = await endpointParseResponse(mode, r);
+  if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
+  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+  return out;
 }
 
 /* ======================================================================
@@ -7834,7 +7937,8 @@ const NODE_TYPES = {
       // must survive for a model that can use it.
       const opts = llmOpts(n);
       if(opts.response_format && !chatModelCan(mdl(n, ctx), "structured_output")) delete opts.response_format;
-      return { text: await ctx.genChat(messages, mdl(n, ctx), opts) };
+      const text = await ctx.genChat(messages, mdl(n, ctx), opts);
+      return opts.thinking ? { text, thinking:opts.thinking } : { text };
     }
   },
 
@@ -8537,8 +8641,8 @@ const NODE_TYPES = {
     em:"🔌", title:"Custom endpoint", desc:"POST to a URL you own — a Choice can pick the path", group:"Text",
     kw:"custom url localhost webhook http api byo server endpoint chat image video audio json",
     inputs:[{name:"text", type:"text"},{name:"image", type:"image"},{name:"audio", type:"audio"},{name:"video", type:"video"}],
-    outputs:(n)=>[endpointOutPort(n)],
-    preview:(n)=> endpointOutPort(n).type==="text" ? "text" : endpointOutPort(n).type,
+    outputs:(n)=>[endpointOutPort(endpointRouted(n))],
+    preview:(n)=> n.out && ["image","video","audio","text"].find(k=> n.out[k]!=null) || endpointOutPort(endpointRouted(n)).type,
     body:(n)=>{
       const mode = (n.fields.mode||"chat");
       const url = n.fields.url || "http://127.0.0.1:8787/v1/chat/completions";
@@ -8762,8 +8866,11 @@ function buildNodeEl(n){
         refreshModelsPickedBy(n);
       }
     });
-    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
-    if(n.type==="text" && f==="text") inp.addEventListener("change", ()=>{ refreshPortFills(); refreshModelsPickedBy(n); });
+    // A step wired to this text quotes it, or uses its own when this may be empty. Bring it up to date once the edit is finished.
+    if(n.type==="text") inp.addEventListener("change", ()=>{
+      refreshPortFills(); refreshModelsPickedBy(n);
+      graph.nodes.forEach(x=>{ if(x.type==="endpoint") refreshEndpointUI(x, true); });
+    });
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -8912,7 +9019,7 @@ function refreshImageInputs(n){
 // The model wired into this card changed: show the ports and settings of the one that will run.
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
-  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
   refreshEndFrameInput(n); refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
   redraw();
 }
@@ -9123,10 +9230,11 @@ function modelPortName(port){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(port));
+  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  else if(n.type==="vision" && port==="image") ok = chatModelCan(n.fields.model, "vision");
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(modelVideoPort(n, port)){
@@ -9442,33 +9550,20 @@ async function fitPortrait(n, image, audio){
   notePictures(n, fitted);
   return image ? fitted[0].url : image;
 }
-// Give the library the same picture fitting, and its avatar step the same limits and notes as the built-in one.
+// Give the library the same picture fitting. An avatar's portrait was fitted beside its sound before the library
+// gets it (njsRunFor), so there only a sound that was trimmed after a refusal can ask for less.
 function fitForLibrary(ctx, n){
-  if(n.type!=="lipsync"){
-    ctx.fitImage = async (url, opts)=>{
-      const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
-      if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
-      const p = fitted[0];
-      if(p.w){
-        notePictures(n, fitted);
-        if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
-      }
-      return p.url;
-    };
-    return;
-  }
-  const send = ctx.video;
-  let whole;   // the portrait as it came in: only the video call below knows how much room the audio leaves
-  ctx.fitImage = async (url)=> whole = url;
-  ctx.video = async (model, prompt, opts, image)=>{
-    const portrait = await fitPortrait(n, image && (whole || image), opts && opts.audioDataUrl);
-    try{ return await send(model, prompt, opts, portrait); }
-    catch(e){
-      // Refused for its size although it fits here: final. A plain error keeps the library from retrying with 15 s of audio.
-      if(/\blarge\b|\binline\b|4 MB/i.test(e.message) && !/up to\s+\d/i.test(e.message)) throw new Error(e.message, { cause:e });
-      throw e;
+  ctx.fitImage = async (url, opts)=>{
+    const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
+    if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+    const p = fitted[0];
+    if(p.w){
+      notePictures(n, fitted);
+      if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
     }
+    return p.url;
   };
+  if(n.type!=="lipsync") return;
   ctx.trimAudio = async (url, start, len, rate)=>{
     const tmp = await trimAudioToWavUrl(url, start, len, rate, (total)=> noteTrim(n, len, total));
     try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
@@ -9676,7 +9771,7 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
     throw new Error("Decide needs a valid yes/no answer to select a branch");
   }
   var out = decideOutputs(mode, answer, q, imgs, j && j.usage, model);
-  if(branching){ out.decision.branch = out.text; out[out.text] = text || out.text; return out; }
+  if(branching){ out.decision.branch = out.text; out.decision.bare = !text; out[out.text] = text || out.text; return out; }
   if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
   return out;
 }
@@ -9736,6 +9831,12 @@ function endpointWiredField(n, port){
   // Shared with run-cost / node price chips (wiredFieldValue) — Choice path/mode/url + model.
   return wiredFieldValue(n, port);
 }
+// The endpoint with the mode a run would use: a wire into its URL or mode, or a mode typed in the URL, wins over the menu.
+function endpointRouted(n){
+  const inp = {};
+  for(const port of ["url","mode"]){ const v = endpointWiredField(n, port); if(v!=null) inp[port] = v; }
+  return { ...n, fields:{ ...n.fields, mode:endpointResolveTarget(n, inp).mode } };
+}
 function refreshEndpointUI(n, preserveWires=false){
   if(!n.el || n.type!=="endpoint") return;
   const urlW = endpointWiredField(n, "url");
@@ -9770,12 +9871,15 @@ function refreshEndpointUI(n, preserveWires=false){
     const inp = {};
     ((typeof graph!=="undefined" && graph && graph.links) || []).forEach(l=>{
       if(l.to.node!==n.id) return;
-      inp[l.to.port] = "<wired "+l.to.port+">";
+      const quiet = quietWire(l);
+      if(quiet==="blank" || quiet && String(n.fields[wiredFieldName(l)]||"").trim()) return;   // what is typed is sent
+      inp[l.to.port] = quiet ? l.from.port : "<wired "+l.to.port+">";
     });
     req.textContent = JSON.stringify(endpointRequestBody(mode, liveN, inp), null, 2);
   }
   if(res) res.textContent = JSON.stringify(endpointExpectedReturn(mode), null, 2);
-  refreshFramePorts(n, preserveWires);
+  // A Choice or Text that switches modes comes back to this one: keep the wires of the port it hides.
+  refreshFramePorts(n, preserveWires || links.some(l=> l.to.node===n.id && (l.to.port==="url" || l.to.port==="mode")));
 }
 function mountEndpoint(n){
   refreshEndpointUI(n);
@@ -11028,9 +11132,8 @@ document.addEventListener("drop", (e)=>{
 // disabled (the wire supplies the mask) and we just preview the source.
 function inpaintWiredUpstream(n){                          // the node feeding the image port, if any
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
-  const l = links.find(x=> x.to.node===n.id && x.to.port==="image");
-  const up = l && graph.nodes ? byId(l.from.node) : null;
-  return up ? { up, port:l.from.port } : null;
+  const from = links.filter(x=> x.to.node===n.id && x.to.port==="image" && graph.nodes).map(l=> ({ up:byId(l.from.node), port:l.from.port })).filter(w=> w.up);
+  return from.find(w=> w.up.out?.[w.port] && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
@@ -11357,12 +11460,12 @@ function setStopped(n){
 }
 // A node we never ran because an upstream node failed/cycled: not its own fault and never charged,
 // so show it as blocked — no stale-input run, no misleading "missing input" error.
-function setSkipped(n, byGate, byBranch){
+function setSkipped(n, byGate, byBranch, noPort){
   if(!n?.el) return;
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = n.el.querySelector(".result");
-  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
+  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(noPort ? noPortMessage(noPort, byId) : t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
   paintRunLive();
 }
 // A ⚖️ Decide gate that answered no: a deliberate stop (the decision itself ran and billed its tiny
@@ -11584,7 +11687,8 @@ function showResult(n){
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    r.innerHTML = `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
+    const thinking = n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
+    r.innerHTML = thinking + `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
       const b=e.currentTarget, o=b.textContent;
       b.textContent = await copyText(n.out.text ?? "") ? t("✓ copied") : t("copy failed");
@@ -11757,7 +11861,7 @@ function refreshPortFills(){
   // collapse-reset: any field that WAS wired returns to its textarea; every source chip re-hides.
   // (re-populated below for still-live links, so this stays idempotent across the many re-runs)
   document.querySelectorAll("textarea[hidden]").forEach(ta=>{ ta.hidden=false; });
-  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; });
+  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; ch.classList.remove("note"); });
   // model picker is the visible control for modelKind nodes — restore it when the model port is free
   document.querySelectorAll(".modelpick").forEach(mp=>{ mp.hidden=false; mp.disabled=false; });
   for(const l of graph.links){
@@ -11766,10 +11870,24 @@ function refreshPortFills(){
     document.querySelector(`.port${target}[data-dir="in"]`)?.classList.add("filled");
     document.querySelector(`.port${source}[data-dir="out"]`)?.classList.add("filled");
     // a wired text field is driven by the connection — lock its textarea
-    const fp = document.querySelector(`.fieldport${target}`);
+    const field = l.to.port==="text" ? wiredFieldName(l) : l.to.port;
+    const fp = document.querySelector(`.fieldport[data-node=${JSON.stringify(String(l.to.node))}][data-port=${JSON.stringify(String(field))}]`);
     if(fp?.dataset?.ptype==="model3d") continue;
     const ta = fp?.parentElement.querySelector("textarea[data-f],textarea[data-pf],input[data-f],select[data-f]");
-    if(ta){
+    const quiet = ta && typeof quietWire==="function" && quietWire(l);
+    if(quiet){   // the typed value is what is sent: keep it in view and say what the wire does
+      const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node), pick = l.to.port==="model" && ta.parentElement.querySelector(".modelpick");
+      if(ta.classList.contains("wired")){ ta.classList.remove("wired"); ta.disabled = ta.hidden = false; }   // the other side of a Decide does bring a value
+      if(pick) pick.hidden = pick.disabled = false;
+      if(chip){
+        const does = quiet==="blank" ? t("{name} is empty, so what is set here is used.") : l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
+        chip.textContent = "⚡ " + does.replace("{answer}", l.from.port).replace("{name}", ()=> src.name?.trim() || t(NODE_TYPES[src.type].title));
+        chip.classList.add("note"); chip.hidden = false;
+      }
+      continue;
+    }
+    if(ta && !ta.parentElement.querySelector(".wire-chip.note")){
+      const shared = ta.classList.contains("wired");   // the other side of a Decide is wired here too
       ta.classList.add("wired"); ta.disabled=true;
       // collapse the wired field into a one-line chip naming its source. The chip is created
       // in addFieldPorts (real DOM only); it's absent in the check-editor-ports fake DOM → guard.
@@ -11787,7 +11905,7 @@ function refreshPortFills(){
             if(preview.length>42) preview = preview.slice(0,42)+"…";
           }
         }
-        chip.innerHTML = "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
+        chip.innerHTML = shared ? chip.innerHTML.replace(/(<\/b>)[^<]*$/, "$1") + " / <b>"+esc(name)+"</b>" : "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
         chip.hidden=false; ta.hidden=true;
       }
       // modelKind nodes: hide the picker while Choice/Text drives model — chip is the affordance
@@ -11818,7 +11936,7 @@ function refreshPortFills(){
    away (model swap, wire pulled). */
 function capNoteFor(n){
   const cap = promptCap(n); if(!cap) return null;
-  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt");
+  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt" && !(typeof quietWire==="function" && quietWire(l)));
   if(wired) return { sel:'textarea[data-f="prompt"]',
     text: t("prompt limit {cap} characters — a longer wired prompt is trimmed to fit").replace("{cap}", String(cap)) };
   const len = String(n.fields.prompt||"").length;
@@ -12093,7 +12211,7 @@ function startWire(port, e){
   // outputs still fan out to many inputs untouched (this block only runs for dir==="in").
   let anchor = port, adir = dir, anode = node, pickup = null;
   if(dir==="in"){
-    const ex = graph.links.find(l=> l.to.node===node && l.to.port===port.dataset.port);
+    const ex = graph.links.filter(l=> l.to.node===node && l.to.port===port.dataset.port).pop();   // of two from a Decide's sides, the newer
     const srcEl = ex && document.querySelector(`.port[data-node="${ex.from.node}"][data-port="${ex.from.port}"][data-dir="out"]`);
     if(srcEl){
       pickup = ex; draggingLinkId = ex.id;
@@ -12203,15 +12321,45 @@ function allocateLinkId(reserved){
   return id;
 }
 
+// Two wires into one input can both stay when they come from opposite sides of the same Decide: a run uses only one
+// of them. Returns that Decide. This reads the wires the way planBranches does when it picks the side during a run.
+// Both ports of one Decide wired straight into an input would run the step on either answer: there a new wire replaces.
+function splitBetween(a, b, links = graph.links, find = byId){
+  const fork = (l)=>{ const s = /^(yes|no)$/.test(l.from.port) && find(l.from.node); return s?.type==="decide" && s.fields?.branch===true ? s : null; };
+  if(fork(a) && fork(a)===fork(b)) return null;
+  return [...new Set([a, b, ...links].map(fork))].find(d=> d && ["yes","no"].every(side=>{
+    const seen = new Map();                          // step → does a Decide route it, and is it off on this side
+    const off = (l)=> fork(l)===d ? l.from.port!==side : step(l.from.node).off;
+    const step = (id)=>{
+      if(!seen.has(id)){
+        seen.set(id, {});                            // a loaded file can hold a loop
+        const into = links.filter(l=> l.to.node===id), direct = into.filter(fork);
+        const by = direct.length ? direct : into.filter(l=> step(l.from.node).routed);
+        seen.set(id, { routed:by.length>0, off:by.length>0 && by.every(off) });
+      }
+      return seen.get(id);
+    };
+    return off(a) || off(b);
+  })) || null;
+}
+
 // Returns true when the wire was made. A cycle (or self-link) is refused with a notice and
 // nothing mutates — the graph must stay a feed-forward DAG (topoOrder is the run-time backstop).
 function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
-  // each input takes a single link — drop any existing one
-  graph.links = graph.links.filter(l=> !(l.to.node===toNode && l.to.port===toPort));
-  graph.links.push({ id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} });
+  const link = { id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} };
+  // each input takes a single link — drop any existing one, unless a Decide runs only one of the two
+  let fork = null;
+  graph.links = graph.links.filter(l=>{
+    if(l.to.node!==toNode || l.to.port!==toPort) return true;
+    const apart = typeof splitBetween==="function" && splitBetween(l, link);
+    if(apart) fork = apart;
+    return !!apart;
+  });
+  graph.links.push(link);
+  if(fork) toast(t("Both wires stay: {name} runs only one side.").replace("{name}", ()=>liveNodeLabel(fork).name));
   const tn = byId(toNode);
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
   refreshVideoInputs(tn||{});   // …same for the Combine node's clip ports
@@ -12290,8 +12438,8 @@ function wireDropHintMap(originPort, cands){
   if(!na || na.disabled || !na.hasPortPriors || !na.hasPortPriors()) return null;
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
-  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something.
-  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit"], byType:{ edit:{ type:"edit" } } };
+  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something, or to move.
+  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit","ivideo"], byType:{ edit:{ type:"edit" }, ivideo:{ type:"ivideo" } } };
   const query = {
     dir,
     ptype,
@@ -13972,11 +14120,12 @@ function njsCatalogs(){
 // adds auth to API calls only, so media CDN downloads never see the key.
 function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
   const {video:PENDING_VIDEO, audio:PENDING_AUDIO} = jobs;
-  let submitStatus;
+  let submitStatus, reply = null, thinking = "";
   const request = async (u,o)=>{
     assertRunCredential(key);
     const response = await contentFetchForEngine(u, o);
     if(o?.method==="POST") submitStatus = response.status;
+    if(reply){ const json = response.json; response.json = async ()=> reply = await json.call(response); }
     return response;
   };
   // No maxPollFailures: like the built-in poll, wait out a lost connection until the job ends or Stop.
@@ -14031,7 +14180,16 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     },
     // built-in genChat twin: inject the "respond in <UI language>" directive (the library is
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
-    chat: (messages, model, opts)=> client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io),
+    // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
+    // answer alone and read the thinking from the reply (see thinking() below).
+    chat: async (messages, model, opts)=>{
+      const show = !!(opts && opts.showThinking);
+      if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
+      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+      if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
+      return text;
+    },
+    thinking: ()=> thinking,
     image: (args)=> client.image(args, io).catch(function(e){ throw opaqueContentError(e, false); }),
     video: (model, prompt, opts, imageDataUrl)=>{
       const sig = sigHash(JSON.stringify([model, prompt, opts, imageDataUrl]));
@@ -14139,6 +14297,8 @@ function njsRunFor(type, rn, inp, n){
     const ctx = njsCtx(E, n, key, jobs);
     ctx.catalog = await njsCatalogs();
     fitForLibrary(ctx, rn);
+    const portrait = type==="lipsync" && await fitPortrait(rn, inp2.image, isLocalMedia(inp2.audio) ? inp2.audio : null);
+    if(portrait) inp2 = { ...inp2, image:portrait };
     // leftover size / duration / resolution / aspect snap — njs is the default send path; library posts these fields raw
     // (dimDefs is empty for a type without them)
     applyDimFields(rn.fields, dimDefs(rn.type, rn.fields.model, rn.fields));
@@ -14179,7 +14339,8 @@ function njsRunFor(type, rn, inp, n){
       if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
     }
     assertRunCredential(key);
-    return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const out = await ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const thinking = ctx.thinking?.(); return thinking ? { ...out, thinking } : out;
   };
 }
 
@@ -14338,6 +14499,35 @@ function unconditionalInputConflict(links, byId, ids){
   }
   return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
 }
+// Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
+// side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
+// Tries every set of answers the way a run reads them (plan() is a fresh planBranches) and returns what the step would say.
+function neverOneWire(plan, order){
+  const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
+  const asked = order.filter(id=> byId(id)?.type==="decide" && byId(id).fields?.branch===true);
+  if(!shared.length || asked.length>8) return null;
+  for(let set=0; set < 1<<asked.length; set++){
+    const branches = plan(), answer = (id)=> ({ decision:{ branch: set>>asked.indexOf(id) & 1 ? "yes" : "no" } });
+    for(const id of order){
+      const active = branches?.activeLinks(id, answer);
+      if(!active || !shared.includes(id)) continue;
+      const both = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
+      if(both) stuck.set(id, both); else fine.add(id);
+    }
+  }
+  return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
+}
+// What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+// left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
+// just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
+// mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
+function typedFieldStays(n, l, src, out, mode){
+  const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
+  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+  if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+  const typed = n.fields?.[port];
+  return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
+}
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
   return /^(llm|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
@@ -14455,6 +14645,8 @@ async function runGroup(seedIds, ctx){
         const engine = await loadNjsEngine();
         if(!engine?.planBranches) throw new Error("Branch routing is unavailable. Reload to run this workflow.");
         branches = engine.planBranches(graph, order);
+        const stuck = typeof neverOneWire==="function" && neverOneWire(()=> engine.planBranches(graph, order), order);
+        if(stuck) throw new Error(stuck);
       }catch(err){ seedSet.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
     }
     cyclic.forEach(id=> setStatus(byId(id), "error", "cycle detected"));
@@ -14489,6 +14681,8 @@ async function runGroup(seedIds, ctx){
         // Poison-propagate: a failed/cyclic upstream node has no valid output, so running here would
         // feed this node the parent's STALE .out and reach a PAID call. Skip (transitively) instead.
         if(activeDeps.some(d=> failed.has(d))){ failed.add(id); const byGate = activeDeps.some(d=> gated.has(d)); if(byGate) gated.add(id); setSkipped(n, byGate); return; }
+        const other = typeof endpointGaveOther==="function" && endpointGaveOther(activeLinks.filter(l=> l.to.node===id), byId, src=> byId(src)?.out);
+        if(other){ failed.add(id); setSkipped(n, false, false, other); return; }
         const paid = ctx===CTX && isPaidNanoType(n.type);
         if(paid){
           try{ assertRunCredential(credential); }
@@ -14498,6 +14692,11 @@ async function runGroup(seedIds, ctx){
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
         const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
+        if(typeof typedFieldStays==="function"){
+          const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && byId(l.from.node).out[l.from.port]; };
+          const mode = n.type==="endpoint" && endpointResolveTarget(n, { url:wired("url"), mode:wired("mode") }).mode;
+          activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out, mode); });
+        }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
@@ -14667,7 +14866,8 @@ async function runGroup(seedIds, ctx){
           try{
             let ready = inp;
             if(!ctx.demo && typeof withFittedPictures==="function"){
-              ready = await withFittedPictures(rn, inp);
+              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, inp);
+              ready = await withFittedPictures(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
               if(paid) assertRunCredential(credential);
             }
@@ -14691,6 +14891,7 @@ async function runGroup(seedIds, ctx){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
               if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
+              if(dn?.type==="endpoint" && (l.to.port==="mode" || l.to.port==="url")) refreshEndpointUI(dn);
             }
           }
           catch(err){
@@ -15057,9 +15258,8 @@ const CTX = {
     const msg = j.choices?.[0]?.message || {};
     const txt = msg.content;
     if(txt==null) throw new Error("no text in response");
-    let out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
-    if(opts.showThinking && msg.reasoning)                              // thinking trace returns in message.reasoning (NOT reasoning_content)
-      out = "```thinking\n"+msg.reasoning+"\n```\n\n"+out;
+    const out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
+    if(opts.showThinking && msg.reasoning) opts.thinking = msg.reasoning;   // message.reasoning (NOT reasoning_content), kept apart: the next step gets the answer alone
     return out;
   },
   // ⚖️ Decide: one typed question → { answers, usage:{ input_tokens, output_tokens, cost } }. The real
@@ -15622,11 +15822,17 @@ function mediaTooLargeError(payload){
     : most==="image" ? "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures."
     : "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip."));
 }
+function mediaRefusedError(url, status){
+  return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
+    .replace("{host}", new URL(url, location.href).host).replace("{status}", status));
+}
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
   let blob;
-  try{ blob = await (await fetch(url, {signal:runSignal()})).blob(); }
+  let status = 0;
+  try{ const r = await fetch(url, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
+  if(status) throw mediaRefusedError(url, status);   // an error page is not the file
   return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
 }
 // Resolve a provider media URL before it is stored or handed to the next node.
@@ -26422,15 +26628,22 @@ $("signout").onclick = ()=> setKey(null);
     return node;
   }
 
+  function wireEnds(l){
+    const end = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+    return { from:end(l.from), to:end(l.to) };
+  }
   // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
-  function replaceWires(links, before){
-    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`), out = [];
+  // Two wires from opposite sides of a Decide both stay, as they do there.
+  function replaceWires(links, before, nodes){
+    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`);
+    const ends = new Map(links.map(l=>[l, wireEnds(l)])), all = [...ends.values()], find = id=> nodes.find(n=> String(n.id)===id);
+    let out = [];
     for(const l of links){
-      const i = out.findIndex(o=> o.to===l.to);
-      if(i<0 || (fresh(l) && fresh(out[i]) && l.from!==out[i].from)) out.push(l);   // two new wires for one input: validate says so
-      else if(fresh(l) || !fresh(out[i])) out[i] = l;
+      const rivals = out.filter(o=> o.to===l.to && !splitBetween(ends.get(o), ends.get(l), all, find));
+      if(!rivals.length || (fresh(l) && rivals.some(o=> fresh(o) && o.from!==l.from))) out.push(l);   // two new wires for one input: validate says so
+      else if(fresh(l) || !rivals.some(fresh)) out = out.map(o=> o===rivals[0] ? l : o).filter(o=> !rivals.includes(o));
     }
-    return out;
+    return out.length<links.length ? replaceWires(out, before, nodes) : out;   // a wire that went may have been what put another on its side
   }
 
   // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
@@ -26485,13 +26698,13 @@ $("signout").onclick = ()=> setKey(null);
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
       || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
-    const held = new Set();
-    for(const l of simple.links||[]){
+    const held = new Set(), wires = (simple.links||[]).map(wireEnds);
+    for(const [i, l] of (simple.links||[]).entries()){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
-      if(held.has(l.to)) errs.push(`two wires end at “${l.to}”, and an input holds one`);
+      if(held.has(l.to) && wires.slice(0, i).some(w=> w.to.node===t && w.to.port===tp && !splitBetween(w, wires[i], wires, id=> byId[id]))) errs.push(`two wires end at “${l.to}”, and an input holds one`);
       held.add(l.to);
       const fromN = byId[f], toN = byId[t];   // both ends resolved above; only port-check a node whose type we know
       const out = fromN && NODE_TYPES[fromN.type] && outPort(fromN, fp);
@@ -26653,8 +26866,8 @@ RULES for the diff:
     } });
     if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
     try{
-      const next = lines.applyLinesDiff(prevSimple, rawDiff);
-      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links) } };
+      const next = lines.applyLinesDiff(prevSimple, rawDiff, true);
+      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links, next.nodes) } };
     }catch(e){
       if(!lines.isJson(rawDiff)) throw unusable(e.message);
     }
@@ -26681,7 +26894,7 @@ RULES for the diff:
       catch(e){ throw unusable("the edited file is not valid JSON: "+e.message); }
     }
     if(!next || !Array.isArray(next.nodes)) throw unusable("the edited file has no list of nodes");
-    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links) } }; }
+    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links, next.nodes) } }; }
     catch(_){ throw unusable("a node or link in the edited file has the wrong shape"); }
   }
 

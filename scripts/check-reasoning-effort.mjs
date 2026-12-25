@@ -8,7 +8,8 @@
 //
 // Pins, offline, zero API spend:
 //   * normChat passes reasoning_efforts through (or null)
-//   * pickReasoningEffort keeps a still-valid value; else medium, else first
+//   * pickReasoningEffort keeps a still-valid value; else the catalog's default, else medium, else the
+//     first level, but never "none": then nothing is sent, so a thinking model is not switched off unasked
 //   * leftover "default" is unset when the list has no "default"
 //   * refreshLlmOpts writes the clamp and paints catalog options (no fake default)
 //   * llmOpts / play runGraph send none|xhigh|max|medium; omit "default"
@@ -160,14 +161,20 @@ const ed = loadEditor();
     [SOLAR, "xhigh", "medium", "stale xhigh clamps to medium"],
     [GROK, "xhigh", "xhigh", "Grok xhigh stays"],
     [GROK, "default", "medium", "Grok leftover default → medium"],
-    [NO_MED, "high", "none", "no medium + stale high → first catalog level"],
+    [NO_MED, "high", "default", "no medium + stale high → nothing sent, not none"],
+    [NO_MED, "none", "none", "a picked none stays"],
+    [["low", "high", "max"], null, "low", "no medium and no none → first catalog level"],
+    [["none", "low", "high"], null, "high", "the catalog's default effort wins", "high"],
+    [SOLAR, null, "high", "…also over medium", "high"],
+    [SOLAR, "low", "low", "…but not over a stored value", "high"],
+    [SOLAR, null, "medium", "a default the list lacks is ignored", "xhigh"],
     [NO_MED, "low", "low", "no medium + valid low stays"],
     [ed.REASONING_EFFORTS_FALLBACK, "default", "default", "offline fallback keeps default (omit-at-send)"],
     [ed.REASONING_EFFORTS_FALLBACK, null, "medium", "offline unset still prefers medium"],
   ];
   let bad = 0;
-  for (const [efforts, cur, want, label] of cases) {
-    const got = pick(efforts, cur);
+  for (const [efforts, cur, want, label, start] of cases) {
+    const got = pick(efforts, cur, start);
     if (got !== want) { fail(`pickReasoningEffort ${label}: expected ${want}, got ${JSON.stringify(got)}`); bad++; }
   }
   if (!bad) ok("pickReasoningEffort: keep / medium / first / leftover-default");
@@ -208,6 +215,22 @@ function refresh(model, fields, item) {
   else if (selectedValue(ed.box.innerHTML) !== "medium")
     fail(`refreshLlmOpts Solar select must mark medium selected, got ${selectedValue(ed.box.innerHTML)}`);
   else ok("refreshLlmOpts: Solar leftover default → medium, catalog options only");
+}
+
+{
+  const thinker = { reasoning: true, reasoningEfforts: ["none", "low", "high"], structured_output: false };
+  let n = refresh("thinker", {}, thinker);
+  if ("reasoningEffort" in n.fields || "reasoning_effort" in ed.llmOpts(n)) fail(`a new thinking model must not start with none, got ${JSON.stringify(n.fields)}`);
+  else if (selectedValue(ed.box.innerHTML) !== "default" || optionValues(ed.box.innerHTML).join() !== "default,none,low,high") fail(`the select must show that nothing is sent, got ${ed.box.innerHTML}`);
+  else ok("refreshLlmOpts: a list that starts with none leaves the choice to the model");
+  n = refresh("thinker", { reasoningEffort: "none" }, thinker);
+  if (ed.llmOpts(n).reasoning_effort !== "none") fail("a stored none must stay");
+  n = refresh("thinker", { reasoningEffort: "medium" }, thinker);
+  if (ed.llmOpts(n).reasoning_effort) fail(`another model's effort must not become none, got ${JSON.stringify(n.fields)}`);
+  const row = ed.normChat({ id: "q", capabilities: { reasoning: true }, reasoning_efforts: ["none", "low", "high"], reasoning: { default_effort: "high" } });
+  n = refresh("thinker", {}, row);
+  if (ed.llmOpts(n).reasoning_effort !== "high") fail(`the catalog's default effort must be used, got ${JSON.stringify(n.fields)}`);
+  else ok("refreshLlmOpts: stored none stays, the catalog's default effort is used");
 }
 
 {
@@ -353,6 +376,7 @@ async function fillReasonEffortCheck() {
     solar: { reasoning_efforts: SOLAR },
     grok: { reasoning_efforts: GROK },
     nmed: { reasoning_efforts: NO_MED },
+    high: { reasoning_efforts: NO_MED.concat("high"), reasoning: { default_effort: "high" } },
     plain: { capabilities: { reasoning: true } },
   };
   const ctx = {
@@ -405,9 +429,13 @@ async function fillReasonEffortCheck() {
   else ok("fillReasonEffortLists: Grok xhigh stays");
 
   const nmed = await drive("nmed", "high");
-  if (nmed.fields.reasoningEffort !== "none")
-    fail(`fillReasonEffortLists no-medium stale high → first, got ${JSON.stringify(nmed.fields.reasoningEffort)}`);
-  else ok("fillReasonEffortLists: stale high on none|low → none");
+  if (nmed.fields.reasoningEffort !== "default" || optionValues(el.innerHTML).join() !== "default,none,low")
+    fail(`fillReasonEffortLists no-medium stale high → default, got ${JSON.stringify(nmed.fields.reasoningEffort)}`);
+  else ok("fillReasonEffortLists: stale high on none|low → default, never none unasked");
+  const unset = await drive("nmed", undefined);
+  if (unset.fields.reasoningEffort != null || dirty) fail("fillReasonEffortLists must not mark an untouched app as changed");
+  if ((await drive("nmed", "none")).fields.reasoningEffort !== "none") fail("fillReasonEffortLists must keep a stored none");
+  if ((await drive("high", undefined)).fields.reasoningEffort !== "high") fail("fillReasonEffortLists must use the catalog's default effort");
 
   el.innerHTML = '<option value="default">default</option><option value="low">low</option>';
   const plain = await drive("plain", "default");
