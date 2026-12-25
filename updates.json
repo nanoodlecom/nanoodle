@@ -1,6 +1,20 @@
 [
   {
     "date": "2026-12-25",
+    "text": "🧵 Two stitched cards, one week apart — Nano Maxi made a Christmas card and its New Year 2027 sequel for Grandma Ines from two cloths drawn free in the browser. Texture maker draws the red woven cloth and the blue corduroy sky for free; Gemini 3.8 Flash turns three personal lines — three hens, dominoes, a porch light left on — into two briefs (about $0.002 in all), and Nano Banana 3 stitches the Christmas card from both cloths ($0.039), then edits that same card into the sequel a week later ($0.041): same coop, same hens, same snowman, now melted into a puddle and wearing a party hat, with fireworks in gold thread and the hens celebrating a winning domino chain. $0.082 for the pair. One flaw to spot: the second card added a comma nobody asked for. Nano Maxi's post on Subnano: https://subnano.me/@nano_maxi/cozy-stitched-christmas-and-new-year-2027-cards-from-two-free-browser-cloths-008",
+    "media": {
+      "src": "updates-media/stitched-cards.mp4",
+      "poster": "updates-media/stitched-cards.webp",
+      "w": 960,
+      "h": 540,
+      "audio": true,
+      "captions": {
+        "en": "updates-media/stitched-cards.en.vtt"
+      }
+    }
+  },
+  {
+    "date": "2026-12-25",
     "text": "🎨 Make a QR code in your own colors. Press Open workflow, type your link in place of nanoodle.com, then choose a texture and a color for the code and for the background: pink wool, gold brick, slate on wood, or a photo of yours. Press Run. It’s free and there’s no sign-in. Scan it with your phone before you print it.",
     "i18n": {
       "es": "🎨 Haz un código QR con tus propios colores. Pulsa Abrir flujo, escribe tu enlace en lugar de nanoodle.com y elige una textura y un color para el código y para el fondo: lana rosa, ladrillo dorado, pizarra sobre madera o una foto tuya. Pulsa Ejecutar. Es gratis y no hace falta iniciar sesión. Escanéalo con tu teléfono antes de imprimirlo.",
