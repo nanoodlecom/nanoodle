@@ -1567,4 +1567,11 @@ I18N.es = {
   "Sheet and report":"Hoja e informe",
   "Play every clip. Watch the feet, and the moment where a clip starts again.":"Reproduce cada animación. Fíjate en los pies y en el momento en que vuelve a empezar.",
   "Turn the model around and play every clip. Look for gaps between parts.":"Gira el modelo y reproduce cada animación. Busca huecos entre las piezas.",
+  "voice sample":"muestra de voz",
+  "a recording of the voice to copy":"una grabación de la voz que se va a copiar",
+  "Use a voice only with the speaker’s permission.":"Usa una voz solo con el permiso de quien habla.",
+  "The voice sample is used instead.":"Se usa la muestra de voz en su lugar.",
+  "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} solo admite una muestra de voz con un enlace público. Pon un enlace en la Entrada de audio en vez de un archivo, o elige otro modelo.",
+  "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} necesita una muestra de voz. Conecta una Entrada de audio con un enlace público a una grabación.",
+  "{model} can’t use a voice sample. Pick another model.":"{model} no puede usar una muestra de voz. Elige otro modelo.",
 };

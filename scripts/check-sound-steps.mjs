@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The sound steps in the real editor and the real player: Transcribe, Soundtrack, Trim audio, Extract audio and
- * Remix audio.
+ * The sound steps in the real editor and the real player: Transcribe, Soundtrack, Trim audio, Extract audio,
+ * Remix audio, and a voice sample for Speech.
  * Each graph runs four times in one page, twice with the built-in senders and twice with the bundled library, and the
  * check looks at what is sent and what comes back. The pages are served with their security policy from _headers,
  * which stops things a plain server allows, such as fetching a data: link. Skipped when no browser is found. No key
@@ -65,12 +65,13 @@ process.exit(failed ? 1 : 0);
 function stub() {
   localStorage.setItem("noodle_hint_dismissed", "1"); localStorage.setItem("noodle_lang", "en"); localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "0");
   const stt = (id, params = {}, caps = {}) => ({ id, name: id, object: "model", category: "audio_stt", capabilities: { speech_to_text: true, ...caps }, architecture: { modality: "audio->text", input_modalities: ["audio"], output_modalities: ["text"] }, pricing: { per_minute: 0.06, currency: "USD" }, supported_parameters: params });
+  const speaks = (id, params = {}) => ({ id, name: id, object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: params });
   const remix = (id, params = {}) => ({ id, name: id, object: "model", capabilities: { audio_to_music: true }, architecture: { modality: "text+audio->audio", input_modalities: ["text", "audio"], output_modalities: ["audio"] }, pricing: { per_generation: 0.01, currency: "USD" }, supported_parameters: params });
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { audio_input: true }, architecture: { input_modalities: ["text", "audio"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } },
       { id: "t/eyes", name: "eyes", capabilities: { video_input: true, vision: true }, architecture: { input_modalities: ["text", "image", "video"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }],
     "/api/v1/image-models": [], "/api/v1/video-models": [],
-    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: {} }, stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
+    "/api/v1/audio-models": [{ id: "t/voice", name: "voice", object: "model", category: "audio_tts", capabilities: { text_to_speech: true }, architecture: { modality: "text->audio" }, pricing: { per_thousand_chars: 0.01, currency: "USD" }, supported_parameters: {} }, speaks("voxtral-mini-tts-3-0", { voices: ["amy", "bob"] }), speaks("t/clone", { voices: ["amy"], reference_audio_url: { type: "string", format: "uri" } }), speaks("f5-tts"), stt("t/plain"), stt("t/job"), stt("t/fail"), remix("t/remix"),
       stt("t/lines", { response_formats: ["json", "text", "verbose_json"], timestamp_granularities: ["segment", "word"] }), stt("t/talkers", { response_formats: ["json", "verbose_json"], timestamp_granularities: ["word"] }, { diarization: true }), stt("t/who", { response_formats: ["json"] }, { diarization: true }),
       remix("t/modes", { music_mode: ["text", "cover", "repaint", "extend"], audio_url: { type: "string", format: "HTTP(S) URL or UUID" }, strength: { min: 0, max: 1, step: 0.01 }, repainting_start: { min: -300, max: 300 }, repainting_end: { min: 0, max: 300 } })],
   };
@@ -114,6 +115,12 @@ function stub() {
     for (let i = 0; i < secs * rate; i++) for (let c = 0; c < channels; c++) v.setInt16(44 + (i * channels + c) * 2, c ? 0 : 8000 * Math.sin(i / 9), true);   // sound on the left only
     let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return "data:audio/wav;base64," + btoa(s);
+  };
+  window.record = async () => {   // what a browser's recorder makes: WebM, with no length written in it
+    const ac = new AudioContext(), to = ac.createMediaStreamDestination(), tone = ac.createOscillator(), rec = new MediaRecorder(to.stream, { mimeType: "audio/webm" }), parts = [];
+    tone.connect(to); tone.start(); rec.ondataavailable = (e) => parts.push(e.data);
+    await new Promise((done) => { rec.onstop = done; rec.start(); later(() => rec.stop(), 1200); });
+    P.memo = await new Promise((done) => { const f = new FileReader(); f.onload = () => done(f.result); f.readAsDataURL(new Blob(parts, { type: "audio/webm" })); });
   };
   window.graphs = (cases) => {   // one graph with every case, its inputs side by side
     const nodes = [], links = [];
@@ -170,7 +177,7 @@ async function browser() {
     const until = async (expression, ms = 60000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("sound(), 0"); };
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("sound(), record()"); };
 
     // id, type, fields, wires. The id is also the language, so a request can be told from the others.
     const hear = (id, model, audio = "stereo", more = {}) => [id, "transcribe", { model, language: id, ...more }, { audio }];
@@ -199,7 +206,13 @@ async function browser() {
       ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
       ["render", "render3d", { mode: "image" }, {}], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
       ["both", "llm", { model: "t/eyes", prompt: "both" }, { img1: "render:image", video: "render:video" }],
+      // A voice to copy: sent whole, cut from a minute, recorded as WebM, trimmed, none, and by link for models that open it themselves.
+      ...[["mine", "stereo"], ["minute1", "minute"], ["memo", "memo"], ["bit", "cut:audio"], ["preset", ""]].map(([id, audio]) => [id, "tts", { model: "voxtral-mini-tts-3-0", voice: "amy", prompt: id }, audio ? { audio } : {}]),
+      ["cloned", "tts", { model: "t/clone", voice: "amy", prompt: "cloned" }, { audio: "song" }], ["f5", "tts", { model: "f5-tts", prompt: "f5" }, { audio: "song" }],
     ];
+    // Stopped before anything is paid, each with what to do. The text comes from a paid step, which must not run either.
+    const REFUSED = [["afile", { model: "t/clone", voice: "amy" }, "stereo", /only takes a voice sample by public link/], ["nosample", { model: "f5-tts" }, "", /needs a voice sample/], ["novoice", { model: "t/voice" }, "stereo", /voice sample/]];
+    const refusals = REFUSED.flatMap(([id, fields, audio]) => [["say" + id, "llm", { model: "t/chat", prompt: id }, {}], [id, "tts", fields, { prompt: "say" + id + ":text", ...(audio ? { audio } : {}) }]]);
     const check = (where, round, sends, view) => {
       const say = (id) => ` (${where}, run ${round}: ${JSON.stringify(sends.filter((s) => s.body?.language === id))} ${JSON.stringify(view[id]).slice(0, 400)})`;
       const of = (id) => sends.filter((s) => s.body?.language === id);
@@ -249,11 +262,20 @@ async function browser() {
       const chats = sends.filter((s) => /chat/.test(s.path)).map((s) => JSON.stringify(s.body));
       ok(/set to Still image/.test(view.used.error) && !chats.some((c) => c.includes('"used"')), "a 3D picture wired as a video stops before anything is sent" + say("used"));
       ok(chats.length === 1 && chats[0].includes('"both"') && /image_url/.test(chats[0]) && !/video/.test(chats[0]) && view.both.text === "a picture", "a 3D step whose picture is wired too still runs" + say("both"));
+      const spoken = (id, want, size) => { const { path, body: { input, ...rest } = {}, chars } = sends.find((s) => s.body?.input === id) || {}; ok(/speech/.test(path) && JSON.stringify(Object.entries(rest).sort()) === JSON.stringify(Object.entries(want).sort()) && (!size || Math.abs(chars - size) < 200) && view[id].audio, `${id}: the voice sample (${where}, run ${round}: ${chars} ${JSON.stringify(rest)} ${view[id].error})`); };
+      const model = "voxtral-mini-tts-3-0", ref_audio = "UklGR";
+      for (const s of sends) if (s.body?.ref_audio) s.body.ref_audio = s.body.ref_audio.slice(0, 5);   // "RIFF" in base64, with no "data:" in front
+      spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 42728); spoken("preset", { model, voice: "amy" });
+      spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url });
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };
-    const results = async (where, start, look) => {
+    const results = async (where, start, look, refuse) => {
       for (let round = 1; round <= 4; round++) {
         if (round === 3) { await until("!!window.NanoodleEngine"); await run("useLibrary(), 0"); }
+        for (const [id, , , why] of REFUSED) {
+          const said = await run(refuse(id)), sent = JSON.parse(await run("JSON.stringify(sends.splice(0))"));
+          ok(why.test(said) && !sent.length, `${id}: refused before the text is paid for (${where}, run ${round}: ${said} ${JSON.stringify(sent)})`);
+        }
         await run(start);
         ok(await run(`localStorage.getItem("ngpt_key") === "offline-key"`), `a refused status check keeps the key (${where}, run ${round})`);
         check(where, round, JSON.parse(await run("JSON.stringify(sends.splice(0))")), JSON.parse(await run(look)));
@@ -265,14 +287,16 @@ async function browser() {
     const places = await run(`${JSON.stringify(PLACES)}.map(({ row }) => { const m = normAudio(row); return ["remix", "music"].filter((k) => m[k]).join(); })`);
     PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
     const still = `NODE_TYPES.render3d.run = async () => ({ image: "data:image/png;base64,iVBORw0KGgo=" }), 0`;
-    await run(`applyGraphData(graphs(${graph})), ${still}`);
+    await run(`applyGraphData(graphs(${JSON.stringify([...CASES, ...refusals])})), ${still}`);
     await results("editor", `runGroup(${ids}).then(() => 0)`,
-      `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+      `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent).join(" "), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`,
+      (id) => `runGroup(["${id}"]).then(() => byId("${id}").el.querySelector(".err")?.textContent || "")`);
 
     await open("/play.html", "!!window.NoodleApp?.runGraph");
-    await run(`window.app = NoodleApp.materialize(graphs(${graph})), NoodleApp.${still}`);
+    await run(`window.app = NoodleApp.materialize(graphs(${graph})), window.small = NoodleApp.materialize(graphs(${JSON.stringify(refusals)})), NoodleApp.${still}`);
     await results("player", `window.seen = {}, NoodleApp.runGraph(app, { onStatus: (id, status, message) => { if (status === "error") seen[id] = message; } }).then(() => 0)`,
-      `Promise.all(${ids}.map(async (id) => [id, { ...app.byId(id).out, wav: await wavOf(app.byId(id).out.audio), error: seen[id] || "" }])).then((v) => JSON.stringify(Object.fromEntries(v)))`);
+      `Promise.all(${ids}.map(async (id) => [id, { ...app.byId(id).out, wav: await wavOf(app.byId(id).out.audio), error: seen[id] || "" }])).then((v) => JSON.stringify(Object.fromEntries(v)))`,
+      (id) => `NoodleApp.runGraph(small, { seeds: ["${id}"] }).then(() => "ran", (e) => e.message)`);
   } catch (e) { ok(false, e.message); }
   finally { socket?.close(); proc.kill("SIGKILL"); server.close(); await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
 }

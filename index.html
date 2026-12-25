@@ -1441,6 +1441,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .body [data-unwired][hidden], .body .two:has(> [data-unwired]):not(:has(> :not([hidden]))){ display:none }
   .body .chk{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--ink); text-transform:none; letter-spacing:0 }
   .body .optflag{ margin-top:.35rem; font-size:.72rem; color:var(--dim) }
+  .voiceok{ font-size:.68rem; color:var(--dim); padding:0 .6rem .3rem }   /* under the voice sample port of a Speech card */
   .body .fhint{ font-size:.68rem; color:var(--dim); margin-top:.2rem; text-transform:none; letter-spacing:0 }
   .body [data-slice-hint]:empty, .body [data-slice-source-hint]:empty{ display:none }
   .body .two > [data-slice-clip]{ flex:2 }
@@ -3149,6 +3150,7 @@ function normAudio(m){
     : remix ? !!(c.music_cover || c.audio_to_music)
     : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
+    voiceSample: tts && ((v)=> v && (v.link ? "link" : "file"))(voiceSampleSpec(m.id, sp)),   // copies the voice of a recording → Speech grows a port for it
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
     tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
@@ -4311,6 +4313,7 @@ function refreshAudioParams(n){
   if(ta){ mc ? ta.setAttribute("maxlength", mc) : ta.removeAttribute("maxlength"); }
   addFieldPorts(n); refreshPortFills(); redraw();   // re-attach ports to the rebuilt param fields + reconnect wires
   prepTextareas(n);
+  if(n.type==="tts") refreshAudioInputs(n);          // the voice it just redrew may be replaced by a sample
 }
 // custom-civitai needs a customCivitaiAir AIR. Live-verified prefixes that work:
 //   civitai:mid@vid (community — not every version resolves)
@@ -5138,10 +5141,66 @@ function collectAudioParams(n){
   assertGenerateSongLyrics(n.fields.model, body.lyrics);
   return body;
 }
+/* ---------- a voice sample for Speech ----------
+   Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
+   it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
+   has no voices of its own. The catalog lists Zonos 2 and Chatterbox as voice cloners too, but the provider refuses them. */
+const VOICE_SAMPLES = { "voxtral-mini-tts-3-0":{ key:"ref_audio" }, "f5-tts":{ key:"ref_audio_url", link:true, only:true } };
+const VOICE_SAMPLE_SECS = 30;   // plenty to copy a voice; more only makes the request larger
+const VOICE_LINK_ONLY = "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.";
+const VOICE_NEEDED = "{model} needs a voice sample. Connect an Audio input with a public link to a recording.";
+const VOICE_REFUSED = "{model} can’t use a voice sample. Pick another model.";
+function voiceSampleSpec(model, params){
+  const id = String(model||"").trim(), key = Object.keys(params||{}).find(k=> /^ref(erence)?_audio(_url)?$/.test(k) && params[k] && typeof params[k]==="object");
+  return key ? { key, link:/_url$/.test(key), only:params[key].required===true } : Object.hasOwn(VOICE_SAMPLES, id) ? VOICE_SAMPLES[id] : null;
+}
+// What is wrong with a Speech step's sample as far as the wires can tell, checked before any step is paid, or "". it: its catalog entry.
+function voiceSampleProblem(n, it, links, byId){
+  if(!n || n.type!=="tts" || !it) return "";
+  const spec = voiceSampleSpec(it.id, it.params || it.supported_parameters), say = (text)=> t(text).replace("{model}", ()=> it.name || it.id);
+  // An optional input that was left empty brings nothing, so its wire doesn't count.
+  const from = links.filter(l=> l.to.node===n.id && l.to.port==="audio").map(l=> byId(l.from.node))
+    .filter(src=> src && !(src.type==="aupload" && optNode(src) && !src.fields.audio && !src.fields.url));
+  if(!from.length) return spec?.only && !String(n.fields.extraJson||"").includes('"'+spec.key+'"') ? say(VOICE_NEEDED) : "";
+  if(!spec) return say(VOICE_REFUSED);
+  const isFile = (src)=> /^(trim|extractaudio|mixaudio)$/.test(src.type) || src.type==="aupload" && !inputLink(src, "audio") && isLocalMedia(src.fields.audio);
+  return spec.link && from.every(isFile) ? say(VOICE_LINK_ONLY) : "";
+}
+// The recording as the model takes it: its public link, or the file as plain base64. Voxtral reads MP3 and WAV. A file of
+// another kind, a long one and a large one go out as a WAV of the first 30 seconds.
+async function voiceSampleValue(n, spec, url, name){
+  const link = await resolveContentMedia(url);
+  if(spec.link){
+    if(!/^https:/i.test(link)) throw new Error(t(VOICE_LINK_ONLY).replace("{model}", ()=> name));
+    return link;
+  }
+  const secs = await cleanVoiceMediaSeconds(link, false);
+  let file = secs && secs<=VOICE_SAMPLE_SECS+0.5 ? await urlToDataUrl(link) : "";
+  if(!/^data:audio\/(mpeg|mp3|wav|x-wav|wave)[;,]/i.test(file) || file.length>PICTURE_ROOM){
+    const cut = await trimAudioToWavUrl(link, 0, VOICE_SAMPLE_SECS, 24000, (total)=> noteTrim(n, VOICE_SAMPLE_SECS, total));
+    try{ file = await urlToDataUrl(cut); } finally { URL.revokeObjectURL(cut); }
+  }
+  return file.slice(file.indexOf(",")+1);
+}
+// Returns what puts the sample into a Speech request. It takes the place of the voice's name: a model uses one or the other.
+async function voiceSampleFor(n, it, url){
+  if(n.type!=="tts") return (extra)=> extra;
+  const spec = voiceSampleSpec(n.fields.model, it && (it.params || it.supported_parameters)), name = (it && it.name) || n.fields.model;
+  if(url && !spec) throw new Error(it ? t(VOICE_REFUSED).replace("{model}", ()=> name) : t("model unavailable — pick another"));
+  const sample = url ? await voiceSampleValue(n, spec, url, name) : "";
+  return (extra)=>{
+    if(!spec) return extra;
+    const out = Object.assign({}, extra, sample ? { [spec.key]:sample } : {});
+    if(out[spec.key]) delete out.voice;
+    else if(spec.only) throw new Error(t(VOICE_NEEDED).replace("{model}", ()=> name));
+    return out;
+  };
+}
 async function audioRun(n, inp, ctx){
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no text — type something in the prompt field first");
-  return { audio: await ctx.genAudio(mdl(n), text, collectAudioParams(n),
+  const model = mdl(n), addSample = await voiceSampleFor(n, catItem("audio", model), inp.audio);
+  return { audio: await ctx.genAudio(model, text, addSample(collectAudioParams(n)),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
 // Resolve the source track for Remix. A chained https output (Music, an earlier Remix)
@@ -9575,7 +9634,7 @@ const NODE_TYPES = {
 
   tts: {
     em:"🗣️", title:"Speech", desc:"Text → speech (TTS)", group:"Audio", kw:"voice speak narration read aloud talk",
-    modelKind:"audio", modelFilter:"tts",
+    modelKind:"audio", modelFilter:"tts", audioInput:"voiceSample",   // models that copy a voice grow a port for a recording of it
     inputs:[],
     outputs:[{name:"audio", type:"audio"}], preview:"audio",
     body:(n)=> audioBody(n, "text to speak", "Stay in the flooded underpass. When the neon flips red — we move."),
@@ -10190,6 +10249,7 @@ function refreshAudioInputs(n){
   if(!n.el || !NODE_TYPES[n.type].audioInput) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.audrow").forEach(el=> el.remove());
+  if(n.type==="tts") return refreshVoiceSample(n, col);
   const off = !modelSupportsAudio(withEffectiveModel(n));
   const row = document.createElement("div");
   row.className = "prow audrow" + (off?" off":"");
@@ -10199,6 +10259,28 @@ function refreshAudioInputs(n){
   if(!off) row.querySelector(".port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
   orderMediaInputRows(n);
   refreshPortFills();
+}
+// The voice sample port of a Speech card, on models that can copy a voice. A wire left over from another model ends in a
+// disabled port, so it can be seen and removed.
+function refreshVoiceSample(n, col){
+  n.el.querySelector(".voiceok")?.remove();
+  const picked = withEffectiveModel(n), it = catItem("audio", picked.fields.model);
+  const wired = graph.links.some(l=> l.to.node===n.id && l.to.port==="audio"), why = wired ? refusedWire(picked, "audio") : "";
+  if(it?.voiceSample || wired){
+    col.insertAdjacentHTML("beforeend", `<div class="prow audrow${why?" off":""}"><i class="port audio${why?" disabled":""}" data-node="${esc(n.id)}" data-port="audio" data-dir="in" data-ptype="audio" title="${esc(why || t("a recording of the voice to copy"))}"></i><span>${esc(t("voice sample"))}</span></div>`);
+    n.el.querySelector(".ports").insertAdjacentHTML("afterend", `<div class="voiceok">${esc(t("Use a voice only with the speaker’s permission."))}</div>`);
+    if(!why) col.querySelector(".audrow .port").addEventListener("pointerdown", e=> startWire(e.currentTarget, e));
+  }
+  noteVoiceSample(n, wired && !why);
+  refreshPortFills();
+}
+// The voice picked on the card is not used beside a sample: say so where it is picked.
+function noteVoiceSample(n, used){
+  const pick = n.el.querySelector('[data-pfsel="voice"]'), box = pick?.parentElement; if(!box) return;
+  box.querySelectorAll("select,input").forEach(el=>{ el.disabled = used; });
+  box.querySelector("[data-samplenote]")?.remove();
+  const hint = box.querySelector(".fhint"); if(hint) hint.hidden = used;
+  if(used) box.insertAdjacentHTML("beforeend", `<div class="fhint" data-samplenote>${esc(t("The voice sample is used instead."))}</div>`);
 }
 
 // Render the single video input port on a video-input chat model (twin of refreshAudioInputs):
@@ -10349,7 +10431,7 @@ function model3dReferencePort(n){
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : modelPortName(port));
+  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : n.type==="tts" ? t("voice sample") : modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
   if(n.type==="model3d"){
@@ -10424,6 +10506,7 @@ function refreshRefInputs(n){
   // Called after imports, catalog updates and every wire edit, including Undo.
   const col = n.el && n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.refrow").forEach(el=> el.remove());
+  if(n.type==="tts") return refreshAudioInputs(n);
   if(NODE_TYPES[n.type].modelKind!=="video") return;
   refreshUnusedVideoPorts(n);
   const picked = withEffectiveModel(n), ports = videoExtraPorts(picked);
@@ -14118,7 +14201,8 @@ function ensureModelForInput(n, type){
   const fit = (filter)=>{
     const list = (catalogs[t.modelKind]||[]).filter(x=> passesFilter(x, filter));
     return list.find(x=> x.id===defModelFor(n.type))
-      || list.sort((a,b)=>(a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0];
+      || list.sort((a,b)=> (a.voiceSample==="link")-(b.voiceSample==="link")   // a file or a link beats only a link
+        || (a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0];
   };
   // only the capability-gated (vision) form can render a DISABLED socket that needs a model swap;
   // the edit node's image port is never disabled (it gates port COUNT on maxIn, not enablement).
@@ -14133,7 +14217,7 @@ function ensureModelForInput(n, type){
     const m = fit(t.audioInput);
     if(m){
       n.fields.model = m.id; syncModelPickUI(n, m.id);
-      updateNodePrice(n); refreshAudioInputs(n); save();
+      updateNodePrice(n); refreshAudioParams(n); refreshAudioInputs(n); save();   // a Speech model brings its own voices
     }
   }
   if(type==="video" && t.videoInput && t.modelKind){
@@ -15827,6 +15911,11 @@ function njsRunFor(type, rn, inp, n){
       const sendAudio = ctx.audio, extra = collectAudioParams(rn);
       ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
     }
+    // The library's Speech step has no input for a voice sample yet.
+    if(type==="tts"){
+      const sendAudio = ctx.audio, addSample = await voiceSampleFor(rn, catItem("audio", mdl(rn)), inp2.audio);
+      ctx.audio = async (model, text, params)=> sendAudio(model, text, addSample(params));
+    }
     // Library imgExtra only special-cases FIBO. Stamp catalog aspect_ratio (Qwen Image 2.1,
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
     // aspect wins over a copy in modelOpts there too, so flag-on and flag-off stay byte-identical.
@@ -16138,7 +16227,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof missingVideoInput==="function" ? ids : []){
-    const missing = missingVideoInput(plannedModel(byId(id)));
+    const card = plannedModel(byId(id)), missing = missingVideoInput(card) || voiceSampleProblem(card, card && catItem("audio", card.fields.model), graph.links, byId);
     if(!missing) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", missing); });
     return;
@@ -28154,7 +28243,7 @@ $("signout").onclick = ()=> setKey(null);
           ins.push("image, image2, …" + (t.modelKind ? " (up to model's max_input_images)" : ""));
       }
       if(type==="model3d") ins.push("image2, image3, … (more views of the object, when the model takes several)", "reference:image (texture or style picture, when the model takes one)");
-      if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
+      if(t.audioInput) ins.push(type==="tts" ? "audio:audio (a recording of the voice to copy, only with the speaker's permission: voxtral-mini-tts-3-0 takes a file, heygen/heygen-voice and f5-tts a public link)" : "audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
       const outs = a.out || ((typeof t.outputs === "function" ? t.outputs({ type, fields:{} }) : t.outputs) || []).map(p=>`${p.name}:${p.type}`).join(", ") || "—";

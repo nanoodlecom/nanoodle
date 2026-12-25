@@ -107,8 +107,8 @@ ok(keys("out", "model3d").includes("slice-3d"), "3D output offers Slice 3D");
 ok(keys("out", "model3d").includes("render3d"), "3D output offers Render 3D");
 eq(keys("out", "image"), ["build3d", "composite", "decide", "draw2d", "edit", "endpoint", "game", "inpaint", "ivideo", "lettering", "lipsync", "llm", "mask", "model3d", "qr", "resize", "slice-3d", "sprite-stack-render", "vision", "vlettering"],
   "image output → nodes that take an image (incl. LLM's and Decide's dynamic image ports + Inpaint's image/mask + Custom endpoint)");
-eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "transcribe", "trim", "vlettering"],
-  "audio output → nodes that take audio (incl. the LLM's audio-input port + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
+eq(keys("out", "audio"), ["cleanvoice", "endpoint", "game", "lipsync", "llm", "mixaudio", "remix", "soundtrack", "transcribe", "trim", "tts", "vlettering"],
+  "audio output → nodes that take audio (incl. the LLM's audio-input port + Speech's voice sample + Soundtrack's audio port + Remix's source track + Clean voice + Custom endpoint)");
 eq(keys("out", "video"), ["cleanvoice", "combine", "endpoint", "extractaudio", "game", "llm", "soundtrack", "trimvideo", "vedit", "vframes", "vlettering"],
   "video output → nodes that take video (combine joins clips; soundtrack adds audio; vframes extracts stills; extractaudio peels the soundtrack; Clean voice pulls the voice out + Custom endpoint; a game shows it; LLM watches it on video_input models)");
 // transcribe is excluded: its only text field is a plain <input> (language), not a wirable textarea

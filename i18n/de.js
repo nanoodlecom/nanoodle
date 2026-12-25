@@ -1567,4 +1567,11 @@ I18N.de = {
   "Sheet and report":"Bogen und Bericht",
   "Play every clip. Watch the feet, and the moment where a clip starts again.":"Spiel jede Animation ab. Achte auf die Füße und auf den Moment, in dem sie von vorn beginnt.",
   "Turn the model around and play every clip. Look for gaps between parts.":"Dreh das Modell und spiel jede Animation ab. Achte auf Lücken zwischen den Teilen.",
+  "voice sample":"Stimmprobe",
+  "a recording of the voice to copy":"eine Aufnahme der Stimme, die nachgeahmt wird",
+  "Use a voice only with the speaker’s permission.":"Verwende eine Stimme nur mit Erlaubnis der Person.",
+  "The voice sample is used instead.":"Stattdessen wird die Stimmprobe verwendet.",
+  "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} nimmt eine Stimmprobe nur als öffentlichen Link. Gib der Audio-Eingabe einen Link statt einer Datei oder wähle ein anderes Modell.",
+  "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} braucht eine Stimmprobe. Verbinde eine Audio-Eingabe mit einem öffentlichen Link zu einer Aufnahme.",
+  "{model} can’t use a voice sample. Pick another model.":"{model} kann keine Stimmprobe verwenden. Wähle ein anderes Modell.",
 };

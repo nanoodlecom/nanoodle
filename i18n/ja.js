@@ -1567,4 +1567,11 @@ I18N.ja = {
   "Sheet and report":"シートとレポート",
   "Play every clip. Watch the feet, and the moment where a clip starts again.":"すべてのアニメーションを再生しましょう。足の動きと、最初に戻る瞬間に注目してください。",
   "Turn the model around and play every clip. Look for gaps between parts.":"モデルを回して、すべてのアニメーションを再生しましょう。パーツの間に隙間がないか見てください。",
+  "voice sample":"声のサンプル",
+  "a recording of the voice to copy":"まねる声の録音",
+  "Use a voice only with the speaker’s permission.":"声は本人の許可を得て使ってください。",
+  "The voice sample is used instead.":"代わりに声のサンプルが使われます。",
+  "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} は声のサンプルを公開リンクでしか受け取れません。音声入力にファイルではなくリンクを入れるか、別のモデルを選んでください。",
+  "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} には声のサンプルが必要です。録音への公開リンクを入れた音声入力をつないでください。",
+  "{model} can’t use a voice sample. Pick another model.":"{model} は声のサンプルを使えません。別のモデルを選んでください。",
 };

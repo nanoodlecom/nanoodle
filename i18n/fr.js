@@ -1567,4 +1567,11 @@ I18N.fr = {
   "Sheet and report":"Planche et rapport",
   "Play every clip. Watch the feet, and the moment where a clip starts again.":"Lancez chaque animation. Regardez les pieds et le moment où elle recommence.",
   "Turn the model around and play every clip. Look for gaps between parts.":"Faites tourner le modèle et lancez chaque animation. Cherchez les vides entre les pièces.",
+  "voice sample":"extrait de voix",
+  "a recording of the voice to copy":"un enregistrement de la voix à copier",
+  "Use a voice only with the speaker’s permission.":"N’utilisez une voix qu’avec l’accord de la personne.",
+  "The voice sample is used instead.":"L’extrait de voix est utilisé à la place.",
+  "{model} only takes a voice sample by public link. Give the Audio input a link instead of a file, or pick another model.":"{model} n’accepte un extrait de voix que par lien public. Donnez un lien à l’Entrée audio au lieu d’un fichier, ou choisissez un autre modèle.",
+  "{model} needs a voice sample. Connect an Audio input with a public link to a recording.":"{model} a besoin d’un extrait de voix. Connectez une Entrée audio avec un lien public vers un enregistrement.",
+  "{model} can’t use a voice sample. Pick another model.":"{model} ne peut pas utiliser d’extrait de voix. Choisissez un autre modèle.",
 };
