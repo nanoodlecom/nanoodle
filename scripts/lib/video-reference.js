@@ -446,7 +446,7 @@ function givesFile(src, links, byId){
   }
   const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
   return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-    : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
+    : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
 }
 const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
 const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -455,6 +455,8 @@ function linkProblem(n, it, links, byId){
   const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
   const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
   if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
+  if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
+  if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
   if(!it) return "";
   if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
   if(!VIDEO_EXTRA_PORTS[n.type]) return "";

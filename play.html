@@ -16341,6 +16341,39 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "making the sound…":{es:"creando el sonido…",fr:"création du son…",de:"Ton wird erzeugt …",pt:"criando o som…",ja:"音を作っています…"},
+  "This video is {secs} s long. Sound for video takes up to {max} s.":{es:"Este vídeo dura {secs} s. Sonido para vídeo admite hasta {max} s.",fr:"Cette vidéo dure {secs} s. Son pour vidéo accepte {max} s au maximum.",de:"Dieses Video ist {secs} s lang. Ton für Video nimmt höchstens {max} s.",pt:"Este vídeo tem {secs} s. Som para vídeo aceita até {max} s.",ja:"この動画は {secs} 秒です。「動画に音を付ける」で扱えるのは {max} 秒までです。"},
+  "The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file.":{es:"No se puede leer la duración de este vídeo. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP4.",fr:"Impossible de lire la durée de cette vidéo. Vérifiez que son lien s’ouvre dans un nouvel onglet, ou utilisez un lien vers un fichier MP4.",de:"Die Länge dieses Videos lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP4-Datei.",pt:"Não é possível ler a duração deste vídeo. Veja se o link abre em uma nova aba ou use um link para um arquivo MP4.",ja:"この動画の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP4 ファイルのリンクを使ってください。"},
+  "Type what you want to hear.":{es:"Escribe lo que quieres oír.",fr:"Écrivez ce que vous voulez entendre.",de:"Schreib, was du hören willst.",pt:"Escreva o que você quer ouvir.",ja:"聞きたい音を入力してください。"},
+  "Connect a video first.":{es:"Conecta primero un vídeo.",fr:"Connectez d’abord une vidéo.",de:"Verbinde zuerst ein Video.",pt:"Conecte um vídeo primeiro.",ja:"先に動画をつないでください。"},
+  "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.":{es:"Sonido para vídeo necesita un enlace público al vídeo. Un archivo de tu dispositivo no lo tiene, ni tampoco un vídeo cortado o unido aquí. Pega un enlace en la entrada de vídeo o conecta un paso que cree un vídeo.",fr:"Son pour vidéo a besoin d’un lien public vers la vidéo. Un fichier de votre appareil n’en a pas, une vidéo coupée ou assemblée ici non plus. Collez un lien dans l’Entrée vidéo ou connectez une étape qui crée une vidéo.",de:"Ton für Video braucht einen öffentlichen Link zum Video. Eine Datei von deinem Gerät hat keinen, ein hier geschnittenes oder verbundenes Video auch nicht. Füge einen Link in die Video-Eingabe ein oder verbinde einen Schritt, der ein Video erzeugt.",pt:"Som para vídeo precisa de um link público para o vídeo. Um arquivo do seu dispositivo não tem link, nem um vídeo cortado ou unido aqui. Cole um link na Entrada de vídeo ou conecte uma etapa que cria um vídeo.",ja:"「動画に音を付ける」には動画の公開リンクが必要です。端末のファイルや、ここで切り取ったりつないだりした動画にはリンクがありません。動画入力にリンクを貼るか、動画を作るステップをつないでください。"},
+  "What you want to hear":{es:"Lo que quieres oír",fr:"Ce que vous voulez entendre",de:"Was du hören willst",pt:"O que você quer ouvir",ja:"聞きたい音"},
+  "Sound for video":{es:"Sonido para vídeo",fr:"Son pour vidéo",de:"Ton für Video",pt:"Som para vídeo",ja:"動画に音を付ける"},
+  "Use a link here. The next step can’t take a file from your device.":{es:"Usa un enlace aquí. El paso siguiente no admite un archivo de tu dispositivo.",fr:"Utilisez un lien ici. L’étape suivante n’accepte pas un fichier de votre appareil.",de:"Nimm hier einen Link. Der nächste Schritt kann keine Datei von deinem Gerät verwenden.",pt:"Use um link aqui. A próxima etapa não aceita um arquivo do seu dispositivo.",ja:"ここではリンクを使ってください。次のステップでは端末のファイルを使えません。"},
+  "other":{es:"otros",fr:"autres",de:"Rest",pt:"outros",ja:"その他"},
+  "piano":{es:"piano",fr:"piano",de:"Klavier",pt:"piano",ja:"ピアノ"},
+  "guitar":{es:"guitarra",fr:"guitare",de:"Gitarre",pt:"guitarra",ja:"ギター"},
+  "bass":{es:"bajo",fr:"basse",de:"Bass",pt:"baixo",ja:"ベース"},
+  "drums":{es:"batería",fr:"batterie",de:"Schlagzeug",pt:"bateria",ja:"ドラム"},
+  "vocals":{es:"voz",fr:"voix",de:"Gesang",pt:"voz",ja:"ボーカル"},
+  "splitting the song…":{es:"separando la canción…",fr:"séparation du morceau…",de:"Song wird zerlegt …",pt:"separando a música…",ja:"曲を分けています…"},
+  "This recording is too long. Split song takes up to 60 minutes.":{es:"Esta grabación es demasiado larga. Separar canción admite hasta 60 minutos.",fr:"Cet enregistrement est trop long. Séparer un morceau accepte 60 minutes au maximum.",de:"Diese Aufnahme ist zu lang. Song zerlegen nimmt höchstens 60 Minuten.",pt:"Esta gravação é longa demais. Separar música aceita até 60 minutos.",ja:"この音声は長すぎます。「曲をパートに分ける」で扱えるのは 60 分までです。"},
+  "The length of this song can’t be read. Check that its link opens in a new tab, or use a link to an MP3 or WAV file.":{es:"No se puede leer la duración de esta canción. Comprueba que el enlace se abre en una pestaña nueva o usa un enlace a un archivo MP3 o WAV.",fr:"Impossible de lire la durée de ce morceau. Vérifiez que son lien s’ouvre dans un nouvel onglet, ou utilisez un lien vers un fichier MP3 ou WAV.",de:"Die Länge dieses Songs lässt sich nicht lesen. Prüfe, ob sich der Link in einem neuen Tab öffnet, oder nimm einen Link zu einer MP3- oder WAV-Datei.",pt:"Não é possível ler a duração desta música. Veja se o link abre em uma nova aba ou use um link para um arquivo MP3 ou WAV.",ja:"この曲の長さを読み取れません。リンクが新しいタブで開けるか確認するか、MP3 または WAV ファイルのリンクを使ってください。"},
+  "Connect a song to split.":{es:"Conecta una canción para separarla.",fr:"Connectez un morceau à séparer.",de:"Verbinde einen Song, der zerlegt werden soll.",pt:"Conecte uma música para separar.",ja:"分ける曲をつないでください。"},
+  "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.":{es:"Separar canción necesita un enlace público a la canción. Un archivo de tu dispositivo no lo tiene, ni tampoco un sonido cortado o mezclado aquí. Pega un enlace en la entrada de audio o conecta un paso Música.",fr:"Séparer un morceau a besoin d’un lien public vers le morceau. Un fichier de votre appareil n’en a pas, un son coupé ou mixé ici non plus. Collez un lien dans l’Entrée audio ou connectez une étape Musique.",de:"Song zerlegen braucht einen öffentlichen Link zum Song. Eine Datei von deinem Gerät hat keinen, ein hier geschnittener oder gemischter Ton auch nicht. Füge einen Link in die Audio-Eingabe ein oder verbinde einen Musik-Schritt.",pt:"Separar música precisa de um link público para a música. Um arquivo do seu dispositivo não tem link, nem um som cortado ou mixado aqui. Cole um link na Entrada de áudio ou conecte uma etapa Música.",ja:"「曲をパートに分ける」には曲の公開リンクが必要です。端末のファイルや、ここで切り取りやミックスをした音声にはリンクがありません。音声入力にリンクを貼るか、音楽ステップをつないでください。"},
+  "Split song":{es:"Separar canción",fr:"Séparer un morceau",de:"Song zerlegen",pt:"Separar música",ja:"曲をパートに分ける"},
+  "This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.":{es:"Este texto es demasiado largo para este modelo: tiene {n} caracteres y en una ejecución caben unos {most} como máximo. Acórtalo o elige otro modelo.",fr:"Ce texte est trop long pour ce modèle : {n} caractères, pour environ {most} au maximum par exécution. Raccourcissez-le ou choisissez un autre modèle.",de:"Dieser Text ist zu lang für dieses Modell: {n} Zeichen, höchstens etwa {most} passen in einen Durchlauf. Kürze ihn oder wähle ein anderes Modell.",pt:"Este texto é longo demais para este modelo: são {n} caracteres, e cabem no máximo cerca de {most} por execução. Encurte-o ou escolha outro modelo.",ja:"このテキストはこのモデルには長すぎます。{n} 文字ありますが、1 回の実行で送れるのは最大で約 {most} 文字です。短くするか、別のモデルを選んでください。"},
+  "The parts can’t be joined here, so only the first {to} of {from} characters are read out.":{es:"Las partes no se pueden unir aquí, así que solo se leen los primeros {to} de {from} caracteres.",fr:"Les parties ne peuvent pas être assemblées ici : seuls les {to} premiers caractères sur {from} sont lus.",de:"Die Teile lassen sich hier nicht verbinden. Vorgelesen werden nur die ersten {to} von {from} Zeichen.",pt:"As partes não podem ser unidas aqui, então só os primeiros {to} de {from} caracteres são lidos.",ja:"ここでは音声をつなげられないため、{from} 文字のうち最初の {to} 文字だけを読み上げます。"},
+  "Couldn’t read this sound. Use an MP3 or WAV file.":{es:"No se pudo leer este sonido. Usa un archivo MP3 o WAV.",fr:"Impossible de lire ce son. Utilisez un fichier MP3 ou WAV.",de:"Dieser Ton konnte nicht gelesen werden. Verwende eine MP3- oder WAV-Datei.",pt:"Não foi possível ler este som. Use um arquivo MP3 ou WAV.",ja:"この音声を読み込めませんでした。MP3 か WAV のファイルを使ってください。"},
+  "This recording is too long to open in this format. Save it as an MP3, M4A or WAV file and try again.":{es:"Esta grabación es demasiado larga para abrirla en este formato. Guárdala como MP3, M4A o WAV e inténtalo de nuevo.",fr:"Cet enregistrement est trop long pour être ouvert dans ce format. Enregistrez-le en MP3, M4A ou WAV, puis réessayez.",de:"Diese Aufnahme ist zu lang, um sie in diesem Format zu öffnen. Speichere sie als MP3-, M4A- oder WAV-Datei und versuche es noch einmal.",pt:"Esta gravação é longa demais para abrir neste formato. Salve-a como MP3, M4A ou WAV e tente de novo.",ja:"この形式のままでは長すぎて開けません。MP3、M4A、WAV のいずれかで保存し直してください。"},
+  "Part {i} of {n} failed. Run this step again: it sends only the parts that are missing.":{es:"Falló la parte {i} de {n}. Ejecuta este paso otra vez: solo envía las partes que faltan.",fr:"La partie {i} sur {n} a échoué. Relancez cette étape : elle n’envoie que les parties manquantes.",de:"Teil {i} von {n} ist fehlgeschlagen. Führe diesen Schritt noch einmal aus: Er sendet nur die fehlenden Teile.",pt:"A parte {i} de {n} falhou. Execute esta etapa de novo: ela envia só as partes que faltam.",ja:"{n} 個中 {i} 個目が失敗しました。このステップをもう一度実行すると、足りない分だけを送信します。"},
+  "A long recording or text goes in parts. This run sends {n} paid requests.":{es:"Una grabación o un texto largos se envían por partes. Esta ejecución envía {n} solicitudes de pago.",fr:"Un enregistrement ou un texte long est envoyé en plusieurs parties. Cette exécution envoie {n} requêtes payantes.",de:"Eine lange Aufnahme oder ein langer Text wird in Teilen gesendet. Dieser Durchlauf sendet {n} bezahlte Anfragen.",pt:"Uma gravação ou um texto longo é enviado em partes. Esta execução envia {n} solicitações pagas.",ja:"長い録音やテキストは分割して送信します。この実行では有料リクエストを {n} 回送信します。"},
+  "up to {n} requests":{es:"hasta {n} solicitudes",fr:"jusqu’à {n} requêtes",de:"bis zu {n} Anfragen",pt:"até {n} solicitações",ja:"最大 {n} リクエスト"},
+  "A long recording or text goes in parts. This run sends up to {n} paid requests.":{es:"Una grabación o un texto largos se envían por partes. Esta ejecución envía hasta {n} solicitudes de pago.",fr:"Un enregistrement ou un texte long est envoyé en plusieurs parties. Cette exécution envoie jusqu’à {n} requêtes payantes.",de:"Eine lange Aufnahme oder ein langer Text wird in Teilen gesendet. Dieser Durchlauf sendet bis zu {n} bezahlte Anfragen.",pt:"Uma gravação ou um texto longo é enviado em partes. Esta execução envia até {n} solicitações pagas.",ja:"長い録音やテキストは分割して送信します。この実行では有料リクエストを最大 {n} 回送信します。"},
+  "Only the first {to} of {from} characters were sent. This model takes no more.":{es:"Solo se enviaron los primeros {to} de {from} caracteres. Este modelo no admite más.",fr:"Seuls les {to} premiers caractères sur {from} ont été envoyés. Ce modèle n’en accepte pas plus.",de:"Nur die ersten {to} von {from} Zeichen wurden gesendet. Mehr nimmt dieses Modell nicht an.",pt:"Só os primeiros {to} de {from} caracteres foram enviados. Este modelo não aceita mais.",ja:"{from} 文字のうち最初の {to} 文字だけを送信しました。このモデルはこれ以上受け付けません。"},
+  "{n} requests":{es:"{n} solicitudes",fr:"{n} requêtes",de:"{n} Anfragen",pt:"{n} solicitações",ja:"{n} リクエスト"},
+  "This recording is too long for this model: {n} minutes, and at most {most} go in one run. Shorten it with Trim audio, or choose another model.":{es:"Esta grabación es demasiado larga para este modelo: dura {n} minutos y en una ejecución caben {most} como máximo. Acórtala con Recortar audio o elige otro modelo.",fr:"Cet enregistrement est trop long pour ce modèle : {n} minutes, pour {most} au maximum par exécution. Raccourcissez-le avec Rogner l’audio ou choisissez un autre modèle.",de:"Diese Aufnahme ist zu lang für dieses Modell: {n} Minuten, höchstens {most} passen in einen Durchlauf. Kürze sie mit „Audio zuschneiden“ oder wähle ein anderes Modell.",pt:"Esta gravação é longa demais para este modelo: são {n} minutos, e cabem no máximo {most} por execução. Encurte-a com Cortar áudio ou escolha outro modelo.",ja:"この録音はこのモデルには長すぎます。長さは {n} 分ですが、1 回の実行で送れるのは最大 {most} 分です。音声のトリミングで短くするか、別のモデルを選んでください。"},
+  "Sound sent in mono at {rate} kHz to fit the size limit.":{es:"Sonido enviado en mono a {rate} kHz para no superar el límite de tamaño.",fr:"Son envoyé en mono à {rate} kHz pour respecter la limite de taille.",de:"Ton in Mono mit {rate} kHz gesendet, damit er unter der Größengrenze bleibt.",pt:"Som enviado em mono a {rate} kHz para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、音声を {rate} kHz のモノラルで送信しました。"},
   "{setting} got “{value}” from its wire. Use yes or no.":{es:"{setting} recibió «{value}» por su cable. Usa «yes» o «no».",fr:"{setting} a reçu « {value} » par son fil. Utilisez « yes » ou « no ».",de:"{setting} bekam „{value}“ über die Leitung. Nimm „yes“ oder „no“.",pt:"{setting} recebeu “{value}” pelo fio. Use “yes” ou “no”.",ja:"{setting}に「{value}」が届きました。「yes」か「no」を使ってください。"},
   "A yes or no only decides whether a step runs, so it can’t turn “{setting}” on or off. Connect it to “run only if” instead.":{es:"Un sí o no solo decide si un paso se ejecuta, así que no puede activar ni desactivar «{setting}». Conéctalo a «ejecutar solo si».",fr:"Un oui ou non décide seulement si une étape s’exécute, il ne peut donc pas activer ou désactiver « {setting} ». Reliez-le à « exécuter seulement si ».",de:"Ein Ja oder Nein entscheidet nur, ob ein Schritt läuft. „{setting}“ kann es nicht ein- oder ausschalten. Verbinde es stattdessen mit „nur ausführen, wenn“.",pt:"Um sim ou não só decide se uma etapa é executada, por isso não pode ligar nem desligar “{setting}”. Conecte-o a “executar só se”.",ja:"「はい」「いいえ」の配線は、ステップを実行するかどうかだけを決めます。「{setting}」のオン・オフはできません。代わりに「条件つきで実行」につないでください。"},
   "Yes, if the text":{es:"Sí, si el texto",fr:"Oui, si le texte",de:"Ja, wenn der Text",pt:"Sim, se o texto",ja:"「はい」になる条件：テキストが"},
@@ -17883,7 +17916,7 @@ window.NoodleApp = (function () {
     }
     const kind = { upload:"image", aupload:"audio", vupload:"video" }[src.type];
     return kind ? !inputLink(src, kind) && (isLocalMedia(src.fields[kind]) || kind==="image" && !!src.fields.texture)
-      : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render)$/.test(src.type);
+      : /^(trim|extractaudio|mixaudio|soundtrack|combine|vlettering|vframes|resize|mask|composite|lettering|qr|draw2d|build3d|game|render3d|slice-3d|sprite-stack-render|depthshift|videosound)$/.test(src.type);
   }
   const REMIX_LINK = "This model needs a hosted track. Wire one from a Music step, or pick another model.";
   const remixWantsLink = (model, params)=> !!params?.audio_url || String(model).trim().toLowerCase()==="minimax/music-cover";
@@ -17892,6 +17925,8 @@ window.NoodleApp = (function () {
     const from = (port)=> links.filter(l=> l.to.node===n.id && l.to.port===port).map(l=> byId(l.from.node)).filter(src=> src && !leftEmpty(src));
     const isFile = (port)=>{ const all = from(port); return all.length>0 && all.every(src=> givesFile(src, links, byId)); };
     if(n.type==="cleanvoice") return isFile(from("audio").length ? "audio" : "video") ? t(CLEANVOICE_FILE) : "";
+    if(n.type==="splitsong") return isFile("audio") ? t(SONG_LINK_ONLY) : "";
+    if(n.type==="videosound") return isFile("video") ? t(VIDEO_LINK_ONLY) : "";
     if(!it) return "";
     if(n.type==="remix") return remixWantsLink(it.id, it.params) && !/"audio_url"/.test(n.fields.extraJson||"") && isFile("audio") ? t(REMIX_LINK) : "";
     if(!VIDEO_EXTRA_PORTS[n.type]) return "";
@@ -18713,12 +18748,29 @@ window.NoodleApp = (function () {
       const g = STATE && STATE.graph, l = g ? g.links.find(l=> l.to.node===n.id && (l.to.port==="audio" || l.to.port==="video")) : null;
       const src = l ? g.nodes.find(x=> x.id===l.from.node) : null;
       return audioUnitUsd(pricing, undefined, cleanVoiceEstSeconds(src && src.fields)); }
+    if(n.type==="videosound") return STATE && STATE.graph ? audioUnitUsd(pricing, undefined, videoSoundEstSeconds(n, wiredStepPlay, inputVideoMeasuredSecs)) : null;
+    if(n.type==="splitsong") return STATE && STATE.graph ? audioUnitUsd(pricing, undefined, songEstSeconds(n, wiredStepPlay, refreshRunCost)) : null;
+    if(n.type==="transcribe" && pricing?.per_minute!=null){ const seconds = (await sendsInPartsPlay(n))?.seconds; if(seconds) return _num(pricing.per_minute)*seconds/60; }
     if(kind==="audio"){ const chars = n.type==="transcribe" ? undefined : ((f.prompt||"").length || EST.ttsChars);
       const secs = audioBilledSeconds(m.supported_parameters, f);   // per_second music meters off the chosen duration, not a fixed 30s
-      const u = audioUnitUsd(pricing, chars, secs); if(u==null) return null;
+      const texts = n.type==="tts" && typeof sendsInPartsPlay==="function" ? (await sendsInPartsPlay(n))?.texts || [] : [];
+      const u = texts.length>1 ? texts.reduce((sum, text)=> sum + audioUnitUsd(pricing, text.length, secs), 0) : audioUnitUsd(pricing, chars, secs); if(u==null) return null;
       const songs = audioBilledSongs(m.supported_parameters, f);   // always 1 — collectAudioParams clamps the sent song count so a run only ever bills for one track
       return u*songs*pricingMultiplier(pricing, f); }   // × num_samples (pricing.multiplier_parameter) — twin of the editor
     return null;
+  }
+  const wiredStepPlay = (id, port)=>{ const g = STATE.graph, l = g.links.find(l=> l.to.node===id && l.to.port===port); return l && g.nodes.find(x=> x.id===l.from.node); };   // the step wired into this input
+  // The parts a step sends as separate paid requests, as far as they are known before the run (twin of the editor's sendsInParts).
+  async function sendsInPartsPlay(n){
+    if(!/^(transcribe|tts)$/.test(n.type) || !STATE || !STATE.graph) return null;
+    const g = STATE.graph, model = effectiveModelFieldsPlay(n).model, m = await rawCatItem("audio", model); if(!m) return null;
+    if(speaksInParts({ type:n.type, fields:{ model } })){
+      const text = String(wiredFieldValuePlay(n, "prompt") ?? n.fields.prompt ?? ""), texts = text.startsWith("<wired ") ? [] : speechTexts(text, m.supported_parameters?.max_chars);
+      return { count:texts.length>MOST_PARTS ? 1 : texts.length || 1, texts };
+    }
+    if(n.type!=="transcribe") return null;
+    const { seconds, parts, perhaps } = transcriptForecast(n, model, m.supported_parameters, wiredStepPlay, refreshRunCost);
+    return { count:parts?.count>MOST_PARTS ? 1 : parts?.count || 1, seconds, perhaps:perhaps<=MOST_PARTS ? perhaps : 0 };   // too many are refused before the first
   }
   let _runCostToken = 0;
   let _runCost = null;   // last per-run forecast {usd,priced,unpriced,exact}; repainted (×RUNS_N) without recompute
@@ -18727,9 +18779,10 @@ window.NoodleApp = (function () {
     const token = ++_runCostToken;
     if(typeof hideWiredShapes==="function") hideWiredShapes().catch(()=>{});
     const nodes = STATE.graph.nodes.filter(n=> SETTING_MODEL_KIND[n.type]);
-    let usd=0, priced=0, unpriced=0, exact=true, videoUnknown=false;
+    let usd=0, priced=0, unpriced=0, more=0, perhaps=0, exact=true, videoUnknown=false;   // more: requests of a step after its first. perhaps: so many again, if a link must be uploaded
     for(const n of nodes){
       const u = await nodeUnitUsdPlay(n);
+      if(typeof sendsInPartsPlay==="function"){ const plan = await sendsInPartsPlay(n); more += (plan?.count || 1) - 1; if(plan?.perhaps) perhaps += plan.perhaps - plan.count; }
       if(token !== _runCostToken) return;   // a newer refresh started → drop this stale pass
       if(u==null){
         unpriced++;
@@ -18750,7 +18803,7 @@ window.NoodleApp = (function () {
     // An earlier step still has to bring a setting that decides the price (twin of the editor's priceWaits).
     const waits = typeof wiredSettingsPlay==="function" && nodes.some(n=> wiredSettingsPlay(n).waiting.some(port=> !/^(seed|voice|language|speed|response_format|start|length)$/.test(port)));
     const gifUnknown = await graphHasGifImageNodesPlay(); if(token !== _runCostToken) return;
-    _runCost = { usd:usd, priced:priced, unpriced:unpriced, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
+    _runCost = { usd:usd, priced:priced, unpriced:unpriced, more:more, perhaps:perhaps, exact:exact && !waits, videoUnknown:videoUnknown, gifUnknown:gifUnknown, branching: COST.branchEstimate, waits:waits };
     paintRunCost();
   }
   // Paint the "~$X /run" chip from the last forecast, scaled by the selected RUNS
@@ -18769,10 +18822,11 @@ window.NoodleApp = (function () {
     const gifUnknown = !!rc.gifUnknown;
     el.hidden = false;
     el.innerHTML = (rc.priced ? '<span class="rc-amt">' + (rc.exact?"":"~") + fmtUsd(total) + '</span>' : '')
-      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (n>1 ? " · " + n + "×" : "") + '</span>';
+      + '<span class="rc-lbl">' + (rc.videoUnknown ? t(rc.priced ? "subtotal + unknown video" : "Video duration needed") : gifUnknown ? t("subtotal + unknown GIF") : t(rc.waits ? "depends on an earlier step" : rc.branching ? "all branches" : "/run")) + (rc.more || rc.perhaps ? " · " + t(rc.perhaps ? "up to {n} requests" : "{n} requests").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)) : "") + (n>1 ? " · " + n + "×" : "") + '</span>';
     var tip = "Estimated cost each time you press Run — " + rc.priced + " paid step" + (rc.priced!==1?"s":"");
     if(n>1) tip += ", run " + n + " times per press (" + fmtUsd(rc.usd) + " each)";
     if(rc.unpriced) tip += ", plus " + rc.unpriced + " with no listed price";
+    if(rc.more || rc.perhaps) tip += ". " + t(rc.perhaps ? "A long recording or text goes in parts. This run sends up to {n} paid requests." : "A long recording or text goes in parts. This run sends {n} paid requests.").replace("{n}", rc.priced + rc.unpriced + rc.more + (rc.perhaps || 0)).replace(/\.$/, "");
     if(gifUnknown) tip += ". GIF cost is unknown until settlement — billed on tokens; the still-image catalog price is not the GIF bill";
     if(rc.waits) tip += ". " + t("An earlier step sets the length, size or another setting. Until it has run, the estimate uses the saved value.");
     if(rc.branching) tip += ". " + t("The estimate includes all branches. You pay for the steps that run.");
@@ -18984,7 +19038,7 @@ function imgExtra(n){
   function accountRunState(credential = currentCredential()){
     let state = accountRuns.get(credential);
     if(!state){
-      state = { video:new Map(), audio:new Map(), cache:new Map(), work:new Map() };
+      state = { video:new Map(), audio:new Map(), parts:new Map(), cache:new Map(), work:new Map() };   // parts: see inParts in vendor/media-tools
       accountRuns.set(credential, state);
     }
     return state;
@@ -19020,12 +19074,13 @@ function imgExtra(n){
   }
   // Per-run cost-tracking context: each node gets its own makeCtx(onCost) so a
   // generation's price lands on the right card even when siblings/lanes run at once.
-  function makeCtx(onCost, runKey, credential = currentCredential()){
-    const { video:PENDING_VIDEO, audio:PENDING_AUDIO } = accountRunState(credential);
-    const signal = ABORT?.signal;
+  function makeCtx(onCost, runKey, credential = currentCredential(), signal = ABORT?.signal){
+    const { video:PENDING_VIDEO, audio:PENDING_AUDIO, parts:kept } = accountRunState(credential);
     const send = (url, opts)=> apiFetch(url, {...opts, signal}, credential);
     return {
     resolveMedia: url=> resolveContentMedia(url, signal, credential),
+    // For a step that sends several requests. Stop does not end a part that is on its way: the next run uses its answer.
+    forParts: { kept, signal, ctx:name=> makeCtx(onCost, runKey + " " + name, credential, new AbortController().signal) },
     // opts.n = images to request (default 1); opts.multi=true returns ALL of them as an array (the gen
     // node's pick-one gallery). Every other caller omits opts and gets one url back, unchanged. Some
     // models always return 4 regardless of n — multi callers surface them all instead of discarding 3.
@@ -19274,6 +19329,7 @@ function imgExtra(n){
         const audEntry = { sig:bodySig, resultUrl:url };
         if(prevAud.job) audEntry.job = prevAud.job;
         if(prevAud.njs) audEntry.njs = true;
+        if(prevAud.files) audEntry.files = prevAud.files;
         return await deliverResolvedMedia(PENDING_AUDIO, runKey, audEntry, url, undefined, credential);
       }
       const cAud = costFromHeaders(r);   // binary audio: price rides on x-cost / x-remaining-balance (absent live)
@@ -19302,23 +19358,36 @@ function imgExtra(n){
     async transcribe(model, audioUrl, language, output, onProgress){
       if(EMBEDDED) throw new Error("Transcribe runs in the editor and in shared/exported apps, not in this in-editor preview — try it there.");
       const m = await rawCatItem("audio", model).catch(()=>null), sp = m && m.supported_parameters;
-      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization) };
+      const fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, sp, m && m.capabilities && m.capabilities.diarization, model) };
+      const upload = (body, stop)=> apiFetch(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body, signal:stop}, credential);
+      // The transcript in a response, after its job if there is one. The job waits under key.
+      const read = async (r, key, stop)=>{
+        if(!r.ok) throw httpRunError(r.status, await r.text());
+        const j = await r.json();
+        const job = transcriptJob({ ...fields, ...j });
+        if(!job){ onCost(await transcriptCost(j, model)); return j; }
+        if(job.cost!=null) onCost(costFromJson(j));   // a reply without a price is counted when the job is done
+        PENDING_AUDIO.set(key, { job });
+        return await pollTranscript(model, job, (...a)=> signal?.aborted || onProgress?.(...a), key, stop, PENDING_AUDIO, credential, onCost);
+      };
+      const lasting = new AbortController().signal;   // Stop does not end a part that is on its way
+      const inParts = clip=> transcribeInParts(clip, model, sp, fields, async (fd, name)=>{
+        const job = PENDING_AUDIO.get(name)?.job;
+        return job ? await pollTranscript(model, job, onProgress, name, lasting, PENDING_AUDIO, credential, onCost) : await read(await upload(fd, lasting), name, lasting);
+      }, { key:"transcribe", kept:accountRunState(credential).parts, signal, onProgress });
       const link = /^https:/i.test(audioUrl) && sp?.supports_remote_url!==false;
-      const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+      let clip = link ? null : await transcriptClip(audioUrl, signal), whole = clip && await inParts(clip);
+      if(whole) return whole;
       const jobKey = "transcribe " + videoSig(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
       const pend = PENDING_AUDIO.get(jobKey);
       if(pend) return await pollTranscript(model, pend.job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
-      const upload = body=> send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", body});
-      let r = await (link ? send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", headers:authHeaders(), body:JSON.stringify({ ...fields, file_url:audioUrl })}) : upload(form));
+      let r = await (link ? send(NANOGPT + "/api/v1/audio/transcriptions", {method:"POST", headers:authHeaders(), body:JSON.stringify({ ...fields, file_url:audioUrl })}) : upload(transcriptForm(clip, fields), signal));
       // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
-      if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
-      if(!r.ok) throw httpRunError(r.status, await r.text());
-      const j = await r.json();
-      const job = transcriptJob({ ...fields, ...j });
-      if(!job){ onCost(await transcriptCost(j, model)); return j; }
-      if(job.cost!=null) onCost(costFromJson(j));   // a reply without a price is counted when the job is done
-      PENDING_AUDIO.set(jobKey, { job });
-      return await pollTranscript(model, job, onProgress, jobKey, signal, PENDING_AUDIO, credential, onCost);
+      if(link && r.status===400 && (clip = await transcriptClip(audioUrl, signal).catch(()=>null))){
+        if(whole = await inParts(clip)) return whole;
+        r = await upload(transcriptForm(clip, fields), signal);
+      }
+      return await read(r, jobKey, signal);
     }
   }; }
   // A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
@@ -19504,6 +19573,7 @@ function imgExtra(n){
     signal?.throwIfAborted();
     checkCredential(credential);
     if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
+    if(entry.files) JOB_FILES.set(resolved, entry.files);
     return resolved;
   }
   async function resolveProviderMediaUrl(url, opts){
@@ -19618,13 +19688,80 @@ function imgExtra(n){
   }
   // audio trimming (no libraries — Web Audio decode + manual RIFF encoder, same spirit as the
   // Combine node). Used by the Trim node and lipsync's auto-fit when a clip exceeds the model's cap.
-  // The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
-  // which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
-  // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+  // The sound a Trim or Extract audio step should write, from the steps its wires lead to: the clip's own sound, for
+  // listening, saving and steps that work in the browser. A request gets a smaller copy (withFittedSound). Speech steps
+  // listen to 16 kHz mono, so a cut of many minutes that only they use is written like that at once ("speech"): an hour of
+  // full sound takes 700 MB. A game carries its sound inside it, so there it has to be small too ("fit").
   function withSoundUse(n, links, byId){
     const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
-    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack|mixaudio|vlettering)$/.test(u)) ? "fit" : "full";
+    const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
+  }
+  // The ways to send a sound of so many seconds, the best one first: as it is, then mono at 44.1, 24 and 16 kHz. Each is
+  // [rate, channels, its characters in a request].
+  function soundCopies(seconds, rate, channels){
+    const mono = [Math.min(rate, 44100), 24000, 16000].filter(r=> r<=rate).map(r=> [r, 1]);
+    return [[rate, channels], ...mono].map(([r, c])=> [r, c, seconds*r*c*2*4/3 + 100]);
+  }
+  // The best of them that takes at most this many characters, else the smallest.
+  function soundThatFits(seconds, rate, channels, room = PICTURE_ROOM){
+    const all = soundCopies(seconds, rate, channels);
+    return all.find(c=> c[2] <= room) || all.at(-1);
+  }
+  // What a WAV file says about its sound, or null for another file.
+  function wavSound(file){
+    const at = file.indexOf(",")+1, head = /^data:audio\/(x-)?wav;base64,/.test(file) && file.length-at>=60 ? atob(file.slice(at, at+60)) : "";
+    return head ? { rate:head.charCodeAt(24) | head.charCodeAt(25)<<8 | head.charCodeAt(26)<<16, channels:head.charCodeAt(22) } : null;
+  }
+  // The step's inputs with every sound it will send made small enough. What Trim or Extract audio cut goes to Transcribe, LLM
+  // and Avatar steps as 16 kHz mono. The other steps get the best copies that fit in one request together, next to their
+  // pictures (sharedSoundRoom). What can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
+  async function withFittedSound(n, inp, links, byId){
+    n._sent = null;   // the notes of an earlier run
+    const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC, sounds = [];
+    if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return inp;
+    const out = Object.assign({}, inp);
+    const reduce = async (port, rate)=>{
+      const copy = await trimAudioToWavUrl(out[port], 0, Infinity, rate);
+      try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
+    };
+    for(const l of links){
+      const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
+      if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
+      const seconds = speech && n.type!=="transcribe" ? 0 : await cleanVoiceMediaSeconds(url, false);
+      if(n.type==="transcribe" && seconds > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
+      if(!speech && cut && seconds > most){ await reduce(port, 16000); continue; }   // a server of your own may take it
+      const file = await urlToDataUrl(url), was = wavSound(file);
+      if(!speech) sounds.push({ port, seconds, rate:48000, channels:2, ...was, full:file.length });
+      else if(!(was && was.rate<=16000 && was.channels===1)) await reduce(port, 16000);
+    }
+    if(!sounds.length) return out;
+    const copies = await sharedSoundRoom(n, out, sounds), rates = [];
+    for(let i=0; i<sounds.length; i++) if(copies[i]){ await reduce(sounds[i].port, copies[i]); rates.push(copies[i]/1000); }
+    if(rates.length) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", [...new Set(rates)].join(" / ")) };
+    return out;
+  }
+  // How to send the sounds of one step so that they fit with its pictures: for each a rate in mono, or 0 for as it is. A sound
+  // that fits alone keeps its size and any other starts at 16 kHz. When that is too much, all of them start there. The pictures
+  // come next, and what they leave is shared by the sounds. So a better sound never costs a picture its detail.
+  async function sharedSoundRoom(n, inp, sounds){
+    const size = async (url)=> isLocalMedia(url) ? (await urlToDataUrl(url)).length : 0, total = (list)=> list.reduce((sum, v)=> sum + v, 0);
+    const shown = PICTURE_PORTS[n.type] ? await sentPictures(n, inp) : [];
+    let pictures = 0, room = PICTURE_ROOM - textWeight(n.fields);
+    for(const p of shown) pictures += await size(p.url);
+    for(const port in inp) if(!sounds.some(s=> s.port===port) && !PICTURE_PORTS[n.type]?.test(port)) for(const url of [].concat(inp[port])) room -= await size(url);
+    const known = (s)=> s.seconds > 0 && s.seconds <= PICTURE_ROOM/TRIM_CHARS_PER_SEC, least = (s)=> known(s) ? Math.min(s.full, soundCopies(s.seconds, s.rate, s.channels).at(-1)[2]) : s.full;
+    let need = sounds.map(s=> s.full<=PICTURE_ROOM ? s.full : least(s));
+    if(total(need) + Math.min(pictures, shown.length*SHARP_ROOM/4) > room) need = sounds.map(least);
+    let spare = Math.max(0, room - total(need));
+    spare -= Math.min(spare, pictures);
+    return sounds.map((s, i)=>{
+      const share = need[i] + spare/(sounds.length-i);
+      if(s.full<=share || !known(s)){ spare -= s.full - need[i]; return 0; }
+      const [rate, , chars] = soundThatFits(s.seconds, s.rate, s.channels, share);
+      spare -= chars - need[i];
+      return rate;
+    });
   }
   // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
   function encodeWav(buf){
@@ -19648,21 +19785,35 @@ function imgExtra(n){
     return r.arrayBuffer();
   }
   // Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
-  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
-  // the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
-  // error for the caller (unsupported audio vs. a silent video with no audio track).
+  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels. "fit" takes the best
+  // that fits a request (soundThatFits). "speech" is full too, but 16 kHz mono for more than ten minutes. decodeFail
+  // tailors the error for the caller (unsupported audio vs. a silent video with no audio track).
   async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
+    // More than ten minutes are read in pieces: decoded at once, an hour takes over a gigabyte.
+    let M, long = null;
+    if(arr.byteLength > 6e6){
+      const file = URL.createObjectURL(new Blob([arr])), seconds = await cleanVoiceMediaSeconds(file, false);
+      URL.revokeObjectURL(file);
+      if(!(seconds<=600 && seconds>0)){
+        let mp4; [M, mp4] = await soundTools().catch(e=>{ if(seconds) throw e; return []; });
+        long = M && M.longSound(arr, mp4, seconds);
+        if(!(long?.seconds>600)) long = null;
+      }
+    }
     // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
     const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
     let dec, src;
-    try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
-    try{ src = await dec.decodeAudioData(arr); }
-    catch(e){ throw new Error(decodeFail); }
-    finally{ try{ dec.close(); }catch(e){} }
+    if(long) src = { duration:long.seconds, sampleRate:long.rate, numberOfChannels:long.channels };
+    else{
+      try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
+      try{ src = await dec.decodeAudioData(arr); }
+      catch(e){ throw new Error(decodeFail); }
+      finally{ try{ dec.close(); }catch(e){} }
+    }
     const dur = src.duration;
     if(onLength) onLength(dur);
     if((start||0) >= dur)
@@ -19670,11 +19821,10 @@ function imgExtra(n){
     const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
     const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
     let ch = 1;
-    if(rate==="full" || rate==="fit"){
-      const full = Math.min(2, src.numberOfChannels);
-      if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
-      else { rate = src.sampleRate; ch = full; }
-    }
+    if(rate==="speech") rate = take>600 ? 16000 : "full";
+    if(rate==="full" || rate==="fit")
+      [rate, ch] = rate==="fit" ? soundThatFits(take, src.sampleRate, Math.min(2, src.numberOfChannels)) : [src.sampleRate, Math.min(2, src.numberOfChannels)];
+    if(long) return URL.createObjectURL(await M.cutLongSound(long, s, take, rate, ch, endpointRunSignal()));
     const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
     const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
     node.start(0, s, take);
@@ -19880,7 +20030,7 @@ function imgExtra(n){
   }
   // A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
   // A data URL is decoded, because the site's connect-src disallows fetch(data:...). A dead link's error page is not a clip.
-  async function transcriptForm(audioUrl, fields, signal){
+  async function transcriptClip(audioUrl, signal){
     let blob;
     try{
       if(audioUrl.startsWith("data:")) blob = new Blob([window.NanoodleEngine.dataUrlBytes(audioUrl).bytes], { type:audioUrl.slice(5).split(/[;,]/)[0] });
@@ -19891,13 +20041,96 @@ function imgExtra(n){
         if(/html|json/i.test(blob.type)) throw new Error(blob.type);
       }
     }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
-    if(blob.size > 3.5*1024*1024)
-      throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+    return blob;
+  }
+  function transcriptForm(blob, fields){
     const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
     const fd = new FormData();
     fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
     for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
     return fd;
+  }
+  /* A recording that can't go in one request goes in parts, cut where it is quiet. An upload holds 3.5 MB: 15 minutes of Opus in an OGG
+     file, for the models that were tried with it, else under two minutes of 16 kHz WAV. Every part is a paid request.
+     Shared twin: index.html and play.html RUNTIME_JS. NO backticks (String.raw template). */
+  const UPLOAD_SOUND_MAX = 3.5*1024*1024, MOST_PARTS = 40;
+  const HEARS_OGG = /^(nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$|Whisper-Large-V3$|whisper-1$|microsoft\/mai-transcribe-2\.5$)/;
+  const ONLY_LISTED = /^(meta\/muse-voice-transcribe|qwen\/qwen3-asr-|voxtral-)/;   // these refuse a kind of file that their catalog entry doesn't list
+  let OPUS_WORKS = null;   // whether this browser can write Opus, once it was asked
+  async function opusWorks(){
+    return OPUS_WORKS ??= !!window.AudioEncoder && !!window.AudioData && (await AudioEncoder.isConfigSupported({ codec:"opus", sampleRate:16000, numberOfChannels:1, bitrate:24000 }).catch(()=> null))?.supported===true;
+  }
+  // The parts for a file of this type and size that plays so many seconds: { count, length of each, give, ogg }, or null when it goes as it is.
+  // give: a cut may move by half of it to either side.
+  function transcriptParts(model, params, type, bytes, seconds){
+    const p = params || {}, kind = (/wav|mpeg|mp3|ogg|opus|flac|webm|aac|m4a|mp4/.exec(type || "") || [""])[0].replace("mpeg", "mp3").replace("mp4", "m4a").replace("opus", "ogg").toUpperCase();
+    const unread = kind && ONLY_LISTED.test(model) && p.supported_formats?.length && !p.supported_formats.includes(kind), max = +p.max_duration_seconds || Infinity;
+    if(bytes<=UPLOAD_SOUND_MAX && !(seconds>max) && !unread) return null;
+    const ogg = !!OPUS_WORKS && HEARS_OGG.test(model), most = Math.min(ogg ? 900 : 110, max), give = seconds>most ? Math.min(20, most/10) : 0;
+    const count = give ? Math.ceil(seconds/(most-give) - 1e-9) : 1;
+    return { count, length:seconds/count, give, ogg };
+  }
+  // The media tools and the engine's MP4 reader.
+  async function soundTools(){
+    const [M, engine] = await Promise.all([loadMediaTools(), typeof loadNjsEngine==="function" ? loadNjsEngine() : window.NanoodleEngine]);
+    return [M, engine?.MP4CAT];
+  }
+  // A clip that can't go as it is, sent in parts: { parts:[{ start, reply }] }, else null. ask(form, name) sends one of them, and its
+  // name is always the same.
+  // o: { key, kept: what earlier runs paid for, signal, onProgress }
+  async function transcribeInParts(clip, model, params, fields, ask, o){
+    await opusWorks();
+    let seconds = null;
+    if(clip.size>UPLOAD_SOUND_MAX || clip.size>400000 && params?.max_duration_seconds){
+      const url = URL.createObjectURL(clip);
+      try{ seconds = await cleanVoiceMediaSeconds(url, false); } finally { URL.revokeObjectURL(url); }
+    }
+    if(!transcriptParts(model, params, clip.type, clip.size, seconds)) return null;
+    const [M, mp4] = await soundTools(), bytes = await clip.arrayBuffer(), key = [o.key, M.mark(bytes), JSON.stringify(fields)].join(" ");
+    const sound = await M.openSound(bytes, { mp4, seconds, signal:o.signal }), plan = transcriptParts(model, params, "", Infinity, sound.seconds);
+    if(plan.count>MOST_PARTS) throw new Error(tooManyParts(sound.seconds, plan));
+    return await M.inParts({ kept:o.kept, key, count:plan.count, signal:o.signal, t,
+      step:i=> o.onProgress && o.onProgress(null, plan.count>1 ? (i+1) + "/" + plan.count : ""),
+      async send(i){
+        const { file, start } = await M.speechPart(sound, plan, i, o.signal);
+        o.signal?.throwIfAborted();
+        return { start, reply:await ask(transcriptForm(file, fields), key + " part " + i) };
+      },
+      finish:parts=> ({ parts }) });
+  }
+  // How long a sound plays, how large it is and what kind of file it is, once the browser has looked. again: called then.
+  const SOUND_FACTS = new Map();
+  function soundFacts(url, again, video){
+    if(!url || typeof url!=="string") return null;
+    if(SOUND_FACTS.has(url)) return SOUND_FACTS.get(url);
+    SOUND_FACTS.set(url, null);
+    const file = /^data:/.test(url) ? { size:(url.length-url.indexOf(",")-1)*3/4, type:url.slice(5, 60).split(/[;,]/)[0] } : /^blob:/.test(url) ? fetch(url).then(r=> r.blob()).catch(()=> null) : null;
+    Promise.all([cleanVoiceMediaSeconds(url, !!video), file]).then(([seconds, file])=>{
+      if(!seconds && !file) return;
+      SOUND_FACTS.set(url, { seconds, bytes:file?.size || 0, type:file?.type || "" }); again();
+    });
+    return null;
+  }
+  // What a Transcribe step will send, as far as it is known before the run: { seconds, parts }, see transcriptParts. up(id, port): the step
+  // that is wired into this input. A public link goes out as it is; perhaps: the most parts, if NanoGPT can't open it and it is uploaded.
+  function transcriptForecast(n, model, params, up, again){
+    if(OPUS_WORKS===null) opusWorks().then(again);   // the parts depend on it
+    const file = (src, kind)=> src.type===(kind==="video" ? "vupload" : "aupload") ? String(inputLink(src, kind) ? openedLink(src) : src.fields[kind] || "") : String(src.out?.[kind] || "");   // a link waits for a click or a Run
+    const src = up(n.id, "audio"), url = src ? file(src, "audio") : "", facts = soundFacts(url, again);
+    if(OPUS_WORKS===null) return { seconds:facts?.seconds, parts:null };
+    if(!/^(trim|extractaudio)$/.test(src?.type)){
+      const link = (/^https:/i.test(url) || typeof FILE_LINKS!=="undefined" && FILE_LINKS.has(url)) && params?.supports_remote_url!==false;
+      return { seconds:facts?.seconds, parts:facts && !link ? transcriptParts(model, params, facts.type, facts.bytes, facts.seconds) : null,
+        perhaps:facts?.seconds && link ? transcriptParts(model, params, facts.type, facts.bytes || Infinity, facts.seconds)?.count : 0 };
+    }
+    // A cut: as long as it is set to, but not longer than what is left of its source. It goes out as 16 kHz mono.
+    const kind = src.type==="trim" ? "audio" : "video", from = up(src.id, kind), whole = from && soundFacts(file(from, kind), again, kind==="video")?.seconds, length = parseFloat(src.fields.length) || (src.type==="trim" ? 30 : 0);
+    const seconds = length || whole ? Math.min(length || Infinity, whole ? Math.max(0, whole - (parseFloat(src.fields.start) || 0)) : Infinity) : facts?.seconds;
+    return { seconds, parts:seconds ? transcriptParts(model, params, "", seconds*32000, seconds) : null };
+  }
+  function tooManyParts(seconds, plan){
+    return t("This recording is too long for this model: {n} minutes, and at most {most} go in one run. Shorten it with Trim audio, or choose another model.")
+      .replace("{n}", Math.ceil(seconds/60)).replace("{most}", Math.floor(MOST_PARTS*seconds/plan.count/60));
   }
   // Transcribe's audio: the wired clip, else the pasted link.
   function transcriptSource(inp, f){
@@ -19915,19 +20148,27 @@ function imgExtra(n){
   }
   // What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
   const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
-  function transcriptOutputs(sp, tellsSpeakers){
-    const timed = (sp?.response_formats || []).includes("verbose_json");
+  // Elevenlabs-STT lists only json, yet its finished job has words with times beside the text. Tried with the speakers told apart, so that
+  // is asked for. Three more promise word times in the catalog and list only json; they keep to the text.
+  const JOB_TIMES = "Elevenlabs-STT";
+  function transcriptOutputs(sp, tellsSpeakers, model){
+    const timed = (sp?.response_formats || []).includes("verbose_json") || model===JOB_TIMES;
     return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
   }
-  function transcriptFields(output, sp, tellsSpeakers){
+  function transcriptFields(output, sp, tellsSpeakers, model){
     if(!output || output==="text") return {};
-    if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+    if(sp && !transcriptOutputs(sp, tellsSpeakers, model).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
     const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
     const verbose = !sp || transcriptOutputs(sp).includes("times");
     return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
   }
+  const transcriptWords = (j)=> j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
   // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
   function transcriptLines(j, bySpeaker){
+    if(j.parts){   // the times of a part begin at 0. A part without times is one line.
+      const own = j.parts.map(p=> transcriptLines(p.reply, bySpeaker));
+      return !own.some(l=> l.length) ? [] : j.parts.flatMap((p, i)=> (own[i].length ? own[i] : [{ start:0, text:transcriptWords(p.reply) || "" }].filter(l=> l.text)).map(l=> ({ ...l, start:l.start+p.start, end:l.end+p.start })));
+    }
     const d = [j, j.data, j.metadata].find(x=> x && (x.segments?.length || x.words?.length || x.diarization)) || j;   // a finished job keeps them in metadata
     const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
     const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
@@ -19945,7 +20186,12 @@ function imgExtra(n){
   }
   // The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
   function transcriptText(n, j, output){
-    const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+    // Speakers are told apart in each part on its own, so every part has a heading.
+    if(j.parts?.length>1 && output==="speakers") return j.parts.map((p, i)=>{
+      const s = Math.floor(p.start), clock = (s>=3600 ? Math.floor(s/3600) + ":" + String(Math.floor(s/60)%60).padStart(2, "0") : Math.floor(s/60)) + ":" + String(s%60).padStart(2, "0");
+      return "[Part " + (i+1) + ", from " + clock + "]\n" + transcriptText(n, p.reply, output);
+    }).join("\n\n");
+    const txt = !j.parts ? transcriptWords(j) : j.parts.some(p=> transcriptWords(p.reply)!=null) ? j.parts.map(p=> String(transcriptWords(p.reply) ?? "").trim()).filter(Boolean).reduce((all, s)=> all + (!all || /[\u3040-\u30ff\u3400-\u9fff。！？]$/.test(all) ? "" : " ") + s, "") : null;
     if(output && output!=="text"){
       const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
       if(output==="speakers" && lines.some(l=> l.who!=null)){
@@ -20056,7 +20302,7 @@ function imgExtra(n){
         // here made the next failure re-submit a job that was already paid for.
         if(runKey){
           const prevA = PENDING_AUDIO.get(runKey) || {};
-          PENDING_AUDIO.set(runKey, { sig:(bodySig!=null ? bodySig : prevA.sig), job:(prevA.job || job), resultUrl:au, njs:prevA.njs });
+          PENDING_AUDIO.set(runKey, { sig:(bodySig!=null ? bodySig : prevA.sig), job:(prevA.job || job), resultUrl:au, njs:prevA.njs, files:s.audioOutputs });
         }
         return au;
       }
@@ -20239,6 +20485,59 @@ function imgExtra(n){
     assertGenerateSongLyrics(n.fields.model, body.lyrics);
     return body;
   }
+  /* ---------- Split song: one sound for each part of a song ----------
+     Demucs opens the song itself, so only a public link will do. It bills the whole seconds it is told, answers with a job, and the
+     finished job lists a link to each part. */
+  const SONG_PARTS = ["vocals","drums","bass","guitar","piano","other"];
+  const SONG_SPLITTER = "demucs";   // the catalog's other one gives a ZIP
+  const SONG_MAX_SECS = 3600;
+  const SONG_LINK_ONLY = "Split song needs a public link to the song. A file from your device has none, and neither has a sound that was cut or mixed here. Paste a link into the Audio input, or connect a Music step.";
+  const JOB_FILES = new Map();   // the link a finished sound job gave → all its files, for a job that makes several
+  async function splitSong(url, send){
+    if(!url) throw new Error(t("Connect a song to split."));
+    const link = await resolveContentMedia(url);
+    if(!/^https?:/i.test(link)) throw new Error(t(SONG_LINK_ONLY));
+    const secs = await cleanVoiceMediaSeconds(link, false);
+    if(!secs) throw new Error(t("The length of this song can’t be read. Check that its link opens in a new tab, or use a link to an MP3 or WAV file."));
+    if(secs>SONG_MAX_SECS) throw new Error(t("This recording is too long. Split song takes up to 60 minutes."));
+    let first;
+    try{ first = await send({ audio:link, duration:Math.max(1, Math.ceil(secs)) }); }catch(e){ throw cleanVoiceError(e); }
+    const files = JOB_FILES.get(first) || [], out = {};
+    for(const part of SONG_PARTS){ const file = files.find(f=> f?.stem===part); if(file?.url) out[part] = await resolveContentMedia(file.url); }
+    return Object.keys(out).length ? out : { vocals:first };   // the job's own link is the voice
+  }
+  // Its length before the run: measured, else what the step before it is set to make, else three minutes.
+  function songEstSeconds(n, up, again){
+    const src = up(n.id, "audio"), url = !src ? "" : src.type==="aupload" ? openedLink(src) : src.out?.audio;
+    return Math.ceil(soundFacts(url, again)?.seconds || parseFloat(src?.fields.duration) || 180);
+  }
+  /* ---------- Sound for video: MMAudio makes sound that fits a clip and gives the clip back with it in ----------
+     It answers at once with an MP4, and bills the whole seconds it is told. */
+  const VIDEO_SOUND_MODEL = "mmaudio-v2";   // the others that take a video refuse a link from elsewhere
+  const VIDEO_SOUND_MAX = 30;
+  const VIDEO_LINK_ONLY = "Sound for video needs a public link to the video. A file from your device has none, and neither has a video that was cut or joined here. Paste a link into the Video input, or connect a step that makes a video.";
+  const videoSoundSecs = (secs)=> Math.min(VIDEO_SOUND_MAX, Math.max(1, Math.ceil(secs - 0.08)));   // it gives back up to 0.08 s more than it is told, and cuts the rest off
+  async function videoSound(url, prompt, send){
+    if(!url) throw new Error(t("Connect a video first."));
+    prompt = String(prompt ?? "").trim();
+    if(!prompt) throw new Error(t("Type what you want to hear."));
+    const link = await resolveContentMedia(url);
+    if(!/^https?:/i.test(link)) throw new Error(t(VIDEO_LINK_ONLY));
+    const secs = await cleanVoiceMediaSeconds(link, true);
+    if(!secs) throw new Error(t("The length of this video can’t be read. Check that its link opens in a new tab, or use a link to an MP4 file."));
+    if(videoSoundSecs(secs)<secs - 0.5) throw new Error(t("This video is {secs} s long. Sound for video takes up to {max} s.").replace("{secs}", Math.ceil(secs)).replace("{max}", VIDEO_SOUND_MAX));
+    const made = await send(prompt, { video_url:link, duration:videoSoundSecs(secs) });
+    let file; try{ file = await (await fetch(made)).blob(); }catch(e){ return { video:made, sound:true }; }   // a link this page can't read still plays
+    if(await file.slice(4, 8).text()!=="ftyp") return { audio:made };   // the sound alone
+    const video = URL.createObjectURL(new Blob([file], { type:"video/mp4" })), out = { video, sound:true };
+    try{ out.audio = await extractAudioToWavUrl(video, 0, 0, "full"); }catch(e){ if(e?.name==="AbortError") throw e; }
+    return out;
+  }
+  // Its length before the run: measured, else what the step before it is set to make, else five seconds.
+  function videoSoundEstSeconds(n, up, measured){
+    const src = up(n.id, "video"), url = !src ? "" : src.type==="vupload" ? openedLink(src) : src.out?.video;
+    return videoSoundSecs(measured(url) || parseFloat(src?.fields.duration) || 5);
+  }
   /* ---------- a voice sample for Speech ----------
      Some Speech models copy the voice of a recording. HeyGen's catalog entries name the setting it goes into. For the others
      it is known from live runs. link: the provider opens the recording itself, so only a public link will do. only: the model
@@ -20294,12 +20593,42 @@ function imgExtra(n){
       return out;
     };
   }
+  // One sound from a text that is too long for one request. o: { extra: the settings, lane: which of the app's runs at the same time this
+  // is, so that each gets a take of its own, kept: what earlier runs paid for, signal, step(part), send(text, name, part) → the sound of one part }
+  async function speakInParts(n, texts, o){
+    if(texts.length>MOST_PARTS) throw new Error(tooMuchText(texts));
+    const M = await loadMediaTools(), key = [n.id, o.lane || 0, M.mark(JSON.stringify([n.fields.model, o.extra, texts]))].join(" "), nth = i=> (i+1) + "/" + texts.length;
+    return await M.inParts({ kept:o.kept, key, count:texts.length, signal:o.signal, t,
+      step:i=> o.step(nth(i)),
+      async send(i){
+        const audio = await o.send(texts[i], key + " part " + i, nth(i));
+        const file = await fetch(audio).then(r=> r.ok ? r.blob() : null).catch(()=> null);
+        return { audio, file };
+      },
+      last:part=> !part.file,   // a link that this page can’t read can’t be joined, so nothing more is paid
+      async finish(parts){
+        const read = parts.filter(p=> p.file), heard = texts.slice(0, read.length || 1).join(" ").length;
+        if(read.length<texts.length) n._sent = { text:t("The parts can’t be joined here, so only the first {to} of {from} characters are read out.").replace("{to}", heard).replace("{from}", texts.join(" ").length) };
+        if(!read.length) return { audio:parts[0].audio };
+        const audio = URL.createObjectURL(read.length>1 ? await M.joinSounds(read.map(p=> p.file)) : read[0].file);
+        read.forEach(p=> URL.revokeObjectURL(p.audio));
+        return { audio };
+      } });
+  }
+  function tooMuchText(texts){
+    return t("This text is too long for this model: {n} characters, and at most about {most} go in one run. Shorten it, or choose another model.")
+      .replace("{n}", texts.join(" ").length).replace("{most}", texts.slice(0, MOST_PARTS).join(" ").length);
+  }
   async function audioRun(n, inp, ctx, onProgress){
     const text = (inp.text != null ? inp.text : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
     if(!text) throw new Error("no text");
-    const model = mdl(n), addSample = await voiceSampleFor(n, await rawCatItem("audio", model).catch(()=>null), inp.audio);
-    return { audio: await ctx.genAudio(model, text, addSample(await collectAudioParams(n)),
-      (q,ms)=> onProgress && onProgress("generating audio… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""))) };
+    const model = mdl(n), it = await rawCatItem("audio", model).catch(()=>null), addSample = await voiceSampleFor(n, it, inp.audio), extra = addSample(await collectAudioParams(n));
+    const say = (part, q, ms)=> onProgress && onProgress("generating audio… " + part + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):""));
+    const texts = speaksInParts(n) ? speechTexts(text, await promptCapFor(n)) : [text];
+    if(texts.length===1) return { audio: await ctx.genAudio(model, text, extra, (q,ms)=> say("", q, ms)) };
+    const { kept, signal, lane } = ctx.forParts;
+    return await speakInParts(n, texts, { extra, kept, signal, lane, step:part=> onProgress && onProgress("generating audio… " + part),
+      send:(text, name, part)=> ctx.forParts.ctx(name).genAudio(model, text, extra, (q,ms)=> signal?.aborted || say(part + " · ", q, ms)) });
   }
   // Resolve the source track for Remix (twin of the editor's remixSourceAudio):
   // a chained https output rides as-is — every provider takes a hosted URL; anything local (upload
@@ -20761,7 +21090,7 @@ return "image/png";
   const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
+  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // what Trim audio cut goes to an avatar as 16 kHz mono WAV (withFittedSound)
   const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
@@ -20863,7 +21192,6 @@ return "image/png";
   // A 3D file can't be made smaller here, so it is the one to blame, whatever pictures go with it. size: its characters in the request.
   const meshTooLarge = (size)=> t("This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.").replace("{size}", (size*0.75/1048576).toFixed(1));
   async function withFittedPictures(n, inp){
-    n._sent = null;   // the notes of an earlier run
     if(!PICTURE_PORTS[n.type]) return inp;
     const out = Object.assign({}, inp), chat = n.type==="llm";
     if(n.type==="inpaint" && out.image==null) out.image = await fullPicture(n.fields.image);
@@ -21683,6 +22011,8 @@ return "image/png";
   }
   // The link an Image, Audio or Video input uses. A file of its own comes first.
   const inputLink = (n, kind)=> !n.fields[kind] || n.fields[kind]===n.fields.url ? n.fields.url||"" : "";
+  const OPENED_LINKS = new Set();   // links typed into the form: the page shows what they lead to
+  const openedLink = (n)=> OPENED_LINKS.has(n.fields.url) ? n.fields.url : "";
   async function inputMedia(n, kind){
     const link = inputLink(n, kind), value = ownLocalLink(link ? await linkedInput(link, kind, ABORT?.signal) : n.fields[kind]);
     return sampleInput(kind==="image" ? await fullPicture(value) : value, kind);
@@ -21732,6 +22062,8 @@ const STEP_SYMBOLS = {
   "comment":["note","M6 3H18Q21 3 21 6V14L14 21H6Q3 21 3 18V6Q3 3 6 3ZM14 21V14H21M8 8H16M8 12H11"],
   "game":["game","M8 6H16Q22 6 22 13Q22 19 19 19Q17 19 15 16H9Q7 19 5 19Q2 19 2 13Q2 6 8 6ZM8 9V13M6 11H10M15.5 10H15.6M18 12.5H18.1"],
   "dupload":["document","M6 3H14L19 8V21H6ZM14 3V8H19M9 13H16M9 17H14"],
+  "splitsong":["audio","M3 9V15M6 6V18M9 12H21M9 12C14 12 12 5 17 5H21M9 12C14 12 12 19 17 19H21"],
+  "videosound":["video","M2 6H13V18H2ZM6 9.5L10 12L6 14.5ZM16 10V14M19 7V17M22 10V14"],
   "compare":["text","M6 3L18 9L6 15M6 20H18"],
   "split":["text","M3 12H9C15 12 12 5 18 5H21M9 12C15 12 12 19 18 19H21M18 2L21 5L18 8M18 16L21 19L18 22"],
   "draw2d":["image","M4 20L5 15L15 5Q17 3 19 5Q21 7 19 9L9 19ZM13 7L17 11M3 4H9M3 8H7M14 20H21"],
@@ -22285,7 +22617,7 @@ const STEP_SYMBOLS = {
         const audio = transcriptSource(inp, n.fields);
         if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
         const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
-          ms=> onProgress && onProgress(t("transcribing…") + " " + Math.round(ms/1000) + "s"));
+          (ms, part)=> onProgress && onProgress([t("transcribing…"), part, ms!=null && Math.round(ms/1000)+"s"].filter(Boolean).join(" ")));
         return { text: transcriptText(n, reply, n.fields.output) };
       }
     },
@@ -22297,6 +22629,17 @@ const STEP_SYMBOLS = {
           return ctx.genAudio(model, "", extra, function(q,ms){ onProgress && onProgress("cleaning voice… " + Math.round(ms/1000) + "s" + (q!=null?(" · queue "+q):"")); });
         });
       }
+    },
+    videosound: {
+      em:"🥁", title:"Sound for video",
+      inputs:[{name:"video", type:"video"}], outputs:[{name:"video", type:"video"},{name:"audio", type:"audio"}],
+      run:(n, inp, ctx, onProgress)=> videoSound(inp.video, inp.prompt ?? n.fields.prompt, (prompt, extra)=>{ onProgress && onProgress(t("making the sound…")); return ctx.genAudio(n.fields.model || VIDEO_SOUND_MODEL, prompt, extra); })
+    },
+    splitsong: {
+      em:"🎛️", title:"Split song",
+      inputs:[{name:"audio", type:"audio"}], outputs:()=> SONG_PARTS.map(name=> ({ name, type:"audio" })),
+      run:(n, inp, ctx, onProgress)=> splitSong(inp.audio, (extra)=> ctx.genAudio(n.fields.model || SONG_SPLITTER, "", extra,
+        (q,ms)=> onProgress && onProgress(t("splitting the song…") + " " + Math.round(ms/1000) + "s" + (q!=null ? " · queue "+q : ""))))
     },
     endpoint: {
       em:"🔌", title:"Custom endpoint",
@@ -22466,15 +22809,28 @@ const PROMPT_CAPS = {
   // data — the raw catalog is already fetched-and-cached here for the model-swap dropdown, and a
   // catalog that can't be read just means "no cap", never a blocked run.
   async function promptCapFor(n){
-    const ty = NODE_TYPES[n && n.type] || {}, id = n && n.fields && n.fields.model;
-    if(!ty.modelKind || !id) return null;
-    const kind = ty.modelKind;
+    const kind = SETTING_MODEL_KIND[n && n.type], id = n && n.fields && n.fields.model;
+    if(!kind || !id) return null;
     if(learnedCaps[kind+":"+id]) return learnedCaps[kind+":"+id];
-    if(kind==="audio"){
-      try{ const m = (await loadCatalogRaw("audio")).find(x=> x.id===id);
-           return (m && m.supported_parameters && m.supported_parameters.max_chars) || null; }catch(e){ return null; }
+    // An app sends the prompt of any other step as it is. It is only cut after the provider refused it and the app said so (friendlyRunError).
+    if(n.type!=="tts") return null;
+    try{ const m = (await loadCatalogRaw("audio")).find(x=> x.id===id);
+         return (m && m.supported_parameters && m.supported_parameters.max_chars) || null; }catch(e){ return null; }
+  }
+  // Speech reads a text over the cap in parts, one request each. A model that makes up a voice would give every part another one,
+  // so for it the text is cut like any other.
+  const speaksInParts = (n)=> n?.type==="tts" && !/voice-design/i.test(n.fields?.model || "");
+  // The parts: each ends with a sentence, else at a comma, else between two words.
+  function speechTexts(text, cap){
+    const parts = []; let rest = text.trim();
+    while(cap && rest.length>cap){
+      const head = rest.slice(0, cap+1), least = cap*0.4;
+      const ends = [/[.!?…]["'”’»)\]]*(?=\s)|[。！？]["'”’」』）]*|\n/g, /[,;:](?=\s)|\s[—–](?=\s)|[、，；：]/g, /\s/g].map(re=> [...head.matchAll(re)].map(m=> m.index + m[0].length).filter(at=> at<=cap).pop() || 0);
+      const at = ends.find(at=> at>=least) || cap - (/[\ud800-\udbff]/.test(rest[cap-1]) ? 1 : 0);
+      parts.push(rest.slice(0, at).trim()); rest = rest.slice(at).trim();
     }
-    return (PROMPT_CAPS[kind] && PROMPT_CAPS[kind][id]) || null;
+    if(rest) parts.push(rest);
+    return parts;
   }
   // Cut to the last sentence end inside the cap, then the last word — never mid-word, never below
   // 70% of the cap (where honouring a boundary throws away more than the overflow did).
@@ -22489,9 +22845,13 @@ const PROMPT_CAPS = {
   async function withFittedPrompt(rn, n){
     const cap = await promptCapFor(rn), p = rn.fields && rn.fields.prompt;
     if(!cap || typeof p!=="string" || p.length<=cap) return { rn: rn, trimmed: null };
+    if(speaksInParts(rn)) return { rn: rn, trimmed: null, parts: true };
     const cut = fitPromptText(p, cap);
     return { rn: Object.assign({}, rn, { fields: Object.assign({}, rn.fields, { prompt: cut }) }),
              trimmed: { from: p.length, to: cut.length, cap: cap } };
+  }
+  function noteShortened(n, trimmed){
+    n._sent = Object.assign({}, n._sent, { text:t("Only the first {to} of {from} characters were sent. This model takes no more.").replace("{to}", trimmed.to).replace("{from}", trimmed.from) });
   }
   // NanoGPT phrases the rejection three ways (live-verified 2026-07-26): a flat error string with
   // code prompt_too_long, the same nested under error.message, and a bare "Prompt is too long.
@@ -22831,7 +23191,7 @@ const PROMPT_CAPS = {
     music:"model prompt extraJson",
     remix:"model prompt extraJson",
     tts:"model prompt extraJson",
-    transcribe:"model language", cleanvoice:"model url",
+    transcribe:"model language", cleanvoice:"model url", splitsong:"model", videosound:"model prompt",
     vframes:"frames gap dir stride startSec endSec", qr:"text look place", resize:"mode width height", lettering:"text font finish color backgroundColor backing shape", vlettering:"text font finish color backgroundColor size place start ending aspect duration", composite:"layout gap background scale x y", mask:"from level invert grow",
     combine:"dedup", soundtrack:"loop keepSound videoVolume audioVolume", mixaudio:"mode", trimvideo:"start length size", trim:"start length", extractaudio:"start length",
     "slice-3d":"preset clip frames slices resolution palette outline upAxis",
@@ -22990,7 +23350,7 @@ const PROMPT_CAPS = {
     return (/^(decide|compare)$/.test(n.type) && port==="text") || (typeof isSettingPort==="function" && isSettingPort(n.type, port)) || (typeof typed==="string" && !!typed.trim());
   }
   function isPaidNanoType(type){
-    return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice)$/.test(type);
+    return /^(llm|game|draw2d|build3d|vision|decide|image|edit|inpaint|tvideo|ivideo|vedit|lipsync|music|remix|tts|transcribe|cleanvoice|splitsong|videosound)$/.test(type);
   }
   function graphNeedsNanoKey(graph){
     return ((graph && graph.nodes) || []).some(function(n){ return n && isPaidNanoType(n.type); });
@@ -23283,11 +23643,10 @@ const PROMPT_CAPS = {
             return;
           }
           onStatus && onStatus(id, "run", "running…");
-          if(fitted.trimmed) onStatus && onStatus(id, "run", "prompt trimmed to " + fitted.trimmed.cap + " characters to fit this model (was " + fitted.trimmed.from + ")");
           checkStopped();
           // Accepted media jobs retain both their lane and their request identity.
           const onCostCb = (c)=>{ didGen = true; nodeCost += bumpCost(c, credential); if(c && c.usd!=null) nodeKnown = true; };
-          const ctx = makeCtx(onCostCb, runKey, credential);
+          const ctx = makeCtx(onCostCb, runKey, credential); ctx.forParts.lane = opts.lane;
           // Fixed seed: register the IN-FLIGHT generation BEFORE awaiting so a concurrent multi-count
           // lane finds {sig,pending} and awaits THIS call rather than issuing a byte-identical paid
           // one. Read→register is synchronous (no await between), so exactly one lane ever generates.
@@ -23299,11 +23658,13 @@ const PROMPT_CAPS = {
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg, live)=> onStatus && onStatus(id, "run", msg, live);
-            const ready = await withFittedPictures(rn, isPaidNanoType(n.type) ? await withoutLocalLinks(rn, inp) : inp);
+            const own = isPaidNanoType(n.type) ? await withoutLocalLinks(rn, inp) : inp;
+            const ready = await withFittedPictures(rn, await withFittedSound(rn, own, activeLinks, byId));
+            if(fitted.trimmed) noteShortened(rn, fitted.trimmed);
             shaped = await withSourceShape(rn, ready);
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);
-            const njsR = njsRunFor(n.type, shaped, ready, runKey, credential);
+            const njsR = fitted.parts ? null : njsRunFor(n.type, shaped, ready, runKey, credential);   // the library sends one request
             return njsR ? njsR(shaped, ready, onCostCb, runKey, noteCb) : t.run(shaped, ready, ctx, noteCb);
           })();
           if(seeded) RUN_CACHE.set(id, { sig, pending: p });
@@ -23372,6 +23733,7 @@ const PROMPT_CAPS = {
     tvideo: [{ f:"prompt", label:"Video prompt", kind:"textarea" }],
     music:  [{ f:"prompt", label:"musical style — not lyrics", kind:"textarea" }],
     remix:  [{ f:"prompt", label:"Style / direction", kind:"textarea" }],
+    videosound:[{ f:"prompt", label:"What you want to hear", kind:"textarea" }],
     tts:    [{ f:"prompt", label:"Text to speak",  kind:"textarea" }],
     endpoint:[{ f:"prompt", label:"Prompt",         kind:"textarea" }],
     qr:     [{ f:"text",   label:"Link or text",  kind:"textarea" }],
@@ -23658,7 +24020,7 @@ const PROMPT_CAPS = {
   const SETTING_MODEL_KIND = {
     llm:"chat", game:"chat", draw2d:"chat", build3d:"chat", vision:"chat", decide:"decision", image:"image", edit:"image", inpaint:"image",
     tvideo:"video", ivideo:"video", vedit:"video", lipsync:"video",
-    music:"audio", remix:"audio", tts:"audio", transcribe:"audio", cleanvoice:"audio",
+    music:"audio", remix:"audio", tts:"audio", transcribe:"audio", cleanvoice:"audio", splitsong:"audio", videosound:"audio",
   };
   function slicePresetValues(preset){
     return preset==="character" ? {slices:80,resolution:128,palette:0,outline:true} : {slices:48,resolution:48,palette:16,outline:true};
@@ -23843,6 +24205,8 @@ const PROMPT_CAPS = {
       case "remix":      return !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting
                            || (m.category==="audio_processing" && /^text\+audio->audio/.test(mod)));   // mirrors the editor's normAudio remix flag
       case "transcribe": return (!!c.speech_to_text || m.category==="audio_stt") && !/clone/i.test(m.id||"");
+      case "videosound": return m.id===VIDEO_SOUND_MODEL;
+      case "splitsong":  return m.id===SONG_SPLITTER;
       case "cleanvoice": return !!c.noise_reduction;   // mirrors the editor's normAudio denoise flag
       default:           return !isDecisionRaw(m);   // llm — any chat model (decision models answer typed questions only, never chat)
     }
@@ -23896,7 +24260,7 @@ const PROMPT_CAPS = {
   // What this step can't run with, as far as its model and its wires can tell before any step has run, or "" (twin of the editor's
   // refusedWire, cardProblem and missingVideoInput). model: the one it will use, or "" while an earlier step still has to name it.
   async function stepProblem(n, model, links, byId){
-    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && n.type!=="cleanvoice" ? name + ": " + text : text;   // that one starts with the name
+    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && !/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? name + ": " + text : text;   // those start with the name
     if(!/^(image|video|audio)$/.test(kind)) return "";
     let m = null; if(model) try{ m = await rawCatItem(kind, model); }catch(e){}
     if(!m) return named(linkProblem(n, null, links, byId));
@@ -24689,7 +25053,7 @@ const PROMPT_CAPS = {
         rawCatItem("audio", model).then(m=>{
           const el = document.getElementById("set_"+i), was = it.node.fields.output;
           if(!m || !el || it.node.fields.model!==model) return;
-          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization);
+          const outputs = transcriptOutputs(m.supported_parameters, m.capabilities && m.capabilities.diarization, model);
           if(was && !outputs.includes(was)){ it.node.fields.output = "text"; checkDirty(it, was); }
           el.innerHTML = TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(o=> '<option value="'+o[0]+'"'+(o[0]===(it.node.fields.output||"text")?" selected":"")+'>'+esc(t(o[1]))+'</option>').join("");
           const row = el.closest(".field"); if(row) row.hidden = outputs.length<2;
@@ -24794,6 +25158,8 @@ const PROMPT_CAPS = {
     trimvideo:"cuts a video to length and makes it small enough to send",
     trim:   "trims an audio clip to a chosen start and length",
     extractaudio:"extracts the audio track from a video as a WAV clip",
+    videosound:"makes sound that fits a video and puts it in; the video has to be a public link of up to 30 seconds",
+    splitsong:"takes a song apart into vocals, drums, bass, guitar, piano and the rest; the song has to be a public link",
     cleanvoice:"strips background noise and music from hosted audio or video, keeping just the voice",
     combine:"joins several video clips end-to-end into one video",
     soundtrack:"adds an audio track (music or narration) onto a video",
@@ -24985,16 +25351,16 @@ const PROMPT_CAPS = {
   // Does this recording end up as the voice a Speech step copies, by itself or through a step that cuts it?
   const givesVoice = (id, left = 9)=> left>0 && STATE.graph.links.some(l=>{   // left: a loop of wires must end too
     const to = l.from.node===id && STATE.graph.byId(l.to.node);
-    return to && (to.type==="tts" ? l.to.port==="audio" : /^(trim|extractaudio|mixaudio|cleanvoice)$/.test(to.type) && givesVoice(to.id, left-1));
+    return to && (to.type==="tts" ? l.to.port==="audio" : /^(trim|extractaudio|mixaudio|cleanvoice|splitsong)$/.test(to.type) && givesVoice(to.id, left-1));
   });
   const linkOf = (it)=> inputLink(it.node, it.field);
   const linkName = (link)=>{ let host = link; try{ host = new URL(link).hostname; }catch(e){} return '<span class="muted" data-no-i18n>'+esc(host)+'</span>'; };
   function linkHtml(it){
     if(!takesLink(it)) return "";
-    const link = linkOf(it);
-    return '<details class="bylink"'+(link ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
+    const link = linkOf(it), only = STATE.graph.links.some(l=> l.from.node===it.node.id && /^(splitsong|videosound)$/.test(STATE.graph.byId(l.to.node)?.type));   // a file won't do there
+    return '<details class="bylink"'+(link || only ? ' open' : '')+'><summary>'+esc(t("or a public link"))+'</summary>'
       + '<input type="url" data-link spellcheck="false" autocomplete="off" aria-label="'+esc(t("or a public link"))+'" placeholder="https://…" value="'+esc(link)+'">'
-      + '<span class="muted" data-linknote role="status" hidden></span></details>';
+      + '<span class="muted" data-linknote role="status"'+(only && !link ? '>'+esc(t("Use a link here. The next step can’t take a file from your device.")) : ' hidden>')+'</span></details>';
   }
   function sayLink(box, text){ const note = box.parentElement.querySelector("[data-linknote]"); note.textContent = text; note.hidden = !text; }
   function wireLink(box, it, file){
@@ -25014,6 +25380,7 @@ const PROMPT_CAPS = {
       if(k!=="image"){
         prev.innerHTML = '<'+k+' src="'+esc(link)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>';
         prev.firstChild.onerror = ()=> sayLink(box, linkFileError().message);
+        OPENED_LINKS.add(link); refreshRunCost();
         return;
       }
       prev.innerHTML = linkName(link);
@@ -25285,7 +25652,7 @@ const PROMPT_CAPS = {
           const link = el.parentElement.querySelector("[data-link]");
           if(link){ delete it.node.fields.url; link.value = ""; sayLink(link, ""); }
           refreshWhenRows();
-          if(it.kind==="image") refreshRunCost();   // some models bill by area
+          if(/^(image|audio|video)$/.test(it.kind)) refreshRunCost();   // some models bill by area, and Transcribe by length
           const prev = box.querySelector('[data-prev="'+el.id+'"]');
           if(prev){
             const k = it.kind;
@@ -25811,6 +26178,24 @@ const PROMPT_CAPS = {
     return card;
   }
 
+  // Every part of a split song with a player and a button to save it. Styles are inline: an app's own stylesheet may be older.
+  function stemsCard(n, badge){
+    const made = SONG_PARTS.filter(k=> n.out && n.out[k]);
+    if(!made.length) return null;
+    const card = document.createElement("div"); card.className="card"; card.dataset.node = n.id;
+    card.innerHTML = '<div class="rhead">'+(badge||"")+stepSymbol(n)+' '+esc(displayName(n))+costChip(n)+'</div>';
+    made.forEach(function(k){
+      const row = document.createElement("div"); row.style.cssText = "display:grid;grid-template-columns:4.2rem minmax(0,1fr) auto;gap:.5rem;align-items:center;margin-top:.4rem";
+      row.innerHTML = '<span>'+esc(t(k))+'</span><audio src="'+esc(n.out[k])+'" controls preload="metadata" aria-label="'+esc(t(k))+'" style="width:100%;height:36px;margin:0"></audio>';
+      card.appendChild(row);
+      fixAudioDuration(row.querySelector("audio"));
+      addDownload(row, n.out[k], "audio", k);
+      const dl = row.querySelector(".dlrow"), b = dl.querySelector(".dl"); dl.style.margin = 0;
+      b.setAttribute("aria-label", t("Download")+" "+t(k)); b.title = t("Download"); b.textContent = "⭳";
+    });
+    return card;
+  }
+
   // A model wrote the game. It runs in a frame of its own without this page's origin, so it cannot reach the key or
   // the app around it. Styles are inline: an app's own stylesheet knows nothing of this step.
   function gameStageHTML(out){
@@ -25863,6 +26248,7 @@ const PROMPT_CAPS = {
   // Returns null when the node produced nothing renderable on its primary port.
   function resultCard(n, badge){
     if(n.type==="vframes") return vframesCard(n, badge);
+    if(n.type==="splitsong") return stemsCard(n, badge);
     const says = !n.out ? null : n.type==="split" ? splitSummary(n.out) : n.type==="compare" ? compareSummary(n.out) || null : null, out = says!=null ? { text:says } : n.out || {};
     let port = says!=null ? { name:"text", type:"text" } : primaryOutputPort(n);
     // ⚖️ Decide pick: the winning image IS the result; its "image N" answer rides as a caption below.
@@ -27263,7 +27649,7 @@ const PROMPT_CAPS = {
     // ran the app to shorten a prompt written inside the graph. Bank the cap instead: the next run
     // budgets the LLM above it and fits anything left over, so "run it again" is the honest advice.
     if(isPromptTooLong(m)){
-      const cap = promptCapFromError(m), kind = (NODE_TYPES[n && n.type] || {}).modelKind;
+      const cap = promptCapFromError(m), kind = SETTING_MODEL_KIND[n && n.type];
       if(cap && kind && n && n.fields && n.fields.model) learnPromptCap(kind, n.fields.model, cap);
       if(cap) return "this model takes prompts of at most " + cap + " characters — noted. Run again: a longer prompt is trimmed to fit.";
     }
@@ -28125,7 +28511,9 @@ function packLettering(source, fonts){
     + "\nObject.assign(packed, " + JSON.stringify(fonts) + ");\nreturn { letter, loadFont, cutout, cloth };\n})();";
 }
 // vendor/media-tools goes into an app that uses it the same way.
-const MEDIA_TOOL_STEPS = /^(mask|composite|mixaudio|soundtrack|trimvideo)$/;
+// The second line has the steps that only need it for a long sound (bytesToWavUrl).
+const MEDIA_TOOL_STEPS = new RegExp("^(mask|composite|mixaudio|soundtrack|trimvideo|trim|extractaudio|transcribe|tts|"
+  + "lipsync|remix|tvideo|ivideo|vedit|endpoint|videosound)$");
 function packMediaTools(source){
   const names = [...source.matchAll(/^export (?:async )?function (\w+)/gm)].map(m=>m[1]);
   return "window.NoodleMediaTools = (()=>{\n" + source.replace(/^export /gm, "") + "\nreturn { " + names.join(", ") + " };\n})();";
@@ -30015,7 +30403,7 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split|compare|splitsong|videosound)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound) || (/^(edit|inpaint)$/.test(n?.type) && n.fields?.variations>1) || (n?.type==="transcribe" && n.fields?.model==="Elevenlabs-STT" && /^(times|srt)$/.test(n.fields.output)))
       || APP_STATE.graph.links.some(l=> l.to?.port==="runIf")
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || /^picture\d+$/.test(l.from?.port) || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     // They also stop at a blank instruction, unless the model is an upscaler. Where it can stay blank, the command would ask for a text the app doesn't need.

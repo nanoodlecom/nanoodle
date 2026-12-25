@@ -161,12 +161,12 @@ ok(/n\.type==="cleanvoice"[\s\S]{0,400}cleanVoiceEstSeconds\(src && src\.fields\
 ok(/ct\.includes\("application\/json"\)\)\{\s*const j = await r\.json\(\); onCost\(costWithHeaders\(j, r\)\);/.test(PLAY), "app bills the real cost from the 202 reply");
 
 console.log("wiring");
-ok(/const denoise = !dead && !!c\.noise_reduction;/.test(IDX) && /stt, denoise, pricing:p/.test(IDX), "editor catalog flags noise_reduction models as denoise (no model ids)");
+ok(/const denoise = !dead && !!c\.noise_reduction;/.test(IDX) && /stt, denoise, .*pricing:p/.test(IDX), "editor catalog flags noise_reduction models as denoise (no model ids)");
 ok(/cleanvoice: \{[\s\S]{0,400}modelKind:"audio", modelFilter:"denoise",[\s\S]{0,200}inputs:\[\{name:"audio", type:"audio"\},\{name:"video", type:"video"\}\]/.test(IDX), "editor node: audio model picker filtered to denoise; audio + video in");
 ok(/case "cleanvoice": return !!c\.noise_reduction;/.test(PLAY), "app model swap list mirrors the denoise filter");
-ok(/cleanvoice:"audio",\s*\};/.test(PLAY), "app settings know Clean voice picks an audio model");
+ok(/cleanvoice:"audio"[^}]*\};/.test(PLAY), "app settings know Clean voice picks an audio model");
 for (const [label, src] of [["index.html", IDX], ["play.html", PLAY]]) {
-  ok(/\|transcribe\|cleanvoice\)\$\/\.test\(type\)/.test(src), label + ": Clean voice is a paid NanoGPT type (demo mode, sign-in gating)");
+  ok(/\|transcribe\|cleanvoice\b.*\)\$\/\.test\(type\)/.test(src), label + ": Clean voice is a paid NanoGPT type (demo mode, sign-in gating)");
   ok(src.includes('import("./share-card.mjs")'), label + ": uses the shared preview");
 }
 const cleaner = cardLayout({nodes:[{id:"clip", type:"cleanvoice"}]}).nodes[0];

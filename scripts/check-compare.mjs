@@ -19,7 +19,7 @@ const lib = read("scripts/lib/wired-settings.js"), code = read("scripts/lib/run-
 const said = [...own.matchAll(/“\{(?:text|value)\}”[^"]+|There is no text to compare\.|Type what[^"]+/g)].map((m) => m[0]);
 ok(new Set(said).size === 4 && said.every((s) => inAllLanguages(s) && player.includes(`\n  ${JSON.stringify(s)}:{es:`)), "it speaks five more languages");
 ok(/agent\.hidden = .*\bcompare\b/.test(player), "the player offers no terminal command, since the runners don't know the step");
-for (const [file, text] of [["share-card.mjs", "compare:'Compare'"], ["guide/graph-format.html", "<td><code>compare</code></td><td>Compare</td>"], ["guide/run-headless.html", "<strong>Compare</strong> work in a browser only"], ["llms-full.txt", "- `compare` — 📏 Compare"]]) ok(read(file).includes(text), file);
+for (const [file, text] of [["share-card.mjs", "compare:'Compare'"], ["guide/graph-format.html", "<td><code>compare</code></td><td>Compare</td>"], ["guide/run-headless.html", "<strong>Compare</strong>"], ["llms-full.txt", "- `compare` — 📏 Compare"]]) ok(read(file).includes(text), file);
 
 // ---- what it answers -------------------------------------------------------------------------
 const run = vm.runInNewContext("const t = (s) => s;\n" + lib + code + "\n(op, value, text) => { try { const o = runCompare({ op, value }, text); return [o.decision.branch, o[o.decision.branch], o[o.decision.branch === 'yes' ? 'no' : 'yes']]; } catch (e) { return e.message; } }");

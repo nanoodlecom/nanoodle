@@ -91,6 +91,8 @@ vm.runInContext([
   block(IDX, "function learnPromptCap(kind, id, cap){"),
   block(IDX, "function promptCap(n){"),
   line(IDX, "const modelLabel = (n)=>").replace("const ", "var "),
+  line(IDX, "const speaksInParts =").replace("const ", "var "),
+  block(IDX, "function speechTexts(text, cap){"),
   block(IDX, "function fitPromptText(s, cap){"),
   block(IDX, "function withFittedPrompt(rn, n){"),
   line(IDX, "const PROMPT_TOO_LONG_RE =").replace("const ", "var "),
@@ -156,6 +158,25 @@ vm.runInContext([
   check(ctx.withFittedPrompt(fits, fits).trimmed === null, "a prompt that fits reports no trim (nothing to announce)");
 }
 
+// ---------------------------------------------------------------- a long text for Speech goes in parts
+{
+  const long = { id: "s1", type: "tts", fields: { model: "tts-1", prompt: "z".repeat(5000) } }, r = ctx.withFittedPrompt(long, long);
+  check(!r.trimmed && r.parts && r.rn === long, "a Speech text over the cap is not cut");
+  ctx.catalogs.audio.push({ id: "x/voice-design", params: { max_chars: 500 } });
+  const made = { id: "s2", type: "tts", fields: { model: "x/voice-design", prompt: "z".repeat(900) } };
+  check(ctx.withFittedPrompt(made, made).trimmed?.to === 500, "a model that makes up a voice still gets one request");
+  const same = (text, cap, want) => { const got = ctx.speechTexts(text, cap); check(JSON.stringify(got) === JSON.stringify(want), `${cap}: ${JSON.stringify(got)}`); };
+  same("One two. Three four. Five six.", 21, ["One two. Three four.", "Five six."]);
+  same('He said "Stop!" Then he left the room.', 20, ['He said "Stop!"', "Then he left the", "room."]);
+  same("One, two, three four five, six seven", 16, ["One, two,", "three four five,", "six seven"]);
+  same("これは文です。次の文です。終わり", 10, ["これは文です。", "次の文です。終わり"]);
+  same("x".repeat(9) + "\ud83d\ude00" + "y", 10, ["x".repeat(9), "\ud83d\ude00y"]);
+  same("  short  ", 10, ["short"]);
+  const book = Array.from({ length: 400 }, (_, i) => `Sentence number ${i}, which goes on for a while; then it ends.`).join(" "), parts = ctx.speechTexts(book, 200);
+  check(parts.every((x) => x.length <= 200 && x.endsWith(".")) && parts.join(" ") === book, "no word is lost and every part ends with a sentence");
+  check(block(PLAY, "  function speechTexts(text, cap){").replace(/^  /gm, "") === block(IDX, "function speechTexts(text, cap){"), "the player divides a text the same way");
+}
+
 // ---------------------------------------------------------------- learning from the live 400
 {
   // All three live shapes, verified against nano-gpt.com on 2026-07-26.
@@ -174,6 +195,26 @@ vm.runInContext([
     "the 'current:' length is never mistaken for the cap (a learned 5999 would defeat the whole mechanism)");
   check(ctx.promptCapFromError("400: something else entirely") === null, "an unrelated 400 teaches nothing");
   check(!ctx.isPromptTooLong('400: {"error":"Invalid image input."}'), "an unrelated 400 isn't routed as a prompt-length problem");
+}
+
+// ---------------------------------------------------------------- the player
+// An app sends a prompt as it is, as it always did. Speech reads a long text in parts. Any other prompt is cut only after the
+// provider refused it once, for free, and the app said that the next run cuts it. Then the result says so.
+{
+  const app = { console, learnedCaps: {}, t: (s) => s, loadCatalogRaw: async () => [{ id: "tts-1", supported_parameters: { max_chars: 4096 } }, { id: "x/voice-design", supported_parameters: { max_chars: 500 } }, { id: "song", supported_parameters: { max_chars: 500 } }] };
+  vm.createContext(app);
+  vm.runInContext([block(PLAY, "const SETTING_MODEL_KIND = {").replace("const ", "var "), block(PLAY, "async function promptCapFor(n){"), line(PLAY, "const speaksInParts =").replace("const ", "var "), block(PLAY, "function fitPromptText(s, cap){"), block(PLAY, "async function withFittedPrompt(rn, n){"), block(PLAY, "function noteShortened(n, trimmed){")].join("\n"), app);
+  const fit = (type, model) => { const n = { type, fields: { model, prompt: "One more word. ".repeat(400) } }; return app.withFittedPrompt(n, n); };
+  for (const [type, model] of [["image", "qwen-image"], ["tvideo", "minimax-hailuo-02"], ["music", "song"], ["llm", "any"]]) check(!(await fit(type, model)).trimmed, `an app sends the prompt of ${type} as it is`);
+  check((await fit("tts", "tts-1")).parts === true, "a long text for Speech goes in parts");
+  app.learnedCaps["image:qwen-image"] = 3000;
+  const cut = await fit("image", "qwen-image"), made = await fit("tts", "x/voice-design");
+  check(cut.trimmed?.to <= 3000 && cut.rn.fields.prompt.length === cut.trimmed.to, "after a refusal the next run fits the prompt");
+  check(made.trimmed?.to <= 500, "a model that makes up a voice gets one shorter text");
+  app.noteShortened(cut.rn, cut.trimmed);
+  check(cut.rn._sent.text === `Only the first ${cut.trimmed.to} of 6000 characters were sent. This model takes no more.`, "and the result says how much was sent: " + cut.rn._sent.text);
+  const table = PLAY.split('\n  "Only the first {to} of {from} characters were sent. This model takes no more.":{')[1]?.split("\n")[0] || "";
+  check(["es", "fr", "de", "pt", "ja"].every((l) => table.includes(l + ':"')), "in all five languages");
 }
 
 // ---------------------------------------------------------------- wiring pins
@@ -196,8 +237,8 @@ vm.runInContext([
   const pSig = playLoop.indexOf("const sig = nodeSig(rn, inp)");
   check(pFit > -1 && pSig > -1 && pFit < pSig,
     "exported apps do the same, in the same place — an app hits this wall harder (its user can't edit the prompt at all)");
-  check(/prompt trimmed to " \+ fitted\.trimmed\.cap/.test(PLAY),
-    "…and an app says when it trimmed, too — a silent trim in someone else's app is the worst version of this");
+  check(/if\(fitted\.trimmed\) noteShortened\(rn, fitted\.trimmed\);/.test(playLoop),
+    "…and an app says when it trimmed, too, on the result — a silent trim in someone else's app is the worst version of this");
   check(/friendlyRunError\(err, n\)/.test(PLAY), "…and learn the cap the same way");
 }
 

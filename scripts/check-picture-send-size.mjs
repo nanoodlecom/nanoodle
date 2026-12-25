@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Pictures inside the send limit. A request over about 4.4 MB is refused, so a step makes its pictures fit first: all of
- * them together, keeping every pixel where it can, and it says so on the result when it could not. An avatar never cuts
- * its audio to a guessed length.
+ * them together, keeping every pixel where it can, and it says so on the result when it could not. The sounds of a video
+ * step share that room and never cost a picture its detail. An avatar never cuts its audio to a guessed length.
  * The first part runs the shared code of index.html and play.html on made-up pictures. The second part runs the real
  * editor and the real player in Chrome, each graph twice on the built-in senders and twice on the bundled library, and
  * looks at what they send, then stops a run or changes the account in the middle of the fitting. It is skipped when no browser is found. No key, no paid call: every reply is written here.
@@ -30,6 +30,36 @@ if (blocks.every(Boolean)) {
   ok(blocks[0] === blocks[1], "the editor and the player share one copy");
   for (const [, s] of blocks[0].matchAll(/"((?:Pictures? sent|Used the first|This audio|These files)[^"]*)"/g)) ok(inAllLanguages(s), "not in all five languages: " + s);
   await shared();
+  await sharedSounds();
+}
+
+// How the sounds of a step share the room with its pictures: a rate in mono for each, or 0 for as it is.
+async function sharedSounds() {
+  const code = ["index.html", "play.html"].map((page) => { const html = readFileSync(join(ROOT, page), "utf8"), i = html.indexOf("// The ways to send a sound of so many seconds"), j = html.indexOf("// Encode an AudioBuffer as a 16-bit", i); return i < 0 ? "" : html.slice(i, j).split("\n").map((l) => l.trim()).join("\n"); });
+  ok(code[0] && code[0] === code[1], "both pages share the sounds the same way");
+  if (!code[0]) return;
+  const ROOM = LIMIT - 128 * 1024, share = new Function("PICTURE_ROOM", "SHARP_ROOM", "TRIM_CHARS_PER_SEC", "PICTURE_PORTS", "isLocalMedia", "textWeight", "urlToDataUrl", "sentPictures", code[0] + "\nreturn sharedSoundRoom;")
+    (ROOM, 400000, 16000 * 8 / 3, { tvideo: /^ref\d*$/ }, (u) => /^data:/.test(u), () => 0, async (u) => u, (n, inp) => Object.keys(inp).filter((k) => /^ref\d/.test(k)).map((k) => ({ url: inp[k] })));
+  const wav = (seconds, rate = 44100, channels = 2) => ({ seconds, rate, channels, full: Math.round(seconds * rate * channels * 8 / 3) + 82 }), file = (chars, seconds) => ({ seconds, rate: 48000, channels: 2, full: chars });
+  const ask = async (sounds, pictures = [], more = {}) => {
+    const inp = { ...more }; sounds.forEach((s, i) => { s.port = "refaudio" + (i + 1); inp[s.port] = "data:audio/wav;"; }); pictures.forEach((chars, i) => { inp["ref" + (i + 1)] = "data:image/png;".padEnd(chars, "A"); });
+    const rates = await share({ type: "tvideo", fields: {} }, inp, sounds), used = sounds.reduce((sum, s, i) => sum + (rates[i] ? s.seconds * rates[i] * 8 / 3 : s.full), 0);
+    return [rates.join(), Math.round(ROOM - used)];
+  };
+  const same = async (what, want, ...a) => { const [got, left] = await ask(...a); ok(got === want, `${what}: ${got}, not ${want}`); return left; };
+  await same("a sound that fits stays as it is", "0", [wav(15)]);
+  await same("30 s for a cover is 44.1 kHz", "44100", [wav(30)]);
+  await same("two cuts share the room", "24000,44100", [wav(22), wav(22)]);
+  ok(await same("two that only fit alone are made smaller", "44100,44100", [wav(15), wav(15)]) >= 0, "and then they fit together");
+  // What one cut and a picture sent before, they still send: the picture has every byte, and only what it leaves goes to the sound.
+  ok(await same("a large picture keeps its room", "24000", [wav(30)], [2.1e6]) >= 2.1e6, "the picture fits as it is");
+  await same("a picture that must shrink anyway gets all but 16 kHz", "16000", [wav(30)], [9e6]);
+  await same("a sound that fits stays whole beside a large picture", "0", [wav(15)], [9e6]);
+  await same("unless it leaves next to nothing for the picture", "16000", [wav(18.9)], [9e6]);
+  await same("a clip on another wire takes its room first", "16000", [wav(30)], [], { refvideo1: "data:video/mp4;".padEnd(3e6, "A") });
+  await same("an MP3 is never made larger", "0,16000", [file(1e6, 60), wav(60)]);
+  await same("a sound that can't get small enough is left to the sender", "0", [wav(400)]);
+  await same("so is one without a known length", "0", [file(6e6, null)]);
 }
 
 async function shared() {
@@ -115,6 +145,7 @@ function stub() {
       { id: "tripo3d/segment", name: "segment", architecture: { input_modalities: ["3d"], output_modalities: ["3d"] }, pricing: { per_run: 0.1 }, supported_parameters: { parameters: {} } }],
     "/api/v1/video-models": [video("t/frames", { image_to_video: true, text_to_video: true, start_end_frames: true }, { last_image: { type: "string", label: "End frame" } }),
       video("t/refs", { image_to_video: true, text_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }), avatar("t/avatar"), avatar("t/avatar-30s"),
+      video("t/voices", { text_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 }, reference_audios: { type: "array", label: "Reference audio", maxItems: 3 } }),
       video("t/change", { video_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }, { architecture: { modality: "text+image+video->video", input_modalities: ["text", "image", "video"], output_modalities: ["video"] } })],
   };
   const real = window.fetch, json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -155,14 +186,14 @@ function stub() {
     let s = ""; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
     return "data:audio/wav;base64," + btoa(s);
   };
-  window.pictures = () => window.P = { gone: "https://media.example.test/gone", track: "https://media.example.test/track", mesh: "data:model/gltf-binary;base64," + "AAAA".repeat(1115e3), wide: draw(17000, 120, true), clip: "data:video/mp4;base64," + "AAAA".repeat(3e5), big: draw(1600, 1000), other: draw(1500, 1100), clear: draw(1300, 1200, true), small: draw(300, 200), huge: draw(2600, 1800, false, "image/jpeg", 0.98), mask: spot(400, 250), speech: tone(90, 8000), long: tone(120, 24000) };
+  window.pictures = () => window.P = { gone: "https://media.example.test/gone", track: "https://media.example.test/track", mesh: "data:model/gltf-binary;base64," + "AAAA".repeat(1115e3), wide: draw(17000, 120, true), clip: "data:video/mp4;base64," + "AAAA".repeat(3e5), big: draw(1600, 1000), other: draw(1500, 1100), clear: draw(1300, 1200, true), small: draw(300, 200), huge: draw(2600, 1800, false, "image/jpeg", 0.98), mask: spot(400, 250), speech: tone(90, 8000), long: tone(120, 24000), tune: tone(50, 44100) };
   window.graphs = (cases) => {   // one graph with every case, its inputs side by side
     const nodes = [], links = [];
     cases.forEach(([id, type, fields, wires], i) => {
       nodes.push({ id, type, x: 900, y: 500 * i, fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, k === "mask" ? P[v] : v])) });
       Object.entries(wires).forEach(([port, name], j) => {
         const [other, out] = name.split(":"), kind = /^(audio|video|model)$/.test(port) ? port : "image", from = out ? other : id + "_" + port;   // "step:port" is another step of this graph
-        if (out) return links.push({ id: "l_" + id, from: { node: other, port: out }, to: { node: id, port } });
+        if (out) return links.push({ id: "l_" + id + port, from: { node: other, port: out }, to: { node: id, port } });
         const link = /^https:/.test(P[name]);   // an upload step keeps no links, so a text step hands them over
         if (link) nodes.push({ id: from, type: "text", x: 300 * j, y: 500 * i, fields: { text: P[name] } });
         else nodes.push({ id: from, type: { audio: "aupload", video: "vupload", image: "upload", model: "mupload" }[kind], x: 300 * j, y: 500 * i, fields: { [kind]: P[name] } });
@@ -172,7 +203,7 @@ function stub() {
     return { v: 1, nodes, links };
   };
   const media = async (u) => {
-    if (typeof u !== "string" || !/^data:image/.test(u)) return { kind: String(u).slice(0, 14), chars: String(u).length, same: Object.keys(P).find((k) => P[k] === u) };
+    if (typeof u !== "string" || !/^data:image/.test(u)) return { kind: String(u).slice(0, 14), chars: String(u).length, rate: /^data:audio\/wav/.test(u) ? new DataView(Uint8Array.from(atob(u.split(",")[1].slice(0, 60)), (c) => c.charCodeAt(0)).buffer).getUint32(24, true) : undefined, same: Object.keys(P).find((k) => P[k] === u) };
     const i = new Image(); await new Promise((r, no) => { i.onload = r; i.onerror = no; i.src = u; });
     const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d"); x.drawImage(i, 0, 0);
     return { kind: u.slice(5, u.indexOf(";")), size: i.naturalWidth + " × " + i.naturalHeight, clear: x.getImageData(2, 2, 1, 1).data[3] < 255, chars: u.length, same: Object.keys(P).find((k) => P[k] === u) };
@@ -220,7 +251,7 @@ async function browser() {
     const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("pictures(), 0"); };
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`); await run("pictures(), 0"); };
 
     // id, type, fields, wires. The id is also the prompt, so a request can be told from the others.
     const CASES = [
@@ -242,6 +273,10 @@ async function browser() {
       ["talk", "lipsync", { model: "t/avatar", prompt: "talk" }, { image: "big", audio: "speech" }],
       ["short", "lipsync", { model: "t/avatar-30s", prompt: "short" }, { image: "small", audio: "speech" }],
       ["song", "lipsync", { model: "t/avatar", prompt: "song" }, { image: "small", audio: "long" }],
+      // Two cuts that are too long for full sound, and one next to a picture. Each used to take the whole request for itself.
+      ["cut1", "trim", { start: 0, length: 40 }, { audio: "tune" }], ["cut2", "trim", { start: 5, length: 40 }, { audio: "tune" }],
+      ["duet", "tvideo", { model: "t/voices", prompt: "duet" }, { refaudio1: "cut1:audio", refaudio2: "cut2:audio" }],
+      ["solo", "tvideo", { model: "t/voices", prompt: "solo" }, { refaudio1: "cut1:audio", ref1: "other" }],
     ];
     // Only the editor runs 3D steps. The picture is left over from another model: this one takes a 3D file only.
     const EDITOR = [...CASES, ["mesh", "model3d", { model: "tripo3d/segment" }, { image: "big", model: "mesh" }], ["views", "model3d", { model: "t/views", prompt: "views" }, { image: "big", image2: "other", reference: "small" }]];
@@ -266,6 +301,9 @@ async function browser() {
       ok(frames.every((m) => parseInt(m.size) > 1000 && parseInt(m.size) < 2600) && note("frames") === `Pictures sent at ${frames.map((m) => m.size).join(", ")} to fit the size limit.`, "frames that had to shrink say so on the result" + say("frames"));
       const talk = of("talk"); ok(talk.length === 1 && talk[0].chars <= LIMIT && talk[0].media.some((m) => m.same === "speech") && pics(talk[0])[0]?.size === "1600 × 1000" && !note("talk"), "an avatar gets all 90 s of audio, and the portrait makes room" + say("talk"));
       const short = of("short"); ok(short.length === 2 && !short[1].media.some((m) => m.same === "speech") && note("short") === "Used the first 30 s of 90 s of audio.", "a model's own audio limit is met, and the result says so" + say("short"));
+      const rates = (id) => of(id).flatMap((p) => p.media.map((m) => m.rate).filter(Boolean)).join();
+      const duet = of("duet"); ok(duet.length === 1 && duet[0].chars <= LIMIT && rates("duet") === "16000,24000" && note("duet") === "Sound sent in mono at 16 / 24 kHz to fit the size limit.", "two cuts share one request" + say("duet"));
+      const solo = of("solo"); ok(solo.length === 1 && solo[0].chars <= LIMIT && pics(solo[0])[0]?.size === "1500 × 1100" && /^(16000|24000)$/.test(rates("solo")) && /^Sound sent in mono at (16|24) kHz/.test(note("solo")), "a cut leaves the picture its detail" + say("solo"));
       ok(of("song").length === 0 && /This audio is too large to send\. Use the Trim audio step to keep \d+ seconds or less/.test(view.song.error), "audio that can't fit stops before a paid request" + say("song"));
     };
     const results = async (where, start, look) => {
