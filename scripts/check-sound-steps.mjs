@@ -11,6 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
+import vm from "node:vm";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -27,6 +28,14 @@ for (const s of ["transcribing…",
   const src = readFileSync(join(ROOT, page), "utf8");
   ok(src.includes(JSON.stringify(s)) && (page === "index.html" ? inAllLanguages(s) : src.includes(JSON.stringify(s) + ":{es:")), `${page}: missing or not translated: ${s}`);
 }
+
+// Where a model is offered. Mureka's song tools read a source track, so they belong to Remix. No step can write a podcast's turns.
+const PLACES = [["mureka/v8/song/remix", "text+audio->audio", "audio_processing", "media_processing", "remix"], ["mureka/v8/generate/track", "text+audio->audio", "audio_processing", "media_processing", "remix"],
+  ["mureka/api/song/edit", "text+audio->audio", "audio_processing", "media_processing", "remix"], ["mureka/api/generate/podcast", "text->audio", "audio_generation", "podcast_generation", ""],
+  ["mureka/api/generate/song", "text->audio", "audio_music", "text_to_music", "music"], ["t/isolate", "audio->audio", "audio_processing", "noise_reduction", ""], ["t/cover", "text+audio->music", "audio_music", "music_cover", "remix"]]
+  .map(([id, modality, category, verb, place]) => ({ place, row: { id, category, architecture: { modality }, capabilities: { [verb]: true } } }));
+const play = readFileSync(join(ROOT, "play.html"), "utf8"), at = play.indexOf("function modelSuits(type, m){"), suits = vm.runInNewContext("(" + play.slice(at, play.indexOf("\n  }\n", at) + 4) + ")");
+for (const { place, row } of PLACES) ok(["remix", "music"].filter((type) => suits(type, row)).join() === place, `the player offers ${row.id} on ${place || "neither Music nor Remix"}`);
 
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
   ["/usr/local/bin/google-chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => existsSync(p));
@@ -192,6 +201,8 @@ async function browser() {
     const ids = JSON.stringify(CASES.map((c) => c[0])), graph = JSON.stringify(CASES);
 
     await open("/", "typeof catalogs !== 'undefined' && ['chat','audio'].every((k) => catalogs[k]?.length) && !!loadNjsEngine()");
+    const places = await run(`${JSON.stringify(PLACES)}.map(({ row }) => { const m = normAudio(row); return ["remix", "music"].filter((k) => m[k]).join(); })`);
+    PLACES.forEach(({ place, row }, i) => ok(places[i] === place, `the editor offers ${row.id} on ${place || "neither Music nor Remix"}, not on ${places[i] || "neither"}`));
     await run(`applyGraphData(graphs(${graph})), 0`);
     await results("editor", `runGroup(${ids}).then(() => 0)`,
       `Promise.all(${ids}.map(async (id) => { const n = byId(id), el = n.el; return [id, { ...n.out, wav: await wavOf(n.out.audio), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })).then((v) => JSON.stringify(Object.fromEntries(v)))`);

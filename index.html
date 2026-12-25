@@ -3031,7 +3031,8 @@ function normAudio(m){
   // (minimax/music-cover) advertise text_to_music while genuinely requiring a source track, so
   // capability flags alone would still leak them into the Music node. The verbs also keep the guard
   // working against stale localStorage catalog caches normalized before the fix.
-  const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id);
+  // A podcast needs an ordered list of speakers, which no step can give it.
+  const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id) && !c.podcast_generation;
   // TODO(nanogpt): hide models whose generation service errors on *every* call — they're correctly
   // labeled but currently dead, so picking one is a guaranteed dead end. Elevenlabs-Music-V1 returns
   // 502 "Music generation service error" on every request (its TTS siblings work).
@@ -3046,8 +3047,10 @@ function normAudio(m){
   const stt = (!!c.speech_to_text || m.category==="audio_stt") && !/clone/i.test(m.id);
   // audio→audio remixers: models that TRANSFORM a source track (cover / extend / inpaint). Capability
   // verbs only — no model ids. stem_separation (ships ZIP archives no browser can play) and
-  // voice_clone (returns a voice id, not audio) are deliberately not remix verbs.
-  const remix = !dead && !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting);
+  // voice_clone (returns a voice id, not audio) are deliberately not remix verbs. Mureka's song tools have
+  // no verb of their own, so a processing model that takes text and audio and returns audio counts too.
+  const remix = !dead && !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting
+    || (m.category==="audio_processing" && /^text\+audio->audio/.test(mod)));
   // 🎧 Clean voice: speech denoise / voice isolation (audio→audio, noise_reduction verb). Stem splitters
   // (stem_separation) stay out — they return several stems, not one cleaned voice.
   const denoise = !dead && !!c.noise_reduction;
