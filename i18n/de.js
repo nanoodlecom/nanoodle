@@ -121,6 +121,7 @@ I18N.de = {
   "Couldn’t load the media tools. Check your connection and run it again.":"Die Medienwerkzeuge konnten nicht geladen werden. Prüfe deine Verbindung und starte erneut.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.":"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“ oder sende Bilder aus einem Schritt „Video → Frames“.",
   "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3D steht auf „Still image“. Stelle den Ausgang auf Video, um das Video zu nutzen.",
+  "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.":"Sprite stack render hat ein Standbild erstellt. Schalte „Record turntable“ ein, um sein Video zu verwenden.",
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"In diesem Video ist kein Ton, den der Browser lesen kann. Wenn ein Video-Schritt es erstellt hat, prüfe dessen Audio-Option.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.":"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“.",
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"Diese Bilder sind zu groß zum Senden (höchstens etwa 4 MB). Nimm weniger oder kleinere Bilder.",

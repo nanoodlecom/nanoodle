@@ -99,7 +99,7 @@ const constants = ["REF_PORT_RE", "IMG_PORT_RE", "EDIT_IMG_RE", "portIdx", "IMG_
   return m[0];
 }).join("\n");
 const graph = { nodes: [], links: [] }, rows = {};
-const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec"], {
+const E = editorVM(["imageNeeds", "normVideo", "passesFilter", "misplacedModel", "cardProblem", "modelVideoPort", "videoExtraPorts", "refusedWire", "missingVideoInput", "voiceSampleProblem", "stepProblem", "imgSpec", "stillRenderMessage"], {
   graph, NODE_TYPES, t: (s) => s, byId: (id) => graph.nodes.find((n) => n.id === id), effectiveModelFields: (n) => n.fields, catItem: (kind, id) => rows[kind]?.find((m) => m.id === id),
   modelLabel: (n) => n.fields.model, liveNodeLabel: (n) => ({ name: NODE_TYPES[n.type].title }), videoRefSpec: () => null, applyVideoQuotePricing: (id, p) => p, videoUnitUsd: () => null, avatarAudioMax: () => null,
 }, constants + "\n" + videoRules);
@@ -117,10 +117,16 @@ for (const type of ["tvideo", "vedit", "remix"]) {
   Object.assign(graph, graphOf([type, "not-listed", ["file > ref1"], {}]));
   assert.equal(E.stepProblem(graph.nodes[0], graph.nodes[0]), "", "a model that is not in the catalog is not judged");
 }
+// A step that made a picture has no video. The one that asked for it says so, not that a clip is missing.
+const wiresOf = (...ports) => ports.map((port) => ({ from: { node: "stack", port }, to: { node: "join", port: "vid1" } }));
+const stillText = (made, type = "sprite-stack-render", ...ports) => E.stillRenderMessage(wiresOf("video", ...ports), "join", () => ({ type }), () => made);
+assert.match(stillText({ image: PNG }), /^Sprite stack render made a still picture\. Turn on “Record turntable”/);
+assert.match(stillText({ image: PNG }, "render3d"), /^Render 3D is set to Still image/);
+assert.equal(stillText({ video: "blob:a" }) + stillText({ image: PNG }, "sprite-stack-render", "image"), "");
 // No picker offers a model to a step that has no input for what it needs.
 for (const [filter, ids] of Object.entries({ t2v: "t/plain t/start t/refs t/takes-more t/modes t/far", i2v: "t/start t/refs t/animate t/takes-more t/modes", v2v: "t/clip t/extend t/edit t/move t/swap t/takes-more t/modes t/behind" }))
   assert.equal(rows.video.filter((m) => E.passesFilter(m, filter)).map((m) => m.id).join(" "), ids, "the " + filter + " picker");
-for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model."])
+for (const text of ["This model needs a reference picture, which nanoodle can’t send yet. Pick another model.", "This step can’t do “{mode}”. Pick another mode or model.", "Sprite stack render made a still picture. Turn on “Record turntable” to use its video."])
   assert.ok(inAllLanguages(text), "not in all five languages: " + text);
 console.log("ok the editor names what is in the way of " + CASES.filter((c) => c[4]).length + " runs");
 

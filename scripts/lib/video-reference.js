@@ -478,6 +478,8 @@ async function withVideoWires(type, it, opts, inp, link, note){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
       if(videoLinkOnly(it, spec.key) && files.some(f=> !/^https?:/.test(f))) throw new Error(linkOnlyText(type, port));
     }
+    const on = kind==="audio" && it && it.params && /\bEnable (\w+)/.exec(videoSays(it, spec.key));   // "Enable generate_audio": the voice counts only with that switch on
+    if(on && it.params[on[1]]) extra[on[1]] = true;
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
     else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];

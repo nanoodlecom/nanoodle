@@ -16575,6 +16575,7 @@ window.NoodleApp = (function () {
   "Text":{es:"Texto",fr:"Texte",de:"Text",pt:"Texto",ja:"テキスト"},
   "Output":{es:"Salida",fr:"Sortie",de:"Ausgabe",pt:"Saída",ja:"出力"},
   "Render 3D is set to Still image. Set its Output to Video to use its video.":{es:"Render 3D está en «Still image». Cambia su Salida a Vídeo para usar su video.",fr:"Render 3D est réglé sur « Still image ». Mettez sa Sortie sur Vidéo pour utiliser sa vidéo.",de:"Render 3D steht auf „Still image“. Stelle den Ausgang auf Video, um das Video zu nutzen.",pt:"O Render 3D está em “Still image”. Mude a Saída para Vídeo para usar o vídeo dele.",ja:"Render 3Dは「Still image」に設定されています。動画を使うには、出力を動画に変えてください。"},
+  "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.":{es:"Sprite stack render hizo una imagen fija. Activa «Record turntable» para usar su vídeo.",fr:"Sprite stack render a créé une image fixe. Activez « Record turntable » pour utiliser sa vidéo.",de:"Sprite stack render hat ein Standbild erstellt. Schalte „Record turntable“ ein, um sein Video zu verwenden.",pt:"Sprite stack render criou uma imagem estática. Ative “Record turntable” para usar o vídeo.",ja:"Sprite stack renderは静止画を作りました。動画を使うには「Record turntable」をオンにしてください。"},
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":{es:"No se encontró en este video ningún sonido que el navegador pueda leer. Si lo hizo un paso de video, revisa su opción de audio.",fr:"Aucun son lisible par le navigateur dans cette vidéo. Si une étape vidéo l’a créée, vérifiez son option audio.",de:"In diesem Video ist kein Ton, den der Browser lesen kann. Wenn ein Video-Schritt es erstellt hat, prüfe dessen Audio-Option.",pt:"Não há neste vídeo nenhum som que o navegador consiga ler. Se uma etapa de vídeo o criou, confira a opção de áudio dela.",ja:"この動画に、ブラウザーで読み取れる音声が見つかりませんでした。動画ステップで作った場合は、そのステップの音声設定を確認してください。"},
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Redúcelo con un paso de Recortar vídeo, o envía imágenes desde un paso «Vídeo → fotogramas».",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo, ou envoyez des images depuis une étape « Vidéo → images ».",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“ oder sende Bilder aus einem Schritt „Video → Frames“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Diminua-o com uma etapa Cortar vídeo, ou envie imagens de uma etapa “Vídeo → quadros”.",ja:"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくするか、「動画 → フレーム」のステップの画像を送ってください。"},
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.":{es:"Este video es demasiado grande para enviarlo (unos 4 MB como máximo). Redúcelo con un paso de Recortar vídeo.",fr:"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo.",de:"Dieses Video ist zu groß zum Senden (höchstens etwa 4 MB). Verkleinere es mit einem Schritt „Video zuschneiden“.",pt:"Este vídeo é grande demais para enviar (cerca de 4 MB no máximo). Diminua-o com uma etapa Cortar vídeo.",ja:"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくしてください。"},
@@ -17887,6 +17888,8 @@ window.NoodleApp = (function () {
         files = await Promise.all(files.map(f=> link(f, kind, word)));
         if(videoLinkOnly(it, spec.key) && files.some(f=> !/^https?:/.test(f))) throw new Error(linkOnlyText(type, port));
       }
+      const on = kind==="audio" && it && it.params && /\bEnable (\w+)/.exec(videoSays(it, spec.key));   // "Enable generate_audio": the voice counts only with that switch on
+      if(on && it.params[on[1]]) extra[on[1]] = true;
       if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
       else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
       else if(spec.key) extra[spec.key] = files[0];
@@ -18526,10 +18529,12 @@ window.NoodleApp = (function () {
       // source-video input wired → extend-mode rates (FLUX.3) — twin of the editor.
       const videoWired = !!(STATE && STATE.graph && STATE.graph.links.some(l=> l.to.node===n.id && l.to.port==="video"));
       if((n.type==="lipsync" || /input_audio/.test((pricing || {}).unit || "")) && STATE && STATE.graph){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length — twin of the editor (no measured clip before a run here)
-        const g = STATE.graph, al = g.links.find(l=> l.to.node===n.id && l.to.port==="audio"), src = al ? g.nodes.find(x=> x.id===al.from.node) : null;
-        const tl = src ? g.links.find(l=> l.to.node===src.id && l.to.port==="prompt") : null, ts = tl ? g.nodes.find(x=> x.id===tl.from.node) : null;
-        const txt = (ts && ts.type==="text" && ts.fields && ts.fields.text) || "";
-        const secs = avatarAudioEstSeconds(src, txt, null);
+        const g = STATE.graph, voice = (port)=>{
+          const al = g.links.find(l=> l.to.node===n.id && l.to.port===port), src = al ? g.nodes.find(x=> x.id===al.from.node) : null;
+          const tl = src ? g.links.find(l=> l.to.node===src.id && l.to.port==="prompt") : null, ts = tl ? g.nodes.find(x=> x.id===tl.from.node) : null;
+          return avatarAudioEstSeconds(src, (ts && ts.type==="text" && ts.fields && ts.fields.text) || "", null);
+        };
+        const secs = avatarVoiceSecs(vf.modelOpts, voice("audio"), videoPorts(n.type, entry, vf.modelOpts).audio2 ? voice("audio2") : null);
         if(secs!=null){ const u = videoUnitUsd(pricing, Object.assign({}, videoPriceFields(pp, vf), { duration: avatarClampSecs(f.model, secs, pricing) }), refCount, videoWired, t.modelFilter, { params:pp, defaults:sp.defaults||{} }); return (u!=null && isFinite(u)) ? u : null; }
       }
       const quoteFields = Object.assign({}, inputVideoFieldsForNode(pricing, videoPriceFields(pp, vf), n, STATE && STATE.graph), wiredRefs);
@@ -20229,6 +20234,10 @@ function imgExtra(n){
     var txt = String(srcText || (src.fields && src.fields.prompt) || "").trim();
     var secs = txt ? txt.split(/\s+/).length / 2.8 : EST.ttsChars / 15;
     return Math.max(1, Math.ceil(secs - 1e-6));
+  }
+  // Two people: the longer voice when they speak together, both voices when they take turns.
+  function avatarVoiceSecs(opts, left, right){
+    return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
   }
   // LongCat Avatar bills the voice's whole seconds clamped to a minimum and maximum BILLABLE DURATION
   // (NanoGPT catalog: longcat-avatar-1.5 = 3–30 s; the 480p $0.12/$1.20 limits are just 3 s / 30 s × $0.04),
@@ -22491,7 +22500,7 @@ const PROMPT_CAPS = {
             throw apiMsg ? new Error(apiMsg) : e;
           }));
       },
-      fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
+      fetchMedia: (url)=> client.fetchMediaDataUrl(url, io).catch(e=>{ throw e?.code==="download" ? mediaFetchError(url, e.status ? "HTTP " + e.status : "Failed to fetch") : e; }),
       resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
       fetch: send,
       signal: io.signal,
@@ -22698,13 +22707,14 @@ const PROMPT_CAPS = {
     }
     return null;
   }
-  // Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+  // Render 3D and Sprite stack render make a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
   // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
   function stillRenderMessage(links, id, nodeOf, outOf){
     const here = links.filter(l=> l.to.node===id);
-    const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+    const still = here.find(({from, to})=> from.port==="video" && /^(render3d|sprite-stack-render)$/.test(nodeOf(from.node)?.type) && outOf(from.node)?.image && !outOf(from.node).video
       && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
-    return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
+    return !still ? "" : t(nodeOf(still.from.node).type==="render3d" ? "Render 3D is set to Still image. Set its Output to Video to use its video."
+      : "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.");
   }
   function competingInputMessage(links, include){
     const destinations = new Map();
@@ -24303,6 +24313,8 @@ const PROMPT_CAPS = {
           if(it.node.fields.model!==model) return;
           if(row) row.hidden = !spec;
           if(!spec || el.tagName!=="SELECT") return;
+          el.disabled = it.node.fields.size==="960x960" && /^gpt-image-2\.6-(flare|sunburst)$/.test(model);   // pixels win over a shape (twin of the editor's dimDefs)
+          if(el.disabled){ el.innerHTML = '<option>1:1</option>'; return; }
           const opts = spec.options, kept = it.node.fields.modelOpts?.aspect_ratio, match = matchOption(it, el, opts);
           let cur = it.node.fields.aspect;
           const def = opts.some(o=> o[0]===kept) ? kept : spec.def;
@@ -25050,7 +25062,7 @@ const PROMPT_CAPS = {
           if(el.value!=="match_source") it.node.fields[it.field] = el.value;
           checkDirty(); refreshRunCost(); refreshWhenRows();
           if(it.field==="language" && it.node.type==="tts") it.node.fields.languagePicked = el.value;   // a choice, even when it is the list's first entry (spokenLanguage)
-          if(it.field==="size" && /video$/.test(it.node.type)) fillDimLists();   // a size can change which lengths are on offer
+          if(it.field==="size") fillDimLists();   // a size can change which lengths are on offer, and a size in pixels sets the shape
         };
         el.addEventListener("input", sync);
         if(el.tagName==="SELECT") el.addEventListener("change", sync);

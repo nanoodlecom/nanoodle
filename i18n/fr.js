@@ -121,6 +121,7 @@ I18N.fr = {
   "Couldn’t load the media tools. Check your connection and run it again.":"Impossible de charger les outils multimédias. Vérifiez votre connexion et relancez.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.":"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo, ou envoyez des images depuis une étape « Vidéo → images ».",
   "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3D est réglé sur « Still image ». Mettez sa Sortie sur Vidéo pour utiliser sa vidéo.",
+  "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.":"Sprite stack render a créé une image fixe. Activez « Record turntable » pour utiliser sa vidéo.",
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"Aucun son lisible par le navigateur dans cette vidéo. Si une étape vidéo l’a créée, vérifiez son option audio.",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.":"Cette vidéo est trop volumineuse pour être envoyée (environ 4 Mo maximum). Réduisez-la avec une étape Rogner la vidéo.",
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"Ces images sont trop volumineuses pour être envoyées (environ 4 Mo maximum). Utilisez moins d’images ou des images plus petites.",

@@ -212,6 +212,7 @@ async function browser() {
       // What went wrong, and something that helps: a file the browser can't download, a video too large to send, no sound, a 3D picture used as a video.
       ["stills", "vframes", { frames: 1 }, { video: "hidden" }], ["joined", "combine", {}, { vid1: "hidden", vid2: "clip" }], ["resized", "resize", { mode: "fit", width: 9, height: 9 }, { image: "picture" }],
       ["watched", "llm", { model: "t/eyes", prompt: "watched" }, { video: "big" }], ["silent", "extractaudio", { start: 0, length: "" }, { video: "big" }],
+      ["heardfar", "llm", { model: "t/chat", prompt: "heardfar" }, { audio: "blocked" }],
       ["render", "render3d", { mode: "image" }, {}], ["used", "llm", { model: "t/eyes", prompt: "used" }, { video: "render:video" }],
       ["both", "llm", { model: "t/eyes", prompt: "both" }, { img1: "render:image", video: "render:video" }],
       // A voice to copy: sent whole, cut from a minute, recorded as WebM, trimmed, none, and by link for models that open it themselves.
@@ -270,6 +271,7 @@ async function browser() {
       ok(/couldn’t download this file/.test(view.resized.error), "a picture the browser can't download says so" + say("resized"));
       ok(/video is too large/.test(view.watched.error) && !/Trim audio/.test(view.watched.error), "a video too large for a chat model isn't sent to Trim audio" + say("watched"));
       ok(/no sound/.test(view.silent.error), "a video without sound" + say("silent"));
+      ok(/couldn’t download this file/.test(view.heardfar.error), "a song that a chat model can't be given says so in plain words" + say("heardfar"));
       const chats = sends.filter((s) => /chat/.test(s.path)).map((s) => JSON.stringify(s.body));
       ok(/set to Still image/.test(view.used.error) && !chats.some((c) => c.includes('"used"')), "a 3D picture wired as a video stops before anything is sent" + say("used"));
       ok(chats.length === 1 && chats[0].includes('"both"') && /image_url/.test(chats[0]) && !/video/.test(chats[0]) && view.both.text === "a picture", "a 3D step whose picture is wired too still runs" + say("both"));

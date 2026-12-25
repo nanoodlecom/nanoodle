@@ -26,6 +26,7 @@ const LISTED = {
   "speaks": ["text+video+audio", { audio: { type: "text", aliases: ["audioUrl"], description: "Optional sound." } }],
   "pixverse-v7": ["text+image+video+audio", { reference_images: text("Up to 30 reference images.") }],
   "vidu-q4": ["image+audio", { reference_images: text("Up to 12 images. The start image counts as one of them.") }, { t2v: false }],
+  "voiced": ["image+audio", { reference_audios: text("Reference mode only. Enable generate_audio."), generate_audio: { type: "switch", default: false } }, { t2v: false }],
   "happy-wan": ["text+image+video+audio", { reference_audios: { ...list(5), description: "Public HTTPS audio links." } }],
   "couple": ["image+audio", { people: mode("single", "two"), left_audio: text("Left voice.", { showWhen: { people: "two" } }), right_audio: text("Right voice.", { showWhen: { people: "two" } }) }, { avatar: true }],
   "public couple": ["image+audio", { left_audio: text("Public HTTPS link."), right_audio: text("Public HTTPS link.") }, { avatar: true }],
@@ -194,6 +195,8 @@ for (const library of bundle ? [false, true] : [false]) {
   same(r.has("quote_token"), { quote_token: "saved" }, by + " a saved quote goes out: " + r.said);
   r = await send("ivideo", "vidu-q4", ["image > image", "image > ref1"]);
   same(r.has("reference_images"), { reference_images: [PNG] }, by + " references beside a start picture: " + r.said);
+  r = await send("ivideo", "voiced", ["image > image", "audio > refaudio1"]);
+  same(r.has("reference_audios", "generate_audio"), { reference_audios: [SONG], generate_audio: true }, by + " a voice turns on the switch that it needs: " + r.said);
   r = await send("tvideo", "happy-wan", ["wav > refaudio1"]);
   assert.ok(!r.body && /public web link/.test(r.said), by + " pays nothing for a sound the model can't fetch: " + r.said);
   r = await send("tvideo", "interview", ["image > guest_image", "audio > guest_audio"]);

@@ -121,6 +121,7 @@ I18N.ja = {
   "Couldn’t load the media tools. Check your connection and run it again.":"メディアツールを読み込めませんでした。接続を確認して、もう一度実行してください。",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step, or send pictures from a Video → frames step.":"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくするか、「動画 → フレーム」のステップの画像を送ってください。",
   "Render 3D is set to Still image. Set its Output to Video to use its video.":"Render 3Dは「Still image」に設定されています。動画を使うには、出力を動画に変えてください。",
+  "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.":"Sprite stack renderは静止画を作りました。動画を使うには「Record turntable」をオンにしてください。",
   "Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option.":"この動画に、ブラウザーで読み取れる音声が見つかりませんでした。動画ステップで作った場合は、そのステップの音声設定を確認してください。",
   "This video is too large to send (about 4 MB at most). Make it smaller with a Trim video step.":"この動画は大きすぎて送れません（上限は約4MB）。「動画をトリム」のステップで小さくしてください。",
   "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures.":"これらの画像は大きすぎて送れません（上限は約4MB）。枚数を減らすか、小さい画像を使ってください。",

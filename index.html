@@ -5477,6 +5477,10 @@ function avatarAudioEstSeconds(src, srcText, measuredSecs){
   var secs = txt ? txt.split(/\s+/).length / 2.8 : EST.ttsChars / 15;
   return Math.max(1, Math.ceil(secs - 1e-6));
 }
+// Two people: the longer voice when they speak together, both voices when they take turns.
+function avatarVoiceSecs(opts, left, right){
+  return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
+}
 // LongCat Avatar bills the voice's whole seconds clamped to a minimum and maximum BILLABLE DURATION
 // (NanoGPT catalog: longcat-avatar-1.5 = 3–30 s; the 480p $0.12/$1.20 limits are just 3 s / 30 s × $0.04),
 // so the chip clamps the SECONDS first and then prices them at the chosen resolution's per-second rate
@@ -6182,12 +6186,13 @@ function dimDefs(type, model, fields){
     const res = listed ? it.resolutions.map(r=>[r,r]) : SIZE_FALLBACK;
     // GPT Image 2.6 accepts custom pixels beyond its tier presets. This square
     // keeps seven GIF frames within both padded 4x2/2x4 sheet limits (3840x1920).
-    if(listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && !res.some(o=>o[0]==="960x960")) res.push(["960x960","960x960"]);
+    const square = listed && /^gpt-image-2\.6-(flare|sunburst)$/.test(model) && "960x960";
+    if(square && !res.some(o=>o[0]===square)) res.push([square, square]);
     const defs = [{ f:"size", label:"size", options:res, def:res[0][0], known:listed }];
     const asp = imageAspectSpec(model);
     // An older graph may keep its shape among the model's settings (modelOpts.aspect_ratio): the control starts there.
     const kept = asp && fields?.modelOpts?.aspect_ratio;
-    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true });
+    if(asp) defs.push({ f:"aspect", wire:"aspect_ratio", label:"aspect", options:asp.options, def:asp.options.some(o=> o[0]===kept) ? kept : asp.def, known:true, ...(square && fields?.size===square ? { off:"1:1" } : {}) });   // pixels win over a shape
     if(type!=="image" && listed){ const d = defs[defs.length-1], shapes = shapeChoices(d.options); if(shapes.auto) d.auto = shapes.auto; else if(shapes.list.length) d.shapes = shapes.list; }
     const maxOut = (it && it.maxOut) || 1;                  // generate-N-pick-one — gen node only, when the model supports it
     const fixed = (it && it.fixedCount) || 0;               // ALWAYS returns this many (catalog: midjourney/higgsfield = 4)
@@ -6291,6 +6296,7 @@ function refreshDims(n){
   if(!shown.length){ box.innerHTML=audioHint; updateNodePrice(n); return; }
   const ctl = (d)=> d.type==="number"
     ? `<div><label>${esc(d.label)}</label><input type="number" data-df="${esc(d.f)}" min="${esc(d.min)}" max="${esc(d.max)}" step="${esc(d.step)}" title="${esc(d.min)}–${esc(d.max)} s" value="${esc(fields[d.f]??d.def)}"/></div>`
+    : d.off ? `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}" disabled><option>${esc(d.off)}</option></select></div>`
     : `<div><label>${esc(d.label)}</label><select data-df="${esc(d.f)}"${d.locked?" disabled":""}>${
     d.shapes ? `<option value="match_source"${fields.matchSource?" selected":""}>match source</option>` : ""}${
     d.options.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(fields[d.f]) && !(d.shapes && fields.matchSource)?" selected":""}>${esc(o[1])}</option>`).join("")}</select></div>`;
@@ -6315,8 +6321,8 @@ function refreshDims(n){
       if(d?.auto || d?.shapes || !d?.known){ if(el.value===(d?.auto || "match_source")) n.fields.matchSource = true; else if(fields!==n.fields) n.fields.matchSource = false; else delete n.fields.matchSource; }   // false: the typed model may still say auto
       if(el.value!=="match_source") n.fields[f] = el.value;
       if(f==="size" && NODE_TYPES[n.type].modelKind==="image"){ if(n.fields.modelOpts) dropIdleImageOpts(n, n.fields.modelOpts); refreshModelOpts(n); }
-      if(f==="size" && /video$/.test(n.type)) refreshDims(n); else updateNodePrice(n);
-      save(); });   // a size can change which lengths are on offer
+      if(f==="size" && (/video$/.test(n.type) || defs.some(x=> x.f==="aspect"))) refreshDims(n); else updateNodePrice(n);
+      save(); });   // a size can change which lengths are on offer, and a size in pixels sets the shape
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
   });
   updateNodePrice(n);
@@ -7084,6 +7090,8 @@ async function withVideoWires(type, it, opts, inp, link, note){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
       if(videoLinkOnly(it, spec.key) && files.some(f=> !/^https?:/.test(f))) throw new Error(linkOnlyText(type, port));
     }
+    const on = kind==="audio" && it && it.params && /\bEnable (\w+)/.exec(videoSays(it, spec.key));   // "Enable generate_audio": the voice counts only with that switch on
+    if(on && it.params[on[1]]) extra[on[1]] = true;
     if(VIDEO_LIST_PORT_RE.test(port)) lists[word] = (lists[word] || []).concat(files);
     else if(word==="endframe" && spec.key==="last_image"){ out.last_image = files[0]; delete extra.last_image; }   // a saved copy must not replace the wire
     else if(spec.key) extra[spec.key] = files[0];
@@ -7808,10 +7816,13 @@ function nodeUnitUsd(n){
     // source-video input wired → extend-mode rates on nested mode×resolution tables (FLUX.3).
     const videoWired = graph.links.some(l=> l.to.node===n.id && l.to.port==="video");
     if(n.type==="lipsync" || /input_audio/.test((it.pricing || {}).unit || "")){   // 🎬 an avatar, and a lip-sync model on Video edit, bill the wired audio's length (see avatarAudioEstSeconds)
-      const al = graph.links.find(l=> l.to.node===n.id && l.to.port==="audio"), src = al && byId(al.from.node);
-      const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
-      const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
-      const secs = avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out.audio));
+      const voice = (port)=>{
+        const al = graph.links.find(l=> l.to.node===n.id && l.to.port===port), src = al && byId(al.from.node);
+        const tl = src && graph.links.find(l=> l.to.node===src.id && l.to.port==="prompt"), ts = tl && byId(tl.from.node);
+        const txt = ts ? ((ts.out && typeof ts.out.text==="string" && ts.out.text) || (ts.type==="text" && ts.fields && ts.fields.text) || "") : "";
+        return avatarAudioEstSeconds(src, txt, avatarMeasuredSecs(src && src.out && src.out.audio));
+      };
+      const secs = avatarVoiceSecs(fields.modelOpts, voice("audio"), videoPorts(n.type, it, fields.modelOpts).audio2 ? voice("audio2") : null);
       if(secs!=null){ const u = videoUnitUsd(applyVideoQuotePricing(fields.model, it.pricing), Object.assign({}, videoPriceFields(it.params, fields), { duration: avatarClampSecs(fields.model, secs, it.pricing) }), refCount, videoWired, t.modelFilter, { params:it.params, defaults:it.defaults }); return (u!=null && isFinite(u)) ? u : null; }
     }
     const pricing = applyVideoQuotePricing(fields.model, it.pricing);
@@ -17089,7 +17100,7 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
           throw apiMsg ? new Error(apiMsg) : e;
         }));
     },
-    fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
+    fetchMedia: (url)=> client.fetchMediaDataUrl(url, io).catch(e=>{ throw e?.code==="download" ? mediaFetchError(url, e.status ? "HTTP " + e.status : "Failed to fetch") : e; }),
     resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
     fetch: (u,o)=> contentFetchForEngine(u, o),
     signal: io.signal,
@@ -17319,13 +17330,14 @@ function invalidWireMessage(links, byId, ids){
   }
   return null;
 }
-// Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+// Render 3D and Sprite stack render make a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
 // With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
 function stillRenderMessage(links, id, nodeOf, outOf){
   const here = links.filter(l=> l.to.node===id);
-  const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+  const still = here.find(({from, to})=> from.port==="video" && /^(render3d|sprite-stack-render)$/.test(nodeOf(from.node)?.type) && outOf(from.node)?.image && !outOf(from.node).video
     && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
-  return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
+  return !still ? "" : t(nodeOf(still.from.node).type==="render3d" ? "Render 3D is set to Still image. Set its Output to Video to use its video."
+    : "Sprite stack render made a still picture. Turn on “Record turntable” to use its video.");
 }
 function competingInputMessage(links, include){
   const destinations = new Map();
