@@ -14047,6 +14047,10 @@ window.NoodleApp = (function () {
   "ref audio":{es:"audio de ref.",fr:"audio de réf.",de:"Ref.-Audio",pt:"áudio de ref.",ja:"参照音声"},
   "presenter’s voice":{es:"voz del presentador",fr:"voix du présentateur",de:"Stimme des Moderators",pt:"voz do apresentador",ja:"司会者の声"},
   "guest’s voice":{es:"voz del invitado",fr:"voix de l’invité",de:"Stimme des Gasts",pt:"voz do convidado",ja:"ゲストの声"},
+  "“{port}” needs a JSON list, such as {example}. Fix the text and run again.":{es:"«{port}» necesita una lista JSON, como {example}. Corrige el texto y vuelve a ejecutar.",fr:"« {port} » a besoin d’une liste JSON, comme {example}. Corrigez le texte et relancez.",de:"„{port}“ braucht eine JSON-Liste, zum Beispiel {example}. Korrigiere den Text und starte erneut.",pt:"“{port}” precisa de uma lista JSON, como {example}. Corrija o texto e execute de novo.",ja:"「{port}」には {example} のような JSON リストが必要です。テキストを直して、もう一度実行してください。"},
+  "shots (JSON)":{es:"tomas (JSON)",fr:"plans (JSON)",de:"Einstellungen (JSON)",pt:"tomadas (JSON)",ja:"ショット (JSON)"},
+  "elements (JSON)":{es:"elementos (JSON)",fr:"éléments (JSON)",de:"Elemente (JSON)",pt:"elementos (JSON)",ja:"要素 (JSON)"},
+  "keyframes (JSON)":{es:"fotogramas clave (JSON)",fr:"images clés (JSON)",de:"Keyframes (JSON)",pt:"quadros-chave (JSON)",ja:"キーフレーム (JSON)"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
   "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
   "this model always returns {n} images — you pay for all {n}":{es:"este modelo siempre devuelve {n} imágenes — pagas por las {n}",fr:"ce modèle renvoie toujours {n} images — vous payez les {n}",de:"dieses Modell liefert immer {n} Bilder — du zahlst für alle {n}",pt:"este modelo sempre retorna {n} imagens — você paga pelas {n}",ja:"このモデルは常に画像を{n}枚返します — {n}枚すべてに課金されます"},
@@ -14836,17 +14840,20 @@ window.NoodleApp = (function () {
   };
   // The ports a step can grow. Which of them a model gets is up to videoPorts.
   const VIDEO_EXTRA_PORTS = {
-    tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
-    ivideo:/^(endframe|(ref|refvideo|refaudio)\d*)$/,
+    tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
+    ivideo:/^(endframe|(ref|refvideo|refaudio)\d*|multi_prompt|element_list|keyframes)$/,
     vedit:/^(endframe|audio|(ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
     lipsync:/^audio2$/
   };
   const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
   const VIDEO_LIST_PORT_RE = /^(ref|refvideo|refaudio)\d*$/;
   const videoPortWord = (port)=> { const m = VIDEO_LIST_PORT_RE.exec(port); return m ? m[1] : port; };
-  // What an extra port takes: image, video or audio.
+  // Settings that take a list as JSON text: shots, saved elements, pictures at set moments. A Text or LLM step writes it.
+  const VIDEO_JSON_PORT_RE = /^(multi_prompt|element_list|keyframes)$/;
+  // What an extra port takes: image, video, audio or text.
   function videoPortType(port){
     const word = videoPortWord(port);
+    if(VIDEO_JSON_PORT_RE.test(port)) return "text";
     return word==="refvideo" ? "video" : /audio/.test(word) ? "audio" : "image";
   }
   /* Catalog showWhen gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
@@ -14882,7 +14889,9 @@ window.NoodleApp = (function () {
     if(!/^(mode|generation_mode|people)$/.test(key)) return true;
     if(/^(two|multi)$/.test(v)) return type==="lipsync";
     if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
-    if(/^(edit|video-edit|extend|video-extend)$/.test(v)) return edit;
+    if(/^(edit|video-edit|extend|video-extend|hdr)$/.test(v)) return edit;   // these start from a clip
+    if(v==="image") return !edit;
+    if(v==="layout-to-render") return false;   // no step has a port for its look picture
     if(v==="text-to-video") return type!=="ivideo" && !edit;
     if(v==="image-to-video") return type==="ivideo";
     if(v==="motion-control") return edit && /motion.control/i.test(videoSays(it, videoListKey(it, "ref")));
@@ -14957,6 +14966,8 @@ window.NoodleApp = (function () {
       if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
       out[word] = { key:key, cap:cap };
     }
+    if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
+      if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key };
     if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
     if(edit && !out.refaudio){
       const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -14978,7 +14989,8 @@ window.NoodleApp = (function () {
   // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
   function videoRunPorts(type, it, opts){
     return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
-      refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" } };
+      refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" },
+      multi_prompt:{ key:"multi_prompt" }, element_list:{ key:"element_list" }, keyframes:{ key:"keyframes" } };
   }
   // What a run can't do with these wires, or null: { port, why:"missing" | "both" }. wired: the names of the wired ports.
   function videoWireProblem(type, it, opts, wired){
@@ -14993,6 +15005,14 @@ window.NoodleApp = (function () {
     const job = videoMode(type, it, opts, Object.keys(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
     if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
     return Object.assign({}, opts, { [job.key]:job.value });
+  }
+  // The list as the model takes it (JSON text), or an error that shows what to write. An LLM may fence its answer.
+  function videoJsonList(it, port, text){
+    let list = null; const says = it && it.params && it.params[port] || {};
+    try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
+    if(Array.isArray(list) && list.length) return JSON.stringify(list);
+    throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
+      .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
   }
   // Stop before anything is paid when the model can't do without an input that has nothing in it.
   function needVideoInputs(ports, inp){
@@ -15011,6 +15031,7 @@ window.NoodleApp = (function () {
     for(const port of wired){
       const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
       if(!spec){ unused.add(word); continue; }
+      if(kind==="text"){ extra[spec.key] = videoJsonList(it, port, inp[port]); continue; }
       let files = [].concat(inp[port]).filter(Boolean);
       if(kind!=="image"){
         files = await Promise.all(files.map(f=> link(f, kind, word)));
@@ -15045,6 +15066,7 @@ window.NoodleApp = (function () {
   // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
   function modelPortName(port){
     const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
+      multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
       presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
@@ -17161,7 +17183,7 @@ return "image/png";
     if(!sent.length) return inp;
     let room = PICTURE_ROOM - textWeight(n.fields);
     for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
-    const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && videoPortType(k)!=="image").map(k=> [k,""]);   // reference clips and sounds
+    const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && /audio|video/.test(videoPortType(k))).map(k=> [k,""]);   // reference clips and sounds
     for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""], ...sounds]){
       if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
       // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.

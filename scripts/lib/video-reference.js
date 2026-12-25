@@ -133,17 +133,20 @@ const VIDEO_REF_KEYS = {
 };
 // The ports a step can grow. Which of them a model gets is up to videoPorts.
 const VIDEO_EXTRA_PORTS = {
-  tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
-  ivideo:/^(endframe|(ref|refvideo|refaudio)\d*)$/,
+  tvideo:/^((ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio)|multi_prompt|keyframes)$/,
+  ivideo:/^(endframe|(ref|refvideo|refaudio)\d*|multi_prompt|element_list|keyframes)$/,
   vedit:/^(endframe|audio|(ref|refvideo|refaudio)\d*|(presenter|guest)_(image|audio))$/,
   lipsync:/^audio2$/
 };
 const isVideoExtraPort = (type, port)=> !!VIDEO_EXTRA_PORTS[type]?.test(port);
 const VIDEO_LIST_PORT_RE = /^(ref|refvideo|refaudio)\d*$/;
 const videoPortWord = (port)=> { const m = VIDEO_LIST_PORT_RE.exec(port); return m ? m[1] : port; };
-// What an extra port takes: image, video or audio.
+// Settings that take a list as JSON text: shots, saved elements, pictures at set moments. A Text or LLM step writes it.
+const VIDEO_JSON_PORT_RE = /^(multi_prompt|element_list|keyframes)$/;
+// What an extra port takes: image, video, audio or text.
 function videoPortType(port){
   const word = videoPortWord(port);
+  if(VIDEO_JSON_PORT_RE.test(port)) return "text";
   return word==="refvideo" ? "video" : /audio/.test(word) ? "audio" : "image";
 }
 /* Catalog showWhen gate. A param descriptor may carry showWhen:{otherKey: value | [values]}
@@ -179,7 +182,9 @@ function videoModeOK(type, it, key, value){
   if(!/^(mode|generation_mode|people)$/.test(key)) return true;
   if(/^(two|multi)$/.test(v)) return type==="lipsync";
   if(/^(talking-avatar|lipsync)$/.test(v)) return type==="lipsync";
-  if(/^(edit|video-edit|extend|video-extend)$/.test(v)) return edit;
+  if(/^(edit|video-edit|extend|video-extend|hdr)$/.test(v)) return edit;   // these start from a clip
+  if(v==="image") return !edit;
+  if(v==="layout-to-render") return false;   // no step has a port for its look picture
   if(v==="text-to-video") return type!=="ivideo" && !edit;
   if(v==="image-to-video") return type==="ivideo";
   if(v==="motion-control") return edit && /motion.control/i.test(videoSays(it, videoListKey(it, "ref")));
@@ -254,6 +259,8 @@ function videoPorts(type, it, opts){
     if(word==="refvideo" && edit && /alongside source/i.test(videoSays(it, key))) cap--;
     out[word] = { key:key, cap:cap };
   }
+  if(!edit) for(const key of ["multi_prompt","element_list","keyframes"])
+    if(isVideoExtraPort(type, key) && /^(text|string)$/.test((p[key] || {}).type) && shown(key)) out[key] = { key:key };
   if(type==="tvideo" || edit) for(const key of ["presenter_image","presenter_audio","guest_image","guest_audio"]) if(key in p) out[key] = { key:key };
   if(edit && !out.refaudio){
     const own = ["audio","audioUrl","audio_url"].find(k=> k in p);
@@ -275,7 +282,8 @@ function videoRefCounts(type, it, opts, ports){
 // The same for a run. A model the catalog doesn't list gets the wires under their usual names: they were made for it on purpose.
 function videoRunPorts(type, it, opts){
   return it && it.params ? videoPorts(type, it, opts) : { endframe:{ key:"last_image" }, ref:{ key:"reference_images", cap:refMaxFor(it && it.id) },
-    refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" } };
+    refvideo:{ key:"reference_videos", cap:3 }, refaudio:{ key:"reference_audios", cap:3 }, audio:{}, audio2:{ key:"right_audio" },
+    multi_prompt:{ key:"multi_prompt" }, element_list:{ key:"element_list" }, keyframes:{ key:"keyframes" } };
 }
 // What a run can't do with these wires, or null: { port, why:"missing" | "both" }. wired: the names of the wired ports.
 function videoWireProblem(type, it, opts, wired){
@@ -290,6 +298,14 @@ function videoJobOpts(type, it, opts, inp){
   const job = videoMode(type, it, opts, Object.keys(inp).some(k=> VIDEO_LIST_PORT_RE.test(k)));
   if(!job || job.value===String((opts && opts[job.key]) ?? job.def)) return opts;
   return Object.assign({}, opts, { [job.key]:job.value });
+}
+// The list as the model takes it (JSON text), or an error that shows what to write. An LLM may fence its answer.
+function videoJsonList(it, port, text){
+  let list = null; const says = it && it.params && it.params[port] || {};
+  try{ list = JSON.parse(String(text).trim().replace(/^\x60{3}\w*\s*|\s*\x60{3}$/g, "")); }catch(e){}
+  if(Array.isArray(list) && list.length) return JSON.stringify(list);
+  throw new Error(t("“{port}” needs a JSON list, such as {example}. Fix the text and run again.").replace("{port}", ()=>modelPortName(port))
+    .replace("{example}", ()=>says.placeholder || (port==="keyframes" ? '[{"image_url":"https://…","frame_index":0}]' : '[{"prompt":"Shot 1"},{"prompt":"Shot 2"}]')));
 }
 // Stop before anything is paid when the model can't do without an input that has nothing in it.
 function needVideoInputs(ports, inp){
@@ -308,6 +324,7 @@ async function withVideoWires(type, it, opts, inp, link, note){
   for(const port of wired){
     const word = videoPortWord(port), spec = ports[word], kind = videoPortType(port);
     if(!spec){ unused.add(word); continue; }
+    if(kind==="text"){ extra[spec.key] = videoJsonList(it, port, inp[port]); continue; }
     let files = [].concat(inp[port]).filter(Boolean);
     if(kind!=="image"){
       files = await Promise.all(files.map(f=> link(f, kind, word)));
@@ -342,6 +359,7 @@ function videoWiresForLibrary(ctx, type, it, opts, inp, link, note){
 // What the card calls a port that comes and goes with the model. Video edit's lone "image" is the character.
 function modelPortName(port){
   const [, word, i] = port.match(/^(\D*)(\d*)$/), named = { endframe:"end frame", img:"image", refvideo:"ref video", refaudio:"ref audio",
+    multi_prompt:"shots (JSON)", element_list:"elements (JSON)", keyframes:"keyframes (JSON)",
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
