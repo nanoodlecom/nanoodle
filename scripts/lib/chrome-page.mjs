@@ -45,6 +45,7 @@ export async function withPage(stub, work) {
     };
     const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
+    await send("Emulation.setFocusEmulationEnabled", { enabled: true });   // full Chrome gives a page in the background no focus events
     await send("Page.addScriptToEvaluateOnNewDocument", { source: stub });
     return await work({ run, until, open: async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); } });
   } finally {
