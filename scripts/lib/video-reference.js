@@ -492,10 +492,11 @@ function meshStart(n, most){
   const own = n._glbBytes;
   return own ? { bytes:new Uint8Array(own, 0, Math.min(most*3, own.byteLength)), size:own.byteLength } : dataStart(String(n.fields.model || ""), most);
 }
-// What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name or the ending of its link.
+// What a 3D input holds ("glb", "fbx"…), or "". The file itself says so, else its name, the type in its data: address, or the ending of its link.
 function meshHeld(n){
-  const start = meshStart(n, 134), f = n.fields, name = n._glbName || f.modelFile?.name || (/^data:/.test(f.model || "") ? "" : f.model) || f.url || "";
-  return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || "").toLowerCase();
+  const start = meshStart(n, 134), f = n.fields, held = String(f.model || f.url || ""), name = n._glbName || f.modelFile?.name || (/^data:/.test(held) ? "" : held);
+  const type = /^data:(?:model|application)\/(?:x-)?(gltf|ply|fbx|obj|stl)(-binary)?\b/i.exec(held);
+  return start && meshKind(start.bytes, start.size) || (/\.(glb|gltf|ply|fbx|obj|stl|usdz|3mf|blend)$/i.exec(String(name).split(/[?#]/)[0])?.[1] || (type?.[2] ? "glb" : type?.[1]) || "").toLowerCase();
 }
 const fileSize = (bytes)=> bytes<1048576 ? Math.max(1, Math.round(bytes/1024)) + " KB" : (bytes/1048576).toFixed(1) + " MB";
 const meshWord = (kind)=> kind==="gltf" ? "glTF" : kind.toUpperCase();
@@ -510,7 +511,7 @@ function meshProblem(n, links, byId){
   const takes = meshTakes(n);
   for(const l of takes.length ? links : []){
     const src = l.to.node===n.id && /^(model|mesh\d*)$/.test(l.to.port) && byId(l.from.node), kind = src?.type==="mupload" ? meshHeld(src) : "";
-    if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || NODE_TYPES[n.type].title).replace("{opens}", takes.map(meshWord).join(", "));
+    if(kind && !takes.includes(kind)) return t("This 3D file is {format}, and {node} takes {opens}. Save it as GLB, or convert it with a 3D model step first.").replace("{format}", meshWord(kind)).replace("{node}", ()=> String(n.name || "").trim() || t(NODE_TYPES[n.type].title)).replace("{opens}", takes.map(meshWord).join(", "));
   }
   return "";
 }

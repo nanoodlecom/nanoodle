@@ -360,6 +360,7 @@ async function browser() {
     const makeFiles = `(() => {
       const text = (s) => new TextEncoder().encode(s), stl = new Uint8Array(84 + 50 * 3); stl[80] = 3;
       window.meshes = { "robot.fbx": text("Kaydara FBX Binary  \\0" + "x".repeat(2000)), "cup.obj": text("# cup\\nmtllib cup.mtl\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nusemtl red\\nf 1 2 3\\n"), "plain.obj": text("v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n"),
+        "long.obj": text("# exported from a program that says a lot\\n".repeat(14) + "mtllib cup.mtl\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n"),
         "part.STL": stl, "words.stl": text("solid part\\nendsolid part\\n"), "cloud.ply": text("ply\\nformat ascii 1.0\\nend_header\\n"), "cup.glb": text("glTF") };
       window.fileOf = (name) => new File([meshes[name]], name);
       window.putFile = async (input, name) => { const d = new DataTransfer(); d.items.add(fileOf(name)); input.files = d.files; input.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 120)); };
@@ -400,9 +401,15 @@ async function browser() {
       await pickFile(from, file); given = await input(from); ok(given.note === (file === "cup.obj" ? COLORS + " " : "") + why, `${file} into ${id} is refused on the card: ` + given.note);
       for (const engine of ["0", "0", "1", "1"]) { got = await run(`playSteps(["${id}"], "${engine}")`); ok(!got.posts.length && got.cards[id].error.replace("⚠ ", "") === why, `…and before anything is sent (${id}, engine ${engine}): ` + got.cards[id].error); }
     }
+    ok((await run(`(() => { const was = t; t = (s) => s === "Render 3D" ? "3D rendern" : was(s); try { return meshProblem(byId("show"), graph.links, byId); } finally { t = was; } })()`)) === no("FBX", "3D rendern", "GLB, glTF"), "the step has the name it goes by in the reader's language");
     await link("show_model", "https://files.example.test/big.stl?x=1"); ok((await input("show_model")).note === no("STL", "Render 3D", "GLB, glTF"), "a link goes by its ending: " + (await input("show_model")).note);
     await pickFile("uv_model", "part.STL"); ok((await input("uv_model")).note === "", "a file the model takes has no note");
     await pick("uv", "tripo3d/smart-segment/model"); ok((await input("uv_model")).note === no("STL", "3D model", "GLB"), "another model takes other files: " + (await input("uv_model")).note);
+    // A workflow can hold the file itself, without a name. One whose first bytes say nothing goes by the type in its address.
+    await run(`(() => { const g = serializeGraph(), f = g.nodes.find((n) => n.id === "show_model").fields; for (const k of Object.keys(f)) delete f[k]; f.model = "data:model/obj;base64," + btoa(String.fromCharCode(...meshes["long.obj"])); applyGraphData(g); })()`);
+    given = await input("show_model"); ok(given.shown === "model.obj OBJ · 1 KB" && given.note === COLORS + " " + no("OBJ", "Render 3D", "GLB, glTF"), "a nameless OBJ with a long note at its top: " + JSON.stringify(given));
+    ok(await run(`fetch(glbDownloadUrl(byId("show_model"))).then((r) => r.blob()).then((b) => b.type)`) === "model/obj", "and it is saved and sent as one");
+    ok(await run(`[["data:model/gltf+json;base64,e30=", "gltf"], ["data:model/gltf-binary;base64,AAAA", "glb"], ["data:application/x-ply;base64,AAAA", "ply"], ["data:application/octet-stream;base64,AAAA", ""], ["https://x.test/a.FBX?b=1", "fbx"]].every(([model, kind]) => meshHeld({ fields: { model } }) === kind)`), "the types an address can have");
     // What a job made, saved from its card and loaded again, is the same file: the result itself, and one of its other files.
     const saveAndLoad = (id, button) => run(`(async () => { let kept = null; const click = HTMLAnchorElement.prototype.click, input = byId("tool_model").el.querySelector("[data-upfile]"), d = new DataTransfer(); HTMLAnchorElement.prototype.click = function () { kept = { name: this.download, body: fetch(this.href).then((r) => r.blob()) }; };
       byId("${id}").el.querySelector(".result ${button}").click(); for (let i = 0; i < 50 && !kept; i++) await new Promise((r) => setTimeout(r, 20)); HTMLAnchorElement.prototype.click = click;
@@ -439,6 +446,7 @@ async function browser() {
     // The same 3D input in the player.
     await send("Page.navigate", { url: origin + "/play.html" });
     await until(`location.pathname === "/play.html" && document.readyState === "complete" && !!window.NoodleApp`);
+    ok(["3D model", "Build 3D", "Game"].every((name) => readFileSync(new URL("../play.html", import.meta.url), "utf8").includes(`\n  "${name}":{es:`)), "it can name the steps in the reader's language");
     const app = (fields, next) => run(`(async () => { const g = NoodleApp.materialize(${JSON.stringify({ v: 1, nodes: [{ id: "a", type: "mupload", x: 0, y: 0, fields }, ...(next ? [{ id: "b", type: next, x: 0, y: 0, fields: {} }] : [])], links: next ? [{ id: "l", from: { node: "a", port: "model" }, to: { node: "b", port: "model" } }] : [] })}), said = []; await NoodleApp.runGraph(g, { onStatus: (id, state, text) => { if (state === "error") said.push(text); } }); return { model: g.nodes[0].out.model, said: said.join() }; })()`);
     const far = "https://files.example.test/big.glb";
     ok((await app({ model: "", url: far })).model === far, "an app uses the link of a 3D input");
@@ -446,7 +454,7 @@ async function browser() {
     ok(/no 3D file/.test((await app({ model: "" })).said), "an app still asks for a file when there is no link either");
     for (const type of ["render3d", "slice-3d"]) { got = await app({ model: "", url: far }, type); ok(/can’t read the 3D file behind this link/.test(got.said), `an app that can't read a link says so (${type}): ` + got.said); }
     // The form of an app takes the same files.
-    for (const [type, name, about] of [["render3d", "robot.fbx", ["FBX · 2 KB", no("FBX", "Render 3D", "GLB, glTF")]], ["slice-3d", "cup.obj", ["OBJ · 1 KB", COLORS, no("OBJ", "Slice 3D", "GLB, glTF, PLY")]], ["slice-3d", "cloud.ply", ["PLY · 1 KB"]], ["render3d", "cup.glb", []]]) {
+    for (const [type, name, about] of [["render3d", "robot.fbx", ["FBX · 2 KB", no("FBX", "Render 3D", "GLB, glTF")]], ["slice-3d", "cup.obj", ["OBJ · 1 KB", COLORS, no("OBJ", "Slice 3D", "GLB, glTF, PLY")]], ["render3d", "long.obj", ["OBJ · 1 KB", COLORS, no("OBJ", "Render 3D", "GLB, glTF")]], ["slice-3d", "cloud.ply", ["PLY · 1 KB"]], ["render3d", "cup.glb", []]]) {
       await send("Page.navigate", { url: origin + "/play.html?" + name }); await until(`location.search === "?${name}" && document.readyState === "complete" && !!window.NoodleApp`); await run(makeFiles);
       await run(`document.body.innerHTML = '<div id="app-inputs"></div><button id="app-run">Run</button><div id="app-status"></div><div id="app-output"></div>'; window.NOODLE_GRAPH = { v: 1, nodes: [{ id: "a", type: "mupload", x: 0, y: 0, fields: {} }, { id: "b", type: "${type}", x: 400, y: 0, fields: {} }], links: [{ id: "l", from: { node: "a", port: "model" }, to: { node: "b", port: "model" } }] }; NoodleApp.mount(); 0`); await until(`!!document.querySelector("#app-inputs input[type=file]")`, 8000);
       ok(await run(`[".fbx", ".obj", ".stl"].every((k) => document.querySelector("#app-inputs input[type=file]").accept.split(",").includes(k))`), "the form offers them");
