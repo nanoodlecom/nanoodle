@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { LOOKS, PLACES, QUIET, code, contents, qr, readBack, shortfall, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
+import { LOOKS, MATERIALS, NOTES, PLACES, QUIET, code, contents, finish, qr, readBack, shortfall, sideOf, squaresFor, tint, tones } from "../vendor/qr/qr.mjs";
 import * as texture from "../vendor/texture/texture.mjs";
 import { loadEngine } from "./play-engine.mjs";
 import { inAllLanguages } from "./lib/editor-i18n.mjs";
@@ -62,6 +62,23 @@ tint(bad, W, squares, cell, 0, 0); ok(readBack(bad, W, squares, cell, 0, 0).ok, 
 { const [i] = lost, p = ((i / side | 0) * cell * W + (cell >> 1) * W + i % side * cell + (cell >> 1)) * 4; ok(bad[p] > bad[p + 1] && bad[p + 1] > bad[p + 2] && bad[p] < 110, "and a tinted square keeps its hue"); }
 ok(!readBack(paint((i, on) => on ? 120 : 160), W, squares, cell, 0, 0).ok, "too little contrast is refused");
 
+// ---- any two sides ---------------------------------------------------------------------------
+{ // without the network: colors and pictures only
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), flat = (c, b) => finish(null, W, squares, cell, 0, 0, [{ color: rgb(b) }, { color: rgb(c) }]);
+  const at = (d, i) => { const p = (((i / side | 0) + .5 | 0) * cell * W + (cell >> 1) * W + i % side * cell + (cell >> 1)) * 4; return [...d.slice(p, p + 3)]; }, dark = squares.indexOf(1), light = (d) => (.299 * d[0] + .587 * d[1] + .114 * d[2]) / 255;
+  const brand = flat("#103a5e", "#fff3b0"); ok(brand.read.ok && !brand.inverted && brand.moved === 0, "two colors far apart stay as chosen");
+  assert.deepEqual([at(brand.d, dark), at(brand.d, 0)], [rgb("#103a5e"), rgb("#fff3b0")]); n++;
+  const near = flat("#ff8800", "#ff9900"), [a, b] = [at(near.d, dark), at(near.d, 0)]; ok(near.read.ok && near.moved > .08 && light(b) - light(a) > .4, "two close ones are moved apart until they scan"); ok(a[0] > a[1] && a[1] > a[2] && b[0] > b[2], "and keep their hue");
+  const same = flat("#777777", "#777777"); ok(same.read.ok && light(at(same.d, dark)) < light(at(same.d, 0)), "even the same color twice, with a dark code");
+  const night = flat("#ffd23f", "#101820"); ok(night.read.ok && night.inverted, "light on dark is drawn as chosen, and known for it"); assert.deepEqual(at(night.d, dark), rgb("#ffd23f")); n++;
+  let refused = 0; for (let k = 0; k < 40; k++) { const c = () => [k * 37 % 256, k * 91 % 256, k * 53 % 256], b = () => [k * 113 % 256, k * 29 % 256, k * 71 % 256]; if (!finish(null, W, squares, cell, 0, 0, [{ color: b() }, { color: c() }]).read.ok) refused++; } ok(refused === 0, "forty pairs of colors all read back: " + refused);
+  // A picture with everything from black to white in it.
+  const photo = new Uint8ClampedArray(W * W * 4).fill(255); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4; photo[p] = 255 * x / W; photo[p + 1] = 255 * y / W; photo[p + 2] = (x * y / 97 | 0) % 256; }
+  for (const [name, sides] of [["behind the code", [{ pixels: photo }, { color: rgb("#0b2545") }]], ["as the code", [{ color: rgb("#ffffff") }, { pixels: photo }]], ["on both sides", [{ pixels: photo }, { pixels: photo }]]]) ok(finish(null, W, squares, cell, 0, 0, sides).read.ok, "a picture " + name + " reads back");
+}
+assert.deepEqual(sideOf(1, { look: "snow" }), { end: LOOKS.snow.dark, color: null }); assert.deepEqual(sideOf(0, { look: "plain" }), { color: [255, 255, 255] }); assert.deepEqual(sideOf(0, { look: "snow", backTexture: "brick", backColor: "#0a0b0c" }), { end: MATERIALS.brick[0], color: [10, 11, 12] });
+assert.deepEqual(sideOf(1, { codeTexture: { v: 1, a: 5, b: 9, mix: .4, seed: 1, size: 512 }, codeColor: "red" }), { end: { a: 5, b: 9, pattern: .4, surface: .4, wear: undefined }, color: null }); assert.deepEqual(sideOf(1, { codeTexture: "nope" }).end, LOOKS.snow.dark); n += 5;
+
 // ---- the network draws both materials ---------------------------------------------------------
 const w = await texture.decodeWeights(JSON.parse(read("vendor/texture/texture-net.json")));
 const draw = (dark, light, sq, c, size) => { const g = texture.generateJS(w, texture.code(w, { particle: light }), 1, size / 16, size / 16, undefined, 1, dark < 0 ? null : texture.growing(w, { dark, squares: sq, cell: c }, size)); let s; while (!(s = g.next()).done); return s.value; };
@@ -75,16 +92,30 @@ const alone = Buffer.from(draw(-1, 273, null, 0, 64)), all = (v) => Buffer.from(
 ok(alone.equals(all(0)), "with no dark squares it is the light material, to the byte"); ok(!alone.equals(all(1)), "and with only dark ones it is not");
 { const dark = Buffer.from(draw(-1, 361, null, 0, 64)), grown = all(1); let far = 0; dark.forEach((v, i) => { far = Math.max(far, Math.abs(v - grown[i])); }); ok(far <= 2, "but the dark material, within rounding: " + far); }
 
+{ // one side as a mix, or worn
+  const run = (dark) => { const g = texture.generateJS(w, texture.code(w, { particle: 273 }), 1, 6, 6, undefined, 1, texture.growing(w, { dark, squares: four, cell: 48 }, 96)); let v; while (!(v = g.next()).done); return Buffer.from(v.value); };
+  ok(run(361).equals(run({ a: 361, b: -1 })), "one material is the same however it is written");
+  ok(!run(361).equals(run({ a: 361, b: 709, pattern: .5, surface: 1 })), "a mix is not"); ok(!run(361).equals(run({ a: 361, b: -1, wear: 3 })), "nor a worn one");
+}
+
 // ---- registered everywhere ----------------------------------------------------------------------
 ok(typeof code === "function" && editor.split("vendor/qr/qr.mjs").length === 2, "the editor names the module once, inside the card's run");
 ok(/\n  qr: \{\n    em:"[^"]+", title:"QR code"/.test(editor) && /\n    qr: \{\n      em:"[^"]+", title:"QR code"/.test(player) && /qr:'QR code'/.test(read("share-card.mjs")) && JSON.parse(read("brand/nanoodle-v1.2.0/icons.json")).nodes.qr, "in the editor, the player, the share card and the icons");
 ok([editor, player].every((h) => h.includes('qr:"text look place"')), "both accept the same wires");
 const options = (html, key) => [...html.matchAll(/\[\["[^\n]*?\]\]/g)].map((m) => { try { return JSON.parse(m[0]); } catch { return []; } }).filter((l) => l[0]?.[0] === key);
 for (const [key, names] of [["snow", Object.keys(LOOKS)], ["bottom right", [...PLACES]]]) for (const html of [editor, player]) { assert.deepEqual(options(html, key).map((l) => l.map((o) => o[0])), [names]); n++; }
-const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 5, "found the card's messages: " + spoken.length);
-for (const s of [...spoken, "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
+const spoken = [...source.matchAll(/^  \w+: "([A-Z][^"\n]{20,}\.)"/gm)].map((m) => m[1]); ok(spoken.length === 7, "found the card's messages: " + spoken.length);
+ok(Object.values(NOTES).every((s) => spoken.includes(s) && inAllLanguages(s)), "two of them notes, in six languages");
+for (const s of [...spoken.filter((s) => !Object.values(NOTES).includes(s)), "Couldn’t load the QR code maker. Check your connection and run it again.", "Link or text", "Look", "Place on the picture", ...options(editor, "snow")[0].map((o) => o[1]), ...options(editor, "bottom right")[0].map((o) => o[1])]) {
   ok(inAllLanguages(s), "the editor says it in five more languages: " + s);
   ok(["es", "fr", "de", "pt", "ja"].every((l) => new RegExp("\\b" + l + ':"').test(player.split("\n  " + JSON.stringify(s) + ":{")[1]?.split("\n")[0] || "")), "and the player: " + s);
+}
+{ // the materials, their colors and what each look is made of
+  const list = JSON.parse(editor.match(/const QR_TEXTURES = (.*);/)[1]), looks = vm.runInNewContext("(" + editor.match(/const QR_LOOKS = (.*);/)[1] + ")"), app = JSON.parse(player.match(/const QR_TEXTURES = (.*?\]\]);/)[1]);
+  assert.deepEqual(list.slice(1).map(([k, , c]) => [k, c]), Object.entries(MATERIALS).map(([k, [, c]]) => [k, c])); assert.deepEqual(app, list.map((m) => m.slice(0, 2))); n += 2;
+  for (const [look, pair] of Object.entries(LOOKS)) ok(pair ? MATERIALS[looks[look][0]][0] === pair.dark && MATERIALS[looks[look][1]][0] === pair.light : looks[look].join() === "plain,plain", look + " is made of the materials it shows");
+  for (const s of [...list.map((m) => m[1]), "Code", "Background", "Custom", "Your texture", "More textures…", "Use the usual color", "Color", "Texture"]) ok(inAllLanguages(s), "in six languages: " + s);
+  for (const s of [...list.map((m) => m[1]), "Code texture", "Code color", "Background texture", "Background color"]) ok(player.includes("\n  " + JSON.stringify(s) + ":{es:"), "and the player: " + s);
 }
 { // the script that a preview or a downloaded app holds
   const at = player.indexOf("function packQr("), pack = vm.runInNewContext("(" + player.slice(at, player.indexOf("\n}", at) + 2) + ")"), script = pack([source, read("vendor/texture/texture.mjs"), '{"weights":1}']);
@@ -109,6 +140,9 @@ for (const s of [...spoken, "Couldn’t load the QR code maker. Check your conne
   assert.deepEqual(asks(graph()), ["Link or text"]); assert.deepEqual(asks(graph(["t", "text", "text"])), []); n += 2;
   ok(app.deriveInputs(graph(["u", "image", "image"])).find((i) => i.nodeId === "u").label === "Picture", "a wired picture is asked for by its part");
   assert.deepEqual([sets(graph()), sets(graph(["u", "image", "image"]))], ["look", "look,place"]); n++;
+  const made = (fields) => { const g = graph(); Object.assign(g.nodes.find((x) => x.id === "q").fields, fields); return sets(g); };
+  assert.deepEqual([made({ codeColor: "#112233" }), made({ codeTexture: "brick", backTexture: "plain", backColor: "#ffffff" }), made({ codeTexture: { v: 1, a: 5, b: -1, mix: .5, seed: 1, size: 256 } })], ["look,codeColor", "codeTexture,backTexture,backColor", "look"]); n++;
+  ok(app.deriveInputs(graph(["u", "image", "background"])).find((i) => i.nodeId === "u").label === "Background", "and so is one behind the code");
   ok(app.runRequirements(graph()).local === true, "it needs no key");
 }
 console.log(`✓ check-qr: ${n} checks`);

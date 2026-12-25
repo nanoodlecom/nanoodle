@@ -16451,6 +16451,34 @@ window.NoodleApp = (function () {
   "Velvet on linen":{es:"Terciopelo sobre lino",fr:"Velours sur lin",de:"Samt auf Leinen",pt:"Veludo no linho",ja:"リネンにベルベット"},
   "Blue cotton":{es:"Algodón azul",fr:"Coton bleu",de:"Blaue Baumwolle",pt:"Algodão azul",ja:"青い綿布"},
   "Black and white":{es:"Blanco y negro",fr:"Noir et blanc",de:"Schwarz-Weiß",pt:"Preto e branco",ja:"白黒"},
+  "Hedge":{es:"Seto",fr:"Haie",de:"Hecke",pt:"Cerca-viva",ja:"生け垣"},
+  "Moss":{es:"Musgo",fr:"Mousse",de:"Moos",pt:"Musgo",ja:"苔"},
+  "Snow":{es:"Nieve",fr:"Neige",de:"Schnee",pt:"Neve",ja:"雪"},
+  "Ice":{es:"Hielo",fr:"Glace",de:"Eis",pt:"Gelo",ja:"氷"},
+  "Sand":{es:"Arena",fr:"Sable",de:"Sand",pt:"Areia",ja:"砂"},
+  "Slate":{es:"Pizarra",fr:"Ardoise",de:"Schiefer",pt:"Ardósia",ja:"スレート"},
+  "White marble":{es:"Mármol blanco",fr:"Marbre blanc",de:"Weißer Marmor",pt:"Mármore branco",ja:"白い大理石"},
+  "Paving":{es:"Losas",fr:"Dalles",de:"Pflaster",pt:"Lajes",ja:"敷石"},
+  "Brick":{es:"Ladrillo",fr:"Brique",de:"Ziegel",pt:"Tijolo",ja:"レンガ"},
+  "Terracotta":{es:"Terracota",fr:"Terre cuite",de:"Terrakotta",pt:"Terracota",ja:"テラコッタ"},
+  "Walnut":{es:"Nogal",fr:"Noyer",de:"Nussbaum",pt:"Nogueira",ja:"ウォールナット"},
+  "Oak":{es:"Roble",fr:"Chêne",de:"Eiche",pt:"Carvalho",ja:"オーク"},
+  "Pale wood":{es:"Madera clara",fr:"Bois clair",de:"Helles Holz",pt:"Madeira clara",ja:"明るい木材"},
+  "Cork":{es:"Corcho",fr:"Liège",de:"Kork",pt:"Cortiça",ja:"コルク"},
+  "Velvet":{es:"Terciopelo",fr:"Velours",de:"Samt",pt:"Veludo",ja:"ベルベット"},
+  "Linen":{es:"Lino",fr:"Lin",de:"Leinen",pt:"Linho",ja:"リネン"},
+  "Denim":{es:"Tela vaquera",fr:"Denim",de:"Jeansstoff",pt:"Jeans",ja:"デニム"},
+  "Green wool":{es:"Lana verde",fr:"Laine verte",de:"Grüne Wolle",pt:"Lã verde",ja:"緑のウール"},
+  "Rust":{es:"Óxido",fr:"Rouille",de:"Rost",pt:"Ferrugem",ja:"さび"},
+  "Plain color":{es:"Color liso",fr:"Couleur unie",de:"Einfarbig",pt:"Cor lisa",ja:"無地"},
+  "Code texture":{es:"Textura del código",fr:"Texture du code",de:"Textur des Codes",pt:"Textura do código",ja:"コードの質感"},
+  "Code color":{es:"Color del código",fr:"Couleur du code",de:"Farbe des Codes",pt:"Cor do código",ja:"コードの色"},
+  "Background texture":{es:"Textura del fondo",fr:"Texture de l’arrière-plan",de:"Textur des Hintergrunds",pt:"Textura do fundo",ja:"背景の質感"},
+  "Grass":{es:"Hierba",fr:"Herbe",de:"Gras",pt:"Grama",ja:"草"},
+  "Black marble":{es:"Mármol negro",fr:"Marbre noir",de:"Schwarzer Marmor",pt:"Mármore preto",ja:"黒い大理石"},
+  "Concrete":{es:"Hormigón",fr:"Béton",de:"Beton",pt:"Concreto",ja:"コンクリート"},
+  "White plaster":{es:"Yeso blanco",fr:"Plâtre blanc",de:"Weißer Putz",pt:"Gesso branco",ja:"白い漆喰"},
+  "Grey leather":{es:"Cuero gris",fr:"Cuir gris",de:"Graues Leder",pt:"Couro cinza",ja:"グレーの革"},
   "Bottom right":{es:"Abajo a la derecha",fr:"En bas à droite",de:"Unten rechts",pt:"Embaixo à direita",ja:"右下"},
   "Bottom left":{es:"Abajo a la izquierda",fr:"En bas à gauche",de:"Unten links",pt:"Embaixo à esquerda",ja:"左下"},
   "Top right":{es:"Arriba a la derecha",fr:"En haut à droite",de:"Oben rechts",pt:"No alto à direita",ja:"右上"},
@@ -21639,10 +21667,10 @@ const STEP_SYMBOLS = {
     },
     qr: {
       em:"🔳", title:"QR code",
-      inputs:[{name:"image", type:"image"}], outputs:[{name:"image", type:"image"}],
+      inputs:[{name:"image", type:"image"}, {name:"material", type:"image"}, {name:"background", type:"image"}], outputs:[{name:"image", type:"image"}],
       async run(n, inp, ctx, onProgress){
         const Q = await loadQr();
-        return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, toData:urlToDataUrl, signal:ABORT?.signal, onProgress:v=>onProgress?.(t("running…") + " " + Math.round(v*100) + "%"), ...(Q.texture ? { texture:Q.texture } : {}) }) };
+        return { image: await Q.code({ ...n.fields, text:inp.text ?? n.fields.text, picture:inp.image, material:inp.material, background:inp.background, toData:urlToDataUrl, signal:ABORT?.signal, onProgress:v=>onProgress?.(t("running…") + " " + Math.round(v*100) + "%"), ...(Q.texture ? { texture:Q.texture } : {}) }) };
       }
     },
     resize: {
@@ -23135,6 +23163,7 @@ const PROMPT_CAPS = {
   // the editor) the real per-model options replace these from the live catalog — see fillDimLists().
   const DURATIONS   = [["5","5 sec"],["10","10 sec"]];
   const RESOLUTIONS = [["","model default"]];   // "" sends nothing → the model's own default (behavior-preserving)
+  const QR_TEXTURES = [["plain","Plain color"],["hedge","Hedge"],["grass","Grass"],["moss","Moss"],["snow","Snow"],["ice","Ice"],["sand","Sand"],["slate","Slate"],["blackMarble","Black marble"],["whiteMarble","White marble"],["paving","Paving"],["concrete","Concrete"],["brick","Brick"],["terracotta","Terracotta"],["plaster","White plaster"],["walnut","Walnut"],["oak","Oak"],["paleWood","Pale wood"],["cork","Cork"],["velvet","Velvet"],["linen","Linen"],["cotton","Blue cotton"],["denim","Denim"],["wool","Green wool"],["leather","Grey leather"],["rust","Rust"]];   // as in the editor and vendor/qr
   const SETTING_SPECS = {
     "slice-3d": globalThis.NanoodleEngine?.SETTING_SPECS?.["slice-3d"] || [],
     "sprite-stack-render": globalThis.NanoodleEngine?.SETTING_SPECS?.["sprite-stack-render"] || [],
@@ -23219,7 +23248,12 @@ const PROMPT_CAPS = {
               { f:"size", label:"Size", kind:"select", options:[["send","Small enough to send (3 MB)"],["keep","Keep the size"],["1920","Up to 1920 px"],["1280","Up to 1280 px"],["854","Up to 854 px"],["640","Up to 640 px"]], def:"send" }],
     trim:    [{ f:"start",  label:"Start (s)",  kind:"number", min:0, step:"0.1", def:"0" },
               { f:"length", label:"Length (s)", kind:"number", min:0.1, step:"0.1", def:"30" }],
-    qr:      [{ f:"look",  label:"Look", kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
+    // A side of the code that its author changed can be changed here too. Its look has no more to say once both have a texture.
+    qr:      [{ f:"look",  label:"Look", custom:f=>!(f.codeTexture && f.backTexture), kind:"select", options:[["snow","Hedges in snow"],["lawn","Lawn and paving"],["marble","Marble inlay"],["walnut","Wood inlay"],["velvet","Velvet on linen"],["cotton","Blue cotton"],["plain","Black and white"]], def:"snow" },
+              { f:"codeTexture", label:"Code texture", kind:"select", options:QR_TEXTURES, custom:f=>typeof f.codeTexture==="string" && f.codeTexture, unless:"material" },
+              { f:"codeColor", label:"Code color", kind:"color", custom:f=>f.codeColor, unless:"material" },
+              { f:"backTexture", label:"Background texture", kind:"select", options:QR_TEXTURES, custom:f=>typeof f.backTexture==="string" && f.backTexture, unless:"background" },
+              { f:"backColor", label:"Background color", kind:"color", custom:f=>f.backColor, unless:"background" },
               { f:"place", label:"Place on the picture", kind:"select", options:[["bottom right","Bottom right"],["bottom left","Bottom left"],["top right","Top right"],["top left","Top left"],["center","Center"]], def:"bottom right", needs:"image" }],
     resize:  [{ f:"mode",   label:"Mode",   kind:"select", options:[["fit","fit within"],["fill","fill & crop"],["exact","exact (stretch)"]], def:"fit" },
               { f:"width",  label:"Width (px)",  kind:"number", min:1 },
@@ -23295,6 +23329,7 @@ const PROMPT_CAPS = {
         // a knob fed by a link is decided upstream → don't offer a control for it
         if(graph.links.some(l=> l.to.node===n.id && (l.to.port===s.f || (s.unless && s.unless.split(" ").includes(l.to.port))))) continue;
         if(s.cloth && !/^(patch|thread|inlay)$/i.test(n.fields.finish || "patch")) continue;
+        if(s.custom && !s.custom(n.fields)) continue;
         if(s.needs && !graph.links.some(l=> l.to.node===n.id && l.to.port===s.needs)) continue;
         // vframes' frame count is shape-affecting — never offer a floor below the highest wired
         // frameK port, or lowering it starves that port's consumer mid-run (see wiredFramesFloor)

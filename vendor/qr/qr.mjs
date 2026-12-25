@@ -16,7 +16,22 @@ export const LOOKS = Object.freeze({
   snow: { dark: 361, light: 273 }, lawn: { dark: 300, light: 893 }, marble: { dark: 887, light: 793 },
   walnut: { dark: 985, light: 1015 }, velvet: { dark: 594, light: 990 }, cotton: { dark: 1023, light: 990 }, plain: null,
 });
+// Materials by name for codeTexture and backTexture, each a row and its usual color. "plain" is a color with no texture.
+export const MATERIALS = Object.freeze({
+  hedge: [361, "#384d22"], grass: [300, "#5a7431"], moss: [465, "#5f592b"], snow: [273, "#d4e3f2"], ice: [406, "#ccdbea"], sand: [733, "#9b876d"],
+  slate: [94, "#444b52"], blackMarble: [887, "#33393f"], whiteMarble: [793, "#dbd1c2"], paving: [893, "#dcd8d0"], concrete: [921, "#7e7e81"],
+  brick: [709, "#893f2e"], terracotta: [730, "#935532"], plaster: [837, "#dfdede"], walnut: [985, "#412919"], oak: [953, "#98551b"], paleWood: [1015, "#d3ae84"],
+  cork: [386, "#b8894f"], velvet: [594, "#411e1a"], linen: [990, "#ccb59b"], cotton: [1023, "#40465a"], denim: [583, "#465a7f"], wool: [1012, "#336434"],
+  leather: [110, "#5d595e"], rust: [753, "#5b3c31"],
+});
+// Stands in for a side without a material, so that the other one still throws its shadows. [light, dark]
+const SMOOTH = [878, 911];
+export const standIn = end => SMOOTH[+(Object.values(MATERIALS).some(([row, c]) => row === end && parseInt(c.slice(3, 5), 16) > 150))];
 export const PLACES = Object.freeze(["bottom right", "bottom left", "top right", "top left", "center"]);
+export const NOTES = Object.freeze({
+  moved: "The colors were too close to scan, so they were moved apart.",
+  inverted: "Light on dark: some scanner apps can’t read this. Try yours first.",
+});
 const WHY = {
   empty: "Type a link or some text for the QR code.",
   long: "That’s too long for a QR code. Use a shorter link.",
@@ -128,6 +143,8 @@ export function shortfall(L, squares) {
   const { mid, half } = halves(L, squares);
   return Float32Array.from(L, (v, i) => Math.min(1.5, Math.max(0, .45 - (squares[i] ? mid - v : v - mid) / Math.max(half, .05))));
 }
+// 1 when the dark squares came out darker, -1 when lighter, 0 when the two materials are too alike to tell.
+export function lean(L, squares) { const { half } = halves(L, squares); return abs(half) < .1 ? 0 : Math.sign(half); }
 // Darkens or lightens single squares that are still short, keeping their hue and most of their detail.
 export function tint(d, W, squares, cell, x0, y0, margin = .12) {
   const n = Math.sqrt(squares.length), rim = Math.max(1, cell * .15);
@@ -148,7 +165,7 @@ export function tint(d, W, squares, cell, x0, y0, margin = .12) {
 // pulls each material's pixels to within reach of its usual tone, softly, so the pattern stays. A thin rim along the join
 // is left as drawn, so leaves keep their outline.
 export function calm(d, W, squares, cell, x0, y0, { light = .2, dark = .12, rim = .15 } = {}) {
-  const n = Math.sqrt(squares.length), H = d.length / 4 / W, at = (i, j) => i >= 0 && j >= 0 && i < n && j < n ? squares[j * n + i] : 0;
+  const n = Math.sqrt(squares.length), H = d.length / 4 / W, at = (i, j) => i >= 0 && j >= 0 && i < n && j < n ? squares[j * n + i] : squares[0];
   const bins = [new Uint32Array(256), new Uint32Array(256)], L = new Float32Array(W * H), side = new Uint8Array(W * H);
   for (let y = 0, p = 0; y < H; y++) for (let x = 0; x < W; x++, p++) {
     L[p] = (.299 * d[p * 4] + .587 * d[p * 4 + 1] + .114 * d[p * 4 + 2]) / 255; side[p] = at(floor((x - x0) / cell), floor((y - y0) / cell)); bins[side[p]][L[p] * 255 + .5 | 0]++;
@@ -183,6 +200,94 @@ export function readBack(d, W, squares, cell, x0, y0) {
   return { ok: !corner && wrong <= all * .02 && half >= .15, wrong, corner, share: wrong / all, half };
 }
 
+// ---------------------------------------------------------------- any two sides
+// A side is { end, color } for a material of the network (color null: its own), { color } [r, g, b], or { pixels }, RGBA.
+// d holds what the network drew, or nothing yet when neither side has a material. Gives every side its color, then moves
+// the two apart in lightness when they are too close to scan, hue kept. Returns the squares by lightness (1 = the darker
+// side, whichever that is) and what had to be done. hold, from 0 to 1, flattens a picture's light and dark parts further.
+const luma = (r, g, b) => (.299 * r + .587 * g + .114 * b) / 255, GAP = .46;
+export function paint(d, W, squares, cell, x0, y0, sides, drawn, hold = 0) {
+  const n = Math.sqrt(squares.length), H = d.length / 4 / W, on = new Uint8Array(W * H), bins = () => [new Uint32Array(256), new Uint32Array(256)];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = floor((x - x0) / cell), j = floor((y - y0) / cell); on[y * W + x] = i >= 0 && j >= 0 && i < n && j < n ? squares[j * n + i] : 0; }
+  const usual = get => { const b = bins(); for (let p = 0; p < on.length; p++) b[on[p]][min(255, max(0, get(p) * 255 + .5 | 0))]++; return b.map(h => { let half = h.reduce((s, v) => s + v, 0) / 2, i = 0; while ((half -= h[i]) > 0) i++; return i / 255; }); };
+  const at = (a, p) => luma(a[p * 4], a[p * 4 + 1], a[p * 4 + 2]), raw = drawn ? usual(p => at(d, p)) : [0, 0];
+  for (let p = 0; p < on.length; p++) {
+    const s = sides[on[p]], q = p * 4, off = drawn ? at(d, p) - raw[on[p]] : 0, soft = Math.sign(off) * max(0, abs(off) - .06) * 255; // soft: only the other side's shadows and overhang
+    if (s.end !== undefined) { if (s.color) for (let c = 0; c < 3; c++) d[q + c] = s.color[c] + off * 255; }
+    else for (let c = 0; c < 3; c++) d[q + c] = (s.pixels ? s.pixels[q + c] : s.color[c]) + soft;
+    d[q + 3] = 255;
+  }
+  const typical = [0, 1].map(i => sides[i].end === undefined ? null : [0, 1, 2].map(c => { const h = new Uint32Array(256); let half = 0; for (let p = 0; p < on.length; p++) if (on[p] === i) { h[d[p * 4 + c]]++; half += .5; } let v = 0; while ((half -= h[v]) > 0) v++; return v; }));
+  // A square where the network let the other material win gets this one's color.
+  for (let k = 0; k < n * n; k++) if (drawn && sides[squares[k]].end !== undefined) {
+    const x1 = x0 + k % n * cell, y1 = y0 + floor(k / n) * cell, side = squares[k], sum = [0, 0, 0], goal = typical[side];
+    for (let y = y1; y < y1 + cell; y++) for (let x = x1; x < x1 + cell; x++) for (let c = 0; c < 3; c++) sum[c] += d[(y * W + x) * 4 + c];
+    const by = sum.map((v, c) => goal[c] - v / cell ** 2), was = luma(...sum) / cell ** 2, pull = min(1, max(0, (Math.hypot(...by) - 25) / 30)); if (!pull) continue;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) { const q = ((y1 + y) * W + x1 + x) * 4, e = pull * min(1, max(0, (Math.hypot(d[q] - goal[0], d[q + 1] - goal[1], d[q + 2] - goal[2]) - 30) / 50)); if (e) for (let c = 0, v = (at(d, q / 4) - was) * 255; c < 3; c++) d[q + c] += (goal[c] + v - d[q + c]) * e; }
+  }
+  const L = usual(p => at(d, p)), apart = L[0] - L[1], inverted = apart < -.08, dir = inverted ? -1 : 1, miss = GAP - abs(inverted ? apart : max(0, apart)) + (apart < 0 && !inverted ? -apart : 0);
+  let moved = 0;
+  if (miss > .005) { // the code takes half of it, and either side takes what the other has no room for
+    const room = [dir > 0 ? .95 - L[0] : L[0] - .04, dir > 0 ? L[1] - .04 : .95 - L[1]].map(v => max(0, v)), code = min(room[1], max(miss / 2, miss - room[0])), back = min(room[0], miss - code), by = [back * dir, -code * dir];
+    const f = by.map((b, i) => b < 0 ? (L[i] + b) / max(L[i], .004) : (1 - L[i] - b) / max(1 - L[i], .004)); moved = max(code, back);
+    for (let p = 0; p < on.length; p++) { const i = on[p]; for (let c = p * 4, e = c + 3; c < e; c++) d[c] = by[i] < 0 ? d[c] * f[i] : 255 - (255 - d[c]) * f[i]; }
+  }
+  // A picture keeps its light and dark parts as far as a scanner still takes them for one side. Eased in, without steps.
+  sides.forEach((s, i) => {
+    if (!s.pixels) return;
+    const now = usual(p => at(d, p)), up = now[i] > now[1 - i], far = v => up ? v : 1 - v; // from here on, this side is the light one
+    const h = new Uint32Array(256); let few = 0; for (let p = 0; p < on.length; p++) if (on[p] === i) { h[far(at(d, p)) * 255 | 0]++; few += .03; } let top = 255; while ((few -= h[top]) > 0) top--;
+    const m = far(now[i]), low = (far(now[1 - i]) + top / 255) / 2 + .07, mid = max(m, low + .07), lift = (1 - mid) / max(1 - m, .004), reach = mid - low;
+    for (let p = 0; p < on.length; p++) {
+      if (on[p] !== i) continue;
+      let v = far(at(d, p)); const to0 = 1 - (1 - v) * lift, off = mid - to0, to = mid + ((off > 0 ? mid - reach * Math.tanh(off / reach) : to0) - mid) * (1 - hold), white = up === to > v, k = to > v ? (1 - to) / max(1 - v, .004) : to / max(v, .004); // blends towards white or black, so no color burns out
+      for (let c = p * 4, e = c + 3; c < e; c++) d[c] = white ? 255 - (255 - d[c]) * k : d[c] * k;
+    }
+  });
+  return { squares: inverted ? squares.map(v => 1 - v) : squares, inverted, moved };
+}
+
+// Whether a scanner that turns the picture into black and white first, in blocks of 8 pixels against the 5 x 5 blocks around
+// each (as ZXing does, which many apps are built on), still sees every square. inverted reads it as a negative.
+export function sharp(d, W, squares, cell, x0, y0, inverted) {
+  const n = Math.sqrt(squares.length), B = W >> 3, A = new Float32Array(B * B), L = p => { const v = luma(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]) * 255; return inverted ? 255 - v : v; };
+  for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) {
+    let sum = 0, lo = 255, hi = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = L((j * 8 + y) * W + i * 8 + x); sum += v; if (v < lo) lo = v; if (v > hi) hi = v; }
+    let v = sum / 64; if (hi - lo <= 24) { v = lo / 2; if (i && j) { const near = (A[(j - 1) * B + i] + 2 * A[j * B + i - 1] + A[(j - 1) * B + i - 1]) / 4; if (lo < near) v = near; } } A[j * B + i] = v;
+  }
+  const limit = new Float32Array(B * B); for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const a = min(B - 3, max(2, i)), b = min(B - 3, max(2, j)); let sum = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) sum += A[(b + y) * B + a + x]; limit[j * B + i] = sum / 25; }
+  const a = floor(cell * .3), b = cell - a, end = n - QUIET; let wrong = 0, corner = 0;
+  for (let j = QUIET - 1; j <= end; j++) for (let i = QUIET - 1; i <= end; i++) {
+    let on = 0; for (let y = a; y < b; y++) for (let x = a; x < b; x++) { const X = x0 + i * cell + x, Y = y0 + j * cell + y; if (L(Y * W + X) <= limit[min(B - 1, Y >> 3) * B + min(B - 1, X >> 3)]) on++; }
+    const share = on / (b - a) ** 2, off = squares[j * n + i] !== +inverted ? 1 - share : share, inCorner = (j < QUIET + 8 || j >= end - 8) && (i < QUIET + 8 || i >= end - 8) && !(j >= end - 8 && i >= end - 8);
+    if (off > .5) wrong++; if (inCorner && off > .25) corner++;
+  }
+  return { wrong, corner, share: wrong / (end - QUIET) ** 2 };
+}
+// paint, tint and calm together. When the result would not scan it starts over from the same drawing with quieter detail.
+export function finish(drawn, W, squares, cell, x0, y0, sides) {
+  let d, done, read, hold;
+  for (hold of [0, .25, .5, .75]) {
+    d = drawn ? new Uint8ClampedArray(drawn) : new Uint8ClampedArray(W * W * 4); done = paint(d, W, squares, cell, x0, y0, sides, !!drawn, hold);
+    tint(d, W, done.squares, cell, x0, y0, .12 + .06 * hold);
+    const { half } = halves(tones(d, W, Math.sqrt(squares.length), cell, x0, y0), done.squares), room = max(.02, half) * (1 - hold); // closer colors leave less room for shadows
+    calm(d, W, done.squares, cell, x0, y0, { light: min(.2, .5 * room), dark: min(.12, .4 * room) });
+    read = readBack(d, W, done.squares, cell, x0, y0); const seen = sharp(d, W, done.squares, cell, x0, y0, done.inverted);
+    if (read.ok && seen.share <= .01 && seen.corner <= (sides.some(s => s.pixels) ? 0 : 8)) break; // a photo's wrong squares come in patches, which hurt more than scattered ones
+  }
+  return { d, ...done, read, hold };
+}
+const rgb = hex => /^#[0-9a-f]{6}$/i.test(hex ?? "") ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : null;
+// One side of a code: 1 for the code itself, 0 for the background. It is the look's, unless its own texture or color is
+// given. A texture is a key of MATERIALS, "plain", or a Texture maker recipe. A picture takes the place of both.
+export function sideOf(i, { look, codeTexture, codeColor, backTexture, backColor }, pixels) {
+  if (pixels) return { pixels };
+  const v = (i ? codeTexture : backTexture) || (look === "plain" ? "plain" : null), color = rgb(i ? codeColor : backColor);
+  if (v === "plain") return { color: color || (i ? [0, 0, 0] : [255, 255, 255]) };
+  if (v && typeof v === "object") return { end: { a: v.a, b: v.b, pattern: v.pattern ?? v.mix, surface: v.surface ?? v.mix, wear: v.wear }, color };
+  return { end: MATERIALS[v]?.[0] ?? (LOOKS[look] || LOOKS.snow)[i ? "dark" : "light"], color };
+}
+
 // ---------------------------------------------------------------- drawing (needs a page)
 const canvas = (w, h) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); return [c, c.getContext("2d", { willReadFrequently: true })]; };
 const stopped = () => new DOMException("Stopped", "AbortError");
@@ -208,6 +313,31 @@ async function drawCode(squares, look, { texture, seed, signal, onProgress }) {
   return c;
 }
 
+// Any two sides, see sideOf. The network draws both when at least one is a material.
+async function drawSides(squares, sides, { texture, seed, signal, onProgress, onNote }) {
+  const n = Math.sqrt(squares.length), cell = floor(SIZE / n), at = (SIZE - n * cell) >> 1, [back, front] = sides; let drawn = null;
+  if (front.end !== undefined || back.end !== undefined) {
+    const T = await texture(), ask = Float32Array.from(squares), grow = { dark: front.end ?? standIn(back.end), light: back.end ?? standIn(front.end), cell };
+    for (let round = 0; round < 2; round++) {
+      const c = await T.render({ grow: { ...grow, squares: ask }, seed, size: SIZE, signal, onProgress: v => onProgress?.((round + v) / 2) });
+      drawn = c.getContext("2d").getImageData(0, 0, SIZE, SIZE).data;
+      const L = tones(drawn, SIZE, n, cell, at, at), way = lean(L, squares), short = way ? shortfall(way > 0 ? L : L.map(v => 1 - v), squares) : [];
+      if (round || !short.some(v => v > .1)) break;
+      short.forEach((v, i) => { ask[i] += (squares[i] ? .6 : -.6) * v; });
+    }
+  }
+  const o = finish(drawn, SIZE, squares, cell, at, at, sides); if (!o.read.ok) throw new Error(WHY.faint);
+  if (o.inverted) onNote?.(NOTES.inverted); else if (o.moved > .08) onNote?.(NOTES.moved);
+  const [c, g] = canvas(SIZE, SIZE); g.putImageData(new ImageData(o.d, SIZE, SIZE), 0, 0);
+  return { c, squares: o.squares };
+}
+// A wired picture, cut to a square that fills the code's.
+function filling(im) {
+  const [, g] = canvas(SIZE, SIZE), s = min(im.naturalWidth, im.naturalHeight);
+  g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, SIZE, SIZE); g.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, SIZE, SIZE);
+  return g.getImageData(0, 0, SIZE, SIZE).data;
+}
+
 async function open(url, toData, signal) {
   try {
     const data = await toData(url); if (signal?.aborted) throw stopped();
@@ -229,12 +359,17 @@ function setOn(im, code, n, place) {
   return { c, cell, x, y };
 }
 
-// text, look (a key of LOOKS) and seed make the code. With picture, the code is set on it at place. toData turns an
-// address into a data URL first. texture gives the vendor/texture module, for a page that already holds it.
-export async function code({ text, look = "snow", picture, place = PLACES[0], seed = 1, toData = u => u, texture = () => import("../texture/texture.mjs"), signal, onProgress } = {}) {
-  const squares = squaresFor(qr(contents(text))), n = Math.sqrt(squares.length), im = picture ? await open(picture, toData, signal) : null;
+// text, look (a key of LOOKS) and seed make the code. codeTexture, codeColor, backTexture and backColor change a side of the
+// look (see sideOf), and material and background are pictures that fill the code and what is behind it. With picture, the code is set on it at place. toData turns an address into a data URL first. texture gives the vendor/texture
+// module, for a page that already holds it. onNote gets one of NOTES when the colors had to change or may not suit every scanner.
+export async function code({ text, look = "snow", codeTexture, codeColor, backTexture, backColor, material, background, picture, place = PLACES[0], seed = 1, toData = u => u, texture = () => import("../texture/texture.mjs"), signal, onProgress, onNote } = {}) {
+  let squares = squaresFor(qr(contents(text))); const n = Math.sqrt(squares.length), im = picture ? await open(picture, toData, signal) : null;
   seed = Number.isInteger(+seed) && +seed >= 0 ? +seed >>> 0 : 1;
-  let c = await drawCode(squares, look in LOOKS ? LOOKS[look] : LOOKS.snow, { texture, seed, signal, onProgress });
+  let c; const how = { texture, seed, signal, onProgress, onNote };
+  if (codeTexture || codeColor || backTexture || backColor || material || background) {
+    const pics = await Promise.all([background, material].map(async u => u ? filling(await open(u, toData, signal)) : null));
+    ({ c, squares } = await drawSides(squares, pics.map((p, i) => sideOf(i, { look, codeTexture, codeColor, backTexture, backColor }, p)), how));
+  } else c = await drawCode(squares, look in LOOKS ? LOOKS[look] : LOOKS.snow, how);
   if (signal?.aborted) throw stopped();
   if (im) {
     const o = setOn(im, c, n, PLACES.includes(place) ? place : PLACES[0]); c = o.c;

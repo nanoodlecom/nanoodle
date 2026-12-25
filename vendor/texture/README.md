@@ -69,7 +69,7 @@ await texture.render({ grow: { dark: 361, light: 273, squares, cell: 27 }, seed:
 `squares` is a square list, row by row, of how much of `dark` each cell of `cell` pixels gets: 0 for all `light`, 1 for
 all `dark`. It is centered, and `light` fills the rest. A little under 0 or over 1 asks harder. Every layer chooses its
 gains and noise per pixel, so the network draws the join as well. [`vendor/qr`](../qr) makes QR codes with it. `dark` and
-`light` are rows. Such a picture does not tile.
+`light` are rows, or `{ a, b, pattern, surface, wear }` as in `mix`. Such a picture does not tile.
 
 ## Network
 
