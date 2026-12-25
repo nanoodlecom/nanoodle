@@ -11,6 +11,8 @@ export const read = name => readFileSync(join(root, name), "utf8");
 export const json = name => JSON.parse(read(name));
 export const samples = json("gallery/samples.json");
 export const cards = json("cards.json");
+// Steps in which a model writes code run in the JavaScript executor only (nanoodle-js docs/SPEC-report.md, "Known differences").
+export const codeStep = node => ["game", "draw2d", "build3d"].includes(node.type);
 export const fieldNotes = json("field-notes/catalog.json");
 export const library = json("library/catalog.json");
 
