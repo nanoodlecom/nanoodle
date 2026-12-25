@@ -96,7 +96,7 @@ try {
 
   const bundle = [
     extractFn(IDX, "imageOutputIsGif"),
-    extractFn(IDX, "livePrice"),
+    extractFn(IDX, "sourceArea"), extractFn(IDX, "wiredPictureSize"), extractFn(IDX, "pricesWithOpts"), extractFn(IDX, "matchFloor"), extractFn(IDX, "livePrice"),
     "function catItem(kind, id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
     "function t(s){ return s; }",
     "var catalogs = { image: [{ id: 'gpt-image-2.6-flare', sizePrices: { '1024x1024': 0.04 }, maxOut: 1, fixedCount: 0 }] };",
@@ -200,7 +200,7 @@ try {
   // When response omits settled cost, GIF must NOT fall back to still imageUnitUsd / estImageUsd.
   ok(/const gifOut = !!\(extra && typeof extra==="object" && String\(extra\.output_format\|\|""\)\.toLowerCase\(\)==="gif"\);/.test(IDX),
     "editor genImage detects gifOut from extra.output_format");
-  ok(/const unit = gifOut \? null : imageUnitUsd\(model, size\);/.test(IDX),
+  ok(/const unit = gifOut \? null : imageUnitUsd\(model, size, extra,/.test(IDX),
     "editor genImage: GIF leaves unit null (no still imageUnitUsd fallback)");
   ok(/const gifOut = !!\(extra && typeof extra==="object" && String\(extra\.output_format\|\|""\)\.toLowerCase\(\)==="gif"\);/.test(PLAY),
     "play genImage detects gifOut from extra.output_format");

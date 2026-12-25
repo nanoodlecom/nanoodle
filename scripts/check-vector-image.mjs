@@ -22,7 +22,7 @@ function fn(src, name) { return balanced(src, src.indexOf("function " + name + "
 const editAt = editor.indexOf("\n  edit: {", editor.indexOf("const NODE_TYPES = {"));
 const editRun = balanced(editor, editor.indexOf("async run(", editAt));
 const editorCtx = vm.createContext({
-  atob, loraParams: () => ({}), imageAspectExtra: () => ({}), imageKnobExtra: () => ({}),
+  atob, loraParams: () => ({}), imageAspectExtra: () => ({}), imageKnobExtra: () => ({}), takesNoPrompt: () => false,
   needsCustomCivitai: () => false, airModelTakesNegative: () => false, catItem: () => null,
   collectImageInputs: (inp) => Object.entries(inp).filter(([k]) => /^image\d*$/.test(k)).map(([, v]) => v),
   guardInputRoles() {}, imgSpec: () => ({ cap: Infinity }), toast() {}, t: (s) => s,

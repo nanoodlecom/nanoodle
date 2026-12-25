@@ -65,6 +65,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
     catItem: (kind) => kind === "video" ? normalized : { sizePrices: { square: 3 } },
     rawCatItem: async (kind) => kind === "video" ? model : image,
     videoEntry: () => ({}),
+    openedLink: () => "",
     t: (s) => s, esc: (s) => s, fmtUsd: (n) => `$${n.toFixed(2)}`,
     $: () => element, ensureRunCostEl: () => element,
     graphHasGifImageNodes: () => false, graphHasGifImageNodesPlay: () => false,
@@ -94,7 +95,7 @@ for (const [file, end] of [["index.html", "function nodeUnitUsd("], ["play.html"
 
   source.fields = {};
   if (file === "index.html") {
-    const names = ["normVideo", "imageOutputIsGif", "imageUnitUsd", "livePrice", "nodeUnitUsd", "workflowCost", "refreshRunEstimate", "pickerRowPrice"];
+    const names = ["normVideo", "videoNeeds", "imageOutputIsGif", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "imageUnitUsd", "livePrice", "nodeUnitUsd", "workflowCost", "refreshRunEstimate", "pickerRowPrice"];
     vm.runInContext(names.map(name => fn(html, name)).join("\n") + "\nthis.api={normVideo,livePrice,nodeUnitUsd,workflowCost,refreshRunEstimate,pickerRowPrice};let picker={kind:'video',filter:'v2v'};", ctx);
     normalized = ctx.api.normVideo(model);
     assert.equal(normalized.price, "$0.20/input s");

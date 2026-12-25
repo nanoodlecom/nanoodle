@@ -18,6 +18,24 @@
     }
   },
   {
+    "date": "2026-12-25",
+    "text": "🎬 Write a title in northern lights over a clip. Press Open workflow, then Run, and “The Night Ferry” appears above the lake. Then pick your own clip and type your own words. There are 22 finishes, such as neon, fire and candy cane. It’s free and there’s no sign-in.",
+    "i18n": {
+      "es": "🎬 Escribe un título en aurora boreal sobre un clip. Pulsa Abrir flujo y luego Ejecutar, y «The Night Ferry» aparece sobre el lago. Después elige tu propio clip y escribe tus palabras. Hay 22 acabados, como neón, fuego y bastón de caramelo. Es gratis y no hace falta iniciar sesión.",
+      "fr": "🎬 Écrivez un titre en aurore boréale sur un clip. Cliquez sur Ouvrir le workflow, puis sur Exécuter, et « The Night Ferry » apparaît au-dessus du lac. Choisissez ensuite votre propre clip et saisissez vos mots. Il y a 22 finitions, comme le néon, le feu et le sucre d’orge. C’est gratuit et sans connexion.",
+      "de": "🎬 Schreib einen Titel aus Nordlicht über einen Clip. Klick auf „Workflow öffnen“ und dann auf „Ausführen“, und „The Night Ferry“ erscheint über dem See. Wähl danach deinen eigenen Clip und tipp deine eigenen Wörter ein. Es gibt 22 Macharten, zum Beispiel Neon, Feuer und Zuckerstange. Das ist kostenlos und geht ohne Anmeldung.",
+      "pt": "🎬 Escreva um título em aurora boreal sobre um clipe. Clique em Abrir fluxo e depois em Executar, e “The Night Ferry” aparece sobre o lago. Depois escolha seu próprio clipe e digite suas palavras. São 22 acabamentos, como neon, fogo e bengala doce. É grátis e não precisa entrar na conta.",
+      "ja": "🎬 動画の上に、オーロラでタイトルを書いてみましょう。「ワークフローを開く」を押してから「実行」を押すと、湖の上に「The Night Ferry」が現れます。次は自分の動画を選び、好きな言葉を入力してください。ネオン、炎、キャンディケインなど、仕上げは22種類あります。無料で、サインインも不要です。"
+    },
+    "workflow": "https://nanoodle.com/#g=H4sIAAAAAAACA21Sy27jMAz8FUJn59FtTr4u0GOx2O1l0c1BsNlYqEwKFB3HCPzvpZJ06wC9WPBoOByOeHZHVz9UjrjF7OrXswutq10TQ3KV0ymh_R2HFNm3BpDvC_CXB4Eb5-Tq3bZy0_UYXf34w863gLE1wbM7hhbZavDk-xQxbw4-RpRp49t2lYnHlfLKr4raJkUfaN2nnZvn6mZFg0ZceImoihLo8GXn5UYpVu697LZ3XhRPWvgdwnM4dApPKDK5QqGQO7vyg7B4Q8xKU7SV08IMFYH_XhrueyRdGOmQQC-Ki1i-z6XhyGI1E8bIYxG9mvsVmneYSsA80iXkCkq_K3ZJw4DSKAnmDL8HWv-jF5nAExsu8HQZpoI8NB34DM_IVBkqCCzw01M7QeMJreyPelHwIDzCGLSD1229fdyDMuTOsGCXat3s03OZdW1h7CsXA70v1iU-lAyF-zJYWaWvFUosZarrFsw2JS84n297T5r38wc7WQtflwIAAA",
+    "media": {
+      "src": "updates-media/words-in-lights.mp4",
+      "poster": "updates-media/words-in-lights.webp",
+      "w": 720,
+      "h": 416
+    }
+  },
+  {
     "date": "2026-12-24",
     "text": "🔳 Grow your link into a QR code made of hedges. Press Open workflow, type your link in place of nanoodle.com, then press Run. Choose snow, marble, wood or velvet, or connect a picture to put the code on it. It’s free and there’s no sign-in. Scan it with your phone before you print it.",
     "i18n": {

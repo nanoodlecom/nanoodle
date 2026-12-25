@@ -122,7 +122,7 @@ function loadEditor() {
     block(IDX, "function applyDimFields(fields, defs){"),
     block(IDX, "const IMAGE_ASPECT = {").replace(/^const\s/, "var "),
     block(IDX, "function imageAspectSpec(model){"),
-    block(IDX, "function dimDefs(type, model, fields){"),
+    block(IDX, "function shapeChoices(options){"), block(IDX, "function dimDefs(type, model, fields){"),
     block(IDX, "function videoDimParams(n){"),
     "var catalogs = { image:[], video:[] };",
     "function catItem(kind,id){ return (catalogs[kind]||[]).find(function(m){ return m.id===id; }); }",
@@ -146,7 +146,7 @@ function loadPlay() {
     block(PLAY, "function imageAspectSpec(model){"),
     block(PLAY, "function imageAspectFor(model, raw){"),
     block(PLAY, "function rangeDurOpts(param){"),
-    block(PLAY, "function selOpts(param){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
+    block(PLAY, "function selOpts(param){"), block(PLAY, "function shapeChoices(options){"), block(PLAY, "function dimOptionsFromItem(type, m, fields){"),
     block(PLAY, "function snapImageSize(n, raw){"),
   ].join("\n");
   const ctx = { console, Math };
@@ -774,7 +774,7 @@ vm.runInContext([
   }
   for (const kind of ["image", "edit", "inpaint"]) {
     const run = block(idxNT, kind + ": {");
-    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model\)\)/.test(run)) {
+    if (!/applyDimFields\(n\.fields, dimDefs\(n\.type, n\.fields\.model, n\.fields\)\)/.test(run)) {
       fail("editor: " + kind + ".run no longer clamps size via applyDimFields on send");
     } else ok("editor: " + kind + ".run clamps size through applyDimFields on send");
   }

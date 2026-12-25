@@ -67,8 +67,8 @@ function extractNodeRun(src, type, alias) {
 const bundle =
   reLine + "\n" + editReLine + "\n" + portIdxLine + "\n" + rolesLine + "\n" +
   sizeFbLine + "\n" + aspectFbLine + "\n" + durFbLine + "\n" + imgAspLine + "\n" +
-  ["modelSupportsImages", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
-   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "dimDefs", "imageOutputIsGif", "livePrice"]
+  ["modelSupportsImages", "takesNoPrompt", "imgSpec", "imageInputDefs", "collectImageInputs", "compactInputSlots", "pictureCard", "recompactImageLinks",
+   "selOpts", "paramDef", "dimShape", "nearestDimOption", "applyDimFields", "imageAspectSpec", "shapeChoices", "shapeFloor", "sourceArea", "wiredPictureSize", "pricesWithOpts", "matchFloor", "dimDefs", "imageOutputIsGif", "livePrice"]
     .map((n) => extractFn(SRC, n)).join("\n") + "\n" +
   grab(/const dimNum = [^\n]*;/, "dimNum") + "\n" +
   (() => {

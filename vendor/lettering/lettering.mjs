@@ -356,9 +356,9 @@ function draw(options) {
   const { width: w = 1024, height: h = 1024, seed = 1, finish = "patch" } = options;
   if (!FINISHES.includes(finish)) throw new RangeError(`Unknown finish: ${finish}`);
   if (!(w >= 64 && h >= 64 && w <= MAX_SIDE && h <= MAX_SIDE)) throw new RangeError(`Sides must be 64 to ${MAX_SIDE} pixels.`);
-  const s = min(w, h) / 1024, rnd = random(seed), n = w * h;
+  const s = options.fine || min(w, h) / 1024, rnd = random(seed), n = w * h; // fine: the size of stitches and shadows, when the picture's own size doesn't say it
   if (!options.mask) throw new RangeError("Give a mask.");
-  const mask = place(options.mask.data, options.mask.width, options.mask.height, w, h, .1);
+  const mask = options.placed ? options.mask.data : place(options.mask.data, options.mask.width, options.mask.height, w, h, .1);
   const make = (pic, color, plain, salt) => pic ? lay(pic, w, h, (rnd() * pic.width | 0), (rnd() * pic.height | 0)) : felt(parseColor(color, plain), w, h, seed * 7 + salt, s);
   const cloth = make(options.cloth, options.clothColor, "efe6d2", 1), back = make(options.background, options.backgroundColor, "27456b", 2);
   const mean = a => { const m = [0, 0, 0]; for (let p = 0; p < a.length; p += 12) for (let c = 0; c < 3; c++) m[c] += a[p + c]; return m.map(v => v / (a.length / 12)); };
@@ -420,7 +420,7 @@ const RANGES = ["U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC
 // Letters that a font lacks, such as Greek or Japanese, come from the device.
 const OTHERS = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, "Noto Sans", sans-serif';
 const packed = {}, added = new Map(); // packed: font files as data URLs, filled in by an app that carries them
-async function loadFont(name, text) { // fetches only the files these words need
+export async function loadFont(name, text) { // fetches only the files these words need
   const family = "Lettering " + name, face = `800 100px "${family}"`;
   if (!added.has(name)) added.set(name, FONTS[name].slice(1).map((file, i) => { const f = new FontFace(family, `url("${packed[file] || new URL(file, import.meta.url)}")`, { weight: "800", unicodeRange: RANGES[i] }); document.fonts.add(f); return f; }));
   try { await document.fonts.load(face, text); } catch {
@@ -449,8 +449,26 @@ async function pixels(url, most) { // a picture's own pixels, no larger than mos
   g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h); return g.getImageData(0, 0, w, h);
 }
 // Runs in the worker, or in the page where a worker can't start.
-export function job(S, { words, ...o }) {
-  return { data: S.draw({ ...o, mask: S.maskFromWords(words.data, words.width, words.height) }).data };
+export function job(S, { words, cutout, ...o }) {
+  const mask = words ? S.maskFromWords(words.data, words.width, words.height) : { data: new Float32Array(o.width * o.height) };
+  if (!cutout) return { data: S.draw({ ...o, mask, placed: !words }).data };
+  // On black and on white: the difference says how much shows through, soft shadows included.
+  const plain = v => ({ width: 4, height: 4, data: new Uint8ClampedArray(64).fill(v) }), on = v => S.draw({ ...o, mask: { ...mask, data: mask.data.slice() }, placed: true, background: plain(v) }).data, a = on(0), b = on(255);
+  for (let p = 0; p < a.length; p += 4) {
+    const clear = Math.min(255, Math.max(0, ((b[p] - a[p]) + (b[p + 1] - a[p + 1]) + (b[p + 2] - a[p + 2])) / 3)), solid = 255 - clear;
+    if (solid > 1) for (let c = 0; c < 3; c++) a[p + c] = a[p + c] * 255 / solid;
+    a[p + 3] = solid > 1 ? solid : 0;
+  }
+  return { data: a };
+}
+// For vendor/lettering/film.mjs: words that are already in place, cut from the material with nothing behind them; and the cloth alone.
+export async function cutout({ words, font, em, finish, material, color, signal, toData = u => u }) {
+  const { width, height } = words, o = { width, height, seed: 1, finish, clothColor: color, words, cutout: true, fine: em / 330, swell: Math.max(.6, em / 160) * FONTS[Object.hasOwn(FONTS, font) ? font : "rounded"][0] };
+  if (material) o.cloth = await pixels(await toData(material), SIZE);
+  return { ...await inWorker(o, signal), width, height };
+}
+export async function cloth({ width, height, color, signal }) {
+  return { ...await inWorker({ width, height, seed: 1, finish: "inlay", backgroundColor: color, fine: .7 }, signal), width, height };
 }
 function inWorker(o, signal) {
   return new Promise((yes, no) => {
