@@ -16341,6 +16341,7 @@ window.NoodleApp = (function () {
      key falls back to English). t() = $-safe whole-string replace; translateTree() localizes a
      built subtree, skipping user content via I18N_SKIP. Ships in every export — keep it lean. */
   const PLAY_I18N = {
+  "Sound sent in mono at {rate} kHz to fit the size limit.":{es:"Sonido enviado en mono a {rate} kHz para no superar el límite de tamaño.",fr:"Son envoyé en mono à {rate} kHz pour respecter la limite de taille.",de:"Ton in Mono mit {rate} kHz gesendet, damit er unter der Größengrenze bleibt.",pt:"Som enviado em mono a {rate} kHz para caber no limite de tamanho.",ja:"サイズ上限に収まるよう、音声を {rate} kHz のモノラルで送信しました。"},
   "Play":{es:"Jugar",fr:"Jouer",de:"Spielen",pt:"Jogar",ja:"プレイ"},
   "full screen":{es:"pantalla completa",fr:"plein écran",de:"Vollbild",pt:"tela cheia",ja:"全画面"},
   "Game":{es:"Juego",fr:"Jeu",de:"Spiel",pt:"Jogo",ja:"ゲーム"},
@@ -19332,13 +19333,45 @@ function imgExtra(n){
   }
   // audio trimming (no libraries — Web Audio decode + manual RIFF encoder, same spirit as the
   // Combine node). Used by the Trim node and lipsync's auto-fit when a clip exceeds the model's cap.
-  // The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
-  // which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
-  // fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+  // The sound a Trim or Extract audio step should write, from the steps its wires lead to: the clip's own sound, for
+  // listening, saving and steps that work in the browser. A request gets a smaller copy (withFittedSound). Speech steps
+  // listen to 16 kHz mono, so a cut of many minutes that only they use is written like that at once ("speech"): an hour of
+  // full sound takes 700 MB. A game carries its sound inside it, so there it has to be small too ("fit").
   function withSoundUse(n, links, byId){
     const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
-    const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack|mixaudio|vlettering)$/.test(u)) ? "fit" : "full";
+    const sound = uses.includes("game") ? "fit" : uses.length && uses.every(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? "speech" : "full";
     return { ...n, fields:{ ...n.fields, sound } };
+  }
+  // The best sound that fits a request: the clip as it is, else mono at 44.1, 24 or 16 kHz. Returns its rate and channels.
+  function soundThatFits(seconds, rate, channels){
+    const mono = [Math.min(rate, 44100), 24000, 16000].filter(r=> r<=rate).map(r=> [r, 1]);
+    return [[rate, channels], ...mono].find(([r, c])=> seconds*r*c*2*4/3 <= PICTURE_ROOM) || [16000, 1];
+  }
+  // What a WAV file says about its sound, or null for another file.
+  function wavSound(file){
+    const at = file.indexOf(",")+1, head = /^data:audio\/(x-)?wav;base64,/.test(file) && file.length-at>=60 ? atob(file.slice(at, at+60)) : "";
+    return head ? { rate:head.charCodeAt(24) | head.charCodeAt(25)<<8 | head.charCodeAt(26)<<16, channels:head.charCodeAt(22) } : null;
+  }
+  // The step's inputs with every sound it will send made small enough. What Trim or Extract audio cut goes to Transcribe, LLM
+  // and Avatar steps as 16 kHz mono. For the others a sound that is too large to send becomes the best copy that fits. What
+  // can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
+  async function withFittedSound(n, inp, links, byId){
+    n._sent = null;   // the notes of an earlier run
+    const speech = /^(transcribe|llm|lipsync)$/.test(n.type), most = PICTURE_ROOM/TRIM_CHARS_PER_SEC;
+    let out = inp;
+    if(!speech && !/^(remix|tvideo|ivideo|vedit|endpoint)$/.test(n.type)) return out;
+    for(const l of links){
+      const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
+      if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
+      const file = await urlToDataUrl(url), was = wavSound(file);
+      if(speech ? was && was.rate<=16000 && was.channels===1 : file.length<=PICTURE_ROOM) continue;
+      if(!speech && await cleanVoiceMediaSeconds(url, false) > most) continue;
+      const copy = await trimAudioToWavUrl(url, 0, Infinity, speech ? 16000 : "fit");
+      if(out===inp) out = Object.assign({}, inp);
+      try{ out[port] = await urlToDataUrl(copy); } finally { URL.revokeObjectURL(copy); }
+      if(!speech) n._sent = { sound:t("Sound sent in mono at {rate} kHz to fit the size limit.").replace("{rate}", wavSound(out[port]).rate/1000) };
+    }
+    return out;
   }
   // Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
   function encodeWav(buf){
@@ -19362,9 +19395,9 @@ function imgExtra(n){
     return r.arrayBuffer();
   }
   // Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
-  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
-  // the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
-  // error for the caller (unsupported audio vs. a silent video with no audio track).
+  // rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels. "fit" takes the best
+  // that fits a request (soundThatFits). "speech" is full too, but 16 kHz mono for more than ten minutes. decodeFail
+  // tailors the error for the caller (unsupported audio vs. a silent video with no audio track).
   async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
     rate = rate || 24000;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -19384,11 +19417,9 @@ function imgExtra(n){
     const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
     const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
     let ch = 1;
-    if(rate==="full" || rate==="fit"){
-      const full = Math.min(2, src.numberOfChannels);
-      if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
-      else { rate = src.sampleRate; ch = full; }
-    }
+    if(rate==="speech") rate = take>600 ? 16000 : "full";
+    if(rate==="full" || rate==="fit")
+      [rate, ch] = rate==="fit" ? soundThatFits(take, src.sampleRate, Math.min(2, src.numberOfChannels)) : [src.sampleRate, Math.min(2, src.numberOfChannels)];
     const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
     const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
     node.start(0, s, take);
@@ -20455,7 +20486,7 @@ return "image/png";
   const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
   const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
   const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
+  const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // what Trim audio cut goes to an avatar as 16 kHz mono WAV (withFittedSound)
   const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
   const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
   const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
@@ -20557,7 +20588,6 @@ return "image/png";
   // A 3D file can't be made smaller here, so it is the one to blame, whatever pictures go with it. size: its characters in the request.
   const meshTooLarge = (size)=> t("This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.").replace("{size}", (size*0.75/1048576).toFixed(1));
   async function withFittedPictures(n, inp){
-    n._sent = null;   // the notes of an earlier run
     if(!PICTURE_PORTS[n.type]) return inp;
     const out = Object.assign({}, inp), chat = n.type==="llm";
     if(n.type==="inpaint" && out.image==null) out.image = await fullPicture(n.fields.image);
@@ -22960,7 +22990,8 @@ const PROMPT_CAPS = {
             checkStopped();
             if(isPaidNanoType(n.type)) checkCredential(credential);
             const noteCb = (msg, live)=> onStatus && onStatus(id, "run", msg, live);
-            const ready = await withFittedPictures(rn, isPaidNanoType(n.type) ? await withoutLocalLinks(rn, inp) : inp);
+            const own = isPaidNanoType(n.type) ? await withoutLocalLinks(rn, inp) : inp;
+            const ready = await withFittedPictures(rn, await withFittedSound(rn, own, activeLinks, byId));
             shaped = await withSourceShape(rn, ready);
             checkStopped();   // fitting can take seconds: after Stop or a change of account, nothing is sent
             if(isPaidNanoType(n.type)) checkCredential(credential);

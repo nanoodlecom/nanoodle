@@ -57,9 +57,10 @@ for (const file of ["index.html", "play.html"]) {
 // What Trim and Extract audio write for each step that takes sound. A new step that works in the browser belongs in the last row.
 for (const file of ["index.html", "play.html"]) {
   const page = readFileSync(join(ROOT, file), "utf8"), from = page.indexOf("function withSoundUse("), use = vm.runInNewContext("(" + /[^]*?\n *\}\n/.exec(page.slice(from))[0] + ")");
-  const sound = (type) => use({ id: "cut", fields: {} }, [{ from: { node: "cut" }, to: { node: "next" } }], () => ({ type })).fields.sound;
-  for (const [want, ...types] of [[16000, "transcribe", "llm", "lipsync"], ["fit", "cleanvoice", "endpoint", "game", "remix"], ["full", "trim", "soundtrack", "mixaudio", "vlettering"]])
+  const sound = (...types) => use({ id: "cut", fields: {} }, types.map((type) => ({ from: { node: "cut" }, to: { node: type } })), (type) => ({ type })).fields.sound;
+  for (const [want, ...types] of [["speech", "transcribe", "llm", "lipsync"], ["fit", "game"], ["full", "endpoint", "remix", "trim", "soundtrack", "mixaudio", "vlettering"]])
     for (const type of types) ok(sound(type) === want, `${file}: a sound cut for ${type} is ${sound(type)}, not ${want}`);
+  ok(sound() === "full" && sound("transcribe", "soundtrack") === "full" && sound("transcribe", "llm") === "speech", `${file}: a cut that anything but a speech step uses keeps its sound`);
 }
 
 const chrome = process.env.NANOODLE_CHROME && existsSync(process.env.NANOODLE_CHROME) ? process.env.NANOODLE_CHROME :
@@ -94,8 +95,9 @@ function stub() {
     if (method === "GET") return json({ data: lists[u.pathname] || [] });
     if (!/transcri|chat\/completions|audio\/speech/.test(u.pathname)) return json({});
     const form = opt.body instanceof FormData, body = form ? Object.fromEntries(opt.body) : JSON.parse(opt.body), file = body.file;
+    const inside = form ? "" : opt.body.match(/data:audio\/wav;base64,[\w+/]{60}/)?.[0] || (/"format":"wav"/.test(opt.body) ? opt.body.match(/UklGR[\w+/]{55}/)?.[0] : ""), heard = await wavOf(file || inside && "data:audio/wav;base64," + inside.slice(-60));   // the rate and channels of the sound that goes out
     if (file) body.file = { type: file.type, name: file.name, bytes: file.size };
-    sends.push({ path: u.pathname, form, body, chars: form ? 0 : opt.body.length });
+    sends.push({ path: u.pathname, form, body, heard, chars: form ? 0 : opt.body.length });
     if (body.model === "t/voice") return sound48();
     if (/chat/.test(u.pathname)) return json({ choices: [{ message: { content: "a picture" } }] });
     if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
@@ -115,8 +117,12 @@ function stub() {
   };
   const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms >= 900 && ms <= 6000 ? 20 : ms, ...a);   // no waiting between status checks
 
-  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", dead: "https://media.example.test/dead.mp3", page: "https://media.example.test/page.mp3", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), webm: "data:audio/webm;codecs=opus;base64," + btoa("a recording"), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2) };
-  window.wavOf = async (u) => { if (!/^blob:/.test(u || "")) return ""; const v = new DataView(await (await real(u)).arrayBuffer()), rate = v.getUint32(24, true), ch = v.getUint16(22, true); return [rate, ch, Math.round((v.byteLength - 44) / 2 / ch / rate * 1000) / 1000].join(" "); };
+  window.sound = () => window.P = { song: "https://media.example.test/song.wav", long: "https://media.example.test/three-hours.mp3", refused: "https://media.example.test/refused.wav", dead: "https://media.example.test/dead.mp3", page: "https://media.example.test/page.mp3", blocked: "https://media.example.test/blocked.mp3", clip: location.origin + "/scripts/fixtures/clipA.mp4", picture: "https://media.example.test/picture.png", hidden: "https://media.example.test/hidden.mp4", big: "data:video/mp4;base64," + "A".repeat(5e6), webm: "data:audio/webm;codecs=opus;base64," + btoa("a recording"), stereo: wav(2, 48000, 2), minute: wav(41, 24000, 2), tune: wav(35, 44100, 2) };
+  window.wavOf = async (u) => {
+    const v = new DataView(u instanceof Blob ? await u.arrayBuffer() : /^data:/.test(u || "") ? Uint8Array.from(atob(u.split(",")[1]), (c) => c.charCodeAt(0)).buffer : /^blob:/.test(u || "") ? await (await real(u)).arrayBuffer() : new ArrayBuffer(0));
+    if (v.byteLength < 44 || v.getUint32(0) !== 0x52494646) return "";
+    const rate = v.getUint32(24, true), ch = v.getUint16(22, true); return [rate, ch, Math.round(v.getUint32(40, true) / 2 / ch / rate * 1000) / 1000].join(" ");
+  };
   const wav = (secs, rate, channels) => {
     const b = new Uint8Array(44 + secs * rate * channels * 2), v = new DataView(b.buffer), str = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
     str(0, "RIFF"); v.setUint32(4, b.length - 8, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true); v.setUint32(24, rate, true); v.setUint32(28, rate * channels * 2, true); v.setUint16(32, channels * 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, b.length - 44, true);
@@ -203,7 +209,10 @@ async function browser() {
       ["heard", "trim", { start: 0.5, length: 1 }, { audio: "stereo" }], ["heardcut", "trim", { start: 0, length: 0.5 }, { audio: "heard:audio" }],
       ["short", "trim", { start: 0, length: 1 }, { audio: "stereo" }], ["short2", "remix", { model: "t/remix", prompt: "short2" }, { audio: "short:audio" }],
       ["large", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["large2", "remix", { model: "t/remix", prompt: "large2" }, { audio: "large:audio" }],
-      ["bed", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["mixed", "mixaudio", {}, { audio: "bed:audio" }],   // the same length into a step that works in the browser
+      ["bed", "trim", { start: 0, length: 40 }, { audio: "minute" }], ["mixed", "mixaudio", {}, { audio: "bed:audio" }],
+      // One cut for everybody: each step gets the best that it can use. 30 seconds for a cover go out at 44.1 kHz.
+      ["tuned", "trim", { start: 0, length: 30 }, { audio: "tune" }], ["laid", "mixaudio", {}, { audio: "tuned:audio" }], hear("read", "t/plain", "tuned:audio"), ["covered", "remix", { model: "t/remix", prompt: "covered" }, { audio: "tuned:audio" }], ["listened", "llm", { model: "t/chat", prompt: "listened" }, { audio: "tuned:audio" }],
+      ["whole", "remix", { model: "t/remix", prompt: "whole" }, { audio: "tune" }],   // the same length into a step that works in the browser
       ["pulled", "extractaudio", { start: 0, length: "" }, { video: "clip" }], ["pulled2", "extractaudio", { start: 0, length: "" }, { video: "clip" }], hear("said", "t/plain", "pulled2:audio"),
       // A model that lists audio_url and modes ("cover" is out of range on purpose), and one that lists nothing ("short2").
       ["cover", "remix", { model: "t/modes", prompt: "cover", strength: 7, repainting_start: 5 }, { audio: "song" }], ["patch", "remix", { model: "t/modes", prompt: "patch", music_mode: "repaint", repainting_start: 5, repainting_end: 9 }, { audio: "song" }],
@@ -255,10 +264,13 @@ async function browser() {
       // The editor's card goes back to Text as soon as the model is known. An app keeps what it was given, so the run stops.
       if (where === "editor") said("gated", "plain words", {}); else ok(!of("gated").length && /can’t return that output/.test(view.gated.error), "an output the model doesn't list stops before anything is sent" + say("gated"));
       // "rate channels seconds", from the WAV header.
-      const wavs = { heard: "48000 2 1", heardcut: "48000 2 0.5", cut: "16000 1 1", short: "48000 2 1", large: "16000 1 40", bed: "24000 2 40", pulled2: "16000 1 1" };
+      const wavs = { heard: "48000 2 1", heardcut: "48000 2 0.5", cut: "48000 2 1", short: "48000 2 1", large: "24000 2 40", bed: "24000 2 40", tuned: "44100 2 30" };
       for (const id in wavs) ok(view[id].wav === wavs[id], `${id} is written as ${wavs[id]}` + say(id));
       ok(/^(44100|48000) 1 1(\.0\d*)?$/.test(view.pulled.wav), "Extract audio keeps the video's sound as it is" + say("pulled"));
       const large = sends.find((s) => s.body?.input === "large2"); ok(large && large.chars < 4.4 * 1024 * 1024, `a long clip is sent small enough (${large?.chars})`);
+      const went = (id, want) => { const found = sends.filter((s) => s.body && (s.body.language === id || s.body.input === id || JSON.stringify(s.body.messages || "").includes(`"${id}"`))).map((s) => s.heard); ok(found.length && found.every((f) => f === want), `${id} goes out as ${want}, not ${found} (${where}, run ${round})`); };
+      went("read", "16000 1 30"); went("said", "16000 1 1"); if (round % 2) went("cutjob", "16000 1 1"); went("covered", "44100 1 30"); went("listened", "16000 1 30"); went("large2", "24000 1 40"); went("whole", "44100 1 35"); went("short2", "48000 2 1");
+      if (where === "editor") ok(/mono at 44\.1 kHz/.test(view.covered.notes) && !view.short2.notes, "a smaller copy of a sound is mentioned" + say("covered"));
       const remix = (id, body) => { const s = sends.filter((x) => x.body?.input === id); ok(s.length === 1 && JSON.stringify(Object.entries(s[0].body).sort()) === JSON.stringify(Object.entries({ input: id, ...body }).sort()), `${id} is sent under the catalog's names (${where}, run ${round}: ${JSON.stringify(s)} ${JSON.stringify(view[id])})`); };
       const audio_url = "https://media.example.test/song.wav";
       remix("cover", { model: "t/modes", audio_url, music_mode: "cover", strength: 1 });
@@ -273,11 +285,11 @@ async function browser() {
       ok(/no sound/.test(view.silent.error), "a video without sound" + say("silent"));
       const chats = sends.filter((s) => /chat/.test(s.path)).map((s) => JSON.stringify(s.body));
       ok(/set to Still image/.test(view.used.error) && !chats.some((c) => c.includes('"used"')), "a 3D picture wired as a video stops before anything is sent" + say("used"));
-      ok(chats.length === 1 && chats[0].includes('"both"') && /image_url/.test(chats[0]) && !/video/.test(chats[0]) && view.both.text === "a picture", "a 3D step whose picture is wired too still runs" + say("both"));
+      ok(chats.filter((c) => !c.includes('"listened"')).length === 1 && chats.some((c) => c.includes('"both"') && /image_url/.test(c) && !/video/.test(c)) &&  view.both.text === "a picture", "a 3D step whose picture is wired too still runs" + say("both"));
       const spoken = (id, want, size) => { const { path, body: { input, ...rest } = {}, chars } = sends.find((s) => s.body?.input === id) || {}; ok(/speech/.test(path) && JSON.stringify(Object.entries(rest).sort()) === JSON.stringify(Object.entries(want).sort()) && (!size || Math.abs(chars - size) < 200) && view[id].audio, `${id}: the voice sample (${where}, run ${round}: ${chars} ${JSON.stringify(rest)} ${view[id].error})`); };
       const model = "voxtral-mini-tts-3-0", ref_audio = "UklGR";
       for (const s of sends) if (s.body?.ref_audio) s.body.ref_audio = s.body.ref_audio.slice(0, 5);   // "RIFF" in base64, with no "data:" in front
-      spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 42728); spoken("preset", { model, voice: "amy" });
+      spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 256060); spoken("preset", { model, voice: "amy" });
       spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" });
       ok(/can’t add that generated song/.test(view.mute.error), "a song that doesn't download says why" + say("mute"));
     };

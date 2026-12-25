@@ -1,5 +1,6 @@
 // German texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.de = {
+  "Sound sent in mono at {rate} kHz to fit the size limit.":"Ton in Mono mit {rate} kHz gesendet, damit er unter der Größengrenze bleibt.",
   "Split text":"Text aufteilen",
   "Take fields from a JSON answer, or lines from a list":"Nimmt Felder aus einer JSON-Antwort oder Zeilen aus einer Liste",
   "json field pick extract parse key value list line item separate select":"json feld auswählen herausholen schlüssel wert liste zeile eintrag trennen",

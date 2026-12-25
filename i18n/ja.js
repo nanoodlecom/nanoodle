@@ -1,5 +1,6 @@
 // Japanese texts of the editor: English source -> translation. Every file here has the same keys (scripts/check-i18n-coverage.mjs).
 I18N.ja = {
+  "Sound sent in mono at {rate} kHz to fit the size limit.":"サイズ上限に収まるよう、音声を {rate} kHz のモノラルで送信しました。",
   "Split text":"テキストを分割",
   "Take fields from a JSON answer, or lines from a list":"JSON回答の項目やリストの行を取り出す",
   "json field pick extract parse key value list line item separate select":"json 項目 選ぶ 抽出 キー 値 リスト 行 分ける 選択",
