@@ -16,12 +16,13 @@
 //
 // 3. Dead-end hint. Image→Video told you to use Text→Video's ref ports even when the
 //    model is not in that picker (Vidu Q4: text_to_video false). The hint shows only
-//    when the model is actually t2v. "Generate reference mode audio" is hidden on
-//    Image→Video, where reference mode cannot be selected.
+//    when the model is actually t2v. Vidu Q4's reference ports are on Image→Video
+//    itself, with the mode and the audio switch that go with them.
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -138,15 +139,10 @@ ui.catItem = (_kind, id) => ui.models[id] || null;
 vm.createContext(ui);
 const bundle = [
   grab(/const PRICE_OR_DIM_PARAM = \/[^\n]*;/, "PRICE_OR_DIM_PARAM"),
-  grab(/const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-  grab(/const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-  grab(/const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-  grab(/const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-  grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
-  grab(/const VIDEO_REF_MAX = \[[\s\S]*?\];/, "VIDEO_REF_MAX"),
+  videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "videoRefSpec"),
+  extractFn(IDX, "videoExtraPorts"), extractFn(IDX, "videoRefSpec"),
   "const withEffectiveModel = (n) => n;", extractFn(IDX, "refreshRefHint"),
   "globalThis.api = { videoFreetextSkip, videoOptDefs, videoRefSpec, refreshRefHint };",
 ].join("\n");
@@ -193,7 +189,7 @@ ui.models["vidu-q4"] = {
     seed: { type: "number", label: "Seed", default: -1 },
     aspect_ratio: { type: "select", label: "Reference mode aspect ratio", default: "16:9", options: [{ value: "16:9" }, { value: "1:1" }] },
     generate_audio: { type: "switch", label: "Generate reference mode audio", default: false },
-    reference_images: { type: "text", label: "Reference image URLs", description: "Reference mode only. Up to 12 image URLs." },
+    reference_images: { type: "text", label: "Reference image URLs", description: "Reference mode only. Up to 12 image URLs or data URIs, including a starting image if supplied." },
     reference_audios: { type: "text", label: "Reference voice URLs", description: "Reference mode only." },
     imageUrl: { type: "string", description: "Starting PNG, JPEG or WebP image, required in image-to-video." },
     prompt: { type: "string", description: "Optional for image-to-video." },
@@ -221,8 +217,10 @@ if (!ivideoKeys.includes("imageUrl")) ok("Image→Video model options omit image
 else fail("Image→Video still shows imageUrl: " + JSON.stringify(ivideoKeys));
 if (!ivideoKeys.includes("reference_images") && !ivideoKeys.includes("referenceImages")) ok("Image→Video model options omit reference image URLs");
 else fail("Image→Video still shows a reference-image text box: " + JSON.stringify(ivideoKeys));
-if (!ivideoKeys.includes("generate_audio")) ok("Image→Video hides Generate reference mode audio");
-else fail("Image→Video still shows generate_audio: " + JSON.stringify(ivideoKeys));
+if (ivideoKeys.includes("generate_audio") && ivideoKeys.includes("mode")) ok("Image→Video shows reference mode and its audio switch: no other step lists the model, so its reference ports are here");
+else fail("Image→Video lost a reference mode knob: " + JSON.stringify(ivideoKeys));
+if (api.videoRefSpec({ type: "ivideo", fields: { model: "vidu-q4" } })?.cap === 11) ok("Image→Video takes 11 references beside the start image, of the 12 the entry allows");
+else fail("Vidu Q4 reference limit: " + JSON.stringify(api.videoRefSpec({ type: "ivideo", fields: { model: "vidu-q4" } })));
 if (ivideoKeys.includes("seed")) ok("Image→Video still shows Seed");
 else fail("Image→Video dropped Seed: " + JSON.stringify(ivideoKeys));
 if (ivideoKeys.includes("negative_prompt")) ok("Image→Video still shows a negative prompt");
@@ -253,7 +251,7 @@ ui.models["seedance-ref"] = {
 ui.models["plain-i2v"] = { id: "plain-i2v", t2v: true, params: { seed: { type: "number" } }, pricing: {} };
 
 const viduHint = hintFor("vidu-q4");
-if (viduHint === "") ok("Image→Video drops the Text→Video ref hint for Vidu Q4");
+if (viduHint === "") ok("Image→Video has no Text→Video ref hint for Vidu Q4");
 else fail("Vidu Q4 still shows the ref hint: " + viduHint);
 const seedHint = hintFor("seedance-ref");
 if (seedHint.includes("Text→Video") && seedHint.includes("ref ports")) ok("Image→Video keeps the ref hint when the model is on Text→Video");

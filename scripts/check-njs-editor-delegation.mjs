@@ -19,6 +19,7 @@ import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -115,7 +116,7 @@ const REAL = [
   extractFn("njsOn"), extractFn("njsCatalogRaw"), extractFn("njsCatalogs"),
   extractFn("njsCtx"), extractFn("njsRunFor"), extractFn("assertRunCredential"),
   extractFn("pendingMediaJobs"), extractFn("pollAudio"),
-  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("collectAudioParams"),
+  extractFn("remixRun"), extractFn("remixSourceAudio"), extractFn("addRemixTrack"), extractFn("collectAudioParams"),
   extractFn("assertGenerateSongLyrics"), extractConst("AUDIO_PARAMS"),
   grab(/const runSignal = [\s\S]+?\n};/, "runSignal"),
   extractFn("urlToDataUrl"), extractFn("mediaFetchError"),
@@ -127,11 +128,12 @@ const REAL = [
   extractFn("contentResponseMime"), extractFn("sniffContentMime"), extractFn("contentBytesToDataUrl"),
   extractFn("resolveProviderMediaUrl"), extractFn("resolveContentMedia"),
   extractFn("isOpaqueContentRedirect"), extractFn("contentBearerHeaders"),
-  extractFn("readCappedContentBody"), extractFn("contentFetchForEngine"),
+  extractFn("readContentFile"), extractFn("isSignedContentLink"), extractFn("contentFetchForEngine"),
   extractFn("opaqueContentError"), extractFn("deliverResolvedMedia"),
   extractFn("videoSourceOpts"), extractFn("audioSourceOpts"),
   grab(/const NJS_TYPES = \{[^\n]*\};/, "NJS_TYPES"),
   grab(/const REF_PORT_RE = \/[^\n]*;/, "REF_PORT_RE"),
+  videoRules, SRC.slice(SRC.indexOf("const videoLink = "), SRC.indexOf("const sendVideoWires = ")),
   grab(/const IMG_INPUT_ROLES = \{[^\n]*\};/, "IMG_INPUT_ROLES"),   // njsRunFor's role-model veto reads it
   extractFn("withLocale"), extractFn("collectImageInputs"), extractFn("llmOpts"),
   extractFn("chatModelCan"), extractFn("modelSupportsImages"), extractFn("modelSupportsAudio"), extractFn("modelSupportsVideo"), extractFn("videoInputPart"), extractFn("audioInputPart"),

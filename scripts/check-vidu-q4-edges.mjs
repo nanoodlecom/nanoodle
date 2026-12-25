@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -165,15 +166,10 @@ ui.catItem = (_kind, id) => ui.models[id] || null;
 vm.createContext(ui);
 vm.runInContext([
   grab(/const PRICE_OR_DIM_PARAM = \/[^\n]*;/, "PRICE_OR_DIM_PARAM"),
-  grab(/const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-  grab(/const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-  grab(/const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-  grab(/const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-  grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
-  grab(/const VIDEO_REF_MAX = \[[\s\S]*?\];/, "VIDEO_REF_MAX"),
+  videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
-  extractFn(IDX, "videoRefSpec"),
+  extractFn(IDX, "videoExtraPorts"), extractFn(IDX, "videoRefSpec"),
   "const withEffectiveModel = (n) => n;", extractFn(IDX, "refreshRefHint"),
   "globalThis.api = { videoFreetextSkip, videoOptDefs, videoRefSpec, refreshRefHint };",
 ].join("\n"), ui);
@@ -216,7 +212,7 @@ const api = ui.api;
 {
   ui.models["vidu-edges"] = {
     id: "vidu-edges",
-    t2v: false,
+    t2v: true,   // reference mode lives on Text→Video
     i2v: true,
     params: {
       generate_audio: { type: "switch", label: "Generate reference-mode audio", default: false },

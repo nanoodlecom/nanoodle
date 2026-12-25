@@ -46,9 +46,11 @@ export async function withPage(stub, work) {
     const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: stub });
-    return await work({ run, until, open: async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); } });
+    return await work({ run, until, open: async (path, ready, ms) => { await send("Page.navigate", { url: origin + path }); await until(ready, ms); } });
   } finally {
     socket?.close(); proc.kill("SIGKILL"); server.close();
     await new Promise((r) => proc.exitCode != null || proc.signalCode ? r() : proc.once("exit", r)); rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }
+// The same, with the stub given as a function.
+export const chromePage = (stub, work) => withPage(`(${stub})();`, work);

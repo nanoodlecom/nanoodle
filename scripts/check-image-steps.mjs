@@ -120,13 +120,13 @@ const OFFERED = {
   image: ["meta/muse-image/text-to-image", "bytedance/seedream-v5.5/edit", "flux-2-klein-4b"],   // seedream's tags say it also starts from text
   edit: ["sam3-image", "qwen-image-2.1/edit", "flux-2-klein-4b", "bria/product-holding", "bria/rmbg-3"],
   inpaint: ["flux-pro/v1/erase", "pruna-ai/p-image/edit"],
-  tvideo: ["ltx-2-19b"], ivideo: ["kandinsky6-lite", "vidu-q4", "davinci-magihuman", "alibaba/wan-3.0/reference-to-video"], vedit: ["wan-22-animate", "blackforestlabs/flux-3/edit-video"],
+  tvideo: ["ltx-2-19b"], ivideo: ["kandinsky6-lite", "vidu-q4", "davinci-magihuman", "alibaba/wan-3.0/reference-to-video"], vedit: ["wan-22-animate", "blackforestlabs/flux-3/edit-video", "veed/lipsync-v2"],
   lipsync: ["kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
 };
 const HIDDEN = {
   image: ["sam3-image", "qwen-image-2.1/edit", "bria/virtual-try-on", "flux-pro/v1/vto", "flux-pro/v1/erase"], edit: ["flux-pro/v1/erase"], inpaint: ["flux-2-klein-4b"],
   tvideo: ["music-video-generator"], ivideo: ["wan-22-animate", "kling-v2-avatar-standard", "longcat-avatar-1.6", "music-video-generator", "heygen/avatar-6"],
-  vedit: ["veed/lipsync-v2", "heygen/avatar-6"], lipsync: ["wan-22-animate", "veed/lipsync-v2"],
+  vedit: ["heygen/avatar-6"], lipsync: ["wan-22-animate", "veed/lipsync-v2"],
 };
 const offers = (where, lists) => { for (const [type, ids] of Object.entries(lists)) {
   for (const id of OFFERED[type]) ok(ids.includes(id), `${where}: ${type} offers ${id}`);
@@ -135,7 +135,7 @@ const offers = (where, lists) => { for (const [type, ids] of Object.entries(list
 // A saved card keeps a model its picker no longer offers, and says where it runs.
 const KEPT = [["image", "sam3-image", "This model needs a picture. Use it on the Edit step."], ["edit", "flux-pro/v1/erase", "This model needs a brushed area. Use it on the Inpaint step."],
   ["ivideo", "kling-v2-avatar-standard", "This model needs a sound. Use it on the Avatar / lipsync step."], ["ivideo", "wan-22-animate", "This model needs a video. Use it on the Video edit step."],
-  ["vedit", "veed/lipsync-v2", "This model needs a sound, which this step can’t take. Pick another model."], ["edit", "google/virtual-try-on", "needs 2 images (person, garment)"], ["edit", "qwen-image-2.1/edit", ""]];
+  ["vedit", "veed/lipsync-v2", ""], ["vedit", "heygen/avatar-6", "This model needs a sound. Use it on the Avatar / lipsync step."], ["edit", "google/virtual-try-on", "needs 2 images (person, garment)"], ["edit", "qwen-image-2.1/edit", ""]];
 
 const APP = '<div id="app-inputs"></div><div class="run-row"><button id="app-run">Run</button></div><div id="app-status"></div><div id="app-output"></div>';
 // The player picks with its own copy of the rules.

@@ -27,6 +27,7 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { videoRules } from "./lib/editor-vm.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const IDX = readFileSync(join(ROOT, "index.html"), "utf8");
@@ -56,11 +57,7 @@ const grab = (re, what) => {
 
 const bundle = [
   grab(/const PRICE_OR_DIM_PARAM = \/[^\n]*;/, "PRICE_OR_DIM_PARAM"),
-  grab(/const VIDEO_IMG_ROLE_KEYS = \{[^}]*\};/, "VIDEO_IMG_ROLE_KEYS"),
-  grab(/const VIDEO_REF_PRICE_KEYS = \[[^\]]*\];/, "VIDEO_REF_PRICE_KEYS"),
-  grab(/const videoRefsModePriced = \(p\)=>[\s\S]*?;/, "videoRefsModePriced"),
-  grab(/const videoRefsModeOpt = \(m\)=>\{[^}]*\};/, "videoRefsModeOpt"),
-  grab(/const videoRefsPriced = \(m\)=> \{[^}]*\};/, "videoRefsPriced"),
+  videoRules,
   extractFn(IDX, "videoFreetextSkip"),
   extractFn(IDX, "videoOptDefs"),
   "globalThis.__t = { videoOptDefs };",
@@ -85,6 +82,7 @@ const T = ctx.__t;
 // of node, which the existing canRef gate already covers and this file leaves untouched).
 const MODE_MODEL = "omni-video-model";
 ctx.catItem = (_kind, id) => id === MODE_MODEL ? {
+  t2v: true,
   params: {
     mode: {
       type: "select",
@@ -123,7 +121,7 @@ const modeValues = (nodeType) => {
     `tvideo has no video port — "video-extend" must be hidden (same dead end as video-edit), got ${JSON.stringify(vals)}`);
 }
 
-// ---- ivideo (Image→Video): ALWAYS sends the wired image, no video port, no refInputs ----------
+// ---- ivideo (Image→Video): ALWAYS sends the wired image, no video port. This model's references are on Text→Video ----
 {
   const vals = modeValues("ivideo");
   ok(vals.includes("auto"), "ivideo: auto always offered");
@@ -135,7 +133,7 @@ const modeValues = (nodeType) => {
   ok(!vals.includes("video-extend"),
     `ivideo has no video port — "video-extend" must be hidden, got ${JSON.stringify(vals)}`);
   ok(!vals.includes("reference-to-video"),
-    `ivideo has no refInputs (endFrame instead) — "reference-to-video" must stay hidden regardless of the model's ref param, got ${JSON.stringify(vals)}`);
+    `the entry does not say what a start image does beside references — "reference-to-video" must stay hidden, got ${JSON.stringify(vals)}`);
 }
 
 // ---- vedit (Video edit): ALWAYS sends the wired video, no image port ----------------------------
@@ -157,6 +155,7 @@ const modeValues = (nodeType) => {
 // the advertising — same as a price key. Nodes with refInputs must offer it; ivideo must not.
 {
   ctx.catItem = (_kind, id) => id === "mode-opt-ref-model" ? {
+  t2v: true,
     params: {
       mode: {
         type: "select",
@@ -186,6 +185,7 @@ const modeValues = (nodeType) => {
 // ---- a model with no ref evidence at all (no param, no price key, no reference* mode) ----
 {
   ctx.catItem = (_kind, id) => id === "no-ref-model" ? {
+  t2v: true,
     params: {
       mode: {
         type: "select",
@@ -209,6 +209,7 @@ const modeValues = (nodeType) => {
 // ---- Omni-shaped catalog: no mode param at all (live 2026-09-01) ------------
 {
   ctx.catItem = (_kind, id) => id === "google/gemini-omni-flash/v1.1" ? {
+  t2v: true,
     params: {
       duration: { type: "select", options: [{ value: "8" }], default: "8" },
       resolution: { type: "select", options: [{ value: "720p" }, { value: "4k" }], default: "720p" },
@@ -227,6 +228,7 @@ const modeValues = (nodeType) => {
 // ---- Omni-shaped pricing + a Seedance-style mode select: canRef via billed r2v mode ----
 {
   ctx.catItem = (_kind, id) => id === "omni-with-mode" ? {
+  t2v: true,
     params: {
       mode: {
         type: "select",
@@ -256,6 +258,7 @@ const modeValues = (nodeType) => {
 // mode.options value "reference". Short edit/extend gate like hyphenated video-edit/extend.
 {
   ctx.catItem = (_kind, id) => id === "google/gemini-omni-flash/v1.2" ? {
+  t2v: true,
     params: {
       mode: {
         type: "select",
