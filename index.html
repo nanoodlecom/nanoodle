@@ -12039,7 +12039,7 @@ function refreshKeyframeInput(n){
   const box = n.el && NODE_TYPES[n.type].keyframeInput && n.el.querySelector("[data-keyframetime]"); if(!box) return;
   const spec = videoExtraPorts(withEffectiveModel(n)).keyframe;
   const more = spec ? [...new Set(graph.links.filter(l=> l.to.node===n.id && videoPortWord(l.to.port)==="keyframe").map(l=> portIdx(l.to.port)))].filter(i=> i>1 && i<=spec.cap).sort((a,b)=> a-b) : [];
-  const timeBox = (i)=>{ const field = "keyframeTime" + (i>1 ? i : ""); return `<div><label>${esc(i>1 ? t("keyframe {n} at (seconds)").replace("{n}", i) : t("keyframe at (seconds)"))}</label><input data-keyframetime-in="${field}" type="number" min="0" step="0.1" value="${esc(n.fields[field] ?? (i>1 ? "" : 0))}"></div>`; };
+  const timeBox = (i)=>{ const field = "keyframeTime" + (i>1 ? i : ""), says = esc(i>1 ? t("keyframe {n} at (seconds)").replace("{n}", i) : t("keyframe at (seconds)")); return `<div><label>${says}</label><input data-keyframetime-in="${field}" aria-label="${says}" type="number" min="0" step="0.1" value="${esc(n.fields[field] ?? (i>1 ? "" : 0))}"></div>`; };
   box.innerHTML = spec ? [1, ...more].map(timeBox).join("") : "";
   box.querySelectorAll("input").forEach(el=> el.addEventListener("change", ()=>{
     const field = el.dataset.keyframetimeIn, secs = parseFloat(el.value), first = field==="keyframeTime";
