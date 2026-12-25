@@ -82,11 +82,14 @@ async function shared() {
   ok(portrait.length + audio.length <= PICTURE_ROOM && /jpeg;/.test(portrait), "an avatar's portrait makes room for its audio");
   const refusal = await fitPortrait(n, picture(1400, 1400, 6e6), audio.padEnd(5e6, "A")).catch((e) => e.message);
   ok(/^This audio is too large to send\. .*Trim audio step to keep 95 seconds or less/.test(refusal), "too much audio is refused with a length that fits: " + refusal);
-  // The bundled library retries a "too large" refusal with 15 s of audio unless the error is a plain one.
-  const ctx = { video: async () => { throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
+  // A "too large" answer from the provider is final: the bundled library must not send a shorter sound by itself.
+  const page = {};
+  new Function("window", readFileSync(join(ROOT, "vendor/njs-engine.js"), "utf8"))(page);
+  let posts = 0;
+  const ctx = { video: async () => { posts++; throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
   fitForLibrary(ctx, n);
-  const e = await ctx.video("m", "p", { audioDataUrl: audio }, small).catch((x) => x);
-  ok(e.message === "Request Entity Too Large" && e.status === undefined, "a size refusal is final for the library");
+  const e = await page.NanoodleEngine.RUNNERS.lipsync({ ...n, fields: { ...n.fields, model: "m" } }, { image: portrait, audio }, ctx).catch((x) => x);
+  ok(posts === 1 && e.message === "Request Entity Too Large", `a size refusal is final for the library: ${posts} request(s), ${e.message}`);
   const out = {}; n._sent = { pictures: "", audio: "x" }; keepSentNotes(n, out);
   ok(SENT_NOTES.get(out)?.join() === "x", "only real notes are kept with a result");
 }
