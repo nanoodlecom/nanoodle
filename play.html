@@ -19761,7 +19761,7 @@ function imgExtra(n){
      file, for the models that were tried with it, else under two minutes of 16 kHz WAV. Every part is a paid request.
      Shared twin: index.html and play.html RUNTIME_JS. NO backticks (String.raw template). */
   const UPLOAD_SOUND_MAX = 3.5*1024*1024, MOST_PARTS = 40;
-  const HEARS_OGG = /^(nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$)/;
+  const HEARS_OGG = /^(nvidia\/parakeet-tdt|gemini-transcribe-1$|voxtral-mini-transcribe|qwen\/qwen3-asr-|elevenlabs\/scribe-v3$|Whisper-Large-V3$|whisper-1$|microsoft\/mai-transcribe-2\.5$)/;
   const ONLY_LISTED = /^(meta\/muse-voice-transcribe|qwen\/qwen3-asr-|voxtral-)/;   // these refuse a kind of file that their catalog entry doesn't list
   let OPUS_WORKS = null;   // whether this browser can write Opus, once it was asked
   async function opusWorks(){
@@ -19867,7 +19867,7 @@ function imgExtra(n){
     if(sp && !transcriptOutputs(sp, tellsSpeakers, model).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
     const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
     const verbose = !sp || transcriptOutputs(sp).includes("times");
-    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" || model===JOB_TIMES ? { diarize:true } : {}) };
+    return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
   }
   const transcriptWords = (j)=> j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
   // The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.

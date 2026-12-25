@@ -107,7 +107,7 @@ function stub() {
     if (/speech/.test(u.pathname)) { for (const k in body) if (String(body[k]).length > 999) body[k] = body[k].slice(0, 21) + "…"; return json({ url: "https://media.example.test/made.wav", cost: 0 }); }
     if (u.pathname === "/api/transcribe/status") {   // the first check waits, the second is refused, the third has the text
       const n = checks[body.runId] = (checks[body.runId] || 0) + 1;
-      if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", metadata: { language: "eng", ...(body.diarize === true ? { words: [["Hello", 0.5, 0.9, 0], ["everyone.", 1, 1.5, 0], ["Hi", 2, 2.3, 1], ["there!", 2.4, 3, 1]].map(([text, start, end, who]) => ({ text, start, end, type: "word", speaker_id: "speaker_" + who })) } : {}) } });   // as Elevenlabs-STT answered on 2026-12-25
+      if (/^who/.test(body.runId)) return json({ status: "completed", transcription: "Hello everyone. Hi there!", metadata: { language: "eng", words: [["Hello", 0.5, 0.9, 0], ["everyone.", 1, 1.5, 0], ["Hi", 2, 2.3, 1], ["there!", 2.4, 3, 1]].map(([text, start, end, who]) => ({ text, start, end, type: "word", speaker_id: body.diarize === true ? "speaker_" + who : null })) } });   // as Elevenlabs-STT answered on 2026-12-25
       if (/^fail/.test(body.runId)) return json({ data: { status: "FAILED", error: "no speech found" } });
       return n === 1 ? json({ data: { status: "IN_PROGRESS" } }, 200, { "X-Poll-After": "4" }) : n === 2 ? json({ error: "not now" }, 401)
         : json({ status: "completed", transcription: "words from the job", metadata: { chargedDuration: 2, language: "en" } });
@@ -265,8 +265,8 @@ async function browser() {
       said("wordsrt", "1\n00:00:00,000 --> 00:00:00,400\nHi.\n\n2\n00:00:01,000 --> 00:00:01,900\nHey, you two.\n", { response_format: "verbose_json", timestamp_granularities: ["word"] });
       said("jobspeakers", "Speaker 1: Hello everyone.\nSpeaker 2: Hi there!", { diarize: "true" });
       // Its catalog entry lists only json, but its finished job has the times of every word.
-      said("jobtimes", "[0:00] Hello everyone.\n[0:02] Hi there!", { diarize: "true" });
-      said("jobsrt", "1\n00:00:00,500 --> 00:00:01,500\nHello everyone.\n\n2\n00:00:02,000 --> 00:00:03,000\nHi there!\n", { diarize: "true" });
+      said("jobtimes", "[0:00] Hello everyone.\n[0:02] Hi there!", {});
+      said("jobsrt", "1\n00:00:00,500 --> 00:00:01,500\nHello everyone.\n\n2\n00:00:02,000 --> 00:00:03,000\nHi there!\n", {});
       said("jobplain", "Hello everyone. Hi there!", {});
       ok(view.nospeakers.text === "who knows" && (where === "player" || /no speaker names/.test(view.nospeakers.notes)), "a paid reply without speakers gives its text and says so" + say("nospeakers"));
       // The editor's card goes back to Text as soon as the model is known. An app keeps what it was given, so the run stops.
