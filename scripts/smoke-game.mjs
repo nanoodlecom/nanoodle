@@ -62,29 +62,35 @@ async function craftInApp(app, page, asked) {
   await win(page, app.frameLocator('[data-node="g"] iframe'));
 }
 
-/** The provider streams an answer when it is asked to: thoughts first, then the text in pieces. */
+/** The provider streams an answer when it is asked to: thoughts first, then the text in pieces.
+ *  Where a test follows the phases it sets window.phase to 0, and an answer goes on once the test has seen what it needs. */
 function streaming() {
-  const plain = window.fetch;
+  const plain = window.fetch; let answers = 0;
   window.fetch = async (url, how) => {
     const answer = await plain(url, how);
     if (!answer.ok || typeof how?.body !== "string" || !how.body.includes('"stream":true')) return answer;
+    const first = ++answers === 1;
     const { choices, cost } = await answer.json(), text = choices[0].message.content, size = Math.max(1, Math.ceil(text.length / 25)), wait = ms => new Promise(r => setTimeout(r, ms)), bytes = new TextEncoder();
+    const seen = async phase => { for (let i = 0; window.phase < phase && i < 1500; i++) await wait(20); };
     return new Response(new ReadableStream({ async start(out) {
       const send = piece => out.enqueue(bytes.encode(`data: ${JSON.stringify(piece)}\n\n`));
-      send({ choices:[{ delta:{ reasoning:"First I think about the flag and the way to it." } }] }); await wait(900);
-      for (let i = 0; i < text.length; i += size) { send({ choices:[{ delta:{ content:text.slice(i, i + size) } }] }); await wait(60); }
+      send({ choices:[{ delta:{ reasoning:"First I think about the flag and the way to it." } }] }); await wait(900); await seen(first ? 1 : 3);
+      for (let i = 0; i < text.length; i += size) { if (first && i === size * 12) await seen(2); send({ choices:[{ delta:{ content:text.slice(i, i + size) } }] }); await wait(60); }
       send({ choices:[{ delta:{}, finish_reason:"stop" }] }); send({ choices:[], cost }); out.enqueue(bytes.encode("data: [DONE]\n\n")); out.close();
     } }), { headers:{ "Content-Type":"text/event-stream" } });
   };
 }
+/** Tells the scripted answers of this page how far the test has followed them. */
+const phases = el => async n => { for (const at of [el, el.page().locator(":root")]) await at.evaluate((_, n) => { window.phase = n; }, n); };   // an app in a frame sends its requests through the page around it
 /** While a step works, its panel says what it does, shows the growing code, and then what the playtest sees. */
-async function showsProgress(panel, shot) {
-  await panel.getByText("words of thought").waitFor({ timeout:60000 });
+async function showsProgress(run, panel, shot) {
+  const saw = phases(run); await saw(0); await run.click();
+  await panel.getByText("words of thought").waitFor({ timeout:60000 }); await saw(1);
   await panel.locator(".nn-live-text", { hasText:/[{;]/ }).waitFor({ timeout:60000 });
-  assert.match(await panel.locator(".nn-live-head").innerText(), /Writing the code · \d+ lines\s+\d+:\d\d/); await shot("writing");
+  assert.match(await panel.locator(".nn-live-head").innerText(), /Writing the code · \d+ lines\s+\d+:\d\d/); await shot("writing"); await saw(2);
   await panel.locator(".nn-live-pics img").nth(2).waitFor({ timeout:60000 }); await shot("playing");
   assert.ok(+await panel.getByRole("progressbar").getAttribute("aria-valuenow") >= 66);
-  await panel.getByText(/Repair 1 of 3 · \d of 9 checks hold/).waitFor({ timeout:60000 }); await shot("repairing");
+  await panel.getByText(/Repair 1 of 3 · \d of 9 checks hold/).waitFor({ timeout:60000 }); await shot("repairing"); await saw(3);
 }
 
 async function open(path, { graph:shown = graph, answer, locale = "en-US" } = {}) {
@@ -130,8 +136,7 @@ const tests = {
     await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
     const card = e.page.locator('.node[data-id="g"]');
     await card.getByText("We have not seen this model finish a game.").waitFor();
-    await card.locator('header [data-act="run"]').click();
-    await showsProgress(card.locator(".nn-live"), name => e.shot("editor-" + name));
+    await showsProgress(card.locator('header [data-act="run"]'), card.locator(".nn-live"), name => e.shot("editor-" + name));
     await e.page.waitForFunction(() => ["done", "error"].includes(byId("g").el.dataset.status), null, { timeout:120000 });
     assert.equal(await e.page.evaluate(() => byId("g").el.dataset.status), "done", await card.innerText());
     assert.equal(await e.page.locator(".nn-live").count(), 0, "the panel gives way to the result");
@@ -152,8 +157,7 @@ const tests = {
   },
   async app() {
     const e = await open("/play"), app = e.page.frameLocator("#appframe");
-    await app.locator("#app-run").click();
-    await showsProgress(app.locator("#app-live"), name => e.shot("app-" + name));
+    await showsProgress(app.locator("#app-run"), app.locator("#app-live"), name => e.shot("app-" + name));
     const play = app.getByRole("button", { name:"Play" });
     await play.waitFor({ timeout:120000 }).catch(async () => { throw Error("no game: " + (await app.locator("body").innerText()).slice(0, 600)); });
     checkRequests(e.asked);
@@ -169,9 +173,10 @@ const tests = {
     for (const path of ["/", "/play"]) {
       const e = await open(path, { locale:"de-DE" }), app = path === "/play" ? e.page.frameLocator("#appframe") : e.page;
       if (path === "/") await e.page.locator('#emptycanvas[data-ready="1"]').waitFor({ state:"attached" });
-      await app.locator(path === "/" ? '.node[data-id="g"] header [data-act="run"]' : "#app-run").click();
+      const run = app.locator(path === "/" ? '.node[data-id="g"] header [data-act="run"]' : "#app-run"), saw = phases(run); await saw(1); await run.click();
       const panel = app.locator(".nn-live"); await panel.getByText(/Code wird geschrieben · \d+ Zeilen/).waitFor({ timeout:60000 });
       if (path === "/play") await app.locator("#app-prog").getByText(/Code wird geschrieben/).waitFor();
+      await saw(2);
       await panel.getByText(/Reparatur 1 von 3 · \d von 9 Prüfungen bestanden/).waitFor({ timeout:60000 });
       assert.doesNotMatch(await panel.innerText(), /Write|Improve|Usually|Keep this page/); assert.match(await panel.innerText(), /Schreiben\s+Testen\s+Verbessern/);
       if (path === "/play") assert.doesNotMatch(await app.locator("#app-prog").innerText(), /repair|checks/i);
