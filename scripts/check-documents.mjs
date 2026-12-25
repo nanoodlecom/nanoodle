@@ -66,6 +66,8 @@ async function browser({ run, until, open, framed }) {
   same([await tell(`file("a.pdf", "hello")`), await tell(`file("a.txt", "a\\0b")`), await tell(`file("a.docx", "x")`), await tell(`file("a.txt", " ")`), await tell(`file("a.pdf", pdf), true`)], [wrong, wrong, wrong, "This file is empty.", "Choose a .txt, .md or .csv file."], "what is not one of them is refused");
   same([await tell(`file("a.pdf", new Blob([pdf, new Uint8Array(3.5e6)]))`), (await tell(`file("a.pdf", new Blob([pdf, new Uint8Array(3.1e6)]))`))[0]], ["This document is too large to send: 3.3 MB, and the limit is about 3 MB. Use a smaller file.", "pdf"], "and so is one that doesn't fit in a request");
 
+  same(await js(`const at = performance.now(), got = [documentParts("data:" + "a".repeat(2e5)), documentParts("data:text/plain;" + "a;base64".repeat(2e4)), documentParts("data:text/plain;name=a%2Cb.txt;base64,aGk=")?.name]; return [...got, performance.now() - at < 500]`), [null, null, "a,b.txt", true], "a damaged document takes no time");
+
   // ---- the document port follows the model
   const ports = () => js(`return [...m.el.querySelectorAll('.port[data-port="document"]')].map((p) => p.classList.contains("disabled") ? "off" : "on").join()`);
   await js(`applyGraphData({ v: 1, nodes: [], links: [] }); window.d = addNode("dupload", 0, 0); window.m = addNode("llm", 400, 0, { model: "t/Plain", prompt: "Sum up" }); await useDocument(d, file("a.pdf", pdf))`);
@@ -78,6 +80,15 @@ async function browser({ run, until, open, framed }) {
   same(await js("return (stats.cost - paid).toFixed(4)"), "0.0123", "and its price is counted");
   await pick("t/Plain"); await go();
   same([await ports(), await js("return ask()"), await said("m")], ["off", [], "error ⚠ LLM: nanoodle can’t send “document” to Plain. Remove that wire or pick another model."], "a model that can't read it stops the run before it costs anything");
+  await js(`window.kept = d.fields.document; d.fields.document = ""; d.fields.optional = true`); await go();
+  same([await js("return ask()"), await said("m")], [[["Sum up"]], "done seen\n⧉ copy"], "an optional file that was left out is no reason to stop, whatever the model reads");
+  await js(`d.fields.document = kept; d.fields.optional = false; window.d2 = addNode("dupload", 200, 300); window.m2 = addNode("llm", 800, 0, { model: "t/Plain", prompt: "typed" }); graph.links = []; redraw();
+    const wire = (id, a, port, b, to) => graph.links.push({ id, from: { node: a.id, port }, to: { node: b.id, port: to } }); wire("w1", d, "document", d2, "document"); wire("w2", d2, "text", m2, "system")`);
+  await js(`await runGroup([m2.id])`);
+  same([await js("return ask()"), await said("d2")], [[], "error ⚠ A PDF has no text output. Wire “document” to an LLM step, or use a .txt, .md or .csv file."], "also when a Document input got its file from another one");
+  await js(`graph.links = [{ id: "w3", from: { node: d.id, port: "document" }, to: { node: m2.id, port: "prompt" } }]; await runGroup([m2.id])`);
+  same([await js("return ask()"), /gives a document, and "prompt"/.test(await js("return document.body.innerText"))], [[], true], "a file is never sent as a prompt");
+  await js(`removeNode(d2.id); removeNode(m2.id); graph.links = []; connect(d.id, "document", m.id, "document")`);
   await js(`removeLink(graph.links[0].id)`); same(await ports(), "", "and the port goes with the wire");
   same(await js(`quickSpawn("llm", 900, 0, "out", "document", d.el.querySelector('.port[data-port="document"]')); const l = graph.links.at(-1); return [l.from.port, l.to.port, byId(l.to.node).fields.model]`), ["document", "document", "t/Reads"], "a wire dropped on the canvas makes an LLM that reads PDFs");
 

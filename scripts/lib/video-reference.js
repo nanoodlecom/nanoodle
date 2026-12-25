@@ -437,7 +437,7 @@ function videoLinkOnlyPorts(type, it, opts, wired){
 /* ---------- inputs that need a public link ----------
    NanoGPT opens some files itself, so those inputs take a link and no file. */
 // An optional input that was left empty brings nothing, so its wires don't count.
-const leftEmpty = (src)=> !!src && /^([av]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "texture", "url"].some(k=> src.fields[k]);
+const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
 // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
 function givesFile(src, links, byId){
   if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included

@@ -17907,7 +17907,7 @@ window.NoodleApp = (function () {
   /* ---------- inputs that need a public link ----------
      NanoGPT opens some files itself, so those inputs take a link and no file. */
   // An optional input that was left empty brings nothing, so its wires don't count.
-  const leftEmpty = (src)=> !!src && /^([av]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "texture", "url"].some(k=> src.fields[k]);
+  const leftEmpty = (src)=> !!src && /^([avd]?upload|text)$/.test(src.type) && optNode(src) && !["text", "image", "audio", "video", "document", "texture", "url"].some(k=> src.fields[k]);
   // Does this step always give a file made or added in this page? What NanoGPT makes can be a link or a file, which shows only when it has run.
   function givesFile(src, links, byId){
     if(src.type==="trimvideo"){   // a small MP4 that needs no cut goes on as it came, link included
@@ -18039,7 +18039,7 @@ window.NoodleApp = (function () {
   // word }. null when it names none, or more than one.
   const SHAPE_WORDS = { landscape:16/9, horizontal:16/9, wide:16/9, widescreen:16/9, portrait:9/16, vertical:9/16, tall:9/16, square:1 };
   function wiredShape(text){
-    const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d+(?:\.\d+)?)\s*([:\/x×*])\s*(\d+(?:\.\d+)?)/g)];
+    const s = String(text).toLowerCase(), all = [...s.matchAll(/(\d{1,9}(?:\.\d{1,9})?)\s{0,9}([:\/x×*])\s{0,9}(\d{1,9}(?:\.\d{1,9})?)/g)];   // bounded: a model that repeats itself sends long texts
     if(all.length){
       const [, a, by, b] = all[0], ar = a/b;
       return all.length===1 && ar>=0.25 && ar<=4 ? { ar, px: /[x×*]/.test(by) && +a>=64 && +b>=64 ? a*b : null } : null;
@@ -18182,6 +18182,13 @@ window.NoodleApp = (function () {
   // whether another model has that option; known, false when there is no list or the model isn't in it: then no text can be read.
   // Returns { bad: { port: message }, set: { port: [[setting, value], …] } }: "1024x1024" can set a size step and an aspect. A
   // setting the model doesn't have is left out of both.
+  // The text without the quotes and marks around it. By hand, because a pattern takes minutes on a long row of them.
+  function bareWord(s){
+    let from = 0, to = s.length;
+    while(from<to && "\"'*_\x60".includes(s[from])) from++;
+    while(to>from && "\"'*_\x60.,;!".includes(s[to-1])) to--;
+    return s.slice(from, to).trim();
+  }
   function fillWiredSettings(type, fields, wired, kit){
     const bad = {}, set = {}, defsOf = ()=> wiredSettingDefs(type, kit.base(fields), kit.it, fields), first = defsOf();
     const rank = port=> /^(size|aspect|resolution)$/.test(port) ? 0 : !port.startsWith("modelOpts.") ? 1 : first.find(d=> d.port===port)?.from ? 3 : 2;
@@ -18189,7 +18196,7 @@ window.NoodleApp = (function () {
     for(const port of Object.keys(wired).sort((a, b)=> rank(a)-rank(b))){
       const refused = kit.known ? refusedOption(type, port, kit, fields.modelOpts) : unreadSetting();
       if(refused){ bad[port] = refused; continue; }
-      const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = raw.replace(/^["'*_\x60]+|["'*_\x60.,;!]+$/g, "").trim();
+      const defs = defsOf(), raw = String(wired[port] ?? "").trim(), text = bareWord(raw);
       const own = defs.find(d=> d.port===port), source = /^(auto|match|(match|same|same as|as)?[ _]?(the )?(source|input|input image|picture))$/i.test(text);
       let d = own, step = null;
       // The shape goes by another name on some models: one named by a wire, or picked after the wire was drawn. A size that
@@ -20457,7 +20464,7 @@ function imgExtra(n){
         }
       }
       if(f.applies==="cat:listed" && sp && Array.isArray(sp[f.id]) && !sp[f.id].includes(v)) continue;
-      if(f.type==="number"){ let num=Number(v); if(isNaN(num)) continue;
+      if(f.type==="number"){ let num=Number(v); if(!isFinite(num)) continue;
         if(f.applies==="cat:listed" && sp) num = Math.min(sp[f.id].max ?? num, Math.max(sp[f.id].min ?? num, num));
         if(f.applies==="cat:gencount") num=1;   // never request more songs than the node can surface (one) — mirrors the editor's collectAudioParams clamp
         if((f.applies==="cat:duration" || f.applies==="cat:secduration") && sp){   // twin of the editor: clamp to the catalog range before POST
@@ -20855,9 +20862,9 @@ function imgExtra(n){
   }
   // { kind, name, data } of a kept document, or null when it can't be read, as in a file edited by hand.
   function documentParts(url){
-    const m = /^data:([^;,]+)([^,]*);base64,/i.exec(url), kind = m && documentKind("", m[1].toLowerCase());
+    const at = String(url).indexOf(","), m = at>0 && at<5000 && /^data:([^;]{1,99})(.*);base64$/i.exec(url.slice(0, at)), kind = m && documentKind("", m[1].toLowerCase());
     if(!kind) return null;
-    const data = url.slice(m[0].length);
+    const data = url.slice(at + 1);
     try{ if(!atob(data)) return null; }catch(e){ return null; }
     let name = (/;name=([^;]*)/i.exec(m[2]) || [])[1] || "";
     try{ name = decodeURIComponent(name); }catch(e){ name = ""; }
@@ -20885,8 +20892,10 @@ function imgExtra(n){
     return url;
   }
   // Why a run can't use the file on this step, or "". Asked before anything is paid.
-  function documentProblem(n, links){
-    const url = n.type==="dupload" && n.fields.document, doc = url && documentParts(url);
+  function documentProblem(n, links, byId){
+    let from = n;   // a Document input can get its file from another one
+    for(let i=0, up; i<9 && from?.type==="dupload" && (up = links.find(l=> l.to.node===from.id && l.to.port==="document")); i++) from = byId(up.from.node);
+    const url = n.type==="dupload" && from?.type==="dupload" && from.fields.document, doc = url && documentParts(url);
     if(!url) return "";
     if(!doc) return t("Couldn’t read this document. Choose the file again.");
     if(url.length > DOCUMENT_ROOM) return documentTooLarge(doc.data.length*0.75).message;
@@ -20927,10 +20936,16 @@ function imgExtra(n){
   }
   // Is this bracket the start of an object or a list, and not one in a sentence? Keys without quotes and comments count: that is JSON gone wrong.
   const JSON_START = /^[[\s]{0,99}(?:["']|\/[/*]|\{\s{0,99}(?:["']|\/[/*]|[\w$-]{1,99}\s{0,9}:))/;
+  // No answer nests its lists over 100 deep. A model that repeats one bracket does, and reading that breaks the page.
+  function tooDeep(value){
+    let row = [value], depth = 0;
+    while(row.length && depth++<100) row = row.flatMap(v=> Object.values(v).filter(x=> x && typeof x==="object"));
+    return row.length>0;
+  }
   // The JSON in an answer: the whole text, or the first object or list between the words around it. A bare [1] or [ ] is not one.
   // JSON that can't be read ends the search as broken, or a part of it would pass for the answer.
   function findJson(text){
-    const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" ? v : null; }catch(e){ return null; } };
+    const read = (s)=>{ try{ const v = JSON.parse(s); return v && typeof v==="object" && !tooDeep(v) ? v : null; }catch(e){ return null; } };
     const all = read(text);
     if(all) return { value:all, whole:true };
     for(let i=text.search(/[{[]/), tries=0; i>=0 && i<text.length && tries<100; i++){
@@ -20962,6 +20977,8 @@ function imgExtra(n){
     const has = jsonPaths(json.value);
     throw new Error(t("There is no “{name}” in this text. It has: {names}").replace("{name}", ()=> name).replace("{names}", ()=> has.length ? has.slice(0, 12).join(", ") + (has.length>12 ? " …" : "") : "{}"));
   }
+  // Where the fence at the end of this line starts, or -1. By hand, because a pattern takes minutes on a long row of backticks.
+  function fenceStart(s){ const end = s.trimEnd().length; let i = end; while(i && s[i-1]==="\x60") i--; return end-i>2 ? i : -1; }
   function runSplit(n, inp){
     const names = splitNames(n.fields), empty = n.fields.missing==="empty";
     if(!names.length) throw new Error(t("Type at least one name."));
@@ -20971,7 +20988,7 @@ function imgExtra(n){
     // An answer in a code fence counts without the words around it. A fence after a bullet or a number is part of that list.
     let rows = all;
     if(at>=0 && !all.slice(0, at).some(s=> mark.test(s))){
-      const rest = all.slice(at + 1), close = /\x60{3,}\s*$/, end = rest.findIndex(s=> close.test(s)), inside = (end<0 ? rest : rest.slice(0, end + 1)).map(s=> s.replace(close, ""));
+      const rest = all.slice(at + 1), end = rest.findIndex(s=> fenceStart(s)>=0), inside = (end<0 ? rest : rest.slice(0, end + 1)).map(s=> fenceStart(s)<0 ? s : s.slice(0, fenceStart(s)));
       if(filled(inside).length) rows = inside;
     }
     const marked = filled(rows).filter(s=> mark.test(s));
@@ -23238,6 +23255,9 @@ const PROMPT_CAPS = {
         const port = typeof to.port==="string" && to.port ? to.port : "(missing)";
         return 'Node "' + dst + '" has no input port "' + port + '". Reconnect its wire from node "' + src + '".';
       }
+      // A file is no prompt: sent as text it would be paid for as thousands of words.
+      if(source.type==="dupload" && from.port==="document" && to.port!=="document")
+        return 'Node "' + src + '" gives a document, and "' + to.port + '" of node "' + dst + '" takes none. Use its text output, or a "document" port.';
     }
     return null;
   }
@@ -23409,7 +23429,7 @@ const PROMPT_CAPS = {
     }
     checkStopped();
     for(const id of ids){
-      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links) || compareProblem(byId(id), links);
+      const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links);
       if(problem) throw new Error((byId(id).type==="compare" ? displayName(byId(id)) + ": " : "") + problem);
     }
     for(const {from, to} of graph.links){

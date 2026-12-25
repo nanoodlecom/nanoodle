@@ -234,6 +234,7 @@ async function browser() {
       ["cloned", "tts", { model: "t/clone", voice: "amy", prompt: "cloned" }, { audio: "song" }], ["f5", "tts", { model: "f5-tts", prompt: "f5" }, { audio: "song" }],
       // An optional sample that was left out: the voice picked on the card is used.
       ["none", "aupload", { optional: "true" }, {}], ["words", "text", { text: "empty" }, {}], ["empty", "tts", { model: "t/clone", voice: "amy" }, { audio: "none:audio", prompt: "words:text" }],
+      ["nocopy", "tts", { model: "t/voice", voice: "amy", prompt: "nocopy" }, { audio: "none:audio" }],   // nothing to copy, so it doesn't matter that this model can't
     ];
     // Stopped before anything is paid, each with what to do. The text comes from a paid step, which must not run either.
     // The last one gets its model's name from a Text step.
@@ -252,7 +253,7 @@ async function browser() {
       }
       ok(of("fail").length === 1 && /no speech found/.test(view.fail.error), "a failed job shows the reason, and a new run starts a new job" + say("fail"));
       for (const [id, file] of [["linked", "three-hours"], ["pasted", "pasted"]]) ok(of(id).length === 1 && !of(id)[0].form && of(id)[0].body.file_url === `https://media.example.test/${file}.mp3` && view[id].text === "plain words", "a link is sent as a link" + say(id));
-      ok(sends.filter((s) => s.body?.model === "t/voice").length === 1 && of("echo").length === 1 && of("echo")[0].body.file.bytes === 384044 && view.echo.text === "plain words", "a Speech step's clip is uploaded" + say("echo"));
+      ok(sends.filter((s) => s.body?.model === "t/voice" && s.body.input !== "nocopy").length === 1 && of("echo").length === 1 && of("echo")[0].body.file.bytes === 384044 && view.echo.text === "plain words", "a Speech step's clip is uploaded" + say("echo"));
       ok(of("recorded").length === 1 && of("recorded")[0].body.file.type === "audio/webm" && of("recorded")[0].body.file.name === "audio.webm" && view.recorded.text === "plain words", "a recording keeps its type" + say("recorded"));
       ok(!sends.some((s) => /download .*(three-hours|pasted)/.test(s.path)), "a link that NanoGPT opens is not downloaded here" + say("linked"));
       ok(of("refused").map((s) => s.form).join() === "false,true" && view.refused.text === "plain words", "a link NanoGPT can't open is uploaded instead" + say("refused"));
@@ -300,7 +301,7 @@ async function browser() {
       const model = "voxtral-mini-tts-3-0", ref_audio = "UklGR";
       for (const s of sends) if (s.body?.ref_audio) s.body.ref_audio = s.body.ref_audio.slice(0, 5);   // "RIFF" in base64, with no "data:" in front
       spoken("mine", { model, ref_audio }, 512060); spoken("minute1", { model, ref_audio }, 1920060); spoken("memo", { model, ref_audio }); spoken("bit", { model, ref_audio }, 256060); spoken("preset", { model, voice: "amy" });
-      spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" });
+      spoken("cloned", { model: "t/clone", reference_audio_url: audio_url }); spoken("f5", { model: "f5-tts", ref_audio_url: audio_url }); spoken("empty", { model: "t/clone", voice: "amy" }); spoken("nocopy", { model: "t/voice" });
       ok(/couldn’t download this sound.*Save the sound and add it/.test(view.mute.error), "a song that doesn't download says what to do" + say("mute"));
       ok(/link doesn’t work any more.*HTTP 404/.test(view.gone.error), "a song whose link has expired isn't blamed on its site" + say("gone"));
     };
