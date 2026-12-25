@@ -26304,6 +26304,7 @@ $("signout").onclick = ()=> setKey(null);
     edit:{ main:"prompt", fields:{
       model:"edit model id (optional)", prompt:"edit instruction", size:"output size tier",
       aspect:"output shape when the model splits size from ratio (FIBO 1.5)",
+      matchSource:"true = keep the shape of the source picture",
       seed:"fixed seed (blank = random)",
     }, note:"multi-reference models grow image, image2, … up to max_input_images" },
     inpaint:{ main:"prompt", fields:{
@@ -26521,6 +26522,12 @@ $("signout").onclick = ()=> setKey(null);
         const shaped = size && sizeInShape(size.options, f.size || size.def, f.aspect);
         if(shaped){ f.size = shaped; if(was?.aspect==null) delete f.aspect; else f.aspect = was.aspect; }
         else settle("aspect", was?.aspect, "fixed");
+      }
+      if(t==="edit" || t==="inpaint"){   // a new card follows the shape of its picture, until a shape is asked for
+        const shape = dims.find(d=> d.auto || d.shapes)?.f, asked = f[shape];
+        if(!was && f.size==null && f.aspect==null) f.matchSource = true;
+        else if(low(f.matchSource)!=="true" || (was?.matchSource && asked!=null && String(asked)!==String(was[shape]) && !dims.some(d=> d.auto===asked))) delete f.matchSource;
+        else f.matchSource = true;
       }
       for(const d of dims){
         const cur = f[d.f];

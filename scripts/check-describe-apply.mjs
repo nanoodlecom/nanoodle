@@ -118,7 +118,7 @@ function buildModule(src) {
     // not the loop under test (sanitizeFields snaps against whatever table this yields).
     function dimDefs(type, model){
       if(type==="tvideo" || type==="ivideo") return [{ f:"duration", options:[["5","5"],["10","10"]], def:"5", known:true }];
-      if(type==="image" || type==="edit" || type==="inpaint") return [{ f:"size", options:[["1024x1024","1024x1024"],["512x512","512x512"]], def:"1024x1024", known:true }];
+      if(type==="image" || type==="edit" || type==="inpaint") return [{ f:"size", options:[["1024x1024","1024x1024"],["512x512","512x512"]], def:"1024x1024", known:true, shapes: type==="edit" ? [] : undefined }];
       return [];
     }
     function audioFields(t, it){ return []; }
@@ -210,6 +210,11 @@ function runInvariants(mod) {
       F.push(`SANITIZE: an out-of-catalog inpaint size survived (size=${JSON.stringify(inp.fields.size)})`);
     else if (String(inp.fields.size) !== "1024x1024")
       F.push(`SANITIZE: an out-of-catalog inpaint size snapped to ${JSON.stringify(inp.fields.size)} (want the catalog default)`);
+    // a described change that names a shape ends "match source"; one that doesn't keeps it, and a new card starts on it
+    const card = { model: "m", size: "1024x1024", matchSource: true }, plain = { model: "m", size: "1024x1024" };
+    const matches = [[{ ...card, size: "512x512" }, card], [{ ...card, prompt: "red" }, card], [{ model: "m" }], [{ ...plain, prompt: "red" }, plain], [{ ...plain, matchSource: "true" }, plain]]
+      .map(([fields, was]) => { const n = { id: "n6", type: "edit", fields: { ...fields } }; sanitizeFields(n, was && { fields: was }); return n.fields.matchSource === true; });
+    if (matches.join() !== "false,true,true,false,true") F.push(`SANITIZE: match source after a described change: ${matches}`);
     // vframes count over MAX_FRAMES → clamped
     const vf = { id: "n5", type: "vframes", fields: { frames: "20" } };
     sanitizeFields(vf);
