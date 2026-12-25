@@ -24261,7 +24261,7 @@ const PROMPT_CAPS = {
   // What this step can't run with, as far as its model and its wires can tell before any step has run, or "" (twin of the editor's
   // refusedWire, cardProblem and missingVideoInput). model: the one it will use, or "" while an earlier step still has to name it.
   async function stepProblem(n, model, links, byId){
-    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && n.type!=="cleanvoice" ? name + ": " + text : text;   // that one starts with the name
+    const kind = SETTING_MODEL_KIND[n.type], name = displayName(n), named = (text)=> text && !/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? name + ": " + text : text;   // those start with the name
     if(!/^(image|video|audio)$/.test(kind)) return "";
     let m = null; if(model) try{ m = await rawCatItem(kind, model); }catch(e){}
     if(!m) return named(linkProblem(n, null, links, byId));

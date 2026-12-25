@@ -11656,7 +11656,7 @@ function missingVideoInput(n){
 function stepProblem(n, card){
   if(card?.waits?.length) return sureProblem(card, catItem(NODE_TYPES[n.type].modelKind, card.fields.model), card=> stepProblem(n, card));
   const problem = card ? cardProblem(card) : linkProblem(n, null, graph.links, byId), named = (text)=> text && liveNodeLabel(n).name + ": " + text;
-  return problem ? (n.type==="cleanvoice" ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId)) : "";
+  return problem ? (/^(cleanvoice|splitsong|videosound)$/.test(n.type) ? problem : named(problem)) : card ? missingVideoInput(card) || voiceSampleProblem(card, catItem("audio", card.fields.model), graph.links, byId) || named(lyricsProblem(card, graph.links, byId)) : "";
 }
 // A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
 function missingModel3dFile(links){
