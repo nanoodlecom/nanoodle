@@ -251,7 +251,7 @@ async function browser() {
     const until = async (expression, ms = 90000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await run(expression).catch(() => false)) return; throw new Error("Timed out: " + expression); };
     await send("Runtime.enable"); await send("Page.enable");
     await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${stub})();` });
-    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(ready); await run("pictures(), 0"); };
+    const open = async (path, ready) => { await send("Page.navigate", { url: origin + path }); await until(`(${ready}) && (typeof appWorkspaceReady === "undefined" || appWorkspaceReady)`); await run("pictures(), 0"); };
 
     // id, type, fields, wires. The id is also the prompt, so a request can be told from the others.
     const CASES = [
@@ -319,6 +319,11 @@ async function browser() {
     await run(`applyGraphData(graphs(${JSON.stringify([...EDITOR, ["wait", "llm", { model: "t/slow", prompt: "wait" }, {}]])})), 0`);
     await results("editor", `runGroup(${JSON.stringify(EDITOR.map((c) => c[0]))}).then(() => 0)`,
       `JSON.stringify(Object.fromEntries(${JSON.stringify(EDITOR.map((c) => c[0]))}.map((id) => { const el = byId(id).el; return [id, { notes: [...el.querySelectorAll(".result .fhint")].map((x) => x.textContent), error: el.dataset.status === "done" ? "" : el.querySelector(".err")?.textContent || "status " + el.dataset.status }]; })))`);
+    // Loading a cut as media can take too long on a busy computer. Its length is in the file as well.
+    {
+      const [sent, said] = await run(`(async () => { const real = cleanVoiceMediaSeconds; cleanVoiceMediaSeconds = async () => null; posts.length = 0; await runGroup(["duet"]); cleanVoiceMediaSeconds = real; return [posts.length, byId("duet").el.querySelector(".result").innerText]; })()`);
+      ok(sent === 1 && /Sound sent in mono at 16 \/ 24 kHz/.test(said), `two cuts share one request when no media loads in time (${sent} sent, ${said.slice(0, 200)})`);
+    }
     // Stop, or another account, while the pictures are fitted. Another Play is under way: its signal must not stand in for the stopped one.
     for (const engine of ["0", "1"]) for (const [what, act] of [["Stop", "stopNodeRun('one')"], ["another account", "localStorage.setItem('ngpt_key', 'other-key')"]]) {
       await run(`localStorage.setItem("ngpt_key", "offline-key"); localStorage.setItem("njs_engine", "${engine}"); posts.length = 0; release = null; window.waiting = runGroup(["wait"]); 0`); await until("!!release");

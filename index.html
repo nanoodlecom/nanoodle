@@ -19967,6 +19967,16 @@ function wavSound(file){
   const at = file.indexOf(",")+1, head = /^data:audio\/(x-)?wav;base64,/.test(file) && file.length-at>=60 ? atob(file.slice(at, at+60)) : "";
   return head ? { rate:head.charCodeAt(24) | head.charCodeAt(25)<<8 | head.charCodeAt(26)<<16, channels:head.charCodeAt(22) } : null;
 }
+// How long a sound is, or null. A WAV, such as every cut, says so itself: loading it as media can take too long on a busy computer.
+async function soundSeconds(url){
+  try{
+    const at = url.indexOf(",")+1, file = /^blob:/.test(url) ? await (await fetch(url)).blob() : null;
+    const start = file ? await file.slice(0, 44).arrayBuffer() : Uint8Array.from(/^data:audio\/(x-)?wav;base64,/.test(url) ? atob(url.slice(at, at+60)) : "", c=> c.charCodeAt(0)).buffer;
+    const head = new DataView(start), size = (file ? file.size : (url.length-at)*3/4) - 44;
+    if(head.getUint32(0)===0x52494646 && head.getUint32(36)===0x64617461 && size>0 && head.getUint32(28, true) && head.getUint32(40, true)) return Math.min(size, head.getUint32(40, true))/head.getUint32(28, true);
+  }catch(e){}   // another file, or too short to be one
+  return cleanVoiceMediaSeconds(url, false);
+}
 // The step's inputs with every sound it will send made small enough. What Trim or Extract audio cut goes to Transcribe, LLM
 // and Avatar steps as 16 kHz mono. The other steps get the best copies that fit in one request together, next to their
 // pictures (sharedSoundRoom). What can't get that small stays as it is, and the sender says so. links: the wires that lead to the step.
@@ -19982,7 +19992,7 @@ async function withFittedSound(n, inp, links, byId){
   for(const l of links){
     const port = l.to.port, url = inp[port], cut = /^(trim|extractaudio)$/.test(byId(l.from.node)?.type);
     if(l.to.node!==n.id || !isLocalMedia(url) || !cut && (speech || n.type==="endpoint" || !/audio/.test(videoPortType(port)))) continue;
-    const seconds = speech && n.type!=="transcribe" ? 0 : await cleanVoiceMediaSeconds(url, false);
+    const seconds = speech && n.type!=="transcribe" ? 0 : await soundSeconds(url);
     if(n.type==="transcribe" && seconds > UPLOAD_SOUND_MAX/32000 - 1) continue;   // goes in parts (transcribeInParts)
     if(!speech && cut && seconds > most){ await reduce(port, 16000); continue; }   // a server of your own may take it
     const file = await urlToDataUrl(url), was = wavSound(file);
@@ -20321,7 +20331,7 @@ async function transcribeInParts(clip, model, params, fields, ask, o){
   let seconds = null;
   if(clip.size>UPLOAD_SOUND_MAX || clip.size>400000 && params?.max_duration_seconds){
     const url = URL.createObjectURL(clip);
-    try{ seconds = await cleanVoiceMediaSeconds(url, false); } finally { URL.revokeObjectURL(url); }
+    try{ seconds = await soundSeconds(url); } finally { URL.revokeObjectURL(url); }
   }
   if(!transcriptParts(model, params, clip.type, clip.size, seconds)) return null;
   const [M, mp4] = await soundTools(), bytes = await clip.arrayBuffer(), key = [o.key, M.mark(bytes), JSON.stringify(fields)].join(" ");
