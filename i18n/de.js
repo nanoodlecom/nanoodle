@@ -1664,4 +1664,5 @@ I18N.de = {
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Es gibt kein Bild {k}: {node} hat {n} erstellt. Verbinde ein anderes Bild oder entferne die Leitung.",
   "Like the background":"Wie der Hintergrund",
   "Square":"Quadrat",
+  "{size}, made smaller from {from}":"{size}, verkleinert von {from}",
 };

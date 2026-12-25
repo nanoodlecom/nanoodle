@@ -1664,4 +1664,5 @@ I18N.pt = {
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Não há imagem {k}: {node} criou {n}. Conecte outra imagem ou remova o fio.",
   "Like the background":"Como o fundo",
   "Square":"Quadrado",
+  "{size}, made smaller from {from}":"{size}, reduzida de {from}",
 };

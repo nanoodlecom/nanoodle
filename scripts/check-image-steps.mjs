@@ -52,8 +52,8 @@ function stub(lists) {
   };
   window.useLibrary = (on) => { localStorage.setItem("njs_engine", "0"); if (!on) return; localStorage.removeItem("njs_engine"); if (window.byLibrary != null) return; window.byLibrary = 0;
     const E = window.NanoodleEngine; for (const k of Object.keys(E.RUNNERS)) { const f = E.RUNNERS[k]; E.RUNNERS[k] = function (...a) { window.byLibrary++; return f.apply(this, a); }; } };
-  // A 3000 × 2000 photo put into a file box, and the width of every picture the requests since then carry.
-  window.addPhoto = async (input) => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2000; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
+  // A photo put into a file box, and the width of every picture the requests since then carry.
+  window.addPhoto = async (input, w = 3000, h = 2000) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); for (let i = 0; i < 300; i++) { x.fillStyle = `hsl(${i * 47} 70% 50%)`; x.fillRect((i * 733) % 2900, (i * 419) % 1900, 200, 150); }
     const files = new DataTransfer(); files.items.add(new File([await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9))], "photo.jpg", { type: "image/jpeg" })); input.files = files.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
   window.widths = async () => JSON.stringify(Object.fromEntries((await Promise.all(posts.splice(0).map(async (p) => [p.prompt || p.model, await Promise.all([p.imageDataUrl, p.maskDataUrl].flat().filter(Boolean).map((u) => new Promise((r) => { const img = new Image(); img.onload = () => r(img.naturalWidth); img.src = u; })))]))).sort()));
   // A request, with a picture named after the one it carries.
@@ -244,6 +244,11 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   for (const [i, engine] of ["the built-in senders", "the library"].entries()) { await run(`useLibrary(${!!i}), 0`); for (const n of [1, 2]) { const got = await runPhoto(); ok(got === LARGE, `editor: run ${n} by ${engine} sends the whole photo and a mask that fits, not ${got}`); } }
   ok(await run("pictureSize(byId('photo').fields.image).then(String)") === "1024,683" && !/3000/.test(keep) && keep.length < 9e5, "editor: the graph holds the small copy only");
   ok(await line("photo") === "3000 × 2000" && await line("brush") === "3000 × 2000", "editor: the card shows the size a run uses, not " + await line("photo"));
+  // One over 4096 pixels is made smaller, and the card says so with both sizes, also in a form.
+  const SHRUNK = "4096 × 2731, made smaller from 6000 × 4000".replace(/ × /g, "\u00a0×\u00a0");
+  await run(`{ const n = addNode("upload", 0, 3000, {}); n.el.dataset.big = 1; addPhoto(n.el.querySelector("[data-upfile]"), 6000, 4000).then(() => 0); }`);
+  await until(`document.querySelector("[data-big] [data-picsize]").textContent === "${SHRUNK}"`, 15000).catch(async () => ok(false, "editor: a photo that was made smaller, not " + await run(`document.querySelector("[data-big] [data-picsize]").textContent`)));
+  ok(await run(`{ const n = graph.nodes.find((n) => n.el.dataset.big); largePicture(n.fields.image).then((p) => p.w + " " + p.sw); }`) === "4096 6000" && await run(`deleteNodes([graph.nodes.find((n) => n.el.dataset.big).id]), 1`), "editor: the stored photo knows its first size");
   const areaPrices = `JSON.stringify(["big", "mend", "depth"].map((id) => [nodeUnitUsd(byId(id)), byId(id).el.querySelector("[data-mp]").textContent]))`;
   ok(await run(areaPrices) === '[[0.96,"from $0.960/img"],[0.16,"from $0.160/img"],[0.045,"$0.045"]]', "editor: models billed by area are priced by the photo, not " + await run(areaPrices));
   ok(await run(`{ const n = addNode("model3d", 3000, 0, { model: "microsoft/moge-3" }), said = n.el.querySelector("[data-mp]").textContent; deleteNodes([n.id]); said; }`) === "from $0.015", "editor: MoGe without a known picture says from");
@@ -278,6 +283,10 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await until(`document.querySelectorAll('#app-inputs img[src^="data:"]').length === 2`);
   await until(`/1\\.46/.test(document.querySelector("#app-runcost")?.textContent)`, 5000).catch(async () => ok(false, "player: the price follows the photo, not " + await run(`document.querySelector("#app-runcost")?.textContent`)));
   await run(pressRun); got = await run("widths()"); ok(got === LARGE.replace('"microsoft/moge-3":[2048],', ""), "player: a run sends the whole photo, not " + got);
+  const notes = `JSON.stringify([...document.querySelectorAll("[data-picsize]")].map((x) => x.hidden ? "" : x.textContent))`;
+  ok(await run(notes) === '["",""]', "player: a photo that kept its size needs no word, not " + await run(notes));
+  await run(`[...document.querySelectorAll('#app-inputs input[type="file"][accept^="image"]')].reduce((done, x) => done.then(() => addPhoto(x, 6000, 4000)), Promise.resolve()).then(() => 0)`);
+  await until(`${notes} === ${JSON.stringify(JSON.stringify([SHRUNK, SHRUNK]))}`, 15000).catch(async () => ok(false, "player: both photos were made smaller, not " + await run(notes)));
 }).catch((e) => ok(false, e.message));
 console.log(failed ? `✗ check-image-steps: ${failed} failed` : `✓ check-image-steps: ${passed} checks`);
 process.exit(failed ? 1 : 0);

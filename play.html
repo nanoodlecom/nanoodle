@@ -16647,6 +16647,7 @@ window.NoodleApp = (function () {
   "Like the background":{es:"Como el fondo",fr:"Comme le fond",de:"Wie der Hintergrund",pt:"Como o fundo",ja:"背景と同じ"},
   "Square":{es:"Cuadrado",fr:"Carré",de:"Quadrat",pt:"Quadrado",ja:"正方形"},
   "Color":{es:"Color",fr:"Couleur",de:"Farbe",pt:"Cor",ja:"色"},
+  "{size}, made smaller from {from}":{es:"{size}, reducida desde {from}",fr:"{size}, réduite depuis {from}",de:"{size}, verkleinert von {from}",pt:"{size}, reduzida de {from}",ja:"{size}（元の {from} から縮小）"},
   "size":{es:"tamaño",fr:"taille",de:"Größe",pt:"tamanho",ja:"サイズ"},
   "variations":{es:"variaciones",fr:"variations",de:"Variationen",pt:"variações",ja:"バリエーション"},
   "Seed":{es:"Semilla",fr:"Seed",de:"Seed",pt:"Seed",ja:"シード"},
@@ -24604,6 +24605,17 @@ const PROMPT_CAPS = {
     return /^(image|video)$/.test(kind) ? pictureLimit(await rawCatItem(kind, mdl(n)).catch(()=> null)) : undefined;
   }
   async function fullPicture(small){ const full = await FULL_PICTURES.get(small); return full ? full.url : small; }
+  // What happened to a picture over the limit, with both sizes. "" for one that kept its own.
+  const madeSmaller = (full)=> full?.w<full?.sw ? t("{size}, made smaller from {from}").replace("{size}", full.w+"\u00a0×\u00a0"+full.h).replace("{from}", full.sw+"\u00a0×\u00a0"+full.sh) : "";
+  // The same under the picture in the form.
+  async function sayMadeSmaller(prev, small){
+    let note = prev.parentElement.querySelector("[data-picsize]");
+    if(!note){ prev.insertAdjacentHTML("afterend", '<span class="muted" data-picsize role="status" hidden></span>'); note = prev.nextElementSibling; }
+    note.hidden = true; note.dataset.picsize = small ? small.length+small.slice(-40) : "";
+    const mine = note.dataset.picsize, text = madeSmaller(await FULL_PICTURES.get(small));
+    if(note.dataset.picsize!==mine) return;   // another picture by now
+    note.textContent = text; note.hidden = !text;
+  }
   // image uploads decode → downscale (≤1024px long edge, q0.9 JPEG); audio/video keep fileToDataUrl.
   function imageFileToDataUrl(file){
     return new Promise((res, rej)=>{
@@ -24643,6 +24655,7 @@ const PROMPT_CAPS = {
       const typed = box.value.trim(), k = it.kind;
       sayLink(box, "");
       if(typed===linkOf(it)) return;
+      if(k==="image") sayMadeSmaller(prev, "");
       let link = "";
       try{ link = typed && publicLink(typed); }catch(e){ sayLink(box, e.message); return; }   // what was there stays in use
       file.value = "";
@@ -24931,8 +24944,10 @@ const PROMPT_CAPS = {
             prev.innerHTML = (k==="audio" || k==="video")
               ? '<'+k+' src="'+esc(url)+'" controls'+(k==="video"?" playsinline":"")+'></'+k+'>'
               : '<img src="'+esc(url)+'" alt="">';
+            if(k==="image") sayMadeSmaller(prev, url);
           }
         });
+        if(it.kind==="image") sayMadeSmaller(box.querySelector('[data-prev="'+el.id+'"]'), it.node.fields[it.field]);   // the form was drawn again
       } else if(el.type==="checkbox"){
         el.addEventListener("change", ()=>{ it.node.fields[it.field] = el.checked; checkDirty(); refreshWhenRows(); });
       } else if(el.classList.contains("modelsel")){
@@ -25065,6 +25080,7 @@ const PROMPT_CAPS = {
         if(it.node.fields.mask){ const m=new Image(); m.onload=()=>{ octx.drawImage(m,0,0,off.width,off.height); bind(); }; m.src=it.node.fields.mask; }
         else bind();
         const br = ctl.querySelector('.brushrow'); if(br) br.removeAttribute('hidden');   // pixels on screen → surface the brush knobs
+        sayMadeSmaller(prev, url);
       }; img.src=url; };
     fileEl?.addEventListener('change', async ()=>{ const f=fileEl.files&&fileEl.files[0];
       checkDirty(); if(!f) return;

@@ -1664,4 +1664,5 @@ I18N.ja = {
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"画像 {k} はありません。{node} が作ったのは {n} 枚です。別の画像をつなぐか、ワイヤーを外してください。",
   "Like the background":"背景と同じ",
   "Square":"正方形",
+  "{size}, made smaller from {from}":"{size}（元の {from} から縮小）",
 };

@@ -1664,4 +1664,5 @@ I18N.fr = {
   "There is no picture {k}: {node} made {n}. Wire another picture or remove the wire.":"Il n’y a pas d’image {k} : {node} en a créé {n}. Reliez une autre image ou retirez le fil.",
   "Like the background":"Comme le fond",
   "Square":"Carré",
+  "{size}, made smaller from {from}":"{size}, réduite depuis {from}",
 };

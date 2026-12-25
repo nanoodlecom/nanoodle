@@ -11924,7 +11924,7 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
 const PICTURE_EDGE = 4096, PICTURES_KEPT = 100;
 const NEW_PICTURES = new Map();   // small copy → its large one, until that is stored
 function keepFullPicture(small, url){
-  const job = encodePicture(url, PICTURE_ROOM*0.8, PICTURE_EDGE).then(p=> p && Math.max(p.w, p.h)>1024 ? { url:p.url, w:p.w, h:p.h } : null).catch(()=> null);
+  const job = encodePicture(url, PICTURE_ROOM*0.8, PICTURE_EDGE).then(p=> p && Math.max(p.w, p.h)>1024 ? p : null).catch(()=> null);
   NEW_PICTURES.set(small, job);
   job.then(async full=>{ if(!full || await pictureStore(small, full)) NEW_PICTURES.delete(small); });
 }
@@ -11961,8 +11961,10 @@ async function showPictureSize(n){
   n._pictureSize = size;
   for(const l of graph.links){ const dn = l.from.node===n.id && byId(l.to.node); if(dn) updateNodePrice(dn); }   // some models bill by area
   refreshRunEstimate();
-  line.textContent = size ? size.join(" × ") : ""; line.hidden = !size;
+  line.textContent = size ? madeSmaller(full) || size.join(" × ") : ""; line.hidden = !size;
 }
+// What happened to a picture over the limit, with both sizes. "" for one that kept its own.
+const madeSmaller = (full)=> full?.w<full?.sw ? t("{size}, made smaller from {from}").replace("{size}", full.w+"\u00a0×\u00a0"+full.h).replace("{from}", full.sw+"\u00a0×\u00a0"+full.sh) : "";
 const pictureSizeLine = ()=> `<div class="fhint" data-picsize hidden title="${esc(t("Runs use this size. Shared links and saved files carry a copy of up to 1024 px."))}"></div>`;
 function cameraPicture(video){
   const w = video.videoWidth, h = video.videoHeight, small = scaledDataURL(video, w, h);
