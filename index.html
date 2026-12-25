@@ -2953,6 +2953,7 @@ function normVideo(m){
     charImg:!!c.video_to_video && inMods.includes("image") && inMods.includes("video") && !inMods.includes("text"),   // image+video->video (Wan Animate replace, motion control) → vedit grows a character port
     avatar:!!c.audio_input && !multiAudio && !refAudio && !inMods.includes("video")
       && (!!c.image_to_video || (audioOnlyIn && avatarTagged)),  // image+audio, or preset-only audio→video avatar
+    needsClip: !inMods.includes("text") && (avatarTagged || inMods.includes("audio") || inMods.includes("video")),   // cannot run without speech or a driver video → never a T2V / I2V default (defModelFor)
     audioMax: c.audio_input ? avatarAudioMax(m) : null,   // longest audio the catalog states → shown on the Avatar node, checked before a run
     musicVideo,                                      // song→video generator → offered on the Avatar node (passesFilter), never its default (defModelFor)
     lora,                                            // catalog advertises lora_url_N → the LoRA disclosure is offered
@@ -3388,11 +3389,12 @@ function defModelFor(type){
   const runs = t.modelKind==="audio" ? x=>x.fresh
     : t.modelFilter==="avatar" ? x=>x.avatar && x.i2v   // song→video models share this list (passesFilter) but are no avatars
     : t.modelFilter==="v2v" ? x=>/(^|[-\/])edit\b/i.test(x.id)
-    : t.modelKind==="video" ? x=>!x.avatar : null;   // a talking avatar needs audio, which these nodes cannot wire
+    : t.modelKind==="video" ? x=>!x.avatar && !x.needsClip : null;   // these nodes have no port for the audio or the video it needs
+  const last = x=> t.modelFilter==="avatar" && !(x.audioMax>=30);   // an avatar that stops after a few seconds of audio, or does not say
   // Image/Edit: newest model that can actually serve a fresh node — priced per image, takes an instruction,
   // and isn't an upscaler. Without this the 2026-11-01 Topaz drop (newest, unpriced, upscale-only) became
   // every new ✂️ Edit node's model with a $0 estimate. Falls back to plain newest if nothing qualifies.
-  const m = runs ? list.filter(runs).sort((a,b)=>(a.audioMax<30)-(b.audioMax<30) || (a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0]   // an avatar that stops after a few seconds of audio comes last
+  const m = runs ? list.filter(runs).sort((a,b)=> last(a)-last(b) || (a.sortUsd ?? Infinity)-(b.sortUsd ?? Infinity) || 0)[0]
     : (t.modelKind==="image" && list.find(imageDefaultOk)) || list[0];
   return m ? m.id : "";
 }
@@ -5498,6 +5500,17 @@ function nearestDimOption(cur, options, def){
   }
   return (vals[0]!=null ? vals[0] : def);
 }
+// A video model's combined `size` ("720p_9:16", "720*1280") in the shape asked for, at the resolution of base, so the
+// price stays the same. "" = not on offer. shape is an aspect, or the size left from another model.
+function sizeInShape(options, base, shape){
+  const cut = v=>{
+    const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "")), named = { landscape:"16:9", portrait:"9:16", square:"1:1" }[rest];
+    return { tier, ar:null, px:null, ...dimShape(named || rest) };
+  };
+  const from = cut(base), want = cut(shape).ar;
+  const hit = want && options.find(o=>{ const c = cut(o[0]); return c.ar===want && c.tier===from.tier && c.px===from.px; });
+  return hit ? hit[0] : "";
+}
 // Write each dim def onto fields: seed a default when unset; when the current
 // value is not in the model's list, snap (known catalog) or keep it pickable
 // (offline / uncatalogued). Mutates fields and, on the keep-pickable path,
@@ -5611,7 +5624,9 @@ function dimDefs(type, model, fields){
     // and no key: the old 16:9 fallback did nothing. An aspect stored in the graph stays there for a later model swap.
     if(aOpts.length || (soft && (!known || aParam))) defs.push({ f:"aspect", wire:aWire, label:"aspect", options:(aOpts.length?aOpts:ASPECT_FALLBACK), def:paramDef(aParam, aOpts.length?aOpts:ASPECT_FALLBACK), known });
     // Some models put shape (and for PixVerse v4.5/v5 the resolution too) in one `size` list: "720p_9:16", "720*1280".
-    const sOpts = selOpts(p.size), sDef = paramDef(p.size, sOpts);
+    // A card without one of them starts on the shape it already had: the saved aspect, or the last model's size.
+    const sOpts = selOpts(p.size), sKept = sOpts.some(o=>o[0]===fields?.size), sCat = paramDef(p.size, sOpts);
+    const sDef = (sOpts.length && !sKept && sizeInShape(sOpts, sCat, fields?.size || fields?.aspect)) || sCat;
     if(sOpts.length) defs.push({ f:"size", wire:"size", label:"size", options:sOpts, def:sDef, known });
     // duration dimension: most models name it duration, but Sora calls it `seconds` (4/8/12) — same field, real values.
     // Wan 3.0 ships type:number min/max/step (no select options) → every value in that range (2–30s),
@@ -5621,7 +5636,7 @@ function dimDefs(type, model, fields){
     // skip only UNLISTED durations, never a listed number-range (see the soft exception above).
     const dParam = p.duration || p.seconds, dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
     // PixVerse v4.5 makes 8 s only up to 720p, so a length can depend on the size picked beside it.
-    const size = sOpts.some(o=>o[0]===fields?.size) ? fields.size : sDef;
+    const size = sKept ? fields.size : sDef;
     let dOpts = selOpts(dParam && dParam.options ? { options:dParam.options.filter(o=> !Array.isArray(o?.showWhen?.size) || o.showWhen.size.includes(size)) } : dParam);
     if(!dOpts.length) dOpts = rangeDurOpts(dParam);
     // A CATALOGUED t2v/i2v model that lists no duration (Veo 3 fixed 8s, Hailuo 2.3 Pro / Kandinsky 5 Pro fixed 5s,
@@ -25850,8 +25865,8 @@ $("signout").onclick = ()=> setKey(null);
       const dims = dimDefs(t, f.model, f), size = dims.find(d=> d.f==="size");
       if((t==="tvideo" || t==="ivideo") && f.aspect && String(f.aspect)!==String(was?.aspect) && !dims.some(d=> d.f==="aspect")){
         // no aspect of its own: the same shape from a combined size ("720p_9:16"), else say the model has none
-        const shaped = size && String(f.size || size.def).split("_")[0]+"_"+f.aspect;
-        if(size?.options.some(o=> o[0]===shaped)){ f.size = shaped; if(was?.aspect==null) delete f.aspect; else f.aspect = was.aspect; }
+        const shaped = size && sizeInShape(size.options, f.size || size.def, f.aspect);
+        if(shaped){ f.size = shaped; if(was?.aspect==null) delete f.aspect; else f.aspect = was.aspect; }
         else settle("aspect", was?.aspect, "fixed");
       }
       for(const d of dims){

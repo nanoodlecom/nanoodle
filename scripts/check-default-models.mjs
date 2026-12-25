@@ -1,5 +1,5 @@
 // What a fresh node starts on: the pinned model, and when that leaves the catalog the cheapest one that runs on an
-// untouched card. Rows are cut-down NanoGPT catalog entries (December 2026), read by the editor's own normAudio.
+// untouched card. Rows are cut-down NanoGPT catalog entries (December 2026), read by the editor's own normAudio and normVideo.
 import assert from "node:assert/strict";
 import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 
@@ -10,11 +10,21 @@ const audio = editorVM(["normAudio"], { audioPriceLabel:()=>"", EST:{ ttsChars:4
   audioUnitUsd:(p)=> p.per_generation ?? p.per_thousand_chars ?? p.per_minute ?? p.per_second*30 }).normAudio;
 const row = (id, modality, input, capabilities, pricing, supported_parameters={}, description="")=>
   audio({ id, architecture:{ modality, input_modalities:input }, capabilities, pricing, supported_parameters, description });
+const video = editorVM(["normVideo","avatarAudioMax"], { applyVideoQuotePricing:(id, p)=>p, videoUnitUsd:p=>p.usd }).normVideo;
+const clip = (id, modality, usd, capabilities, more)=> video({ id, architecture:{ modality }, pricing:{ usd }, capabilities, ...more });
+const t2v = { text_to_video:true, image_to_video:true }, i2v = { image_to_video:true };
 const speak = { text_to_speech:true }, sing = { text_to_music:true }, hear = { speech_to_text:true }, voices = { voices:["alloy"] };
 const catalogs = {
   image:[{ id:"new-super-resolution", gen:true, inpaint:true, sortUsd:.025 }, { id:pin.image, gen:true, sortUsd:.011 }, { id:pin.inpaint, inpaint:true, sortUsd:.01 }],
-  video:[{ id:"new-avatar", t2v:true, i2v:true, avatar:true, audioMax:8, sortUsd:.05 }, { id:"new-t2v", t2v:true, sortUsd:1.9 }, { id:"new-i2v", i2v:true, sortUsd:15 },
-    { id:"cheap-t2v", t2v:true, sortUsd:.1 }, { id:"cheap-i2v", i2v:true, sortUsd:.1 }, { id:"long-avatar", i2v:true, avatar:true, audioMax:120, sortUsd:.2 }, { id:"cheap-song-video", musicVideo:true, sortUsd:.01 },
+  video:[
+    // Cheaper or with a longer audio limit than the plain models below, but dear, or in need of a wire these cards have no port for.
+    clip("bytedance/seedance-2.6-flash", "text+image+video+audio->video", .8, { ...t2v, video_to_video:true, audio_input:true }, { description:"Animate a portrait with up to 120 seconds of audio." }),
+    clip("longcat-avatar-1.6", "image+audio->video", .02, { ...i2v, audio_input:true }, { description:"Animate one person from an image and speech audio. Clips are limited to 64 seconds of audio.",
+      supported_parameters:{ parameters:{ left_audio:{}, right_audio:{} } } }),
+    clip("kling-v2-avatar-standard", "image->video", .02, i2v, { tags:["avatar"] }),
+    clip("kling-v30-std-motion-control", "image+video->video", .02, i2v),
+    { id:"new-avatar", t2v:true, i2v:true, avatar:true, audioMax:8, sortUsd:.05 }, { id:"new-t2v", t2v:true, sortUsd:1.9 }, { id:"new-i2v", i2v:true, sortUsd:15 },
+    clip("cheap-t2v", "text->video", .1, { text_to_video:true }), clip("cheap-i2v", "image->video", .1, i2v), { id:"long-avatar", i2v:true, avatar:true, audioMax:120, sortUsd:.2 }, { id:"cheap-song-video", musicVideo:true, sortUsd:.01 },
     { id:"cheap-upscaler", v2v:true, sortUsd:.01 }, { id:"maker/video-edit", v2v:true, sortUsd:.3 }, { id:"maker/video-edit-pro", v2v:true, sortUsd:2 },
     ...[["tvideo","t2v"],["ivideo","i2v"],["vedit","v2v"],["lipsync","avatar"]].map(([type, flag])=>({ id:pin[type], [flag]:true, i2v:type!=="tvideo", sortUsd:.2 }))],
   audio:[

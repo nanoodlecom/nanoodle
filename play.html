@@ -14010,6 +14010,7 @@ window.NoodleApp = (function () {
   "garment":{es:"prenda",fr:"vêtement",de:"Kleidungsstück",pt:"peça de roupa",ja:"衣服"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This audio is {secs} s long. The model takes up to {max} s. Trim the audio or pick another model.":{es:"Este audio dura {secs} s. El modelo admite hasta {max} s. Recorta el audio o elige otro modelo.",fr:"Cet audio dure {secs} s. Le modèle accepte jusqu’à {max} s. Rognez l’audio ou choisissez un autre modèle.",de:"Dieses Audio ist {secs} s lang. Das Modell nimmt höchstens {max} s. Schneide das Audio zu oder wähle ein anderes Modell.",pt:"Este áudio tem {secs} s. O modelo aceita até {max} s. Corte o áudio ou escolha outro modelo.",ja:"この音声は {secs} 秒です。このモデルで使えるのは {max} 秒までです。音声をトリムするか、別のモデルを選んでください。"},
+  "Auto":{es:"Automático",fr:"Automatique",de:"Automatisch",pt:"Automático",ja:"自動"},
   "this model always returns {n} images — you pay for all {n}":{es:"este modelo siempre devuelve {n} imágenes — pagas por las {n}",fr:"ce modèle renvoie toujours {n} images — vous payez les {n}",de:"dieses Modell liefert immer {n} Bilder — du zahlst für alle {n}",pt:"este modelo sempre retorna {n} imagens — você paga pelas {n}",ja:"このモデルは常に画像を{n}枚返します — {n}枚すべてに課金されます"},
   "Person":{es:"Persona",fr:"Personne",de:"Person",pt:"Pessoa",ja:"人物"},
   "Garment":{es:"Prenda",fr:"Vêtement",de:"Kleidungsstück",pt:"Peça de roupa",ja:"衣服"},
@@ -19373,6 +19374,17 @@ const PROMPT_CAPS = {
     }
     return (vals[0]!=null ? vals[0] : def);
   }
+  // A video model's combined size ("720p_9:16", "720*1280") in the shape asked for, at the resolution of base, so the
+  // price stays the same. "" = not on offer. shape is an aspect, or the size left from another model.
+  function sizeInShape(options, base, shape){
+    const cut = v=>{
+      const [, tier, rest] = /^(\d+p|)_?(.*)$/.exec(String(v ?? "")), named = { landscape:"16:9", portrait:"9:16", square:"1:1" }[rest];
+      return { tier, ar:null, px:null, ...dimShape(named || rest) };
+    };
+    const from = cut(base), want = cut(shape).ar;
+    const hit = want && options.find(o=>{ const c = cut(o[0]); return c.ar===want && c.tier===from.tier && c.px===from.px; });
+    return hit ? hit[0] : "";
+  }
   // Write each dim def onto fields: seed a default when unset; when the current
   // value is not in the model's list, snap (known catalog) or keep it pickable
   // (offline / uncatalogued). Mutates fields and, on the keep-pickable path,
@@ -19486,7 +19498,7 @@ const PROMPT_CAPS = {
     for(let v=lo; v<=hi+1e-9; v+=st){ const n = Math.round(v*1000)/1000; out.push([String(n), n+" sec"]); }
     return out;
   }
-  function dimOptionsFromItem(type, m, size){
+  function dimOptionsFromItem(type, m, fields){
     const out = { def:{} }; if(!m) return out;
     if(type==="image" || type==="edit" || type==="inpaint"){
       const res = Array.isArray(m.supported_parameters && m.supported_parameters.resolutions)
@@ -19505,8 +19517,12 @@ const PROMPT_CAPS = {
     const r = sel(p.resolution);                    if(r.length){ out.resolution = [["","model default"], ...r]; out.def.resolution = p.resolution && p.resolution.default!=null ? String(p.resolution.default) : ""; }
     const aP = p.aspect_ratio || p.orientation || p.resolution_ratio;
     const a = sel(aP); if(a.length){ out.aspect = a; out.def.aspect = aP && aP.default!=null ? String(aP.default) : a[0][0]; }    // Sora/WAN name it orientation; PixVerse v5.5/5.6 name it resolution_ratio
-    const s = sel(p.size); if(s.length){ out.size = s; out.def.size = p.size.default!=null ? String(p.size.default) : s[0][0]; }   // PixVerse "720p_9:16", Pika "720*1280"
-    if(!s.some(o=> o[0]===size)) size = out.def.size;
+    const s = sel(p.size), kept = s.some(o=> o[0]===fields?.size);   // PixVerse "720p_9:16", Pika "720*1280"
+    if(s.length){   // an app without one of them starts on the shape it already had: the saved aspect, or the last model's size
+      const base = p.size.default!=null ? String(p.size.default) : s[0][0];
+      out.size = s; out.def.size = (!kept && sizeInShape(s, base, fields?.size || fields?.aspect)) || base;
+    }
+    const size = kept ? fields.size : out.def.size;
     const dP = p.duration || p.seconds;
     let d = sel(dP && dP.options ? { options:dP.options.filter(o=> !Array.isArray(o?.showWhen?.size) || o.showWhen.size.includes(size)) } : dP);   // PixVerse v4.5 makes 8 s only up to 720p
     if(!d.length) d = rangeDurOpts(dP);             // Wan 3.0 number-range (2–30s step 1) → every value, twin of editor rangeDurOpts
@@ -19550,7 +19566,7 @@ const PROMPT_CAPS = {
     var p = (m && m.supported_parameters && m.supported_parameters.parameters) || {};
     var aP = p.aspect_ratio || p.orientation || p.resolution_ratio, aWire = p.aspect_ratio ? "aspect_ratio" : (p.orientation ? "orientation" : (p.resolution_ratio ? "resolution_ratio" : "aspect_ratio"));
     var dP = p.duration || p.seconds,         dWire = p.duration ? "duration" : (p.seconds ? "seconds" : "duration");
-    var pack = dimOptionsFromItem(n.type, m, n.fields.size);
+    var pack = dimOptionsFromItem(n.type, m, n.fields);
     var res = n.fields.resolution, asp = n.fields.aspect, dur = n.fields.duration, fps = n.fields.fps;
     function snapField(field, list, fallback){
       var cur = n.fields[field];
@@ -19660,7 +19676,7 @@ const PROMPT_CAPS = {
       const model = it.node.fields.model;
       rawCatItem(kind, model).then(m=>{
         if(it.node.fields.model!==model) return;
-        const pack = dimOptionsFromItem(it.node.type, m, it.node.fields.size);
+        const pack = dimOptionsFromItem(it.node.type, m, it.node.fields);
         const opts = pack[it.field];
         const el = document.getElementById("set_"+i);
         // vedit/lipsync surface duration only when the picked model lists it (editor
@@ -19731,13 +19747,17 @@ const PROMPT_CAPS = {
         const list = speech ? (sp.language && sp.language.values) : sp.supported_languages;
         const langs = Array.isArray(list) ? list.filter(x=>typeof x==="string") : [];
         const auto = speech ? (sp.language && sp.language.default!=null ? sp.language.default : langs.find(l=>/^auto$/i.test(l)) || "") : "auto";
-        const cur = (speech ? spokenLanguage(it.node.fields, sp.language) : it.node.fields[it.field]) || auto;
+        if(speech){   // an old filled-in entry is cleared, or the next model would send it
+          const was = it.node.fields[it.field], now = spokenLanguage(it.node.fields, sp.language);
+          if(now!==was){ it.node.fields[it.field] = now; checkDirty(it, was); }
+        }
+        const cur = it.node.fields[it.field] || auto;
         let ctrl;
         if(langs.length){
           const opts = [auto, ...langs.filter(l=>l!==auto)];
           if(cur && opts.indexOf(cur)<0 && !speech) opts.push(cur);   // keep a stored value pickable (Speech never sends one the model does not list)
           ctrl = document.createElement("select");
-          ctrl.innerHTML = opts.map(l=> '<option value="'+esc(l)+'"'+(String(l)===String(cur)?" selected":"")+'>'+esc(l||"Auto")+'</option>').join("");
+          ctrl.innerHTML = opts.map(l=> '<option value="'+esc(l)+'"'+(String(l)===String(cur)?" selected":"")+'>'+esc(!l || l==="Auto" ? t("Auto") : l)+'</option>').join("");
         } else {
           if(el.tagName!=="SELECT") return;   // already free text → nothing to swap
           ctrl = document.createElement("input");

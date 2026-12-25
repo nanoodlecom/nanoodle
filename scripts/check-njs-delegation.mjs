@@ -865,11 +865,12 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
 {
   const prev = { video: catalog.video.slice(), audio: catalog.audio.slice() };
   const opts = (...values) => ({ type: "select", options: values.map((value) => ({ value })) });
-  const size = { ...opts("360p_16:9", "360p_9:16", "1080p_16:9"), default: "1080p_16:9" };
+  const size = { ...opts("360p_16:9", "360p_9:16", "1080p_16:9", "1080p_9:16"), default: "1080p_16:9" };
   catalog.video.push(
     { id: "fixed-shape", supported_parameters: { parameters: { style: opts("anime") } } },
     { id: "enum-shape", supported_parameters: { parameters: { aspect_ratio: { type: "string", enum: ["16:9", "9:16"] } } } },
     { id: "sized", supported_parameters: { parameters: { size, duration: { type: "select", options: [{ value: "5" }, { value: "8", showWhen: { size: ["360p_16:9", "360p_9:16"] } }] } } } },
+    { id: "pixels", supported_parameters: { parameters: { size: { ...opts("1280*720", "720*1280"), default: "1280*720" } } } },
     { id: "short-avatar", capabilities: { image_to_video: true, audio_input: true }, description: "Requires an image and an audio file. Supports up to 30 seconds; audio duration determines cost.", supported_parameters: { parameters: {} } });
   catalog.audio.push({ id: "voice", supported_parameters: { language: { values: ["ar", "de"], autodetect_when_omitted: true } } });
   const video = (fields) => ({ nodes: [node("v1", "tvideo", { prompt: "pan", ...fields })], links: [] });
@@ -885,7 +886,11 @@ const total = GRAPHS.length + VETO_GRAPHS.length;
     ["aspect saved on a model that lists none", video({ model: "fixed-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: null, duration: "5" }],
     ["aspect while the catalog is out of reach", video({ model: "fixed-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: "9:16" }, "offline"],
     ["aspect listed without options", video({ model: "enum-shape", aspect: "9:16", duration: "5" }), "tvideo", { aspect_ratio: "9:16" }],
-    ["combined size, untouched", video({ model: "sized", aspect: "9:16", duration: "8" }), "tvideo", { size: "1080p_16:9", aspect_ratio: null, duration: "5" }],
+    ["combined size, untouched", video({ model: "sized", duration: "8" }), "tvideo", { size: "1080p_16:9", aspect_ratio: null, duration: "5" }],
+    ["combined size, saved as portrait", video({ model: "sized", aspect: "9:16", duration: "8" }), "tvideo", { size: "1080p_9:16", aspect_ratio: null, duration: "5" }],
+    ["combined size, saved in a shape it lacks", video({ model: "sized", aspect: "21:9" }), "tvideo", { size: "1080p_16:9", aspect_ratio: null }],
+    ["combined size in pixels, saved as portrait", video({ model: "pixels", aspect: "9:16" }), "tvideo", { size: "720*1280", aspect_ratio: null }],
+    ["combined size left from another model", video({ model: "pixels", aspect: "16:9", size: "360p_9:16" }), "tvideo", { size: "720*1280" }],
     ["combined size, picked", video({ model: "sized", size: "360p_9:16", duration: "8" }), "tvideo", { size: "360p_9:16", duration: "8" }],
     ["first language filled in by the card", { nodes: [node("s1", "tts", { model: "voice", prompt: "hi", language: "ar" })], links: [] }, "tts", { language: null }],
     ["31 s of audio for a 30 s avatar", avatar, "lipsync", null, clip(31)],

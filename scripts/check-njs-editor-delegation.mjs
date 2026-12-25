@@ -148,7 +148,7 @@ const REAL = [
   grab(/const DURATION_FALLBACK = [^\n]*;/, "DURATION_FALLBACK"),
   grab(/const dimNum = [^\n]*;/, "dimNum"),
   extractConst("DIM_TIER_PX"),
-  extractFn("dimShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
+  extractFn("dimShape"), extractFn("sizeInShape"), extractFn("nearestDimOption"), extractFn("applyDimFields"),
   extractFn("selOpts"), extractFn("paramDef"), extractFn("dimDefs"), extractFn("videoDimParams"), extractFn("videoLoraOn"), extractFn("rangeDurOpts"), extractFn("checkAvatarAudio"),
   extractFn("numRangeDim"), extractFn("clampNumDim"), extractFn("videoMultiplierDim"),   // number-range duration + Samples dims (SFX 2.0)
   extractFn("audioIsSfx"), extractFn("audioMultiplierSpec"), extractFn("audioUploadFormat"),   // njsRunFor's SFX veto
@@ -726,12 +726,14 @@ console.log("✓ editor delegation checks the credential before starting paid wo
   assert.equal(seen[1].aspect_ratio, "9:16", "an unknown model still gets it");
   await run("tvideo", {model:"sized", size:"720p_9:16"});
   assert.equal(seen[2].extra.size, "720p_9:16");
+  await run("tvideo", {model:"sized", aspect:"9:16"});
+  assert.equal(seen[3].extra.size, "720p_9:16", "a saved portrait shape carries over to the size");
   on.cleanVoiceMediaSeconds = async () => 31;
   await assert.rejects(run("lipsync", {model:"avatar"}, {audio:"https://cdn.example/voice.mp3"}), /31|takes up to/);
-  assert.equal(seen.length, 3, "a too long track sends nothing");
+  assert.equal(seen.length, 4, "a too long track sends nothing");
   on.cleanVoiceMediaSeconds = async () => null;
   await run("lipsync", {model:"avatar"}, {audio:"https://cdn.example/voice.mp3"});
-  assert.equal(seen[3], "avatar", "a length the browser cannot read goes to the model");
+  assert.equal(seen[4], "avatar", "a length the browser cannot read goes to the model");
 }
 console.log("✓ editor delegation leaves out an unlisted aspect, adds a combined size and stops at a too long track");
 

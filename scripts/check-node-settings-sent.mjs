@@ -10,7 +10,7 @@ import { editorSource, editorVM } from "./lib/editor-vm.mjs";
 
 const line = (start)=> editorSource.match(new RegExp("^" + start.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ".*$", "m"))[0];
 const options = (...values)=>({ type:"select", options:values.map(value=> typeof value==="string" ? { value } : value) });
-const sizes = ["360p_16:9","360p_9:16","720p_9:16","1080p_16:9"];
+const sizes = ["360p_16:9","360p_9:16","720p_9:16","1080p_16:9","1080p_9:16"];
 const video = [
   { id:"fixed", params:{ style:options("anime") } },
   { id:"shaped", params:{ aspect_ratio:options("16:9","9:16") } },
@@ -25,7 +25,7 @@ const audio = [
   { id:"seed", params:{}, language:{ values:["","en"], default:"" } },
 ];
 const catItem = (kind, id)=> (kind==="video" ? video : audio).find(m=> m.id===id);
-const page = editorVM(["selOpts","paramDef","rangeDurOpts","numRangeDim","clampNumDim","videoMultiplierDim","videoLoraOn","dimShape","nearestDimOption","applyDimFields","dimDefs","videoDimParams",
+const page = editorVM(["selOpts","paramDef","rangeDurOpts","numRangeDim","clampNumDim","videoMultiplierDim","videoLoraOn","dimShape","sizeInShape","nearestDimOption","applyDimFields","dimDefs","videoDimParams",
   "spokenLanguage","audioFields","collectAudioParams"], { catItem, audioApplies:(to, it)=> to==="cat:language" ? !!it.language : to==="all", audioUploadFormat:()=>null, assertGenerateSongLyrics(){} },
   [line("const ASPECT_FALLBACK"), line("const DURATION_FALLBACK"), line("const dimNum"), editorSource.match(/const DIM_TIER_PX = \{[\s\S]*?\};/)[0], editorSource.match(/const AUDIO_PARAMS = \{[\s\S]*?\n\};/)[0]].join("\n"));
 const same = (got, want, why)=> assert.deepEqual(JSON.parse(JSON.stringify(got)), want, why);
@@ -48,6 +48,12 @@ same(sent("typed-in", { aspect:"9:16", duration:"5" }).body, { aspect_ratio:"9:1
 same(sent("pika", { duration:"5" }).body, { size:"1280*720", duration:"5" });
 same(sent("pixverse", { size:"720p_9:16", duration:"8" }).body, { size:"720p_9:16", duration:"8" });
 same(sent("pixverse", { duration:"8" }).body, { size:"1080p_16:9", duration:"5" }, "8 seconds is not on offer at 1080p");
+// A size not chosen yet takes the shape the card had, at the default's own resolution and price.
+for (const [model, fields, size] of [
+  ["pixverse", { aspect:"9:16" }, "1080p_9:16"], ["pika", { aspect:"9:16" }, "720*1280"], ["pika", { aspect:"portrait" }, "720*1280"],
+  ["pixverse", { aspect:"1:1" }, "1080p_16:9"], ["pixverse", { aspect:"auto" }, "1080p_16:9"], ["pika", { aspect:"16:9", size:"360p_9:16" }, "720*1280"],
+  ["pixverse", { size:"720*1280" }, "1080p_9:16"], ["pixverse", { aspect:"9:16", size:"360p_16:9" }, "360p_16:9"],
+]) assert.equal(sent(model, fields).fields.size, size, model+" "+JSON.stringify(fields));
 
 // ---- the estimate follows the size, in both pages ----
 const pricing = { base_prices_by_resolution:{ "360p":.112, "720p":.15, "1080p":.299 }, duration_overrides:{ 8:{ "360p":.224, "720p":.299, "1080p":.5984 } } };
@@ -80,6 +86,30 @@ same(speech({ model:"heygen", language:"de" }), { language:"de" });
 same(speech({ model:"qwen", language:"Auto" }), {});
 const card = editorSource.slice(editorSource.indexOf("\nfunction refreshAudioParams("), editorSource.indexOf("\nfunction needsCustomCivitai("));
 assert.ok(/n\.fields\.language = spokenLanguage\(/.test(card) && /languagePicked = inp\.value/.test(card), "the card cleans an old language and remembers a pick");
+
+// The player: a filled-in entry shows as Auto in the visitor's language and leaves the app, so the next model is not sent it.
+{
+  const lift = (name)=>{ const start = player.indexOf("\n  function "+name+"("); return player.slice(start, player.indexOf("\n  }", start)+4); };
+  const raw = { heygen:audio[0].language, seed3:{ values:["","ar","en"], default:"" }, qwen:audio[1].language };
+  const open = async (fields, model = fields.model)=>{
+    const node = { type:"tts", fields }, box = { tagName:"INPUT", replaceWith(){} }, made = [];
+    const element = (tag)=>{ const el = { tagName:tag.toUpperCase(), setAttribute(){}, addEventListener(on, f){ el[on] = f; }, replaceWith(){} }; made.push(el); return el; };
+    fields.model = model;
+    new Function("STATE","rawCatItem","document","esc","t","checkDirty","refreshRunCost", lift("spokenLanguage")+lift("fillLangLists")+"\nfillLangLists();")(
+      { settings:[{ node, field:"language", label:"Language" }] }, async (kind, id)=>({ id, supported_parameters:{ language:raw[id] } }),
+      { getElementById:()=>box, createElement:element }, String, (s)=>"«"+s+"»", ()=>{}, ()=>{});
+    await new Promise(done=> setTimeout(done));
+    return { fields, select:made[0], shown:/ selected>([^<]*)</.exec(made[0].innerHTML)?.[1] };
+  };
+  const first = await open({ model:"heygen", language:"ar" });
+  assert.deepEqual([first.fields.language, first.shown], ["", "«Auto»"]);
+  assert.deepEqual([(await open(first.fields, "seed3")).shown, first.fields.language], ["«Auto»", ""], "the next model starts on Auto, not Arabic");
+  first.select.value = "ar"; first.select.change();
+  assert.deepEqual([(await open(first.fields, "heygen")).shown, first.fields.language], ["ar", "ar"], "Arabic picked in the app stays");
+  assert.equal((await open({ model:"qwen" })).shown, "«Auto»", "the catalog's own Auto is translated too");
+  const texts = player.slice(player.indexOf("const PLAY_I18N = {"));
+  for (const code of ["es","fr","de","pt","ja"]) assert.match(texts.match(/\n  "Auto":\{(.*)\}/)[1], new RegExp("\\b"+code+':"[^"]+"'), "Auto in "+code);
+}
 
 // ---- the longest audio an avatar model takes, in the catalog's own words ----
 const limit = editorVM(["avatarAudioMax"], {}).avatarAudioMax;
