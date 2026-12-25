@@ -34,7 +34,11 @@ function stub(lists) {
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
   Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(v) { if (!/slow\.test/.test(v)) src.set.call(this, v); } });   // a host that never answers
   const draw = (w, h, type, clear) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#28c"; x.fillRect(clear ? w / 4 : 0, 0, w, h); return c.toDataURL(type); };
+  // White paint, on black when it is the mask that goes out.
+  const paint = (f, black) => { const c = document.createElement("canvas"); c.width = 160; c.height = 90; const x = c.getContext("2d"); if (black) x.fillRect(0, 0, 160, 90); x.fillStyle = "#fff"; f(x); return c.toDataURL(); };
+  const dab = (x) => { x.beginPath(); x.arc(70.5, 40, 22.3, 0, 7); x.fill(); };
   window.pictures = () => { window.P = { dot: draw(1, 1, "image/png"), wide: draw(160, 90, "image/png"), tall: draw(90, 160, "image/png"), sticker: draw(160, 90, "image/webp", true),
+    shape: paint((x) => x.fillRect(40, 0, 160, 90), true), brush: paint(dab), painted: paint(dab, true),
     svg: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><circle cx="30" cy="20" r="15"/></svg>'), gif: "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==" }; };
   // cases → one graph. Each picture wire gets its own upload step, and a Resize step after it where the case asks for one.
   window.graphOf = (cases) => {
@@ -75,6 +79,12 @@ const CASES = [
   { id: "cutout", silent: true, type: "edit", fields: { model: "bria/rmbg-3", size: "auto" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
   { id: "denoise", silent: true, type: "edit", fields: { model: "topaz-denoise-max", size: "source", prompt: "left over" }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
   { id: "eraser", silent: true, type: "inpaint", fields: { model: "flux-pro/v1/erase", size: "auto" }, wires: { image: "wide", mask: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  // These read an instruction as a hint: a blank one is not sent, a typed one is.
+  { id: "guided", silent: true, type: "edit", fields: { model: "bria/remove-background-guided", size: "auto", prompt: " " }, wires: { image: "wide" }, want: { prompt: undefined, imageDataUrl: "wide" } },
+  { id: "hinted", type: "edit", fields: { model: "bytedance/seedream-v5.5/layer-decomposition", size: "1k" }, wires: { image: "wide" }, want: { prompt: "hinted" } },
+  // A cutout as a mask: its shape is white. Brush strokes keep their soft edges.
+  { id: "cutout mask", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "sticker" }, want: { maskDataUrl: "shape" } },
+  { id: "brushed", type: "inpaint", fields: { model: "pruna-ai/p-image/edit", size: "auto" }, wires: { image: "wide", mask: "brush" }, want: { maskDataUrl: "painted" } },
   // A reference model the list calls text-to-image, and a try-on model with both of its pictures.
   { id: "klein", type: "edit", fields: { model: "flux-2-klein-4b", size: "1024x1024" }, wires: { image: "wide", image2: "tall" }, want: { imageDataUrl: ["wide", "tall"] } },
   { id: "try-on", type: "edit", fields: { model: "bria/virtual-try-on", size: "auto" }, wires: { image: "tall", image2: "wide" }, want: { imageDataUrl: ["tall", "wide"] } },
@@ -161,6 +171,7 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   await run(`pictures(), applyGraphData(graphOf(${JSON.stringify(graph)})), 0`);
   await run(`for (const c of ${JSON.stringify(CASES.filter((c) => c.pick))}) { byId(c.id).el.querySelector(".modelpick").click(); picker.onPick(c.pick); closePicker(); }`);
   ok(await run(`["cutout", "eraser", "card"].map((id) => byId(id).el.querySelector("[data-instruction]").hidden).join()`) === "true,true,false", "editor: the instruction box is hidden for models that take none");
+  ok(await run(`["guided", "hinted", "card"].map((id) => byId(id).el.querySelector("[data-instruction] label").textContent).join()`) === "edit instruction (optional),edit instruction (optional),edit instruction", "editor: a box that can stay empty says so");
   // Read on a new card, because any later change on the canvas puts it right.
   ok(await run(`["cutout", "card"].map((id) => { const n = addNode("edit", 3000, 0, { model: byId(id).fields.model }), tab = n.el.querySelector("[data-instruction] .fieldport").tabIndex; deleteNodes([n.id]); return tab; }).join()`) === "-1,0", "editor: Tab skips the socket of an instruction that is not taken");
   offers("editor", JSON.parse(await run(`JSON.stringify(Object.fromEntries(${JSON.stringify(Object.keys(OFFERED))}.map((type) => { const t = NODE_TYPES[type]; return [type, catalogs[t.modelKind].filter((m) => passesFilter(m, t.modelFilter)).map((m) => m.id)]; })))`)));
@@ -241,6 +252,8 @@ await withPage(`(${stub})(${JSON.stringify(LISTS)});`, async ({ run, until, open
   const shapes = `JSON.stringify(["wide", "tall", "saved square"].map((id) => [...[...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(" " + id)).querySelectorAll("select")].filter((x) => !x.closest(".field").hidden).map((x) => x.selectedOptions[0].text)))`;
   await until(`${shapes} === '[["match source"],["2k","match source"],["1024*1024"]]'`, 5000).catch(async () => ok(false, "player: the size control shows what will be sent, not " + await run(shapes)));
   await until(`[...document.querySelectorAll("textarea")].filter((x) => x.closest(".field").hidden).length === 3`, 5000).catch(() => ok(false, "player: the instruction is not asked for when the model takes none"));
+  const boxes = `JSON.stringify(["guided", "hinted", "card"].map((id) => [...document.querySelectorAll(".setgroup")].find((x) => x.querySelector(".setgroup-h").textContent.endsWith(" " + id)).querySelector("textarea").labels[0].textContent))`;
+  await until(`${boxes} === '["Edit instruction (optional)","Edit instruction (optional)","Edit instruction"]'`, 5000).catch(async () => ok(false, "player: a box that can stay empty says so, not " + await run(boxes)));
   const pressRun = `(async () => { const b = document.querySelector("#app-run"); b.click(); while (b.classList.contains("stop") || /Stop/.test(b.textContent)) await new Promise((r) => setTimeout(r, 30)); })()`;
   await rounds("player", pressRun);
   await open("/play.html", "!!window.NoodleApp?.mount");

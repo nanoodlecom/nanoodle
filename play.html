@@ -16666,6 +16666,8 @@ window.NoodleApp = (function () {
   "product":{es:"producto",fr:"produit",de:"Produkt",pt:"produto",ja:"商品"},
   "this model needs {n} images ({roles}) — wire all of them":{es:"este modelo necesita {n} imágenes ({roles}) — conéctalas todas",fr:"ce modèle nécessite {n} images ({roles}) — reliez-les toutes",de:"dieses Modell braucht {n} Bilder ({roles}) — verbinde alle",pt:"este modelo precisa de {n} imagens ({roles}) — conecte todas",ja:"このモデルには画像が{n}枚必要です（{roles}）— すべて接続してください"},
   "This model needs “{port}”. Connect it or pick another model.":{es:"Este modelo necesita «{port}». Conéctalo o elige otro modelo.",fr:"Ce modèle a besoin de « {port} ». Connectez-le ou choisissez un autre modèle.",de:"Dieses Modell braucht „{port}“. Verbinde es oder wähle ein anderes Modell.",pt:"Este modelo precisa de “{port}”. Conecte-o ou escolha outro modelo.",ja:"このモデルには「{port}」が必要です。接続するか、別のモデルを選んでください。"},
+  "Edit instruction":{es:"Instrucción de edición",fr:"Consigne de retouche",de:"Bearbeitungsanweisung",pt:"Instrução de edição",ja:"編集の指示"},
+  "Edit instruction (optional)":{es:"Instrucción de edición (opcional)",fr:"Consigne de retouche (facultatif)",de:"Bearbeitungsanweisung (optional)",pt:"Instrução de edição (opcional)",ja:"編集の指示（任意）"},
   "{node}: nanoodle can’t send “{port}” to {model}. Remove that wire or pick another model.":{es:"{node}: nanoodle no puede enviar «{port}» a {model}. Quita ese cable o elige otro modelo.",fr:"{node} : nanoodle ne peut pas envoyer « {port} » à {model}. Retirez ce fil ou choisissez un autre modèle.",de:"{node}: nanoodle kann „{port}“ nicht an {model} senden. Entferne die Verbindung oder wähle ein anderes Modell.",pt:"{node}: nanoodle não consegue enviar “{port}” para {model}. Remova esse fio ou escolha outro modelo.",ja:"{node}: nanoodle は「{port}」を {model} に送れません。ワイヤーを外すか、別のモデルを選んでください。"},
   "{node}: nanoodle’s picture limit for {model} is {max}. Remove the wire to “{port}” or pick another model.":{es:"{node}: el límite de imágenes de nanoodle para {model} es {max}. Quita el cable de «{port}» o elige otro modelo.",fr:"{node} : la limite d’images de nanoodle pour {model} est de {max}. Retirez le fil vers « {port} » ou choisissez un autre modèle.",de:"{node}: Das Bildlimit von nanoodle für {model} ist {max}. Entferne die Verbindung zu „{port}“ oder wähle ein anderes Modell.",pt:"{node}: o limite de imagens do nanoodle para {model} é {max}. Remova o fio de “{port}” ou escolha outro modelo.",ja:"{node}: nanoodle が {model} に送れる画像は {max} 枚までです。「{port}」のワイヤーを外すか、別のモデルを選んでください。"},
   "{node}: {model} takes up to {max} of these. Remove the wire to “{port}” or pick another model.":{es:"{node}: {model} admite hasta {max}. Quita el cable de «{port}» o elige otro modelo.",fr:"{node} : {model} en accepte {max} au maximum. Retirez le fil vers « {port} » ou choisissez un autre modèle.",de:"{node}: {model} nimmt davon höchstens {max}. Entferne die Verbindung zu „{port}“ oder wähle ein anderes Modell.",pt:"{node}: {model} aceita até {max}. Remova o fio de “{port}” ou escolha outro modelo.",ja:"{node}: {model} で使えるのは {max} 個までです。「{port}」のワイヤーを外すか、別のモデルを選んでください。"},
@@ -17921,6 +17923,13 @@ window.NoodleApp = (function () {
       presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
     return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
   }
+  // Two people: the longer voice when they speak together, both voices when they take turns.
+  function avatarVoiceSecs(opts, left, right){
+    return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
+  }
+  // These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
+  const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
+  function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
   // ---------- a text wire into a setting ----------
   // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
   // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
@@ -20235,10 +20244,6 @@ function imgExtra(n){
     var secs = txt ? txt.split(/\s+/).length / 2.8 : EST.ttsChars / 15;
     return Math.max(1, Math.ceil(secs - 1e-6));
   }
-  // Two people: the longer voice when they speak together, both voices when they take turns.
-  function avatarVoiceSecs(opts, left, right){
-    return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
-  }
   // LongCat Avatar bills the voice's whole seconds clamped to a minimum and maximum BILLABLE DURATION
   // (NanoGPT catalog: longcat-avatar-1.5 = 3–30 s; the 480p $0.12/$1.20 limits are just 3 s / 30 s × $0.04),
   // so the chip clamps the SECONDS first and then prices them at the chosen resolution's per-second rate
@@ -20523,9 +20528,18 @@ return "image/png";
         const m = new Image();
         m.onload = ()=>{
           const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-          const ctx = c.getContext("2d");
-          ctx.fillStyle="#000"; ctx.fillRect(0,0,c.width,c.height);   // black = keep
-          ctx.drawImage(m, 0, 0, c.width, c.height);                  // white = repaint
+          const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+          // A cutout has colors and see-through parts: its shape is the mask. Brush strokes are white already.
+          ctx.drawImage(m, ...all);
+          const px = ctx.getImageData(...all).data; let clear = false, colored = false;
+          for(let i=0; i<px.length && !(clear && colored); i+=4){
+            if(px[i+3]<250) clear = true;
+            if(px[i+3] && Math.min(px[i], px[i+1], px[i+2])<250) colored = true;
+          }
+          const cutout = clear && colored;
+          if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+          ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+          if(!cutout) ctx.drawImage(m, ...all);           // white = repaint
           resolve(c.toDataURL("image/png"));
         };
         m.onerror = ()=> reject(new Error("couldn’t read the mask"));
@@ -21740,8 +21754,7 @@ const STEP_SYMBOLS = {
           if(imgs.length > _cap){ var _drop = imgs.length - _cap; imgs = imgs.slice(0, _cap); if(onProgress) onProgress("dropped " + _drop + " image(s) over this model's limit"); }
         }catch(e){}
         const noPrompt = takesNoPrompt(_m), prompt = noPrompt ? "" : (inp.prompt != null ? inp.prompt : (n.fields.prompt != null ? n.fields.prompt : "")).trim();
-        // Upscalers just enlarge — they need no instruction. Ideogram Vector convert also needs no instruction.
-        if(!prompt && !noPrompt && !/upscal/i.test(n.fields.model||"") && !(n.fields.model==="ideogram/vector" && n.fields.modelOpts && n.fields.modelOpts.vector_operation==="convert")) throw new Error("no edit instruction");
+        if(!prompt && !noPrompt && !promptOptional(n.fields)) throw new Error("no edit instruction");
         if(imgs.reduce(function(s,u){ return s + (u?u.length:0); }, 0) > MEDIA_INLINE_MAX)
           throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
         const src = imgs.length>1 ? imgs : imgs[0];   // array → multi-image composite; string → single edit (unchanged)
@@ -22595,8 +22608,8 @@ const PROMPT_CAPS = {
       // Library imgExtra only special-cases FIBO; stamp catalog aspect_ratio with the same
       // withImageAspect the built-in runner uses, so the step's own aspect wins here too.
       if(type==="image"||type==="edit"||type==="inpaint"){
-        const _sendImage = ctx.image, noPrompt = type!=="image" && takesNoPrompt(await rawCatItem("image", mdl(rn)));
-        // The library refuses a step without an instruction, also for a model that takes none. The dash gets past that; it is not sent.
+        const _sendImage = ctx.image, noPrompt = type!=="image" && (takesNoPrompt(await rawCatItem("image", mdl(rn))) || (type==="edit" && promptOptional(rn.fields) && !String(inp2.prompt ?? rn.fields.prompt ?? "").trim()));
+        // The library refuses a step without an instruction, also for a model that needs none. The dash gets past that; it is not sent.
         if(noPrompt){ rn = { ...rn, fields:{ ...rn.fields, prompt:"-" } }; inp2 = { ...inp2 }; delete inp2.prompt; }
         ctx.image = function(args){
           args = args || {};
@@ -24421,7 +24434,9 @@ const PROMPT_CAPS = {
       const model = it.node.fields.model;
       if(it.field==="prompt" && /^(edit|inpaint)$/.test(it.node.type)) rawCatItem("image", model).then(m=>{
         const row = document.getElementById(ns+"_"+i)?.closest(".field");
-        if(row && it.node.fields.model===model) row.hidden = takesNoPrompt(m);
+        if(!row || it.node.fields.model!==model) return;
+        row.hidden = takesNoPrompt(m);
+        if(it.label==="Edit instruction") row.querySelector("label").textContent = t(promptOptional(it.node.fields) ? "Edit instruction (optional)" : it.label);
       }).catch(()=>{});
     });
   }
@@ -29760,7 +29775,8 @@ function syncAppActions(openingDraft){
   if(agent) agent.hidden = true;
   try{
     const needs = NoodleApp.runRequirements(NoodleApp.materialize(APP_STATE.graph));
-    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound))
+    if(agent) agent.hidden = needs.blocked || APP_STATE.graph.nodes.some(n=>/^(qr|v?lettering|mask|mixaudio|trimvideo|dupload|split)$/.test(n?.type) || (n?.type==="composite" && n.fields?.layout==="layer") || (n?.type==="soundtrack" && n.fields?.keepSound)
+        || (n?.type==="edit" && !String(n.fields?.prompt || "").trim() && !/upscal|^ideogram\/vector$/i.test(n.fields?.model) && !APP_STATE.graph.links.some(l=> l.to?.node===n.id && l.to.port==="prompt")))
       || APP_STATE.graph.links.some(l=> l.to?.port==="audio" && APP_STATE.graph.nodes.find(n=> n.id===l.to.node)?.type==="tts" || NoodleApp.isSettingPort(APP_STATE.graph.nodes.find(n=> n.id===l.to?.node)?.type, l.to?.port));   // the terminal runners don't know these
     if(welcome) welcome.hidden = !curImported || !needs.models || recWelcomeSeen();
     // A custom endpoint can run without going through the save path.

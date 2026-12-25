@@ -23,6 +23,7 @@ const editAt = editor.indexOf("\n  edit: {", editor.indexOf("const NODE_TYPES = 
 const editRun = balanced(editor, editor.indexOf("async run(", editAt));
 const editorCtx = vm.createContext({
   atob, loraParams: () => ({}), imageAspectExtra: () => ({}), imageKnobExtra: () => ({}), takesNoPrompt: () => false,
+  promptOptional: vm.runInNewContext(editor.match(/const PROMPT_OPTIONAL = .*\nfunction promptOptional.*/)[0] + "; promptOptional"),
   needsCustomCivitai: () => false, airModelTakesNegative: () => false, catItem: () => null,
   collectImageInputs: (inp) => Object.entries(inp).filter(([k]) => /^image\d*$/.test(k)).map(([, v]) => v),
   guardInputRoles() {}, imgSpec: () => ({ cap: Infinity }), toast() {}, t: (s) => s,

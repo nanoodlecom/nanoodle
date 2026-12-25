@@ -5477,10 +5477,6 @@ function avatarAudioEstSeconds(src, srcText, measuredSecs){
   var secs = txt ? txt.split(/\s+/).length / 2.8 : EST.ttsChars / 15;
   return Math.max(1, Math.ceil(secs - 1e-6));
 }
-// Two people: the longer voice when they speak together, both voices when they take turns.
-function avatarVoiceSecs(opts, left, right){
-  return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
-}
 // LongCat Avatar bills the voice's whole seconds clamped to a minimum and maximum BILLABLE DURATION
 // (NanoGPT catalog: longcat-avatar-1.5 = 3–30 s; the 480p $0.12/$1.20 limits are just 3 s / 30 s × $0.04),
 // so the chip clamps the SECONDS first and then prices them at the chosen resolution's per-second rate
@@ -7123,6 +7119,13 @@ function modelPortName(port){
     presenter_image:"presenter", presenter_audio:"presenter’s voice", guest_image:"guest", guest_audio:"guest’s voice" };
   return port==="audio2" ? t("right voice") : t(port==="image" ? "character" : named[word] || word) + (i ? " "+i : "");
 }
+// Two people: the longer voice when they speak together, both voices when they take turns.
+function avatarVoiceSecs(opts, left, right){
+  return left==null || right==null ? left : /^(left|right)_/.test(String((opts && opts.order) || "")) ? left + right : Math.max(left, right);
+}
+// These read an instruction at most as a hint, so a blank one is fine and is not sent. f = the step's fields.
+const PROMPT_OPTIONAL = /^(bria\/(remove-background-guided|fibo-edit-1\.5\/expand)|bytedance\/seedream(-v5\.5\/layer-decomposition|\/v5\/flash\/layerize)|kandinsky\/image-sr-2\.0|depth-pro-2\/image)$|upscal/i;
+function promptOptional(f){ return PROMPT_OPTIONAL.test(f.model||"") || (f.model==="ideogram/vector" && f.modelOpts?.vector_operation==="convert"); }
 // ---------- a text wire into a setting ----------
 // Inlined in both the editor and the exported app by scripts/sync-video-reference.mjs.
 // The surrounding runtime supplies t(), dimShape(), selOpts(), showWhenOK() and videoMode().
@@ -9657,8 +9660,7 @@ const NODE_TYPES = {
         imgs = imgs.slice(0, cap);
       }
       const noPrompt = takesNoPrompt(n.fields.model), prompt = noPrompt ? "" : (inp.prompt ?? n.fields.prompt ?? "").trim();
-      // Upscalers just enlarge — they need no instruction. Ideogram Vector convert also needs no instruction.
-      if(!prompt && !noPrompt && !/upscal/i.test(n.fields.model||"") && !(n.fields.model==="ideogram/vector" && n.fields.modelOpts && n.fields.modelOpts.vector_operation==="convert")) throw new Error("no edit instruction — describe the change to make");
+      if(!prompt && !noPrompt && !promptOptional(n.fields)) throw new Error("no edit instruction — describe the change to make");
       // N inlined refs add up fast — refuse before any paid call (mirrors the inpaint guard)
       if(imgs.reduce((s,u)=> s + (u?u.length:0), 0) > MEDIA_INLINE_MAX)
         throw new Error("reference images too large (~4 MB combined limit) — use fewer or smaller images");
@@ -13607,9 +13609,18 @@ function maskToSource(maskUrl, sourceUrl){
       const m = new Image();
       m.onload = ()=>{
         const c = document.createElement("canvas"); c.width=src.naturalWidth; c.height=src.naturalHeight;
-        const ctx = c.getContext("2d");
-        ctx.fillStyle="#000"; ctx.fillRect(0,0,c.width,c.height);   // black = keep
-        ctx.drawImage(m, 0, 0, c.width, c.height);                  // white strokes = repaint
+        const ctx = c.getContext("2d"), all = [0, 0, c.width, c.height];
+        // A cutout has colors and see-through parts: its shape is the mask. Brush strokes are white already.
+        ctx.drawImage(m, ...all);
+        const px = ctx.getImageData(...all).data; let clear = false, colored = false;
+        for(let i=0; i<px.length && !(clear && colored); i+=4){
+          if(px[i+3]<250) clear = true;
+          if(px[i+3] && Math.min(px[i], px[i+1], px[i+2])<250) colored = true;
+        }
+        const cutout = clear && colored;
+        if(cutout){ ctx.globalCompositeOperation="source-in"; ctx.fillStyle="#fff"; ctx.fillRect(...all); ctx.globalCompositeOperation="destination-over"; }
+        ctx.fillStyle="#000"; ctx.fillRect(...all);     // black = keep
+        if(!cutout) ctx.drawImage(m, ...all);           // white strokes = repaint
         resolve(c.toDataURL("image/png"));
       };
       m.onerror = ()=> reject(new Error("couldn’t read the mask"));
@@ -14493,7 +14504,8 @@ function refreshPromptCaps(){
     if(!n.el) continue;
     const ask = n.el.querySelector("[data-instruction]");
     if(ask){   // a wire keeps the box in sight, so it can be removed
-      const none = takesNoPrompt(effectiveModelFields(n).model), port = ask.querySelector(".fieldport");
+      const now = effectiveModelFields(n), none = takesNoPrompt(now.model), port = ask.querySelector(".fieldport");
+      if(n.type==="edit") ask.querySelector("label").textContent = t(promptOptional(now) ? "edit instruction (optional)" : "edit instruction");
       ask.hidden = none && !graph.links.some(l=> l.to.node===n.id && l.to.port==="prompt");
       if(port){
         port.classList.toggle("disabled", none); port.title = none ? t("this model takes no instruction") : "";
@@ -17206,8 +17218,8 @@ function njsRunFor(type, rn, inp, n){
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses. The card's own
     // aspect wins over a copy in modelOpts there too, so flag-on and flag-off stay byte-identical.
     if(type==="image"||type==="edit"||type==="inpaint"){
-      const sendImage = ctx.image, noPrompt = type!=="image" && takesNoPrompt(rn.fields.model);
-      // The library refuses a step without an instruction, also for a model that takes none. The dash gets past that; it is not sent.
+      const sendImage = ctx.image, noPrompt = type!=="image" && (takesNoPrompt(rn.fields.model) || (type==="edit" && promptOptional(rn.fields) && !String(inp2.prompt ?? rn.fields.prompt ?? "").trim()));
+      // The library refuses a step without an instruction, also for a model that needs none. The dash gets past that; it is not sent.
       if(noPrompt){ rn = { ...rn, fields:{ ...rn.fields, prompt:"-" } }; inp2 = { ...inp2 }; delete inp2.prompt; }
       ctx.image = (args)=>{
         args = args || {};
@@ -17941,10 +17953,7 @@ function missingRequiredPrompt(n){
     return mods.text && !(mods.image && feeds("image")) ? "prompt" : "";
   }
   if((n.type==="edit" || n.type==="inpaint") && takesNoPrompt(effectiveModelFields(n).model)) return "";
-  if(n.type==="edit"){
-    const model = effectiveModelFields(n).model || "";
-    return /upscal/i.test(model) || (model==="ideogram/vector" && n.fields.modelOpts?.vector_operation==="convert") ? "" : "prompt";
-  }
+  if(n.type==="edit") return promptOptional(effectiveModelFields(n)) ? "" : "prompt";
   if(["music","tts","remix"].includes(n.type)) return feeds("text") ? "" : "prompt";
   return ["llm","image","inpaint","tvideo"].includes(n.type) ? "prompt" : "";
 }

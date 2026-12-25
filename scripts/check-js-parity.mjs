@@ -106,7 +106,8 @@ function makeCanvasShim() {
           if (!p) throw new Error("canvas shim: drawImage needs a decoded ImageShim");
           if (dx || dy || dw !== c.width || dh !== c.height || p.w !== c.width || p.h !== c.height)
             throw new Error("canvas shim: only same-size full-canvas drawImage is supported — use same-size fixtures");
-          const dst = c.__buf, src = p.rgba;
+          const dst = c.__buf || new Uint8ClampedArray(p.rgba.length), src = p.rgba;
+          if (!c.__buf) { dst.set(src); c.__buf = dst; return; }   // onto an empty canvas
           for (let i = 0; i < c.width * c.height; i++) {
             const o = i * 4, a = src[o + 3] / 255;   // source-over onto opaque dst
             dst[o] = Math.round(src[o] * a + dst[o] * (1 - a));
@@ -115,6 +116,7 @@ function makeCanvasShim() {
             dst[o + 3] = 255;
           }
         },
+        getImageData: () => ({ data: c.__buf }),
       };
     },
     // returns a Promise — play's maskToSource resolve()s it, which flattens fine
