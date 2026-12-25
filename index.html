@@ -7294,6 +7294,12 @@ function meshProblem(n, links, byId){
   }
   return "";
 }
+// Some models open a 3D file only by its public link. A file from the device, or one built here, has none.
+function meshLinkProblem(n, links, byId){
+  if(n.type!=="model3d" || !videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) return "";
+  const local = (src)=> src?.type==="build3d" || src?.type==="mupload" && !!(src._glbBytes || src.fields.model);
+  return links.some(l=> l.to.node===n.id && l.to.port==="model" && local(byId(l.from.node))) ? linkOnlyText("model3d", "model") : "";
+}
 // What a song model says when its words are missing (Mureka refuses such a song), or "". Words on a wire are checked when they arrive.
 const LYRICS_NEEDED = "This model needs lyrics. Type them in the Lyrics box or connect a text.";
 function lyricsProblem(n, links, byId){
@@ -10450,6 +10456,8 @@ const NODE_TYPES = {
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
         extra.model_url = /^(blob:|examples\/)/.test(inp.model) ? await urlToDataUrl(inp.model) : inp.model;
+        if(/^data:/.test(extra.model_url) && videoLinkOnly(catItem("model3d", n.fields.model), "model_url")) throw new Error(linkOnlyText("model3d", "model"));
+        if(/^meshy\//.test(n.fields.model)) extra.model_url = extra.model_url.replace(/^data:[^;,]*/, "data:application/octet-stream");   // Meshy refuses a file under its own type, such as model/gltf-binary
         if(lowPoly) extra.input_mode = "mesh";
       }else{
         if(mods.mesh && (!lowPoly || extra.input_mode==="mesh")) throw new Error("Connect a 3D file first.");
@@ -13940,7 +13948,7 @@ function noteMesh(n){
   if(link!==document.activeElement) link.value = n.fields.url || "";
   const bytes = n._glbSize || n.fields.modelFile?.size || 0, paid = graph.links.some(l=> l.from.node===n.id && byId(l.to.node)?.type==="model3d");
   const says = [paid && bytes*4/3 > PICTURE_ROOM && t("This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.").replace("{size}", (bytes/1048576).toFixed(1)),
-    meshLosesColors(n) && t(OBJ_COLORS), ...graph.links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node) && meshProblem(byId(l.to.node), [l], byId))].filter(Boolean).join(" ");
+    meshLosesColors(n) && t(OBJ_COLORS), ...graph.links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node) && (meshLinkProblem(byId(l.to.node), [l], byId) || meshProblem(byId(l.to.node), [l], byId)))].filter(Boolean).join(" ");
   const moved = says!==note.textContent;
   note.hidden = !says; note.textContent = says;
   return moved;
@@ -18270,7 +18278,7 @@ async function runGroup(seedIds, ctx){
     return;
   }
   for(const id of typeof documentProblem==="function" ? ids : []){
-    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
+    const links = graph.links.filter(l=> ids.has(l.to.node)), problem = documentProblem(byId(id), links, byId) || compareProblem(byId(id), links) || overlayProblem(byId(id), links, byId) || meshLinkProblem(byId(id), links, byId) || meshProblem(byId(id), links, byId);
     if(!problem) continue;
     new Set([...seedSet, id]).forEach(id=>{ if(!runningNodes.has(id)) setStatus(byId(id), "error", problem); });
     return;
