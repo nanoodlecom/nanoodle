@@ -1346,6 +1346,7 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
                     padding:.18rem .5rem; margin-top:.1rem; max-width:100%; box-sizing:border-box;
                     white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .body .wire-chip b{ color:var(--muted); font-weight:600 }
+  .body .wire-chip.note{ white-space:normal }
   .body .wire-chip[hidden]{ display:none }
   /* prompt-length budget: how much room this model leaves, or what an LLM above is told to write within */
   .body .capnote{ font-size:.7rem; color:var(--dim); text-align:right; margin-top:.2rem; line-height:1.3 }
@@ -1507,6 +1508,9 @@ if(LANG!=="en") document.head.append(Object.assign(document.createElement("link"
   .result img, .result video{ width:100%; border-radius:.45rem; display:block }
   .result audio{ width:100%; margin-top:.2rem }
   .result .rtext{ font-size:.82rem; white-space:pre-wrap; max-height:160px; overflow:auto; color:var(--ink) }
+  .result .thinking{ font-size:.72rem; color:var(--dim); margin-bottom:.4rem }
+  .result .thinking summary{ cursor:pointer }
+  .result .thinking .rtext{ font-size:inherit; color:inherit }
   .result .err{ color:var(--bad); font-size:.8rem; white-space:pre-wrap }
   /* ⚖️ Decide result card: answer + one probability bar per option */
   .result .decide{ font-size:.78rem; display:flex; flex-direction:column; gap:.18rem }
@@ -2781,6 +2785,7 @@ function normChat(m){
     reasoningEfforts: m.id === "google/gemini-4-carbon" ? ["default"] : Array.isArray(m.reasoning_efforts) && m.reasoning_efforts.length
       ? m.reasoning_efforts.map(String) : null,
     audio_input:!!c.audio_input, video_input:!!c.video_input, pdf_upload:!!c.pdf_upload,
+    reasoningDefault: (m.reasoning && m.reasoning.default_effort) || null,   // the effort this model starts with
     maxOut: m.max_output_tokens,   // provider-reported output capacity (informational)
     // Decision models (architecture.output_modalities ["decisions"]) answer typed questions instead of
     // chatting: only the ⚖️ Decide node lists them, and they never appear in the LLM / Vision pickers.
@@ -3032,7 +3037,8 @@ function normAudio(m){
   // (minimax/music-cover) advertise text_to_music while genuinely requiring a source track, so
   // capability flags alone would still leak them into the Music node. The verbs also keep the guard
   // working against stale localStorage catalog caches normalized before the fix.
-  const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id);
+  // A podcast needs an ordered list of speakers, which no step can give it.
+  const usable = !/lyric|describe|recognize|stem|clone|upload|cover|extend|inpaint/i.test(m.id) && !c.podcast_generation;
   // TODO(nanogpt): hide models whose generation service errors on *every* call — they're correctly
   // labeled but currently dead, so picking one is a guaranteed dead end. Elevenlabs-Music-V1 returns
   // 502 "Music generation service error" on every request (its TTS siblings work).
@@ -3047,8 +3053,10 @@ function normAudio(m){
   const stt = (!!c.speech_to_text || m.category==="audio_stt") && !/clone/i.test(m.id);
   // audio→audio remixers: models that TRANSFORM a source track (cover / extend / inpaint). Capability
   // verbs only — no model ids. stem_separation (ships ZIP archives no browser can play) and
-  // voice_clone (returns a voice id, not audio) are deliberately not remix verbs.
-  const remix = !dead && !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting);
+  // voice_clone (returns a voice id, not audio) are deliberately not remix verbs. Mureka's song tools have
+  // no verb of their own, so a processing model that takes text and audio and returns audio counts too.
+  const remix = !dead && !!(c.music_cover || c.audio_to_music || c.music_extension || c.audio_extension || c.audio_inpainting
+    || (m.category==="audio_processing" && /^text\+audio->audio/.test(mod)));
   // 🎧 Clean voice: speech denoise / voice isolation (audio→audio, noise_reduction verb). Stem splitters
   // (stem_separation) stay out — they return several stems, not one cleaned voice.
   const denoise = !dead && !!c.noise_reduction;
@@ -3065,7 +3073,7 @@ function normAudio(m){
     : wants.join()==="text" && !/sfx|sound-effect|podcast|bgm|instrumental/i.test(m.id));
   return { id:m.id, name:m.name||m.id, created:m.created, owner:m.owned_by||"", voices, langs, language, params:sp, fresh,
     sortUsd: audioUnitUsd(p, EST.ttsChars),          // resolved $ at assumed usage → price sorts (mixed units, rough)
-    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
+    tts, gen, music: gen && !tts && !remix, remix, stt, denoise, pricing:p, nsfw: !!c.nsfw, diarize:!!c.diarization, price };   // music = text-only song gens; audio_to_music (Yue2 m2m) stays on Remix   // raw pricing kept so transcribe can estimate from per_minute
 }
 // Pinned 3D defaults. Image→3D is the common case; the text model is used only when a prompt
 // is wired and the current model can't take text. Named ids, not "newest" — newest can be $8.
@@ -3089,6 +3097,67 @@ function model3dStatusUrl(s, model){
   const first = list.length ? list[0] : null;
   const fromList = typeof first==="string" ? first : (first?.url || "");
   return out.model_url || out.model?.url || out.video?.url || fromList || "";
+}
+// Everything a finished 3D job returned: { url, assets, text }, or null when there is nothing in it. A paid job need not
+// return a mesh: a print check returns a report, and a relief can return its height map alone.
+function model3dJobResult(s, model){
+  const reply = s?.data?.output || s?.output || {}, returns = catItem("model3d", model)?.returns;
+  const link = (v)=>{ const u = typeof v==="string" ? v : v?.url; return /^(https:\/\/|\/(api|v1)\/)/.test(u) ? u : ""; };
+  let url = model3dStatusUrl(s, model);
+  let files = [].concat(reply.model3d_assets || [], reply.processing_assets || []).filter(a=> link(a));
+  if(!url && !files.length)   // no list of files: take the links under their own names
+    files = Object.entries(reply).flatMap(([label, v])=> [].concat(v).filter(link).map(x=> ({ label:label.replace(/_/g," "), url:link(x), contentType:x.contentType })));
+  if(url && (returns && !returns.includes("3d") || /^(image|text)$/.test(fileKind({ url })))){ files.unshift({ label:"result", url }); url = ""; }
+  const assets = files.map(a=> ({ label:String(a.label || a.filename || ""), url:a.url, kind:fileKind(a) }));
+  let text = "";
+  if(returns ? returns.includes("json") : !url && !assets.length){
+    const known = /^(kind|format|model|model_url|model_mesh|video|videoUrls|model3d_assets|processing_assets)$/;
+    const said = Object.entries(reply).filter(([k, v])=> v!=null && v!=="" && !known.test(k) && ![].concat(v).some(link));
+    const body = said.length===1 ? said[0][1] : said.length ? Object.fromEntries(said) : "";
+    text = typeof body==="string" ? body : JSON.stringify(body, null, 2);
+  }
+  return url || text || assets.some(a=> !/^(video|audio)$/.test(a.kind)) ? { url, assets, text } : null;
+}
+// The ending a file is saved with: from its link, else from its kind.
+function fileExt(a){
+  const ext = String(a.url).split(/[?#]/)[0].match(/\.(glb|gltf|fbx|obj|stl|ply|usdz?|3mf|blend|mtl|zip|json|txt|png|jpe?g|webp|gif|avif|mp4|mov|webm|mp3|wav)$/i)?.[0].toLowerCase();
+  return ext || { model3d:".glb", image:".png", video:".mp4", audio:".mp3", text:".txt" }[fileKind(a)] || "";
+}
+// image, video, audio, model3d, text or file: the library's assetKindOf, with reports told apart from other files.
+function fileKind(a){
+  const type = String(a.contentType || "").toLowerCase(), path = String(a.url).split(/[?#]/)[0].toLowerCase();
+  const media = type.match(/^(image|video|audio)\//);
+  if(media) return media[1];
+  if(/gltf|model\//.test(type) || /\.(glb|gltf|fbx|obj|stl|ply|usdz|3mf)$/.test(path)) return "model3d";
+  if(/\.(png|jpe?g|webp|gif|avif)$/.test(path)) return "image";
+  if(/\.(mp4|mov|webm|mkv)$/.test(path)) return "video";
+  if(/\.(mp3|wav|ogg|flac|m4a)$/.test(path)) return "audio";
+  return /\bjson\b|^text\//.test(type) || /\.(json|txt)$/.test(path) ? "text" : "file";
+}
+// The job's files on the step's ports, under the library's names (assetOutputs there).
+function model3dOutputs(model, { url, assets, text }){
+  const out = url ? { model:url } : {}, left = assets.filter(a=> a.url!==url), extras = catItem("model3d", model)?.extras || [];
+  const claim = (port, fits)=>{ const i = left.findIndex(fits); if(i>=0) out[port] = left.splice(i, 1)[0].url; };
+  const named = (a, word)=> a.label.toLowerCase().includes(word);
+  for(const [port, word] of [["depth","depth"], ["normals","normal"], ["mask","mask"]]) claim(port, a=> a.kind==="image" && named(a, word));
+  // One picture by a name of its own, from a model that returns one: a relief's height map.
+  const pictures = extras.filter(p=> MODEL3D_OUTS[p]==="image");
+  if(pictures.length===1 && !out[pictures[0]]) claim(pictures[0], a=> a.kind==="image" && !/thumb|preview/i.test(a.label));
+  claim("points", a=> a.kind==="model3d" && (named(a, "point") || /\.ply$/i.test(a.url.split(/[?#]/)[0])));
+  for(let i = url ? 2 : 1; left.some(a=> a.kind==="model3d"); i++) claim("model"+(i>1 ? i : ""), a=> a.kind==="model3d");
+  if(text) out.text = text;
+  else if(!url || extras.includes("text")) claim("text", a=> a.kind==="text" || a.kind==="file" && !url);   // a report that came as a file
+  if(assets.length) out.assets = JSON.stringify(assets);
+  return out;
+}
+const MODEL3D_OUTS = { depth:"image", normals:"image", mask:"image", points:"model3d", assets:"text", text:"text" };   // the ports beside the mesh
+const MODEL3D_OUT_RE = /^(model\d*|depth|normals|mask|points|assets|text)$/;
+// A 3D step's outputs: what its model returns, what the last run brought, and whatever is still wired.
+function model3dOutputPorts(n){
+  const it = catItem("model3d", effectiveModelFields(n).model);
+  const names = [...(it?.returns?.includes("3d")===false ? [] : ["model"]), ...(it?.extras || []), ...Object.keys(n.out || {}).filter(p=> p!=="assets"),
+    ...graph.links.filter(l=> l.from.node===n.id).map(l=> l.from.port)];
+  return [...new Set(names)].filter(p=> MODEL3D_OUT_RE.test(p)).map(name=> ({ name, type:MODEL3D_OUTS[name] || "model3d" }));
 }
 function fmtUsdPlain(n){
   const x = +n;
@@ -3179,12 +3248,27 @@ function norm3d(m){
     defaults[key] = (params[key] && params[key].type==="select" && v!=null) ? String(v) : v;
   }
   const labels = model3dPriceLabels(m.pricing || {});
+  // What it returns: the list has the kinds, and only the description names the pictures.
+  const returns = Array.isArray(arch.output_modalities) ? arch.output_modalities : ["3d"];
+  const extras = returns.includes("image") ? [["depth",/\bdepth\b/i], ["normals",/\bnormals\b/i], ["mask",/\b(mask|validity)\b/i], ["points",/\bpoint cloud\b/i]]
+    .filter(([, named])=> named.test(m.description || "")).map(([port])=> port).concat("assets") : [];
+  if(returns.includes("json")) extras.push("text");
+  // Several pictures: the setting that takes them, and the side each one shows when the order or a name decides that.
+  const key = ["images","image_urls","view_images","multiview_image_urls"].find(k=> params[k]?.type==="array"), list = params[key] || {};
+  const named = list.items?.properties?.view?.enum;
+  const sides = named ? ["front", ...named] : String(list.description || "").toLowerCase().match(/\bfront(, (back|left|right|top|bottom))+/)?.[0].split(", ");
+  const views = key ? { key:key, max:named ? sides.length : list.maxItems || 4, named:!!named, sides:sides ? sides.map(x=> x.replace(/_/g, " ")+" view") : null } : null;
+  const reference = ["texture_image","texture_image_url","style_image","ref_image"].find(k=> params[k]) || "";
   const row = {
     id: m.id,
     name: m.name || m.id,
     created: m.created,
     sortUsd: labels.per,
     modalities: mods,
+    views: views,
+    reference: reference,
+    returns: returns,
+    extras: extras,
     params: params,
     defaults: defaults,
     pricing: m.pricing || {},
@@ -3679,6 +3763,13 @@ const REF_PORT_RE = /^ref\d*$/;
      • edit (imageInputs:{multi:true}) → max_input_images-gated, ports image,image2,… , capped at the model's maxIn
    The edit node keeps the legacy port name "image" for slot 1, so already-wired/saved graphs still load. */
 function imgSpec(n){
+  if(n?.type==="model3d"){   // its own picture, then more views of the same object. Until the list loads, only what is wired.
+    const it = catItem("model3d", n.fields.model), views = it?.views;
+    const wired = graph.links.filter(l=> l.to.node===n.id && EDIT_IMG_RE.test(l.to.port)).map(l=> portIdx(l.to.port));
+    const cap = it ? views?.max || 1 : Math.max(1, ...wired);
+    return { re:EDIT_IMG_RE, name:(i)=> i===1?"image":"image"+i, capable:model3dInputMods(n.fields.model).image, cap,
+             min:views?.named && wired.length ? cap : 1, roles:null, sides:views?.sides };
+  }
   const t = n && NODE_TYPES[n.type], ii = t && t.imageInputs; if(!ii) return null;
   if(typeof ii==="string"){
     // ⚖️ Decide: decision models take a fixed number of inline images (catalog image_limits.maxImages)
@@ -3702,7 +3793,7 @@ function imageInputDefs(n){
   // wired ports + one empty trailing slot, capped at the model's max — but never FEWER than the
   // model requires, so a role model (vto) shows both labelled slots the instant it's picked.
   const count = Math.max(s.min||1, Math.min(maxIdx+1, s.cap));
-  const defs = Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles && s.roles[i]) || null }));
+  const defs = Array.from({length:count}, (_,i)=> ({ name:s.name(i+1), label:(s.roles || s.sides)?.[i] || null }));
   // A wire above the limit keeps a disabled end, so it can be seen and removed (refusedWire stops the run).
   for(const i of [...new Set(wired)].sort((a,b)=> a-b)) if(i>count) defs.push({ name:s.name(i), disabled:true, over:true });
   return defs;
@@ -3748,7 +3839,7 @@ function collectVideoInputs(inp){
 function videoInputPart(url){
   if(typeof url!=="string" || !url) return null;
   if(!/^https:/i.test(url) && url.length > MEDIA_INLINE_MAX)
-    throw new Error("video clip is too large to inline (~4 MB send limit) — shorten it with the ✂️ Trim node first");
+    throw new Error(t("This video is too large to send (about 4 MB at most). Use a shorter or smaller clip, or send pictures from a Video → frames step."));
   return { type:"video_url", video_url:{ url } };
 }
 function audioInputPart(url){
@@ -3867,6 +3958,11 @@ const AUDIO_PARAMS = {
     // Yue2 music-to-music is the only remix model that catalogs a file type. Other remixers
     // must not grow a Format control — a stale wav would POST response_format, which they ignore.
     { id:"response_format", label:"Format",          type:"select",   appliesTo:"cat:outputformat", options:["mp3","wav","flac"], default:"mp3", advanced:true },
+    // ACE-Step XL lists what it can do with a track, and the numbers for it
+    { id:"music_mode",       label:"What to do with the track", type:"select", appliesTo:"cat:listed" },
+    { id:"strength",         label:"Strength",       type:"number",   appliesTo:"cat:listed" },
+    { id:"repainting_start", label:"Repaint or extend from (sec)", type:"number", appliesTo:"cat:listed" },
+    { id:"repainting_end",   label:"Repaint or extend to (sec)",   type:"number", appliesTo:"cat:listed" },
   ],
 };
 // Sound-effect generators in the Music picker (Mirelo SFX 1.6 / 2.0, ElevenLabs Sound Effects,
@@ -3928,9 +4024,14 @@ function spokenLanguage(f, spec){
 function audioFields(kind, it){
   const out=[];
   for(const p of (AUDIO_PARAMS[kind]||[])){
-    if(!audioApplies(p.appliesTo, it)) continue;
+    if(p.appliesTo==="cat:listed" ? it.params?.[p.id]==null : !audioApplies(p.appliesTo, it)) continue;
     const f = { ...p, jsonKey:p.id };
     if(p.appliesTo==="cat:voices")   f.options = it.voices;
+    if(p.appliesTo==="cat:listed"){
+      const d = it.params[p.id];
+      if(Array.isArray(d)) f.options = d.filter(v=> v!=="text");   // Remix always has a track, so "text only" is no choice here
+      else { f.min = d.min; f.max = d.max; }
+    }
     if(p.appliesTo==="cat:language"){   // no default in the catalog: offer Auto, which sends nothing
       const vals = it.language.values;
       f.default = it.language.default ?? vals.find(v=>/^auto$/i.test(v)) ?? "";
@@ -4819,7 +4920,7 @@ function collectAudioParams(n){
     if(f.type==="select" && (f.options||[]).length && !(f.options||[]).includes(v)) continue; // leftover language/format not in this model's catalog enum (Qwen wants English, not en)
     if(f.type==="number"){ let num=Number(v); if(isNaN(num)) continue;
       if(f.appliesTo==="cat:gencount") num=1;   // never request more songs than the node can surface (one) — otherwise a stale/over-set field would bill for dropped tracks
-      if(f.appliesTo==="cat:duration" || f.appliesTo==="cat:secduration"){   // the input's min/max are advisory; a typed/leftover 500s must not POST to a 300s model
+      if(/^cat:(duration|secduration|listed)$/.test(f.appliesTo)){   // the input's min/max are advisory; a typed/leftover 500s must not POST to a 300s model
         if(f.min!=null && isFinite(+f.min)) num = Math.max(+f.min, num);
         if(f.max!=null && isFinite(+f.max)) num = Math.min(+f.max, num); }
       if(f.default!=null && num===f.default) continue; body[f.jsonKey]=num; continue; }
@@ -4861,20 +4962,33 @@ async function remixSourceAudio(url){
     throw new Error("source audio is too large to inline (~4 MB send limit) — shorten it with the ✂️ Trim node, or chain straight from a 🎵 Music node");
   return du;
 }
+// Put the source track under the name the model reads. Most read audio. A catalog entry that lists audio_url takes a
+// link there, and so does music-cover. A model with modes must be told what to do with the track: without a mode it
+// could write a new song from the text alone.
+function addRemixTrack(model, sp, extra, source){
+  const listed = !!sp?.audio_url, cover = String(model).trim().toLowerCase()==="minimax/music-cover";
+  const typed = (listed || cover) && String(extra.audio_url||"").trim();
+  const link = typed ? extra.audio_url : /^https?:/i.test(source) && source;
+  if(listed && !link) throw new Error(t("This model needs a hosted track. Wire one from a Music step, or pick another model."));
+  if((listed || cover) && link){
+    extra.audio_url = link;
+    delete extra.audio;
+  }else extra.audio = source;
+  const modes = Array.isArray(sp?.music_mode) ? sp.music_mode.filter(m=> m!=="text") : [];
+  if(modes.length && !extra.music_mode) extra.music_mode = modes[0];
+  if(extra.music_mode==="cover"){ delete extra.repainting_start; delete extra.repainting_end; }
+  return extra;
+}
 async function remixRun(n, inp, ctx){
   if(!inp.audio) throw new Error("no audio — wire a source track into the audio port (🎤 upload a clip or chain a 🎵 Music node)");
   const text = (inp.text ?? n.fields.prompt ?? "").trim();
   if(!text) throw new Error("no prompt — describe the cover / extension (style, mood, direction) first");
   const model = mdl(n);
   const extra = collectAudioParams(n);
-  const cover = String(model).trim().toLowerCase() === "minimax/music-cover";
-  const manual = cover && extra.audio_url != null && String(extra.audio_url).trim() !== "";
+  const sp = catItem("audio", model)?.params;
+  const manual = (sp?.audio_url || /^minimax\/music-cover$/i.test(model.trim())) && String(extra.audio_url||"").trim();
   const source = manual ? extra.audio_url : await remixSourceAudio(inp.audio);
-  if(cover && (manual || /^https?:/i.test(source))){
-    extra.audio_url = source;
-    delete extra.audio;
-  }else extra.audio = source;
-  return { audio: await ctx.genAudio(model, text, extra,
+  return { audio: await ctx.genAudio(model, text, addRemixTrack(model, sp, extra, source),
     (q,ms)=> setNodeProgress(n, `${t("generating audio…")} ${Math.round(ms/1000)}s${q!=null?` · queue ${q}`:""}`), n.id) };
 }
 /* =====================================================================
@@ -5057,11 +5171,12 @@ function videoOptDefs(model, nodeType){
       defs.push({ key, label:d.label||key, type:"select", options:opts, def, desc:d.description, sw:d.showWhen });
     } else if(d.type==="switch" || d.type==="boolean"){
       defs.push({ key, label:d.label||key, type:"bool", def, desc:d.description, sw:d.showWhen });
-    } else if(kind==="model3d" && model==="meshy/t3-preview" && key==="target_formats" && d.type==="multiselect" && Array.isArray(d.options)){
+    } else if(kind==="model3d" && d.type==="multiselect" && Array.isArray(d.options)){
       // The catalog uses labeled options here, unlike Idol's array enum.
       // T3 always returns a GLB and requires it alongside any other exports.
       const options = [...new Set(d.options.map(o=>o?.value).filter(v=>typeof v==="string" && v))];
-      if(options.includes("glb")) defs.push({ key, type:"multiselect", options, def, required:"glb",
+      const required = model==="meshy/t3-preview" && key==="target_formats" ? "glb" : "";
+      if(required ? options.includes(required) : options.length) defs.push({ key, type:"multiselect", options, def, ...(required ? { required } : {}), unset:def==null,
         label:d.label||key, labels:Object.fromEntries(d.options.filter(o=>options.includes(o?.value)).map(o=>[o.value,o.label||o.value])),
         desc:d.description, sw:d.showWhen });
     } else if(kind==="model3d" && d.type==="array" && d.uniqueItems===true &&
@@ -5075,7 +5190,11 @@ function videoOptDefs(model, nodeType){
         label:d.label || (key==="animations" ? t("Animation clips") : key),
         desc:key==="animations" ? t("Choose which clips to generate. Some rigs may support only a subset.") : d.description,
         sw:{...requires,...d.showWhen} });
-    } else if((d.type==="text" || d.type==="string" || d.type==="number" || d.type==="integer") && !videoFreetextSkip(key,d)){
+    } else if(kind==="model3d" && (d.type==="array" || d.type==="object") && !/(^|_)images?(_urls)?$/.test(key)){
+      // Any other list: names, links, one label per picture, or a skeleton as JSON.
+      defs.push({ key, type:"list", label:d.label||key.replace(/_/g," "), desc:d.description, ph:d.items?.enum ? d.items.enum.join(" ") : t("one per line, or a JSON list"), sw:d.showWhen });
+    } else if((d.type==="text" || d.type==="string" || d.type==="number" || d.type==="integer") &&
+              !(kind==="model3d" ? /(^|_)images?$|_urls?$|^prompt$/.test(key) : videoFreetextSkip(key,d))){   // a 3D step has ports for its pictures and files
       // free-text/number knobs (negative_prompt, seed, cfg_scale, num_inference_steps…) — sent
       // only-when-nonempty (see refreshModelOpts), so the model's own default applies when blank.
       // "integer" (OpenJutsu's seed, 2026-11) is a number box that steps by 1 and sends whole numbers.
@@ -5096,7 +5215,7 @@ function pruneModelOpts(cur, type, model){
   const allDefs = videoOptDefs(model, type);
   const item = catItem((NODE_TYPES[type] && NODE_TYPES[type].modelKind) || "video", model);
   if(!item) return;
-  const declared = (catItem("video", model)||{}).params || {};
+  const declared = item.params || {};
   for(const k of Object.keys(cur)){   // drop other models' knobs — but never a param the model itself declares with a structured type (array/object): videoOptDefs can't render those as knobs, yet they are real request params. LTX-2.5 Shot Edit's REQUIRED keyframes lived only here (hand-authored in the published "Paint one frame" graph); pruning it on load made every run of that workflow fail upstream.
     if(allDefs.some(d=>d.key===k)) continue;
     const dp = declared[k];
@@ -5126,6 +5245,12 @@ function pruneModelOpts(cur, type, model){
   for(const d of idle) delete cur[d.key];
 }
 // rebuild the ⚙️ Model options disclosure for a video node from its current model
+// A list setting: one item per line, or JSON. JSON with a mistake in it is kept as typed, and stops the step.
+function readList(text){
+  const s = text.trim();
+  if(!/^[[{]/.test(s)) return s.split("\n").map(x=> x.trim()).filter(Boolean);
+  try{ return JSON.parse(s); }catch(e){ return s; }
+}
 function refreshModelOpts(n){
   if(!VIDEO_OPT_NODES[n.type] || !n.el) return;
   const box = n.el.querySelector("[data-modelopts]"); if(!box) return;
@@ -5175,6 +5300,9 @@ function refreshModelOpts(n){
       const on = (v==null) ? (d.def===true||d.def==="true") : (v===true||v==="true");
       return `<label class="setbool" style="margin:3px 0"><input type="checkbox" data-of="${esc(d.key)}"${on?" checked":""}/> ${esc(d.label)}</label>${hint}`;
     }
+    if(d.type==="list")
+      return `<div style="margin:3px 0"><label>${esc(d.label)}</label><textarea data-of="${esc(d.key)}" style="min-height:40px" placeholder="${esc(d.ph)}">${esc(
+        !Array.isArray(v) || v.some(x=> typeof x!=="string") ? typeof v==="string" ? v : v ? JSON.stringify(v) : "" : v.join("\n"))}</textarea>${hint}</div>`;
     if(d.type==="text" || d.type==="textarea" || d.type==="number"){
       const val = (v!=null) ? v : "";                          // stored value; empty → show default as placeholder, send nothing
       const ph  = (d.def!=null && d.def!=="") ? String(d.def) : (d.ph||"");
@@ -5221,19 +5349,22 @@ function refreshModelOpts(n){
       // that never stored options must not leave an empty object behind either.
       // With a wired model `cur` is a fitted copy, so an edit goes to both.
       const store = (v)=>{ cur[key] = v; (n.fields.modelOpts || (n.fields.modelOpts = fields.modelOpts ? {} : cur))[key] = v; };
+      const drop = ()=>{ delete cur[key]; if(n.fields.modelOpts) delete n.fields.modelOpts[key]; };
       if(el.dataset.ofValue!=null){
         const value = el.dataset.ofValue;
-        const {def:fallback,required} = defs.find(d=>d.key===key);
+        const {def:fallback,required,unset} = defs.find(d=>d.key===key);
         const selected = (cur[key] ?? (Array.isArray(fallback) ? fallback : [])).filter(v=>v!==value);
         if(required && !selected.includes(required)) selected.unshift(required);
-        store(el.checked ? [...selected,value] : selected);
+        if(unset && !el.checked && !selected.length) drop();   // none picked: the model's own choice
+        else store(el.checked ? [...selected,value] : selected);
       }
       else if(el.type==="checkbox") store(el.checked);
-      else if(el.value===""){ delete cur[key]; if(n.fields.modelOpts) delete n.fields.modelOpts[key]; }   // omit empty → the model's own default applies (send-only-when-nonempty)
+      else if(el.value==="") drop();   // omit empty → the model's own default applies (send-only-when-nonempty)
       else if(el.type==="number"){
         const num=Number(el.value), dd=defs.find(x=>x.key===key);
         store(isNaN(num) ? el.value : ((dd && dd.int) ? Math.round(num) : num));   // integer params never get 1.5
       }
+      else if(defs.find(d=>d.key===key)?.type==="list") { if(el.value.trim()) store(readList(el.value)); else drop(); }
       else store(el.value);                                // select / text / textarea
       // mode and task name the same choice on some video models: the one picked last decides, and the other follows it
       const mode = VIDEO_EXTRA_PORTS[n.type] && videoMode(n.type, catItem("video", fields.model), cur)?.key, other = mode && (key==="task" ? mode : key===mode ? "task" : "");
@@ -5244,6 +5375,7 @@ function refreshModelOpts(n){
       if(el.tagName==="SELECT" && n.type!=="model3d") refreshRefInputs(n);   // a mode decides which inputs there are
       // quality (draft/full), audio switch, mode, … can flip the billing tier — recompute the chip + run estimate
       updateNodePrice(n); refreshRunEstimate();
+      if(n.type==="model3d") refreshModel3dPorts(n);
       save();
     });
     el.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while choosing
@@ -5263,14 +5395,17 @@ function reasoningEffortOpts(it){
   return (it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length)
     ? it.reasoningEfforts : REASONING_EFFORTS_FALLBACK;
 }
-// Catalog-aware pick: keep a still-valid stored value; else prefer medium (common NanoGPT /
-// Solar Mini 4 Thinking default) when offered, else the first catalog level. Legacy stored
-// "default" is treated as unset when the option list has no "default" entry.
-function pickReasoningEffort(efforts, cur){
+// Catalog-aware pick: keep a still-valid stored value; else the default the catalog gives for the
+// model, else medium (common NanoGPT / Solar Mini 4 Thinking default) when offered, else the first
+// catalog level. A list that starts with "none" gives "default" instead: nothing is sent and the
+// model decides, so a thinking model is not switched off unasked. Legacy stored "default" is
+// treated as unset when the option list has no "default" entry.
+function pickReasoningEffort(efforts, cur, start){
   const unset = cur==null || cur==="" || (cur==="default" && !efforts.includes("default"));
   if(!unset && efforts.includes(String(cur))) return String(cur);
+  if(start && efforts.includes(String(start))) return String(start);
   if(efforts.includes("medium")) return "medium";
-  return efforts[0];
+  return efforts[0]==="none" ? "default" : efforts[0];
 }
 function refreshLlmOpts(n){
   if(n.type!=="llm" || !n.el) return;
@@ -5280,8 +5415,9 @@ function refreshLlmOpts(n){
   // the loaded model lacks the capability. (Was: `|| {}` treated miss as "no capability"
   // and wiped format/reasoningEffort/showThinking on every cold boot before catalog arrives,
   // then save() persisted the stripped graph.)
-  const it = catItem("chat", n.fields.model);
-  const f = n.fields;
+  // A wired model gets a fitted copy: what is saved for the typed one stays put (fitLlmFields).
+  const f = typeof effectiveModelFields==="function" ? effectiveModelFields(n) : n.fields, wired = f!==n.fields;
+  const it = catItem("chat", f.model);
   if(it){
     if(!it.structured_output) delete f.format;                       // drop a knob the new model can't use
     if(!it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
@@ -5303,15 +5439,18 @@ function refreshLlmOpts(n){
   // real list lands (same permissive-miss rule as the #311 capability strip).
   const catalogued = !!(it && Array.isArray(it.reasoningEfforts) && it.reasoningEfforts.length);
   let efforts = reasoningEffortOpts(it);
+  const start = it && it.reasoningDefault;
   if(showReason){
     if(catalogued){
-      const picked = pickReasoningEffort(efforts, f.reasoningEffort);
-      if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
+      if((wired || pickReasoningEffort(efforts, null, start)==="default") && !efforts.includes("default")) efforts = ["default", ...efforts];
+      const picked = wired ? f.reasoningEffort || "default" : pickReasoningEffort(efforts, f.reasoningEffort, start);
+      if(picked==="default" && !f.reasoningEffort) delete f.reasoningEffort;   // nothing chosen: nothing to save or send
+      else if(f.reasoningEffort !== picked) f.reasoningEffort = picked;
     } else if(f.reasoningEffort && !efforts.includes(String(f.reasoningEffort))){
       efforts = efforts.concat([String(f.reasoningEffort)]);
     }
   }
-  const effortSel = f.reasoningEffort || pickReasoningEffort(efforts, null);
+  const effortSel = f.reasoningEffort || (wired ? "default" : pickReasoningEffort(efforts, null, start));
   const temp = (f.temperature!=null && f.temperature!=="") ? +f.temperature : 0.8;
   const fmtRow = showFormat
     ? `<div style="margin:3px 0"><label>output format</label><select data-lf="format">${
@@ -5691,7 +5830,10 @@ function refreshTranscribeLang(n){
   if(n.type!=="transcribe" || !n.el) return;
   const box = n.el.querySelector("[data-langbox]"); if(!box) return;
   const cur = n.fields.language||"auto";
-  const langs = (catItem("audio", n.fields.model)||{}).langs || [];
+  const it = catItem("audio", n.fields.model)||{}, langs = it.langs || [];
+  const outputs = transcriptOutputs(it.params, it.diarize);
+  if(it.id && n.fields.output && !outputs.includes(n.fields.output)) n.fields.output = "text";
+  const output = outputs.length<2 ? "" : `<div><label>output</label><select data-f="output">${TRANSCRIPT_OUTPUTS.filter(o=> outputs.includes(o[0])).map(([v, label])=> `<option value="${v}"${v===(n.fields.output||"text")?" selected":""}>${label}</option>`).join("")}</select></div>`;
   let ctrl, hint = "";
   if(Array.isArray(langs) && langs.length){
     const opts = ["auto", ...langs.filter(l=>l!=="auto")];
@@ -5701,11 +5843,11 @@ function refreshTranscribeLang(n){
     ctrl = `<input data-f="language" value="${esc(cur)}" placeholder="auto"/>`;
     hint = `<div class="fhint">auto detects it — or type a language code like en or ja</div>`;
   }
-  box.innerHTML = `<div><label>language</label>${ctrl}${hint}</div>`;
+  box.innerHTML = `<div><label>language</label>${ctrl}${hint}</div>${output}`;
   translateTree(box);   // localize the label + hint (option codes / user value stay as-is)
   box.querySelectorAll("[data-f]").forEach(inp=>{
     const ev = inp.tagName==="SELECT" ? "change" : "input";
-    inp.addEventListener(ev, ()=>{ n.fields.language = inp.value; save(); });
+    inp.addEventListener(ev, ()=>{ n.fields[inp.dataset.f] = inp.value; save(); });
     inp.addEventListener("pointerdown", e=> e.stopPropagation());   // don't drag the node while editing
   });
 }
@@ -6642,13 +6784,30 @@ function speechEstUsd(pricing, params, input, extra){
 // use a file URL as the model ID (including in estimates or the picker).
 function meshSource(link){
   const src = byId(link.from.node);
+  if(src?.type==="model3d") return /^(model\d*|points)$/.test(link.from.port);   // not outputsOf: it asks for the wired model, which asks here
   return !!src && outputsOf(src).some(o=>o.name===link.from.port && o.type==="model3d");
+}
+// Before a run: "blank" for a wire from an optional Text step that is empty, "control" for one that only decides
+// whether the next step runs, because its Decide has no text to pass on. The card then shows the typed value, which
+// is what is sent (typedFieldStays at run time). past: the Decides already looked at, since a loaded file can hold a loop.
+function quietWire(l, past = []){
+  const src = byId(l.from.node), blank = (s)=> s?.type==="text" && !String(s.fields.text||"").trim();
+  if(blank(src)) return !optNode(src) || NODE_TYPES[byId(l.to.node)?.type]?.inputs.some(p=> p.name===wiredFieldName(l)) ? "" : "blank";
+  if(src?.type!=="decide" || src.fields.branch!==true || !(l.from.port==="yes" || l.from.port==="no") || past.includes(src)) return "";
+  const told = graph.links.some(x=> x.to.node===src.id && x.to.port==="text" && !blank(byId(x.from.node)) && quietWire(x, [...past, src])!=="control");
+  return told ? "" : "control";
+}
+// The field a wire fills. A custom endpoint's text input stands in for its prompt, except in JSON mode.
+function wiredFieldName(l){
+  const n = l.to.port==="text" && byId(l.to.node);
+  return n?.type==="endpoint" && endpointRouted(n).fields.mode!=="json" ? "prompt" : l.to.port;
 }
 function wiredFieldValue(n, port){
   if(typeof graph==="undefined" || !graph || !graph.links) return null;
-  for(const l of graph.links){
-    if(l.to.node!==n.id || l.to.port!==port) continue;
-    if(n.type==="model3d" && port==="model" && meshSource(l)) continue;
+  const wires = graph.links.filter(l=> l.to.node===n.id && l.to.port===port
+    && !(n.type==="model3d" && port==="model" && meshSource(l)) && !(typeof quietWire==="function" && quietWire(l)));
+  if(wires.length>1) return "<wired "+port+">";   // two sides of a Decide: only the run knows which one
+  for(const l of wires){
     const src = typeof byId==="function" ? byId(l.from.node) : null;
     if(!src) return "<wired "+port+">";
     if(src.fields){
@@ -6668,7 +6827,16 @@ function fitModelFields(n, model){
   const fields = Object.assign({}, n.fields || {}, { model });
   applyDimFields(fields, dimDefs(n.type, model, fields));
   if(VIDEO_OPT_NODES[n.type] && fields.modelOpts) pruneModelOpts(fields.modelOpts = Object.assign({}, fields.modelOpts), n.type, model);
+  if(n.type==="llm") fitLlmFields(fields);
   return fields;
+}
+// Twin: play.html fitWiredModel. An effort the wired chat model doesn't list is left out, so it uses its own.
+function fitLlmFields(f){
+  const it = catItem("chat", f.model), list = it?.reasoningEfforts;
+  if(it && !it.structured_output) delete f.format;
+  if(it && !it.reasoning){ delete f.reasoningEffort; delete f.showThinking; }
+  if(list?.length && !list.includes(String(f.reasoningEffort))) delete f.reasoningEffort;
+  if(tempLocked(f.model)) delete f.temperature;
 }
 // fields.model with a Choice/Text wire applied — used by the card's ports and controls, node price chips + "~$ to run".
 function effectiveModelFields(n){
@@ -6694,7 +6862,7 @@ function withEffectiveModel(n){
 }
 // The card as Run will find it, or null when an earlier step still has to name the model.
 function plannedModel(n){
-  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model");
+  const links = graph.links.filter(l=> l.to.node===n.id && l.to.port==="model" && !quietWire(l));
   if(!links.length) return n;
   const src = links.length===1 && byId(links[0].from.node);
   const known = src && (src.type==="choice" || src.type==="text") && !graph.links.some(l=> l.to.node===src.id);
@@ -7396,6 +7564,11 @@ function endpointModel(n){
   var m = String((n.fields && n.fields.model) || "").trim();
   return m || "local";
 }
+// The clip's own format, from its data URL. A server that reads the label can't decode an MP3 called wav.
+function endpointAudioFormat(audio){
+  var m = /^data:audio\/(?:x-)?([\w.+-]+)/i.exec(String(audio||"")), f = m ? m[1].toLowerCase() : "wav";
+  return f==="mpeg" ? "mp3" : f==="wave" || f==="vnd.wave" ? "wav" : f;
+}
 function endpointRequestBody(mode, n, inp){
   inp = inp || {};
   var model = endpointModel(n);
@@ -7406,7 +7579,7 @@ function endpointRequestBody(mode, n, inp){
     if(sys) messages.push({ role:"system", content:sys });
     var imgs = [];
     if(inp.image) imgs = Array.isArray(inp.image) ? inp.image : [inp.image];
-    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:"wav" } } : null;
+    var aud = inp.audio ? { type:"input_audio", input_audio:{ data: String(inp.audio).replace(/^data:[^,]*,/, ""), format:endpointAudioFormat(inp.audio) } } : null;
     if(imgs.length || aud){
       var parts = [{ type:"text", text:prompt || "" }];
       imgs.forEach(function(url){ parts.push({ type:"image_url", image_url:{ url:url } }); });
@@ -7465,6 +7638,64 @@ function endpointUrlIsLocal(url){
     var host = u.hostname;
     return endpointIsLoopbackHost(host) || endpointIsPrivateIPv4(host) || /\.local$/i.test(host);
   }catch(e){ return false; }
+}
+// Your server can't open a blob: link: it lives in this page. A chat clip travels as data, so a linked one is read too.
+async function endpointPortable(mode, inp){
+  var out = Object.assign({}, inp);
+  for(var k of ["image","audio","video"]){
+    var list = [].concat(inp[k]==null ? [] : inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(/^blob:/i.test(list[i]) || (mode==="chat" && k==="audio" && /^https?:/i.test(list[i]))) list[i] = await urlToDataUrl(list[i]);
+    }
+    if(list.length) out[k] = Array.isArray(inp[k]) ? list : list[0];
+  }
+  return out;
+}
+// A link to your own machine opens here but not at NanoGPT, so keep the file itself for the steps that follow.
+// When this page may show the link but not read it, the link stays.
+async function endpointKeepLocal(kind, link){
+  if(!/^https?:/i.test(link) || !endpointUrlIsLocal(link)) return link;
+  var blob;
+  try{
+    var r = await fetch(link, { signal:endpointRunSignal() });
+    if(r.ok) blob = await r.blob();
+  }catch(e){ if(e && e.name==="AbortError") throw e; }
+  var type = blob && blob.size ? (blob.type||"").split(";")[0].trim().toLowerCase() : "text/html";
+  if(!type || /octet-stream$/.test(type)) type = { image:"image/png", video:"video/mp4", audio:"audio/mpeg", model:"model/gltf-binary" }[kind];
+  if(type.indexOf(kind+"/")!==0) return link;
+  var local = URL.createObjectURL(new Blob([blob], { type:type }));
+  if(kind!=="image") return local;
+  try{ return await urlToDataUrl(local); }finally{ URL.revokeObjectURL(local); }
+}
+// The same for any file wired into a paid step. Stop before paying when only a local link is left.
+async function withoutLocalLinks(n, inp){
+  var out = inp;
+  for(var k in inp){
+    if(NODE_TYPES[n.type].inputs.some(function(p){ return p.name===k && p.type==="text"; })) continue;
+    var kind = /^(audio|model)$/.test(k) ? k : /^vid/.test(k) ? "video" : "image", list = [].concat(inp[k]);
+    for(var i=0;i<list.length;i++){
+      if(typeof list[i]!=="string" || !/^https?:/i.test(list[i]) || !endpointUrlIsLocal(list[i])) continue;
+      var file = await endpointKeepLocal(kind, list[i]);
+      if(file===list[i]) throw new Error(t("NanoGPT can’t open {link}. Have your server return the file itself, or let this page read it (CORS).").replace("{link}", function(){ return file; }));
+      list[i] = file;
+      out = Object.assign({}, out);
+      out[k] = Array.isArray(inp[k]) ? list : file;
+    }
+  }
+  return out;
+}
+// A wire can switch an endpoint to another kind of result than the next step is wired to. That step would then
+// run, and be paid for, without it. Returns the wire that stays empty, or null.
+function endpointGaveOther(links, byId, outOf){
+  for(var l of links){
+    var id = l.from.node, out = byId(id)?.type==="endpoint" && outOf(id);
+    if(out && links.every(function(x){ return x.from.node!==id || out[x.from.port]==null; })) return l;
+  }
+  return null;
+}
+function noPortMessage(l, byId){
+  var from = byId(l.from.node), name = (from.name||"").trim() || NODE_TYPES[from.type].title;
+  return t("skipped — {name} returned no {port}").replace("{port}", l.from.port).replace("{name}", function(){ return name; });
 }
 function endpointFetchIsOpaque(e){
   var m = ((e && e.message) || String(e)).trim();
@@ -7634,7 +7865,7 @@ async function runEndpoint(n, inp){
   var ok = endpointUrlOk(url);
   if(ok!==true) throw new Error(ok);
   var mode = target.mode;
-  var body = endpointRequestBody(mode, n, inp||{});
+  var body = endpointRequestBody(mode, n, await endpointPortable(mode, inp||{}));
   var headers = endpointHeaders(n.fields && n.fields.auth);
   var r;
   try{
@@ -7650,7 +7881,10 @@ async function runEndpoint(n, inp){
     try{ errBody = (await r.text()).slice(0,800); }catch(e2){}
     throw new Error(endpointHttpError(r.status, errBody));
   }
-  return endpointParseResponse(mode, r);
+  var out = await endpointParseResponse(mode, r);
+  if(out.images) out.images = await Promise.all(out.images.map(function(u){ return endpointKeepLocal("image", u); }));
+  for(var k of ["image","video","audio"]) if(out[k]) out[k] = k==="image" ? out.images[0] : await endpointKeepLocal(k, out[k]);
+  return out;
 }
 
 /* ======================================================================
@@ -7822,7 +8056,8 @@ async function runSpriteNode(n,inp){
   if(!engine?.RUNNERS[n.type]) throw new Error("Could not load the local sprite-stacking engine.");
   // Editor steps have independent abort signals. Use this workspace to
   // share the last set of sliced poses with its renderer.
-  return engine.RUNNERS[n.type](n,inp,{ signal:byId(n.id)?._runCtl?.signal, spriteSession:graph });
+  const signal = byId(n.id)?._runCtl?.signal, work = ()=> engine.RUNNERS[n.type](n,inp,{ signal, spriteSession:graph });
+  return n.type==="slice-3d" && inp.model ? openMesh(inp.model, ["glb","gltf","ply"], signal, work) : work();
 }
 // The serialized workflow keeps a small, same-origin path. Only a Run
 // resolves it for the provider. Never fetch arbitrary imported media URLs.
@@ -7967,8 +8202,9 @@ const NODE_TYPES = {
     async run(n, inp){
       const [local, engine] = await Promise.all([import("./vendor/rotoscope-local.mjs"), loadNjsEngine()]);
       if(!engine?.MP4CAT) throw new Error("The renderer could not load. Refresh Nanoodle and try again.");
-      return local.render3d(inp.model, n.fields, { decodeData:engine?.dataUrlBytes, mp4Writer:engine?.MP4CAT?.writer,
-        signal:runSignal(n.id), progress:message=>setNodeProgress(n,message) });
+      const signal = runSignal(n.id);
+      return openMesh(inp.model, ["glb","gltf"], signal, ()=> local.render3d(inp.model, n.fields, { decodeData:engine?.dataUrlBytes, mp4Writer:engine?.MP4CAT?.writer,
+        signal, progress:message=>setNodeProgress(n,message) }));
     }
   },
   mupload: {
@@ -7976,8 +8212,10 @@ const NODE_TYPES = {
     kw:"glb gltf ply gaussian splat mesh upload import 3d file model",
     inputs:[], outputs:[{name:"model", type:"model3d"}], preview:"none",
     body:(n)=>`
-      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("drop a .glb, .gltf or .ply"))}</small></span>`}</div>
+      <div class="uprev glb-stage" data-uprev data-glb-in>${(n.fields.model || n.fields.url || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name)) ? "" : `<span class="dim empt">${esc(t("no 3D file yet"))}<small>${esc(t("drop a .glb, .gltf or .ply"))}</small></span>`}</div>
       <div><button class="ubtn" data-up="file">⬆ <span>${esc(t("Upload 3D file"))}</span></button></div>
+      <div><label>${esc(t("or a public link"))}</label><input type="url" data-mesh-link spellcheck="false" value="${esc(n.fields.url||"")}" placeholder="https://…/model.glb"/></div>
+      <div class="fhint" data-mesh-note role="status" hidden></div>
       <input type="file" accept=".glb,.gltf,.ply,model/gltf-binary,model/gltf+json,model/ply" hidden data-upfile/>
       <div class="acts" data-macts${(n.fields.model || n._glbBytes || (n.fields.modelFile && n.fields.modelFile.name))?"":" hidden"}><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>
       ${optFlagHtml(n)}`,
@@ -7987,6 +8225,9 @@ const NODE_TYPES = {
       if(!source.fields.model) await restoreUploadedModel(source);
       if(source._glbBytes || source._glbBlob) return { model: glbDownloadUrl(source) };
       if(n.fields.model) return { model: n.fields.model };
+      const link = String(n.fields.url || "").trim();
+      if(link && !/^https:\/\//i.test(link)) throw new Error(t("The link to the 3D file must start with https://"));
+      if(link) return { model: link };
       if(optNode(n)) return { model:"" };
       throw new Error("no 3D file — drop a .glb, .gltf or .ply first");
     }
@@ -8098,7 +8339,8 @@ const NODE_TYPES = {
       // must survive for a model that can use it.
       const opts = llmOpts(n);
       if(opts.response_format && !chatModelCan(mdl(n, ctx), "structured_output")) delete opts.response_format;
-      return { text: await ctx.genChat(messages, mdl(n, ctx), opts) };
+      const text = await ctx.genChat(messages, mdl(n, ctx), opts);
+      return opts.thinking ? { text, thinking:opts.thinking } : { text };
     }
   },
 
@@ -8450,7 +8692,7 @@ const NODE_TYPES = {
     kw:"3d glb ply splat mesh model three dimensional geometry",
     modelKind:"model3d",
     inputs:[{name:"image", type:"image"}],
-    outputs:[{name:"model", type:"model3d"}], preview:"model3d",
+    outputs:(n)=> model3dOutputPorts(n), preview:"model3d",
     body:(n)=>`
       ${modelFieldHTML(n)}
       <div data-m3d-prompt><label>prompt</label><textarea data-f="prompt" placeholder="a ceramic cup on a white sweep, soft studio light…">${esc(n.fields.prompt||"")}</textarea></div>
@@ -8471,7 +8713,13 @@ const NODE_TYPES = {
         const b = await r.blob();
         image = await new Promise((res, rej)=>{ const fr = new FileReader(); fr.onload=()=>res(String(fr.result||"")); fr.onerror=()=>rej(fr.error); fr.readAsDataURL(b); });
       }
-      const extra = { ...n.fields.modelOpts };
+      const extra = { ...n.fields.modelOpts }, pictured = mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && inp[k]);
+      if(mods.image && Object.keys(inp).some(k=> EDIT_IMG_RE.test(k) && k!=="image" && inp[k]) || inp.reference)
+        image = await model3dPictures(n, { ...inp, image }, extra);
+      const params = catItem("model3d", n.fields.model)?.params || {}, typo = Object.keys(extra).find(k=> typeof extra[k]==="string" && /^(array|object)$/.test(params[k]?.type));
+      if(typo) throw new Error(t("There is a mistake in the JSON of “{setting}”.").replace("{setting}", ()=>params[typo].label || typo));
+      const glb = glbForLocalStep(n);
+      Object.assign(extra, glb?.extra);
       const lowPoly = n.fields.model==="hyper3d/lowpoly";
       if(inp.model){
         if(!mods.mesh) throw new Error("Choose a model that accepts a 3D file.");
@@ -8479,13 +8727,13 @@ const NODE_TYPES = {
         if(lowPoly) extra.input_mode = "mesh";
       }else{
         if(mods.mesh && (!lowPoly || extra.input_mode==="mesh")) throw new Error("Connect a 3D file first.");
-        if(mods.image && !mods.text && !image) throw new Error("Connect an image first.");
+        if(mods.image && !mods.text && !pictured) throw new Error("Connect an image first.");
         if(mods.text && !mods.image && !prompt) throw new Error("Add a prompt first.");
-        if(mods.image && mods.text && !image && !prompt) throw new Error("Add a prompt or connect an image first.");
+        if(mods.image && mods.text && !pictured && !prompt) throw new Error("Add a prompt or connect an image first.");
       }
       delete n._m3dKeepWaiting;
-      const opts = { extra, runKey:n.id, mediaKind:"model3d", node:n };
-      const url = await ctx.genVideo(mdl(n, ctx), mods.text ? prompt : "", opts, image || null,
+      const opts = { extra, runKey:n.id, mediaKind:"model3d", node:n, wantAssets:true };
+      const out = await ctx.genVideo(mdl(n, ctx), mods.text ? prompt : "", opts, image || null,
         (st,ms,meta)=> setNodeProgress(n, fmtPollHeadline(t("building 3D…"), st, ms), meta));
       if(n.fields && n.fields.sample) delete n.fields.sample;   // the paid result replaces the teaching sample
       // Stable key for noodle_model3d_out — node ids are reused across graphs, so
@@ -8493,7 +8741,9 @@ const NODE_TYPES = {
       // run() often sees a field-override COPY (wired prompt/image). Stamp the
       // live node so skip-already-paid / stashModel3dOuts don't wait on autosave.
       stampModel3dOutKey(n);
-      return { model: url };
+      const made = typeof out==="string" ? { model:out } : out;
+      if(glb) GLB_MADE.add(made);
+      return made;
     }
   },
 
@@ -8725,13 +8975,13 @@ const NODE_TYPES = {
         <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" value="${esc(n.fields.length ?? 30)}"/></div>
       </div>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">outputs mono WAV, small enough to send to models — handy before 🎭 Avatar / lipsync when a clip is too long.</div>`,
+      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the clip’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono.</div>`,
     async run(n, inp){
       if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
       const start = parseFloat(n.fields.start) || 0;
       const length = parseFloat(n.fields.length);
       setNodeProgress(n, "trimming audio…");
-      return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, 16000) };
+      return { audio: await trimAudioToWavUrl(inp.audio, start, Number.isFinite(length) ? length : 30, n.fields.sound || "full") };
     }
   },
 
@@ -8744,14 +8994,14 @@ const NODE_TYPES = {
         <div><label>start (sec)</label><input type="number" step="0.1" min="0" data-f="start" value="${esc(n.fields.start ?? 0)}"/></div>
         <div><label>length (sec)</label><input type="number" step="0.1" min="0.1" data-f="length" placeholder="whole clip" value="${esc(n.fields.length ?? "")}"/></div>
       </div>
-      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">video → mono WAV — wire into 🎙️ Transcribe to get text. Transcribe fits about 2 min per run, so set a length for a longer video. AI-generated videos are silent — use an uploaded video with sound.</div>`,
+      <div style="opacity:.6;font-size:.8em;margin-top:.3rem">Writes WAV at the video’s own quality. Transcribe, LLM and Avatar steps get smaller 16 kHz mono. Transcribe fits about 2 minutes of it, so set a length for a longer video.</div>`,
     async run(n, inp){
       if(!inp.video) throw new Error("no video — wire a video into the video port");
       const start = parseFloat(n.fields.start) || 0;
       const lenRaw = parseFloat(n.fields.length);
       const length = (Number.isFinite(lenRaw) && lenRaw>0) ? lenRaw : 0;   // blank ⇒ genuinely whole clip (0 ⇒ dur-start locally); over-limit clips are flagged at send time by Transcribe/LLM, which point at ✂️ Trim
       setNodeProgress(n, "extracting audio…");
-      return { audio: await extractAudioToWavUrl(inp.video, start, length, 16000) };
+      return { audio: await extractAudioToWavUrl(inp.video, start, length, n.fields.sound || "full") };
     }
   },
 
@@ -8765,10 +9015,15 @@ const NODE_TYPES = {
     // fills [data-langbox] at mount and again on every model pick / catalog arrival
     body:(n)=> `
       ${modelFieldHTML(n)}
-      <div data-langbox></div>`,
+      <div data-langbox></div>
+      <div><label>${esc(t("or a public link"))}</label><input data-f="url" spellcheck="false" placeholder="https://…/interview.mp3" value="${esc(n.fields.url||"")}"/></div>
+      <div class="fhint">${esc(t("NanoGPT opens a link itself, so a long recording works. A clip from this browser can be about 3 MB."))}</div>`,
     async run(n, inp, ctx){
-      if(!inp.audio) throw new Error("no audio — wire an audio clip into the audio port");
-      return { text: await ctx.transcribe(mdl(n), inp.audio, (n.fields.language||"auto").trim()) };
+      const audio = transcriptSource(inp, n.fields);
+      if(!audio) throw new Error(t("no audio — wire an audio clip in, or paste a public link"));
+      const reply = await ctx.transcribe(mdl(n), audio, (n.fields.language||"auto").trim(), n.fields.output,
+        ms=> setNodeProgress(n, `${t("transcribing…")} ${Math.round(ms/1000)}s`), n.id);
+      return { text: transcriptText(n, reply, n.fields.output) };
     }
   },
 
@@ -8790,8 +9045,8 @@ const NODE_TYPES = {
     em:"🔌", title:"Custom endpoint", desc:"POST to a URL you own — a Choice can pick the path", group:"Text",
     kw:"custom url localhost webhook http api byo server endpoint chat image video audio json",
     inputs:[{name:"text", type:"text"},{name:"image", type:"image"},{name:"audio", type:"audio"},{name:"video", type:"video"}],
-    outputs:(n)=>[endpointOutPort(n)],
-    preview:(n)=> endpointOutPort(n).type==="text" ? "text" : endpointOutPort(n).type,
+    outputs:(n)=>[endpointOutPort(endpointRouted(n))],
+    preview:(n)=> n.out && ["image","video","audio","text"].find(k=> n.out[k]!=null) || endpointOutPort(endpointRouted(n)).type,
     body:(n)=>{
       const mode = (n.fields.mode||"chat");
       const url = n.fields.url || "http://127.0.0.1:8787/v1/chat/completions";
@@ -9015,8 +9270,11 @@ function buildNodeEl(n){
         refreshModelsPickedBy(n);
       }
     });
-    // A step wired to this text quotes it. Bring the quote up to date once the edit is finished.
-    if(n.type==="text" && f==="text") inp.addEventListener("change", ()=>{ refreshPortFills(); refreshModelsPickedBy(n); });
+    // A step wired to this text quotes it, or uses its own when this may be empty. Bring it up to date once the edit is finished.
+    if(n.type==="text") inp.addEventListener("change", ()=>{
+      refreshPortFills(); refreshModelsPickedBy(n);
+      graph.nodes.forEach(x=>{ if(x.type==="endpoint") refreshEndpointUI(x, true); });
+    });
     inp.addEventListener("pointerdown", e=>e.stopPropagation()); // don't drag node when editing
   });
   // rename field — writes n.name (a display label, not a graph field). Lives outside <header>
@@ -9129,30 +9387,59 @@ function compactInputSlots(links, name){
     link.to.port = ports.get(port);
   }
 }
+// The card whose picture ports are shown: the wired model when it is known, else the typed one. A model only a run can name
+// is unknown again after a reload, so a 3D step keeps the places of the typed model and runGroup asks viewPorts.
+function pictureCard(n){ return n.type==="model3d" ? plannedModel(n) || n : withEffectiveModel(n); }
 function recompactImageLinks(n){
-  const s = imgSpec(n); if(!s) return;
+  const card = pictureCard(n), s = imgSpec(card); if(!s) return;
   // NOT for role-ordered models: there the slot IS the meaning (image = person, image2 = garment),
   // so re-packing after unwiring slot 1 would silently promote the garment into the person slot and
   // ship a wrong-but-plausible paid render. Leave the hole; edit.run() refuses to send with one.
-  if(s.roles) return;
+  // The same goes for the views of a 3D step, whose sides are unknown while its model is missing from the list.
+  if(s.roles || s.sides || n.type==="model3d" && !catItem("model3d", card.fields.model)) return;
   const links = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port))
     .sort((a,b)=> portIdx(a.to.port) - portIdx(b.to.port));
   compactInputSlots(links, s.name);
 }
 
+// The side each picture wire of a 3D step shows. Models list the sides in different orders, so a wire follows its side.
+const VIEW_SIDES = new WeakMap();
+// Where those wires belong for the model on this card (wire → port). A side the model lacks goes past its limit, where the
+// wire can be seen and stops the run.
+function viewPorts(n){
+  const s = imgSpec(n); if(!s?.sides) return new Map();
+  const wires = graph.links.filter(l=> l.to.node===n.id && s.re.test(l.to.port)), side = {}, to = {}, taken = new Set();
+  for(const l of wires) side[l.to.port] = side[l.to.port] || VIEW_SIDES.get(l);
+  const put = (port, i)=>{ while(taken.has(i)) i++; taken.add(i); to[port] = s.name(i); };
+  const ports = Object.keys(side).sort((a,b)=> portIdx(a)-portIdx(b)), listed = ports.filter(p=> s.sides.includes(side[p]));
+  for(const p of listed) put(p, s.sides.indexOf(side[p])+1);
+  for(const p of ports) if(!listed.includes(p)) put(p, side[p] ? Math.max(s.cap, s.sides.length)+1 : portIdx(p));
+  return new Map(wires.map(l=> [l, to[l.to.port]]));
+}
+function placeViews(n){
+  const card = pictureCard(n), { sides } = imgSpec(card);
+  for(const [l, port] of viewPorts(card)){
+    l.to.port = port;
+    if(!VIEW_SIDES.has(l) && sides[portIdx(port)-1]) VIEW_SIDES.set(l, sides[portIdx(port)-1]);
+  }
+}
 // Render a node's dynamic image input ports (vision-capable chat). Idempotent: rebuilds the
 // rows from the current model + wiring, so it's safe to re-run after a model pick, connect,
 // disconnect, or graph load. A disabled stub can't be wired (startWire bails on .disabled).
 function refreshImageInputs(n){
-  if(!n.el || !NODE_TYPES[n.type].imageInputs) return;
+  const is3d = n.type==="model3d";
+  if(!n.el || !(NODE_TYPES[n.type].imageInputs || is3d)) return;
   const col = n.el.querySelector(".col.in"); if(!col) return;
   col.querySelectorAll(".prow.imgrow").forEach(el=> el.remove());
-  const picked = withEffectiveModel(n), defs = imageInputDefs(picked), multi = defs.length>1;
+  if(is3d) placeViews(n);
+  const picked = withEffectiveModel(n), defs = imageInputDefs(is3d ? pictureCard(n) : picked), multi = defs.length>1;
+  if(is3d) defs.push(...model3dReferencePort(picked));
   defs.forEach((d,i)=>{
+    if(is3d && !i) return;   // the 3D step's own picture has a fixed row
     const row = document.createElement("div");
     row.className = "prow imgrow" + (d.disabled?" off":"");
     row.innerHTML = `<i class="port image${d.disabled?" disabled":""}" data-node="${esc(n.id)}" data-port="${esc(d.name)}" data-dir="in" data-ptype="image"`
-      + (d.over?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
+      + (d.over || is3d && d.disabled?` title="${esc(refusedWire(picked, d.name))}"`:d.disabled?` title="this model can’t read images — pick a vision model"`:``) + `></i>`
       + `<span>${d.label ? esc(d.label) : (multi?("image "+(i+1)):"image")}</span>`;   // role models label the slot (person / garment) — order is load-bearing
     col.appendChild(row);
     translateTree(row);   // localize the disabled-port tooltip (port label stays English, like the static ports)
@@ -9165,8 +9452,8 @@ function refreshImageInputs(n){
 // The model wired into this card changed: show the ports and settings of the one that will run.
 function refreshPickedModel(n){
   if(!n?.el || !NODE_TYPES[n.type]?.modelKind) return;
-  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
-  refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n);
+  updateNodePrice(n); refreshDims(n); refreshModelOpts(n); refreshLlmOpts(n); refreshImageInputs(n); refreshAudioInputs(n); refreshVideoInput(n);
+  refreshCharInput(n); refreshKeyframeInput(n); refreshRefInputs(n); refreshRefHint(n); refreshModel3dPorts(n);
   redraw();
 }
 function refreshModelsPickedBy(n){
@@ -9344,16 +9631,54 @@ function modelVideoPort(n, port){
 function pendingVideoPort(n, port){
   return !catalogs.video?.length && modelVideoPort(n, port);
 }
+// Further views and the guiding picture go into the request under the names the model lists. The views take the place of
+// the single picture, which is returned when it is still sent on its own.
+async function model3dPictures(n, inp, extra){
+  if(!catItem("model3d", n.fields.model)) await ensureModel3dCatalog();
+  const it = catItem("model3d", n.fields.model), views = it?.views, urls = model3dInputMods(n.fields.model).image ? collectImageInputs(inp, n) : [], several = urls.length>1;
+  if(!it || several && !views) throw new Error(t("model unavailable — pick another"));
+  if(urls.length && !inp.image && views?.sides) throw new Error(t("Connect the front view to “image” too. The other views can’t be sent without it."));
+  if(several){
+    if(inp.model && views.key!=="multiview_image_urls") throw new Error(t("This model takes a 3D file or several pictures, not both. Remove one of them."));
+    for(const k of ["images","image_urls","imageDataUrl","image_url"]) delete extra[k];
+    if(views.named) extra[views.key] = views.sides.flatMap((side, i)=>{
+      const url = i && inp["image"+(i+1)], name = side.replace(/ view$/, "").replace(/ /g, "_");
+      if(!url) return [];
+      delete extra["view_"+name];   // the wire wins over a typed link
+      return [{ view:name, image_url:url }];
+    });
+    else{
+      const gap = views.sides?.find((side, i)=> i && i<urls.length && !inp["image"+(i+1)]);
+      if(gap) throw new Error(t("Connect the {side} too. This model takes the views in a fixed order.").replace("{side}", ()=>t(gap)));
+      extra[views.key] = urls;
+    }
+  }
+  if(inp.reference){
+    if(several && it.params.texture_image_urls && it.reference==="texture_image_url") extra.texture_image_urls = [inp.reference];   // its own name beside several views
+    else extra[it.reference] = inp.reference;
+  }
+  return several && !views.named ? "" : inp.image || urls[0];   // without named sides, any picture can be the first
+}
+// The one picture that guides the look: a texture, a style, or a mask. Kept on the card while it is wired.
+function model3dReferencePort(n){
+  const key = catItem("model3d", n.fields.model)?.reference, wired = graph.links.some(l=> l.to.node===n.id && l.to.port==="reference");
+  return key || wired ? [{ name:"reference", label:!key ? "reference" : /^t/.test(key) ? "texture picture" : key==="style_image" ? "style picture" : "mask picture", disabled:!key }] : [];
+}
 // Why nanoodle can't send the wire at `port` to the model on this card, or "". Sending the request without it
 // would charge for a result that ignores what the user wired. A model missing from the catalog is left to mdl().
 // The wording is about nanoodle, not the model: some limits here are our own, below what the provider takes.
 function refusedWire(n, port){
   const ty = n && NODE_TYPES[n.type], it = ty && catItem(ty.modelKind, n.fields.model);
   if(!it) return "";
-  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(port));
+  const say = (msg)=> t(msg).replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=> n.type==="vision" ? t("image") : modelPortName(port));
   const images = imgSpec(n);
   let ok = true, cap = Infinity;
-  if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  if(n.type==="model3d"){
+    if(port==="reference") ok = !!it.reference;
+    else if(port!=="image" && images.re.test(port)){ ok = images.capable; cap = images.cap; }   // "image" itself stays on a text model: the card says it is ignored
+  }
+  else if(images?.re.test(port)){ ok = images.capable; cap = images.cap; }
+  else if(n.type==="vision" && port==="image") ok = chatModelCan(n.fields.model, "vision");
   else if(ty.audioInput && port==="audio") ok = modelSupportsAudio(n);
   else if(ty.videoInput && port==="video") ok = modelSupportsVideo(n);
   else if(isVideoExtraPort(n.type, port)){ const spec = videoExtraPorts(n)[videoPortWord(port)]; ok = !!spec; cap = spec?.cap ?? Infinity; }
@@ -9378,6 +9703,12 @@ function missingVideoInput(n){
   const bad = videoWireProblem(n.type, it, n.fields.modelOpts, links.map(l=> l.to.port));
   return !bad ? "" : t(bad.why==="missing" ? "{node}: {model} needs “{port}”. Connect it or pick another model." : "{node}: {model} takes an end frame or references, not both. Remove one of them.")
     .replace("{node}", ()=>liveNodeLabel(n).name).replace("{model}", ()=>modelLabel(n)).replace("{port}", ()=>modelPortName(bad.port));
+}
+// A 3D job can finish without a file that is wired on. What needs that file must not be paid for without it.
+function missingModel3dFile(links){
+  const l = links.find(l=> byId(l.from.node)?.type==="model3d" && byId(l.from.node).out?.[l.from.port]==null);
+  if(l && LATE_FILES.has(byId(l.from.node).out)) return lateFilesNote(byId(l.from.node));
+  return l ? t("{node} did not return “{port}”. Change its settings or remove that wire.").replace("{node}", ()=>liveNodeLabel(byId(l.from.node)).name).replace("{port}", ()=>l.from.port) : "";
 }
 // A wire whose port the model doesn't have ends in a disabled one, so it can be seen and removed.
 function refreshUnusedVideoPorts(n){
@@ -9559,7 +9890,9 @@ function resizeCropImage(dataUrl, mode, tw, th){
         res(c.toDataURL(png ? "image/png" : "image/jpeg", png ? undefined : 0.92));
       }catch(e){ rej(e); }
     };
-    img.onerror = ()=> rej(new Error("couldn’t read that image to resize"));
+    const linked = /^https?:/i.test(dataUrl);
+    if(linked) img.crossOrigin = "anonymous";   // else the browser refuses to hand the resized picture back
+    img.onerror = ()=> rej(linked ? mediaFetchError(dataUrl, "couldn’t read that image to resize") : new Error("couldn’t read that image to resize"));
     img.src = dataUrl;
   });
 }
@@ -9574,8 +9907,8 @@ function resizeCropImage(dataUrl, mode, tw, th){
 const PICTURE_ROOM = MEDIA_INLINE_MAX - 128*1024;   // the rest is for the JSON around the media
 const PICTURE_MIN_EDGE = 512;                       // never shrink a long side below this
 const SHARP_ROOM = 400000;                          // enough for one sharp picture: asking for less gains nothing worth having
-const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // the Trim audio step writes 16 kHz mono WAV
-const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^image$/ };
+const TRIM_CHARS_PER_SEC = 16000*2*4/3;             // a Trim audio step writes 16 kHz mono WAV for an avatar (withSoundUse)
+const PICTURE_PORTS = { llm:/^img\d*$/, vision:/^image$/, edit:/^image\d*$/, inpaint:/^image$/, tvideo:/^(ref\d*|(presenter|guest)_image)$/, ivideo:/^(image|endframe|ref\d*)$/, vedit:/^(image|keyframe|endframe|ref\d*|(presenter|guest)_image)$/, model3d:/^(image\d*|reference)$/ };
 const SENT_NOTES = new WeakMap();                   // a step's outputs → what was changed to send them, shown with the result
 const isLocalMedia = (u)=> typeof u==="string" && /^(data|blob):/i.test(u);
 const isPicture = (u)=> /^data:image\//.test(u);
@@ -9652,6 +9985,8 @@ function wiredPictures(n, inp){
 }
 // The step's inputs with every picture it will send made to fit, next to its text and any local sound,
 // clip or mesh. An avatar is left out: fitPortrait weighs its picture against the audio of each attempt.
+// A 3D file can't be made smaller here, so it is the one to blame, whatever pictures go with it. size: its characters in the request.
+const meshTooLarge = (size)=> t("This 3D file is too large to send: {size} MB, and the limit is about 3 MB. Use a smaller file, or give the 3D input a public link to it.").replace("{size}", (size*0.75/1048576).toFixed(1));
 async function withFittedPictures(n, inp){
   n._sent = null;   // the notes of an earlier run
   if(!PICTURE_PORTS[n.type]) return inp;
@@ -9662,18 +9997,20 @@ async function withFittedPictures(n, inp){
   if(light.length < (linked ? SHARP_ROOM : PICTURE_ROOM/2) && !/"blob:/.test(light)) return inp;   // the usual case: nothing to do
   const sent = await sentPictures(n, out);
   if(!sent.length) return inp;
-  let room = PICTURE_ROOM - textWeight(n.fields);
+  let room = PICTURE_ROOM - textWeight(n.fields), mesh = 0;
   for(const p of sent) if(isLocalMedia(p.url)) p.url = await urlToDataUrl(p.url);
   const sounds = Object.keys(out).filter(k=> k!=="audio" && isVideoExtraPort(n.type, k) && /audio|video/.test(videoPortType(k))).map(k=> [k,""]);   // reference clips and sounds
   for(const [k, flag] of [["audio","audio_input"], ["video","video_input"], ["model",""], ...sounds]){
     if(typeof out[k]!=="string" || chat && !(await chatModelCan(n.fields.model, flag))) continue;
     // Only weighed here. A chat model gets a linked track as bytes too, but the sender downloads it: it checks the reply and the format.
-    if(isLocalMedia(out[k]) || linked && k==="audio") room -= (await urlToDataUrl(out[k]).catch(()=> "")).length;
+    const size = isLocalMedia(out[k]) || linked && k==="audio" ? (await urlToDataUrl(out[k]).catch(()=> "")).length : 0;
+    room -= size;
+    if(k==="model") mesh = size;
   }
   const mask = n.type==="inpaint" && (out.mask!=null ? out.mask : n.fields.mask);
   if(mask) room -= (await maskToSource(mask, sent[0].url)).length;
   const fitted = await fitPictures(sent.map(p=> p.url), room);
-  if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+  if(!fitted) throw new Error(mesh ? meshTooLarge(mesh) : t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
   notePictures(n, fitted);
   for(const k in out) if(Array.isArray(out[k])) out[k] = out[k].slice();   // the list belongs to the step it came from
   sent.forEach((p, i)=>{ if(Array.isArray(out[p.port])) out[p.port][p.i] = fitted[i].url; else out[p.port] = fitted[i].url; });
@@ -9692,33 +10029,20 @@ async function fitPortrait(n, image, audio){
   notePictures(n, fitted);
   return image ? fitted[0].url : image;
 }
-// Give the library the same picture fitting, and its avatar step the same limits and notes as the built-in one.
+// Give the library the same picture fitting. An avatar's portrait was fitted beside its sound before the library
+// gets it (njsRunFor), so there only a sound that was trimmed after a refusal can ask for less.
 function fitForLibrary(ctx, n){
-  if(n.type!=="lipsync"){
-    ctx.fitImage = async (url, opts)=>{
-      const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
-      if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
-      const p = fitted[0];
-      if(p.w){
-        notePictures(n, fitted);
-        if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
-      }
-      return p.url;
-    };
-    return;
-  }
-  const send = ctx.video;
-  let whole;   // the portrait as it came in: only the video call below knows how much room the audio leaves
-  ctx.fitImage = async (url)=> whole = url;
-  ctx.video = async (model, prompt, opts, image)=>{
-    const portrait = await fitPortrait(n, image && (whole || image), opts && opts.audioDataUrl);
-    try{ return await send(model, prompt, opts, portrait); }
-    catch(e){
-      // Refused for its size although it fits here: final. A plain error keeps the library from retrying with 15 s of audio.
-      if(/\blarge\b|\binline\b|4 MB/i.test(e.message) && !/up to\s+\d/i.test(e.message)) throw new Error(e.message, { cause:e });
-      throw e;
+  ctx.fitImage = async (url, opts)=>{
+    const fitted = await fitPictures([url], (opts && opts.budget) || PICTURE_ROOM);
+    if(!fitted) throw new Error(t("These files are too large to send together (about 4 MB). Use fewer pictures or a shorter clip."));
+    const p = fitted[0];
+    if(p.w){
+      notePictures(n, fitted);
+      if(opts && opts.onShrink) opts.onShrink({ from:{ w:p.sw, h:p.sh }, to:{ w:p.w, h:p.h } });
     }
+    return p.url;
   };
+  if(n.type!=="lipsync") return;
   ctx.trimAudio = async (url, start, len, rate)=>{
     const tmp = await trimAudioToWavUrl(url, start, len, rate, (total)=> noteTrim(n, len, total));
     try{ return await urlToDataUrl(tmp); } finally { URL.revokeObjectURL(tmp); }
@@ -9726,7 +10050,8 @@ function fitForLibrary(ctx, n){
 }
 // The pictures this step will really send. runGroup has already left out the video roles its model lacks.
 function sentPictures(n, inp){
-  if(n.type==="llm" && !modelSupportsImages(n) || n.type==="model3d" && !model3dInputMods(n.fields.model).image) return [];
+  if(n.type==="llm" && !modelSupportsImages(n)) return [];
+  if(n.type==="model3d") return wiredPictures(n, inp).filter(p=> p.port==="reference" || model3dInputMods(n.fields.model).image);
   const counted = n.type==="edit" ? EDIT_IMG_RE : REF_PORT_RE;
   let left = n.type==="edit" ? imgSpec(n).cap : (videoRefSpec(n) || {cap:0}).cap;
   return wiredPictures(n, inp).filter(p=> !counted.test(p.port) || left-- > 0);
@@ -9926,7 +10251,7 @@ async function decideRun(f, model, text, imgs, lim, send, toDataUrl){
     throw new Error("Decide needs a valid yes/no answer to select a branch");
   }
   var out = decideOutputs(mode, answer, q, imgs, j && j.usage, model);
-  if(branching){ out.decision.branch = out.text; out[out.text] = text || out.text; return out; }
+  if(branching){ out.decision.branch = out.text; out.decision.bare = !text; out[out.text] = text || out.text; return out; }
   if(mode==="yesno" && (f.gate===true || f.gate==="true") && out.decision.yes < 0.5) throw decideGateError(out.decision);
   return out;
 }
@@ -9986,6 +10311,12 @@ function endpointWiredField(n, port){
   // Shared with run-cost / node price chips (wiredFieldValue) — Choice path/mode/url + model.
   return wiredFieldValue(n, port);
 }
+// The endpoint with the mode a run would use: a wire into its URL or mode, or a mode typed in the URL, wins over the menu.
+function endpointRouted(n){
+  const inp = {};
+  for(const port of ["url","mode"]){ const v = endpointWiredField(n, port); if(v!=null) inp[port] = v; }
+  return { ...n, fields:{ ...n.fields, mode:endpointResolveTarget(n, inp).mode } };
+}
 function refreshEndpointUI(n, preserveWires=false){
   if(!n.el || n.type!=="endpoint") return;
   const urlW = endpointWiredField(n, "url");
@@ -10020,12 +10351,15 @@ function refreshEndpointUI(n, preserveWires=false){
     const inp = {};
     ((typeof graph!=="undefined" && graph && graph.links) || []).forEach(l=>{
       if(l.to.node!==n.id) return;
-      inp[l.to.port] = "<wired "+l.to.port+">";
+      const quiet = quietWire(l);
+      if(quiet==="blank" || quiet && String(n.fields[wiredFieldName(l)]||"").trim()) return;   // what is typed is sent
+      inp[l.to.port] = quiet ? l.from.port : "<wired "+l.to.port+">";
     });
     req.textContent = JSON.stringify(endpointRequestBody(mode, liveN, inp), null, 2);
   }
   if(res) res.textContent = JSON.stringify(endpointExpectedReturn(mode), null, 2);
-  refreshFramePorts(n, preserveWires);
+  // A Choice or Text that switches modes comes back to this one: keep the wires of the port it hides.
+  refreshFramePorts(n, preserveWires || links.some(l=> l.to.node===n.id && (l.to.port==="url" || l.to.port==="mode")));
 }
 function mountEndpoint(n){
   refreshEndpointUI(n);
@@ -10904,6 +11238,42 @@ function readFileAsDataURL(file){
     fr.readAsDataURL(file);
   });
 }
+// What kind of 3D file this is ("glb", "fbx"…), by its first bytes, else by the ending of its link. "" when neither says.
+async function meshFormatOf(source, signal){
+  const file = source instanceof Blob ? source : /^data:/.test(source) ? new Blob([dataUrlToBytes(source)]) : await (await fetch(source, {signal})).blob();
+  const b = new Uint8Array(await file.slice(0, 400).arrayBuffer()), head = Array.from(b, c=> String.fromCharCode(c)).join("");
+  const known = [["glb",/^glTF/], ["fbx",/^(Kaydara FBX|; FBX)/], ["ply",/^ply\s/], ["blend",/^BLENDER/], ["usdz",/^PK\x03\x04[^]*\.usd/], ["3mf",/^PK\x03\x04[^]*(\[Content_Types\]|3D\/)/], ["zip",/^PK\x03\x04/],
+    ["gltf",/^\s*\{/], ["stl",/^solid\s/], ["obj",/^(#.*\s+)*(mtllib|o|g|v)\s/]].find(([, start])=> start.test(head))?.[0];
+  if(known) return known;
+  if(b.length>=84 && 84 + 50*new DataView(b.buffer).getUint32(80, true)===file.size) return "stl";
+  return typeof source==="string" ? fileExt({ url:source }).slice(1) : "";
+}
+// A 3D file on a host that lets no other page read it, or an app that may only read from nano-gpt.com.
+const unreadMesh = (url, e)=> /^https?:/i.test(url) && /Failed to fetch|Load failed|NetworkError|couldn't download media/i.test(e?.message || "") ? new Error(t("This page can’t read the 3D file behind this link. Save the file, then upload it in a 3D input.")) : e;
+// Render 3D and Slice 3D open GLB, glTF and, for slices, PLY. When one fails on another kind of file, the message names that kind.
+async function openMesh(source, opens, signal, work){
+  try{ return await work(); }
+  catch(e){
+    const format = signal?.aborted ? "" : await meshFormatOf(source, signal).catch(()=> "");
+    if(!format || opens.includes(format)) throw unreadMesh(source, e);
+    throw new Error(t("This 3D file is {format}, and this step opens {opens}. Use a GLB file, or set the step that made it to export GLB.")
+      .replace("{format}", format.toUpperCase()).replace("{opens}", opens.map(x=> x==="gltf" ? "glTF" : x.toUpperCase()).join(", ")));
+  }
+}
+const GLB_MADE = new WeakSet();   // outputs of a 3D step that was asked for GLB: a link need not say what it holds
+// The local 3D step this 3D step feeds, and the setting that makes it export GLB for it. null when nothing has to change.
+function glbForLocalStep(n){
+  const to = graph.links.filter(l=> l.from.node===n.id && l.from.port==="model" && l.to.port==="model").map(l=> byId(l.to.node)).find(x=> /^(render3d|slice-3d)$/.test(x?.type));
+  const { model, modelOpts={} } = effectiveModelFields(n), it = to && catItem("model3d", model);
+  for(const [key, d] of Object.entries(it?.params || {})){
+    const glb = /(^|_)format$|^target_formats$/.test(key) && Array.isArray(d.options) && d.options.find(o=> /^glb$/i.test(o?.value))?.value;
+    if(!glb) continue;
+    const now = modelOpts[key] ?? it.defaults[key] ?? d.default;
+    if(d.type==="multiselect" ? Array.isArray(now) && now.length && !now.includes(glb) : now!=null && now!=="" && now!==glb)
+      return { to, extra:{ [key]:d.type==="multiselect" ? [...now, glb] : glb } };
+  }
+  return null;
+}
 function glbFilename(n){
   const raw = ((n && n.name) || "").trim() || ("noodle-"+(n && n.id || "model"));
   const safe = raw.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || ("noodle-"+(n && n.id || "model"));
@@ -10929,9 +11299,14 @@ function model3dInputMods(id){
   if(id===MODEL3D_TEXT_DEFAULT) return { image:true, text:true };
   return { image:true, text:true };
 }
+function refreshModel3dOutputs(n){
+  const shown = [...n.el.querySelectorAll(".col.out .port")].map(p=> p.dataset.port).join();
+  if(shown!==outputsOf(n).map(p=> p.name).join()) refreshFramePorts(n, true);
+}
 function refreshModel3dPorts(n){
   if(!n || n.type!=="model3d" || !n.el) return;
   ensureModel3dCatalog();
+  refreshModel3dOutputs(n);
   const id = (typeof effectiveModelFields==="function" ? effectiveModelFields(n).model : "") || n.fields.model;
   const mods = model3dInputMods(id);
   const modelPort = n.el.querySelector('.fieldport[data-port="model"]');
@@ -10958,17 +11333,8 @@ function refreshModel3dPorts(n){
     promptPort.classList.toggle("disabled", !mods.text);
     promptPort.title = mods.text ? "" : t("this model takes an image only");
   }
-  let note = n.el.querySelector("[data-m3d-note]");
-  if(!note){
-    note = document.createElement("div");
-    note.className = "fhint";
-    note.dataset.m3dNote = "1";
-    const body = n.el.querySelector(".body");
-    if(body) body.appendChild(note);
-  }
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
   const imgWire = links.some(l=> l.to.node===n.id && l.to.port==="image");
-  const textWire = links.some(l=> l.to.node===n.id && l.to.port==="prompt");
   const ta = promptWrap && promptWrap.querySelector('textarea[data-f="prompt"]');
   const lab = promptWrap && promptWrap.querySelector("label");
   if(mods.text && imgWire){
@@ -10978,12 +11344,29 @@ function refreshModel3dPorts(n){
     if(ta) ta.placeholder = promptExample("a ceramic cup on a white sweep, soft studio light…");
     if(lab) lab.textContent = t("prompt");
   }
+  refreshModel3dNote(n);
+  refreshImageInputs(n);
+}
+function refreshModel3dNote(n){
+  let note = n.el.querySelector("[data-m3d-note]");
+  if(!note){
+    note = document.createElement("div");
+    note.className = "fhint";
+    note.dataset.m3dNote = "1";
+    const body = n.el.querySelector(".body");
+    if(body) body.appendChild(note);
+  }
+  const mods = model3dInputMods(effectiveModelFields(n).model), wired = (port)=> graph.links.some(l=> l.to.node===n.id && l.to.port===port), glb = glbForLocalStep(n);
   let msg = "";
-  if(!mods.image && imgWire) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
-  else if(!mods.text && textWire) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
+  if(!mods.image && wired("image")) msg = t("This model takes text only — the image wire stays, but this run ignores it.");
+  else if(!mods.text && wired("prompt")) msg = t("This model takes an image only — the prompt wire stays, but this run ignores it.");
+  else if(glb){
+    // A finished file is used again, so the step it feeds would get the old format until this one is run again.
+    const old = n._sig && n.out?.model && !GLB_MADE.has(n.out) && !/^\.gl(b|tf)$/.test(fileExt({ url:n.out.model }));
+    msg = t(old ? "{node} can’t open the file this step made. Run this step again to export GLB." : "This step will export GLB, because {node} can’t open other formats.").replace("{node}", ()=>liveNodeLabel(glb.to).name);
+  }
   note.hidden = !msg;
   note.textContent = msg;
-  if(typeof refreshPortFills==="function") refreshPortFills();
 }
 function releaseGlb(n, which){
   if(!n) return;
@@ -11126,6 +11509,7 @@ function putGlbBytes(n, bytes, name){
     return;
   }
   storeUploadedModel(n, buf, name);
+  delete n.fields.url;   // one 3D file at a time
   if(n._glbBlob){ try{ URL.revokeObjectURL(n._glbBlob); }catch(_){} }
   n._glbBlob = URL.createObjectURL(new Blob([buf], {type:modelFileMime(n._glbName)}));
   delete n._sig;
@@ -11133,7 +11517,16 @@ function putGlbBytes(n, bytes, name){
   const acts = n.el && n.el.querySelector("[data-macts]");
   if(acts) acts.hidden = false;
   if(typeof refreshSliceOutputs==="function") refreshSliceOutputs(n);
+  noteMesh(n);
   save();
+}
+// Under a 3D input: a file too large for a paid step is said now, not after Run.
+function noteMesh(n){
+  const link = n.el?.querySelector("[data-mesh-link]"), note = n.el?.querySelector("[data-mesh-note]"); if(!note) return;
+  if(link!==document.activeElement) link.value = n.fields.url || "";
+  const bytes = n._glbSize || n.fields.modelFile?.size || 0, paid = graph.links.some(l=> l.from.node===n.id && byId(l.to.node)?.type==="model3d");
+  note.hidden = !(paid && bytes*4/3 > PICTURE_ROOM);
+  note.textContent = note.hidden ? "" : t("This file is {size} MB. A paid 3D step can take about 3 MB from your browser. For this one, paste a public link instead.").replace("{size}", (bytes/1048576).toFixed(1));
 }
 async function readUploadedModel(id, stub){
   if(!stub?.name) return null;
@@ -11176,6 +11569,7 @@ function showMupload(n){
     return;
   }
   if(typeof n.fields.model==="string" && n.fields.model) mountGlbStage(n, host, n.fields.model, "in", { allowRemote:false });
+  else if(n.fields.url) host.textContent = String(n.fields.url).split(/[?#]/)[0].split("/").pop() || n.fields.url;   // only its name: a shared workflow must not fetch a link by itself
 }
 function mountMupload(n){
   const el = n.el;
@@ -11211,7 +11605,22 @@ function mountMupload(n){
   const href = ()=> glbDownloadUrl(n);
   if(dl) dl.addEventListener("click", e=>{ e.stopPropagation(); const u = href(); if(u) downloadUrl(u, n._glbName || n.fields.modelFile?.name || glbFilename(n)); });
   if(op) op.addEventListener("click", e=>{ e.stopPropagation(); const u = href(); if(u) openUrl(u); });
+  const link = el.querySelector("[data-mesh-link]");
+  link.addEventListener("pointerdown", e=> e.stopPropagation());
+  link.addEventListener("change", ()=>{
+    pushUndo();
+    n.fields.url = link.value.trim();
+    if(n.fields.url){   // it takes the place of the uploaded file
+      releaseGlb(n, "in");
+      if(n._glbBlob) URL.revokeObjectURL(n._glbBlob);
+      delete n._glbBytes; delete n._glbBlob; delete n._glbName; delete n._glbSize; delete n.fields.modelFile;
+      n.fields.model = "";
+    }else delete n.fields.url;
+    delete n._sig;
+    rerenderNode(n); save();
+  });
   showMupload(n);
+  noteMesh(n);
 }
 function canvasDropPoint(e){
   const ed = editor.getBoundingClientRect();
@@ -11278,9 +11687,8 @@ document.addEventListener("drop", (e)=>{
 // disabled (the wire supplies the mask) and we just preview the source.
 function inpaintWiredUpstream(n){                          // the node feeding the image port, if any
   const links = (typeof graph!=="undefined" && graph && graph.links) || [];
-  const l = links.find(x=> x.to.node===n.id && x.to.port==="image");
-  const up = l && graph.nodes ? byId(l.from.node) : null;
-  return up ? { up, port:l.from.port } : null;
+  const from = links.filter(x=> x.to.node===n.id && x.to.port==="image" && graph.nodes).map(l=> ({ up:byId(l.from.node), port:l.from.port })).filter(w=> w.up);
+  return from.find(w=> w.up.out?.[w.port] && w.up.el?.dataset.status!=="skip") || from[0] || null;   // of a Decide's two sides, the one that ran
 }
 function inpaintWiredSource(n){                            // wired source pixels available without a run
   const w = inpaintWiredUpstream(n); if(!w) return null;
@@ -11607,12 +12015,12 @@ function setStopped(n){
 }
 // A node we never ran because an upstream node failed/cycled: not its own fault and never charged,
 // so show it as blocked — no stale-input run, no misleading "missing input" error.
-function setSkipped(n, byGate, byBranch){
+function setSkipped(n, byGate, byBranch, noPort){
   if(!n?.el) return;
   n.el.dataset.status = "skip";
   delete n._runT0; delete n._runMsg; delete n._pollMeta;
   const r = n.el.querySelector(".result");
-  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
+  if(r){ r.classList.add("show"); r.innerHTML = `<div style="color:var(--dim)">⤼ ${esc(noPort ? noPortMessage(noPort, byId) : t(byBranch ? "skipped — branch not selected" : byGate ? "skipped — a gate upstream said no" : "skipped — upstream failed"))}</div>`; }
   paintRunLive();
 }
 // A ⚖️ Decide gate that answered no: a deliberate stop (the decision itself ran and billed its tiny
@@ -11712,16 +12120,21 @@ function imageDownloadFilename(filename, mime){
 }
 async function downloadUrl(url, filename){
   try{
-    let href = url;
+    let href = url, source = url;
     let mime = (String(url).match(/^data:([^;,]+)/i)||[])[1] || "";
     if(!/^(data:|blob:)/i.test(url)){                  // remote URL → fetch the bytes so download works cross-origin
       const b = await (await fetch(url)).blob();
       mime = b.type;
       href = URL.createObjectURL(b);
+      source = b;
     } else if(/^blob:/i.test(url)){
       // Read the existing Blob's type without taking ownership of its URL.
       // If it can no longer be fetched, retain the caller's filename fallback.
       try{ mime = (await (await fetch(url)).blob()).type; }catch{}
+    }
+    if(/\.glb$/i.test(filename)){                        // a 3D file is saved under its real kind
+      const format = await meshFormatOf(source).catch(()=> "");
+      filename = filename.slice(0, -4) + (format ? "."+format : fileExt({ url }) || ".glb");
     }
     const a = document.createElement("a"); a.href=href; a.download=imageDownloadFilename(filename, mime); a.click();
     if(href!==url) setTimeout(()=> URL.revokeObjectURL(href), 4000);
@@ -11738,9 +12151,25 @@ function decideCardHTML(d){
   const cost = d.cost!=null ? ` · ${d.cost>0 ? "$"+(d.cost<0.0001 ? d.cost.toPrecision(2) : d.cost.toFixed(4)) : "$0"}` : "";
   return `<div class="decide"><div class="dhead" data-no-i18n>${esc(head)}</div>${rows}<div class="dmeta" data-no-i18n>${esc((d.model||"") + cost)}</div></div>`;
 }
+// What a 3D step brought beside its mesh: pictures, a report, and a button to save each file.
+function showModel3dFiles(n, box){
+  const out = n.out || {}, files = JSON.parse(out.assets || "[]").filter(a=> a.url!==out.model);
+  const pictures = ["depth","normals","mask"].filter(p=> /^(data:image\/|blob:)/.test(out[p])), late = lateFilesNote(n, true);
+  if(late) box.insertAdjacentHTML("beforeend", `<div class="fhint" role="status" data-no-i18n>${esc(late)}</div>`);
+  if(!files.length && !out.text) return;
+  const extra = document.createElement("div");
+  extra.dataset.noI18n = "";
+  extra.innerHTML = (pictures.length ? `<div class="frames">${pictures.map(p=> `<div class="fr"><img src="${esc(out[p])}" alt="${esc(p)}" title="${esc(p)}"/></div>`).join("")}</div>` : "")
+    + (out.text ? `<div class="rtext">${esc(out.text)}</div>` : "")
+    + `<div class="acts m3dfiles">${out.text ? `<button data-copy>⧉ ${esc(t("copy"))}</button>` : ""}${files.map((a, i)=> `<button data-file="${i}">⬇ ${esc(a.label || "file "+(i+2))}</button>`).join("")}</div>`;
+  extra.querySelectorAll("[data-file]").forEach((b, i)=> b.onclick = ()=> downloadUrl(files[i].url, glbFilename(n).replace(/\.glb$/i, "") + "-" + (files[i].label || i+2) + fileExt(files[i])));
+  const copy = extra.querySelector("[data-copy]");
+  if(copy) copy.onclick = async ()=>{ const o = copy.textContent; copy.textContent = await copyText(out.text) ? t("✓ copied") : t("copy failed"); setTimeout(()=> copy.textContent = o, 1200); };
+  box.appendChild(extra);
+}
 function showResult(n){
   const ty = NODE_TYPES[n.type], r = n.el.querySelector(".result");
-  if(n.type==="model3d") refreshSliceOutputs(n);
+  if(n.type==="model3d"){ refreshModel3dOutputs(n); refreshModel3dNote(n); refreshSliceOutputs(n); }
   const preview = typeof ty.preview==="function" ? ty.preview(n) : ty.preview;
   const sentNotes = ((typeof SENT_NOTES!=="undefined" && SENT_NOTES.get(n.out)) || []).map(s=> `<div class="fhint" data-no-i18n>${esc(s)}</div>`).join("");   // e.g. a picture sent smaller than it is
   r.classList.remove("ghost"); delete r.dataset.ghost;   // a real result supersedes the demo teaser (and stops refreshDemoGhosts from wiping it)
@@ -11813,8 +12242,14 @@ function showResult(n){
     const remote = n.out && n.out.model;
     const sample = !remote && n.fields && n.fields.sample;
     const url = remote || sample || "";
-    if(!glbPreviewUrl(url, { allowRemote: !!remote })){ releaseGlb(n, "out"); r.classList.remove("show"); r.innerHTML=""; return; }
     releaseGlb(n, "out");
+    if(!glbPreviewUrl(url, { allowRemote: !!remote })){
+      r.innerHTML = "";
+      showModel3dFiles(n, r);
+      if(sentNotes) r.insertAdjacentHTML("beforeend", sentNotes);
+      r.classList.toggle("show", !!r.innerHTML);
+      return;
+    }
     const cap = sample ? `<div class="fhint">${esc(t("sample — ▶ Run to build yours"))}</div>` : "";
     // PLY is a Gaussian splat, not a polygon mesh. Keep the real downloadable
     // output and do not hand it to the GLTF-only orbit viewer.
@@ -11822,19 +12257,31 @@ function showResult(n){
       r.innerHTML = `<div class="fhint" role="status">${esc(t("Gaussian splat ready (.ply). Save it to open in a 3D Gaussian splat viewer."))}</div><div class="acts"><button data-dl>⬇ ${esc(t("save .ply"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>` + sentNotes;
       r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n).replace(/(?:\.ply)?\.glb$/i, ".ply"));
       r.querySelector("[data-open]").onclick = ()=> openUrl(url);
+      showModel3dFiles(n, r);
+      return;
+    }
+    const format = fileExt({ url }).slice(1).toUpperCase();
+    if(format && !/^GL(B|TF)$/.test(format)){
+      r.innerHTML = `<div class="fhint" role="status">${esc(t("{format} file ready. The preview opens GLB only. Save the file to open it in a 3D program.").replace("{format}", format))}</div><div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
+      r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n));
+      r.querySelector("[data-open]").onclick = ()=> openUrl(url);
+      showModel3dFiles(n, r);
+      if(sentNotes) r.insertAdjacentHTML("beforeend", sentNotes);
       return;
     }
     r.innerHTML = `<div class="glb-stage" data-glb></div>${cap}<div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
     r.querySelector("[data-dl]").onclick = ()=> downloadUrl(url, glbFilename(n));
     r.querySelector("[data-open]").onclick = ()=> openUrl(url);
     mountGlbStage(n, r.querySelector("[data-glb]"), url, "out", { allowRemote: !!remote });
+    if(remote) showModel3dFiles(n, r);
   } else if(preview==="audio" && n.out.audio){
     const ext = (n.fields.response_format || "mp3").toLowerCase();
     r.innerHTML = `<audio src="${esc(n.out.audio)}" controls></audio><div class="acts"><button data-dl>⬇ ${esc(t("save"))}</button><button data-open>↗ ${esc(t("open"))}</button></div>`;
     r.querySelector("[data-dl]").onclick   = ()=> downloadUrl(n.out.audio, `noodle-${n.id}.${ext}`);
     r.querySelector("[data-open]").onclick = ()=> openUrl(n.out.audio);
   } else {
-    r.innerHTML = `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
+    const thinking = n.out.thinking ? `<details class="thinking" open><summary>${esc(t("Thinking"))}</summary><div class="rtext">${esc(n.out.thinking)}</div></details>` : "";
+    r.innerHTML = thinking + `<div class="rtext">${esc(n.out.text ?? "")}</div><div class="acts"><button data-copy>⧉ ${esc(t("copy"))}</button></div>`;
     r.querySelector("[data-copy]").onclick = async (e)=>{
       const b=e.currentTarget, o=b.textContent;
       b.textContent = await copyText(n.out.text ?? "") ? t("✓ copied") : t("copy failed");
@@ -11996,6 +12443,9 @@ function removeLink(id){
   // is detached (typeof guard: check harnesses may extract removeLink() alone)
   if(typeof refreshEndpointUI==="function" && tn?.type==="endpoint") refreshEndpointUI(tn);
   if(tn?.type==="model3d") refreshModel3dPorts(tn);
+  const fn = l && byId(l.from.node);
+  if(fn?.type==="model3d" && fn!==tn) refreshModel3dPorts(fn);   // a port kept only for this wire goes with it
+  if(fn?.type==="mupload") noteMesh(fn);
   save();
 }
 function refreshPortFills(){
@@ -12007,7 +12457,7 @@ function refreshPortFills(){
   // collapse-reset: any field that WAS wired returns to its textarea; every source chip re-hides.
   // (re-populated below for still-live links, so this stays idempotent across the many re-runs)
   document.querySelectorAll("textarea[hidden]").forEach(ta=>{ ta.hidden=false; });
-  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; });
+  document.querySelectorAll(".wire-chip").forEach(ch=>{ ch.hidden=true; ch.classList.remove("note"); });
   // model picker is the visible control for modelKind nodes — restore it when the model port is free
   document.querySelectorAll(".modelpick").forEach(mp=>{ mp.hidden=false; mp.disabled=false; });
   for(const l of graph.links){
@@ -12016,10 +12466,24 @@ function refreshPortFills(){
     document.querySelector(`.port${target}[data-dir="in"]`)?.classList.add("filled");
     document.querySelector(`.port${source}[data-dir="out"]`)?.classList.add("filled");
     // a wired text field is driven by the connection — lock its textarea
-    const fp = document.querySelector(`.fieldport${target}`);
+    const field = l.to.port==="text" ? wiredFieldName(l) : l.to.port;
+    const fp = document.querySelector(`.fieldport[data-node=${JSON.stringify(String(l.to.node))}][data-port=${JSON.stringify(String(field))}]`);
     if(fp?.dataset?.ptype==="model3d") continue;
     const ta = fp?.parentElement.querySelector("textarea[data-f],textarea[data-pf],input[data-f],select[data-f]");
-    if(ta){
+    const quiet = ta && typeof quietWire==="function" && quietWire(l);
+    if(quiet){   // the typed value is what is sent: keep it in view and say what the wire does
+      const chip = ta.parentElement.querySelector(".wire-chip"), src = byId(l.from.node), pick = l.to.port==="model" && ta.parentElement.querySelector(".modelpick");
+      if(ta.classList.contains("wired")){ ta.classList.remove("wired"); ta.disabled = ta.hidden = false; }   // the other side of a Decide does bring a value
+      if(pick) pick.hidden = pick.disabled = false;
+      if(chip){
+        const does = quiet==="blank" ? t("{name} is empty, so what is set here is used.") : l.to.port==="model" ? t("{name} only controls whether this step runs.") : t("{name} only controls whether this step runs. With nothing typed here, “{answer}” is sent.");
+        chip.textContent = "⚡ " + does.replace("{answer}", l.from.port).replace("{name}", ()=> src.name?.trim() || t(NODE_TYPES[src.type].title));
+        chip.classList.add("note"); chip.hidden = false;
+      }
+      continue;
+    }
+    if(ta && !ta.parentElement.querySelector(".wire-chip.note")){
+      const shared = ta.classList.contains("wired");   // the other side of a Decide is wired here too
       ta.classList.add("wired"); ta.disabled=true;
       // collapse the wired field into a one-line chip naming its source. The chip is created
       // in addFieldPorts (real DOM only); it's absent in the check-editor-ports fake DOM → guard.
@@ -12037,7 +12501,7 @@ function refreshPortFills(){
             if(preview.length>42) preview = preview.slice(0,42)+"…";
           }
         }
-        chip.innerHTML = "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
+        chip.innerHTML = shared ? chip.innerHTML.replace(/(<\/b>)[^<]*$/, "$1") + " / <b>"+esc(name)+"</b>" : "⚡ from <b>"+esc(name)+"</b>" + (preview ? ': "'+esc(preview)+'"' : "");
         chip.hidden=false; ta.hidden=true;
       }
       // modelKind nodes: hide the picker while Choice/Text drives model — chip is the affordance
@@ -12068,7 +12532,7 @@ function refreshPortFills(){
    away (model swap, wire pulled). */
 function capNoteFor(n){
   const cap = promptCap(n); if(!cap) return null;
-  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt");
+  const wired = ((typeof graph!=="undefined" && graph && graph.links) || []).some(l=> l.to.node===n.id && l.to.port==="prompt" && !(typeof quietWire==="function" && quietWire(l)));
   if(wired) return { sel:'textarea[data-f="prompt"]',
     text: t("prompt limit {cap} characters — a longer wired prompt is trimmed to fit").replace("{cap}", String(cap)) };
   const len = String(n.fields.prompt||"").length;
@@ -12343,7 +12807,7 @@ function startWire(port, e){
   // outputs still fan out to many inputs untouched (this block only runs for dir==="in").
   let anchor = port, adir = dir, anode = node, pickup = null;
   if(dir==="in"){
-    const ex = graph.links.find(l=> l.to.node===node && l.to.port===port.dataset.port);
+    const ex = graph.links.filter(l=> l.to.node===node && l.to.port===port.dataset.port).pop();   // of two from a Decide's sides, the newer
     const srcEl = ex && document.querySelector(`.port[data-node="${ex.from.node}"][data-port="${ex.from.port}"][data-dir="out"]`);
     if(srcEl){
       pickup = ex; draggingLinkId = ex.id;
@@ -12453,15 +12917,45 @@ function allocateLinkId(reserved){
   return id;
 }
 
+// Two wires into one input can both stay when they come from opposite sides of the same Decide: a run uses only one
+// of them. Returns that Decide. This reads the wires the way planBranches does when it picks the side during a run.
+// Both ports of one Decide wired straight into an input would run the step on either answer: there a new wire replaces.
+function splitBetween(a, b, links = graph.links, find = byId){
+  const fork = (l)=>{ const s = /^(yes|no)$/.test(l.from.port) && find(l.from.node); return s?.type==="decide" && s.fields?.branch===true ? s : null; };
+  if(fork(a) && fork(a)===fork(b)) return null;
+  return [...new Set([a, b, ...links].map(fork))].find(d=> d && ["yes","no"].every(side=>{
+    const seen = new Map();                          // step → does a Decide route it, and is it off on this side
+    const off = (l)=> fork(l)===d ? l.from.port!==side : step(l.from.node).off;
+    const step = (id)=>{
+      if(!seen.has(id)){
+        seen.set(id, {});                            // a loaded file can hold a loop
+        const into = links.filter(l=> l.to.node===id), direct = into.filter(fork);
+        const by = direct.length ? direct : into.filter(l=> step(l.from.node).routed);
+        seen.set(id, { routed:by.length>0, off:by.length>0 && by.every(off) });
+      }
+      return seen.get(id);
+    };
+    return off(a) || off(b);
+  })) || null;
+}
+
 // Returns true when the wire was made. A cycle (or self-link) is refused with a notice and
 // nothing mutates — the graph must stay a feed-forward DAG (topoOrder is the run-time backstop).
 function connect(fromNode, fromPort, toNode, toPort){
   if(wouldCycle(fromNode, toNode, toPort)){ toast("that wire would make a loop — workflows flow one way", "warn"); return false; }
   pushUndo();   // after the loop guard, so a refused drop doesn't snapshot
   const id = allocateLinkId(new Set(graph.links.map(l=>l.id)));
-  // each input takes a single link — drop any existing one
-  graph.links = graph.links.filter(l=> !(l.to.node===toNode && l.to.port===toPort));
-  graph.links.push({ id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} });
+  const link = { id, from:{node:fromNode, port:fromPort}, to:{node:toNode, port:toPort} };
+  // each input takes a single link — drop any existing one, unless a Decide runs only one of the two
+  let fork = null;
+  graph.links = graph.links.filter(l=>{
+    if(l.to.node!==toNode || l.to.port!==toPort) return true;
+    const apart = typeof splitBetween==="function" && splitBetween(l, link);
+    if(apart) fork = apart;
+    return !!apart;
+  });
+  graph.links.push(link);
+  if(fork) toast(t("Both wires stay: {name} runs only one side.").replace("{name}", ()=>liveNodeLabel(fork).name));
   const tn = byId(toNode);
   refreshImageInputs(tn||{});   // wiring the empty slot grows the next one
   refreshVideoInputs(tn||{});   // …same for the Combine node's clip ports
@@ -12474,7 +12968,9 @@ function connect(fromNode, fromPort, toNode, toPort){
   // lands, or dest/req still show the pre-wire target (typeof guard: check harnesses
   // extract connect() alone, without the endpoint UI)
   if(typeof refreshEndpointUI==="function" && tn?.type==="endpoint") refreshEndpointUI(tn);
-  if(tn?.type==="model3d") refreshModel3dPorts(tn);
+  const fn = byId(fromNode);
+  for(const x of [tn, fn]) if(x?.type==="model3d") refreshModel3dPorts(x);   // a 3D step's note depends on what it feeds
+  if(fn?.type==="mupload") noteMesh(fn);
   save();
   return true;
 }
@@ -12540,8 +13036,8 @@ function wireDropHintMap(originPort, cands){
   if(!na || na.disabled || !na.hasPortPriors || !na.hasPortPriors()) return null;
   const src = byId(originPort.dataset.node);
   const dir = originPort.dataset.dir, ptype = originPort.dataset.ptype;
-  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something.
-  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit"], byType:{ edit:{ type:"edit" } } };
+  // No example uses Lettering yet, so there is nothing to count. Its picture is made to be put on something, or to move.
+  if(dir==="out" && src?.type==="lettering" && cands.some(([k])=>k==="edit")) return { order:["edit","ivideo"], byType:{ edit:{ type:"edit" }, ivideo:{ type:"ivideo" } } };
   const query = {
     dir,
     ptype,
@@ -14165,8 +14661,9 @@ function nodeSig(n, inp){
    Opt out: ?engine=play or localStorage njs_engine="0"; ?engine=js forces
    on. Demo runs and custom run contexts always use the built-in path.
    ===================================================================== */
-// every network type delegates (wired video refs stay vetoed per-run — see njsRunFor)
-const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1, transcribe:1 };
+// every network type delegates (wired video refs stay vetoed per-run — see njsRunFor), except Transcribe:
+// the library doesn't wait for a transcription job yet, so it would lose one that is already paid for
+const NJS_TYPES = { llm:1, vision:1, image:1, edit:1, inpaint:1, tvideo:1, ivideo:1, vedit:1, lipsync:1, music:1, tts:1, remix:1 };
 function njsOn(){
   try{
     const q = new URLSearchParams(location.search).get("engine");
@@ -14220,11 +14717,12 @@ function njsCatalogs(){
 // adds auth to API calls only, so media CDN downloads never see the key.
 function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
   const {video:PENDING_VIDEO, audio:PENDING_AUDIO} = jobs;
-  let submitStatus;
+  let submitStatus, reply = null, thinking = "";
   const request = async (u,o)=>{
     assertRunCredential(key);
     const response = await contentFetchForEngine(u, o);
     if(o?.method==="POST") submitStatus = response.status;
+    if(reply){ const json = response.json; response.json = async ()=> reply = await json.call(response); }
     return response;
   };
   // No maxPollFailures: like the built-in poll, wait out a lost connection until the job ends or Stop.
@@ -14279,7 +14777,16 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
     },
     // built-in genChat twin: inject the "respond in <UI language>" directive (the library is
     // deliberately locale-less), except in JSON/structured mode where it corrupts the output.
-    chat: (messages, model, opts)=> client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io),
+    // The library puts the thinking in front of the answer, and the next step would work from both. Ask it for the
+    // answer alone and read the thinking from the reply (see thinking() below).
+    chat: async (messages, model, opts)=>{
+      const show = !!(opts && opts.showThinking);
+      if(show){ reply = {}; opts = { ...opts, showThinking:false }; }
+      const text = await client.chat((opts && opts.response_format) ? messages : withLocale(messages), model, opts, io);
+      if(show) thinking = reply.choices?.[0]?.message?.reasoning || "";
+      return text;
+    },
+    thinking: ()=> thinking,
     image: (args)=> client.image(args, io).catch(function(e){ throw opaqueContentError(e, false); }),
     video: (model, prompt, opts, imageDataUrl)=>{
       const sig = sigHash(JSON.stringify([model, prompt, opts, imageDataUrl]));
@@ -14311,7 +14818,6 @@ function njsCtx(E, n, key = getKey(), jobs = pendingMediaJobs(key)){
           throw apiMsg ? new Error(apiMsg) : e;
         }));
     },
-    transcribe: (model, audioUrl, language)=> client.transcribe(model, audioUrl, language, io),
     fetchMedia: (url)=> client.fetchMediaDataUrl(url, io),
     resolveContentUrl: (url)=> client.resolveContentUrl(url, { signal: io.signal }),
     fetch: (u,o)=> contentFetchForEngine(u, o),
@@ -14389,6 +14895,8 @@ function njsRunFor(type, rn, inp, n){
     const ctx = njsCtx(E, n, key, jobs);
     ctx.catalog = await njsCatalogs();
     fitForLibrary(ctx, rn);
+    const portrait = type==="lipsync" && await fitPortrait(rn, inp2.image, isLocalMedia(inp2.audio) ? inp2.audio : null);
+    if(portrait) inp2 = { ...inp2, image:portrait };
     // leftover size / duration / resolution / aspect snap — njs is the default send path; library posts these fields raw
     // (dimDefs is empty for a type without them)
     applyDimFields(rn.fields, dimDefs(rn.type, rn.fields.model, rn.fields));
@@ -14397,6 +14905,12 @@ function njsRunFor(type, rn, inp, n){
     if(type==="music" || type==="remix"){
       const ap = (catItem("audio", rn.fields.model) || {}).params || {}, dn = parseFloat(rn.fields.duration);
       if(isFinite(dn) && ap.min_duration!=null && ap.max_duration!=null) rn.fields.duration = Math.min(+ap.max_duration, Math.max(+ap.min_duration, dn));
+    }
+    // The library always sends the track as audio, and knows no modes.
+    const remixSp = type==="remix" && catItem("audio", rn.fields.model)?.params;
+    if(remixSp && remixSp.audio_url){
+      const sendAudio = ctx.audio, extra = collectAudioParams(rn);
+      ctx.audio = async (model, text, params)=> sendAudio(model, text, addRemixTrack(model, remixSp, extra, params.audio));
     }
     // Library imgExtra only special-cases FIBO. Stamp catalog aspect_ratio (Qwen Image 2.1,
     // Anima, Qwen Image 3, …) with the same imageAspectExtra the built-in path uses, and never
@@ -14424,7 +14938,8 @@ function njsRunFor(type, rn, inp, n){
       if(dims.size!=null) ctx.video = (model, prompt, opts, image)=> sendVideo(model, prompt, { ...opts, extra:{ ...opts.extra, size:dims.size } }, image);
     }
     assertRunCredential(key);
-    return ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const out = await ctx.runNode(()=> E.RUNNERS[type](rn, inp2, ctx));
+    const thinking = ctx.thinking?.(); return thinking ? { ...out, thinking } : out;
   };
 }
 
@@ -14486,6 +15001,7 @@ function declaresWireInput(n, port){
   const t = NODE_TYPES[n.type];
   if(t.inputs?.some(p=>p.name===port)) return true;
   if(t.imageInputs && (n.type==="edit" ? EDIT_IMG_RE : IMG_PORT_RE).test(port)) return true;
+  if(n.type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
   if(t.videoInputs && VID_PORT_RE.test(port)) return true;
   if(isVideoExtraPort(n.type, port)) return true;
   if(t.audioInput && port==="audio") return true;
@@ -14518,6 +15034,14 @@ function invalidWireMessage(links, byId, ids){
   }
   return null;
 }
+// Render 3D makes a picture or a video, not both. Without this the next step says its video is missing, or runs without it.
+// With both outputs wired into one step, that step gets the picture. Another wire that fills the same input will do too.
+function stillRenderMessage(links, id, nodeOf, outOf){
+  const here = links.filter(l=> l.to.node===id);
+  const still = here.some(({from, to})=> from.port==="video" && nodeOf(from.node)?.type==="render3d" && outOf(from.node)?.image
+    && !here.some(l=> l.from.node===from.node ? l.from.port==="image" : l.to.port===to.port && outOf(l.from.node)?.[l.from.port]!=null));
+  return still ? t("Render 3D is set to Still image. Set its Output to Video to use its video.") : "";
+}
 function competingInputMessage(links, include){
   const destinations = new Map();
   for(const link of links){
@@ -14540,6 +15064,7 @@ function guaranteedWireOutput(link, byId){
   if(/^(endpoint|render3d|vframes)$/.test(source.type)) return false;
   if(source.type==="sprite-stack-render") return port==="image";
   if(source.type==="decide") return port==="text" || port==="decision";
+  if(source.type==="model3d") return port==="model";
   const outputs = NODE_TYPES[source.type].outputs;
   return Array.isArray(outputs) && outputs.some(p=>p.name===port);
 }
@@ -14574,6 +15099,35 @@ function unconditionalInputConflict(links, byId, ids){
     for(const target of outgoing.get(id) || []) pending.push(target);
   }
   return competingInputMessage(links, l=> !conditional.has(l.to.node) && inScope(l));
+}
+// Two wires can share an input when a Decide runs only one of them (splitBetween). Without the wire that put one on its
+// side, both can bring a value whenever the step runs. It would stop there, with the steps before it already paid for.
+// Tries every set of answers the way a run reads them (plan() is a fresh planBranches) and returns what the step would say.
+function neverOneWire(plan, order){
+  const shared = order.filter(id=> competingInputMessage(graph.links, l=> l.to.node===id)), stuck = new Map(), fine = new Set();
+  const asked = order.filter(id=> byId(id)?.type==="decide" && byId(id).fields?.branch===true);
+  if(!shared.length || asked.length>8) return null;
+  for(let set=0; set < 1<<asked.length; set++){
+    const branches = plan(), answer = (id)=> ({ decision:{ branch: set>>asked.indexOf(id) & 1 ? "yes" : "no" } });
+    for(const id of order){
+      const active = branches?.activeLinks(id, answer);
+      if(!active || !shared.includes(id)) continue;
+      const both = competingInputMessage(active, l=> /^(yes|no)$/.test(l.from.port) || guaranteedWireOutput(l, byId));
+      if(both) stuck.set(id, both); else fine.add(id);
+    }
+  }
+  return stuck.get([...stuck.keys()].find(id=> !fine.has(id))) || null;
+}
+// What is typed in a field is sent when the wire into it brings no text of its own. That is an optional Text step
+// left empty, or a Decide yes or no port that had no text to pass on: it holds only the bare answer, so that wire
+// just says whether the step runs. For another Decide such an answer is no text to judge or pass on.
+// mode is a custom endpoint's: its text input stands in for the prompt, except in JSON mode, which has no prompt box.
+function typedFieldStays(n, l, src, out, mode){
+  const port = l.to.port==="text" && n.type==="endpoint" && mode!=="json" ? "prompt" : l.to.port;
+  if(src.type==="text" && optNode(src) && !String(out.text||"").trim()) return !NODE_TYPES[n.type].inputs.some(p=> p.name===port);
+  if(src.type!=="decide" || !(l.from.port==="yes" || l.from.port==="no") || out.decision?.bare!==true) return false;
+  const typed = n.fields?.[port];
+  return (n.type==="decide" && port==="text") || (typeof typed==="string" && !!typed.trim());
 }
 function isPaidNanoType(type){
   if(type==="model3d") return true;   // 3D generation is available in the editor.
@@ -14698,6 +15252,8 @@ async function runGroup(seedIds, ctx){
         const engine = await loadNjsEngine();
         if(!engine?.planBranches) throw new Error("Branch routing is unavailable. Reload to run this workflow.");
         branches = engine.planBranches(graph, order);
+        const stuck = typeof neverOneWire==="function" && neverOneWire(()=> engine.planBranches(graph, order), order);
+        if(stuck) throw new Error(stuck);
       }catch(err){ seedSet.forEach(id=> setStatus(byId(id), "error", err.message)); return; }
     }
     cyclic.forEach(id=> setStatus(byId(id), "error", "cycle detected"));
@@ -14732,19 +15288,34 @@ async function runGroup(seedIds, ctx){
         // Poison-propagate: a failed/cyclic upstream node has no valid output, so running here would
         // feed this node the parent's STALE .out and reach a PAID call. Skip (transitively) instead.
         if(activeDeps.some(d=> failed.has(d))){ failed.add(id); const byGate = activeDeps.some(d=> gated.has(d)); if(byGate) gated.add(id); setSkipped(n, byGate); return; }
+        const other = typeof endpointGaveOther==="function" && endpointGaveOther(activeLinks.filter(l=> l.to.node===id), byId, src=> byId(src)?.out);
+        if(other){ failed.add(id); setSkipped(n, false, false, other); return; }
         const paid = ctx===CTX && isPaidNanoType(n.type);
         if(paid){
           try{ assertRunCredential(credential); }
           catch(error){ failed.add(id); setStatus(n, "error", error.message); return; }
         }
+        const missing = missingModel3dFile(activeLinks.filter(l=> l.to.node===id));
+        if(missing){ failed.add(id); setStatus(n, "error", missing); return; }
+        const still = stillRenderMessage(activeLinks, id, byId, src=> byId(src)?.out);
         activeLinks = activeLinks.filter(l=> l.to.node===id && byId(l.from.node)?.out?.[l.from.port]!=null);
-        const conflict = competingInputMessage(activeLinks, ()=>true);
+        const conflict = still || competingInputMessage(activeLinks, ()=>true);
         if(conflict){ failed.add(id); setStatus(n, "error", conflict); return; }
+        if(typeof typedFieldStays==="function"){
+          const wired = (port)=>{ const l = activeLinks.find(l=> l.to.port===port); return l && byId(l.from.node).out[l.from.port]; };
+          const mode = n.type==="endpoint" && endpointResolveTarget(n, { url:wired("url"), mode:wired("mode") }).mode;
+          activeLinks = activeLinks.filter(l=>{ const src = byId(l.from.node); return !typedFieldStays(n, l, src, src.out, mode); });
+        }
         // The model this step runs: a wired one replaces the one typed on the card, for ports, sizes and options too.
         // Only on a card that has a model: the "model" port of Render 3D or Slice 3D takes a 3D file.
         const modelLink = NODE_TYPES[n.type].modelKind && activeLinks.find(l=> l.to.port==="model" && !(n.type==="model3d" && meshSource(l)));
         const wiredModel = modelLink && String(byId(modelLink.from.node).out[modelLink.from.port]).trim();
         const picked = modelLink ? { ...n, fields:{ ...n.fields, model:wiredModel } } : n;
+        if(modelLink && n.type==="model3d"){   // its views in the order of the model this run named
+          if(!catItem("model3d", wiredModel)) await ensureModel3dCatalog();
+          const places = viewPorts(picked);
+          activeLinks = activeLinks.map(l=> places.has(l) ? { ...l, to:{ ...l.to, port:places.get(l) } } : l);
+        }
         const refused = activeLinks.map(l=> refusedWire(picked, l.to.port)).find(Boolean);
         if(refused){ failed.add(id); setStatus(n, "error", refused); return; }
         const t = NODE_TYPES[n.type], inp = {};
@@ -14753,7 +15324,7 @@ async function runGroup(seedIds, ctx){
           if(l) inp[port.name] = byId(l.from.node)?.out?.[l.from.port];
         }
         // dynamic image ports (llm: img1,img2,…  edit: image,image2,…) → collected by run() via collectImageInputs()
-        const imgRe = t.imageInputs ? imgSpec(n).re : null;
+        const imgRe = imgSpec(n)?.re;
         if(imgRe) for(const l of activeLinks){
           if(l.to.node===id && imgRe.test(l.to.port)) inp[l.to.port] = byId(l.from.node)?.out?.[l.from.port];
         }
@@ -14810,6 +15381,7 @@ async function runGroup(seedIds, ctx){
             inp.model = v;
             continue;
           }
+          if(n.type==="model3d" && l.to.port==="reference"){ inp.reference = v; continue; }
           if(n.type==="endpoint" && (l.to.port==="url" || l.to.port==="mode")){
             inp[l.to.port] = v;
             continue;
@@ -14833,12 +15405,20 @@ async function runGroup(seedIds, ctx){
         // describes what actually goes out — switch the Image node to a tighter model and the run
         // correctly re-rolls instead of reusing a result the new model would have rejected.
         const fitted = withFittedPrompt(rn0, n);
-        let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : fitted.rn;
+        let rn = n.type==="vframes" ? withWiredFrameCount(fitted.rn, graph.links) : /^(trim|extractaudio)$/.test(n.type) ? withSoundUse(fitted.rn, graph.links, byId) : fitted.rn;
         // Deterministic skip: a seeded node with unchanged inputs would just reproduce its existing
         // output, so surface it as done — no second charge. Blank seed = random, so never skip.
         const sig = nodeSig(rn, inp);
         const reusable = n._sig===sig && n.out && Object.keys(n.out).length &&
           (!paid || paidOutputCredentials.get(n.out)===credential);
+        // Files of its finished 3D job that didn't download are fetched first, whichever step was run.
+        const late = n.type==="model3d" && !ctx.demo && reusable && LATE_FILES.get(n.out);
+        if(late && !(late.again && seedSet.has(id) && !isSeeded(rn))){
+          setStatus(n, "run");
+          try{ await fetchLateFiles(n, ctl.signal, credential); }
+          catch(err){ failed.add(id); if(ctl.signal.aborted) setStopped(n); else setStatus(n, "error", friendlyRunError(err, n)); return; }
+          showResult(n); setStatus(n, "done"); return;
+        }
         if(isSeeded(rn) && reusable){ showResult(n); setStatus(n, "done"); return; }
         // Retry reuse: an ANCESTOR the user did NOT explicitly target this run (not in seedSet) that
         // already SUCCEEDED (has output) with an unchanged signature is surfaced as-is — re-executing
@@ -14909,7 +15489,8 @@ async function runGroup(seedIds, ctx){
           try{
             let ready = inp;
             if(!ctx.demo && typeof withFittedPictures==="function"){
-              ready = await withFittedPictures(rn, inp);
+              if(paid && typeof withoutLocalLinks==="function") ready = await withoutLocalLinks(rn, inp);
+              ready = await withFittedPictures(rn, ready);
               n._runCtl.signal.throwIfAborted();   // fitting can take seconds: after Stop or a change of account, nothing is sent
               if(paid) assertRunCredential(credential);
             }
@@ -14933,6 +15514,7 @@ async function runGroup(seedIds, ctx){
               const dn = l.from.node===n.id ? byId(l.to.node) : null;
               if(dn?.type==="inpaint" && dn.el && !dn.fields.image && !runningNodes.has(dn.id)) rerenderNode(dn);
               if(dn && l.to.port==="model" && before?.[l.from.port]!==out[l.from.port]) refreshPickedModel(dn);   // an LLM or Decide just named this card's model
+              if(dn?.type==="endpoint" && (l.to.port==="mode" || l.to.port==="url")) refreshEndpointUI(dn);
             }
           }
           catch(err){
@@ -15299,9 +15881,8 @@ const CTX = {
     const msg = j.choices?.[0]?.message || {};
     const txt = msg.content;
     if(txt==null) throw new Error("no text in response");
-    let out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
-    if(opts.showThinking && msg.reasoning)                              // thinking trace returns in message.reasoning (NOT reasoning_content)
-      out = "```thinking\n"+msg.reasoning+"\n```\n\n"+out;
+    const out = typeof txt==="string" ? txt : txt.map(p=>p.text||"").join("");
+    if(opts.showThinking && msg.reasoning) opts.thinking = msg.reasoning;   // message.reasoning (NOT reasoning_content), kept apart: the next step gets the answer alone
     return out;
   },
   // ⚖️ Decide: one typed question → { answers, usage:{ input_tokens, output_tokens, cost } }. The real
@@ -15362,8 +15943,10 @@ const CTX = {
     const pend = runKey && PENDING_VIDEO.get(runKey);
     // Provider already finished. The content fetch failed (or was aborted). Retry
     // only that fetch — a new generate-video would charge again.
+    const deliver = (slot, entry)=> entry.result3d ? deliverModel3d(slot, entry, model, runAbortSignal, key)
+      : deliverResolvedMedia(PENDING_VIDEO, slot, entry, entry.resultUrl, runAbortSignal, key);
     if(pend && pend.sig===bodySig && pend.resultUrl){
-      return await deliverResolvedMedia(PENDING_VIDEO, runKey, pend, pend.resultUrl, runAbortSignal, key);
+      return await deliver(runKey, pend);
     }
     let accepted = (pend && pend.sig===bodySig) ? pend : null;
     let runId = accepted?.runId;
@@ -15371,15 +15954,16 @@ const CTX = {
     if(!runId){
       const payload = JSON.stringify(body);
       if(payload.length > MEDIA_INLINE_MAX){
+        if(/^data:/.test(body.model_url)) throw new Error(meshTooLarge(body.model_url.length));
         if(opts.mediaKind==="model3d")
           throw new Error("This 3D photo is a bit large (~4 MB max). nanoodle sends it inline rather than uploading it, so NanoGPT's edge won't accept it. Use a smaller photo.");
-        throw new Error("This audio/video is a bit large (~4 MB max). nanoodle sends media inline rather than uploading it (no S3 here), so NanoGPT's edge won't accept it. Use a shorter clip — the ✂️ Trim node can cut audio down to size.");
+        throw mediaTooLargeError(payload);
       }
       let r;
       try{ r = await fetch(`${NANOGPT}/api/generate-video`, {method:"POST", headers, body:payload, signal:runAbortSignal}); }
       catch(e){ if(e?.name==="AbortError") throw e;
         if(opts.mediaKind==="model3d") throw new Error(`couldn't reach the 3D API (${e.message||e})`);
-        throw new Error(`couldn't reach the video API — if the source media is large it may have been rejected for size before CORS applies. Try a shorter clip (the ✂️ Trim node can cut audio down). (${e.message||e})`); }
+        throw new Error(`couldn't reach the video API (${e.message||e})`); }
       if(!r.ok){ await throwHttp(r, headers["x-api-key"]); }
       const j = await r.json(); accrue(j, undefined, r, key);
       runId = j.runId || j.id;
@@ -15443,16 +16027,15 @@ const CTX = {
         const ownsJob = slot===accepted;
         if(st==="COMPLETED" || st==="SUCCEEDED"){
           const out = s.data?.output || s.output || {};
-          const url = is3d ? model3dStatusUrl(s, model)
+          const result3d = opts.wantAssets ? model3dJobResult(s, model) : null;   // for a caller that takes more than the mesh
+          const url = result3d ? result3d.url : is3d ? model3dStatusUrl(s, model)
             : (out.video?.url || out.url || (Array.isArray(out.video) ? out.video[0]?.url : null));
-          if(!url) throw new Error(is3d ? "completed but no model url" : "completed but no video url");
+          if(!url && !result3d) throw new Error(is3d ? t("The 3D job finished, but nanoodle found no file or report in the reply.") : "completed but no video url");
           if(key===getKey()) applyPollSettlement(s, pr, false);
           const vEntry = { sig:bodySig, runId, resultUrl:url };
+          if(result3d) vEntry.result3d = result3d;
           if(accepted.njs) vEntry.njs = true;
-          return await deliverResolvedMedia(
-            PENDING_VIDEO, ownsJob ? runKey : null,
-            vEntry, url, runAbortSignal, key
-          );
+          return await deliver(ownsJob ? runKey : null, vEntry);
         }
         if(failedStatuses.includes(st)){
           if(ownsJob){
@@ -15556,35 +16139,35 @@ const CTX = {
     }
     return URL.createObjectURL(blob);
   },
-  // speech→text: multipart upload to /api/v1/audio/transcriptions (audio file + model + language).
-  // The in-graph audio is a blob/data URL, so we re-fetch its bytes and post them as a file.
-  async transcribe(model, audioUrl, language){
+  // speech→text at /api/v1/audio/transcriptions. NanoGPT opens an https link itself, so a long hosted recording
+  // is sent as a link; a clip that lives in this browser goes up as a file (transcriptForm).
+  // Elevenlabs-STT answers with a job instead (202). It is kept in PENDING_AUDIO under runKey (the node id),
+  // so an unchanged re-run asks for the same job again and does not pay for a second one.
+  async transcribe(model, audioUrl, language, output, onProgress, runKey){
     const k = this?.getRunCredential?.() ?? getKey();
-    let blob;
-    try{ blob = await (await fetch(audioUrl, {signal:runSignal()})).blob(); }
-    catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
-    if(blob.size > 3.5*1024*1024)
-      throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
-    const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
-    const fd = new FormData();
-    fd.append("file", blob, `audio.${ext}`);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
-    fd.append("model", model);
-    if(language) fd.append("language", language);
-    assertRunCredential(k);   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
-    const r = await fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST",
-      headers:{ Authorization:`Bearer ${k}`, "x-api-key":k }, body:fd, signal:runSignal()});
+    const PENDING_AUDIO = pendingMediaJobs(k).audio;
+    const signal = runSignal(runKey), it = catItem("audio", model), fields = { model, ...(language ? { language } : {}), ...transcriptFields(output, it?.params, it?.diarize) };
+    const link = /^https:/i.test(audioUrl) && it?.params?.supports_remote_url!==false;
+    const form = link ? null : await transcriptForm(audioUrl, fields, signal);
+    const sig = sigHash(JSON.stringify([fields, link ? audioUrl : await urlToDataUrl(audioUrl)]));
+    const pend = runKey && PENDING_AUDIO.get(runKey);
+    if(pend?.job && pend.sig===sig) return await pollTranscript(model, pend.job, onProgress, runKey, signal, PENDING_AUDIO, k);
+    if(pend) PENDING_AUDIO.delete(runKey);   // stale (request changed) — drop and submit fresh
+    const post = (body, headers)=>{
+      assertRunCredential(k);
+      return fetch(`${NANOGPT}/api/v1/audio/transcriptions`, {method:"POST", headers, body, signal});
+    };
+    const upload = fd=> post(fd, { Authorization:`Bearer ${k}`, "x-api-key":k });   // multipart: let the browser set Content-Type (boundary) — don't use authHeaders()
+    let r = await (link ? post(JSON.stringify({ ...fields, file_url:audioUrl }), authHeaders(k)) : upload(form));
+    // A link NanoGPT can't use is refused without a charge. This browser may still be able to read it, so upload it.
+    if(link && r.status===400){ const fd = await transcriptForm(audioUrl, fields, signal).catch(()=>null); if(fd) r = await upload(fd); }
     if(!r.ok){ await throwHttp(r, k); }
     const j = await r.json();
-    // The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
-    // providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
-    // × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
-    const mUsd = j?.metadata?.cost, dur = +j?.duration;
-    const perMin = catItem("audio", model)?.pricing?.per_minute;
-    const estUsd = (isFinite(dur) && perMin!=null && isFinite(+perMin)) ? (dur/60)*(+perMin) : null;
-    accrue((mUsd!=null && isFinite(+mUsd)) ? Object.assign({}, j, {cost:+mUsd}) : j, estUsd, r, k);
-    const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
-    if(txt==null) throw new Error("no transcription in response");
-    return txt;
+    const job = transcriptJob({ ...fields, ...j });
+    if(!job){ accrueTranscript(j, model, r, k); return j; }
+    if(job.cost!=null) accrue(j, undefined, r, k);   // a reply without a price is counted when the job is done
+    if(runKey) PENDING_AUDIO.set(runKey, { sig, job });
+    return await pollTranscript(model, job, onProgress, runKey, signal, PENDING_AUDIO, k);
   }
 };
 
@@ -15836,7 +16419,12 @@ function framePorts(n){
 // already allows this — same path the save buttons use). Caller must revoke() when done.
 async function toLocalMediaUrl(url){
   if(/^(data:|blob:)/.test(url)) return { src:url, revoke:null };
-  const blob = await (await fetch(url, {signal:runSignal()})).blob();
+  let blob;
+  try{
+    const r = await fetch(url, {signal:runSignal()});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    blob = await r.blob();
+  }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
   const o = URL.createObjectURL(blob);
   return { src:o, revoke:()=> URL.revokeObjectURL(o) };
 }
@@ -15845,15 +16433,31 @@ async function toLocalMediaUrl(url){
 // fetch their bytes to edit (trim/inline). A raw cross-origin fetch there throws a bare
 // "Failed to fetch" that reads like a bug; turn it into something the user can act on.
 function mediaFetchError(url, e){
-  if(/^https?:/.test(url))
-    return new Error("couldn’t download that generated clip to edit it — the provider’s media CDN blocks in-browser downloads (CORS). Shorten it at the source node instead (e.g. lower the Music node’s length), or use a 🗣️ Speech node, whose audio nanoodle can trim. (" + (e.message||e) + ")");
-  return new Error("could not read media (" + (e.message||e) + ")");
+  const why = " (" + (e.message||e) + ")";
+  if(!/^https?:/.test(url)) return new Error("could not read media" + why);
+  return new Error(t(/HTTP \d/.test(why) ? "This file’s link doesn’t work any more. It may have expired. If you saved a copy, add it with an upload step."
+    : "The browser couldn’t download this file. The site it is on may not allow that. Save the file and add it with an upload step.") + why);
+}
+// A request over the send limit, named after what fills it. Only sound can be cut here (Trim audio).
+function mediaTooLargeError(payload){
+  const size = { video:0, audio:0, image:0 };
+  for(const m of payload.matchAll(/"data:(audio|video|image)\/[^"]*/g)) size[m[1]] += m[0].length;
+  const most = Object.keys(size).reduce((a, b)=> size[b] > size[a] ? b : a);
+  return new Error(t(most==="audio" ? "This audio is too large to send (about 4 MB at most). Shorten it with a Trim audio step."
+    : most==="image" ? "These pictures are too large to send (about 4 MB at most). Use fewer or smaller pictures."
+    : "This video is too large to send (about 4 MB at most). Use a shorter or smaller clip."));
+}
+function mediaRefusedError(url, status){
+  return new Error(t("Couldn’t download the file from {host} (error {status}). Its link may have expired: run the step that made it again.")
+    .replace("{host}", new URL(url, location.href).host).replace("{status}", status));
 }
 async function urlToDataUrl(url){
   if(/^data:/.test(url)) return url;
   let blob;
-  try{ blob = await (await fetch(url, {signal:runSignal()})).blob(); }
+  let status = 0;
+  try{ const r = await fetch(url, {signal:runSignal()}); blob = await r.blob(); if(!r.ok) status = r.status; }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
+  if(status) throw mediaRefusedError(url, status);   // an error page is not the file
   return await new Promise((res, rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=()=>rej(new Error("could not read media")); fr.readAsDataURL(blob); });
 }
 // Resolve a provider media URL before it is stored or handed to the next node.
@@ -15868,13 +16472,21 @@ async function urlToDataUrl(url){
 // so an opaque hop throws instead of reporting success. Video and audio paths
 // that kept the job say a retry only downloads; an image says a new run is a
 // new paid request. The key never goes
-// to nanoodle.com. A direct 200 under the cap is inlined as a data URL, and a
-// chunked body is cancelled once it would pass the cap. data:, blob:, and ordinary
-// http(s) URLs pass through with no fetch. Errors use the path only — never the
-// API key or a presigned query string.
+// to nanoodle.com. A signed content link (expires + sig) needs no key, so it is not
+// fetched here either. A direct 200 that fits a request becomes a data URL; a larger
+// file stays in the page as a blob, and the step it is sent on to checks the size.
+// data:, blob:, and ordinary http(s) URLs pass through with no fetch. Errors use the
+// path only — never the API key or a presigned query string.
 // No backticks: play.html's copy lives inside the String.raw RUNTIME_JS.
 function isContentApiPath(pathname){
   return pathname==="/api" || pathname.startsWith("/api/") || pathname==="/v1" || pathname.startsWith("/v1/");
+}
+// NanoGPT signs the video links its status replies carry. For a day such a link opens with
+// no key, for preview, download and the next step alike. Pictures are left out: this site
+// may only show them from nano-gpt.com itself, not from where a link leads.
+function isSignedContentLink(u){
+  return /\/content\/?$/.test(u.pathname) && !/\/images\//.test(u.pathname)
+    && !!u.searchParams.get("sig") && Number(u.searchParams.get("expires"))*1000 > Date.now();
 }
 function contentApiBase(baseUrl){
   var base = String(baseUrl || "https://nano-gpt.com").replace(/\/+$/, "");
@@ -15959,53 +16571,19 @@ function contentBearerHeaders(authHeaders){
   if(bearer) headers.Authorization = bearer;
   return headers;
 }
-// A missing content-length used to pull the whole stream into memory before the
-// size check. Chunked reads cancel once the next chunk would exceed the cap.
-async function readCappedContentBody(r, mime, apiKey, signal){
-  var body = r && r.body;
-  if(body && typeof body.getReader==="function"){
-    var reader = body.getReader();
-    var chunks = [];
-    var total = 0;
-    try{
-      for(;;){
-        var step;
-        try{ step = await reader.read(); }
-        catch(e){
-          if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
-          if(signal && signal.aborted) throw e;
-          var detail = scrubContentSecrets(e && e.message, apiKey);
-          throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
-        }
-        if(step.done) break;
-        var value = step.value instanceof Uint8Array ? step.value : new Uint8Array(step.value || []);
-        if(contentDataUrlWouldExceed(total + value.byteLength, mime)){
-          try{ await reader.cancel(); }catch(e2){ /* drop the unread tail */ }
-          throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-        }
-        chunks.push(value);
-        total += value.byteLength;
-      }
-    }finally{
-      try{ reader.releaseLock(); }catch(e3){ /* already released by cancel */ }
-    }
-    var out = new Uint8Array(total);
-    var off = 0;
-    for(var i=0;i<chunks.length;i++){ out.set(chunks[i], off); off += chunks[i].byteLength; }
-    return out;
+// The finished file. It is paid for, so its size never matters here: a request has a limit, a download has none.
+async function readContentFile(r, apiKey, signal){
+  var blob;
+  try{ blob = await r.blob(); }
+  catch(e){
+    if(e && (e.name==="AbortError" || e.code==="aborted")) throw e;
+    if(signal && signal.aborted) throw e;
+    var detail = scrubContentSecrets(e && e.message, apiKey);
+    throw new Error("couldn't fetch provider media" + (detail ? " (" + detail + ")" : ""));
   }
-  var bytes;
-  try{ bytes = new Uint8Array(await r.arrayBuffer()); }
-  catch(e4){
-    if(e4 && (e4.name==="AbortError" || e4.code==="aborted")) throw e4;
-    if(signal && signal.aborted) throw e4;
-    var detail4 = scrubContentSecrets(e4 && e4.message, apiKey);
-    throw new Error("couldn't fetch provider media" + (detail4 ? " (" + detail4 + ")" : ""));
-  }
-  if(contentDataUrlWouldExceed(bytes.length, mime)){
-    throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-  }
-  return bytes;
+  var mime = contentResponseMime(r) || sniffContentMime(new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+  if(contentDataUrlWouldExceed(blob.size, mime)) return URL.createObjectURL(blob.slice(0, blob.size, mime));
+  return contentBytesToDataUrl(new Uint8Array(await blob.arrayBuffer()), mime);
 }
 function contentFetchForEngine(u, init){
   init = init || {};
@@ -16035,6 +16613,56 @@ async function deliverResolvedMedia(map, runKey, entry, url, signal, key){
   if(runKey && map && map.get(runKey)===entry) map.delete(runKey);
   return resolved;
 }
+// The files of a finished 3D job, ready to show and to send on. A file beside the mesh that can't be collected is left out,
+// and its link is kept in LATE_FILES. The job is forgotten last, so until then Run again only downloads.
+async function deliverModel3d(runKey, entry, model, signal, key){
+  const jobs = pendingMediaJobs(key).video, assets = [], late = [], all = [], { url, text } = entry.result3d;   // all: every file, for another try
+  if(runKey) jobs.set(runKey, entry);
+  let missed;
+  for(const a of entry.result3d.assets){
+    try{
+      const url = await resolveContentMedia(a.url, signal, key), type = url.match(/^data:([^;,]+)/)?.[1];
+      assets.push({ ...a, url, kind:type && a.kind==="file" ? fileKind({ url:"", contentType:type }) : a.kind });
+      all.push(assets.at(-1));
+    }
+    catch(e){ if(signal?.aborted) throw e; missed = e; late.push(a.label || a.kind); all.push(a); }
+  }
+  if(missed && !url && !text && !assets.length) throw opaqueContentError(missed, true);
+  const out = model3dOutputs(model, { url, assets, text });
+  for(const port of ["depth","normals","mask"]) if(out[port]) out[port] = await linkedPicture(out[port], signal);
+  if(/^https:\/\//.test(out.text)) out.text = await linkedText(out.text, signal);
+  const mesh = await deliverResolvedMedia(jobs, runKey, entry, url, signal, key);
+  if(url) out.model = mesh;
+  if(missed) LATE_FILES.set(out, { names:late, model, entry:{ ...entry, result3d:{ url:mesh, text:out.text, assets:all } } });
+  return out;
+}
+// Files of a paid 3D job that didn't download: a step's outputs → what is still to fetch. Only that is done again.
+const LATE_FILES = new WeakMap();
+async function fetchLateFiles(n, signal, key){
+  const out = n.out, { entry, model } = LATE_FILES.get(out), now = await deliverModel3d(null, entry, model, signal, key);
+  Object.assign(out, now);
+  if(LATE_FILES.has(now)) LATE_FILES.set(out, { ...LATE_FILES.get(now), again:true });
+  else LATE_FILES.delete(out);
+}
+// again: they failed twice, so running the step itself makes a new model instead of trying forever.
+function lateFilesNote(n, onCard){
+  const late = LATE_FILES.get(n.out);
+  return !late ? "" : t(onCard && late.again && !isSeeded(n) ? "nanoodle still couldn’t download these files: {files}. Running this step again makes a new 3D model, and you pay for it."
+    : "nanoodle couldn’t download these files from {node}: {files}. Run again to retry only the download. You don’t pay twice.")
+    .replace("{node}", ()=>liveNodeLabel(n).name).replace("{files}", ()=>late.names.join(", "));
+}
+// The page can't show a picture from another site, and most steps send bytes. A host that refuses page downloads leaves the link.
+async function linkedPicture(url, signal){
+  if(!/^https:/.test(url)) return url;
+  try{
+    const r = await fetch(url, {signal}), bytes = new Uint8Array(r.ok ? await r.arrayBuffer() : 0), mime = sniffContentMime(bytes);
+    return /^image\//.test(mime) ? contentBytesToDataUrl(bytes, mime) : url;
+  }catch(e){ if(signal?.aborted) throw e; return url; }
+}
+async function linkedText(url, signal){
+  try{ const r = await fetch(url, {signal}); return (r.ok && (await r.text()).slice(0, 200000)) || url; }
+  catch(e){ if(signal?.aborted) throw e; return url; }
+}
 async function resolveProviderMediaUrl(url, opts){
   opts = opts || {};
   if(typeof url!=="string") return url;
@@ -16055,6 +16683,7 @@ async function resolveProviderMediaUrl(url, opts){
       return s;
     }
   }catch(e){ return s; }
+  if(isSignedContentLink(start)) return start.href;
   var doFetch = opts.fetch || fetch;
   if(!doFetch) throw new Error("couldn't fetch provider media: no fetch available");
   var apiKey = opts.apiKey || "";
@@ -16087,7 +16716,7 @@ async function resolveProviderMediaUrl(url, opts){
       var next;
       try{ next = new URL(loc, current); }
       catch(e2){ throw new Error("provider media redirect had no usable location"); }
-      if(next.origin!==origin || !isContentApiPath(next.pathname)) return next.href;
+      if(next.origin!==origin || !isContentApiPath(next.pathname) || isSignedContentLink(next)) return next.href;
       current = next.href;
       continue;
     }
@@ -16106,15 +16735,7 @@ async function resolveProviderMediaUrl(url, opts){
       var snippet = scrubContentSecrets(raw, apiKey);
       throw new Error("couldn't fetch provider media (HTTP " + status + ")" + (snippet ? ": " + snippet : ""));
     }
-    var mimeHeader = contentResponseMime(r);
-    var declared = Number(r.headers && r.headers.get && r.headers.get("content-length"));
-    if(Number.isFinite(declared) && declared>=0 && contentDataUrlWouldExceed(declared, mimeHeader)){
-      await drainContentBody(r);
-      throw new Error("provider media is too large to send inline (~4 MB max) and did not redirect to a fetchable file");
-    }
-    var bytes = await readCappedContentBody(r, mimeHeader, apiKey, opts.signal);
-    var mime = mimeHeader || sniffContentMime(bytes);
-    return contentBytesToDataUrl(bytes, mime);
+    return await readContentFile(r, apiKey, opts.signal);
   }
   throw new Error("provider media redirect did not resolve to a fetchable file");
 }
@@ -16155,44 +16776,61 @@ async function audioSourceOpts(url){
 }
 // ---- audio trimming (no libraries — Web Audio decode + a manual RIFF encoder, same spirit as the
 //      Combine node's in-browser media pipeline). Used by the Trim node and lipsync's auto-fit. ----
-// Encode mono Float32 samples as a 16-bit PCM WAV blob. Mono is load-bearing: stereo doubles the
-// bytes and a 30s clip would no longer inline. 24 kHz keeps 30s ≈ 1.4 MB (~1.9 MB base64).
-function encodeWavMono(samples, sampleRate){
-  const n = samples.length, dataLen = n*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
+// The sound a Trim or Extract audio step should write, from the steps its wires lead to. Speech steps get 16 kHz mono,
+// which is what they listen to and is small to send. Any other step that sends the clip gets the full sound when it
+// fits. Steps that work in the browser, and a result nobody uses yet, always get the full sound.
+function withSoundUse(n, links, byId){
+  const uses = links.filter(l=> l.from.node===n.id).map(l=> byId(l.to.node)?.type);
+  const sound = uses.some(u=> /^(transcribe|llm|lipsync)$/.test(u)) ? 16000 : uses.some(u=> !/^(trim|soundtrack)$/.test(u)) ? "fit" : "full";
+  return { ...n, fields:{ ...n.fields, sound } };
+}
+// Encode an AudioBuffer as a 16-bit PCM WAV blob. 16 kHz mono is about 2.6 MB of base64 per minute, 48 kHz stereo 15 MB.
+function encodeWav(buf){
+  const n = buf.length, ch = buf.numberOfChannels, rate = buf.sampleRate, dataLen = n*ch*2, ab = new ArrayBuffer(44+dataLen), dv = new DataView(ab);
   const ws = (o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i, s.charCodeAt(i)); };
   ws(0,"RIFF"); dv.setUint32(4, 36+dataLen, true); ws(8,"WAVE");
   ws(12,"fmt "); dv.setUint32(16,16,true); dv.setUint16(20,1,true);                 // PCM
-  dv.setUint16(22,1,true); dv.setUint32(24,sampleRate,true);                        // mono
-  dv.setUint32(28, sampleRate*2, true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  dv.setUint16(22,ch,true); dv.setUint32(24,rate,true);
+  dv.setUint32(28, rate*ch*2, true); dv.setUint16(32,ch*2,true); dv.setUint16(34,16,true);
   ws(36,"data"); dv.setUint32(40,dataLen,true);
-  let off = 44;
-  for(let i=0;i<n;i++){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); off += 2; }
+  for(let c=0;c<ch;c++){
+    const samples = buf.getChannelData(c);
+    for(let i=0, off=44+c*2; i<n; i++, off+=ch*2){ const v = Math.max(-1, Math.min(1, samples[i])); dv.setInt16(off, v<0 ? v*0x8000 : v*0x7FFF, true); }
+  }
   return new Blob([ab], {type:"audio/wav"});
 }
-// Decode container/audio bytes, slice [start, start+len] seconds, and re-render to MONO at `rate` Hz
-// via OfflineAudioContext (which downmixes + resamples in one pass). Returns a blob: url. `decodeFail`
-// tailors the error for the caller (unsupported audio vs. a silent video with no audio track).
-async function bytesToMonoWavUrl(arr, start, len, rate, decodeFail, onLength){
+// Decode container/audio bytes, slice [start, start+len] seconds, and write them as WAV (a blob: url).
+// rate in Hz means mono at that rate. "full" keeps the clip's own rate and up to two channels; "fit" does
+// the same, but falls back to 16 kHz mono when the full sound is too large to send. decodeFail tailors the
+// error for the caller (unsupported audio vs. a silent video with no audio track).
+async function bytesToWavUrl(arr, start, len, rate, decodeFail, onLength){
   rate = rate || 24000;
   const AC = window.AudioContext || window.webkitAudioContext;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if(!AC || !OAC) throw new Error("this browser can’t process audio (no Web Audio API)");
-  const dec = new AC();
-  let src;
+  // The browser decodes to its own rate. A WAV says its rate up front, so a WAV that isn't resampled stays as it was.
+  const head = new DataView(arr), wavRate = head.byteLength>44 && head.getUint32(0)===0x52494646 ? head.getUint32(24, true) : 0;
+  let dec, src;
+  try{ dec = wavRate ? new AC({ sampleRate:wavRate }) : new AC(); }catch(e){ dec = new AC(); }
   try{ src = await dec.decodeAudioData(arr); }
-  catch{ throw new Error(decodeFail); }
-  finally{ try{ dec.close(); }catch{} }
+  catch(e){ throw new Error(decodeFail); }
+  finally{ try{ dec.close(); }catch(e){} }
   const dur = src.duration;
   if(onLength) onLength(dur);
   if((start||0) >= dur)
     throw new Error("the start point (" + (Math.round((start||0)*10)/10) + "s) is past the end of this clip, which is only " + dur.toFixed(1) + "s long — pick an earlier start");
   const s = Math.max(0, Math.min(start||0, Math.max(0, dur-0.05)));
   const take = Math.max(0.05, Math.min(len>0 ? len : (dur - s), dur - s));
-  const off = new OAC(1, Math.max(1, Math.floor(take*rate)), rate);                 // 1 channel ⇒ downmix
+  let ch = 1;
+  if(rate==="full" || rate==="fit"){
+    const full = Math.min(2, src.numberOfChannels);
+    if(rate==="fit" && take*src.sampleRate*full*2*4/3 > PICTURE_ROOM) rate = 16000;
+    else { rate = src.sampleRate; ch = full; }
+  }
+  const off = new OAC(ch, Math.max(1, Math.floor(take*rate)), rate);                // 1 channel ⇒ downmix
   const node = off.createBufferSource(); node.buffer = src; node.connect(off.destination);
   node.start(0, s, take);
-  const rendered = await off.startRendering();
-  return URL.createObjectURL(encodeWavMono(rendered.getChannelData(0), rate));
+  return URL.createObjectURL(encodeWav(await off.startRendering()));
 }
 // Local data URLs do not need a network request. The site's connect-src
 // deliberately disallows fetch(data:...). Blob and hosted URLs still use fetch.
@@ -16202,12 +16840,12 @@ async function readMediaBuffer(url){
   if(!response.ok) throw new Error("could not read media (HTTP "+response.status+")");
   return response.arrayBuffer();
 }
-// Trim node: fetch an audio url (remote/blob/data), slice it, mono WAV out.
+// Trim node: fetch an audio url (remote/blob/data), slice it, WAV out.
 async function trimAudioToWavUrl(url, start, len, rate, onLength){
   let arr;
   try{ arr = await readMediaBuffer(url); }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
-  return bytesToMonoWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
+  return bytesToWavUrl(arr, start, len>0 ? len : 30, rate, "couldn’t decode that audio for trimming (unsupported format?)", onLength);
 }
 // Extract-audio node: fetch a video's container bytes and let decodeAudioData demux the audio track
 // out (Chrome demuxes mp4/webm/mov audio). A generated (silent) clip has no track and throws.
@@ -16215,7 +16853,7 @@ async function extractAudioToWavUrl(url, start, len, rate){
   let arr;
   try{ arr = await readMediaBuffer(url); }
   catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(url, e); }
-  return bytesToMonoWavUrl(arr, start, len, rate, "this video is silent — generated videos usually have no audio track to extract");
+  return bytesToWavUrl(arr, start, len, rate, t("Found no sound in this video that the browser can read. If a video step made it, check that step’s audio option."));
 }
 
 // Combine uses the bundled MP4 reader and WebCodecs. The real-time fallback
@@ -16305,17 +16943,16 @@ async function concatViaRecorder(handles, dedup, onProgress){
    fill, otherwise it just ends (the keep-alive source holds the track open → trailing silence). The
    video stays MUTED (we only want its picture; any existing audio is dropped). Output is mp4 where the
    browser records it (current Chrome/Edge/Safari), else webm — same as Combine. Same-origin throughout.
-   A generated song on the provider's audio CDN has no CORS, so its bytes can't be captured untainted
-   (the track would come out silent) — refuse it up front with the way out, exactly like lipsync. */
+   Some generated songs sit on an audio CDN with no CORS. Those can't be downloaded or captured untainted
+   (the track would come out silent), so when the download fails, say so with the way out, like lipsync. */
 async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
-  if(/^https?:/.test(audioUrl))
-    throw new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
+  const blocked = ()=> new Error("can’t add that generated song as a soundtrack — it lives on the provider’s audio CDN, whose bytes the browser can’t read (CORS), so the track would come out silent. Lower the 🎵 Music node’s length so the song fits at the source, or download the song and re-add it through a 🎤 Audio input node.");
   const AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("this browser can’t process audio (no Web Audio API)");
   const vh = await toLocalMediaUrl(videoUrl);
-  const ah = await toLocalMediaUrl(audioUrl);
-  let ac = null, vid = null, el = null;
+  let ah = null, ac = null, vid = null, el = null;
   try{
+    ah = await toLocalMediaUrl(audioUrl).catch(e=>{ throw e?.name==="AbortError" ? e : blocked(); });
     const engine = await loadNjsEngine();
     const timed = await engine?.tryTimedSoundtrack?.(vh.src, ah.src, loop, runSignal());
     if(timed) return timed;
@@ -16338,7 +16975,7 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
     // a short, non-looped track finishes before the video ends.
     const keep = ac.createConstantSource(); keep.offset.value = 0; keep.connect(dest); keep.start();
     el = new Audio(); el.crossOrigin = "anonymous"; el.loop = !!loop; el.preload = "auto"; el.src = ah.src;
-    await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(new Error("could not load the audio clip")); el.load(); });
+    await new Promise((res, rej)=>{ el.oncanplaythrough = res; el.oncanplay = res; el.onerror = ()=> rej(/^https?:/.test(ah.src) ? blocked() : new Error("could not load the audio clip")); el.load(); });
     try{ ac.createMediaElementSource(el).connect(dest); }
     catch(e){ throw new Error("could not route the audio for muxing"); }
     // Video: muted; we only paint its frames and use its end to bound the mux.
@@ -16370,11 +17007,143 @@ async function muxSoundtrack(videoUrl, audioUrl, loop, onProgress){
   } finally {
     if(vid){ try{ vid.pause(); vid.removeAttribute("src"); vid.load(); }catch{} }
     if(el){ try{ el.pause(); el.removeAttribute("src"); el.load(); }catch{} }
-    vh.revoke && vh.revoke(); ah.revoke && ah.revoke();
+    vh.revoke && vh.revoke(); ah?.revoke?.();
     try{ ac && ac.close(); }catch{}
   }
 }
 const sleep = (ms)=> new Promise(res=> setTimeout(res, ms));
+// A clip to transcribe, as an upload. In-graph audio is a blob/data URL, so its bytes are read back here.
+// A data URL is decoded, because the site's connect-src disallows fetch(data:...). A dead link's error page is not a clip.
+async function transcriptForm(audioUrl, fields, signal){
+  let blob;
+  try{
+    if(audioUrl.startsWith("data:")) blob = new Blob([dataUrlToBytes(audioUrl)], { type:audioUrl.slice(5).split(/[;,]/)[0] });
+    else{
+      const r = await fetch(audioUrl, {signal});
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      blob = await r.blob();
+      if(/html|json/i.test(blob.type)) throw new Error(blob.type);
+    }
+  }catch(e){ if(e?.name==="AbortError") throw e; throw mediaFetchError(audioUrl, e); }
+  if(blob.size > 3.5*1024*1024)
+    throw new Error("This clip is a bit big to transcribe directly (~3 MB max) — nanoodle sends audio inline rather than uploading it (no S3 here). Use a shorter clip, or cut it down with the ✂️ Trim node.");
+  const ext = (blob.type.split("/")[1] || "mp3").split(";")[0];
+  const fd = new FormData();
+  fd.append("file", blob, "audio." + ext);    // the endpoint is OpenAI-compatible: the audio field MUST be "file" (sending "audio" 400s "Missing 'file'")
+  for(const f in fields) if(Array.isArray(fields[f])) fields[f].forEach(v=> fd.append(f + "[]", v)); else fd.append(f, fields[f]);
+  return fd;
+}
+// Transcribe's audio: the wired clip, else the pasted link.
+function transcriptSource(inp, f){
+  const link = String(f.url||"").trim();
+  if(!inp.audio && link && !/^https:\/\/\S+$/i.test(link)) throw new Error(t("The public link must start with https://"));
+  return inp.audio || link;
+}
+// The job in a transcription reply, or null when the reply is the transcript. v1 says run_id, the older route runId.
+function transcriptJob(j){
+  const runId = j && (j.run_id || j.runId);
+  if(!runId || (j.transcription ?? j.text)!=null) return null;
+  const job = { runId };
+  for(const k of ["cost","paymentSource","isApiRequest","fileName","fileSize","chargedDuration","diarize"]) if(j[k]!=null) job[k] = j[k];
+  return job;
+}
+// What Transcribe can hand on. Times need a model whose catalog entry lists verbose_json, and speakers one that tells them apart.
+const TRANSCRIPT_OUTPUTS = [["text","Text"],["times","Text with times"],["srt","Subtitles (SRT)"],["speakers","Text with speakers"]];
+function transcriptOutputs(sp, tellsSpeakers){
+  const timed = (sp?.response_formats || []).includes("verbose_json");
+  return TRANSCRIPT_OUTPUTS.map(o=> o[0]).filter(o=> o==="text" || (o==="speakers" ? tellsSpeakers : timed));
+}
+function transcriptFields(output, sp, tellsSpeakers){
+  if(!output || output==="text") return {};
+  if(sp && !transcriptOutputs(sp, tellsSpeakers).includes(output)) throw new Error(t("This model can’t return that output. Choose Text or another model."));
+  const grain = sp?.timestamp_granularities || [], want = output!=="speakers" && grain.includes("segment") ? ["segment"] : grain;
+  const verbose = !sp || transcriptOutputs(sp).includes("times");
+  return { ...(verbose ? { response_format:"verbose_json" } : {}), ...(want.length ? { timestamp_granularities:want } : {}), ...(output==="speakers" ? { diarize:true } : {}) };
+}
+// The timed lines of a reply: its segments, or its words put together until a sentence ends or 6 seconds pass.
+function transcriptLines(j, bySpeaker){
+  const d = [j, j.data, j.metadata].find(x=> x && (x.segments?.length || x.words?.length || x.diarization)) || j;   // a finished job keeps them in metadata
+  const who = x=> x.speaker ?? x.speaker_id ?? x.speaker_label;
+  const read = list=> (list || []).filter(x=> x.type!=="spacing").map(x=> ({ start:parseFloat(x.start), end:parseFloat(x.end), text:String(x.text ?? x.word ?? "").trim(), who:who(x) })).filter(x=> x.text);
+  const words = read(d.words), parts = [d.diarization?.segments, d.segments].map(read).find(l=> l.length && (!bySpeaker || l.some(x=> x.who!=null)));
+  if(parts) return parts;
+  const lines = [];
+  for(const w of words){
+    const last = lines.at(-1);
+    if(last && last.who===w.who && !(w.start-last.end>1) && !(w.end-last.start>6) && !/[.!?。！？]$/.test(last.text)){
+      last.text += (/^[,.!?;:%)、。！？]/.test(w.text) || /[\u3040-\u30ff\u3400-\u9fff]$/.test(last.text) ? "" : " ") + w.text;
+      last.end = w.end;
+    }else lines.push({ ...w });
+  }
+  return lines;
+}
+// The reply in the form the step asks for. A paid reply without times or speakers still gives its text, and says so.
+function transcriptText(n, j, output){
+  const txt = j.transcription ?? j.text ?? j.data?.transcription ?? j.data?.text;
+  if(output && output!=="text"){
+    const lines = transcriptLines(j, output==="speakers"), pad = (v, k)=> String(v).padStart(k, "0");
+    if(output==="speakers" && lines.some(l=> l.who!=null)){
+      const names = [], out = [];
+      for(const l of lines){
+        if(!names.includes(l.who)) names.push(l.who);
+        const last = out.at(-1), name = "Speaker " + (names.indexOf(l.who)+1);
+        if(last && last.name===name) last.text += " " + l.text; else out.push({ name, text:l.text });
+      }
+      return out.map(o=> o.name + ": " + o.text).join("\n");
+    }
+    if(output!=="speakers" && lines.length && lines.every(l=> isFinite(l.start))){
+      const clock = s=>{ const ms = Math.round(s*1000); return [Math.floor(ms/3600000), Math.floor(ms/60000)%60, Math.floor(ms/1000)%60, ms%1000]; };
+      const stamp = s=>{ const [h, m, sec, ms] = clock(s); return pad(h,2) + ":" + pad(m,2) + ":" + pad(sec,2) + "," + pad(ms,3); };
+      if(output==="srt") return lines.map((l, i)=> (i+1) + "\n" + stamp(l.start) + " --> " + stamp(isFinite(l.end) ? l.end : lines[i+1]?.start ?? l.start+3) + "\n" + l.text).join("\n\n") + "\n";
+      return lines.map(l=>{ const [h, m, sec] = clock(l.start); return "[" + (h ? h + ":" + pad(m,2) : m) + ":" + pad(sec,2) + "] " + l.text; }).join("\n");
+    }
+    if(txt!=null) n._sent = { output: t(output==="speakers" ? "The model sent no speaker names, so this is the plain text." : "The model sent no times, so this is the plain text.") };
+  }
+  if(txt==null) throw new Error("no transcription in response");
+  return txt;
+}
+// The transcription endpoint carries no top-level cost (live: {text, language, duration}); a few
+// providers tuck it in j.metadata.cost. When neither is present, estimate from duration (seconds)
+// × the catalog per-minute rate so a paid run never reads as $0 — real metered cost always wins.
+function accrueTranscript(j, model, r, k){
+  const meta = j?.metadata || {}, perMin = catItem("audio", model)?.pricing?.per_minute;
+  const min = j?.duration!=null ? +j.duration/60 : +(meta.chargedDuration ?? meta.actualDuration);   // a finished job counts in minutes
+  const estUsd = (isFinite(min) && perMin!=null && isFinite(+perMin)) ? min*(+perMin) : null;
+  accrue((meta.cost!=null && isFinite(+meta.cost)) ? Object.assign({}, j, {cost:+meta.cost}) : j, estUsd, r, k);
+}
+// Ask for an accepted transcription job until it ends (docs: allow 30 minutes, wait as long as the reply says,
+// never submit again). Stop, a lost connection and a refused status check all leave the job in PENDING_AUDIO.
+async function pollTranscript(model, job, onProgress, runKey, sig, PENDING_AUDIO, key){
+  const t0 = Date.now();
+  let wait = 3;
+  while(Date.now()-t0 < 1800000){
+    for(let left=wait; left>0; left--){ await sleep(1000); sig?.throwIfAborted(); }
+    assertRunCredential(key);
+    let r, s;
+    try{
+      r = await fetch(`${NANOGPT}/api/transcribe/status`, {method:"POST", headers:authHeaders(key), body:JSON.stringify(job), signal:sig});
+      if(r.ok) s = await r.json();
+    }catch(e){ if(e?.name==="AbortError") throw e; }
+    sig?.throwIfAborted();
+    wait = Math.min(60, Math.max(3, parseFloat(r?.headers.get("retry-after") || r?.headers.get("x-poll-after")) || 0));
+    if(r && !r.ok && r.status<500 && ![408,429].includes(r.status))
+      throw new Error(t("Couldn’t check the transcription (HTTP {status}). Run this step again: it checks the same job, so you won’t pay twice.").replace("{status}", r.status));
+    const st = String(s?.status==="completed" ? s.status : s?.data?.status || s?.status || "").toLowerCase();
+    if(st==="completed"){
+      if(job.cost==null) accrueTranscript(s, model, r, key); else if(key===getKey()) applyPollSettlement(s, r, false);
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      return s;
+    }
+    if(["error","failed","canceled","cancelled"].includes(st)){
+      if(runKey) PENDING_AUDIO.delete(runKey);
+      if(key===getKey()) applyPollSettlement(s, r, true);
+      const why = s.data?.error || s.error;
+      throw new Error("transcription failed: " + (why?.message || why || st));
+    }
+    onProgress && onProgress(Date.now()-t0);
+  }
+  throw new Error(t("The transcription is still running on NanoGPT. Run this step again to check the same job. You won’t pay twice."));
+}
 // async audio (music / some TTS): submit returns {status:"pending", runId} → poll /api/tts/status until completed.
 // runKey + bodySig: the job is stashed in PENDING_AUDIO so a re-run resumes without re-charging.
 async function pollAudio(model, j, onProgress, runKey, bodySig, sig, PENDING_AUDIO, key){
@@ -26257,11 +27026,12 @@ $("signout").onclick = ()=> setKey(null);
   // newly added node type still surfaces (with generic fields) instead of silently disappearing.
   const DESC_FIELDS = {
     text:{ main:"text", fields:{ text:"the literal string" } },
-    upload:{ fields:{} }, aupload:{ fields:{} }, vupload:{ fields:{} }, mupload:{ fields:{} },
+    upload:{ fields:{} }, aupload:{ fields:{} }, vupload:{ fields:{} }, mupload:{ fields:{ url:"public https link to a 3D file (any size), used when nothing is uploaded" } },
     model3d:{ main:"prompt", fields:{
       model:"3D model id (optional; default tripo3d/v2.5). Use a text+image model when only a prompt is wired",
       prompt:"prompt when the model accepts text",
-    }, note:"image and/or prompt ports follow architecture.input_modalities. Output is a GLB on the model port." },
+    }, out:"model:model3d; and only on models that return them depth, normals, mask:image, points:model3d, assets, text:text",
+      note:"image and/or prompt ports follow architecture.input_modalities. A mesh check returns a report on text and no model." },
     join:{ fields:{ sep:"separator (default space; \\n = newline)" } },
     llm:{ main:"prompt", fields:{
       model:"chat model id (optional)", system:"system prompt", prompt:"user prompt",
@@ -26333,9 +27103,9 @@ $("signout").onclick = ()=> setKey(null);
       model:"tts model id (optional)", prompt:"text to speak", voice:"voice id — catalog voice or a custom/cloned voice id (optional)",
       speed:"0.25–2 (default 1)", instructions:"tone/accent/emotion (gpt-4o-mini-tts & Gemini 2.5 TTS follow; most others ignore)",
     } },
-    trim:{ fields:{ start:"seconds", length:"seconds" }, note:"outputs mono WAV small enough to send to models" },
-    extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → mono WAV; feed 🎙️ Transcribe or ✂️ Trim. AI-generated videos are usually silent." },
-    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)" } },
+    trim:{ fields:{ start:"seconds", length:"seconds" }, note:"writes WAV at the clip's own quality; 16 kHz mono when wired into transcribe, llm or lipsync" },
+    extractaudio:{ fields:{ start:"seconds", length:"seconds (blank = whole clip)" }, note:"video → WAV at its own quality (16 kHz mono when wired into transcribe, llm or lipsync). Fails on a video without sound." },
+    transcribe:{ fields:{ model:"stt model id (optional)", language:"auto or a language code (select when model lists langs)", output:"text (default), times ([m:ss] before each line), srt (subtitles) or speakers (Speaker 1: …); only on models whose catalog entry offers it", url:"public https link to a recording, used when nothing is wired" } },
     cleanvoice:{ fields:{ model:"noise_reduction model id (optional; default elevenlabs/audio-isolation, veed/clean-audio is cheaper)", url:"public https link to a recording, used when nothing is wired" },
       note:"audio OR video in → the voice alone as audio. Hosted media only: a generated video/track or a public link — browser uploads can't reach it. Pair with 🎚 Soundtrack to put the clean voice back on the video." },
     endpoint:{ main:"prompt", fields:{
@@ -26367,6 +27137,7 @@ $("signout").onclick = ()=> setKey(null);
         else if(t.imageInputs.multi)
           ins.push("image, image2, … (up to model's max_input_images)");
       }
+      if(type==="model3d") ins.push("image2, image3, … (more views of the object, when the model takes several)", "reference:image (texture or style picture, when the model takes one)");
       if(t.audioInput) ins.push("audio:audio (when model supports audio_input)");
       if(t.videoInput) ins.push("video:video (when model supports video_input)");
       // Ports that depend on the fields are put in words (out). A new type without them shows the ports of an empty card.
@@ -26542,15 +27313,22 @@ $("signout").onclick = ()=> setKey(null);
     return node;
   }
 
+  function wireEnds(l){
+    const end = s=>{ const [node, port] = String(s).split("."); return { node, port }; };
+    return { from:end(l.from), to:end(l.to) };
+  }
   // An input holds one wire, so a new wire takes the place of the one that was there, as it does by hand (connect()).
-  function replaceWires(links, before){
-    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`), out = [];
+  // Two wires from opposite sides of a Decide both stay, as they do there.
+  function replaceWires(links, before, nodes){
+    const old = new Set(before.map(l=>`${l.from}→${l.to}`)), fresh = l=> !old.has(`${l.from}→${l.to}`);
+    const ends = new Map(links.map(l=>[l, wireEnds(l)])), all = [...ends.values()], find = id=> nodes.find(n=> String(n.id)===id);
+    let out = [];
     for(const l of links){
-      const i = out.findIndex(o=> o.to===l.to);
-      if(i<0 || (fresh(l) && fresh(out[i]) && l.from!==out[i].from)) out.push(l);   // two new wires for one input: validate says so
-      else if(fresh(l) || !fresh(out[i])) out[i] = l;
+      const rivals = out.filter(o=> o.to===l.to && !splitBetween(ends.get(o), ends.get(l), all, find));
+      if(!rivals.length || (fresh(l) && rivals.some(o=> fresh(o) && o.from!==l.from))) out.push(l);   // two new wires for one input: validate says so
+      else if(fresh(l) || !rivals.some(fresh)) out = out.map(o=> o===rivals[0] ? l : o).filter(o=> !rivals.includes(o));
     }
-    return out;
+    return out.length<links.length ? replaceWires(out, before, nodes) : out;   // a wire that went may have been what put another on its side
   }
 
   // The output port of a node by its name. The ports come from the node's OWN outputs: frame ports depend on its `frames`.
@@ -26592,6 +27370,7 @@ $("signout").onclick = ()=> setKey(null);
       const t = NODE_TYPES[type];
       if((t.inputs||[]).some(p=> p.name===port)) return true;
       if(t.imageInputs && (typeof t.imageInputs==="string" ? IMG_PORT_RE : EDIT_IMG_RE).test(port)) return true;
+      if(type==="model3d" && PICTURE_PORTS.model3d.test(port)) return true;
       if(t.videoInputs && VID_PORT_RE.test(port)) return true;
       if(t.audioInput && port==="audio") return true;
       if(t.videoInput && port==="video") return true;
@@ -26602,15 +27381,15 @@ $("signout").onclick = ()=> setKey(null);
     };
     // What a port that inPortOk knows takes. A 3D Model card's "model" is an id, or the 3D model to work on (see meshSource).
     const inPortType = (type, port)=> (NODE_TYPES[type].inputs||[]).find(p=> p.name===port)?.type
-      || isVideoExtraPort(type, port) && videoPortType(port) || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe)$/].some(re=> re.test(port)) ? "image"
+      || isVideoExtraPort(type, port) && videoPortType(port) || (port==="model" && NODE_TYPES[type].modelKind==="model3d" ? "text or model3d" : [IMG_PORT_RE, EDIT_IMG_RE, REF_PORT_RE, /^(endframe|background|keyframe|reference)$/].some(re=> re.test(port)) ? "image"
         : VID_PORT_RE.test(port) || port==="video" ? "video" : port==="audio" ? "audio" : "text");
-    const held = new Set();
-    for(const l of simple.links||[]){
+    const held = new Set(), wires = (simple.links||[]).map(wireEnds);
+    for(const [i, l] of (simple.links||[]).entries()){
       const [f, fp] = String(l.from).split("."); const [t, tp] = String(l.to).split(".");
       if(!ids.has(f)) errs.push(`a wire starts from a missing node (${f})`);
       if(!ids.has(t)) errs.push(`a wire ends at a missing node (${t})`);
       if(!fp || !tp){ errs.push(`a wire is missing its port — name each end as nodeId.port (e.g. n1.image)`); continue; }
-      if(held.has(l.to)) errs.push(`two wires end at “${l.to}”, and an input holds one`);
+      if(held.has(l.to) && wires.slice(0, i).some(w=> w.to.node===t && w.to.port===tp && !splitBetween(w, wires[i], wires, id=> byId[id]))) errs.push(`two wires end at “${l.to}”, and an input holds one`);
       held.add(l.to);
       const fromN = byId[f], toN = byId[t];   // both ends resolved above; only port-check a node whose type we know
       const out = fromN && NODE_TYPES[fromN.type] && outPort(fromN, fp);
@@ -26772,8 +27551,8 @@ RULES for the diff:
     } });
     if(!lines) return applyJson(gd, rawDiff, json, prevSimple, key, model);
     try{
-      const next = lines.applyLinesDiff(prevSimple, rawDiff);
-      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links) } };
+      const next = lines.applyLinesDiff(prevSimple, rawDiff, true);
+      return { rawDiff, next:{ nodes:next.nodes, links:replaceWires(next.links, prevSimple.links, next.nodes) } };
     }catch(e){
       if(!lines.isJson(rawDiff)) throw unusable(e.message);
     }
@@ -26800,7 +27579,7 @@ RULES for the diff:
       catch(e){ throw unusable("the edited file is not valid JSON: "+e.message); }
     }
     if(!next || !Array.isArray(next.nodes)) throw unusable("the edited file has no list of nodes");
-    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links) } }; }
+    try{ return { rawDiff, next:{ nodes:next.nodes.map(n=>({ id:n.id, type:n.type, fields:n.fields||{} })), links:replaceWires(normalizeLinks(next.links), prevSimple.links, next.nodes) } }; }
     catch(_){ throw unusable("a node or link in the edited file has the wrong shape"); }
   }
 

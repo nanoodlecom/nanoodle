@@ -83,11 +83,14 @@ async function shared() {
   ok(portrait.length + audio.length <= PICTURE_ROOM && /jpeg;/.test(portrait), "an avatar's portrait makes room for its audio");
   const refusal = await fitPortrait(n, picture(1400, 1400, 6e6), audio.padEnd(5e6, "A")).catch((e) => e.message);
   ok(/^This audio is too large to send\. .*Trim audio step to keep 95 seconds or less/.test(refusal), "too much audio is refused with a length that fits: " + refusal);
-  // The bundled library retries a "too large" refusal with 15 s of audio unless the error is a plain one.
-  const ctx = { video: async () => { throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
+  // A "too large" answer from the provider is final: the bundled library must not send a shorter sound by itself.
+  const page = {};
+  new Function("window", readFileSync(join(ROOT, "vendor/njs-engine.js"), "utf8"))(page);
+  let posts = 0;
+  const ctx = { video: async () => { posts++; throw Object.assign(new Error("Request Entity Too Large"), { status: 413 }); } };
   fitForLibrary(ctx, n);
-  const e = await ctx.video("m", "p", { audioDataUrl: audio }, small).catch((x) => x);
-  ok(e.message === "Request Entity Too Large" && e.status === undefined, "a size refusal is final for the library");
+  const e = await page.NanoodleEngine.RUNNERS.lipsync({ ...n, fields: { ...n.fields, model: "m" } }, { image: portrait, audio }, ctx).catch((x) => x);
+  ok(posts === 1 && e.message === "Request Entity Too Large", `a size refusal is final for the library: ${posts} request(s), ${e.message}`);
   const out = {}; n._sent = { pictures: "", audio: "x" }; keepSentNotes(n, out);
   ok(SENT_NOTES.get(out)?.join() === "x", "only real notes are kept with a result");
 }
@@ -108,6 +111,8 @@ function stub() {
   const lists = {
     "/api/v1/models": [{ id: "t/chat", name: "chat", capabilities: { vision: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["text"] }, pricing: { prompt: 1, completion: 1 } }].flatMap((m) => [m, { ...m, id: "t/slow", name: "slow" }, { ...m, id: "t/hear", name: "hear", capabilities: { vision: true, audio_input: true }, architecture: { input_modalities: ["text", "image", "audio"], output_modalities: ["text"] } }]),
     "/api/v1/image-models": [{ id: "t/edit", name: "edit", capabilities: { image_generation: true, image_to_image: true, inpainting: true }, architecture: { input_modalities: ["text", "image"], output_modalities: ["image"] }, pricing: { per_image: 0.01 }, supported_parameters: { max_input_images: 4 } }].flatMap((m) => [m, { ...m, id: "t/pair", name: "pair" }]),
+    "/api/v1/3d-models": [{ id: "t/views", name: "views", architecture: { input_modalities: ["image", "text"], output_modalities: ["3d"] }, pricing: { per_run: 0.1 }, supported_parameters: { parameters: { images: { type: "array", minItems: 2, maxItems: 4 }, style_image: { type: "text" } } } },
+      { id: "tripo3d/segment", name: "segment", architecture: { input_modalities: ["3d"], output_modalities: ["3d"] }, pricing: { per_run: 0.1 }, supported_parameters: { parameters: {} } }],
     "/api/v1/video-models": [video("t/frames", { image_to_video: true, text_to_video: true, start_end_frames: true }, { last_image: { type: "string", label: "End frame" } }),
       video("t/refs", { image_to_video: true, text_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }), avatar("t/avatar"), avatar("t/avatar-30s"),
       video("t/change", { video_to_video: true }, { reference_images: { type: "array", label: "Reference images", maxItems: 4 } }, { architecture: { modality: "text+image+video->video", input_modalities: ["text", "image", "video"], output_modalities: ["video"] } })],
@@ -120,13 +125,13 @@ function stub() {
     if (u.href === window.P?.gone) return new Response("<html>Access denied</html>", { status: 403, headers: { "Content-Type": "text/html" } });
     if (u.href === window.P?.track) { const b = new Uint8Array(24e5); b.set([73, 68, 51, 3]); return new Response(b, { headers: { "Content-Type": "application/octet-stream" } }); }   // an MP3 under a generic type
     if (u.hostname !== "nano-gpt.com") throw new TypeError("Failed to fetch");
-    if ((opt.method || "GET") === "GET") return u.pathname.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { kind: u.searchParams.get("requestId") === window.shape ? "3d" : "", video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[u.pathname] || [] });
+    if ((opt.method || "GET") === "GET") return u.pathname.startsWith("/api/video/status") ? json({ data: { status: "COMPLETED", output: { kind: window.shapes?.has(u.searchParams.get("requestId")) ? "3d" : "", video: { url: location.origin + "/clip.mp4" } } } }) : json({ data: lists[u.pathname] || [] });
     if (!/generate-video|images\/|chat\/completions/.test(u.pathname)) return json({});
     const body = JSON.parse(opt.body); body.size_ = opt.body.length; window.posts.push(body);
     if (body.model === "t/avatar-30s" && body.audioDataUrl === window.P.speech) return json({ error: { code: "INVALID_AUDIO_DURATION", message: "Audio duration must be up to 30 seconds" } }, 400);
     if (body.model === "t/pair") return json({ data: [P.big, P.other].map((x) => ({ b64_json: x.split(",")[1] })), cost: 0 });
     if (body.model === "t/slow") await new Promise((r) => { window.release = r; });
-    if (body.model_url) window.shape = "r" + window.posts.length;
+    if (body.model_url || body.model === "t/views") (window.shapes ||= new Set()).add("r" + window.posts.length);
     if (/generate-video/.test(u.pathname)) return json({ runId: "r" + window.posts.length, status: "pending", cost: 0 });
     return /chat/.test(u.pathname) ? json({ choices: [{ message: { content: "ok" } }], usage: {} }) : json({ data: [{ b64_json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }], cost: 0 });
   };
@@ -239,7 +244,7 @@ async function browser() {
       ["song", "lipsync", { model: "t/avatar", prompt: "song" }, { image: "small", audio: "long" }],
     ];
     // Only the editor runs 3D steps. The picture is left over from another model: this one takes a 3D file only.
-    const EDITOR = [...CASES, ["mesh", "model3d", { model: "tripo3d/segment" }, { image: "big", model: "mesh" }]];
+    const EDITOR = [...CASES, ["mesh", "model3d", { model: "tripo3d/segment" }, { image: "big", model: "mesh" }], ["views", "model3d", { model: "t/views", prompt: "views" }, { image: "big", image2: "other", reference: "small" }]];
     const check = (where, posts, view, library) => {
       const of = (id) => posts.filter((p) => p.text.includes(`"${id}"`)), pics = (p) => p.media.filter((m) => m.size), note = (id) => view[id].notes.join(" | ");
       const say = (id) => ` (${where}: ${JSON.stringify(of(id).map((p) => [p.chars, p.media]))} ${JSON.stringify(view[id])})`;
@@ -253,8 +258,9 @@ async function browser() {
       once("look", 1, "1600 × 1000"); once("chat", 2, "1600 × 1000,1500 × 1100"); once("refs", 3, "1600 × 1000,1500 × 1100,1300 × 1200"); once("change", 2, "1600 × 1000,1500 × 1100");
       const [wide] = once("wide", 1); ok(wide?.size === "16383 × 116" && wide.clear && note("wide") === "Picture sent at 16383 × 116 to fit the size limit.", "a see-through picture too long for WebP arrives, as long as WebP can be" + say("wide"));
       once("list", 2, "1600 × 1000,1500 × 1100");
-      if (library) ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
+      ok(of("gone").length === 0 && /403/.test(view.gone.error), "a refused audio link stops before a paid request" + say("gone"));
       const [hear] = of("hear"); ok(once("hear", 1).length === 1 && (!library || hear?.text.includes('"format":"mp3"')), "a picture makes room for a linked track, whose format comes from its bytes" + say("hear"));
+      if (view.views) once("views", 3, "1600 × 1000,1500 × 1100,300 × 200");
       if (view.mesh) ok(posts.filter((p) => p.text.includes("tripo3d/segment") && !pics(p).length).length === 1 && !note("mesh"), "a picture a 3D step won't send takes no room and has no note" + say("mesh"));
       const frames = once("frames", 2);
       ok(frames.every((m) => parseInt(m.size) > 1000 && parseInt(m.size) < 2600) && note("frames") === `Pictures sent at ${frames.map((m) => m.size).join(", ")} to fit the size limit.`, "frames that had to shrink say so on the result" + say("frames"));

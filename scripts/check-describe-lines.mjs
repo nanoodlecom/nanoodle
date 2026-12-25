@@ -49,6 +49,12 @@ lands('a removed node takes its fields and wires along', '-node n3 image', { n3:
 lands('a new type keeps the rest of the node', '-node n3 image\n+node n3 edit', { n3: 'edit' });
 lands('a new node after its own lines, and the other arrow', '+n100.size = "1:1"\n+n1.text -> n100.prompt\n+node n100 image', { n100: 'image', 'n100.size': '1:1', 'n100.prompt <-': 'n1.text' });
 lands('an input holds one wire, so a new one replaces it', '+n4.image <- n2.image', { 'n4.image <-': 'n2.image' });
+test('all wires of an input stay when the caller sorts them out', () => {
+  const into = (rows) => applyLinesDiff(G(), HEAD + rows, true).links.filter((l) => l.to === 'n4.image').map((l) => l.from).join();
+  assert.equal(into('+n4.image <- n2.image'), 'n3.image,n2.image');
+  assert.equal(into('-n4.image <- n3.image\n+n4.image <- n2.image\n+n4.image <- n3.image'), 'n2.image,n3.image');
+  assert.equal(into('+n4.image <- n3.image'), 'n3.image');
+});
 lands('CRLF and "No newline" rows', '-n2.size = "1:1"\r\n+n2.size = "2:3"\r\n\\ No newline at end of file\r\n', { 'n2.size': '2:3' });
 test('additions under a /dev/null header do not replace the workflow', () => assert.deepEqual(changes('--- /dev/null\n+++ b/noodle-graph.txt\n@@ -0,0 +1 @@\n+node n100 image'), { n100: 'image' }));
 

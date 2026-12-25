@@ -43,8 +43,8 @@ const VIDEO = {
     if (!m) throw new Error("Missing editor constant " + name);
     return m[0];
   }).join("\n") + "\n" + videoRules;   // how a model says which inputs it takes
-  const E = editorVM(["wiredFieldValue", "fitModelFields", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
-    "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
+  const E = editorVM(["quietWire", "wiredFieldValue", "fitModelFields", "effectiveModelFields", "withEffectiveModel", "plannedModel", "modelVideoPort", "pendingVideoPort",
+    "videoExtraPorts", "withVideoJob", "missingVideoInput", "refusedWire", "refreshUnusedVideoPorts", "pruneModelOpts", "showWhenOK", "applyDimFields", "nearestDimOption", "dimShape", "clampNumDim",
     "dimDefs", "selOpts", "paramDef", "rangeDurOpts", "numRangeDim", "videoMultiplierDim", "videoLoraOn", "videoOptDefs", "videoFreetextSkip", "modelHasImageRole", "videoRefSpec",
     "imgSpec", "imageInputDefs", "modelSupportsImages", "modelSupportsAudio", "modelSupportsVideo", "modelTakesCharacter", "videoTakesBackground"], {
     graph, byId, catalogs, NODE_TYPES, t: (s) => s, esc: String, refreshPortFills() {},

@@ -155,7 +155,7 @@ test("Stop during a finished paid video download keeps it resumable", { timeout:
         downloads++;
         return {
           ok: true, status: 200, headers: new Headers({ "content-type": "video/mp4" }),
-          arrayBuffer() {
+          blob() {
             downloading.resolve();
             return bytes.promise;
           },
@@ -174,7 +174,7 @@ test("Stop during a finished paid video download keeps it resumable", { timeout:
   await downloading.promise;
   const stopped = assert.rejects(result.settled, { name: "AbortError" });
   controller.abort();
-  bytes.resolve(Uint8Array.of(1, 2, 3).buffer);
+  bytes.resolve(new Blob([Uint8Array.of(1, 2, 3)], { type: "video/mp4" }));
   await stopped;
   assertUnpublished(graph, "video", result);
   setController(new AbortController());

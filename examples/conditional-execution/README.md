@@ -28,10 +28,12 @@ two examples.
 
 1. Add **Decide**, select **yes / no** and check **Enable Yes/No branching**.
 2. Connect **yes** and **no** to the first step on each route. The selected
-   port passes on the input text, or the answer if there was no text.
+   port passes on the input text, or the answer if there was no text. In the
+   editor, a prompt you typed in the next step then stays as it is.
    The regular **text** port carries the decision.
 3. Send any shared information to both routes. It cannot activate a route
-   by itself. Use **Join** at the end to collect the active reply.
+   by itself. Use **Join** at the end to collect the active reply, or wire
+   both routes into the same input.
 
 An invalid decision opens neither port. An older Decide gate keeps its original
 behavior. Choose a runner that supports `decide-branch` and export a fresh

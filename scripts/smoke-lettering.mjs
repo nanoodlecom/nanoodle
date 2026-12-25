@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { ENDPOINTS } from "./check-example-models.mjs";
+import { letteringPorts } from "./lib/lettering-ports.mjs";
 
 const WORD = "Maya", FELT = [[239, 230, 210], [39, 69, 107]], CLOTHS = [[152, 52, 56], [210, 193, 153]]; // the letters' tone, the ground's tone
 // A picture's pixels, read in the page it is in.
@@ -126,4 +128,52 @@ export async function verifyLettering(browser, { origin }){
     await Promise.all([context.close(), offline.close()]);
     await rm(dir, { recursive:true, force:true });
   }
+}
+
+// The picture goes on to every card that takes one. Each card runs for real, up to the request it would send, which stops here.
+export async function verifyLetteringWires(browser, { origin }){
+  const context = await browser.newContext({ locale:"en-US", viewport:{ width:1280, height:900 } }), errors = [], sent = [];
+  const catalogs = JSON.parse(await readFile(new URL("./fixtures/example-catalogs.json", import.meta.url), "utf8")), kinds = new Map(Object.entries(ENDPOINTS).map(([kind, path])=> [path.split("?")[0], kind]));
+  const headers = { "access-control-allow-origin":"*", "access-control-allow-headers":"*" };
+  try {
+    await context.addInitScript(()=>{ delete Navigator.prototype.serviceWorker; if(self.origin!=="null") localStorage.setItem("ngpt_key", "test-only"); }); // a sandboxed preview has no storage
+    context.on("page", page=> page.on("pageerror", err=> errors.push(err.message)));
+    await context.route("**/*", route=>{
+      const req = route.request(), url = new URL(req.url());
+      if(url.origin===origin && req.method()==="GET") return route.continue();
+      if(req.method()==="OPTIONS") return route.fulfill({ status:204, headers });
+      if(req.method()==="POST"){ sent.push((req.postDataBuffer() || Buffer.alloc(0)).toString("latin1")); return route.fulfill({ status:400, headers, json:{ error:{ message:"Stopped by the test" } } }); }
+      return kinds.has(url.pathname) ? route.fulfill({ headers, json:{ data:catalogs[kinds.get(url.pathname)] } }) : route.abort();
+    });
+    const page = await context.newPage();
+    const start = { v:1, nodes:[{ id:"word", type:"lettering", x:40, y:40, fields:{ text:WORD, font:"slab", finish:"inlay" } }], links:[] };
+    await page.goto(origin + "/?product=off&na=0#g=" + gzipSync(JSON.stringify(start)).toString("base64url"), { waitUntil:"domcontentloaded" });
+    await page.waitForFunction(()=> typeof appWorkspaceReady!=="undefined" && appWorkspaceReady && !wsRestorePending && byId("word")?.el);
+    const picture = await page.evaluate(async ()=>{ await Promise.all(Object.keys(catalogs).map(kind=> loadCatalog(kind))); await runGroup(["word"]); return byId("word").out?.image; });
+    assert.match(picture, /^data:image\/jpeg;base64,/);
+    const bytes = picture.split(",")[1];
+    for(const { type, port, fields, also = {}, pixels:reads, free } of letteringPorts){
+      sent.length = 0;
+      const to = await page.evaluate(async ({ type, port, fields, also })=>{
+        const c = Object.assign(document.createElement("canvas"), { width:64, height:64 }), g = c.getContext("2d");
+        g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(16, 16, 32, 32);
+        const media = { image:["upload", { image:c.toDataURL() }], audio:["aupload", { audio:"data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=" }], video:["vupload", { video:"https://media.invalid/shot.mp4" }] };
+        const n = addNode(type, 500, 40, fields), extra = [];
+        // The other wires first: image 2 shows once image 1 is taken.
+        for(const [p, kind] of Object.entries(also)){ const m = addNode(media[kind][0], 40, 500, media[kind][1]); extra.push(m.id); connect(m.id, kind, n.id, p); }
+        const offered = !!n.el.querySelector(`.port[data-dir="in"][data-port="${port}"]`), joined = connect("word", "image", n.id, port);
+        await runGroup([n.id]);
+        const out = { offered, joined, status:n.el.dataset.status, image:n.out?.image || "", says:n.el.innerText.slice(0, 600) };
+        for(const id of [n.id, ...extra]) removeNode(id);
+        return out;
+      }, { type, port, fields, also });
+      const what = type + "." + port + ": " + to.says;
+      assert.ok(to.offered && to.joined, "the port takes the wire. " + what);
+      if(free) assert.ok(to.status==="done" && /^data:image\//.test(to.image) && !sent.length, "it makes a new picture on the device. " + what);
+      else if(reads) assert.ok(sent.some(body=> /data:image\/\w+;base64,[\w+/]{6000}/.test(body.replaceAll("\\/", "/"))), "it sends the picture, resized. " + what);
+      else assert.ok(sent.some(body=> body.replaceAll("\\/", "/").includes(bytes)), "it sends the picture as drawn. " + what);
+    }
+    assert.deepEqual(errors, []);
+    console.log(`✓ Lettering: its picture reaches ${letteringPorts.length} ports in the editor`);
+  } finally { await context.close(); }
 }
