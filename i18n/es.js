@@ -591,6 +591,7 @@ I18N.es = {
   "Join clips end-to-end into one video":"Une los clips uno tras otro en un solo vídeo",
   "Make it shorter — optional":"Hazlo más corto — opcional",
   "Model options":"Opciones de modelo",
+  "Input options":"Opciones de entrada",
   "No textures":"Sin texturas",
   "Steps":"Pasos",
   "Guidance":"Guía",

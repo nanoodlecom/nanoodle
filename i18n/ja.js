@@ -589,6 +589,7 @@ I18N.ja = {
   "Join clips end-to-end into one video":"クリップをつなげて1つの動画に結合",
   "Make it shorter — optional":"短くする — 任意",
   "Model options":"モデルオプション",
+  "Input options":"入力オプション",
   "No textures":"テクスチャなし",
   "Steps":"ステップ数",
   "Guidance":"ガイダンス",

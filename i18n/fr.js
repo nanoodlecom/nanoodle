@@ -599,6 +599,7 @@ I18N.fr = {
   "Join clips end-to-end into one video":"Assembler les clips bout à bout en une seule vidéo",
   "Make it shorter — optional":"Raccourcir — facultatif",
   "Model options":"Options du modèle",
+  "Input options":"Options d’entrée",
   "No textures":"Sans textures",
   "Steps":"Étapes",
   "Guidance":"Guidage",

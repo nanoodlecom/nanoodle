@@ -8355,7 +8355,7 @@ const mdl = (n, ctx)=>{ if(!n.fields.model) throw new Error("pick a model first"
    optional input may be left empty: the run proceeds and the node yields an empty value
    (downstream ref-style consumers drop empty media). Mirrors nanoodle-js optionalNode(). */
 const optNode = (n)=> n.fields.optional===true || n.fields.optional==="true";
-const optFlagHtml = (n)=>`<details><summary>Model options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
+const optFlagHtml = (n)=>`<details><summary>Input options</summary><label class="chk optflag" title="an app or agent running this workflow may leave this input empty"><input type="checkbox" data-f="optional"${optNode(n)?" checked":""}/> optional input</label></details>`;
 const seedOptionsHtml = n=>`<details><summary>Model options</summary><div data-modelopts></div><div><label>seed <span class="dim lblhint">· blank = random, fix to repeat (re-run won't regenerate)</span></label><input type="number" data-f="seed" placeholder="random" value="${esc(n.fields.seed??"")}"/></div></details>`;
 function slicePresetValues(preset){
   return preset==="character" ? {slices:80, resolution:128, palette:0, outline:true} : {slices:48, resolution:48, palette:16, outline:true};

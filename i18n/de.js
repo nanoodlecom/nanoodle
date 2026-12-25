@@ -603,6 +603,7 @@ I18N.de = {
   "Join clips end-to-end into one video":"Clips hintereinander zu einem Video zusammenfügen",
   "Make it shorter — optional":"Kürzer machen — optional",
   "Model options":"Modelloptionen",
+  "Input options":"Eingabeoptionen",
   "No textures":"Ohne Texturen",
   "Steps":"Schritte",
   "Guidance":"Guidance",
